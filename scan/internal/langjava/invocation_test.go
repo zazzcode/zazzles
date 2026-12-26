@@ -84,3 +84,99 @@ func TestJavaExpansionLimit(t *testing.T) {
 		t.Fatalf("entries %d gaps %v", len(r.Entries), r.Gaps)
 	}
 }
+
+func TestJavaPathBoundaries(t *testing.T) {
+	const prefix = httpImports + `import org.springframework.web.bind.annotation.RequestHeader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+@RestController class C {
+` + loggingField + `
+ @GetMapping("/sample")
+ public void load(@RequestParam("token") String message, @RequestHeader("file") String file) throws java.io.IOException {
+ `
+	const read = "Files.readString(Path.of(file));"
+	const log = "LOG.info(message);"
+	before := loggingReport(t, prefix+log+"}}")
+	if len(before.Uses) != 1 {
+		t.Fatal("missing logging control")
+	}
+	for _, tc := range []struct{ name, body, want string }{
+		{"after", read + log, "path_traversal_candidate log_sink_candidate"},
+		{"before", log + read, "log_sink_candidate path_traversal_candidate"},
+		{"unknown", "Files.readString(other(file));" + log, ""},
+		{"unknown before", log + "Files.readString(other(file));", "log_sink_candidate"},
+		{"assignment", `file = "fixed";` + read + log, ""},
+		{"guard", "if (file != null) { " + read + " }" + log, ""},
+		{"return", "return " + read + log, "path_traversal_candidate"},
+		{"comment", "Files.readString(/* location */ Path.of(/* café */file));" + log, "path_traversal_candidate log_sink_candidate"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := loggingReport(t, prefix+tc.body+"}}")
+			kinds := strings.Fields(tc.want)
+			if len(kinds) != len(r.Uses) {
+				t.Fatalf("got %d uses, want %v, gaps %v", len(r.Uses), kinds, r.Gaps)
+			}
+			for i, u := range r.Uses {
+				if u.Kind != kinds[i] || len(u.Dependencies) != 1 {
+					t.Fatalf("use %d: %s with %d dependencies", i, u.Kind, len(u.Dependencies))
+				}
+				want := `@RequestHeader("file") String file`
+				if u.Kind == "log_sink_candidate" {
+					want = `@RequestParam("token") String message`
+					if i == 0 {
+						prior := before.Uses[0]
+						if u.Sink.Span != prior.Sink.Span || u.Sink.Text != prior.Sink.Text ||
+							u.Dependencies[0].Source.Span != prior.Dependencies[0].Source.Span ||
+							len(u.Dependencies[0].Transfers) != 1 || u.Dependencies[0].Transfers[0].Span != prior.Dependencies[0].Transfers[0].Span {
+							t.Fatal("the earlier logging argument changed")
+						}
+					}
+				}
+				if !strings.Contains(u.Dependencies[0].Source.Text, want) {
+					t.Fatalf("use %d source %q, want %q", i, u.Dependencies[0].Source.Text, want)
+				}
+			}
+		})
+	}
+}
+
+func TestJavaPathBoundariesCallers(t *testing.T) {
+	const header = httpImports + `import java.nio.file.Files;
+ import java.nio.file.Path;
+ @RestController class C {
+ private void send(String unused, String actual) throws java.io.IOException {
+    Files.readString(Path.of(actual));
+ }
+ `
+	const one = `@GetMapping("/a") public void a(@RequestParam("first") String p, @RequestParam("second") String q) throws java.io.IOException { `
+	const two = `@GetMapping("/b") public void b(@RequestParam("third") String p, @RequestParam("fourth") String q) throws java.io.IOException { `
+	const forward = "send(p, q); }"
+	const reverse = "send(q, p); }"
+	for _, tc := range []struct {
+		name, body string
+		want       map[string]string
+	}{
+		{"first", one + forward + two + reverse, map[string]string{"a": "second", "b": "third"}},
+		{"swap", one + reverse + two + forward, map[string]string{"a": "first", "b": "fourth"}},
+		{"reordered", two + forward + one + reverse, map[string]string{"a": "first", "b": "fourth"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := header + tc.body + "}"
+			r := httpReport(t, src)
+			if len(r.Uses) != 2 || r.Uses[0].InvocationContextID == r.Uses[1].InvocationContextID || r.Uses[0].EntryID == r.Uses[1].EntryID {
+				t.Fatalf("expected two independent callers, got %d uses", len(r.Uses))
+			}
+			for _, u := range r.Uses {
+				if u.Kind != "path_traversal_candidate" || len(u.Dependencies) != 1 || u.CallableFacts == nil {
+					t.Fatalf("unexpected %s with %d dependencies", u.Kind, len(u.Dependencies))
+				}
+				d := u.Dependencies[0]
+				key, ok := tc.want[u.CallableFacts.Name]
+				delete(tc.want, u.CallableFacts.Name)
+				if !ok || !strings.Contains(d.Source.Text, `"`+key+`"`) || len(d.Transfers) < 2 || d.Transfers[1].Text != "String actual" {
+					t.Fatalf("handler %s has source %s and transfers %v", u.CallableFacts.Name, d.Source.Text, d.Transfers)
+				}
+			}
+		})
+	}
+}

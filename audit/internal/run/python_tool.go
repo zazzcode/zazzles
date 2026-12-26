@@ -95,22 +95,22 @@ func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Resul
 // allPackages reports whether the scanner has to list every package, for the check of what it
 // examined. A Python lockfile has no such check.
 func (tool CheckedTool) allPackages() bool {
-	return tool.ecosystem == model.EcosystemYarn || tool.ecosystem == model.EcosystemMaven
+	return tool.ecosystem == model.EcosystemYarn || model.EcosystemOf(tool.ecosystem).Inventory
 }
 
 // kind names the ecosystem in a reason.
 func (tool CheckedTool) kind() string {
-	switch tool.ecosystem {
-	case model.EcosystemYarn:
+	if tool.ecosystem == model.EcosystemYarn {
 		return "Yarn"
-	case model.EcosystemMaven:
-		return "Maven"
+	}
+	if row := model.EcosystemOf(tool.ecosystem); row.Inventory {
+		return row.Display
 	}
 	return "Python"
 }
 
 // pythonInvoke runs one tool in a run-owned scratch directory with a confined environment. It
-// serves a Python input, a Yarn lockfile (D-3) and a Maven inventory; its failure reasons name the
+// serves a Python input, a Yarn lockfile (D-3) and an inventory; its failure reasons name the
 // ecosystem.
 func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, args []string) Result {
 	fail := func(reason string) Result { return Result{Exit: -1, Reason: reason} }

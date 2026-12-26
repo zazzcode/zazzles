@@ -52,6 +52,10 @@ func pathDescriptors() ([]Component, error) {
 		v := base("api."+id, "api_contract", "internal/analysispacks/path.go", []string{model.Library}, encoded(model))
 		v.CompiledOwner = pathOwners[id]
 		v.Tests = []string{"TestPathComponentSelection", "TestPathBindingsAndOptions"}
+		if id == JavaReadStringContract {
+			v.Tests = []string{"TestJavaPathOperand", "TestJavaPathSelection"}
+			v.Limits = append(v.Limits, "Only Files.readString(Path.of(value)) with a single string from an HTTP handler or one same-class helper.")
+		}
 		v.Limits = append(v.Limits, "runtime/library version not inferred; only the verified operation and operand contract applies")
 		out = append(out, v)
 	}

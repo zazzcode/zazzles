@@ -5,6 +5,7 @@ import (
 	"path"
 	"path/filepath"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/sbom"
 )
@@ -52,6 +53,12 @@ func (b bundle) inventoryInputs(i int, scope string) []sbom.Input {
 	}
 	if pr.Inventory != nil {
 		in.Data, in.Source = b.Raw[pr.Inventory.Path], path.Join(p.Dir, model.EcosystemOf(p.Ecosystem).Manifest)
+		// No file of the target was read when the owner supplied the inventory.
+		if packages, err := inventory.Decode(in.Data); err == nil {
+			if name, digest := packages.SuppliedFile(); name != "" {
+				in.Source, in.SHA256 = "supplied inventory "+name, digest
+			}
+		}
 	}
 	return []sbom.Input{in}
 }

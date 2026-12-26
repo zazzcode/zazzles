@@ -8,14 +8,14 @@ import (
 )
 
 func TestCommandGuidanceIdentityAndSections(t *testing.T) {
-	for language, id := range map[lang.Language]string{lang.JavaScript: "zazzles.command.javascript", lang.TypeScript: "zazzles.command.javascript", lang.Python: "zazzles.command.python"} {
+	for language, id := range map[lang.Language]string{lang.JavaScript: "zazzles.command.javascript", lang.TypeScript: "zazzles.command.javascript", lang.Python: "zazzles.command.python", lang.Java: "zazzles.command.java"} {
 		g, err := CommandBody(language)
 		if err != nil || g.ID != id || g.Version != "1" {
 			t.Fatalf("%s: %+v %v", language, g, err)
 		}
 	}
 	// Command guidance must not enter the default language selection.
-	for _, language := range []lang.Language{lang.JavaScript, lang.Python} {
+	for _, language := range []lang.Language{lang.JavaScript, lang.Python, lang.Java} {
 		g, _ := ForLanguage(language)
 		if strings.HasPrefix(g.ID, "zazzles.command") {
 			t.Fatalf("command document leaked into default selection: %s", g.ID)

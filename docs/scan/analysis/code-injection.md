@@ -28,6 +28,25 @@ XSS claim.
   dependency paths — path control is content control — so `eval('?>' . file_get_contents($p) . '<?php ')`
   with a request-derived `$p` is a code claim alongside its filesystem read claim.
 
+## Java script source
+
+For an annotated HTTP handler the scanner can follow a named query or header string
+into [ScriptEngine.eval(String)](https://docs.oracle.com/en/java/javase/21/docs/api/java.scripting/javax/script/ScriptEngine.html#eval(java.lang.String)).
+The string supplies the script. The receiver must be a unique final instance field
+declared as `javax.script.ScriptEngine` by full name or explicit import. A parameter
+can hide that field. An explicit `this` still names the field.
+
+The call can appear directly or in one non-overridable helper in the same class.
+For each caller the scanner follows the actual argument into the helper parameter.
+A fixed argument stays fixed even if another caller supplies request text to the
+same helper. An earlier call that receives the same HTTP field leaves the path
+in Review when its effect on reaching the evaluator is unknown.
+
+Other overloads, aliases, chained receivers, inherited members and arbitrary
+statement sequences fall outside this binding. A method called `eval` alone does
+not establish which interface receives the call. The declaration cannot establish
+an installed provider, language, sandbox, permissions or an execution result.
+
 ## Evidence and decisions
 
 Each operand has source paths, verified binding evidence, callable/control-flow evidence, and its
@@ -64,6 +83,19 @@ engine (options reaching generated JavaScript) is not modelled here. The templat
 claim of the same construction stay separate findings and are linked (`linked_use_ids`) when one
 sink span contains the other in the same invocation. `Environment.from_string` on a Jinja
 environment object is not yet recognised.
+
+### Java inline templates
+
+A [Handlebars compiler](https://experienceleague.adobe.com/en/tools/aem-api-documentation/6-5/javadoc/com/github/jknack/handlebars/Handlebars.html)
+receives template source in `compileInline(String)`. The Java reader follows the named
+HTTP field through the same [instance field and helper checks](#java-script-source)
+as a script call. Here the declared type must resolve to
+`com.github.jknack.handlebars.Handlebars`. The execution context is `template_engine`.
+
+A location passed to `compile` names a resource. Data supplied to `Template.apply`
+belongs to rendering. Neither identifies inline source. An inline compilation alone
+establishes no HTML output or script operation. A complete input path can support a
+template finding. Earlier unresolved operations on that field keep the path in Review.
 
 ## Bounds
 

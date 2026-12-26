@@ -46,6 +46,18 @@ package parse
 //   - Returned: tests whether the enclosing callable returns this callable.
 //     The adapter supplies the language's ReturnGrammar.
 //
+// Source of a SQL text record (source_file.go, entry_route.go, sql_text_source.go, source_around.go, source_not_shown.go):
+//   - SourceFile (Root, Src, Bindings, Name, Reads, WritesOuter, Defines, Functions, Block,
+//     Entries, Comments, Hash): a parsed file with the adapter's answers about its syntax.
+//   - SourceFile.Indexed: the file with its statements read, so that each record does not read them again.
+//   - EntryRoute (Method, Path, Router): what the reader of an entry states about its requests.
+//   - EntryStatement (From, To, EntryRoute): the statement that is an entry and nothing more.
+//   - AttachSQLTextSource: attaches to a record a slice of each of its files and the names of the rest.
+//   - SQLTextNotShown: the start of the line of names; internal/judge explains it to the model.
+//   - SQLTextEvidenceKinds: the context kinds that internal/judge sends for a SQL text record.
+//   - RelevantClosure, SQLTextCovered and SQLTextNamesLimit are exported for the tests of
+//     the adapters and of internal/judge.
+//
 // Entries and checks (entry_context.go, check_context.go):
 //   - SnapshotID: the versioned, content-addressed ID of one snapshot record.
 //   - HTTPEntry: the snapshot HTTP entry for a route registration.

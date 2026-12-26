@@ -145,3 +145,4 @@ About 34 counted files. Split if it passes 50: 4.1 and 4.2 first, 4.3 second.
 
 - 2026-12-15 · Drafted.
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
+- 2026-12-25 · The [Python reading repairs](../../python-reading-repairs.md) take over one part of section 4.3 for Python: finding and running the method of an object that the code creates.

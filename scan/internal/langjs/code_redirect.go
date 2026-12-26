@@ -255,7 +255,7 @@ func (f *flow) recordInterpreter(call, arg *sitter.Node, v value, family, op, co
 	} else {
 		u.Redirect = &analysis.RedirectFacts{Operation: op, ContractID: contract, DestinationOrigin: analysis.DestinationRequest, Paths: paths}
 	}
-	f.uses = append(f.uses, u)
+	f.addUse(u)
 }
 
 func (f *flow) fixedLiteralRedirect(n *sitter.Node) bool {

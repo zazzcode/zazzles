@@ -130,16 +130,40 @@ Specifications live in [`scan/`](scan/).
 | 78.24 | [Java logging](scan/java-logging.md) | Bind one message argument to the existing logging family | 2026-12-25 | In work |
 | 78.25 | [Project sensitive data fields](scan/sensitive-data-fields.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
 | 78.26 | [Shared Java methods](scan/java-shared-methods.md) | Group Java logging operations by their enclosing method while keeping each route’s bindings | 2026-12-25 | In work |
+| 135 | [Prototype writes and Java](scan/java-prototype-writes.md) | Keep Java map writes separate from JavaScript and TypeScript operations in mixed projects | 2026-12-26 | Merged (PR #692) |
 
 ### Planned
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | Planned |
-| 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | Planned |
-| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
+| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | In review |
+| 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | In review |
+| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | In review |
+| 136 | [Java process arguments](scan/java-command.md) | Keep executable and argument positions in a single vector | 2026-12-26 | Planned |
+| 137 | [Java redirect destinations](scan/java-redirect.md) | Distinguish the response object from the request field that supplies the destination | 2026-12-26 | Planned |
+| 138 | [Java script source](scan/java-code.md) | Distinguish script source from a data argument | 2026-12-26 | Planned |
+| 139 | [Java template source](scan/java-template.md) | Separate inline compilation from resource lookup and render values | 2026-12-26 | Planned |
+| 140 | [Java object deserialization](scan/java-deserialization.md) | Verify the data operand and preserve unknown type permissions | 2026-12-26 | Planned |
+| 141 | [Java outbound HTTP observations](scan/java-outbound.md) | Keep fixed destinations and response data separate | 2026-12-26 | Planned |
+| 142 | [Java server-side request destinations](scan/java-ssrf.md) | Bind a request string to the destination of a server call | 2026-12-26 | Planned |
+| 143 | [Java document operations](scan/java-document.md) | Follow a parsed string to a typed MongoDB collection | 2026-12-26 | Planned |
+| 144 | [Java multipart writes](scan/java-upload.md) | Keep the part, client filename and destination separate | 2026-12-26 | Planned |
+| 149 | [Java declared field validation](scan/java-validation.md) | Join a named request field to its nonempty policy and guard | 2026-12-26 | Planned |
+| 150 | [Java session cookie settings](scan/java-configuration.md) | Tie explicit flags to the cookie carrying a session identifier | 2026-12-26 | Planned |
+| 151 | [Java request-selected fields](scan/java-mass-assignment.md) | Distinguish the name of a property from the assigned value | 2026-12-26 | Planned |
+| 152 | [Java record authorization](scan/java-authorization.md) | Tie the manager lookup and removal to the requested record | 2026-12-26 | Planned |
+| 153 | [Java password storage](scan/java-password-hash.md) | Require a password update to establish the use of a digest | 2026-12-26 | Planned |
+| 154 | [Java account enumeration](scan/java-account-enumeration.md) | Link a login lookup to both responses and unresolved access | 2026-12-26 | Planned |
+| 155 | [Java recovery delivery](scan/java-recovery-delivery.md) | Verify one replacement credential in an account update and a message | 2026-12-26 | Planned |
+| 156 | [Java HTTP access declarations](scan/java-http-access.md) | Keep the registered method and distinguish a declared role from enforcement | 2026-12-26 | Planned |
+| 145 | [Java reflected HTML output](scan/java-xss.md) | Bind a string to its servlet response and markup context | 2026-12-26 | Planned |
+| 146 | [Java diagnostic response output](scan/java-exposure.md) | Require the diagnostic operation inside an HTTP body write | 2026-12-26 | Planned |
+| 147 | [Java GraphQL resolvers](scan/java-graphql.md) | Bind a Spring controller argument to a declared parent and field | 2026-12-26 | Planned |
+| 148 | [Java unary gRPC methods](scan/java-grpc.md) | Verify an explicit service definition and trace its scalar request field | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
+| 134 | [Python reading repairs](scan/python-reading-repairs.md) | Methods of a project class, imports of everything, functions that a framework runs, and constants of another file are followed in Python | 2026-12-25 | In work: slice 1 of 4 merged (PR #668) |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |
+| 128 | [Registration and report files](scan/evidence-file-layout.md) | Separate registration, home assignment and rendering from their verification helpers | 2026-12-25 | In work |
 | 63 | [Phase 7: npm corpus and direct-model baseline](scan/architecture-phase-7-npm-corpus.md) | A pinned npm library corpus, answer keys and a direct-model baseline | 2026-11-17 | Plan order 4 (waypoint W2) |
 | 64 | [Phase 8: npm library mode](scan/architecture-phase-8-npm-library-mode.md) | Library-mode scanning on the existing analyzers | 2026-11-17 | Starts after phase 7 (waypoint W4) |
 | 65 | [Phase 9: Drupal](scan/architecture-phase-9-drupal.md) | Drupal module routes as PHP entries | 2026-11-17 | Planned |
@@ -173,6 +197,7 @@ Specifications live in [`scan/`](scan/).
 | 125.1 | [Python value collection](scan/python-value-layout.md) | Separate value collection, bindings and call facts while preserving the reader’s answers | 2026-12-25 | In work |
 | 127 | [JavaScript and Python reader files](scan/reader-file-layout.md) | Group JS and TS flow, registration facts, routes and their language tests by responsibility | 2026-12-25 | In work |
 | 133.1 | [Which invocation does the decision model see](scan/invocation-evidence.md) | An offline test of which call and which operation each SQL question identifies, in Python, JavaScript and TypeScript | 2026-12-25 | In review (PR #669). [Results](../evaluation/invocation-evidence.md) |
+| 133.2 | [Give each invocation its own question](scan/invocation-evidence-repair.md) | One SQL question for each way to reach an operation, which names its calls and holds the source it depends on, in Python, JavaScript and TypeScript | 2026-12-25 | In review, three slices (PR #670, #671, #672) |
 
 ## 2. Dependency Audit (`audit/`)
 

@@ -28,6 +28,7 @@ answers into findings.
 
 | Question | Page |
 | --- | --- |
+| Where does a Scan feature or fix belong? | [Changing a language reader or analyzer](#changing-a-language-reader-or-analyzer) |
 | How does source become evidence, and how far are values followed? | [From source to evidence and claims](evidence-and-claims.md) |
 | What is an entry, and which code does it run? | [Common entries and dispatch](common-entry-dispatch.md) |
 | Which analyzers exist, and how is their knowledge chosen? | [Analyzers and analysis packs](analysis-packs.md) |
@@ -61,7 +62,7 @@ result of Code Scan for open questions, not a quality check.
 
 ## Analyzer terminology
 
-An **analyzer** finds and judges one weakness in every supported language, such as the **SQL Injection Analyzer** or the **Mass
+An **analyzer** finds and judges one weakness in the languages that have a binding for it. Examples include the **SQL Injection Analyzer** or the **Mass
 Assignment Analyzer**. Name it after its weakness. "Injection Analyzer" alone is ambiguous. The
 [analyzer table](analysis-packs.md#current-implementation-status) lists all of them. When to change or create one is in the
 [analyzer standard](../standards/analyzers.md).
@@ -130,24 +131,30 @@ flowchart TD
     Walk --> Pipeline["pipeline: choose and run the language runners"]
     Pipeline --> Runners["langjs, langpy, langphp, langjava on the core in parse:<br/>entries, uses, evidence, gaps"]
     Runners --> Assemble["parse.Assemble: one report"]
-    Catalog["analysispacks, guidelines:<br/>knowledge and questions"] --> Assemble
-    Assemble --> Judge["judge: gates, requests, answers, policy"]
+    Catalog["analysispacks, guidelines:<br/>knowledge and questions"] --> Select["analysispacks.Attach: select components for each use"]
+    Assemble --> Select
+    Select --> Judge["judge: gates, requests, answers, policy"]
     Catalog --> Judge
     Judge --> Report["report: findings, JSON, HTML, SARIF"]
-    Assemble -->|"without a judge"| Report
+    Select -->|"without a judge"| Report
 ```
 
 `scan/cmd/scan` calls `scan/cli.Run`, which connects the stages. All analyzers use the same stages.
 
-- **One walk.** `pipeline` reads the list of files once and gives it to every runner.
-- **Runners.** A full scan always runs JavaScript and TypeScript. Python, PHP and Java each run when the target has files
-  in that language. Selecting a file with `--entry` runs only its language runner. Deployment files are read by the PHP runner
-  ([configuration](configuration-analysis.md)).
-- **Order.** Runners work at the same time and share nothing that changes. `parse.Assemble` joins their reports in a fixed order,
-  so the same source gives the same IDs, JSON and requests. When several runners fail, the error of the first one in that order is
-  returned.
-- **Selection.** `analysispacks.Attach` adds the components of each record. A record whose selection fails is kept, with the
-  reason.
+- **Inventory and selection.** [Inventory.Runners](../../scan/internal/parse/inventory.go) chooses from one walk.
+  A full scan starts with JS/TS and includes Python, PHP and Java when their files exist. An explicit Python,
+  PHP or Java entry selects that runner alone. Other entries take the JS/TS branch. This fallback gives Go
+  no analysis support. The PHP reader also reads [deployment files](configuration-analysis.md).
+- **Scheduling.** [The pipeline](../../scan/internal/pipeline/pipeline.go) gives each selected runner its own
+  result slot. One worker runs them in order. Concurrent runs report the first error in that same order.
+  Runners that supply registration rows expose them through `RunWithRegistrations`.
+- **Assembly.** [parse.Assemble](../../scan/internal/parse/assemble.go) merges into the JS/TS report in Python,
+  PHP, Java order, applies the shared registration limit and finalizes entries. Without a JS/TS report it
+  accepts exactly one already finalized report for an explicit entry. The pipeline then attaches function
+  mentions, check matches and the sensitive field summary. `analysispacks.Attach` selects components per use.
+- **Route listing.** [pipeline.Routes](../../scan/internal/pipeline/routes.go) has its own walk. It calls all
+  four route readers and sorts routes and gaps by source location and then path or kind. A route in this
+  listing alone establishes no data flow.
 - **Judging.** Every record that an answer can change is judged, without a limit on their number
   ([sending a request](trace-judgment.md#provider-boundary)). Answers of a live model can differ between runs.
 - **Optional.** `--discover-routes` asks the model for route proposals. They stay apart from the results ([input and value
@@ -170,7 +177,42 @@ least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its f
 - **Directions of import.** Adapters import `parse`. `parse` imports no adapter, and no adapter imports `pipeline`. Shared records
   contain no Tree-sitter node and nothing of a provider.
 - `langjava` records concrete methods and directly returned lambdas. Its HTTP reader binds annotated handlers to the same method inventory. The invocation walker follows positional arguments into a single local helper. The logging adapter consumes those bindings.
+  The registration reader collects method references on the open tree. A registration never dispatches a call.
 - `lang` recognizes Go files. They have no runner.
+
+### Changing a language reader or analyzer
+
+Start with one source example and the first fact that is missing or wrong. Follow the same input from
+its entry to the exact operation argument. A new file extension, a runnable reader, a recognized entry
+and an enabled analyzer are four separate capabilities. State which one the change affects.
+
+| First difference | Owner and check |
+| --- | --- |
+| Missing file, runner or route | Check [file recognition](../../scan/internal/lang/lang.go), [selection](../../scan/internal/parse/inventory.go) and the two paths through the [pipeline](#pipeline). Compare a full scan, an explicit entry, an unsupported file and [recorded runner names](../../scan/internal/pipeline/runner_names_test.go). |
+| Wrong import, receiver, parameter or operation | Fix the language reader beside its grammar. Test two callers with swapped arguments and a same-named declaration in another scope. Preserve source ranges and any unresolved step. |
+| An entry or control crosses callers | Compare [the entry, dispatch and invocation](common-entry-dispatch.md#the-records) before and after [finalization](../../scan/internal/parse/entry_context.go). A middleware registration shows a handoff. Require separate evidence of execution. [Shared code](saved-results.md#shared-code) groups locations for display while callers keep their own inputs and checks. |
+| Correct facts reach the wrong question | Follow [selection and guidance](analysis-packs.md#boundary-and-ownership) and the [binding checklist](../standards/analyzers.md#bind-another-language). Inspect the [offline request](../../scan/internal/judge/invocation_requests_test.go) for the caller, operand and missing evidence. |
+| A fact disappears only after saving | Compare the producer, [both readers](saved-results.md#the-two-readers) and the affected view. Check an earlier compatible report and a deliberate change of owner or source digest. |
+
+**Extend a trace without losing earlier work.** Python separates [class lookup](../../scan/internal/langpy/followed_classes.go)
+from [following methods](../../scan/internal/langpy/followed_methods.go). It defers extra calls and limits
+their work per invocation. `CandidateUse.Added` keeps their checks local during entry finalization.
+The [method tests](../../scan/internal/langpy/followed_methods_test.go) check what survives at the limit.
+For a new operation, put a known operation before and after repeated calls in the test. A late log must
+still be present when the extra work runs out. If an earlier call received the same value and could
+affect reachability, keep its evidence and the uncertainty. Repeat with an unrelated value as a control.
+
+**Keep language details local.** For containment the [JS/TS](../../scan/internal/langjs/value_call_facts.go),
+[Python](../../scan/internal/langpy/value_call_facts.go) and [PHP](../../scan/internal/langphp/value_call_facts.go)
+collectors pass spans from one file, ordered by start byte, to [parse.HoldsUse](../../scan/internal/parse/value_uses.go). For a returned function
+the [shared walk](../../scan/internal/parse/operation_function.go) needs syntax information. [Python](../../scan/internal/langpy/operation_function.go)
+and [Java](../../scan/internal/langjava/operation_function.go) each supply a `ReturnGrammar`. Reuse an
+existing function when its inputs already express the rule.
+
+**Check the whole repository.** [Mixed UI tests](../../scan/internal/pipeline/web_ui_test.go) exercise external
+JS beside server templates and TypeScript in a separate SPA module with Java, Python or PHP. A shared
+directory or path alone proves no runtime connection. Compare the caller, argument, operation and controls
+across worker counts, then compare unaffected IDs and request bytes. Equal totals can hide swapped callers.
 
 ### Why the files live here
 
@@ -214,15 +256,19 @@ language has its own binding and tests.
 
 ### Code Scan
 
+The JS/TS, Python and PHP packages expose `Run` for an analysis report. The
+[production pipeline](../../scan/internal/pipeline/pipeline.go) calls their `RunWithRegistrations`
+functions so the debug listing can show registration rows. `Routes` serves a separate listing.
+
 | Package | Responsibility |
 | --- | --- |
 | `scan/cmd/scan`, `cmd/scan` | The program, and a wrapper for the old path |
 | `scan/cli` | Flags, wiring, output modes, exit status, observation of the target repository for the run manifest |
 | `scan/internal/walk`, `lang` | The list of files with its limits; languages by file extension |
-| `scan/internal/pipeline` | One walk, choice and order of runners, checks and packs; the route list of `--routes` |
+| `scan/internal/pipeline` | Schedules selected runners in fixed slots, attaches checks and packs; the route list of `--routes` |
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
 | `internal/scanreceipt` | Checks Java source pins, HTTP ownership and callable definitions for both saved-run readers |
-| `scan/internal/langjava` | `Run` and `Routes` share HTTP discovery. `invocation.go` binds calls and `logging.go` checks logger fields and messages |
+| `scan/internal/langjava` | `RunWithRegistrations` and `Routes` share HTTP discovery. `invocation.go` binds calls, `logging.go` checks messages and `value_uses.go` supplies `registrations.go` with method references |
 | `scan/internal/langjs`, `langpy`, `langphp` | The language adapters: `Run` for the analysis, `Routes` for the route list |
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |

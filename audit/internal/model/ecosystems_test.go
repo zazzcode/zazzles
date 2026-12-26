@@ -62,6 +62,7 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 		"python": {false, false, false, true, "", "", "PyPI", "pypi", "requirements.txt", "pip", "PyPI", true},
 		"php":    {false, false, true, true, "", "", "Packagist", "composer", "composer.json", "composer", "Packagist", true},
 		"maven":  {false, false, false, true, "", "", "Maven", "maven", "pom.xml", "", "", true},
+		"gradle": {false, false, false, true, "", "", "Maven", "maven", "build.gradle", "", "", true},
 		// "composer" names a tool and graph nodes, never a project.
 		"composer": {toolLock: "composer.lock"},
 		"bun":      {known: true, manifest: "package.json"},
@@ -76,7 +77,7 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 			t.Errorf("%q:\n got %+v\nwant %+v", name, got, want)
 		}
 	}
-	tools := map[string]string{"npm": "npm: npm audit", "pnpm": "pnpm: pnpm audit", "yarn": "osv-scanner: ", "python": "pip-audit osv-scanner: ", "php": "composer: composer audit", "maven": "osv-scanner: "}
+	tools := map[string]string{"npm": "npm: npm audit", "pnpm": "pnpm: pnpm audit", "yarn": "osv-scanner: ", "python": "pip-audit osv-scanner: ", "php": "composer: composer audit", "maven": "osv-scanner: ", "gradle": "osv-scanner: "}
 	for _, row := range Ecosystems() {
 		if got, want := strings.Join(row.Tools, " ")+": "+row.AuditCommand, cmp.Or(tools[row.Name], ": "); got != want {
 			t.Errorf("%s: tools and command %q, want %q", row.Name, got, want)
@@ -107,10 +108,11 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 	}
 }
 
-// The evidence of a Maven project is an inventory, and its versions follow Maven's order. No other row has one.
+// The evidence of a Maven or Gradle project is an inventory, and its versions follow Maven's order. No
+// other row has one.
 func TestMavenRow(t *testing.T) {
 	for _, row := range Ecosystems() {
-		if row.Inventory != (row.Name == EcosystemMaven) {
+		if row.Inventory != (row.Name == EcosystemMaven || row.Name == EcosystemGradle) {
 			t.Errorf("%s: evidence from an inventory = %v", row.Name, row.Inventory)
 		}
 	}
@@ -123,6 +125,11 @@ func TestMavenRow(t *testing.T) {
 	}
 	if SameRegistry(EcosystemMaven, "npm") || NPMPackages(EcosystemMaven) {
 		t.Error("Maven packages have the registry of npm")
+	}
+	// The two rows differ in their names and in the file that describes a project.
+	gradle := EcosystemOf(EcosystemGradle)
+	if gradle.Display != "Gradle" || !SameRegistry(EcosystemMaven, EcosystemGradle) || !KeepsReaderFix(EcosystemGradle) || VersionsOf(EcosystemGradle) != MavenVersions {
+		t.Errorf("the row of Gradle: %+v", gradle)
 	}
 }
 

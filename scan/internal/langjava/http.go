@@ -10,6 +10,7 @@ import (
 )
 
 type handler struct {
+	response     *sitter.Node
 	route        analysis.Route
 	registration analysis.Evidence
 	inputs       []analysis.InputBinding
@@ -17,10 +18,11 @@ type handler struct {
 }
 
 type controllerInfo struct {
+	mark                        *sitter.Node
 	namespace, prefix, instance string
 }
 
-func httpHandler(m *method) (handler, bool) {
+func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	c := m.class
 	s := c.src
 	modifiers := modifiersOf(m.node)
@@ -55,8 +57,11 @@ func httpHandler(m *method) (handler, bool) {
 	if len(path) > 256 {
 		return handler{}, false
 	}
-	inputs, ok := httpInputs(m, c.http.namespace)
-	if !ok {
+	inputs, response, ok := httpInputs(m, c.http.namespace)
+	if !ok || response != nil && c.inherited {
+		if out != nil {
+			m.unboundOperations(out)
+		}
 		return handler{}, false
 	}
 	registration := s.evidence("java_http_mapping", mapping)
@@ -66,7 +71,7 @@ func httpHandler(m *method) (handler, bool) {
 		Method: verb, PathPattern: path, Framework: "java-annotation", Registration: span,
 		Handler: analysis.Symbol{Name: m.callable.Name, Kind: "function", Span: m.callable.Definition.Span},
 	}
-	return handler{route: route, registration: registration, inputs: inputs, instance: c.http.instance}, true
+	return handler{response: response, route: route, registration: registration, inputs: inputs, instance: c.http.instance}, true
 }
 
 func readController(c *class) *controllerInfo {
@@ -103,7 +108,7 @@ func readController(c *class) *controllerInfo {
 	if controller == nil {
 		return &controllerInfo{}
 	}
-	info := &controllerInfo{namespace: namespace, instance: fmt.Sprintf("java:%s:%s:%d", s.file.Span.File, s.file.SHA256, c.node.StartByte())}
+	info := &controllerInfo{mark: controller, namespace: namespace, instance: fmt.Sprintf("java:%s:%s:%d", s.file.Span.File, s.file.SHA256, c.node.StartByte())}
 	if prefix != nil {
 		path, ok := mappingPath(s, prefix)
 		if !ok {
@@ -114,34 +119,39 @@ func readController(c *class) *controllerInfo {
 	return info
 }
 
-func httpInputs(m *method, namespace string) ([]analysis.InputBinding, bool) {
+func httpInputs(m *method, namespace string) ([]analysis.InputBinding, *sitter.Node, bool) {
 	s := m.class.src
 	params := m.node.ChildByFieldName("parameters")
 	if params == nil {
-		return nil, false
+		return nil, nil, false
 	}
 	var inputs []analysis.InputBinding
+	var response *sitter.Node
 	seen := map[string]bool{}
 	for _, p := range codeChildren(params) {
-		if p.Kind() != "formal_parameter" || len(inputs) >= maxArguments || p.ChildByFieldName("dimensions") != nil {
-			return nil, false
+		if p.Kind() != "formal_parameter" || len(seen) >= maxArguments || p.ChildByFieldName("dimensions") != nil {
+			return nil, nil, false
 		}
 		typ := s.text(p.ChildByFieldName("type"))
-		if m.resolve(typ) != "java.lang.String" {
-			return nil, false
-		}
 		name := s.text(p.ChildByFieldName("name"))
 		if name == "" || seen[name] {
-			return nil, false
+			return nil, nil, false
 		}
 		seen[name] = true
+		if m.resolve(typ) != "java.lang.String" {
+			if response != nil || m.responseType(p) != servletResponse {
+				return nil, nil, false
+			}
+			response = p
+			continue
+		}
 		annotations := httpAnnotations(modifiersOf(p))
 		if len(annotations) != 1 {
-			return nil, false
+			return nil, nil, false
 		}
 		pkg, role := annotationRole(s, m.resolve, annotations[0])
 		if pkg != namespace {
-			return nil, false
+			return nil, nil, false
 		}
 		var part string
 		switch role {
@@ -150,17 +160,17 @@ func httpInputs(m *method, namespace string) ([]analysis.InputBinding, bool) {
 		case "RequestHeader", "Header":
 			part = "http.header"
 		default:
-			return nil, false
+			return nil, nil, false
 		}
 		key := annotationLiteral(s, annotations[0], "name")
 		if key == "" || strings.Contains(key, "/") {
-			return nil, false
+			return nil, nil, false
 		}
 		input := parse.HTTPInput(part, name, s.evidence("input_source", p))
 		input.Projection = []string{key}
 		inputs = append(inputs, input)
 	}
-	return inputs, true
+	return inputs, response, true
 }
 
 func publicHandler(modifiers *sitter.Node) bool {

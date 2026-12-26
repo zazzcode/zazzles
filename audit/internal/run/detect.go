@@ -50,6 +50,8 @@ type directory struct {
 	manifest     manifest
 	badJSON      bool
 	composerName string
+	// supplied is set when the owner supplied an inventory for a JVM project in this directory.
+	supplied bool
 }
 
 type manifest struct {
@@ -83,8 +85,10 @@ func DiscoveryGapsNamed(limits []string) bool {
 	return named && !slices.Contains(limits, limitUnread)
 }
 
-// Detect walks the target once, excluding the validated destination when it is nested.
-func Detect(root, output string) Discovery {
+// Detect walks the target once, excluding the validated destination when it is nested. supplied are
+// the directories, relative to the target, for which the owner supplied an inventory. A directory
+// among them that holds a build file of the JVM is a project of its own, whatever that file says.
+func Detect(root, output string, supplied ...string) Discovery {
 	result := Discovery{Projects: []model.Project{}, Limits: []string{}, Python: map[string]PythonPlan{}, Maven: map[string]MavenInput{}}
 	dirs := map[string]*directory{}
 	var order []string
@@ -104,7 +108,7 @@ func Detect(root, output string) Discovery {
 				skips++
 				return filepath.SkipDir
 			}
-			dirs[relative] = &directory{relative: relative, files: map[string]fs.DirEntry{}}
+			dirs[relative] = &directory{relative: relative, files: map[string]fs.DirEntry{}, supplied: slices.Contains(supplied, relative)}
 			order = append(order, relative)
 			return nil
 		}
@@ -374,19 +378,25 @@ func otherProjects(d *directory) []model.Project {
 			found["ruby"] = true
 		case f == "build.gradle", f == "build.gradle.kts":
 			// A pom.xml beside them makes the directory a Maven project or a member of one.
-			if d.files[pomFile] == nil {
+			switch {
+			case d.files[pomFile] != nil:
+			case d.supplied:
+				found[model.EcosystemGradle] = true
+			default:
 				found["jvm"] = true
 			}
 		case strings.HasSuffix(f, ".csproj"):
 			found["dotnet"] = true
 		}
 	}
-	languages := map[string]string{"php": "PHP", "go": "Go", "rust": "Rust", "ruby": "Ruby", "jvm": "JVM", "dotnet": ".NET"}
+	languages := map[string]string{"php": "PHP", "go": "Go", "rust": "Rust", "ruby": "Ruby", "jvm": "JVM", model.EcosystemGradle: "Java", "dotnet": ".NET"}
 	var projects []model.Project
 	for ecosystem := range found {
 		p := project(d.relative, ecosystem, languages[ecosystem])
 		p.Status = "unsupported"
 		switch ecosystem {
+		case model.EcosystemGradle:
+			p.Status = ""
 		case "php":
 			p.Tool.Name = Composer
 			if d.composerName != "" {

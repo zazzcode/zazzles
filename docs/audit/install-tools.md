@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Maven](#maven) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [Trusted folders](#trusted-folders) · [CI setup](guides/ci.md#github-actions)
+[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Maven](#maven) · [Gradle](#gradle) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [Trusted folders](#trusted-folders) · [CI setup](guides/ci.md#github-actions)
 
 ## Every user
 
@@ -148,6 +148,11 @@ Maven, a JDK and the local Maven repository are not used. The computer needs a c
 `https://repo.maven.apache.org`. The flag that a Maven project needs is `--all-packages`, as for Yarn.
 See the [Maven rules](reference/rules/ecosystems.md#maven).
 
+### Gradle
+
+Install [OSV-Scanner](#osv-scanner). Audit does not run Gradle: you let the build
+[write an inventory](guides/running.md#java-inventory-from-the-build) and supply it.
+
 ### Run and open a local report
 
 Return to the [first audit](README.md#first-steps) for the command and report path.
@@ -259,8 +264,8 @@ See [Python coverage](how-it-works.md#python-audits) and [how to identify direct
 
 OSV-Scanner reads a lockfile and queries the OSV advisory database. Audit runs it for Python
 lockfiles, for Yarn's `yarn.lock` and for the packages of a Maven project, one file per invocation with resolution off. Install it
-if your projects use one of the [lockfiles that need it](#which-tool-you-need) or Yarn or Maven; it is the
-only tool for a Yarn or Maven project. The tested version is **2.7.1**. For these two Audit also
+if your projects use one of the [lockfiles that need it](#which-tool-you-need) or Yarn, Maven or Gradle; it is the
+only tool that Audit runs for these three. The tested version is **2.7.1**. For them Audit also
 passes `--all-packages`, so the output lists every package OSV-Scanner examined and Audit can
 check that none was skipped. A version whose help does not show that flag leaves such a project
 `failed` with `osv-scanner audit flag support is unverified for a Yarn project, which needs
@@ -285,7 +290,7 @@ check that none was skipped. A version whose help does not show that flag leaves
   `osv-scanner --version`.
 
 Run `./bin/audit tools`. A working install shows `osv-scanner found … 2.7.1 tested`. The
-rows `osv-scanner (yarn)` and `osv-scanner (maven)` are the checks for Yarn and Maven projects, which also need
+rows `osv-scanner (yarn)`, `osv-scanner (maven)` and `osv-scanner (gradle)` are the checks for those projects, which also need
 `--all-packages`.
 
 ### PHP and Composer

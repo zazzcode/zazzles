@@ -120,8 +120,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
-      "use_id": "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
+      "id": "finding:candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03",
+      "use_id": "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03",
       "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
       "invocation_context_id": "invocation:v1:88257c8fffb4ec16eb72bbfb2426e85413f3d7a92f589fd4e74bc28fa8ed30c8",
       "record_type": "finding",
@@ -154,7 +154,7 @@
       },
       "assessment_state": "completed",
       "grouped_use_ids": [
-        "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f"
+        "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4"
       ]
     },
     {
@@ -224,8 +224,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f",
-      "use_id": "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f",
+      "id": "finding:candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4",
+      "use_id": "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4",
       "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
       "invocation_context_id": "invocation:v1:5b0aa7b41da6a49b019cb8d9e33d9170a4179bc0da8781171d177eb2a75a6e06",
       "record_type": "finding",
@@ -234,7 +234,7 @@
       "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
       "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.query.user reaches a sensitive use with no validator call in the handler or applicable middleware",
       "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Assessment derived from equivalent entry context candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961; scanner policy was applied independently to this candidate.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Separate input data from SQL structure",
         "actions": [
@@ -257,7 +257,7 @@
         "reason": null
       },
       "assessment_state": "completed",
-      "grouped_into": "finding:candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961"
+      "grouped_into": "finding:candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03"
     },
     {
       "type_ids": [
@@ -12615,7 +12615,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
+      "id": "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03",
       "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
       "invocation_context_id": "invocation:v1:88257c8fffb4ec16eb72bbfb2426e85413f3d7a92f589fd4e74bc28fa8ed30c8",
       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
@@ -12762,13 +12762,74 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();\n\n// One middleware with two problems, one of them inside a callback.\nfunction audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}\napp.get(\"/orders\", audit, (req, res) =\u003e { res.end(\"orders\"); });\napp.get(\"/pay\", audit, (req, res) =\u003e { res.end(\"pay\"); });\n\n// The returned function is a function of its own, and its callback belongs to it.\nfunction limiter(name) {\n  return (req, res, next) =\u003e {\n    if (!req.query.client) return res.status(400).end();\n    exec(\"ratectl hit \" + req.query.client);\n    store.count(name).then((hits) =\u003e { exec(\"ratectl log \" + req.query.client); next(); });\n  };\n}\napp.get(\"/search\", limiter(\"search\"), (req, res) =\u003e { res.end(\"search\"); });\napp.get(\"/export\", limiter(\"export\"), (req, res) =\u003e { res.end(\"export\"); });\n\n// Two functions without a name in one setup function are two functions.\nfunction setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();\n\n// No function is around this callback.\nprocess.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();\napp.get(\"/login\", session.open, (req, res) =\u003e { res.end(\"login\"); });\napp.get(\"/logout\", session.open, (req, res) =\u003e { res.end(\"logout\"); });\n\n// Two handlers of routes in one setup function are functions of their own, not callbacks of it.\nfunction pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();\n",
+          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();",
           "span": {
             "file": "node/server.js",
             "start_line": 1,
-            "end_line": 57,
+            "end_line": 6,
             "start_byte": 0,
-            "end_byte": 2296
+            "end_byte": 198
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}\napp.get(\"/orders\", audit, (req, res) =\u003e { res.end(\"orders\"); });",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 9,
+            "end_line": 16,
+            "start_byte": 268,
+            "end_byte": 566
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 31,
+            "end_line": 35,
+            "start_byte": 1195,
+            "end_byte": 1474
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "process.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 38,
+            "end_line": 47,
+            "start_byte": 1516,
+            "end_byte": 1845
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 52,
+            "end_line": 56,
+            "start_byte": 2086,
+            "end_byte": 2295
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "model_text": "[not shown in full in this file: GET /pay, limiter, GET /search, GET /export, GET /login, GET /logout]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 49,
+            "end_line": 49,
+            "start_byte": 1916,
+            "end_byte": 1916
           },
           "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
         }
@@ -12809,7 +12870,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "697b10fcfcf4ecc7db72ba2d7bdf64f9d96b3ec47020a89c2bf944eedee96013",
+        "request_digest": "1d45f68beebf34069028fec78ebcec72bb1f5e49d50dda65294296bebe963826",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
@@ -14103,7 +14164,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f",
+      "id": "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4",
       "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
       "invocation_context_id": "invocation:v1:5b0aa7b41da6a49b019cb8d9e33d9170a4179bc0da8781171d177eb2a75a6e06",
       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
@@ -14250,13 +14311,86 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();\n\n// One middleware with two problems, one of them inside a callback.\nfunction audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}\napp.get(\"/orders\", audit, (req, res) =\u003e { res.end(\"orders\"); });\napp.get(\"/pay\", audit, (req, res) =\u003e { res.end(\"pay\"); });\n\n// The returned function is a function of its own, and its callback belongs to it.\nfunction limiter(name) {\n  return (req, res, next) =\u003e {\n    if (!req.query.client) return res.status(400).end();\n    exec(\"ratectl hit \" + req.query.client);\n    store.count(name).then((hits) =\u003e { exec(\"ratectl log \" + req.query.client); next(); });\n  };\n}\napp.get(\"/search\", limiter(\"search\"), (req, res) =\u003e { res.end(\"search\"); });\napp.get(\"/export\", limiter(\"export\"), (req, res) =\u003e { res.end(\"export\"); });\n\n// Two functions without a name in one setup function are two functions.\nfunction setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();\n\n// No function is around this callback.\nprocess.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();\napp.get(\"/login\", session.open, (req, res) =\u003e { res.end(\"login\"); });\napp.get(\"/logout\", session.open, (req, res) =\u003e { res.end(\"logout\"); });\n\n// Two handlers of routes in one setup function are functions of their own, not callbacks of it.\nfunction pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();\n",
+          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();",
           "span": {
             "file": "node/server.js",
             "start_line": 1,
-            "end_line": 57,
+            "end_line": 6,
             "start_byte": 0,
-            "end_byte": 2296
+            "end_byte": 198
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 9,
+            "end_line": 15,
+            "start_byte": 268,
+            "end_byte": 501
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "app.get(\"/pay\", audit, (req, res) =\u003e { res.end(\"pay\"); });",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 17,
+            "end_line": 17,
+            "start_byte": 567,
+            "end_byte": 625
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 31,
+            "end_line": 35,
+            "start_byte": 1195,
+            "end_byte": 1474
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "process.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 38,
+            "end_line": 47,
+            "start_byte": 1516,
+            "end_byte": 1845
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 52,
+            "end_line": 56,
+            "start_byte": 2086,
+            "end_byte": 2295
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "model_text": "[not shown in full in this file: GET /orders, limiter, GET /search, GET /export, GET /login, GET /logout]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 49,
+            "end_line": 49,
+            "start_byte": 1916,
+            "end_byte": 1916
           },
           "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
         }
@@ -14297,8 +14431,7 @@
         }
       ],
       "assessment": {
-        "deduplicated_from": "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
-        "request_digest": "697b10fcfcf4ecc7db72ba2d7bdf64f9d96b3ec47020a89c2bf944eedee96013",
+        "request_digest": "255e8d6cab2cb1f17db268ddc6b606e962cbebf8894f9d1e856d69295c79d1c7",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
@@ -14326,6 +14459,10 @@
           "injection_protection": "vulnerable",
           "operation": "runs_sql",
           "request_control": "statement_text"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
         },
         "status": "completed",
         "provider": "openai",
@@ -46130,7 +46267,7 @@
     "Analyzer family selection: skipped [], only [sql,xss,command]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
     "6 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
     "4 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
-    "Judged 37 distinct candidate signatures across 38 total entry contexts (1 derived across equivalent entry contexts)."
+    "Judged 38 distinct candidate signatures across 38 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
     {
@@ -46191,7 +46328,7 @@
           {
             "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
             "use_ids": [
-              "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961"
+              "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03"
             ],
             "statuses": [
               "confirmed_vulnerability"
@@ -46201,7 +46338,7 @@
           {
             "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
             "use_ids": [
-              "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f"
+              "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4"
             ],
             "statuses": [
               "confirmed_vulnerability"

@@ -49,7 +49,8 @@ Start where you need it most: Dependency Audit and Code Scan also run on their o
 
 ## Dependency Audit
 
-Audit a repository with npm, pnpm, Yarn, pinned Python inputs, Composer lockfiles or Maven projects.
+Audit a repository with npm, pnpm, Yarn, pinned Python inputs, Composer lockfiles, or Maven projects.
+A Gradle project needs an [inventory that its build writes](docs/audit/guides/running.md#java-inventory-from-the-build).
 Dependency Audit reports affected versions, advisory sources, dependency paths,
 production and development scope, and possible fix targets. It also reports
 Node.js, Python and PHP runtime lifecycle evidence from repository declarations
@@ -164,7 +165,7 @@ in an authorized environment, run clean installs and behavior tests, and verify
 both production and all-dependency outcomes with fresh Audit evidence for the
 exact revision. The quick-start bundle above supports planning.
 
-The framework fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects.
+The framework fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects, and no Maven or Gradle projects yet.
 [Limits](docs/remediation/README.md#when-these-rules-do-not-apply-in-full)
 
 The framework also has steps that sign each result. They do not work with an

@@ -55,7 +55,7 @@ backed out before commit, for four reasons:
   at inert-argument expansion refusals. Ambient reads, decorators, mutation, unsupported binding and
   recursive cycles remain explicit blocking reasons. PHP builtin content effects preserve dependency
   provenance without granting protection; mutating container effects invalidate stale projections.
-  **Implemented (complete parameter witnesses):** all three languages also cache bounded
+  **Implemented (complete parameter witnesses):** JS/TS, Python and PHP also cache bounded
   straight-line/helper-DAG recipes with parameter-return/sink maps and original spans. Instantiation
   reuses native models with concrete caller values at supported refusals, rebuilding facts and
   evidence rather than copying a candidate template. Python additionally uses invocation-specific
@@ -79,11 +79,13 @@ message consumers. Adding a framework or transport MUST NOT duplicate a security
 
 The implemented Node slice uses this pattern for bounded Express/Fastify/Hapi HTTP contexts and
 existing GraphQL/gRPC records. The Python and PHP adapters write the same `InputFacts` records
-([input and value facts](evidence-and-claims.md#transport-neutral-input-and-value-evidence)). Each
-acquisition adapter lives in its language package (`scan/internal/langjs`, `scan/internal/langpy`,
-`scan/internal/langphp`) and reaches shared registration and finalization only through `parse`'s language
-core API (`core_api.go`); route inventory is assembled by `pipeline.Routes`. The walk also
-returns a `Deploy` list of allow-listed deployment files for configuration analysis. Optional
+([input and value facts](evidence-and-claims.md#transport-neutral-input-and-value-evidence)).
+The [Java HTTP reader](../../scan/internal/langjava/source.go) supplies an inventoried callable
+and named inputs to `parse.RegisterKnownInvocation`. The [language packages](README.md#language-adapters-and-the-shared-core)
+use the shared registration and finalization functions in `parse`. The separate route inventory
+is assembled by `pipeline.Routes`.
+
+The walk also returns a `Deploy` list of allow-listed deployment files for configuration analysis. Optional
 model-assisted discovery produces source-referenced proposals outside the trusted graph. Verified
 source existence is not verified dispatch; unknown wrappers remain provisional, not new edges.
 

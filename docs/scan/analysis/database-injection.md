@@ -266,14 +266,25 @@ measurements.
 - **Slots.** A value that reaches the text argument has slot `sql_text`. A value in another argument of the call, or in
   a bind call on a statement prepared from the text, has slot `sql_parameters`. A call with SQL text and no such value
   is not recorded.
+- **Java.** In a [supported HTTP handler](../detection-capabilities/sql-injection.md#java-handlers)
+  or one same-class helper, the receiver must be a simple name. The reader accepts ordinary unescaped
+  string literals, bound strings, parentheses and concatenation. Other arguments must each supply a
+  single value. A call with two matching statements is ambiguous. The reader stops following nested
+  expressions it cannot resolve. It does not follow assignments, text blocks, prepared objects, chains
+  or further helpers. Repeated calls retain the incoming argument positions and the source of each
+  request value. Large excerpts can leave a coverage gap.
 - **Contracts keep their records.** A call a contract records is unchanged and gains no second record. In JavaScript a
   record made only because the method is named `query`, with no contract, takes this contract when its argument is SQL
   statement text; otherwise it stays as it was.
 - **Contract and protocol.** The record carries contract `sql-text-v1`, and only that contract selects protocol
   `sql-text-operation-v1`.
 - **What is sent.** Notes on SQL as a query language, an entry note, the call, the request values, stored values under
-  their own name, and source: the handler, the functions the values pass through, and the file of the call (whole up
-  to 16 KB, else 60 lines on each side). The judge reads no file; the record carries the excerpts.
+  their own name, and source: the handler, the functions the values pass through, and the file of the call. In PHP that file is whole up
+  to 16,000 bytes, else 60 lines on each side of the call. In JavaScript, TypeScript and Python each file is a slice of its top-level statements, whatever its size, with
+  comments blanked. Whole: what holds the call or the path to it, what that reads by name, what runs when the file is loaded, and another route that the same request
+  can reach. The file that registers the route is included, and the file that mounts its router when the scanner has the mount as evidence. When the registration or the mount is a statement
+  of a function's own block, that function is sent in part: its first lines, what runs before it, what that reads, and the registration or mount. The rest is one line with the names,
+  `[not shown in full in this file: clean, Item, app.use( ×3, GET /y, … +12]`, where `×3` counts statements with the same label. A slice that exceeds 16,000 bytes is cut further and the record says so (`evidence_omitted_for_size`). The judge reads no file; the record carries the excerpts.
 - **What is asked.** Two closed questions. `operation`: does the call run SQL, or is it not a database operation (a log
   or print call that takes SQL text is recorded, and answered here). `request_control`: is there an input an attacker
   can send that changes the statement beyond the choices the code lists. The finding answers are `statement_text` and

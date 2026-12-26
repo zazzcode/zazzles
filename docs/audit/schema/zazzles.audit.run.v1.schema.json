@@ -2074,7 +2074,7 @@
           "$ref": "#/$defs/Input"
         },
         "inventory": {
-          "description": "The inventory that Audit wrote for a project without a lockfile, raw/projects/<n>/inventory.json (zazzles.audit.inventory/v1), with the scope inventory. Replay reads it instead of the target. Only a project with the ecosystem maven carries it, and such a project has no lock_evidence; absent when the project was excluded or failed before an inventory was written.",
+          "description": "The inventory that Audit wrote for a project without a lockfile, raw/projects/<n>/inventory.json (zazzles.audit.inventory/v1), with the scope inventory. Replay reads it instead of the target. Only a project with the ecosystem maven or gradle carries it, and such a project has no lock_evidence; absent when the project was excluded or failed before an inventory was written.",
           "$ref": "#/$defs/Input"
         },
         "sources": {

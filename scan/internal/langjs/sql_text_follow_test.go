@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -49,7 +50,7 @@ func sinks(uses []analysis.CandidateUse) []string {
 
 // sinkCovered reports the judge's requirement: the sink lies inside one context
 // evidence of an allowed kind with the same file string.
-func sinkCovered(u analysis.CandidateUse) bool { return sqlTextCovered(u.Context, u.Sink.Span) }
+func sinkCovered(u analysis.CandidateUse) bool { return parse.SQLTextCovered(u.Context, u.Sink.Span) }
 
 func contextOf(u analysis.CandidateUse, kind string) []analysis.Evidence {
 	var out []analysis.Evidence
@@ -155,7 +156,7 @@ func TestSQLTextFollowHelper(t *testing.T) {
 // holds reports a context evidence of an allowed kind, in file, that contains text.
 func holds(u analysis.CandidateUse, file, text string) bool {
 	for _, e := range u.Context {
-		if sqlTextEvidenceKinds[e.Kind] && e.Span.File == file && strings.Contains(e.Text, text) {
+		if parse.SQLTextEvidenceKinds[e.Kind] && e.Span.File == file && strings.Contains(e.Text, text) {
 			return true
 		}
 	}
@@ -186,9 +187,13 @@ func TestSQLTextFollowDefinitionEvidence(t *testing.T) {
 		files := map[string]string{"server.js": "const express=require('express');const app=express();\nconst BASE = 'SELECT * FROM users WHERE id = '\n" + pad +
 			"app.get('/x', async (req, res) => {\n  await db.run(BASE + req.query.id)\n})\n" + pad}
 		u := expectOne(t, sqlTextAnalyze(t, files), "sql_text")
-		defs := contextOf(u, "referenced_definition")
-		if len(defs) != 1 || !strings.Contains(defs[0].Text, "const BASE") || defs[0].Span.File != u.Sink.Span.File {
-			t.Fatalf("referenced_definition %+v", defs)
+		// The constant is held as its own definition or by the source selected for
+		// the operation, which reads it.
+		held := append(contextOf(u, "referenced_definition"), contextOf(u, "source_excerpt")...)
+		if !slices.ContainsFunc(held, func(e analysis.Evidence) bool {
+			return strings.Contains(e.Text, "const BASE") && e.Span.File == u.Sink.Span.File
+		}) {
+			t.Fatalf("the constant's definition is not held: %+v", held)
 		}
 		if !sinkCovered(u) {
 			t.Errorf("sink not covered")
@@ -265,7 +270,7 @@ func TestSQLTextFollowOtherModule(t *testing.T) {
 				}
 				found := false
 				for _, e := range u.Context {
-					if sqlTextEvidenceKinds[e.Kind] && e.Span.File == other && strings.Contains(e.Text, "SELECT") {
+					if parse.SQLTextEvidenceKinds[e.Kind] && e.Span.File == other && strings.Contains(e.Text, "SELECT") {
 						found = true
 					}
 				}

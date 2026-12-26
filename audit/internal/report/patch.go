@@ -48,7 +48,7 @@ func toolRangeMatcher(ecosystem string) model.RangeMatcher {
 	switch {
 	case model.NPMPackages(ecosystem) || ecosystem == "python" || ecosystem == "php":
 		return npm.MatchRange
-	case ecosystem == model.EcosystemMaven:
+	case model.VersionsOf(ecosystem) == model.MavenVersions:
 		return model.MavenMatchRange
 	}
 	return nil

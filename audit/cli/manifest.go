@@ -187,6 +187,8 @@ type bundle struct {
 	// one registry client of the run, which reads each document once. Neither is saved.
 	maven         map[string]run.MavenInput
 	mavenRegistry *maven.HTTPRegistry
+	// suppliedInventories are the files of --java-inventory by project directory. They are not saved.
+	suppliedInventories map[string]string
 	// vars is the environment a run or ingest reads declarations with; it is not saved.
 	vars sysenv.Vars
 	// lifecycleSchedule is the snapshot the runtime lifecycle object is read against;
@@ -290,8 +292,8 @@ func (b *bundle) normalize() model.Findings {
 			switch {
 			case computed.Ecosystem == model.EcosystemYarn:
 				libraries, limits, err = b.yarnLibraries(*p)
-			case computed.Ecosystem == model.EcosystemMaven:
-				libraries, limits, err = b.mavenLibraries(*p)
+			case model.EcosystemOf(computed.Ecosystem).Inventory:
+				libraries, limits, err = b.inventoryLibraries(*p)
 			case computed.Ecosystem == "python" && run.PythonTool(computed.Tool.Name):
 				libraries, computed.PythonInputs, computed.Inputs, limits, err = b.pythonLibraries(*p)
 			case run.PythonTool(computed.Tool.Name):

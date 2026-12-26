@@ -248,14 +248,16 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "378762a3133c808988ef6518b6bc185f47335717214568d5d82744b3d616810c"
+    "sha256": "eb64562fd32884c26608592cb5af77613b4783eab8dbede346531a81e7bacdf5"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "limits": [
-    "repository discovery skipped 1 build, cache, metadata or output directories"
+    "repository discovery skipped 1 build, cache, metadata or output directories",
+    "shop (maven): osv-scanner.toml beside pom.xml can suppress advisories",
+    "shop/b (maven): osv-scanner.toml beside pom.xml can suppress advisories"
   ],
   "projects": [
     {

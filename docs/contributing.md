@@ -51,11 +51,12 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `scan/cmd/scan/` | Canonical `scan` CLI executable wrapper calling `scan/cli.Run` |
 | `cmd/scan/` | Root compatibility `scan` CLI executable wrapper calling `scan/cli.Run` |
 | `scan/cli/` | CLI flag parsing, pipeline wiring, request pacing, export modes, and CLI/baseline tests |
-| `scan/internal/pipeline/` | One walk, language-runner selection, fixed-order assembly, and route inventory |
+| `scan/internal/pipeline/` | Schedules the runners selected from one inventory, preserves error order and lists routes |
 | `scan/internal/parse/` | Language core shared by the adapters: inventory, assembly, entry finalization, shared claim and guard engines (core API index in `core_api.go`) |
 | `scan/internal/langjs/` | JavaScript/TypeScript adapter (Node, Express, Next.js, browser, GraphQL, gRPC) |
 | `scan/internal/langpy/` | Python adapter built on the `scan/internal/parse` core API |
 | `scan/internal/langphp/` | PHP adapter built on the `scan/internal/parse` core API |
+| `scan/internal/langjava/` | Java callable inventory, annotated HTTP handlers, argument bindings and supported operations |
 | `scan/internal/analysis/` | Shared evidence, candidate, entry, and report records |
 | `scan/internal/analysispacks/` | Embedded interpretation components and API contracts |
 | `scan/internal/guidelines/` | Embedded versioned language Analysis Guidelines |
@@ -64,7 +65,7 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
 | `audit/internal/parse/maven/testdata/` | The Maven resolver's fixtures: small projects, what real Maven gave for each, and the registry documents the resolver reads, so its tests run without network. [Refreshing them](#maven-resolver-fixtures) |
-| `audit/testdata/maven/` | A saved Maven run, and what OSV-Scanner answered for the packages of the resolver's probe project |
+| `audit/testdata/maven/` | A saved Maven run, and what OSV-Scanner answered for the packages of the resolver's probe project; inventories that a build wrote; the reports of two such runs |
 | `internal/sensitivefields/` | List of sensitive field names that Code Scan and the Remediation Framework share, with its foundation list |
 | `internal/reportversion/` | Version marks of a saved report and the rescan messages, read by both tools |
 | `internal/scanmeaning/` | The meanings the Remediation Framework reads from Code Scan's saved values; imports neither tool |

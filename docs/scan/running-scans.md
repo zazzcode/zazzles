@@ -200,9 +200,30 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - The full scan lists `java` and `javascript` in `scope.applied.runners` in `scan-run.json`. Both Java files have
   `java_source` evidence in `findings.json`, even if `B.java` declares only abstract methods. Go stays excluded
   with `runner_unsupported`.
+- For a named query or header string, the `path` family follows `Files.readString(Path.of(value))`
+  directly or through one same-class helper. Both Java types must resolve. See the
+  [path analysis limits](analysis/path-traversal.md#coverage-and-limits).
+- With `--only-family sql` in a judged scan, Java contributes [calls with SQL statement text](detection-capabilities/sql-injection.md#java-handlers).
+  The reader distinguishes a request value inside the statement from one in a separate argument.
+  Whether the call executes SQL is a separate question.
+- The `command` family follows [Java process arguments](analysis/command-injection.md#java-process-arguments)
+  in one inline string array. The report separates the executable from each argument. Platform
+  assumptions and unresolved earlier calls limit what the scanner can conclude.
+- The `code` family follows [Java script source](analysis/code-injection.md#java-script-source)
+  into `ScriptEngine.eval(String)` and [inline template source](analysis/code-injection.md#java-inline-templates)
+  into `Handlebars.compileInline(String)`. The receiver and argument distinguish the two
+  operations. A template resource name or render value alone produces neither claim.
+- The `deserialization` family follows a named HTTP string into
+  [XStream.fromXML(String)](analysis/deserialization.md#java-http-strings).
+  The record stays in Review because the installed version and type permissions remain unknown.
+- The `redirect` family follows a named HTTP field to the single destination of
+  [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can
+  pass the field and the response object separately to one same-class helper.
 - A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
   Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
   evidence stays and the Java definitions drop out.
+- The scan can also save [a Java method handed to another object](how-it-works/middleware-by-language.md#java)
+  in `shared_code.registrations`. A registration alone adds no route, check or judgment.
 - A selected Java HTTP entry gives the `java` coverage event state `partial`. Its row is `unknown` with reason
   `partial_analysis`. With no selected Java entry, the event is `syntax_only` and the row is `unsupported` with reason
   `syntax_only`. Both rows are incomplete. Neither event carries an entry, invocation or check ID.
@@ -494,20 +515,20 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 |---|---|---|
 | `account` | JS/TS, PHP | [Account enumeration](detection-capabilities/account-enumeration.md), [Weak password recovery](detection-capabilities/weak-password-recovery.md), [Weak password hashing](detection-capabilities/weak-password-hashing.md) |
 | `authorization` | JS/TS, PHP | [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records), [Missing authorization](detection-capabilities/missing-authorization.md) |
-| `code` | JS/TS, Python, PHP | [Code injection](detection-capabilities/code-injection.md), [Server-side template injection](detection-capabilities/template-injection.md) |
-| `command` | JS/TS, Python, PHP | [OS command injection](detection-capabilities/command-injection.md), [Argument injection](detection-capabilities/argument-injection.md) |
+| `code` | JS/TS, Python, PHP, Java | [Code injection](detection-capabilities/code-injection.md), [Server-side template injection](detection-capabilities/template-injection.md) |
+| `command` | JS/TS, Python, PHP, Java | [OS command injection](detection-capabilities/command-injection.md), [Argument injection](detection-capabilities/argument-injection.md) |
 | `configuration` | JS/TS, PHP | [Insecure configuration](detection-capabilities/insecure-configuration.md) |
-| `deserialization` | JS/TS, Python, PHP | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
+| `deserialization` | JS/TS, Python, PHP, Java | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
 | `exposure` | JS/TS, PHP | [Information exposure](detection-capabilities/information-exposure.md) |
 | `input-validation` | JS/TS, Python, PHP | [Standalone input validation](detection-capabilities/input-validation.md), a practice check |
 | `logging` | JS/TS, Python, PHP, Java | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |
 | `mass-assignment` | JS/TS, PHP | [Mass assignment](detection-capabilities/mass-assignment.md) |
 | `nosql` | JS/TS | [NoSQL injection](detection-capabilities/nosql-injection.md) |
 | `outbound` | JS/TS, Python, PHP | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |
-| `path` | JS/TS, Python, PHP | [Path traversal](detection-capabilities/path-traversal.md) |
+| `path` | JS/TS, Python, PHP, Java | [Path traversal](detection-capabilities/path-traversal.md) |
 | `pollution` | JS/TS | [Prototype pollution](detection-capabilities/prototype-pollution.md) |
-| `redirect` | JS/TS, Python, PHP | [Open redirect](detection-capabilities/open-redirect.md) |
-| `sql` | JS/TS, Python, PHP | [SQL injection](detection-capabilities/sql-injection.md) |
+| `redirect` | JS/TS, Python, PHP, Java | [Open redirect](detection-capabilities/open-redirect.md) |
+| `sql` | JS/TS, Python, PHP, Java | [SQL injection](detection-capabilities/sql-injection.md) |
 | `ssrf` | JS/TS, Python, PHP | [Server-side request forgery](detection-capabilities/server-side-request-forgery.md) |
 | `upload` | JS/TS, Python, PHP | [Unrestricted file upload](detection-capabilities/file-upload.md) |
 | `xss` | JS/TS, Python, PHP | [Cross-site scripting](detection-capabilities/cross-site-scripting.md) |

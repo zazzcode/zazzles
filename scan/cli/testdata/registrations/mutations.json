@@ -9097,7 +9097,7 @@
         {
          "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
          "use_ids": [
-          "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961"
+          "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03"
          ],
          "statuses": [
           "confirmed_vulnerability"
@@ -9107,7 +9107,7 @@
         {
          "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
          "use_ids": [
-          "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f"
+          "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4"
          ],
          "statuses": [
           "confirmed_vulnerability"
@@ -9925,7 +9925,7 @@
         {
          "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
          "use_ids": [
-          "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961"
+          "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03"
          ],
          "statuses": [
           "confirmed_vulnerability"
@@ -9935,7 +9935,7 @@
         {
          "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
          "use_ids": [
-          "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f"
+          "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4"
          ],
          "statuses": [
           "confirmed_vulnerability"

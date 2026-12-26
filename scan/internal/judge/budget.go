@@ -54,6 +54,7 @@ type sheddable struct {
 	kind      string
 	bytes     int
 	contained bool // text wholly inside another kept item: omitting it loses no source
+	noSource  bool // it has no source text of its own, as the names of what a file leaves out
 	otherFile bool
 	distance  int
 }
@@ -140,7 +141,10 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 		if onPath {
 			continue
 		}
-		item := sheddable{key: k, kind: e.Kind, bytes: len(e.Text)}
+		item := sheddable{key: k, kind: e.Kind, bytes: len(e.Text), noSource: e.Text == ""}
+		if item.noSource {
+			item.bytes = len(e.ModelText)
+		}
 		item.otherFile = k.file != use.Sink.Span.File
 		if !item.otherFile {
 			item.distance = k.start - use.Sink.Span.EndByte
@@ -153,7 +157,7 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 		}
 		for _, o := range all {
 			other := keyOf(o)
-			if other != k && other.hash == k.hash && o.Text != "" && contains(other, analysis.Span{File: k.file, StartByte: k.start, EndByte: k.end}) {
+			if !item.noSource && other != k && other.hash == k.hash && o.Text != "" && contains(other, analysis.Span{File: k.file, StartByte: k.start, EndByte: k.end}) {
 				item.contained = true
 				break
 			}
@@ -162,6 +166,9 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 	}
 	sort.Slice(order, func(i, j int) bool {
 		a, b := order[i], order[j]
+		if a.noSource != b.noSource {
+			return b.noSource // it says what is missing, and nothing else does
+		}
 		if a.contained != b.contained {
 			return a.contained
 		}
@@ -390,7 +397,9 @@ func omissionGap(at analysis.Span, omitted []analysis.EvidenceOmission) analysis
 			lossless++
 			continue
 		}
-		total += o.Bytes
+		if o.Span.EndByte > o.Span.StartByte { // a line of names is no source
+			total += o.Bytes
+		}
 	}
 	names := make([]string, 0, len(kinds))
 	for k := range kinds {

@@ -77,7 +77,13 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"minimumLine":                minimumLine,
 	"severity":                   librarySeverity,
 	"rank":                       displaySeverityRank,
-	"fixes":                      fixCount,
+	"fixes":                      fixes,
+	"coverageNotBuilt":           coverageNotBuilt,
+	"unfixedNote":                unfixedNote,
+	"readerReason":               readerReason,
+	"limitText":                  limitText,
+	"publishersNotAsked":         publishersNotAsked,
+	"inline":                     inline,
 	"clean":                      model.CleanText,
 	"groups":                     scopeGroups,
 	"yarnScope":                  yarnScope,
@@ -109,6 +115,7 @@ type overview struct {
 	RepositoryTotals model.Totals
 	RunOptionsNotice string
 	ToolVersions     []string
+	NotBuilt         notBuilt
 }
 
 func repositoryTotals(f model.Findings) model.Totals {
@@ -126,7 +133,7 @@ func runOptionsNotice(f model.Findings) string {
 }
 
 func summarize(f model.Findings) overview {
-	v := overview{Findings: f, RepositoryTotals: repositoryTotals(f), RunOptionsNotice: runOptionsNotice(f)}
+	v := overview{Findings: f, RepositoryTotals: repositoryTotals(f), RunOptionsNotice: runOptionsNotice(f), NotBuilt: newNotBuilt(f.Projects)}
 	versions := map[string]bool{}
 	for _, p := range f.Projects {
 		if p.Tool.Version != "" {
@@ -196,6 +203,8 @@ func scopeGroups(libraries []model.Library, scope string) []scopeGroup {
 
 type unfixedLibrary struct {
 	Project, Name, Version, Severity string
+	// Why says why there is no fix, where the evidence tells.
+	Why string
 }
 
 type unfixedGroup struct {
@@ -203,7 +212,7 @@ type unfixedGroup struct {
 	Libraries    []unfixedLibrary
 }
 
-func unfixedGroups(f model.Findings, scope string) []unfixedGroup {
+func unfixedGroups(f model.Findings, scope string, s screen) []unfixedGroup {
 	scopes := scopeGroups(nil, scope)
 	groups := make([]unfixedGroup, 0, len(scopes))
 	for _, scope := range scopes {
@@ -213,7 +222,7 @@ func unfixedGroups(f model.Findings, scope string) []unfixedGroup {
 				if library.Scope == scope.Scope && len(library.Advisories) > 0 && !library.Fix.Available {
 					group.Libraries = append(group.Libraries, unfixedLibrary{
 						Project: p.Dir, Name: library.Name, Version: library.Version,
-						Severity: librarySeverity(library),
+						Severity: librarySeverity(library), Why: s.FixReason(p, library),
 					})
 				}
 			}
@@ -362,7 +371,7 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		Results           resultsPage
 		View              projectsettings.View
 		Unchecked         bool
-	}{summarize(f), unfixedGroups(f, scope), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
+	}{summarize(f), unfixedGroups(f, scope, s), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
 		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, blocks, selectedProjects, e, unwritten,
 		runtimeBlock(f), newRuntimeSection(f), results, view, unchecked})
 }

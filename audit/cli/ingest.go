@@ -260,21 +260,30 @@ func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[strin
 		if result[i][key] != "" {
 			return nil, errors.New("duplicate evidence for a project input")
 		}
-		abs, err := filepath.Abs(file)
+		file, err := suppliedFile(file, out)
 		if err != nil {
 			return nil, err
-		}
-		parent, err := canonicalOutput(filepath.Dir(abs))
-		if err != nil {
-			return nil, errors.New("invalid supplied evidence directory")
-		}
-		file = filepath.Join(parent, filepath.Base(abs))
-		if within(out, file) {
-			return nil, errors.New("output overlaps supplied evidence")
 		}
 		result[i][key] = file
 	}
 	return result, nil
+}
+
+// suppliedFile returns the path of a file that the caller supplies, which must be outside the output.
+func suppliedFile(file, out string) (string, error) {
+	abs, err := filepath.Abs(file)
+	if err != nil {
+		return "", err
+	}
+	parent, err := canonicalOutput(filepath.Dir(abs))
+	if err != nil {
+		return "", errors.New("invalid supplied evidence directory")
+	}
+	file = filepath.Join(parent, filepath.Base(abs))
+	if within(out, file) {
+		return "", errors.New("output overlaps supplied evidence")
+	}
+	return file, nil
 }
 
 func (b *bundle) ingestProject(index int, target string, inputs, versions map[string]string) error {
@@ -285,9 +294,9 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 		}
 		return nil
 	}
-	if p.Project.Ecosystem == model.EcosystemMaven {
+	if row := model.EcosystemOf(p.Project.Ecosystem); row.Inventory {
 		if p.Project.Status == "" {
-			p.Project.Status, p.Project.Reason = "failed", "a Maven project is audited by audit run; no evidence can be supplied for it"
+			p.Project.Status, p.Project.Reason = "failed", "a "+row.Display+" project is audited by audit run; no evidence can be supplied for it"
 		}
 		return nil
 	}

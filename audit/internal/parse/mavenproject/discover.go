@@ -45,8 +45,9 @@ type Member struct {
 // what is there to files or to refused, and calls again until there is nothing to add. At a place that
 // is still unread there is then no file. A project that lists such a module has failed, or, when only a
 // profile lists the module, names it in NotRead. refused holds the path of what was not read, by place.
-func Discover(files map[string][]byte, refused map[string]string) (projects []Project, unread []string) {
-	l := readListings(files)
+// without are files that count for no project and no module; they can still be a parent.
+func Discover(files map[string][]byte, refused map[string]string, without ...string) (projects []Project, unread []string) {
+	l := readListings(files, without)
 	l.refused = refused
 	rootless := map[string]bool{}
 	for file := range l.modules {
@@ -89,7 +90,7 @@ type listings struct {
 	starts  []string               // every such pom.xml, sorted
 }
 
-func readListings(files map[string][]byte) *listings {
+func readListings(files map[string][]byte, without []string) *listings {
 	l := &listings{files: files, links: map[string]maven.Links{}, modules: map[string][]module{}, listers: map[string][]string{}}
 	var next []string
 	for _, file := range slices.Sorted(maps.Keys(files)) {
@@ -97,7 +98,7 @@ func readListings(files map[string][]byte) *listings {
 		if links, err := maven.ReadLinks(files[file]); err == nil {
 			l.links[file] = links
 		}
-		if path.Base(file) == pomFile && !mavenlayout.BelowTarget(file) {
+		if path.Base(file) == pomFile && !mavenlayout.BelowTarget(file) && !slices.Contains(without, file) {
 			next = append(next, file)
 		}
 	}
@@ -111,7 +112,7 @@ func readListings(files map[string][]byte) *listings {
 		for _, text := range l.links[file].Modules {
 			m := module{text: text, profile: slices.Contains(l.links[file].ProfileOnly, text), at: path.Join(path.Dir(file), text)}
 			for _, candidate := range candidates(m.at) {
-				if _, ok := files[candidate]; ok && m.file == "" {
+				if _, ok := files[candidate]; ok && m.file == "" && !slices.Contains(without, candidate) {
 					m.file = candidate
 					l.listers[candidate] = append(l.listers[candidate], file)
 					next = append(next, candidate)

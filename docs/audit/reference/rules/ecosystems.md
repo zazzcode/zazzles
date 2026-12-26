@@ -1,8 +1,8 @@
-# Python, PHP, Yarn and Maven rules
+# Python, PHP, Yarn, Maven and Gradle rules
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Python](#python) · [PHP](#php) · [Yarn](#yarn) · [Maven](#maven)
+[Python](#python) · [PHP](#php) · [Yarn](#yarn) · [Maven](#maven) · [Gradle](#gradle)
 
 ## Python
 
@@ -439,7 +439,7 @@ profile, are its members, named by their directory. A module that a profile list
 is named in the limits. Audit follows no link, and it reads no file over 64 MiB, without read permission or with a name that is too long.
 A limit counts the parents and modules that it could not read for such a reason, and the parent is then looked for among the project's modules and on Maven Central. A `pom.xml` or a parent file over 8 MiB that Audit does read makes the project `failed`; the reason names the file and the bound. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
 ignored. In a directory with a `pom.xml` and Gradle files, the Maven project is audited. A directory with
-Gradle files only is `unsupported`.
+Gradle files only is `unsupported` without a [supplied inventory](#inventory-that-the-build-wrote).
 
 The project is `failed` when a listed module has no file or is a link, when a module is outside the project's
 directory, when two listed files are in one directory, or when files list each other. The reason names
@@ -527,8 +527,8 @@ clears its advisories with a fixed version. Audit finds it in three steps:
    ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
 3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
 
-The other advisories are listed as unresolved. One of them that names only a last affected version does not
-move the target. When the target is above that version, advisory detail can settle it.
+The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version for the installed
+version's range does not move the target, also when it names a fixed version for a later range of versions. When the target is above that version, advisory detail can settle it.
 
 Every vulnerable package is counted in one of three limits:
 
@@ -536,16 +536,33 @@ Every vulnerable package is counted in one of three limits:
 |---|---|
 | "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
 | "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
-| "their advisories name no fixed version for the installed versions" | Packages without a target whose advisories give a last affected version or no end. A later release line can have a fix |
+| "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later range of versions" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
+
+When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. A **line**
+is all releases with the same major number. Audit starts with the line of the target, or of the installed version without one, and goes up. It takes the
+first line whose newest release of step 1 is outside the ranges of every advisory listed for the installed version, and names that release. The page also
+says when it is a new major version. When no line has such a release, the page names none and says why.
+
+Such a release is no fix target:
+
+- It was compared only with the advisories listed for the installed version, by the ranges that they state. **A later version can have advisories of its
+  own**, which this audit did not ask for. Audit the project again after the change.
+- An advisory that ends in a last affected version does not say that the next release is fixed.
+
+Without `raw/` the page has no list of releases and names none.
 
 Each target is worked out for one package alone, so the targets of one project need not fit together. A
 plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.
 
 The run saves the release lists that it read, so a replay gives the same targets without the network.
 
-Audit does not yet compute affected copies, look for candidate releases or write an upgrade plan for
-Maven. `digest.md` therefore leaves the advisories open, and `findings.json` has the fix target of each
-package. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
+The run knows a new name only when the old package's own file points to it; Maven then installs the new package, and the
+limit "moved by its publisher" counts it. `log4j:log4j` has no such pointer, so the reports cannot name its successor.
+
+Audit does not yet count installed copies, look for candidate releases, write an upgrade plan or look up
+support dates for Maven, and it does not ask the publishers of the packages. The reports say so and leave the
+advisories open. `report.html` gives each package its fix target, or the reason why it has none, and says why a target
+leaves advisories unresolved. `digest.md` and `summary.md` count the targets and what they leave open. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
 --raw` replays a saved run.
 
 **What we recommend.** For a package with a path of one step, change its version in the module that the
@@ -554,3 +571,96 @@ path names. For another, look for a newer release of the first package of the pa
 
 **Why.** An advisory can name a fixed version that was never published under that name. One without a fix for
 your release line would otherwise move the package to another major version, which can bring new advisories.
+
+### Limits of a Maven or Gradle project
+
+The reports list these limits in the run conditions. Most have a count; the limits on the supplied file, the Java level
+and the scopes of the supplied inventory say one thing about the whole project instead. The names behind a count are in the saved
+inventory, `raw/projects/<n>/inventory.json`, under `limits[].subjects`, and the run conditions give the path. The packages
+behind the counts of fix targets are in `findings.json`. No `audit query` shows them. When an audit finds nothing, the first one that
+applies is named after "Not checked:", with the number of the others.
+
+| What was not checked | What you can do |
+|---|---|
+| Packages that the supplied inventory does not name with one version | Write the inventory again with a current version of the build's plugin |
+| What declarations in packages of Maven Central bring in, which Audit could not read | Compare with `mvn dependency:tree` |
+| What profiles of `pom.xml` bring in that were not active | If your build activates one, compare with `mvn dependency:tree -P <profile>` |
+| What profiles in the POMs of dependencies bring in, which depend on the build | Run `mvn dependency:tree` on the computer that builds |
+| What profiles for a JDK bring in, when `pom.xml` states no Java level | State the level in `maven.compiler.release` |
+| What profiles bring in whose conditions Audit could not read | Compare with `mvn dependency:tree` |
+| Modules that only a profile lists and that have no file | Check out the modules, or remove them from the profile |
+| Parents or modules at whose place a link or no regular file is | Put the file itself there; Audit follows no link |
+| Whether Maven Central holds a higher version of a module that the project requires with a range | Require the module with `${project.version}` |
+| Repositories that `pom.xml` names, because Audit reads Maven Central only | Supply an [inventory of the build](#inventory-that-the-build-wrote) |
+| Components of the supplied inventory without a Maven package URL | Audit them with the tool of their ecosystem |
+| Whether the supplied inventory belongs to the audited revision | Write it in the same job, from a clean checkout |
+
+The other limits leave nothing unchecked. They say how packages are counted, such as `provided` and moved packages, which Java
+level was used, or what is known about [fix targets](#maven-fix-targets). In `report.html` a vulnerable package with the
+scope `provided` or `system` has that word beside its scope, and "in part" when another module needs it with another scope. A
+replay reads the same inventory and shows the same mark. `audit report` on a folder without `raw/` cannot, and the page says so.
+
+The run conditions also name the source of the packages: "resolved by Audit from `pom.xml`" or
+"from the supplied inventory". For a project that failed they say "read by Audit from `pom.xml`".
+
+## Gradle
+
+Audit runs neither Gradle nor any code of the project, and does not read its build files. It audits a
+Gradle project from an inventory that the build wrote. The [fix targets](#maven-fix-targets) and their
+limits are those of Maven, because the packages come from the same registry.
+
+### Inventory that the build wrote
+
+`audit run --java-inventory <dir>=<file>` audits the project in `<dir>` from a CycloneDX JSON file of version
+1.4 to 1.7. A directory with `build.gradle` or `build.gradle.kts` is then a `gradle` project. One with a
+`pom.xml` is a `maven` project, and its packages come from the file: its `pom.xml` is not resolved for them. A
+module that only such a `pom.xml` lists becomes a project of its own. A directory without such a file, or one
+named twice, ends the command before anything is audited.
+
+A flag holds for its own directory only. Three rules follow for a Maven build of several modules:
+
+1. A directory with a flag is audited from its file. A file that names no Maven package with a version makes it
+   `failed`; a root that only lists modules has such a file.
+2. A root without a flag is resolved with all its modules, also those that have a flag. Such a module is in both
+   projects: once from its file, and once as a module of the root. When Audit cannot read one parent or one
+   dependency of the root or of a module, the whole root is `failed` and the run is not clean. With a missing
+   parent no package of the root is reported, so a module without a flag is not audited. With a missing
+   dependency the packages that Audit could read are still reported. The projects with a flag are audited
+   either way.
+3. Below a root with a flag, each module without a flag is a project of its own, resolved from its own `pom.xml`.
+
+A Gradle directory without a flag is `unsupported`, whatever its root is. The guide has
+[what follows for the root](../../guides/running.md#maven).
+
+- **Packages.** Every component with a `pkg:maven/` package URL is one, also inside another component or inside
+  the project. One limit counts the components without such a URL. Another counts the Maven packages whose URL
+  names no usable version: they are **not audited**, and a clean result says so.
+- **What the file leaves out is not audited.** With the Gradle configuration of the
+  [guide](../../guides/running.md#gradle), that is each package that is only on a compile classpath, such as one
+  declared with `compileOnly`.
+- **Development** is a package that the build marked: its component has the property `cdx:maven:package:test`
+  with the value `true`. The Gradle plugin of CycloneDX writes it. Only the exact values `true` and `false` on a
+  Maven package are a mark, and a package with different values is production. When at least one Maven package
+  has a mark, all other packages are production, and a limit says where the split comes from. When none has one,
+  as in Maven's own file, all packages are production and a limit says so. An audit with `--scope dev` then finds
+  nothing and says what it did not check. The field `scope` of CycloneDX is not read.
+- **Paths.** They come from the dependencies of the file. A path can lead through a component that is no Maven
+  package, or the file can name no dependency of the project. A limit counts the packages that the project does
+  not reach. They have no path, and `directness_unknown` is set for them. In an audit with
+  `--scope prod`, a path leads through production packages where there is such a path, and else through the
+  development packages that bring the package in.
+- **Source.** Audit cannot tell whether the file belongs to the audited revision. A limit gives the name of the
+  file and its SHA-256, and the SBOM names it as the source of the packages. No package comes from a build file.
+  For a Maven project, discovery still reads the `pom.xml` to find modules and parents.
+- **Failures.** A file that is missing, [too large](../../guides/running.md#the-flag-and-its-limits), or no
+  CycloneDX JSON, or one without a Maven package that has a version, makes the project `failed` without packages.
+
+The run saves the packages and their dependencies, the name of the file and the names of up to 1,000 components of
+each kind that was left out. It does not save the file. A replay needs neither the file nor the target.
+
+**What we recommend.** [Write the inventory](../../guides/running.md#java-inventory-from-the-build) from a clean
+checkout of the revision that you audit, in the same job. Include only the classpaths of the application and
+its tests: Audit reports what the file lists, also the tools of the build.
+
+**Why.** Only the build knows what a Gradle script resolves to, and running it runs the project's code. That
+stays your decision, in an environment that you trust.

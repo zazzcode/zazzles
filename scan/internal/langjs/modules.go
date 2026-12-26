@@ -22,7 +22,9 @@ type sourceModule struct {
 	interpreterMutations map[string]bool
 	// names is the lazily built index of the names that the file binds; see constant.
 	names *parse.Bindings
-	top   *topNames // see topLevel
+	// source is what parse.AttachSQLTextSource reads of this file, built once.
+	source *sourceCache
+	top    *topNames // see topLevel
 	// claimBody is the function of a function entry while one record of it is assembled; see
 	// functionBody.
 	claimBody analysis.Span
@@ -264,7 +266,7 @@ func (s *moduleSet) load(file string) (*sourceModule, error) {
 	if len(recovered) == 0 && s.nextProjectFor(file) != nil && (strings.HasSuffix(file, ".ts") || strings.HasSuffix(file, ".tsx")) {
 		tree, awaited = reparseTypedAwaits(parser, tree, parseSource)
 	}
-	m := &sourceModule{awaitedCalls: awaited, recovered: recovered, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree,
+	m := &sourceModule{source: &sourceCache{}, awaitedCalls: awaited, recovered: recovered, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree,
 		funcs: map[string]*sitter.Node{}, exports: map[string]*sitter.Node{}, imports: map[string]importBinding{}, express: map[string]bool{}, receivers: map[string]bool{}, commandNames: map[string]importBinding{}, fsNames: map[string]importBinding{}}
 	s.modules[file] = m
 	top := tree.RootNode()

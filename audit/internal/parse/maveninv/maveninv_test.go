@@ -3,6 +3,8 @@ package maveninv
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -78,6 +80,25 @@ func TestLibraries(t *testing.T) {
 		slices.Sort(got)
 		if err != nil || !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q %v", c.scope, got, err)
+		}
+	}
+}
+
+// A production package that only a test package brings in has its path in every scope that reports it. A
+// module with a path of production packages, or in which the package is for tests, adds no such path.
+func TestPathThroughDevelopment(t *testing.T) {
+	i := inventory.Inventory{Releases: []inventory.Releases{{Name: "g:d", Versions: []string{"2"}}}, Modules: []inventory.Module{
+		{Path: ".", Packages: []inventory.Package{packageOf("t", "test", true), packageOf("d", "compile", false)}, Edges: edges(">t", "t>d")},
+		{Path: "both", Packages: []inventory.Package{packageOf("c", "compile", true), packageOf("t", "test", true), packageOf("d", "compile", false)}, Edges: edges(">t", "t>d", ">c", "c>d")},
+		{Path: "tests", Packages: []inventory.Package{packageOf("d", "test", true)}, Edges: edges(">d")},
+	}}
+	for scope, want := range map[string]string{
+		"all":  "g:d prod direct=true 4 tests d, both c>d, . t>d, both t>d",
+		"prod": "g:d prod direct=false 2 both c>d, . t>d",
+	} {
+		libraries, err := Libraries(scan("t", "d!", "c"), i, scope)
+		if err != nil || len(libraries) != 1 || describe(libraries[0]) != want || libraries[0].DirectnessUnknown {
+			t.Errorf("%s: %+v %v", scope, libraries, err)
 		}
 	}
 }
@@ -222,6 +243,57 @@ func TestPublishedFix(t *testing.T) {
 	}
 }
 
+// TestFactsOf gives the facts of each shape of ranges and releases.
+func TestFactsOf(t *testing.T) {
+	const later = "<=5.3.39 || >=6.1.0 <=6.1.21 || >=6.2.0 <6.2.19 || >=7.0.0 <7.0.8"
+	for _, c := range []struct {
+		name, installed, target string
+		affected                []string
+		releases                []string
+		want                    Facts
+	}{
+		{"the newest release of the lowest clean line", "5.2.7.RELEASE", "5.2.20.RELEASE",
+			[]string{"<=5.3.40 || >=6.1.0 <6.1.14", later, "<5.2.20.RELEASE || >=6.2.19 <6.2.20 || >=7.0.8 <7.0.9"},
+			[]string{"5.2.20.RELEASE", "5.3.39", "6.1.14", "6.2.19", "7.0.8", "7.0.10", "7.0.9", "8.0"}, Facts{Listed: true, Later: 2, Next: "7.0.10", Line: "7", Change: "major"}},
+		{"between two ranges", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.1.0", "7.0.8"}, Facts{Listed: true, Later: 1, Next: "7.0.8", Line: "7", Change: "major"}},
+		{"the newest release is affected again", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0", "6.1.0", "7.0.7", "8.0-rc1"}, Facts{Listed: true, Later: 1, Newest: "7.0.7"}},
+		{"the newest release of the line of the target", "1.0", "1.2", []string{"<=1.4", "<1.2 || >=3.0 <3.1"}, []string{"1.2", "1.5", "2.0", "3.0", "3.1", "3.2"},
+			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.4"}, Next: "1.5", Line: "1", Change: "minor"}},
+		{"the newest release of the line of the target is held", "1.0", "1.2", []string{"<=1.4 || >=1.6 <=1.7", "<1.2 || >=2.1 <2.3"},
+			[]string{"1.2", "1.5", "1.7", "2.0", "2.1", "2.3", "2.4", "3.0"}, Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.7"}, Next: "2.4", Line: "2", Change: "major"}},
+		{"a line with two digits follows one with one", "8.5", "9.0", []string{"<=9.4 || >=10.0 <10.2"}, []string{"10.0", "10.2", "11.0", "9.0", "9.4"},
+			Facts{Listed: true, Later: 1, Next: "10.2", Line: "10", Change: "major"}},
+		{"a last affected version", "1.0", "", []string{"<=1.2", "<=1.5", "<=1.2"}, []string{"1.2", "1.5", "1.6-rc1", "1.6"},
+			Facts{Listed: true, LastAffected: 3, LastVersions: []string{"1.2", "1.5"}, Next: "1.6", Line: "1", Change: "minor"}},
+		{"no end", "1.0", "", []string{">=0.0.0", ">=0.5 || >=2 <=3"}, []string{"1.0", "9.0"}, Facts{Listed: true, NoEnd: 2, Newest: "9.0"}},
+		{"a range that cannot be read", "1.0", "", []string{"", "<=1.2"}, []string{"1.3"}, Facts{Listed: true, Unread: 1, LastAffected: 1, LastVersions: []string{"1.2"}, Newest: "1.3"}},
+		{"two ranges hold the version, one with a fix", "1.0", "1.7", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6", "1.7", "1.8"}, Facts{Listed: true, Outside: 1, Clear: true}},
+		{"two ranges hold the version, and no release leaves both", "1.0", "", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6"}, Facts{Listed: true, Named: 1, Newest: "1.6"}},
+		{"only a pre-release", "1.0", "", []string{"<=1.4"}, []string{"1.5-rc1", "2.0-M1"}, Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.4"}}},
+		{"only another kind", "20.0", "", []string{"<32.0.0-android"}, []string{"20.0", "31.1-jre", "33.0.0-jre"}, Facts{Listed: true, Named: 1, OtherKind: true}},
+		{"another kind, and it is affected too", "20.0", "", []string{"<32.0.0-android"}, []string{"20.0", "31.1-jre"}, Facts{Listed: true, Named: 1}},
+		{"another kind below the one that may follow", "31.0-jre", "", []string{"<=31.0-jre"}, []string{"31.5-android", "32.0-jre"},
+			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"31.0-jre"}, Next: "32.0-jre", Line: "32", Change: "major"}},
+		{"no release list", "1.0", "", []string{"<=1.4"}, nil, Facts{LastAffected: 1, LastVersions: []string{"1.4"}}},
+	} {
+		l := model.Library{Name: "g:a", Version: c.installed, Fix: model.Fix{Target: c.target}}
+		for n, affected := range c.affected {
+			a := advisoryOf(fmt.Sprint("GHSA-", n), c.installed, affected)
+			l.Advisories = append(l.Advisories, a)
+			if c.target == "" || a.Patched == "" {
+				l.Fix.Unresolved = append(l.Fix.Unresolved, a.IDs[0])
+			}
+		}
+		releases := map[string][]string{"g:b": {"99"}}
+		if c.releases != nil {
+			releases["g:a"] = c.releases
+		}
+		if got := FactsOf(l, releases); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s:\n got %+v\nwant %+v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestLibrariesNeedsReleases(t *testing.T) {
 	i := two()
 	for _, want := range []string{"g:d, ", "g:d, g:t, "} {
@@ -229,5 +301,22 @@ func TestLibrariesNeedsReleases(t *testing.T) {
 		if libraries, err := Libraries(scan("t!", "d!"), i, "all"); err == nil || libraries != nil || !strings.Contains(err.Error(), "no list of releases for "+want) {
 			t.Errorf("%v %v", libraries, err)
 		}
+	}
+}
+
+// TestProvided marks a package by the scopes of all modules that need it.
+func TestProvided(t *testing.T) {
+	module := func(scopes ...string) (m inventory.Module) {
+		for n, scope := range scopes {
+			if scope != "" {
+				m.Packages = append(m.Packages, inventory.Package{Name: string(rune('a' + n)), Version: "1", Scope: scope})
+			}
+		}
+		return m
+	}
+	got := Provided(inventory.Inventory{Modules: []inventory.Module{module("provided", "provided", "compile", "system"), module("provided", "runtime", "test", "")}})
+	want := map[string]string{"a@1": "provided", "b@1": "provided in part", "d@1": "system"}
+	if !maps.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
 	}
 }

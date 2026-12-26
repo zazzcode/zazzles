@@ -246,7 +246,7 @@ The summary is one JSON object (`kind` `summary`) of at most 16 KiB:
   `files` for a folder without `raw/run.json`) and downgrades such as `legacy_layout`,
   `legacy_evaluator_<n>` or `findings_only`.
 - `counts` reconciles both sides to distinct units: `copy` totals for npm, pnpm and Yarn graphs, `record`
-  totals (package name and version) for Python and Composer, each `whole` and `selected`, never
+  totals (package name and version) for Python, Composer, Maven and Gradle, each `whole` and `selected`, never
   added together. A null total comes with its reason. `advisory_transitions` counts each
   advisory on each unit separately, so one advisory on two copies is two transitions.
 - `coverage` lists `detection`, `graph`, `member_reach`, `release_evidence`, `enrichment`,

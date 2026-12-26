@@ -47,7 +47,7 @@ func (f *flow) deserializationCall(call, fn, args *sitter.Node, values []value) 
 		Deserialization: &facts, Assessment: analysis.Assessment{Status: "not_run"},
 	}
 	u.NoteDeserializationOrigin()
-	f.uses = append(f.uses, u)
+	f.addUse(u)
 }
 
 // jsArgumentIndex returns the named-child index of the argument at a

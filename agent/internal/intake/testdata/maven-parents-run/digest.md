@@ -1,37 +1,36 @@
 # Dependency audit digest
 
 `zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `none`
-Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
-Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
+Unit: advisory and package version. Audit does not count installed copies for Maven yet.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
 ## Verdict
 
-No known advisories found. Not checked: what `osv-scanner.toml` tells OSV-Scanner to ignore. The packages' own publishers were not asked.
+No known advisories found. Not checked: what `osv-scanner.toml` tells OSV-Scanner to ignore. The limits in the run conditions give 1 more reason. Audit does not ask the publishers of Maven packages yet.
 
-Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+Publishers' own advisories: not checked. Audit does not ask the publishers of Maven packages yet. An advisory that only a package's publisher lists would be missing here.
 
 ## Run conditions
 
 - Scope `all`. Target revision `93b401f0`.
-- Project `.` (maven): tool `osv-scanner 2.7.1`; copies not computed (no companion).
+- Project `.` (maven): tool `osv-scanner 2.7.1`, Maven packages resolved by Audit from `pom.xml` and 2 modules, inventory `sha256:c41f1567`; copies not computed (not built yet for Maven).
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
-- Publisher advisories: not checked (`--publisher-advisories` was not used).
+- Publisher advisories: not checked; Audit does not ask the publishers of Maven packages yet.
 - Usage scan: not assessed.
-- Vendored contents: not inspected (`--inspect-artifacts` off).
-- Limits: `repository discovery skipped 1 build, cache, metadata or output directories`; `. (maven): 1 module that only a profile lists has no file and was not read`; `. (maven): osv-scanner.toml beside pom.xml can suppress advisories`.
+- Vendored contents: not inspected; Audit does not inspect the archives of Maven packages yet.
+- Limits: `repository discovery skipped 1 build, cache, metadata or output directories`; `. (maven): osv-scanner.toml beside pom.xml can suppress advisories`; `. (maven): 1 module that only a profile lists has no file and was not read`.
+- Names behind the limits: `raw/projects/1/inventory.json`, in `limits[].subjects`.
 - Other units, not used below: 0 affected package versions; 0 advisories; 0 advisory ID sets; 0 occurrences.
 
 ## Support ends within twelve months or is unknown
 
 Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
 
-- `.` (maven): Status on 2026-11-29, from dates read on or after 2026-11-29.
-  - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown.
+- `.` (maven): Audit does not look up support dates for Maven packages yet. Unknown does not mean supported.
 
 ## Left open
 
-No known advisories found. Not checked: what `osv-scanner.toml` tells OSV-Scanner to ignore. The packages' own publishers were not asked.
+No known advisories found. Not checked: what `osv-scanner.toml` tells OSV-Scanner to ignore. The limits in the run conditions give 1 more reason. Audit does not ask the publishers of Maven packages yet.
 
 ## Not shown
 

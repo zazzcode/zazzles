@@ -11,7 +11,7 @@ model requests.
 
 | Module | What it does | State |
 |---|---|---|
-| [Code Scan](../../scan/README.md) (`scan/`) | Finds weaknesses, poor practices, open questions and protections in source | Implemented for JavaScript, TypeScript, Python and PHP, [not equally in each](../../docs/scan/detection-capabilities.md#vulnerability-families) |
+| [Code Scan](../../scan/README.md) (`scan/`) | Finds weaknesses, poor practices, open questions and protections in source | Implemented for JavaScript, TypeScript, Python, PHP and [selected Java handlers](../../docs/scan/running-scans.md#java-scan-scope-and-coverage). [Coverage varies](../../docs/scan/detection-capabilities.md#vulnerability-families) |
 | [Dependency Audit](../../audit/README.md) (`audit/`) | Runs the package manager's audit, adds advisory data, and recommends and compares updates | Implemented for npm, pnpm, Python and Composer. [Design](../architecture/sca-design.md) |
 | [Remediation Framework](../../docs/agent/README.md) (`agent/`) | Gives the user's coding agent a skill and the `remediate` tool | Signed workflow for qualified locked npm and pnpm projects. For Code Scan findings, repair guides, commands that inspect, compare and verify saved runs, and a review log |
 
@@ -33,7 +33,7 @@ The rules are in [scan design](../standards/general-detection.md#the-goal-genera
 
 ## Next up
 
-Each item starts when the owner assigns it. The [language foundation plan](scan-language-foundation.md) sequences runner organization, Java support, Python regression tests and engineering guidance.
+Each item starts when the owner assigns it. See the [language roadmap](scan-language-foundation.md#java-after-the-first-logging-binding) for Java work and the [architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer) for changes to any reader.
 
 | Order | Work | State |
 |---|---|---|

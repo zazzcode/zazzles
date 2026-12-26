@@ -6,7 +6,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -31,10 +30,7 @@ var legacyNames = []string{"package-metadata.json", "candidate-metadata.json", "
 // publishedNames lists every name a refreshed or replaced bundle owns.
 func publishedNames() []string { return append(slices.Clone(legacyNames), managed...) }
 
-func safeRelative(p string) bool {
-	return p != "" && !path.IsAbs(p) && path.Clean(p) == p && p != ".." && !strings.HasPrefix(p, "../") &&
-		!strings.ContainsAny(p, "\\:\x00")
-}
+func safeRelative(p string) bool { return model.SafeRelative(p) }
 
 func within(parent, child string) bool {
 	relative, err := filepath.Rel(parent, child)

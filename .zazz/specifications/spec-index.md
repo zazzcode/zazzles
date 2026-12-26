@@ -135,7 +135,7 @@ Specifications live in [`scan/`](scan/).
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | Planned |
+| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | In review |
 | 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | Planned |
 | 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
 | 134 | [Prototype writes and Java](scan/java-prototype-writes.md) | Keep Java map writes separate from JavaScript and TypeScript operations in mixed projects | 2026-12-26 | In review |

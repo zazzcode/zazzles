@@ -209,7 +209,7 @@ can compute it again.
   (`analysis.Location`), a row saves no ID (each reader derives `reg:v1:`), and `file_digests` holds the digests of the
   files that a location names and `files` does not list. They are the only part of `shared_code` that is not computed from
   saved fields: the collector `parse/registrations.go` reads the uses of values that each language collects
-  (`langjs`, `langpy`, `langphp` `RunWithRegistrations`, which production always runs), ties each line to entries and
+  (`RunWithRegistrations` in `langjs`, `langpy`, `langphp` and `langjava`), ties each line to entries and
   objects, applies the budgets of a definition and of a file, and `parse.SavedRegistrations` interns the rows. They travel on
   `AnalysisReport.Registered`, which is not serialized: `MergeEntries` merges the languages (`AddRegistered`, one row
   and one object for each ID), `parse.Assemble` then applies the scan's budget of untied rows once for the languages
@@ -220,6 +220,9 @@ can compute it again.
   reads it yet (07). The scanner's reader validates the rows and objects first (`validateSavedRegistrations`), then
   recomputes the rest of the list with the saved rows copied in. The members are in
   [registered functions](../../docs/scan/findings-schema.md#registered-functions).
+  For [Java](../../docs/scan/how-it-works/middleware-by-language.md#java), the handoff, method and receiver
+  binding come from one file. Only source facts survive release of the syntax tree. An untied line names no
+  entry. A candidate in memory alone is never evidence that a registration was saved.
 - Rule 5 (`SharedCodeRuleVersion = 5`, step 07) gives one card to each function that two or more entries reach, with
   every operation inside it. `relations` in `homes.go` groups the operations by the function of their block
   (`functionBlocks`) and joins the entries that reach them; two or more give the function its card. `sharedPlaces` then

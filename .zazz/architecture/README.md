@@ -177,6 +177,7 @@ least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its f
 - **Directions of import.** Adapters import `parse`. `parse` imports no adapter, and no adapter imports `pipeline`. Shared records
   contain no Tree-sitter node and nothing of a provider.
 - `langjava` records concrete methods and directly returned lambdas. Its HTTP reader binds annotated handlers to the same method inventory. The invocation walker follows positional arguments into a single local helper. The logging adapter consumes those bindings.
+  The registration reader collects method references on the open tree. A registration never dispatches a call.
 - `lang` recognizes Go files. They have no runner.
 
 ### Changing a language reader or analyzer
@@ -267,7 +268,7 @@ functions so the debug listing can show registration rows. `Routes` serves a sep
 | `scan/internal/pipeline` | Schedules selected runners in fixed slots, attaches checks and packs; the route list of `--routes` |
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
 | `internal/scanreceipt` | Checks Java source pins, HTTP ownership and callable definitions for both saved-run readers |
-| `scan/internal/langjava` | `Run` and `Routes` share HTTP discovery. `invocation.go` binds calls and `logging.go` checks logger fields and messages |
+| `scan/internal/langjava` | `RunWithRegistrations` and `Routes` share HTTP discovery. `invocation.go` binds calls, `logging.go` checks messages and `value_uses.go` supplies `registrations.go` with method references |
 | `scan/internal/langjs`, `langpy`, `langphp` | The language adapters: `Run` for the analysis, `Routes` for the route list |
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |

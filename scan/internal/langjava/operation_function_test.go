@@ -58,7 +58,7 @@ func TestCallables(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			inv := inventory(t, tc.src)
-			r, err := Run(inv, "C.java")
+			r, _, err := RunWithRegistrations(inv, "C.java")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -119,7 +119,7 @@ func TestCallables(t *testing.T) {
 func TestSelection(t *testing.T) {
 	inv := inventory(t, "class C {}")
 	inv.Files = append(inv.Files, walk.File{Path: "Other.java", Language: lang.Java}, walk.File{Path: "Other.go", Language: lang.Go})
-	r, err := Run(inv, "C.java")
+	r, _, err := RunWithRegistrations(inv, "C.java")
 	if err != nil || len(r.Files) != 1 {
 		t.Fatalf("selection %v, %v", r, err)
 	}
@@ -128,11 +128,11 @@ func TestSelection(t *testing.T) {
 		t.Fatal(rows)
 	}
 	for _, entry := range []string{"Missing.java", "Other.go", "../C.java", "Other.java"} {
-		if _, err := Run(inv, entry); err == nil {
+		if _, _, err := RunWithRegistrations(inv, entry); err == nil {
 			t.Errorf("accepted %q", entry)
 		}
 	}
-	if _, err := Run(inventory(t, strings.Repeat(" ", 2<<20+1)), "C.java"); err == nil || !strings.Contains(err.Error(), "2 MiB") {
+	if _, _, err := RunWithRegistrations(inventory(t, strings.Repeat(" ", 2<<20+1)), "C.java"); err == nil || !strings.Contains(err.Error(), "2 MiB") {
 		t.Fatal("accepted oversized source")
 	}
 	outside := inventory(t, "class C {}")
@@ -140,7 +140,7 @@ func TestSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	inv.Files = append(inv.Files, walk.File{Path: "outside/C.java", Language: lang.Java})
-	if _, err := Run(inv, "outside/C.java"); err == nil {
+	if _, _, err := RunWithRegistrations(inv, "outside/C.java"); err == nil {
 		t.Fatal("read outside root")
 	}
 }

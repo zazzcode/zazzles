@@ -77,22 +77,22 @@
   "testdata/shared-code-capture/rule3/hostile/findings.json.gz": {
     "html_sha256": "448c8113cb960046d7526c11680222d1d61c9173713c1a6af1d37cecf37503d0",
     "text_sha256": "bb1329035fa591b58f229925b0e224a7ee74365dd516ec57a7b794eb2135f22d",
-    "sarif_sha256": "09364bca415d55102a96c8adceb6ecc31abac370f679a873a96353d2aad9d26f"
+    "sarif_sha256": "236c5139a691c65720f62071af6d07eb53437ebb12ea62ff56fd80a5d1886f38"
   },
   "testdata/shared-code-capture/rule3/js-kind/findings.json": {
     "html_sha256": "45ad21b107e2b1697be9bcc39601d397ff2d7594ca940bff0d5b860ac1e119ab",
     "text_sha256": "64a1c843b15b85b6e7b5a33aa4d3f53f956db35b70f4e5132e94dea0c5f45a99",
-    "sarif_sha256": "f3f7dbaf8529b328d5d9355318c0b47a8b5aa2503a81b81c18ce14df430e6a6e"
+    "sarif_sha256": "3c1019cb0a158cdf79b9ce8d1365971b712076cd07bb2a0d099d6185102ce7b2"
   },
   "testdata/shared-code-capture/rule3/js-route/findings.json": {
     "html_sha256": "9644093a729b2be6362f430ad253bf98c95d2577bb93176672d6b1f95577222d",
     "text_sha256": "2a16857fc13c0fd5178bc03f2884993f775bb06b3ad5b93e172a22cbd7bc2e10",
-    "sarif_sha256": "512cb83df3fe175bf0c510e1cfc13cbe59d2bf46655cbb28a12361c9e377e73e"
+    "sarif_sha256": "a7237a8ee8222f78c3956f68e4aa2e5d984f600b5cfe36877b103dc2a044b089"
   },
   "testdata/shared-code-capture/rule3/js/findings.json": {
     "html_sha256": "c3df6c728836e9930106b5aad40aff441d9dd1a9c8f9725170e7a1dbacb4adb1",
     "text_sha256": "e8972d9425f5ff0bb87b91e9c6cbb34d21c09d31e68fdaa34e1e86328412380a",
-    "sarif_sha256": "4ac062526a4423098557b0bff4f15c866eae87f29ec67a185ed856157fb64922"
+    "sarif_sha256": "50896c085bb9ab4da6ccb39f5c31c82bc85460a1b80fc486781fa2dfcd80d153"
   },
   "testdata/shared-code-capture/rule3/next/findings.json": {
     "html_sha256": "dcef8a64976d928a6c8088140b33adc189600ead32cf882ce30124445524c379",
@@ -122,6 +122,6 @@
   "testdata/strategy-capture/python/findings.json": {
     "html_sha256": "f96b07ca3f07979b030a230bec667fe7c7657a677f05bee9aeaf4cbefe469f2f",
     "text_sha256": "b09c99db7072deaf92a9d85f591f0f01056a3097a534a24e19ac220602be157e",
-    "sarif_sha256": "81f72a2b30158391e6823fb08718dbc8a5b01c1562d1650ece7ae657f42602b6"
+    "sarif_sha256": "e224162cf1d0f646a2e3217c18e78de0b236571d8f3c15e335d6b716b059bab3"
   }
 }

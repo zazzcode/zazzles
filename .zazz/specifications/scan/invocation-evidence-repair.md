@@ -67,13 +67,19 @@ Acceptance: the strict measurement passes A1b, its reversal and the variant in J
 The SQL text request gains, in `judge/sql_text_operation.go` only:
 
 - `reached_through`: the calls of `CallPath`, each with file, line and text. Left out when the operation is in the handler itself or when no supplied excerpt holds a call: the request never names code it does not show.
-- Two calls on one line differ by their text. Two calls with the same text on one line get one question; that limit is recorded.
-- One sentence in the task says that only this path is the question.
-- Excerpts are ordered along the path: the handler's file first, the operation's file last.
+- Each of `request_values` is the value as the source reads it: the text of the dependency's source, extended over the reads that directly follow it (`request.args`, then `request.args.get('shelf')`). Python records the container as the source; JavaScript records the read.
+  - **What a read is.** A step of the kind `field_projection` that adds a field, one key or index in brackets, or a call of `get` (`sqlTextRead`). The rule is one for all languages. The kind alone is not enough: the scanner also records it for a slice and, in Python, for a method that it does not know, such as `request.get_data().decode()`.
+  - **Where the name ends.** At the first step that is not such a read: a conversion around the read, `.strip()`, a check, a joined text, a fallback, a type assertion. A form that the list does not have makes the name shorter; it never adds a conversion.
+  - **Limits.** A read through a variable or a pattern (`args = request.args`, `const { shelf } = req.query`) names the container. So does a read through a method other than `get`: `request.args.getlist('ids')[0]` is named `request.args`. For a nested read Python and PHP name the whole chain, JavaScript the first field. What is written inside the call of the read stays in the name: `request.args.get('q', type=int)`.
+- Two calls on one line differ by their text. Two calls with the same text on one line get one question; that limit is recorded. A call that no excerpt shows is left out, so two records that differ only in such a call have equal questions and share one answer.
+- One sentence in the task says where the calls are and that another call of the same function is a separate question. It does not claim that the list is complete or that a value passes through each call.
+- Excerpts are ordered along the path: the handler's file first, then each file that a call leads into, then files that are not on the path. The operation's file is last, also when it holds a call of the path, unless it is the file of the first call.
 
-This is a change of request content. By the [request standard](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) it needs a new wire version and a paid measurement of the records that receive it. The fields are places in the supplied source, not conclusions. **Owner decision:** the wire version is pinned in four fixture files and the Agent module, so the bump is left for the owner and this draft does not merge without it.
+**Who owns what.** `scan/internal/judge/sql_text_operation.go` is the one place that builds this request (`sqlTextPayload`). It reads records and no syntax tree: `call` comes from `Sink`, `reached_through` from `CallPath`, `request_values` from the source and transfer steps of each dependency. Every language package supplies the same `CandidateUse`, so a new language needs no code here. A PHP record has no call path: its request has `call` and `request_values` (`$_GET['f']['name']`) but no `reached_through` and no sentence about it. Its excerpts keep the order without a path: the handler first, then by file and place.
 
-Acceptance: strict measurement passes all 18 programs. A reviewer who sees only one decoded request names the pair.
+This is a change of request content. By the [request standard](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) it needs a new wire version and a paid measurement of the records that receive it. The fields are places in the supplied source, not conclusions. **Owner decision (approved 2026-12-25, done):** the wire version is `evidence-v9` in the scanner, the Agent module, the run manifest schema and the four judged fixture manifests, and the pinned request digests are refreshed by the tests' own commands. No other request changed, so the shared body of the other families keeps `evidence_version` 8. Both readers accept only the version of their build, as before.
+
+Acceptance: strict measurement passes all 18 programs except B2a in JavaScript and TypeScript ([why](#tried-and-dropped)). A reviewer who sees only one decoded request names the pair.
 
 ### Slice 3 · Source by relevance (`sql-invocation-focus`)
 
@@ -120,6 +126,11 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | Date | Source | Decision |
 | --- | --- | --- |
 | 2026-12-25 | Lead, from the measurement | Three slices. Identity in each language package, request and selection shared. Wire version and golden changes left to the owner. |
+| 2026-12-25 | Paid comparison, Python | The converted value of the assignment variant was answered as text at 0.70 while JavaScript and TypeScript, whose requests name the read, were right. `request_values` now names the read in every language. |
 | 2026-12-25 | Independent review of slices 1 and 2 | The JavaScript literal rule could hide a reachable operation: removed, recorded above. The JavaScript call path is kept on the flow, as in Python. |
+| 2026-12-25 | Owner | Wire version bump and golden refresh approved. Slice 2 is `evidence-v9`; only request digests, the version and the values derived from them changed. |
 | 2026-12-25 | First pass on slice 1 after the rebase | A query in a callback inside a helper lost its text reading, and a helper called in such a callback got the input of the wrong call. Each JavaScript record now gets its path when it is made, as in Python. Slice table, limits and the order of a revert added. |
+| 2026-12-25 | First pass on slice 2 after the rebase | `request_values` could hold a conversion, a check or a joined text that is written after the read. The name now goes by what a step is, not by where it begins. The operation's file is last also when it holds a call of the path. |
+| 2026-12-25 | Second pass on slice 2 | `getlist` is no longer listed as a read. The scanner records it as one only for a container that it does not know by name, so the rule was not true for `request.args.getlist('ids')`. Such a value is named by its container. |
 | 2026-12-25 | Rework to the architecture rules on `stage` | Slice 1 names its owners and what PHP and Java do. Followed Python methods of `stage` keep a record per call path. |
+| 2026-12-25 | Rework to the architecture rules on `stage` | Slice 2 names the one builder of the request, the record fields that it reads and what a PHP request holds. |

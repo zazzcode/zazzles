@@ -911,7 +911,16 @@ reads the same reports and gives the same message.
 
 ### Evidence wire versions and saved answers
 
-The format of the request to the model has a version, now 8. A change of the format or of the questions
+The format of the request to the model has a version, now 9. A change of the format or of the questions
 means that saved answers cannot be reused for a new request, so a new scan needs new answers. A report
-holds the answers of its own scan, each with the question version it was asked under. What a request holds and how it is made smaller is in
+holds the answers of its own scan, each with the question version it was asked under.
+
+| Version | What changed in the request |
+| --- | --- |
+| 9 | Only the request about a call that runs [SQL text](analysis/database-injection.md). It names the calls that lead from the handler to the operation (`reached_through`), names each request value as the source reads it where the read follows directly, and orders the source along those calls. Every other request is the same as in version 8 |
+| 8 | Repeated identifiers and source lines are sent once, under short names |
+
+The run manifest of a judged scan records the version as `evidence-v9`. `--validate-run`, an export with
+`--run-manifest-file` and the remediation Agent accept only the version of their build. They refuse the manifest of a judged scan of version 8 with
+`invalid_reference`: scan the application again. Its `findings.json` can still be exported without the manifest. What a request holds and how it is made smaller is in
 [request size and evidence relevance](../../.zazz/architecture/request-size-and-evidence-relevance.md).

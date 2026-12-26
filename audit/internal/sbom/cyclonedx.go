@@ -32,8 +32,10 @@ type Input struct {
 	// Data is the saved lockfile, or the inventory that Audit wrote where there is none.
 	// Declarations are a Yarn project's saved yarn-declarations.json, which scope the lockfile.
 	Declarations []byte
-	Members      []string
-	Markers      *model.PythonMarkers
+	// SHA256 is the digest of the source where Data is not its content, and else empty.
+	SHA256  string
+	Members []string
+	Markers *model.PythonMarkers
 	// NotListed counts requirement lines whose package the data does not hold.
 	NotListed int
 }
@@ -128,10 +130,13 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 				status += " · " + strings.Join(gaps, ", ")
 			}
 		}
-		h := sha256.Sum256(in.Data)
+		digest := in.SHA256
+		if digest == "" {
+			digest = fmt.Sprintf("%x", sha256.Sum256(in.Data))
+		}
 		label := fmt.Sprintf("%s · %s · %s · %s", in.Project, in.Ecosystem, in.Source, status)
 		if len(in.Data) > 0 {
-			label += fmt.Sprintf(" · sha256 %x", h)
+			label += " · sha256 " + digest
 		}
 		d.Metadata.Properties = append(d.Metadata.Properties, property{"zazzles:input", label})
 	}

@@ -100,9 +100,24 @@ type Limit struct {
 // DeclarationsNotRead is the kind of limit that names declarations that were left out.
 const DeclarationsNotRead = "declarations_not_read"
 
-// PathsUnknown is the kind of limit of an inventory that does not say what the project itself needs.
-// Which packages are direct is then not known, and no package has a path.
+// PathsUnknown is the kind of limit that names the packages of a supplied inventory that no path from
+// the project reaches. Whether one of them is direct is then not known.
 const PathsUnknown = "paths_unknown"
+
+// Supplied is the kind of limit of an inventory that Audit read from a document of the owner. Its
+// subjects are the name of that file and its SHA-256.
+const Supplied = "supplied"
+
+// SuppliedFile returns the name and the SHA-256 of the document that the inventory was read from, or
+// empty texts when Audit resolved the packages itself.
+func (i Inventory) SuppliedFile() (name, sha256 string) {
+	for _, l := range i.Limits {
+		if l.Kind == Supplied && len(l.Subjects) == 2 {
+			return l.Subjects[0], l.Subjects[1]
+		}
+	}
+	return "", ""
+}
 
 // Incomplete reports whether packages can be missing because a declaration was left out or the
 // registry does not hold a document.
@@ -121,6 +136,9 @@ type Releases struct {
 
 // ErrInvalid is in every error of Encode and Decode.
 var ErrInvalid = errors.New("the inventory is not valid")
+
+// ErrTooLarge is in the error for a document above MaxSize, beside ErrInvalid.
+var ErrTooLarge = fmt.Errorf("it is larger than %d MiB", MaxSize>>20)
 
 // invalid bounds every text that it quotes, because the document can hold a long one.
 func invalid(format string, args ...any) error {
@@ -185,7 +203,7 @@ func Decode(data []byte) (Inventory, error) {
 	return i, nil
 }
 
-func errTooLarge() error { return invalid("it is larger than %d MiB", MaxSize>>20) }
+func errTooLarge() error { return fmt.Errorf("%w: %w", ErrInvalid, ErrTooLarge) }
 
 // checkPresence refuses a required field that is absent or null, which decoding would read as an empty
 // text, false or an empty list. Such a document differs from what its inventory is written as.

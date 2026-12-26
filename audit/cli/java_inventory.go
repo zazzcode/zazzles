@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -20,17 +21,20 @@ func javaInventories(values []string, out string) (map[string]string, error) {
 	files := map[string]string{}
 	for _, value := range values {
 		dir, file, ok := strings.Cut(value, "=")
+		if dir != "" {
+			dir = path.Clean(dir) // app/ and ./app are app
+		}
 		if !ok || file == "" || !safeRelative(dir) {
 			return nil, fmt.Errorf("--java-inventory %q: expected dir=file, with a directory relative to the target, or . for the target", value)
 		}
 		if files[dir] != "" {
 			return nil, fmt.Errorf("--java-inventory names the directory %q twice", dir)
 		}
-		path, err := suppliedFile(file, out)
+		file, err := suppliedFile(file, out)
 		if err != nil {
 			return nil, fmt.Errorf("--java-inventory for the directory %q: %w", dir, err)
 		}
-		files[dir] = path
+		files[dir] = file
 	}
 	return files, nil
 }
@@ -74,11 +78,11 @@ func readSuppliedInventory(file string) (inventory.Inventory, string) {
 	if err != nil {
 		return unread("reading it failed")
 	}
-	packages, _, err := cyclonedx.Read(data)
+	packages, err := cyclonedx.Read(filepath.Base(file), data)
 	var refused *cyclonedx.Refused
 	switch {
 	case errors.As(err, &refused) && refused.Problem == cyclonedx.NoMavenPackage:
-		return inventory.Inventory{}, "the supplied inventory names no Maven package"
+		return inventory.Inventory{}, "the supplied inventory names no Maven package with a version"
 	case err != nil:
 		return unread(err.Error())
 	}

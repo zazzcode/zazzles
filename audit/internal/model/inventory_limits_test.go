@@ -23,7 +23,9 @@ func TestInventoryLimit(t *testing.T) {
 		"fixes_not_provided":             "3 vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
 		"fixes_not_named":                "3 vulnerable packages have no fix target: their advisories name no fixed version for the installed versions",
 		"targets_not_audited":            "3 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
-		"components_not_maven":           "3 components of the supplied inventory are no Maven packages and were not audited",
+		"components_not_maven":           "3 components of the supplied inventory have no Maven package URL and were not audited",
+		"packages_without_version":       "3 Maven packages of the supplied inventory were not audited: their package URLs do not name one version of a package",
+		"paths_unknown":                  "3 packages are not reached from the project through the packages of the supplied inventory; they have no path, and whether the project itself needs them is not known",
 		"a_later_kind":                   "3 a later kind",
 	} {
 		got := InventoryLimit(kind, subjects)
@@ -44,18 +46,22 @@ func TestInventoryLimit(t *testing.T) {
 		"modules_not_read":             "1 module that only a profile lists has ",
 		"fixes_not_provided":           "1 vulnerable package has ",
 		"fixes_not_named":              "1 vulnerable package has ",
-		"components_not_maven":         "1 component of the supplied inventory is ",
-		"supplied":                     "the inventory was supplied by the owner, SHA-256 `pom.xml: 17 from java.version`; ",
+		"components_not_maven":         "1 component of the supplied inventory has ",
+		"packages_without_version":     "1 Maven package of ",
+		"paths_unknown":                "1 package is not reached ",
 	} {
 		if got := InventoryLimit(kind, subjects[:1]); !strings.HasPrefix(got, want) {
 			t.Errorf("%s: %q", kind, got)
 		}
 	}
+	if got := InventoryLimit("supplied", []string{"bom.json", "ab12"}); got != "the inventory `bom.json` was supplied by the owner, SHA-256 `ab12`; Audit cannot tell whether it belongs to this revision" {
+		t.Error(got)
+	}
 	// Two kinds have no subject and are always worded. The others say nothing without one.
 	for kind, want := range map[string]string{
 		"scope_not_split": LimitSuppliedScope,
-		"paths_unknown":   "the supplied inventory does not name the packages that the project itself needs; ",
-		"supplied":        "", "java_level": "", "provided": "", "a_later_kind": "",
+		"scope_from_mark": "the packages that the build marked with `cdx:maven:package:test` ",
+		"paths_unknown":   "", "supplied": "", "java_level": "", "provided": "", "a_later_kind": "",
 	} {
 		if got := InventoryLimit(kind, []string{}); !strings.HasPrefix(got, want) || want == "" && got != "" {
 			t.Errorf("%s: %q", kind, got)

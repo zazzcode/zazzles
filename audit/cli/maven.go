@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"time"
@@ -18,8 +19,23 @@ import (
 
 // inventoryConfigLimit names an osv-scanner.toml in the directory of a project with an inventory, as
 // yarnConfigLimit does for yarn.lock.
-func inventoryConfigLimit(p projectRun) string {
-	return "osv-scanner.toml beside " + model.EcosystemOf(p.Project.Ecosystem).Manifest + model.LimitSuppressed
+func inventoryConfigLimit(manifest string) string {
+	return "osv-scanner.toml beside " + manifest + model.LimitSuppressed
+}
+
+// buildFile names the file that declares the dependencies of the project in a directory.
+func buildFile(dir, ecosystem string) string {
+	row := model.EcosystemOf(ecosystem)
+	if _, err := os.Lstat(filepath.Join(dir, row.Manifest)); err != nil && row.OtherManifest != "" {
+		return row.OtherManifest
+	}
+	return row.Manifest
+}
+
+// hasInventoryConfig reports whether the run found an osv-scanner.toml in the project's directory.
+func (b bundle) hasInventoryConfig(p projectRun) bool {
+	row := model.EcosystemOf(p.Project.Ecosystem)
+	return b.hasProjectLimit(p, inventoryConfigLimit(row.Manifest)) || b.hasProjectLimit(p, inventoryConfigLimit(row.OtherManifest))
 }
 
 // runInventory audits one project whose evidence is an inventory: the packages are read from the one
@@ -52,7 +68,7 @@ func (b *bundle) runInventory(i int, target string, env Env, stderr io.Writer, t
 		b.projectLimit(*p, run.OSVScanner+" "+tool.Version+" is untested")
 	}
 	if config != nil {
-		b.projectLimit(*p, inventoryConfigLimit(*p))
+		b.projectLimit(*p, inventoryConfigLimit(buildFile(dir, p.Project.Ecosystem)))
 	}
 	if b.mavenRegistry == nil {
 		b.mavenRegistry = maven.NewHTTPRegistry("zazzles-audit/"+version, env.packageTransport)
@@ -170,7 +186,7 @@ func (b bundle) inventoryScan(p projectRun, packages inventory.Inventory) ([]mod
 	var missing maveninv.NotExamined
 	switch vulnerable := len(maveninv.Affected(raw)) > 0; {
 	case errors.As(err, &missing):
-		if b.hasProjectLimit(p, inventoryConfigLimit(p)) {
+		if b.hasInventoryConfig(p) {
 			err = errors.New(err.Error() + yarnConfigExcludes)
 		}
 	case err != nil:

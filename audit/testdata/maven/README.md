@@ -14,7 +14,7 @@ that have an advisory, from the `maven-metadata.xml` of each.
 
 `supplied/` holds inventories for `--java-inventory`. `small.json` is written by hand. `gradle.json` is a
 part of the file that `cyclonedx-gradle-plugin` 3.6.1 wrote for VulnerableApp (Gradle 8.5): twelve of its
-110 components, with the edges between them. `gradle-scan.json` is what OSV-Scanner 2.7.1 answered for these
+110 components, with the edges between them and the mark of each. What needs `jackson-bom` is not among them. `gradle-scan.json` is what OSV-Scanner 2.7.1 answered for these
 twelve, with `bom.cdx.json` as the path.
 
 `ranges.json` holds affected ranges with the answer for one version. The scanner's reader, the report and

@@ -19,7 +19,7 @@ const (
 // scope. A development audit leaves them, and their advisories, out.
 const (
 	LimitNoScopeSplit  = "TOML lockfiles report all packages as production; development dependencies were not told apart"
-	LimitSuppliedScope = "the supplied inventory does not tell development from production; all packages are reported as production"
+	LimitSuppliedScope = "the supplied inventory carries no development mark; all packages are reported as production"
 	LimitUnreached     = " locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production"
 	LimitNotRegistry   = " vulnerable packages are not registry copies; their scope and paths are not known"
 )
@@ -55,6 +55,11 @@ func NotChecked(limit, scope string) (rank int, text string, ok bool) {
 	}
 	if text, ok = counted(LimitUnread, "locked package whose source Audit does not read", "locked packages whose source Audit does not read"); ok {
 		return 3, text, true
+	}
+	for _, words := range inventoryLimits[limitNoVersion] {
+		if text, ok = counted(" "+words, "Maven package that the supplied inventory does not name with one version", "Maven packages that the supplied inventory does not name with one version"); ok {
+			return 3, text, true
+		}
 	}
 	if text, ok = counted(LimitNotLocked, "entry of `package.json` that Audit does not find in `yarn.lock`", "entries of `package.json` that Audit does not find in `yarn.lock`"); ok {
 		return 4, text, true

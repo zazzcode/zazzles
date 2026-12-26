@@ -12,10 +12,11 @@ const (
 	limitJavaLevel           = "java_level"
 	limitSupplied            = "supplied"
 	limitScopeNotSplit       = "scope_not_split"
-	limitPathsUnknown        = "paths_unknown"
+	limitScopeFromMark       = "scope_from_mark"
+	limitNoVersion           = "packages_without_version"
 )
 
-const noDirectKnown = "the supplied inventory does not name the packages that the project itself needs; no package is reported as direct, and no path is given"
+const scopeFromMark = "the packages that the build marked with `cdx:maven:package:test` in the supplied inventory are reported as development, and all others as production"
 
 // MaxSubjects bounds the subjects that a reader of a supplied document gives one limit. One more
 // subject then says how many there are beside them, as MoreSubjects writes it.
@@ -79,8 +80,14 @@ var inventoryLimits = map[string][2]string{
 		"module that only a profile lists has no file and was not read",
 		"modules that only a profile lists have no file and were not read"},
 	"components_not_maven": {
-		"component of the supplied inventory is no Maven package and was not audited",
-		"components of the supplied inventory are no Maven packages and were not audited"},
+		"component of the supplied inventory has no Maven package URL and was not audited",
+		"components of the supplied inventory have no Maven package URL and were not audited"},
+	limitNoVersion: {
+		"Maven package of the supplied inventory was not audited: its package URL does not name one version of a package",
+		"Maven packages of the supplied inventory were not audited: their package URLs do not name one version of a package"},
+	"paths_unknown": {
+		"package is not reached from the project through the packages of the supplied inventory; it has no path, and whether the project itself needs it is not known",
+		"packages are not reached from the project through the packages of the supplied inventory; they have no path, and whether the project itself needs them is not known"},
 	LimitFixesNotProvided: {
 		"vulnerable package has no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
 		"vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories"},
@@ -101,16 +108,16 @@ func InventoryLimit(kind string, subjects []string) string {
 		return ""
 	case limitScopeNotSplit:
 		return LimitSuppliedScope
-	case limitPathsUnknown:
-		return noDirectKnown
+	case limitScopeFromMark:
+		return scopeFromMark
 	}
 	if len(subjects) == 0 {
 		return ""
 	}
-	switch kind {
-	case limitSupplied:
-		return "the inventory was supplied by the owner, SHA-256 `" + strings.Join(subjects, "`, `") + "`; Audit cannot tell whether it belongs to this revision"
-	case limitJavaLevel:
+	switch {
+	case kind == limitSupplied && len(subjects) == 2:
+		return "the inventory `" + subjects[0] + "` was supplied by the owner, SHA-256 `" + subjects[1] + "`; Audit cannot tell whether it belongs to this revision"
+	case kind == limitJavaLevel:
 		return "profiles that a JDK activates were evaluated for Java " + strings.Join(javaLevels(subjects), ", ")
 	}
 	words, ok := inventoryLimits[kind]

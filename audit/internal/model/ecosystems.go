@@ -44,6 +44,8 @@ type Ecosystem struct {
 	AuditCommand string
 	// Manifest is the file that declares the dependencies when no other one is known.
 	Manifest string
+	// OtherManifest is the file that takes its place in a project without it.
+	OtherManifest string
 	// Feed is GitHub's name of the ecosystem and Registry the name of its public registry.
 	Feed, Registry string
 	// KeepsFailed is set when a failed project keeps the libraries that were found.
@@ -83,7 +85,7 @@ var ecosystems = []Ecosystem{
 	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
 		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
 	{Name: EcosystemGradle, Display: "Gradle", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
-		Manifest: "build.gradle", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
+		Manifest: "build.gradle", OtherManifest: "build.gradle.kts", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
 	{Name: "bun", Manifest: "package.json"},
 	// Advisory records of Go modules are read, although no Go project is audited.
 	{Name: "go", Versions: semanticVersions},

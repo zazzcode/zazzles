@@ -11,7 +11,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -19,24 +18,39 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// The bounds of a document. A short reference can stand for a long name, so the number of edges
-// is bounded beside the size.
+// The bounds of a document. They are asked while it is read, because a component or a reference can be
+// two characters of the document and still takes memory. A document at the bounds, with names of a usual
+// length, gives an inventory that can be saved.
 const (
-	MaxSize     = 64 << 20
-	maxPackages = 50_000
-	maxEdges    = 500_000
+	MaxSize       = 64 << 20
+	maxComponents = 50_000
+	// maxNeeds bounds the entries of the dependency lists: each component that is named as one that
+	// needs others, and each that is needed.
+	maxNeeds = 150_000
+	// maxSaved bounds what Audit saves of the document. The release lists of the vulnerable packages
+	// join it later, and take the rest.
+	maxSaved = inventory.MaxSize / 4 * 3
 )
 
 // The kinds of the limits that a read inventory can have.
 const (
-	LimitSupplied      = "supplied"             // the SHA-256 of the document
-	LimitScopeNotSplit = "scope_not_split"      // always: the document has no scope of a build tool
-	LimitNotMaven      = "components_not_maven" // the name of each component that was left out
-	LimitPathsUnknown  = inventory.PathsUnknown // no edge leaves the project
+	LimitSupplied      = inventory.Supplied         // the name and the SHA-256 of the document
+	LimitScopeFromMark = "scope_from_mark"          // the build marked the development packages
+	LimitScopeNotSplit = "scope_not_split"          // no component carries the mark
+	LimitNotMaven      = "components_not_maven"     // the components without a Maven package URL
+	LimitNoVersion     = "packages_without_version" // the Maven packages without a usable name and version
+	LimitPathsUnknown  = inventory.PathsUnknown     // the packages that the project does not reach
 )
 
-// scope is what every package gets, because the document does not tell development from production.
-const scope = "compile"
+// testMark is the property that a build gives to each component. It is "true" for a package that only
+// the tests need.
+const testMark = "cdx:maven:package:test"
+
+// The scopes of the inventory. The document has no scope of a build tool.
+const (
+	production  = "compile"
+	development = "test"
+)
 
 // Problem is why a document gives no inventory.
 type Problem string
@@ -66,108 +80,122 @@ func (e *Refused) Error() string {
 // Unwrap returns the cause.
 func (e *Refused) Unwrap() error { return e.Err }
 
-// Report says what the inventory does not show.
-type Report struct {
-	SHA256      string // of the document
-	SpecVersion string
-	Components  int       // of the document, without the project itself
-	Merged      int       // components that are one package with an earlier one
-	LeftOut     []LeftOut // in the order of the document
-	Dropped     int       // edges to or from a component that was left out
-	Unknown     int       // edges to or from a reference that no component has
-	NoPath      int       // packages that no path from the project reaches
-}
-
-// LeftOut is a component that is no package of the inventory.
-type LeftOut struct {
-	Name   string
-	Reason Reason
-}
-
-// Reason is why a component was left out.
-type Reason string
-
-const (
-	NoPackageURL Reason = "it has no package URL"
-	OtherType    Reason = "its package URL is not of the type maven"
-	Unusable     Reason = "its Maven package URL does not name one version of a package"
-)
-
 type document struct {
 	Format      string `json:"bomFormat"`
 	SpecVersion string `json:"specVersion"`
 	Metadata    struct {
-		Component *component `json:"component"`
+		Component *project `json:"component"`
 	} `json:"metadata"`
 	Components   []component  `json:"components"`
 	Dependencies []dependency `json:"dependencies"`
 }
 
 type component struct {
-	Type       string      `json:"type"`
 	Ref        string      `json:"bom-ref"`
 	Group      string      `json:"group"`
 	Name       string      `json:"name"`
 	Version    string      `json:"version"`
 	PURL       string      `json:"purl"`
+	Mark       mark        `json:"properties"`
 	Components []component `json:"components"` // what this one holds, such as the parts of a shaded JAR
 }
 
+// project is the component that the document describes. It is not counted as one of its components.
+type project component
+
 type dependency struct {
-	Ref       string   `json:"ref"`
-	DependsOn []string `json:"dependsOn"`
+	Ref       string      `json:"ref"`
+	DependsOn []reference `json:"dependsOn"`
 }
 
-// Read turns a CycloneDX JSON document of version 1.4 to 1.7 into an inventory with one module.
-// The error is a *Refused. The report holds what was found out before the error.
-func Read(data []byte) (inventory.Inventory, Report, error) {
-	var report Report
+type reference string
+
+// mark is what the properties of a component say about development.
+type mark struct{ given, test bool }
+
+// UnmarshalJSONFrom reads one property after the other and keeps none.
+func (m *mark) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type property struct {
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	}
+	if dec.PeekKind() != '[' {
+		return json.UnmarshalDecode(dec, new([]property)) // null, or an error
+	}
+	if _, err := dec.ReadToken(); err != nil {
+		return err
+	}
+	var p property
+	for dec.PeekKind() != ']' {
+		p = property{}
+		if err := json.UnmarshalDecode(dec, &p); err != nil {
+			return err
+		}
+		if p.Name == testMark {
+			*m = mark{given: true, test: p.Value == "true"}
+		}
+	}
+	_, err := dec.ReadToken()
+	return err
+}
+
+// Read turns a CycloneDX JSON document of version 1.4 to 1.7 into an inventory with one module. file is
+// the name of the document for a reader. The error is a *Refused when the document is the cause.
+func Read(file string, data []byte) (inventory.Inventory, error) {
+	i, err := read(file, data)
+	if err != nil {
+		return inventory.Inventory{}, err
+	}
+	saved, err := inventory.Encode(i)
+	if errors.Is(err, inventory.ErrTooLarge) || len(saved) > maxSaved {
+		return inventory.Inventory{}, tooLarge("its packages and dependencies take more than %d MiB when Audit saves them", maxSaved>>20)
+	}
+	if err != nil {
+		return inventory.Inventory{}, err
+	}
+	return i, nil
+}
+
+func tooLarge(format string, args ...any) *Refused {
+	return &Refused{Problem: TooLarge, Detail: fmt.Sprintf(format, args...)}
+}
+
+func read(file string, data []byte) (inventory.Inventory, error) {
 	if len(data) > MaxSize {
-		return refuse(report, &Refused{Problem: TooLarge, Detail: fmt.Sprintf("it has more than %d MiB", MaxSize>>20)})
+		return inventory.Inventory{}, tooLarge("it has more than %d MiB", MaxSize>>20)
 	}
-	digest := sha256.Sum256(data)
-	report.SHA256 = hex.EncodeToString(digest[:])
-	d, refused := parse(data)
-	if refused != nil {
-		return refuse(report, refused)
+	d, err := parse(data)
+	if err != nil {
+		return inventory.Inventory{}, err
 	}
-	report.SpecVersion = d.SpecVersion
-	r := reader{report: report, packages: map[string]*inventory.Package{}, refs: map[string]string{}, leftOut: map[string]bool{}}
-	module := inventory.Module{Path: ".", Packages: []inventory.Package{}, Edges: []inventory.Edge{}}
-	root := d.Metadata.Component
-	if root != nil {
-		module.Name, module.Version = moduleName(*root), moduleVersion(*root)
-		r.root = root.Ref
+	r := reader{packages: map[string]*inventory.Package{}, refs: map[string]string{}, leftOut: map[string][]string{}}
+	module := inventory.Module{Path: ".", Packages: []inventory.Package{}}
+	var held []component
+	if root := d.Metadata.Component; root != nil {
+		module.Name, module.Version = moduleName(component(*root)), moduleVersion(component(*root))
+		r.root, held = root.Ref, root.Components
 	}
 	r.add(d.Components)
+	r.add(held)
 	if len(r.packages) == 0 {
-		return refuse(r.report, &Refused{Problem: NoMavenPackage})
+		return inventory.Inventory{}, &Refused{Problem: NoMavenPackage}
 	}
-	edges := r.edges(d.Dependencies)
-	if len(r.packages) > maxPackages || len(edges) > maxEdges {
-		return refuse(r.report, &Refused{Problem: TooLarge, Detail: fmt.Sprintf("it has more than %d packages or %d edges", maxPackages, maxEdges)})
-	}
-	paths := r.connect(edges)
-	if paths {
-		module.Edges = edges
-	}
-	for _, id := range slices.Sorted(maps.Keys(r.packages)) {
-		module.Packages = append(module.Packages, *r.packages[id])
+	module.Edges = r.edges(d.Dependencies)
+	unreached := r.connect(module.Edges)
+	for _, p := range r.packages {
+		module.Packages = append(module.Packages, *p)
 	}
 	slices.SortFunc(module.Packages, func(a, b inventory.Package) int {
 		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Version, b.Version))
 	})
+	digest := sha256.Sum256(data)
 	return inventory.Inventory{Schema: inventory.Schema, Level: inventory.Built, Modules: []inventory.Module{module},
-		Limits: r.limits(paths)}, r.report, nil
-}
-
-func refuse(report Report, err *Refused) (inventory.Inventory, Report, error) {
-	return inventory.Inventory{}, report, err
+		Limits: r.limits(unreached, fileName(file), hex.EncodeToString(digest[:]))}, nil
 }
 
 // parse reads what the inventory needs. The format is asked first, so that another JSON document
 // is named as one, also when it uses a field of CycloneDX for something else.
-func parse(data []byte) (document, *Refused) {
+func parse(data []byte) (document, error) {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	var format struct {
 		Format      jsontext.Value `json:"bomFormat"`
@@ -185,10 +213,28 @@ func parse(data []byte) (document, *Refused) {
 		return document{}, &Refused{Problem: UnknownVersion, Detail: fmt.Sprintf("%q is not 1.4, 1.5, 1.6 or 1.7", clean(version))}
 	}
 	var d document
-	if err := json.Unmarshal(data, &d); err != nil {
+	// The reading above refused a repeated name. To check that again would take its memory again.
+	if err := json.Unmarshal(data, &d, bounds(), jsontext.AllowDuplicateNames(true)); err != nil {
 		return document{}, unparsed(err)
 	}
 	return d, nil
+}
+
+// bounds counts components and the entries of the dependency lists before each is read, and ends the
+// reading above a bound.
+func bounds() json.Options {
+	count := func(n *int, most int, what string) error {
+		if *n++; *n > most {
+			return tooLarge("it has more than %d %s", most, what)
+		}
+		return errors.ErrUnsupported // The usual way to read it follows.
+	}
+	components, needs := 0, 0
+	need := func() error { return count(&needs, maxNeeds, "dependency entries") }
+	return json.WithUnmarshalers(json.JoinUnmarshalers(
+		json.UnmarshalFromFunc(func(*jsontext.Decoder, *component) error { return count(&components, maxComponents, "components") }),
+		json.UnmarshalFromFunc(func(*jsontext.Decoder, *dependency) error { return need() }),
+		json.UnmarshalFromFunc(func(*jsontext.Decoder, *reference) error { return need() })))
 }
 
 func text(value jsontext.Value) string {
@@ -200,6 +246,10 @@ func text(value jsontext.Value) string {
 }
 
 func unparsed(err error) *Refused {
+	var refused *Refused
+	if errors.As(err, &refused) {
+		return refused
+	}
 	var wrongType *json.SemanticError
 	if errors.As(err, &wrongType) {
 		return &Refused{Problem: NotCycloneDX, Detail: "a field has a value of another type", Err: err}
@@ -209,14 +259,14 @@ func unparsed(err error) *Refused {
 
 // reader collects the packages and what the references of the document stand for.
 type reader struct {
-	report   Report
 	root     string                        // the reference of the project, or empty
 	packages map[string]*inventory.Package // by ID
 	refs     map[string]string             // a reference to the ID of its package
-	leftOut  map[string]bool               // the references of the components that were left out
+	marked   bool                          // a component carries the mark of a test package
+	leftOut  map[string][]string           // the names of the components that are no package, by kind of limit
 }
 
-// add reads components and what they hold. Of two with one reference, the first counts.
+// add reads components and what they hold. Of two packages with one reference, the first counts.
 func (r *reader) add(components []component) {
 	for _, c := range components {
 		if c.Ref == "" || c.Ref != r.root { // The project can be listed among its components.
@@ -227,48 +277,36 @@ func (r *reader) add(components []component) {
 }
 
 func (r *reader) addOne(c component) {
-	r.report.Components++
-	name, version, reason := maven(c)
-	if reason != "" {
-		r.report.LeftOut = append(r.report.LeftOut, LeftOut{componentName(c), reason})
-		if _, taken := r.refs[c.Ref]; !taken && c.Ref != "" {
-			r.leftOut[c.Ref] = true
-		}
+	r.marked = r.marked || c.Mark.given
+	name, version, unusable := maven(c)
+	if unusable != "" {
+		r.leftOut[unusable] = append(r.leftOut[unusable], componentName(c))
 		return
 	}
-	p := &inventory.Package{Name: name, Version: version, Scope: scope}
+	p := &inventory.Package{Name: name, Version: version, Dev: c.Mark.test}
 	id := p.ID()
-	if r.packages[id] != nil {
-		r.report.Merged++
+	if known := r.packages[id]; known != nil {
+		known.Dev = known.Dev && p.Dev // Two artifacts of one package: production when one of them is.
 	} else {
 		r.packages[id] = p
 	}
-	if _, taken := r.refs[c.Ref]; !taken && c.Ref != "" && !r.leftOut[c.Ref] {
+	if _, taken := r.refs[c.Ref]; !taken && c.Ref != "" {
 		r.refs[c.Ref] = id
 	}
 }
 
-// edges returns the edges between packages and from the project, sorted and each once. The
-// project's own end is "". Without a reference for the project there is no root and no edge. It
-// stops above the bound.
+// edges returns the edges between packages and from the project, sorted and each once. The project's
+// own end is "". An edge of a component that is no package leads nowhere and is left out.
 func (r *reader) edges(dependencies []dependency) []inventory.Edge {
 	edges := []inventory.Edge{}
-	if r.root == "" {
-		return edges
-	}
 	for _, d := range dependencies {
 		from, known := r.end(d.Ref)
+		if !known {
+			continue
+		}
 		for _, ref := range d.DependsOn {
-			to, ok := r.end(ref)
-			switch {
-			case r.leftOut[d.Ref] || r.leftOut[ref]:
-				r.report.Dropped++
-			case !known || !ok:
-				r.report.Unknown++
-			case from != to: // Two artifacts of one package can need each other.
-				if edges = append(edges, inventory.Edge{From: from, To: to, Scope: scope}); len(edges) > maxEdges {
-					return edges
-				}
+			if to, known := r.end(string(ref)); known && from != to { // Two artifacts of one package can need each other.
+				edges = append(edges, inventory.Edge{From: from, To: to, Scope: r.scope(to)})
 			}
 		}
 	}
@@ -279,16 +317,23 @@ func (r *reader) edges(dependencies []dependency) []inventory.Edge {
 }
 
 func (r *reader) end(ref string) (id string, known bool) {
-	if ref == r.root {
+	if ref != "" && ref == r.root {
 		return "", true
 	}
 	id, known = r.refs[ref]
 	return id, known
 }
 
-// connect marks what the project needs itself and counts what no path reaches. It reports false
-// when no edge leaves the project: then no path is known.
-func (r *reader) connect(edges []inventory.Edge) bool {
+func (r *reader) scope(id string) string {
+	if p := r.packages[id]; p != nil && p.Dev {
+		return development
+	}
+	return production
+}
+
+// connect gives each package its scope, marks what the project needs itself and returns the packages
+// that no path from the project reaches. Without an edge that leaves the project that is all of them.
+func (r *reader) connect(edges []inventory.Edge) (unreached []string) {
 	next := map[string][]string{}
 	for _, e := range edges {
 		next[e.From] = append(next[e.From], e.To)
@@ -307,34 +352,41 @@ func (r *reader) connect(edges []inventory.Edge) bool {
 			}
 		}
 	}
-	r.report.NoPath = len(r.packages) - (len(reached) - 1)
-	return len(next[""]) > 0
+	for id, p := range r.packages {
+		p.Scope = r.scope(id)
+		if !reached[id] {
+			unreached = append(unreached, id)
+		}
+	}
+	return unreached
 }
 
-func (r *reader) limits(paths bool) []inventory.Limit {
+func (r *reader) limits(unreached []string, file, digest string) []inventory.Limit {
 	var limits []inventory.Limit
-	if names := r.leftOutNames(); len(names) > 0 {
-		limits = append(limits, inventory.Limit{Kind: LimitNotMaven, Subjects: names})
+	named := func(kind string, subjects []string) {
+		if len(subjects) > 0 {
+			limits = append(limits, inventory.Limit{Kind: kind, Subjects: bounded(subjects)})
+		}
 	}
-	if !paths {
-		limits = append(limits, inventory.Limit{Kind: LimitPathsUnknown, Subjects: []string{}})
+	named(LimitNotMaven, r.leftOut[LimitNotMaven])
+	named(LimitNoVersion, r.leftOut[LimitNoVersion])
+	named(LimitPathsUnknown, unreached)
+	scope := LimitScopeNotSplit
+	if r.marked {
+		scope = LimitScopeFromMark
 	}
-	return append(limits, inventory.Limit{Kind: LimitScopeNotSplit, Subjects: []string{}},
-		inventory.Limit{Kind: LimitSupplied, Subjects: []string{r.report.SHA256}})
+	return append(limits, inventory.Limit{Kind: scope, Subjects: []string{}},
+		inventory.Limit{Kind: LimitSupplied, Subjects: []string{file, digest}})
 }
 
-// leftOutNames returns one name for each component, so that their number is the number of
-// components. Above the bound, the last one says how many more there are.
-func (r *reader) leftOutNames() []string {
-	var names []string
-	for _, l := range r.report.LeftOut {
-		names = append(names, l.Name)
+// bounded sorts the subjects of a limit, one for each component or package, so that their number is the
+// number of these. Above the bound, the last one says how many more there are.
+func bounded(subjects []string) []string {
+	slices.Sort(subjects)
+	if more := len(subjects) - model.MaxSubjects; more > 0 {
+		subjects = append(subjects[:model.MaxSubjects], model.MoreSubjects(more))
 	}
-	slices.Sort(names)
-	if more := len(names) - model.MaxSubjects; more > 0 {
-		names = append(names[:model.MaxSubjects], model.MoreSubjects(more))
-	}
-	return names
+	return subjects
 }
 
 func joined(separator string, parts ...string) string {

@@ -1,11 +1,14 @@
 package cyclonedx
 
 import (
+	"cmp"
 	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // maxName bounds a name or a version that goes into the inventory.
@@ -18,19 +21,16 @@ var (
 	mavenVersion = regexp.MustCompile(`^[^\s\\/:"<>|?*\[\](),${}\pC]+$`)
 )
 
-// maven returns the package that a component names, or why it names none. The package URL decides:
-// it is the one field that every tool writes in the same form.
-func maven(c component) (name, version string, reason Reason) {
-	if c.PURL == "" {
-		return "", "", NoPackageURL
-	}
+// maven returns the package that a component names, or the kind of limit that counts it when it names
+// none. The package URL decides: it is the one field that every tool writes in the same form.
+func maven(c component) (name, version, unusable string) {
 	scheme, rest, ok := strings.Cut(c.PURL, ":")
 	if !ok || !strings.EqualFold(scheme, "pkg") {
-		return "", "", NoPackageURL
+		return "", "", LimitNotMaven
 	}
 	kind, rest, _ := strings.Cut(strings.TrimLeft(rest, "/"), "/")
 	if !strings.EqualFold(kind, "maven") {
-		return "", "", OtherType
+		return "", "", LimitNotMaven
 	}
 	rest, _, _ = strings.Cut(rest, "#")
 	rest, _, _ = strings.Cut(rest, "?")
@@ -43,7 +43,7 @@ func maven(c component) (name, version string, reason Reason) {
 	}
 	version, okVersion := unescaped(version, mavenVersion)
 	if !okGroup || !okArtifact || !okVersion {
-		return "", "", Unusable
+		return "", "", LimitNoVersion
 	}
 	return group + ":" + artifact, version, ""
 }
@@ -65,13 +65,19 @@ func moduleVersion(c component) string {
 	return ""
 }
 
-// componentName names a component that was left out.
+// componentName names a component that was left out. The group and the name are cleaned again as one
+// text, because the slash between them can make a path of the two.
 func componentName(c component) string {
-	name := joined("@", joined("/", clean(c.Group), clean(c.Name)), clean(c.Version))
+	name := joined("@", clean(joined("/", clean(c.Group), clean(c.Name))), clean(c.Version))
 	if name == "" {
 		return "a component without a name"
 	}
 	return name
+}
+
+// fileName is the name of the document, as a limit can write it in a code span.
+func fileName(file string) string {
+	return cmp.Or(strings.ReplaceAll(model.CleanText(clean(file)), "`", "'"), "a file without a name")
 }
 
 // absolute finds the start of a path of a machine or of an address. In @angular/core there is none.

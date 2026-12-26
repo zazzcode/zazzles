@@ -51,7 +51,7 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 	for _, m := range i.Modules {
 		walks = append(walks, newWalk(m, scope))
 	}
-	directUnknown := slices.ContainsFunc(i.Limits, func(l inventory.Limit) bool { return l.Kind == inventory.PathsUnknown })
+	unreached := slices.ContainsFunc(i.Limits, func(l inventory.Limit) bool { return l.Kind == inventory.PathsUnknown })
 	libraries := []model.Library{}
 	var unlisted []string
 	for _, p := range Packages(i, scope) {
@@ -59,7 +59,7 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 		if len(examined[id]) == 0 {
 			continue
 		}
-		l := model.Library{Name: p.Name, Version: p.Version, Scope: p.Scope, Direct: p.Direct, DirectnessUnknown: directUnknown, Advisories: examined[id]}
+		l := model.Library{Name: p.Name, Version: p.Version, Scope: p.Scope, Direct: p.Direct, Advisories: examined[id]}
 		var paths []model.Path
 		total := 0
 		for _, w := range walks {
@@ -68,6 +68,7 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 		}
 		l.SetPaths(paths)
 		l.PathCount = total
+		l.DirectnessUnknown = unreached && total == 0
 		n := slices.IndexFunc(i.Releases, func(r inventory.Releases) bool { return r.Name == l.Name })
 		if n < 0 {
 			unlisted = append(unlisted, model.CleanText(l.Name))

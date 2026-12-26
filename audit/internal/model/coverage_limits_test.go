@@ -13,6 +13,8 @@ func TestNotChecked(t *testing.T) {
 		{LimitUnlisted, "all", "the packages that the listed ones bring in, if the requirements files do not list them"},
 		{"osv-scanner.toml beside uv.lock" + LimitSuppressed, "all", "what `osv-scanner.toml` tells OSV-Scanner to ignore"},
 		{"2" + LimitUnread, "all", "2 locked packages whose source Audit does not read"},
+		{InventoryLimit("packages_without_version", []string{"a"}), "all", "1 Maven package that the supplied inventory does not name with one version"},
+		{InventoryLimit("packages_without_version", []string{"a", "b"}), "prod", "2 Maven packages that the supplied inventory does not name with one version"},
 		{"1" + LimitNotLocked, "all", "1 entry of `package.json` that Audit does not find in `yarn.lock`"},
 		{LimitSkippedRequirements + "requirements.txt", "all", "the requirements files beside a lockfile"},
 		{"1" + LimitSources, "prod", "the packages that git or URL packages bring in, if Audit counts them as development packages"},

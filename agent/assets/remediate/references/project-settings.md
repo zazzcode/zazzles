@@ -28,8 +28,8 @@ the safer one and name the conflict in the PR's
 change. Link the applicable rule in the PR and commit it with the target.
 
 Fresh installs seed a README for the folder, team preferences, and rules for
-logging, validation, query binding, document queries, text output, Python
-imports and writing tests, the last with one more file for each language.
+logging, validation, query binding, document queries, text output, coding
+guidelines for Python, and writing tests, the last with one more file for each language.
 Updates restore missing starter files, renew a starter that nobody changed,
 and keep and name every other file. Review new
 routes against a customized index. A file outside the index is inactive,

@@ -15,7 +15,7 @@ analyzer covers is in the [detection capabilities](../../docs/scan/detection-cap
 
 ## Current implementation status
 
-Read from `scan/internal/analysispacks/families.go` on `origin/stage` at `85ba6329` (2026-12-15). Every judged family uses the catalog.
+The family declarations live in `scan/internal/analysispacks/families.go`. Every judged family uses the catalog.
 "All" means JavaScript and TypeScript, Python and PHP. A listed language has an adapter; which forms it reads differs, and the coverage
 pages say so.
 
@@ -26,13 +26,13 @@ pages say so.
 | XSS (reflected, stored, client-side) | `xss` | All | `pack.xss`: `xss-components-v4` | [XSS](../../docs/scan/analysis/xss.md) |
 | Command Injection, with argument injection | `command` | All | `pack.command`: `command-components-v5` | [Command injection](../../docs/scan/analysis/command-injection.md) |
 | Code Injection; Template Injection | `code` | All | `pack.code`: `code-components-v2` | [Code and template injection](../../docs/scan/analysis/code-injection.md) |
-| Path Traversal | `path` | All | `pack.path`: `path-components-v3` | [Path traversal](../../docs/scan/analysis/path-traversal.md) |
+| Path Traversal | `path` | All plus Java | `pack.path`: `path-components-v3` | [Path traversal](../../docs/scan/analysis/path-traversal.md) |
 | File Upload | `upload` | All | `pack.upload`: `upload-components-v2` | [File upload](../../docs/scan/analysis/file-upload.md) |
 | Server-Side Request Forgery | `ssrf` | All | `pack.ssrf`: `ssrf-components-v2` | [SSRF](../../docs/scan/analysis/ssrf.md) |
 | Open Redirect | `redirect` | All | `pack.redirect`: `redirect-components-v1` | [Open redirect](../../docs/scan/analysis/open-redirect.md) |
 | Unsafe Deserialization | `deserialization` | All | `pack.deserialization`: `deserialization-components-v1` | [Deserialization](../../docs/scan/analysis/deserialization.md) |
 | Prototype Pollution | `pollution` | JS/TS | `pack.pollution`: `pollution-components-v1` | [Prototype pollution](../../docs/scan/analysis/prototype-pollution.md) |
-| Sensitive Data Logging | `logging` | All | `pack.logging`: `log-components-v2`; `log-components-v3` for configured values | [Logging](../../docs/scan/analysis/sensitive-data-logging.md) |
+| Sensitive Data Logging | `logging` | All plus Java | `pack.logging`: `log-components-v2`; `log-components-v3` for configured values | [Logging](../../docs/scan/analysis/sensitive-data-logging.md) |
 | Information Exposure | `exposure` | JS/TS, PHP | `pack.exposure`: `exposure-components-v1`; `exposure-rendered-document-v1` for documentation pages | [Information exposure](../../docs/scan/analysis/information-exposure.md) |
 | Mass Assignment | `mass-assignment` | JS/TS, PHP | `pack.mass-assignment`: `mass-assignment-components-v1`; `mass-assignment-components-v2` when a field is an owner reference | [Mass assignment](../../docs/scan/analysis/mass-assignment.md) |
 | Missing Authorization, with credential response disclosure and address-based access | `authorization` | JS/TS, PHP | `pack.authorization`: `authorization-components-v9`; `authorization-response-disclosure-v1`; `authorization-participation-v1` | [Authorization](../../docs/scan/analysis/authorization.md) |
@@ -86,6 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
+| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance and the Java file-read contract |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | `scan/internal/guidelines`: `javascript.md`, `python.md`, `php.md`, and family documents for command, path, SSRF and logging | Families select named sections. Go guidance does not establish Go support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
@@ -200,8 +201,13 @@ checked against that path's own facts ([contract](../specifications/scan/command
 
 ## Path traversal components (2026-11-14)
 
+The Java HTTP adapter verifies the two Java NIO types in `Files.readString(Path.of(value))`.
+Its `java-nio-read-string-v1` contract and `language.path.java` guidance use the existing path protocol.
+The file operand indexes the outer argument, and the dependency keeps the inner string and any
+helper transfer. Request input comes from the bound HTTP invocation. There is no Node input component.
+
 The path family follows the command pattern: path-only embedded guidance (`scan/internal/guidelines/path*.go`, never in
-default language selection), catalog-owned contracts selected only after a verified `fs`/`open`/`pathlib` binding,
+default language selection), catalog-owned contracts selected only after verifying the operation binding,
 reused `entry.http/graphql/grpc` descriptors, and `PathFacts` (operation, role, operand slots, per-flow protection,
 transformations, base, classified guards) in the wire bundle. Two decisions are architectural. First, the shared
 `source.node-input-v2` component is not widened: adding the path kind to its applicability would change its digest and

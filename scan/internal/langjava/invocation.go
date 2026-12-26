@@ -18,16 +18,17 @@ type argument struct {
 }
 
 type invocation struct {
-	out *analysis.AnalysisReport
-	ctx *analysis.InvocationContext
-	log loggers
+	handler *method
+	out     *analysis.AnalysisReport
+	ctx     *analysis.InvocationContext
+	members classFields
 	// Every formal has a binding, even when the actual is a fixed literal.
 	// A helper visit replaces both the bindings and their incoming call.
 	values map[string]argument
 	via    *sitter.Node
 }
 
-func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, log loggers) {
+func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, members classFields) {
 	values := map[string]argument{}
 	for _, in := range ctx.Inputs {
 		part := "query"
@@ -36,8 +37,26 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		}
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
-	frame := invocation{out: out, ctx: &ctx, log: log, values: values}
+	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values}
 	frame.visit(m)
+}
+
+// The transfer names alone do not show which actual filled each formal.
+// Keep both lists in full or let the operation report missing evidence.
+func (f *invocation) helperEvidence(m *method) ([]analysis.Evidence, bool) {
+	via := f.via
+	if via == nil {
+		return nil, true
+	}
+	params := m.node.ChildByFieldName("parameters")
+	if via.EndByte()-via.StartByte() > maxExcerptBytes || params.EndByte()-m.node.StartByte() > maxExcerptBytes {
+		return nil, false
+	}
+	src := m.class.src
+	return []analysis.Evidence{
+		src.evidence("helper_call", via),
+		src.rangeEvidence("helper_signature", m.node, params),
+	}, true
 }
 
 func (f *invocation) visit(m *method) {
@@ -58,7 +77,12 @@ func (f *invocation) visit(m *method) {
 		call := children[0]
 		args, ok := src.arguments(call, f.values)
 		if !ok {
-			return
+			// Only a verified read may consume the nested expression.
+			// Other operations still require the original simple arguments.
+			if !f.recordPath(m, call) || stmt.Kind() == "return_statement" || src.remaining < 0 {
+				return
+			}
+			continue
 		}
 		receiver := call.ChildByFieldName("object")
 		if receiver == nil || receiver.Kind() == "this" {

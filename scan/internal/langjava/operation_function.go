@@ -89,7 +89,7 @@ func run(inv parse.Inventory, entry string, routes *[]analysis.Route) (*analysis
 	}
 	if len(out.Entries) > 0 {
 		out.SyntaxOnly = false
-		out.Limitations = []string{"Java analysis is partial. It covers annotated HTTP handlers and selected logging calls, directly or through one same-class helper."}
+		out.Limitations = []string{"Java analysis is partial. It covers annotated HTTP handlers, selected logging calls and Files.readString(Path.of(value)), directly or through one same-class helper."}
 	}
 	if entry != "" {
 		if len(out.Files) == 0 {

@@ -200,6 +200,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - The full scan lists `java` and `javascript` in `scope.applied.runners` in `scan-run.json`. Both Java files have
   `java_source` evidence in `findings.json`, even if `B.java` declares only abstract methods. Go stays excluded
   with `runner_unsupported`.
+- For a named query or header string, the `path` family follows `Files.readString(Path.of(value))`
+  directly or through one same-class helper. Both Java types must resolve. See the
+  [path analysis limits](analysis/path-traversal.md#coverage-and-limits).
 - A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
   Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
   evidence stays and the Java definitions drop out.
@@ -504,7 +507,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `mass-assignment` | JS/TS, PHP | [Mass assignment](detection-capabilities/mass-assignment.md) |
 | `nosql` | JS/TS | [NoSQL injection](detection-capabilities/nosql-injection.md) |
 | `outbound` | JS/TS, Python, PHP | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |
-| `path` | JS/TS, Python, PHP | [Path traversal](detection-capabilities/path-traversal.md) |
+| `path` | JS/TS, Python, PHP, Java | [Path traversal](detection-capabilities/path-traversal.md) |
 | `pollution` | JS/TS | [Prototype pollution](detection-capabilities/prototype-pollution.md) |
 | `redirect` | JS/TS, Python, PHP | [Open redirect](detection-capabilities/open-redirect.md) |
 | `sql` | JS/TS, Python, PHP | [SQL injection](detection-capabilities/sql-injection.md) |

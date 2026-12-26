@@ -10,6 +10,7 @@ In a judged scan, select this family with `--only-family path`.
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
 | Verified file and archive paths | Node `fs.readFile` or `fs.rename`, Python `open` or `shutil.move`, plain-PHP filesystem APIs | Assess the request-derived path at the verified operand under the declared POSIX assumptions |
+| Java file read | `Files.readString(Path.of(file))` | Follow a named HTTP query or header string to the read, directly or through one same-class helper. Creating a path provides no containment check. |
 | Archive extraction paths | A verified `adm-zip` extraction, `unzipper` entry write, or Python `TarFile.extractall` | Follow the archive or entry path and record supported extractor controls |
 | Contained paths | A resolved value is checked against a trusted directory at a component boundary | May be Protected when every relevant path is contained |
 | Single-component file responses | A checked filename is shortened by a verified helper and resolved under a fixed POSIX base | Carries the separator constraint through the helper into the file-only response claim |
@@ -32,3 +33,4 @@ In a judged scan, select this family with `--only-family path`.
 | `PATH-N01` | Unverified serving wrapper | `express.static` or a project-specific filesystem wrapper | Model the effective filesystem operation and its root semantics |
 | `PATH-N02` | Runtime filesystem behavior | A path traverses symlinks or relies on race-dependent state | Establish runtime filesystem behavior and deployment conditions |
 | `PATH-N03` | Windows path semantics | A Windows drive or UNC path reaches an otherwise supported file API | Add platform-specific path and containment rules |
+| `PATH-N04` | Other Java file operations | A read with a charset argument or a write | Verify the operation and the roles of its arguments before tracing a path. |

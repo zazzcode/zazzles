@@ -2,6 +2,17 @@ package report
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
+// Extend only this report's copy. Changing the shared description would
+// rewrite the glossary of every report, even for other languages.
+func includeJavaRead(types []analysis.FindingType) {
+	for i := range types {
+		if types[i].ID == "path-traversal" {
+			types[i].Coverage += " and Java Files.readString(Path.of(value)) reads"
+			return
+		}
+	}
+}
+
 // findingTypes is the shared terminology registry, independent of detector verdicts.
 var findingTypes = []analysis.FindingType{
 	{ID: "dom-xss", Label: "Client-side XSS", Coverage: "bounded browser DOM and Angular/React/Vue analysis",

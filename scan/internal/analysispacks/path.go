@@ -10,6 +10,7 @@ const PathProtocol = "path-components-v3"
 const (
 	UnzipperEntryContract       = "unzipper-entry-write-v1"
 	HbsLayoutContract           = "hbs-render-layout-v1"
+	JavaReadStringContract      = "java-nio-read-string-v1"
 	NodeFSContract              = "node-fs-file-v1"
 	PythonOpenContract          = "python-open-file-v1"
 	PythonPathlibContract       = "python-pathlib-file-v1"
@@ -31,7 +32,16 @@ const (
 	PHPNamedFileContract = "php-named-file-v1"
 )
 
-var pathContractIDs = []string{NodeFSContract, PythonOpenContract, PythonPathlibContract, PythonArchiveContract, PythonSaveContract, ExpressSendContract, AdmZipContract, PythonOSFileContract, FlaskSendContract, StarletteFileContract, PythonShutilContract, PythonTarExtractContract, UnzipperEntryContract, HbsLayoutContract, PHPIncludeContract, PHPUploadMoveContract, PHPFilesystemContract, SymfonyFileResponseContract, PHPNamedFileContract, SymfonyUploadedFileMove, PythonDirectoryContract}
+var pathContractIDs = []string{
+	NodeFSContract, PythonOpenContract, PythonPathlibContract,
+	PythonArchiveContract, PythonSaveContract, ExpressSendContract,
+	AdmZipContract, PythonOSFileContract, FlaskSendContract,
+	StarletteFileContract, PythonShutilContract, PythonTarExtractContract,
+	UnzipperEntryContract, HbsLayoutContract, PHPIncludeContract,
+	PHPUploadMoveContract, PHPFilesystemContract, SymfonyFileResponseContract,
+	PHPNamedFileContract, SymfonyUploadedFileMove, PythonDirectoryContract,
+	JavaReadStringContract,
+}
 
 // PathContract returns a copy of the supported operation contract by verified ID.
 // Semantics follow the cited official documentation; the declared platform is a
@@ -46,6 +56,14 @@ func PathContract(id string) *analysis.APIModel {
 	case HbsLayoutContract:
 		return &analysis.APIModel{ID: id, Library: "hbs", Reference: "https://github.com/pillarjs/hbs/blob/v4.2.0/lib/hbs.js", Semantics: "With a source-verified Express view engine setting of hbs, res.render(view, options) passes options.layout to hbs. hbs joins each configured views directory with layout, appends the view extension only when none is present, then reads and compiles that file. A layout with '..' components can leave the views directory; path.join does not enforce containment. layout false disables the layout read. Options object spreads and later properties follow JavaScript overwrite order; only the effective layout value is the file path operand, while other locals are template data. A request-body layout option is not contained by checking a different derived path against a substring blacklist. Other engines, dynamically overridden engine registrations and missing settings are not covered. POSIX is declared; deployment, filesystem links and runtime exploitability are not inferred."}
 
+	case JavaReadStringContract:
+		return &analysis.APIModel{
+			ID: id, Library: "java.nio.file",
+			Reference: "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html#readString(java.nio.file.Path)",
+			Semantics: "In Java 11 and later, Files.readString(Path) reads the file in argument zero as UTF-8. " +
+				"Path.of(String) builds that operand on the default filesystem. It does not confine the name to a trusted directory. " +
+				"POSIX is a declared assumption. The source does not establish the filesystem provider, working directory, symlink targets or race state.",
+		}
 	case NodeFSContract:
 		return &analysis.APIModel{ID: id, Library: "fs", Reference: "https://nodejs.org/api/fs.html#fsreadfilepath-options-callback",
 			Semantics: "fs.readFile, readFileSync, writeFile, writeFileSync, appendFile, appendFileSync, createReadStream, createWriteStream, unlink, unlinkSync, rm, rmSync, open, openSync, copyFile, copyFileSync, rename, renameSync, readdir, readdirSync, stat, statSync, lstat and lstatSync take a file path as their first argument; fs/promises (fs.promises) readFile, writeFile, appendFile, unlink, rm, open, copyFile, rename, readdir, stat and lstat do the same; readdir lists a directory's entry names and stat/lstat read file metadata, which disclose the file system outside an intended directory just as a read does; the second argument of writeFile and appendFile forms is the data written, a separate operand and never a path source; copyFile/rename forms take a second independent destination path operand (a guard on the source never covers the destination); open returns a file descriptor or FileHandle that is not path text; encoding, mode, flag and callback arguments are configuration or output, not a path. A string path is interpreted relative to the process working directory when it is not absolute and is not resolved against any directory by the API. path.join concatenates its segments and normalizes them, so an absolute later segment is appended rather than replacing the earlier segments, while '..' segments can still climb above the earlier segments; path.resolve processes right to left, so an absolute later segment replaces everything before it; path.normalize resolves '.' and '..' lexically without a root. None of join, resolve or normalize checks containment within a directory, and all three are lexical: only fs.realpath and fs.promises.realpath resolve symbolic links. This contract is not evidence of the deployed platform."}
@@ -143,6 +161,7 @@ func PathChoices(name string) []map[string]string {
 }
 
 var pathOwners = map[string]string{
+	JavaReadStringContract:      "internal/langjava/path.go",
 	SymfonyFileResponseContract: "internal/langphp/symfony_process.go",
 	PHPNamedFileContract:        "internal/langphp/named_operations.go",
 	UnzipperEntryContract:       "internal/parse/path_unzipper.go",

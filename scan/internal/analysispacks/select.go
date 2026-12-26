@@ -48,6 +48,9 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		if contract == nil || !reflect.DeepEqual(contract, use.APIModel) {
 			return nil, fmt.Errorf("unsupported or conflicting verified %s API contract", family.Label)
 		}
+		if family.Name == "path" && (language == lang.Java) != (contract.ID == JavaReadStringContract) {
+			return nil, fmt.Errorf("path contract and Java source language disagree")
+		}
 		if operandFamily(family.Name) && !anyLanguage(contract.ID) && (language == lang.Python) != strings.HasPrefix(contract.ID, "python-") {
 			return nil, fmt.Errorf("language and interpreter/redirect API conflict")
 		}
@@ -75,6 +78,10 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		}
 		if !contains(entries, "entry."+entry) {
 			return nil, fmt.Errorf("unsupported %s entry capability %q", family.Label, entry)
+		}
+		// The Java reader has no standalone function dispatch.
+		if language == lang.Java && entry != "http" {
+			return nil, fmt.Errorf("unsupported Java %s entry capability %q", family.Label, entry)
 		}
 		if family.PythonHTTPOnly && language == lang.Python && entry != "http" && entry != analysis.FunctionEntryKind {
 			return nil, fmt.Errorf("unsupported Python %s entry capability", family.Label)
@@ -114,6 +121,9 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		roots = append(roots, extra...)
 	}
 	if use.InputFacts != nil {
+		if language == lang.Java {
+			return nil, fmt.Errorf("Java inputs are bound by the HTTP invocation")
+		}
 		if use.InputFacts.Validate(use.Dependencies) != nil || (use.EntryFacts != nil && (use.EntryFacts.Kind != use.InputFacts.Acquisition || use.EntryFacts.Location.Span != use.InputFacts.Binding.Span || use.EntryFacts.Location.SHA256 != use.InputFacts.Binding.SHA256)) {
 			return nil, fmt.Errorf("invalid input facts")
 		}

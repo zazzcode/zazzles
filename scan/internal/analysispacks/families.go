@@ -151,7 +151,7 @@ func Families() []Family {
 		},
 		{
 			Name: "path", Label: "Path traversal", Kinds: []string{"path_traversal_candidate"}, QuestionNames: pathQuestionNames(),
-			Languages:      []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP},
+			Languages:      []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP, lang.Java},
 			Entries:        []string{"entry.http", "entry.graphql", "entry.grpc"},
 			RequiresAPI:    true,
 			PythonHTTPOnly: true,

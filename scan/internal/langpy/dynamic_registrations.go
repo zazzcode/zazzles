@@ -36,8 +36,11 @@ type pythonStaticValue struct {
 	route *staticRoute
 	// class is a statically defined class; instance an instance of one.
 	class, instance *staticClass
-	closure         map[string]*pythonStaticValue
-	evidence        []analysis.Evidence
+	// doubt is the name on the way to this value for which an import * can give another function
+	// or class.
+	doubt    string
+	closure  map[string]*pythonStaticValue
+	evidence []analysis.Evidence
 }
 type pythonStatic struct {
 	proof bool

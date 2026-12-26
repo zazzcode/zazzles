@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"cmp"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"strconv"
@@ -177,6 +178,7 @@ func (f *pythonStatic) invoke(call *sitter.Node, v *pythonStaticValue, args []*p
 	h.block(v.fn.ChildByFieldName("body"))
 	if h.returned != nil {
 		copy := *h.returned
+		copy.doubt = cmp.Or(copy.doubt, v.doubt)
 		copy.evidence = append(append([]analysis.Evidence{}, copy.evidence...), f.evidence("static_call_binding", call), v.module.evidence("static_definition", v.fn))
 		return &copy
 	}
@@ -245,7 +247,7 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 	}
 	callee := f.eval(fn)
 	if callee.class != nil {
-		return &pythonStaticValue{known: true, instance: callee.class}
+		return &pythonStaticValue{known: true, instance: callee.class, doubt: callee.doubt}
 	}
 	if callee.fn != nil {
 		return f.invoke(n, callee, args)

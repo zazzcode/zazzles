@@ -70,8 +70,8 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | `runtime_lifecycle` in `raw/run.json` | [`zazzles.audit.runtime-lifecycle.v1.schema.json`](schema/zazzles.audit.runtime-lifecycle.v1.schema.json) |
 | `--runtime-evidence` input | [`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json) |
 
-An inventory names the files of the target that decided it, with their digests: the manifests, `files` for
-the others that were used, and `passed` for the places where a parent was looked for and not taken.
+An inventory names the files of the target that decided it: the manifests with their digests, and in `files`
+every other path that was read or looked for, with what was found there.
 [How a reader compares them with a commit](reference/manifest.md) is in the reference of the run manifest.
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,

@@ -65,7 +65,7 @@ Paths are under `audit/` unless they start with `docs/`.
   its digest; another level is named by its word. Without `raw/`, the line has the digest of the inventory only.
 - **One table of limit kinds.** Its order is the order of importance: `packages_without_version`,
   `registry_declarations_not_read`, `profiles_not_active`, `registry_profiles_not_judged`, `java_level_unknown`,
-  `profile_conditions_not_read`, `modules_not_read`, `registry_not_asked_for_own_name`, `repositories_not_contacted`,
+  `profile_conditions_not_read`, `modules_not_read`, `files_not_read`, `registry_not_asked_for_own_name`, `repositories_not_contacted`,
   `components_not_maven`, `supplied`. A row has the words of its gap, or says why it is none: `registry_documents_not_read`,
   `relocated`, `provided`, `paths_unknown`, `fixes_not_provided`, `fixes_not_named`, `targets_not_audited`, `java_level`,
   `scope_from_mark`. `scope_not_split` is a gap of a development audit only, and `declarations_not_read` fails the project.
@@ -131,3 +131,4 @@ Paths are under `audit/` unless they start with `docs/`.
   value stays. Wrong reasons are corrected where a report words them and not by leaving the project out, because that would
   change `findings.json`. Criteria 9 and 10 are new: fix reasons and whole failure reasons, from the reviews and from reading the
   reports of four samples. `rules.md` already named Maven and did not change.
+- **2026-12-26, merge of 37f.** The table has the kind `files_not_read`: a parent or a module that is a link.

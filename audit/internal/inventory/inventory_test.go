@@ -145,14 +145,15 @@ func TestOptionalContentRoundTrip(t *testing.T) {
 	}
 }
 
-// The other files of the target stand at the end of the document, and are absent when there is
-// none.
+// The files of the target stand after the limits, each with what was found there, and are absent when
+// there is none.
 func TestFilesOfTheTarget(t *testing.T) {
 	if strings.Contains(document, `"files"`) {
 		t.Fatal("the example without other files writes the section")
 	}
 	with := example()
-	with.Files = []File{{"build/base.xml", digest}, {"parent/pom.xml", digest}}
+	with.Files = []File{{"build/base.xml", Read, digest}, {"gen/pom.xml", Absent, ""}, {"link/pom.xml", Unreadable, ""}, {"parent/pom.xml", Read, digest}}
+	with.FilesNotNamed = 2
 	data, err := Encode(with)
 	if err != nil {
 		t.Fatal(err)
@@ -160,20 +161,31 @@ func TestFilesOfTheTarget(t *testing.T) {
 	want := `  "files": [
     {
       "path": "build/base.xml",
+      "state": "read",
       "sha256": "` + digest + `"
     },
     {
+      "path": "gen/pom.xml",
+      "state": "absent"
+    },
+    {
+      "path": "link/pom.xml",
+      "state": "unreadable"
+    },
+    {
       "path": "parent/pom.xml",
+      "state": "read",
       "sha256": "` + digest + `"
     }
-  ]
+  ],
+  "files_not_named": 2
 }
 `
 	if !strings.HasSuffix(string(data), want) {
 		t.Errorf("the document ends with\n%s", data[max(0, len(data)-len(want)-40):])
 	}
 	back, err := Decode(data)
-	if err != nil || len(back.Files) != 2 || back.Files[1] != with.Files[1] {
+	if err != nil || !slices.Equal(back.Files, with.Files) || back.FilesNotNamed != 2 {
 		t.Errorf("%v %+v", err, back.Files)
 	}
 	if _, err := Encode(Inventory{Schema: with.Schema, Level: with.Level, Modules: with.Modules, Limits: with.Limits, Files: []File{}}); !errors.Is(err, ErrInvalid) {
@@ -182,54 +194,9 @@ func TestFilesOfTheTarget(t *testing.T) {
 	for name, text := range map[string]string{
 		"an empty list":            strings.Replace(string(data), want, `  "files": []`+"\n}\n", 1),
 		"an unknown field of file": strings.Replace(string(data), `"path": "build/base.xml",`, `"path": "build/base.xml", "size": 1,`, 1),
-	} {
-		if _, err := Decode([]byte(text)); !errors.Is(err, ErrInvalid) {
-			t.Errorf("%s: %v", name, err)
-		}
-	}
-}
-
-// The places that were passed stand after the files: with a digest for a file that was not used, and
-// without one where no file is.
-func TestPassedPlaces(t *testing.T) {
-	if strings.Contains(document, `"passed"`) {
-		t.Fatal("the example without passed places writes the section")
-	}
-	with := example()
-	with.Files = []File{{"parent/pom.xml", digest}}
-	with.Passed = []Passed{{"base/pom.xml", digest, "it is not the parent g:p:1 that app/pom.xml names"}, {"up/pom.xml", "", "no file is there"}}
-	data, err := Encode(with)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `  "passed": [
-    {
-      "path": "base/pom.xml",
-      "sha256": "` + digest + `",
-      "reason": "it is not the parent g:p:1 that app/pom.xml names"
-    },
-    {
-      "path": "up/pom.xml",
-      "reason": "no file is there"
-    }
-  ]
-}
-`
-	if !strings.HasSuffix(string(data), want) {
-		t.Errorf("the document ends with\n%s", data[max(0, len(data)-len(want)-40):])
-	}
-	back, err := Decode(data)
-	if err != nil || !slices.Equal(back.Passed, with.Passed) {
-		t.Errorf("%v %+v", err, back.Passed)
-	}
-	with.Passed = []Passed{}
-	if _, err := Encode(with); !errors.Is(err, ErrInvalid) {
-		t.Errorf("an empty list is encoded: %v", err)
-	}
-	for name, text := range map[string]string{
-		"an empty list":             strings.Replace(string(data), want, `  "passed": []`+"\n}\n", 1),
-		"an unknown field":          strings.Replace(string(data), `"path": "up/pom.xml",`, `"path": "up/pom.xml", "used": false,`, 1),
-		"an empty text as a digest": strings.Replace(string(data), `"path": "up/pom.xml",`, `"path": "up/pom.xml", "sha256": "",`, 1),
+		"no state":                 strings.Replace(string(data), `"state": "read",`, "", 1),
+		"an empty digest":          strings.Replace(string(data), `"state": "absent"`, `"state": "absent", "sha256": ""`, 1),
+		"a count of none":          strings.Replace(string(data), `"files_not_named": 2`, `"files_not_named": 0`, 1),
 	} {
 		if _, err := Decode([]byte(text)); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: %v", name, err)
@@ -241,14 +208,14 @@ func TestPassedPlaces(t *testing.T) {
 func TestDecodeRefusesAbsentAndNull(t *testing.T) {
 	i := example()
 	i.Releases = []Releases{{Name: "g:a", Versions: []string{"1"}}}
-	i.Files = []File{{"parent/base.xml", digest}}
-	i.Passed = []Passed{{"base/pom.xml", digest, "it is another project"}}
+	i.Files = []File{{"parent/base.xml", Read, digest}}
+	i.FilesNotNamed = 1
 	i.Modules[1].Packages[1].Missing = "g:p:2"
 	data, err := Encode(i)
 	if err != nil {
 		t.Fatal(err)
 	}
-	optional := map[string]bool{"files": true, "passed": true, "releases": true, "missing": true}
+	optional := map[string]bool{"files": true, "files_not_named": true, "releases": true, "missing": true}
 	seen := map[string]bool{}
 	var document map[string]any
 	var walk func(v any, at string)
@@ -274,7 +241,7 @@ func TestDecodeRefusesAbsentAndNull(t *testing.T) {
 				v[key] = nil
 				try(at+"/"+key+" null", false)
 				delete(v, key)
-				try(at+"/"+key+" absent", optional[key] || at+"/"+key == "/passed/sha256")
+				try(at+"/"+key+" absent", optional[key])
 				v[key] = kept
 				walk(kept, at+"/"+key)
 			}
@@ -284,8 +251,8 @@ func TestDecodeRefusesAbsentAndNull(t *testing.T) {
 		t.Fatal(err)
 	}
 	walk(document, "")
-	// 7 of the document, 7 of a module, 6 of a package, 4 of an edge, 3 of a passed place and 2 each of a limit, a file and the releases.
-	if len(seen) != 33 {
+	// 7 of the document, 7 of a module, 6 of a package, 4 of an edge, 3 of a file and 2 each of a limit and the releases.
+	if len(seen) != 31 {
 		t.Errorf("%d fields were tried: %v", len(seen), slices.Sorted(maps.Keys(seen)))
 	}
 }
@@ -380,29 +347,22 @@ func TestRefusals(t *testing.T) {
 			i.Releases = []Releases{{Name: "g:a", Versions: slices.Repeat([]string{"1"}, MaxReleases+1)}}
 		}, "more than 20000"},
 		{"package without a version", func(i *Inventory) { i.Modules[1].Packages[0].Version = "" }, "has no name or no version"},
-		{"file with a colon", func(i *Inventory) { i.Files = []File{{"C:/base.xml", digest}} }, "is not a clean path of a file inside the target"},
-		{"file outside", func(i *Inventory) { i.Files = []File{{"../base.xml", digest}} }, "is not a clean path of a file inside the target"},
-		{"file absolute", func(i *Inventory) { i.Files = []File{{"/base.xml", digest}} }, "is not a clean path of a file inside the target"},
-		{"file with a backslash", func(i *Inventory) { i.Files = []File{{`parent\base.xml`, digest}} }, "is not a clean path of a file inside the target"},
-		{"file is a directory", func(i *Inventory) { i.Files = []File{{".", digest}} }, "is not a clean path of a file inside the target"},
-		{"files not sorted", func(i *Inventory) { i.Files = []File{{"b.xml", digest}, {"a.xml", digest}} }, "file \"a.xml\" is out of order or repeated"},
-		{"file twice", func(i *Inventory) { i.Files = []File{{"a.xml", digest}, {"a.xml", digest}} }, "file \"a.xml\" is out of order or repeated"},
-		{"file without a digest", func(i *Inventory) { i.Files = []File{{"a.xml", ""}} }, "the digest of file \"a.xml\" is not a SHA-256"},
-		{"file with a digest of another form", func(i *Inventory) { i.Files = []File{{"a.xml", strings.ToUpper(digest)}} }, "the digest of file \"a.xml\" is not a SHA-256"},
-		{"place outside", func(i *Inventory) { i.Passed = []Passed{{"../pom.xml", "", "x"}} }, "passed place \"../pom.xml\" is not a clean path of a file inside the target"},
-		{"place absolute", func(i *Inventory) { i.Passed = []Passed{{"/pom.xml", "", "x"}} }, "is not a clean path of a file inside the target"},
-		{"place with a backslash", func(i *Inventory) { i.Passed = []Passed{{`..\pom.xml`, "", "x"}} }, "is not a clean path of a file inside the target"},
-		{"place is a directory", func(i *Inventory) { i.Passed = []Passed{{".", "", "x"}} }, "is not a clean path of a file inside the target"},
-		{"places not sorted", func(i *Inventory) { i.Passed = []Passed{{"b.xml", "", "x"}, {"a.xml", "", "x"}} }, "passed place \"a.xml\" is out of order or repeated"},
-		{"place twice", func(i *Inventory) { i.Passed = []Passed{{"a.xml", "", "x"}, {"a.xml", digest, "x"}} }, "passed place \"a.xml\" is out of order or repeated"},
-		{"place is a file that was used", func(i *Inventory) {
-			i.Files, i.Passed = []File{{"a.xml", digest}}, []Passed{{"a.xml", digest, "x"}}
-		}, "passed place \"a.xml\" is also a file that was used"},
-		{"place is a manifest", func(i *Inventory) { i.Passed = []Passed{{"app/pom.xml", digest, "x"}} }, "passed place \"app/pom.xml\" is also a file that was used"},
-		{"place with a digest of another form", func(i *Inventory) { i.Passed = []Passed{{"a.xml", strings.ToUpper(digest), "x"}} }, "the digest of passed place \"a.xml\" is not a SHA-256"},
-		{"place without a reason", func(i *Inventory) { i.Passed = []Passed{{"a.xml", "", ""}} }, "the reason of passed place \"a.xml\" is empty"},
-		{"place with a long reason", func(i *Inventory) { i.Passed = []Passed{{"a.xml", "", strings.Repeat("x", MaxReason+1)}} }, "longer than 200 characters"},
-		{"place with a path of the machine", func(i *Inventory) { i.Passed = []Passed{{"a.xml", "", "see /home/me/a.xml"}} }, "the reason of passed place \"a.xml\" holds a path"},
+		{"file with a colon", func(i *Inventory) { i.Files = []File{{"C:/base.xml", Read, digest}} }, "is not a clean path of a file inside the target"},
+		{"file outside", func(i *Inventory) { i.Files = []File{{"../base.xml", Read, digest}} }, "is not a clean path of a file inside the target"},
+		{"file absolute", func(i *Inventory) { i.Files = []File{{"/base.xml", Read, digest}} }, "is not a clean path of a file inside the target"},
+		{"file with a backslash", func(i *Inventory) { i.Files = []File{{`parent\base.xml`, Read, digest}} }, "is not a clean path of a file inside the target"},
+		{"file is a directory", func(i *Inventory) { i.Files = []File{{".", Read, digest}} }, "is not a clean path of a file inside the target"},
+		{"files not sorted", func(i *Inventory) { i.Files = []File{{"b.xml", Read, digest}, {"a.xml", Read, digest}} }, "file \"a.xml\" is out of order or repeated"},
+		{"file twice", func(i *Inventory) { i.Files = []File{{"a.xml", Read, digest}, {"a.xml", Read, digest}} }, "file \"a.xml\" is out of order or repeated"},
+		{"file without a digest", func(i *Inventory) { i.Files = []File{{"a.xml", Read, ""}} }, "the digest of file \"a.xml\" is not a SHA-256"},
+		{"file with a digest of another form", func(i *Inventory) { i.Files = []File{{"a.xml", Read, strings.ToUpper(digest)}} }, "the digest of file \"a.xml\" is not a SHA-256"},
+		{"file without a state", func(i *Inventory) { i.Files = []File{{"a.xml", "", ""}} }, "file \"a.xml\" has the unknown state \"\""},
+		{"file with a state of another name", func(i *Inventory) { i.Files = []File{{"a.xml", "used", digest}} }, "file \"a.xml\" has the unknown state \"used\""},
+		{"absent file with a digest", func(i *Inventory) { i.Files = []File{{"a.xml", Absent, digest}} }, "file \"a.xml\" was not read and has a digest"},
+		{"unreadable file with a digest", func(i *Inventory) { i.Files = []File{{"a.xml", Unreadable, digest}} }, "file \"a.xml\" was not read and has a digest"},
+		{"file is a manifest", func(i *Inventory) { i.Files = []File{{"app/pom.xml", Read, digest}} }, "file \"app/pom.xml\" is the manifest of a module"},
+		{"absent file is a manifest", func(i *Inventory) { i.Files = []File{{"app/pom.xml", Absent, ""}} }, "file \"app/pom.xml\" is the manifest of a module"},
+		{"files not named below zero", func(i *Inventory) { i.FilesNotNamed = -1 }, "is below zero"},
 		{"limit kind that ends with _", func(i *Inventory) { i.Limits[0].Kind = "not_" }, "is not made of lower-case words"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

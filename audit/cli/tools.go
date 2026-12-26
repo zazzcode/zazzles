@@ -69,9 +69,13 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 
 type auditTool struct{ ecosystem, tool string }
 
-// auditTools lists the audit tools of each ecosystem in the order of the table.
+// auditTools lists the audit tools of each ecosystem in the order of the table. An ecosystem whose
+// evidence is an inventory is left out: no command runs a tool for it yet.
 func auditTools() (out []auditTool) {
 	for _, e := range model.Ecosystems() {
+		if e.Inventory {
+			continue
+		}
 		for _, tool := range e.Tools {
 			out = append(out, auditTool{e.Name, tool})
 		}

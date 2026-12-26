@@ -60,6 +60,7 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 		"yarn":   {true, true, false, true, "yarn.lock", "", "npm", "npm", "package.json", "npm", "npm registry", true},
 		"python": {false, false, false, true, "", "", "PyPI", "pypi", "requirements.txt", "pip", "PyPI", true},
 		"php":    {false, false, true, true, "", "", "Packagist", "composer", "composer.json", "composer", "Packagist", true},
+		"maven":  {false, false, false, true, "", "", "Maven", "maven", "pom.xml", "", "", false},
 		// "composer" names a tool and graph nodes, never a project.
 		"composer": {toolLock: "composer.lock"},
 		"bun":      {known: true, manifest: "package.json"},
@@ -90,6 +91,25 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 			v.Minimum(">=1.2.3") != "1.2.3" || v.Change("1.0.0", "1.2.0") != "minor" {
 			t.Errorf("%q reads versions in another way than before", name)
 		}
+	}
+}
+
+// The evidence of a Maven project is an inventory, and its versions follow Maven's order. No other row has one.
+func TestMavenRow(t *testing.T) {
+	for _, row := range Ecosystems() {
+		if row.Inventory != (row.Name == EcosystemMaven) {
+			t.Errorf("%s: evidence from an inventory = %v", row.Name, row.Inventory)
+		}
+	}
+	row := EcosystemOf(EcosystemMaven)
+	if row.Display != "Maven" || !slices.Equal(row.Tools, []string{"osv-scanner"}) || row.Lockfile != "" || row.GraphName != "" {
+		t.Errorf("the row of Maven: %+v", row)
+	}
+	if v := VersionsOf(EcosystemMaven); v != MavenVersions || VersionsOf("Maven") != v || v.Compare("5.3.9.RELEASE", "5.3.10") != -1 {
+		t.Error("Maven versions are not read with Maven's scheme")
+	}
+	if SameRegistry(EcosystemMaven, "npm") || NPMPackages(EcosystemMaven) {
+		t.Error("Maven packages have the registry of npm")
 	}
 }
 

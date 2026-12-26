@@ -24,7 +24,7 @@ const (
 var (
 	//go:embed agents-section.md
 	agentsSection string
-	sectionEdge = regexp.MustCompile(`(?m)^(` + regexp.QuoteMeta(sectionStart) + "|" + regexp.QuoteMeta(sectionEnd) + `)[ \t]*\r?(\n|\z)`)
+	sectionEdge   = regexp.MustCompile(`(?m)^(` + regexp.QuoteMeta(sectionStart) + "|" + regexp.QuoteMeta(sectionEnd) + `)[ \t]*\r?(\n|\z)`)
 )
 
 type agentFilesPlan struct {

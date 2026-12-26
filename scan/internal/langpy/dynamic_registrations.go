@@ -57,6 +57,14 @@ type pythonStatic struct {
 	provenance []analysis.Evidence
 }
 
+// capturedText reports a value that a handler takes along as a text, with the lines that say
+// so. An object (a class, an instance, a route) has no text of its own, and a value without
+// evidence cannot be the origin of an input.
+func (v *pythonStaticValue) capturedText() bool {
+	object := v.fn != nil || v.module != nil || v.fields != nil || v.items != nil || v.class != nil || v.instance != nil || v.route != nil
+	return v.known && !object && len(v.evidence) > 0
+}
+
 func staticText(text string) *pythonStaticValue {
 	return &pythonStaticValue{text: text, known: true, proofString: true}
 }
@@ -186,7 +194,7 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 		r.provenance = pythonMergeEvidence(nil, f.provenance)
 		r.closures = map[string]*pythonStaticValue{}
 		for k, v := range f.env {
-			if v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil {
+			if v.capturedText() {
 				r.closures[k] = v
 			}
 		}
@@ -294,7 +302,8 @@ func joinReadings(placed, called []pythonRoute) []pythonRoute {
 
 // readsKnownValue reports a handler that names a value which the followed call has. Any
 // identifier with that spelling counts, also a local of the handler: when in doubt both
-// routes stay.
+// routes stay. A text of the file counts too, although the reading in place has it: only the
+// followed call decides a condition with it (constantCondition), so its records can differ.
 func readsKnownValue(r pythonRoute) bool {
 	found := false
 	pyWalk(r.fn, func(n *sitter.Node) {

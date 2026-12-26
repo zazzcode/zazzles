@@ -78,6 +78,8 @@ func TestRegistrationInCalledFunction(t *testing.T) {
 		{"a blueprint mounted on two applications at one path", onBlueprint + readingMount + "two = Flask(__name__)\ntwo.register_blueprint(bp, url_prefix='/a')\n", []string{"GET /a/v0 sql", "GET /a/v0 sql", "GET /a/v0 sql !route_mount_unresolved"}},
 		{"a router mounted once", readingFast + "def setup():\n    @router.get('/v0')\n" + readingFastFn + "setup()\napp.include_router(router, prefix='/a')\n", []string{"GET /a/v0 sql"}},
 		{"a decorator that is not read keeps its gap", readingFlask + "from g import guard\ndef setup():\n    @bp.get('/v0')\n    @guard\n" + readingSQL + "setup()\n" + readingMount, []string{"GET /a/v0 sql !python_decorator_unresolved"}},
+		// The entry that stays is the one with the gap, so its HTML is not called raw.
+		{"a decorator that is not read keeps its gap, with HTML", readingFlask + "from g import guard\ndef setup():\n    @bp.get('/v0')\n    @guard\n    def v0():\n        return '<p>' + request.args['q']\nsetup()\n" + readingMount, []string{"GET /a/v0 xss=unknown !python_decorator_unresolved"}},
 		{"two methods", readingFlask + "def setup():\n    @app.route('/v0', methods=['GET', 'POST'])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
 		{"a method by name, which only the call gives", readingFlask + "M = 'POST'\ndef setup():\n    @app.route('/v0', methods=['GET', M])\n" + readingSQL + "setup()\n", []string{"GET /v0 sql", "POST /v0 sql"}},
 		{"a path that only the call gives", readingFlask + "def setup(path):\n    @app.get(path)\n" + readingSQL + "setup('/v0')\n", []string{"GET /v0 sql"}},
@@ -123,12 +125,84 @@ func TestRegistrationReadsValueOfCall(t *testing.T) {
 		{"in a comprehension", body("        return ''.join([render_template_string(page, q=v) for v in request.args.getlist('q')])\n"), []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown xss=unknown"}},
 		// The lambda is an entry of its own, a function without a route.
 		{"in a lambda", body("        show = lambda q: render_template_string(page, q=q)\n        return show(request.args['q'])\n"), []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown", "function (no name) (app.py:9) xss=raw"}},
+		// A text of the file is known in both readings, but only the followed call decides a
+		// condition with it: without its entry the raw page is not seen.
+		{"a condition with a text of the file", strings.Replace(body("        page = '<p>{{ q|safe }}</p>'\n        if MODE != 'raw':\n            page = os.environ['P']\n        return render_template_string(page, q=request.args['q'])\n"), "def setup(page)", "MODE = 'raw'\ndef setup(name)", 1), []string{"GET /a/v0", "GET /a/v0 xss=raw"}},
 		// A local of the same spelling is no value of the call. Both routes stay all the same.
 		{"a local of the handler spelled the same", body("        page = '<p>{{ q }}</p>'\n        return render_template_string(page, q=request.args['q'])\n"), []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=encoded"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := readingEntries(t, pythonReport(t, map[string]string{"app.py": tt.source})); !slices.Equal(got, tt.want) {
 				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestRegistrationBesideObjects holds that the scan completes when the followed call knows a
+// class or an object: it has no text that a handler could take along, and nothing says where
+// it comes from. A route that the call alone gives is an entry all the same.
+func TestRegistrationBesideObjects(t *testing.T) {
+	class := "class C:\n    pass\n"
+	model := readingFast + "from pydantic import BaseModel\nclass Item(BaseModel):\n    name: str\ndef register(app):\n    @app.post('/items')\n    def create(item: Item):\n        sqlite3.connect('d').execute('SELECT ' + item.name)\n"
+	byPath := class + "def setup(path):\n    @app.get(path)\n" + readingSQL
+	for _, tt := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"a class that the handler names", model + "register(app)\n", []string{"POST /items sql"}},
+		{"a class beside a value that the handler reads", readingFlask + class + "def setup(page):\n    @app.get('/v0')\n" + readingPage + readingRaw, []string{"GET /v0", "GET /v0 xss=raw"}},
+		{"a class beside a text of the file", readingFlask + class + "DB = 'd'\ndef setup():\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1) + "setup()\n", []string{"GET /v0 sql", "GET /v0 sql"}},
+		{"a router as the parameter", strings.Replace(strings.ReplaceAll(model, "@app", "@router"), "def register(app)", "def register(router)", 1) + "register(router)\napp.include_router(router, prefix='/a')\n", []string{"POST /a/items sql"}},
+		{"a path as the parameter", readingFlask + byPath + "setup('/v0')\n", []string{"GET /v0 sql"}},
+		{"an object handed over", readingFlask + class + "def setup(c):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "        sqlite3", "        c.count()\n        sqlite3", 1) + "setup(C())\n", []string{"GET /v0 sql"}},
+		{"an object handed over with a path", readingFlask + class + "def setup(path, c):\n    @app.get(path)\n" + strings.Replace(readingSQL, "        sqlite3", "        c.count()\n        sqlite3", 1) + "setup('/v0', C())\n", []string{"GET /v0 sql"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"app.py": tt.source})
+			if got := readingEntries(t, r); !slices.Equal(got, tt.want) {
+				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+			for _, c := range r.InvocationContexts {
+				for _, in := range c.Closures {
+					if in.Parameter == "c" || in.Parameter == "C" || in.Parameter == "Item" {
+						t.Errorf("the object %s is a constant of the handler", in.Parameter)
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestRegistrationFileText pins the cost of the rule: a handler that reads a known text of the
+// file has the entry of the decorator and the entry of the call, with the same record.
+func TestRegistrationFileText(t *testing.T) {
+	source := readingFlask + "DB = 'd'\ndef register(app):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1) + "register(app)\n"
+	if got, want := readingEntries(t, pythonReport(t, map[string]string{"app.py": source})), []string{"GET /v0 sql", "GET /v0 sql"}; !slices.Equal(got, want) {
+		t.Errorf("entries %q, want %q", got, want)
+	}
+}
+
+// TestRegistrationDispatchGap holds what stays when the handler hands a value to a call that is
+// not read. Only a followed call adds python_dispatch_unresolved to python_call_unresolved. The
+// entry that stays is that of the decorator, which says what the same handler outside a
+// function says.
+func TestRegistrationDispatchGap(t *testing.T) {
+	handler := "@bp.get('/v0')\ndef v0():\n    x = mystery(request.args['q'])\n    os.system(x)\n    return 'ok'\n"
+	inFunction := "def setup():\n    " + strings.TrimSuffix(strings.ReplaceAll(handler, "\n", "\n    "), "    ") + "setup()\n"
+	for name, registration := range map[string]string{"at the file level": handler, "in a function": inFunction} {
+		t.Run(name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"app.py": readingFlask + "from x import mystery\n" + registration + readingMount})
+			var got []string
+			for _, u := range r.Uses {
+				if u.Kind == "command_execution_candidate" {
+					for _, g := range blockers(u) {
+						got = append(got, g.Kind)
+					}
+				}
+			}
+			if want := []string{"python_call_unresolved"}; len(r.Entries) != 1 || !slices.Equal(got, want) {
+				t.Errorf("%d entries, blockers of the command %q, want one entry with %q", len(r.Entries), got, want)
 			}
 		})
 	}

@@ -266,9 +266,12 @@ time, an unresolved callback or a member from another package leaves a gap.
 
 A decorator with a literal path inside a function is read where it stands, which shows what holds for any call, and again
 through each call that is followed, which has the values of that call. The entry of the decorator always stays. The entry
-of a call is left out when it repeats that one: the same method and path, a handler that reads no value known in the call,
-and no mount that only the call shows. Otherwise both are entries of the report, so a handler that reads a value handed
-over by two calls has three entries.
+of a call is left out when it repeats that one: the same method and path, a handler that uses no name whose value the
+followed call has, and no mount that only the call shows. Otherwise both are entries of the report:
+
+- A handler that reads a value handed over by two calls has three entries.
+- The followed call has the known constants of the file too. With `DB = 'd'` in the file, a handler that runs
+  `sqlite3.connect(DB)` has two entries with the same finding.
 
 ## Limits and nuances
 

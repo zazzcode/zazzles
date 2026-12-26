@@ -182,7 +182,7 @@ func (f *pythonStatic) registerAdapter(r *staticRoute) {
 		route.provenance = pythonMergeEvidence(nil, f.provenance)
 		route.closures = map[string]*pythonStaticValue{}
 		for k, v := range r.fn.closure {
-			if v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil && v.class == nil && v.instance == nil && len(v.evidence) > 0 {
+			if v.handedOver() && v.isText() {
 				route.closures[k] = v
 			}
 		}
@@ -197,7 +197,7 @@ func (f *pythonStatic) registerAdapter(r *staticRoute) {
 			route.methods[name] = bound
 		}
 		for k, c := range r.closure {
-			if c.known && c.fn == nil && c.module == nil && c.fields == nil && c.items == nil && c.class == nil && c.instance == nil && len(c.evidence) > 0 {
+			if c.handedOver() && c.isText() {
 				route.closures[k] = c
 			}
 		}

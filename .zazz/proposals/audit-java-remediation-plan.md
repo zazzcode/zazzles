@@ -64,6 +64,25 @@ of changes against a resolved graph without a build. If one has, this proposal i
 | Maven itself, offline, in a container | The test oracle. Every claim about what Maven does is a saved result of real Maven |
 | Audit's own engine | The records, the route order, the digest, the reports, the queries, the Agent's gates |
 
+### Where the ecosystem's tools still do the work
+
+"No build run" binds Audit, not the whole remediation. Audit plans from files, because it runs on any
+repository and a build runs that repository's code. The remediation Agent works differently: its coding agent
+prepares each change as a trial in an isolated environment that the owner trusts, and a reviewer checks the
+trial ([how it works](../../docs/agent/how-it-works.md)). In that trial the project's own build can run. So
+the tools that need a build have a place, after the plan and not instead of it:
+
+| Tool | Where it runs | What it does there | State |
+|---|---|---|---|
+| Maven itself (`dependency:tree`, compile, the tests) | The Agent's trial of a step | Confirms that the changed project resolves to what the plan's row says, and that it still builds and passes its tests. This is the check that a plan cannot make | **Proposed.** The Agent's rules for Java trials are not written; they need the owner's approval |
+| Maven's `enforcer` plugin, `requireUpperBoundDeps` | The same trial | A second opinion on fit, from Maven's own rule | **Proposed; verify** what it reports on our measured plans |
+| OpenRewrite recipes | The trial of a step of the second part, the migration | Changes the source code that a jump across a major line needs, such as a move from `javax` to `jakarta` or a new major line of a framework. The plan says which versions; a recipe changes the code for them | **Proposed; verify** which recipes exist and what they cover. General knowledge, not measured here |
+| Real Maven, offline, in a container | Our own tests | The oracle for the resolver and for every measured plan | **Measured** |
+
+What follows for the design: the plan's row for a step that crosses a major line names the packages and the
+versions on both sides, so that a person or the Agent can look for a recipe. And gate B, before the Agent may
+act on a plan, includes a trial with real Maven for every step it applies.
+
 ## What exists and what it has shown
 
 Everything in this section is measured, and each number names its source.

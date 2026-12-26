@@ -1,6 +1,6 @@
-// Package maven resolves a pom.xml to the packages that Maven would install for it. Google's
-// deps.dev libraries choose the versions; this package reads the POMs, says what it left out, and
-// follows Maven where the libraries differ from it.
+// Package maven resolves a pom.xml to the packages that Maven would install for it, by Maven's own
+// two steps: collect every path, then settle one version and one scope for each artifact. It reads
+// the POMs, says what it left out, and names what it could not know.
 package maven
 
 import (
@@ -10,13 +10,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
-
-	"deps.dev/util/resolve"
-	mavenresolve "deps.dev/util/resolve/maven"
 )
-
-// maxRelocationRounds is how often a resolution is repeated because a package was relocated.
-const maxRelocationRounds = 10
 
 // Options are the files around the one that is resolved.
 type Options struct {
@@ -66,56 +60,270 @@ func Resolve(ctx context.Context, registry Registry, file string, opts Options) 
 }
 
 func resolveFile(ctx context.Context, r *reader, file string, members []string) (Graph, []Limit, error) {
-	graph, limits, err := resolveWith(ctx, r, file, members)
-	if err == nil {
-		return graph, limits, nil
+	found, err := resolveWith(ctx, r, file, members)
+	if err != nil {
+		return Graph{}, nil, r.typed(ctx, file, err)
 	}
-	var unreadable *Unreadable
-	if errors.As(err, &unreadable) {
-		return Graph{}, nil, unreadable
-	}
-	if err := ctx.Err(); err != nil {
-		return Graph{}, nil, &Unreadable{Path: file, Err: err}
-	}
-	return Graph{}, nil, &Unresolvable{File: file, Reason: err.Error(), NotFound: slices.Sorted(maps.Keys(r.source.notFound))}
+	return found.graph(), found.limits(), nil
 }
 
-func resolveWith(ctx context.Context, r *reader, file string, members []string) (Graph, []Limit, error) {
+// typed makes an error of a resolution one of the two that callers know.
+func (r *reader) typed(ctx context.Context, file string, err error) error {
+	var unreadable *Unreadable
+	if errors.As(err, &unreadable) {
+		return unreadable
+	}
+	if err := ctx.Err(); err != nil {
+		return &Unreadable{Path: file, Err: err}
+	}
+	return &Unresolvable{File: file, Reason: err.Error(), NotFound: slices.Sorted(maps.Keys(r.source.notFound))}
+}
+
+// resolution is what one resolution found: the tree after both steps.
+type resolution struct {
+	own             coordinates
+	reader          *reader
+	top             *reading
+	root            *node
+	settled         *settlement
+	collected       map[*reading]bool // the POMs of every dependency that was collected
+	level, property string            // the Java level and the property that states it
+}
+
+func resolveWith(ctx context.Context, r *reader, file string, members []string) (*resolution, error) {
 	if err := r.findMembers(ctx, members); err != nil {
-		return Graph{}, nil, err
+		return nil, err
 	}
 	p, err := r.source.file(file)
 	if err != nil {
-		return Graph{}, nil, err
+		return nil, err
 	}
 	before, err := r.merge(ctx, p, "")
 	if err != nil {
-		return Graph{}, nil, err
+		return nil, err
 	}
 	level, property := javaLevelOf(before)
 	r.javaLevel = level
 	top, err := r.read(ctx, p)
 	if err != nil {
-		return Graph{}, nil, err
+		return nil, err
 	}
 	own := top.model.coordinates()
 	if err := own.check(p); err != nil {
-		return Graph{}, nil, err
+		return nil, err
 	}
-	g, c, err := resolveRounds(ctx, r, own, top)
-	if err != nil {
-		return Graph{}, nil, err
-	}
-	found := limits{}
-	found.addFiles(top.model, level, property)
-	found.addLeftOut(c, g)
-	found.addManaged(c, g)
-	for _, round := range c.rounds {
-		for _, moved := range round {
-			found.add(LimitRelocated, moved.from.String()+" -> "+moved.to.String())
+	for _, declared := range top.requirements {
+		if declared.artifact.name == own.name() && declared.version == own.version && declared.artifact.classifier == "" {
+			return nil, fmt.Errorf("%s declares itself as a dependency", file) // Maven refuses the file.
 		}
 	}
-	return newGraph(own, g, c.missing), found.sorted(), nil
+	found := &resolution{own: own, reader: r, top: top, level: level, property: property, collected: map[*reading]bool{}}
+	if err := found.resolve(ctx, top.requirements); err != nil {
+		return nil, err
+	}
+	// Maven resolves a project before every step of a build that needs its dependencies, and from
+	// the second time on it asks for each declaration at the version that was settled for it. The
+	// trees that Maven prints and the inventories that its plugins write are of such a later time.
+	if again, changed := settledDeclarations(top.requirements, found.installed()); changed {
+		if err := found.resolve(ctx, again); err != nil {
+			return nil, err
+		}
+	}
+	if r.replaced.full() {
+		return nil, &Unreadable{Bound: errReplacedText.Error()}
+	}
+	return found, nil
+}
+
+// resolve runs the two steps for these declarations of the file.
+func (r *resolution) resolve(ctx context.Context, declared []requirement) (err error) {
+	if r.root, err = collect(ctx, r.reader, r.own, r.top, declared, r.collected); err != nil {
+		return err
+	}
+	r.settled, err = settle(ctx, r.root)
+	return err
+}
+
+// declaredFile names the file of a dependency as Maven's project model does: by its type, where
+// the artifact has the extension that the type stands for.
+type declaredFile struct{ name, kind, classifier string }
+
+func (r requirement) file() declaredFile {
+	return declaredFile{r.artifact.name, r.kind, r.artifact.classifier}
+}
+
+// settledDeclarations returns the declarations of a file as Maven asks for them after it has
+// resolved the project once: each at the version that was settled for its file, and two equal ones
+// once. It reports whether that differs from the declarations themselves.
+func settledDeclarations(declared []requirement, installed []*node) ([]requirement, bool) {
+	settled := map[declaredFile]string{}
+	for _, n := range installed {
+		settled[n.file()] = n.version
+	}
+	// Of two declarations of one file, Maven asks with the exclusions of the last.
+	lastExclusions := map[declaredFile][]excludedName{}
+	for _, r := range declared {
+		lastExclusions[r.file()] = r.exclusions
+	}
+	type asked struct {
+		file    declaredFile
+		version string
+	}
+	seen := map[asked]bool{}
+	var again []requirement
+	changed := false
+	for _, r := range declared {
+		if seen[asked{r.file(), r.version}] {
+			changed = true
+			continue
+		}
+		seen[asked{r.file(), r.version}] = true
+		if !slices.Equal(r.exclusions, lastExclusions[r.file()]) {
+			r.exclusions, changed = lastExclusions[r.file()], true
+		}
+		if version, ok := settled[r.file()]; ok && version != r.version && !r.fromFileSystem() {
+			r.written, r.version, changed = r.version, version, true
+		}
+		again = append(again, r)
+	}
+	return again, changed
+}
+
+// files returns the files of the target behind the file itself and behind everything that was
+// collected, also what lost later: their parents in the target and the BOMs that they import from
+// it.
+func (r *resolution) files() []string {
+	files, seen := map[string]bool{}, map[*reading]bool{}
+	var add func(*reading)
+	add = func(read *reading) {
+		if seen[read] {
+			return
+		}
+		seen[read] = true
+		for _, l := range read.model.layers {
+			if l.pom.inTarget() {
+				files[l.pom.path] = true
+			}
+		}
+		for _, bom := range read.imports {
+			add(bom)
+		}
+	}
+	add(r.top)
+	for read := range r.collected {
+		add(read)
+	}
+	return slices.Sorted(maps.Keys(files))
+}
+
+// installed returns the nodes that are left in the tree, in the order of a walk from the file.
+func (r *resolution) installed() []*node {
+	var found []*node
+	seen := map[*node]bool{r.root: true}
+	var walk func(n *node)
+	walk = func(n *node) {
+		for _, child := range *n.children {
+			if !seen[child] {
+				seen[child] = true
+				found = append(found, child)
+				walk(child)
+			}
+		}
+	}
+	walk(r.root)
+	return found
+}
+
+func (r *resolution) limits() []Limit {
+	found := limits{}
+	found.addFiles(r.top.model, r.level, r.property)
+	for _, e := range r.top.model.left {
+		found.addEntry(e)
+	}
+	found.addImported(r.top, map[*reading]bool{})
+	unjudged := unjudgedProfiles{limits: found, named: map[*pom]bool{}, javaLevel: r.top.model.pom.path + ": " + r.level + " from " + r.property}
+	for _, current := range r.top.model.layers {
+		unjudged.named[current.pom] = current.pom.inTarget() // addFiles names the profiles of these.
+	}
+	unjudged.addReading(r.top, map[*reading]bool{}, false)
+	for _, n := range r.installed() {
+		found.addNode(n, r.top, unjudged)
+	}
+	return found.sorted()
+}
+
+// addNode adds what the resolution did not read or could not know of one package of the graph.
+func (l limits) addNode(n *node, top *reading, unjudged unjudgedProfiles) {
+	for _, hop := range n.hops {
+		l.add(LimitRelocated, hop)
+	}
+	if n.invalid != "" {
+		l.add(LimitRegistryDocumentsNotRead, n.coordinates().String()+": "+n.invalid)
+	}
+	if n.read == nil || n.read == top || n.closed {
+		return
+	}
+	for _, e := range n.read.model.left {
+		if e.followed {
+			l.addEntry(e)
+		}
+	}
+	unjudged.addReading(n.read, map[*reading]bool{}, true)
+}
+
+// unjudgedProfiles names the profiles in the POMs of others that the files of the project cannot
+// judge: Maven decides about them on the computer that builds, by its Java version, its operating
+// system and its properties.
+type unjudgedProfiles struct {
+	limits    limits
+	named     map[*pom]bool // the POMs whose profiles other limits name
+	javaLevel string        // the subject that says which Java level was assumed
+}
+
+// addReading looks at a POM, its parents and the BOMs that it imports. ofPackage says that the POM
+// is the one of a package of the graph and not the file's own.
+func (u unjudgedProfiles) addReading(read *reading, seen map[*reading]bool, ofPackage bool) {
+	if seen[read] {
+		return
+	}
+	seen[read] = true
+	for _, current := range read.model.layers {
+		if !u.named[current.pom] {
+			u.addLayer(current, read.model, ofPackage)
+		}
+	}
+	for _, bom := range read.imports {
+		u.addReading(bom, seen, ofPackage)
+	}
+}
+
+// addLayer names the profiles of one POM of a model's line that would change what the model
+// requires.
+func (u unjudgedProfiles) addLayer(current layer, m *model, ofPackage bool) {
+	// A profile that is active by default gives way to any other active profile of its POM, so
+	// then every profile counts, whatever it holds.
+	givesWay := slices.ContainsFunc(current.profiles, func(j judged) bool {
+		return j.profile.Activation.ActiveByDefault.Boolean() && changesRequirements(j.profile, m, ofPackage)
+	})
+	for _, j := range current.profiles {
+		if !givesWay && !changesRequirements(j.profile, m, ofPackage) {
+			continue
+		}
+		reason := ""
+		switch activation := j.profile.Activation; {
+		case j.verdict == notRead:
+			reason = "its condition is about the computer that builds"
+		case j.verdict == noJavaLevel:
+			reason = "the project states no Java level"
+		case activation.JDK != "":
+			u.limits.add(LimitJavaLevel, u.javaLevel)
+		case !j.active && activation.Property.Name != "":
+			reason = "its property counts as not set"
+		}
+		if reason != "" {
+			u.limits.add(LimitRegistryProfilesNotJudged, fmt.Sprintf("%s: %s: %s", current.pom, profileName(j.profile), reason))
+		}
+	}
 }
 
 // findMembers records the coordinates of the project's files, so that a dependency on one is
@@ -138,47 +346,6 @@ func (r *reader) findMembers(ctx context.Context, members []string) error {
 	}
 	r.source.members = found
 	return nil
-}
-
-// resolveRounds repeats the resolution until no package of the graph is relocated.
-func resolveRounds(ctx context.Context, r *reader, own coordinates, top *reading) (*resolve.Graph, *client, error) {
-	var rounds [][]relocation
-	for {
-		c := newClient(r, own, top, rounds)
-		g, err := mavenresolve.NewResolver(c).Resolve(ctx, c.root)
-		if err != nil {
-			return nil, nil, err
-		}
-		moved, err := c.relocations(ctx, g)
-		if err != nil {
-			return nil, nil, err
-		}
-		if len(moved) == 0 {
-			return g, c, recordedErrors(g)
-		}
-		if len(rounds) == maxRelocationRounds {
-			return nil, nil, fmt.Errorf("the relocation of %s does not end after %d rounds", moved[0].from, maxRelocationRounds)
-		}
-		rounds = append(rounds, moved)
-	}
-}
-
-// recordedErrors returns what the library recorded on the graph instead of returning it.
-func recordedErrors(g *resolve.Graph) error {
-	var texts []string
-	if g.Error != "" {
-		texts = append(texts, g.Error)
-	}
-	for _, node := range g.Nodes {
-		for _, e := range node.Errors {
-			texts = append(texts, node.Version.Name+"@"+node.Version.Version+": "+e.Error)
-		}
-	}
-	if len(texts) == 0 {
-		return nil
-	}
-	slices.Sort(texts)
-	return errors.New(strings.Join(slices.Compact(texts), "; "))
 }
 
 // addFiles adds the limits of the resolved file and of the files of the target that it inherits
@@ -216,41 +383,21 @@ func (l limits) addFiles(m *model, level, property string) {
 	}
 }
 
-// publicAddress removes what can hold a credential from a repository's address: the part before
-// the host and the query.
+// publicAddress removes what can hold a credential from a repository's address: everything
+// before the last "@", then the query and the fragment. A password can hold any character, so the
+// last "@" is the only safe end of it; an address with an "@" in its path loses its host instead.
 func publicAddress(address string) string {
-	address, _, _ = strings.Cut(address, "?")
-	address, _, _ = strings.Cut(address, "#")
 	scheme, rest, ok := strings.Cut(address, "://")
 	if !ok {
-		return address
+		scheme, rest = "", address
+	} else {
+		scheme += "://"
 	}
-	host, path, hasPath := strings.Cut(rest, "/")
-	host = host[strings.LastIndex(host, "@")+1:]
-	if hasPath {
-		host += "/" + path
+	rest = rest[strings.LastIndex(rest, "@")+1:]
+	if end := strings.IndexAny(rest, "?#"); end >= 0 {
+		rest = rest[:end]
 	}
-	return scheme + "://" + host
-}
-
-// addLeftOut names what was left out of the resolved file, of the BOMs that it imports, and of the
-// packages in the graph where it would have been followed.
-func (l limits) addLeftOut(c *client, g *resolve.Graph) {
-	for _, e := range c.top.model.left {
-		l.addEntry(e)
-	}
-	l.addImported(c.top, map[*reading]bool{})
-	for _, node := range g.Nodes[1:] {
-		read := c.reader.readings[c.reader.source.known(keyCoordinates(node.Version))]
-		if read == nil || read == c.top || c.fromFileSystem(node.Version.Name) {
-			continue
-		}
-		for _, e := range read.model.left {
-			if e.followed {
-				l.addEntry(e)
-			}
-		}
-	}
+	return scheme + rest
 }
 
 // addImported names what was left out of the management of every BOM below a reading. A BOM's own
@@ -278,31 +425,4 @@ func (l limits) addEntry(e *entry) {
 		kind = LimitDeclarationsNotRead
 	}
 	l.add(kind, fmt.Sprintf("%s: %s: %s", e.origin, e, e.reason))
-}
-
-// addManaged names the managed scopes and exclusions that Maven applies to packages that others
-// bring in, and the library does not.
-func (l limits) addManaged(c *client, g *resolve.Graph) {
-	declared, reached := map[artifact]bool{}, map[artifact]bool{}
-	for _, edge := range g.Edges {
-		a := artifactOn(g.Nodes[edge.To].Version.Name, edge.Type)
-		if edge.From == 0 {
-			declared[a] = true
-		} else {
-			reached[a] = true
-		}
-	}
-	for _, e := range c.top.managed.entries {
-		a := artifactOf(e.dependency)
-		if !reached[a] || declared[a] {
-			continue
-		}
-		subject := c.top.model.pom.path + ": " + a.name + ": "
-		if e.dependency.Scope != "" {
-			l.add(LimitManagedNotApplied, subject+"scope")
-		}
-		if len(e.exclusions) > 0 {
-			l.add(LimitManagedNotApplied, subject+"exclusions")
-		}
-	}
 }

@@ -28,9 +28,13 @@ func TestMavenVersionScheme(t *testing.T) {
 			t.Errorf("%s and %s differ", equal[0], equal[1])
 		}
 	}
+	// A number of any length is a number, and a leading zero does not change it.
 	const long = "1.20260101123456789012345"
-	if MavenCompare(long, "1.0") >= 0 || MavenCompare("1.0", long) <= 0 || MavenCompare(long, long) != 0 || MavenCompare(long, long+"6") >= 0 {
-		t.Error("a number that the library cannot read has no fixed place")
+	if MavenCompare(long, "1.99") <= 0 || MavenCompare("1.99", long) >= 0 || MavenCompare(long, long) != 0 || MavenCompare(long, long+"6") >= 0 {
+		t.Error("a long number is not ordered as a number")
+	}
+	if MavenCompare("2.01.0", "2.1.5") >= 0 || MavenCompare("2.01", "2.1") != 0 || MavenCompare("", "0") >= 0 || MavenCompare("", "") != 0 {
+		t.Error("a leading zero or no text has no fixed place")
 	}
 
 	for version, want := range map[string]bool{"5.3.9.RELEASE": true, "2.0.Final": true, "20190722": true, "": false,

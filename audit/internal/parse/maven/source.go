@@ -2,15 +2,20 @@ package maven
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"path"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"deps.dev/util/maven"
+
+	"github.com/zazzcode/zazzles/audit/internal/mavenorder"
 )
 
 const (
@@ -112,16 +117,107 @@ func (s *source) file(name string) (*pom, error) {
 	if len(data) > maxDocumentSize {
 		return nil, &Unreadable{Path: name, Err: errTooLarge}
 	}
-	p := &pom{path: name}
+	project, err := checkOwnFile(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	p := &pom{path: name, parentPath: "../pom.xml"}
 	if err := decode(data, &p.project); err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	var err error
-	if p.parentPath, err = parentPath(data); err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
+	// The library's model cannot tell no relativePath element, which means ../pom.xml, from an
+	// empty one, which means the registry.
+	if stated := project.all("parent", "relativePath"); len(stated) > 0 {
+		p.parentPath = stated[0].text
 	}
 	s.fromFile[name] = p
 	return p, nil
+}
+
+// The parts of the elements that the resolver reads, as Maven's model of a POM defines them.
+var (
+	projectParts = []string{"modelVersion", "parent", "groupId", "artifactId", "version", "packaging", "name", "description", "url",
+		"inceptionYear", "organization", "licenses", "developers", "contributors", "mailingLists", "prerequisites", "modules", "scm",
+		"issueManagement", "ciManagement", "distributionManagement", "properties", "dependencyManagement", "dependencies",
+		"repositories", "pluginRepositories", "build", "reports", "reporting", "profiles"}
+	profileParts = []string{"id", "activation", "build", "modules", "distributionManagement", "properties", "dependencyManagement",
+		"dependencies", "repositories", "pluginRepositories", "reports", "reporting"}
+	activationParts = []string{"activeByDefault", "jdk", "os", "property", "file"}
+	dependencyParts = []string{"groupId", "artifactId", "version", "type", "classifier", "scope", "systemPath", "exclusions", "optional"}
+	exclusionParts  = []string{"groupId", "artifactId"}
+	parentParts     = []string{"groupId", "artifactId", "version", "relativePath"}
+)
+
+// checkOwnFile refuses a file of the project that Maven refuses: Maven reads the files of a
+// project strictly and the documents of others leniently. The file must be one well-formed project
+// to its end, and the elements that the resolver reads must hold what Maven's model knows, each
+// part once. A dependency inside a dependency, as a missing end tag leaves it, or a misspelt
+// element is so refused and not passed over. What stands inside the other elements, such as build,
+// is not checked.
+func checkOwnFile(data []byte) (*element, error) {
+	project, err := parseTree(data)
+	if err != nil {
+		return nil, err
+	}
+	checks := []error{
+		checkParts([]*element{project}, projectParts),
+		checkParts(project.all("parent"), parentParts),
+		checkParts(project.all("profiles"), []string{"profile"}, "profile"),
+		checkParts(project.all("profiles", "profile"), profileParts),
+		checkParts(project.all("profiles", "profile", "activation"), activationParts),
+	}
+	for _, section := range append([]*element{project}, project.all("profiles", "profile")...) {
+		lists := append(section.all("dependencies"), section.all("dependencyManagement", "dependencies")...)
+		checks = append(checks, checkParts(section.all("dependencyManagement"), []string{"dependencies"}), checkDependencies(lists))
+	}
+	for _, err := range checks {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return project, nil
+}
+
+func checkDependencies(lists []*element) error {
+	for _, list := range lists {
+		if err := checkParts([]*element{list}, []string{"dependency"}, "dependency"); err != nil {
+			return err
+		}
+		dependencies := list.all("dependency")
+		if err := checkParts(dependencies, dependencyParts); err != nil {
+			return err
+		}
+		for _, d := range dependencies {
+			exclusions := d.all("exclusions")
+			if err := checkParts(exclusions, []string{"exclusion"}, "exclusion"); err != nil {
+				return err
+			}
+			for _, x := range exclusions {
+				if err := checkParts(x.all("exclusion"), exclusionParts); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// checkParts refuses an element that holds a part that is not one of these, or one of them twice
+// unless it may repeat.
+func checkParts(elements []*element, parts []string, repeating ...string) error {
+	for _, e := range elements {
+		seen := map[string]bool{}
+		for _, child := range e.children {
+			switch {
+			case !slices.Contains(parts, child.name):
+				return fmt.Errorf("<%s> does not belong in <%s>", child.name, e.name)
+			case seen[child.name] && !slices.Contains(repeating, child.name):
+				return fmt.Errorf("<%s> stands twice in one <%s>", child.name, e.name)
+			}
+			seen[child.name] = true
+		}
+	}
+	return nil
 }
 
 // parentPath reads what the library's model cannot tell apart: no relativePath element, which
@@ -190,8 +286,14 @@ func (s *source) known(c coordinates) *pom {
 	return s.poms[c.document()]
 }
 
+// isMember reports whether a file of the project has these coordinates.
+func (s *source) isMember(c coordinates) bool {
+	_, ok := s.members[c]
+	return ok
+}
+
 // versions returns the versions of a package: those of the members that have its name, or those
-// that the registry lists.
+// that the registry lists. The registry is not asked for a name of the project.
 func (s *source) versions(ctx context.Context, name string) ([]string, error) {
 	var found []string
 	for member := range s.members {
@@ -200,27 +302,76 @@ func (s *source) versions(ctx context.Context, name string) ([]string, error) {
 		}
 	}
 	if found != nil {
+		slices.Sort(found)
 		return found, nil
 	}
+	listing, err := s.listing(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	for _, version := range listing.Versions {
+		found = append(found, string(version))
+	}
+	return found, nil
+}
+
+// listing returns what the registry lists for a package.
+func (s *source) listing(ctx context.Context, name string) (maven.Versioning, error) {
 	list := metadataPath(name)
 	var data []byte
 	if list != "" {
 		var err error
 		if data, err = s.document(ctx, list); err != nil {
-			return nil, err
+			return maven.Versioning{}, err
 		}
 	}
 	if data == nil {
-		return nil, fmt.Errorf("the versions of %s were not found", name)
+		return maven.Versioning{}, fmt.Errorf("the versions of %s were not found", name)
 	}
 	var metadata maven.Metadata
 	if err := decode(data, &metadata); err != nil {
-		return nil, fmt.Errorf("%s: %w", list, err)
+		return maven.Versioning{}, fmt.Errorf("%s: %w", list, err)
 	}
-	for _, version := range metadata.Versioning.Versions {
-		found = append(found, string(version))
+	return metadata.Versioning, nil
+}
+
+// The words that Maven takes for "the newest version" and "the newest release" of a package.
+const (
+	latestVersion  = "LATEST"
+	releaseVersion = "RELEASE"
+)
+
+// concreteVersion returns the version that coordinates name. For the two words above it is the one
+// that the registry's list names, as Maven reads it; for a name of the project, the highest member.
+func (s *source) concreteVersion(ctx context.Context, c coordinates) (string, error) {
+	if c.version != latestVersion && c.version != releaseVersion {
+		return c.version, nil
 	}
-	return found, nil
+	if s.hasMemberNamed(c.name()) {
+		versions, _ := s.versions(ctx, c.name())
+		return slices.MaxFunc(versions, mavenorder.Compare), nil
+	}
+	listing, err := s.listing(ctx, c.name())
+	if err != nil {
+		return "", err
+	}
+	named := string(listing.Release)
+	if c.version == latestVersion {
+		named = cmp.Or(string(listing.Latest), named)
+	}
+	if named == "" {
+		return "", fmt.Errorf("the registry names no %s version of %s", c.version, c.name())
+	}
+	return named, nil
+}
+
+func (s *source) hasMemberNamed(name string) bool {
+	for member := range s.members {
+		if member.name() == name {
+			return true
+		}
+	}
+	return false
 }
 
 // document asks the registry once for a document. It returns nil for one that is not held.
@@ -250,13 +401,34 @@ func (s *source) document(ctx context.Context, name string) ([]byte, error) {
 	return data, nil
 }
 
-// decode reads XML as leniently as Maven reads the POMs of others. Coordinates and versions are
-// ASCII, so a byte that is not UTF-8 stands in a text that nobody reads here, such as a person's
-// name in a Latin-1 file. It is replaced, whatever character set the file declares.
+// decode reads XML as leniently as Maven reads the POMs of others.
 func decode(data []byte, into any) error {
-	decoder := xml.NewDecoder(bytes.NewReader(bytes.ToValidUTF8(data, []byte("?"))))
+	decoder := newDecoder(data)
 	decoder.Strict = false
+	return decoder.Decode(into)
+}
+
+// newDecoder reads any character set. Coordinates and versions are ASCII, so a byte that is not
+// UTF-8 stands in a text that nobody reads here, such as a person's name in a Latin-1 file. It is
+// replaced by one other byte, so an offset of the decoder is an offset of the file.
+func newDecoder(data []byte) *xml.Decoder {
+	decoder := xml.NewDecoder(bytes.NewReader(readableBytes(data)))
 	decoder.Entity = xml.HTMLEntity
 	decoder.CharsetReader = func(_ string, in io.Reader) (io.Reader, error) { return in, nil }
-	return decoder.Decode(into)
+	return decoder
+}
+
+func readableBytes(data []byte) []byte {
+	if utf8.Valid(data) {
+		return data
+	}
+	result := bytes.Clone(data)
+	for at := 0; at < len(result); {
+		r, size := utf8.DecodeRune(result[at:])
+		if r == utf8.RuneError && size == 1 {
+			result[at] = '?'
+		}
+		at += size
+	}
+	return result
 }

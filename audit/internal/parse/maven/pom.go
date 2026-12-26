@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"deps.dev/util/maven"
+
+	"github.com/zazzcode/zazzles/audit/internal/mavenorder"
 )
 
 // layer is one POM of a line of parents with the profiles that were judged for it.
@@ -26,13 +27,14 @@ type model struct {
 	declarations []*entry
 	management   []*entry
 	left         []*entry // everything that was left out
+	properties   *replacer
 }
 
 // newEntries makes the entries of one list of a POM and records them for the accounting.
-func (m *model) newEntries(k kind, list []maven.Dependency, origin *pom) []*entry {
+func (m *model) newEntries(k kind, list []maven.Dependency, origin *pom, profile string) []*entry {
 	entries := make([]*entry, len(list))
 	for i, d := range list {
-		entries[i] = newEntry(k, d, origin)
+		entries[i] = newEntry(k, d, origin, profile)
 	}
 	m.entries = append(m.entries, entries...)
 	return entries
@@ -41,7 +43,7 @@ func (m *model) newEntries(k kind, list []maven.Dependency, origin *pom) []*entr
 // reading is what the resolver needs from one POM.
 type reading struct {
 	model        *model
-	requirements []maven.Dependency
+	requirements []requirement
 	managed      managed
 	imports      []*reading // the BOMs that the management imports
 }
@@ -49,15 +51,45 @@ type reading struct {
 // managed is the management that is in force in one POM, with its imports.
 type managed struct {
 	entries []*entry
-	byKey   map[maven.DependencyKey]*entry
+	byKey   map[maven.DependencyKey]*entry   // the first entry of each key
+	later   map[maven.DependencyKey][]*entry // more entries of the POM itself with a key
+	through map[maven.DependencyKey]imported // for the entries that an import brought
 }
 
-func (m *managed) add(e *entry) {
+// imported is an import with the reading of the BOM that it names.
+type imported struct {
+	by  *entry
+	bom *reading
+}
+
+// add takes an entry of an import, which counts when no earlier entry has its key.
+func (m *managed) add(e *entry) bool {
+	if m.byKey[e.dependency.Key()] != nil {
+		return false
+	}
+	m.set(e)
+	return true
+}
+
+// set takes an entry of the POM itself. Two entries with one key can both stay, see lastOfEach;
+// each value is then set by the first that states it.
+func (m *managed) set(e *entry) {
 	key := e.dependency.Key()
 	if m.byKey[key] == nil {
 		m.byKey[key] = e
-		m.entries = append(m.entries, e)
+	} else {
+		m.later[key] = append(m.later[key], e)
 	}
+	m.entries = append(m.entries, e)
+}
+
+// forKey returns the entries with a key in their order.
+func (m *managed) forKey(key maven.DependencyKey) []*entry {
+	first := m.byKey[key]
+	if first == nil {
+		return nil
+	}
+	return append([]*entry{first}, m.later[key]...)
 }
 
 // reader is the one reader of a POM, for a file of the target and for a document of the registry.
@@ -69,11 +101,15 @@ type reader struct {
 	names     map[*pom]coordinates
 	naming    map[*pom]bool // the files whose coordinates are being read, to find a cycle of parents
 	observe   func(*model)  // called after each reading; tests check the accounting with it
+	// descriptions are the packages that were described, by the coordinates that were asked for.
+	descriptions map[coordinates]described
+	replaced     *textBudget // what replacing properties has produced in this resolution
 }
 
 func newReader(s *source) *reader {
 	return &reader{source: s, readings: map[*pom]*reading{}, reading: map[*pom]bool{},
-		names: map[*pom]coordinates{}, naming: map[*pom]bool{}, observe: func(*model) {}}
+		names: map[*pom]coordinates{}, naming: map[*pom]bool{}, observe: func(*model) {}, descriptions: map[coordinates]described{},
+		replaced: &textBudget{}}
 }
 
 var errImportCycle = errors.New("its imports form a cycle")
@@ -82,6 +118,9 @@ var errImportCycle = errors.New("its imports form a cycle")
 func (r *reader) read(ctx context.Context, p *pom) (*reading, error) {
 	if known := r.readings[p]; known != nil {
 		return known, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	if r.reading[p] {
 		return nil, errImportCycle
@@ -97,9 +136,18 @@ func (r *reader) read(ctx context.Context, p *pom) (*reading, error) {
 	if err := r.manage(ctx, result); err != nil {
 		return nil, err
 	}
+	// Of two declarations that a property makes equal, Maven fills only the last from management.
+	last := map[maven.DependencyKey]*entry{}
 	for _, d := range declarations {
-		if required, ok := m.require(d, result.managed); ok {
-			result.requirements = append(result.requirements, required)
+		last[d.dependency.Key()] = d
+	}
+	for _, d := range declarations {
+		held := result.managed
+		if last[d.dependency.Key()] != d {
+			held = managed{}
+		}
+		if required, ok := m.require(d, held); ok {
+			result.requirements = append(result.requirements, newRequirement(required, d))
 		}
 	}
 	r.observe(m)
@@ -114,20 +162,22 @@ func (r *reader) merge(ctx context.Context, p *pom, javaLevel string) (*model, e
 		return nil, err
 	}
 	m := &model{pom: p}
+	var managementOf [][]*entry // of each POM of the line
 	for i, current := range line {
 		l := layer{pom: current, profiles: judgeProfiles(current.project.Profiles, javaLevel)}
 		project := current.project
 		properties := slices.Clone(project.Properties.Properties) // the parsed POM is shared
-		declarations := lastOfEach(m.newEntries(declaration, project.Dependencies, current))
-		managements := m.newEntries(management, project.DependencyManagement.Dependencies, current)
+		declarations := mergeEntries(nil, m.newEntries(declaration, project.Dependencies, current, ""), true)
+		managements := m.newEntries(management, project.DependencyManagement.Dependencies, current, "")
 		for _, j := range l.profiles {
 			if j.active {
+				id := profileName(j.profile)
 				properties = append(properties, j.profile.Properties.Properties...)
-				declarations = override(declarations, m.newEntries(declaration, j.profile.Dependencies, current))
-				managements = override(managements, m.newEntries(management, j.profile.DependencyManagement.Dependencies, current))
+				declarations = mergeEntries(declarations, m.newEntries(declaration, j.profile.Dependencies, current, id), true)
+				managements = mergeEntries(managements, m.newEntries(management, j.profile.DependencyManagement.Dependencies, current, id), true)
 			}
 		}
-		inherited := maven.Project{ProjectKey: project.ProjectKey, Parent: project.Parent,
+		inherited := maven.Project{ProjectKey: project.ProjectKey, Parent: project.Parent, Packaging: project.Packaging,
 			Properties: maven.Properties{Properties: slices.Clip(properties)}}
 		if i == 0 {
 			m.project = inherited
@@ -136,58 +186,50 @@ func (r *reader) merge(ctx context.Context, p *pom, javaLevel string) (*model, e
 		}
 		m.layers = append(m.layers, l)
 		m.declarations = append(m.declarations, declarations...)
-		m.management = append(m.management, managements...)
+		managementOf = append(managementOf, managements)
 	}
-	if longestText(m.project) > maxTextSize {
-		return nil, &Unreadable{Path: p.String(), Err: errTextTooLong}
+	for _, own := range slices.Backward(managementOf) {
+		m.management = mergeEntries(own, m.management, false)
 	}
+	m.properties = newReplacer(m.project, r.replaced)
 	m.interpolate()
+	if err := m.properties.failure(p); err != nil {
+		return nil, err
+	}
 	return m, nil
 }
 
-// maxTextSize bounds a property after the properties in it are replaced. A few lines that each
-// name the line before twice would otherwise grow without end.
-const maxTextSize = 1 << 20
-
-var errTextTooLong = errors.New("a property is longer than 1 MiB after its properties are replaced")
-
-var propertyReference = regexp.MustCompile(`\$\{([^}]*)\}`)
-
-// longestText returns the length of the longest property after replacement, or a little more than
-// maxTextSize. It adds lengths and builds no text.
-func longestText(p maven.Project) int {
-	texts := map[string]string{}
-	for _, property := range p.Properties.Properties {
-		texts[property.Name] = property.Value
+// mergeEntries is Maven's merge of one section of two models: a POM and a profile of it, or a POM
+// and its parent. The entries of the target keep their places, and a later one with the key of an
+// earlier one takes its place. An entry of the source with a key of the target replaces that one
+// when the source wins, and gives way otherwise. As in Maven, a target is left as it is, also with
+// two entries of one key, when the source holds nothing.
+func mergeEntries(target, source []*entry, sourceWins bool) []*entry {
+	if len(source) == 0 {
+		return target
 	}
-	// The coordinates are properties too, in the library's order of precedence.
-	for name, value := range map[string]maven.String{"groupId": p.GroupID, "version": p.Version,
-		"parent.groupId": p.Parent.GroupID, "parent.version": p.Parent.Version} {
-		if _, set := texts[name]; !set {
-			texts[name] = string(value)
+	at := make(map[maven.DependencyKey]int, len(target)+len(source))
+	var list []*entry
+	put := func(e *entry, wins bool) {
+		i, held := at[e.key]
+		switch {
+		case !held:
+			at[e.key] = len(list)
+			list = append(list, e)
+		case wins:
+			list[i].settle(merged)
+			list[i] = e
+		default:
+			e.settle(merged)
 		}
-		texts["pom."+name], texts["project."+name] = string(value), string(value)
 	}
-	lengths := map[string]int{}
-	var length func(name string) int
-	length = func(name string) int {
-		if known, ok := lengths[name]; ok {
-			return known
-		}
-		text := texts[name]
-		lengths[name] = len(name) // what a cycle leaves in the text
-		total := len(text)
-		for _, reference := range propertyReference.FindAllStringSubmatch(text, -1) {
-			total = min(total+length(reference[1]), maxTextSize+1)
-		}
-		lengths[name] = total
-		return total
+	for _, e := range target {
+		put(e, true)
 	}
-	longest := 0
-	for name := range texts {
-		longest = max(longest, length(name))
+	for _, e := range source {
+		put(e, sourceWins)
 	}
-	return longest
+	return list
 }
 
 // line returns a POM and its parents, the nearest first.
@@ -215,6 +257,10 @@ func (r *reader) parent(ctx context.Context, child *pom) (*pom, error) {
 	if named == (coordinates{}) {
 		return nil, nil
 	}
+	asked, err := mavenorder.ParseConstraint(named.version)
+	if err != nil {
+		return nil, fmt.Errorf("the parent of %s: %w", child, err)
+	}
 	if child.inTarget() {
 		candidate, err := r.source.fileAt(child)
 		if err != nil {
@@ -225,12 +271,31 @@ func (r *reader) parent(ctx context.Context, child *pom) (*pom, error) {
 			if err != nil {
 				return nil, err
 			}
-			if found.group == named.group && (found.version == named.version || holdsProperty(named.version)) {
+			sameVersion := found.version == named.version || holdsProperty(named.version) || asked.Hard() && asked.Contains(mavenorder.Parse(found.version))
+			if found.group == named.group && sameVersion {
 				return candidate, nil
 			}
 		}
 	}
+	if asked.Hard() {
+		if named.version, err = r.highestParent(ctx, child, named.name(), asked); err != nil {
+			return nil, err
+		}
+	}
 	return r.source.at(ctx, named)
+}
+
+// highestParent returns the version that Maven takes for a parent that is named with a range: the
+// highest one that is listed. Maven refuses a range without an upper end.
+func (r *reader) highestParent(ctx context.Context, child *pom, name string, asked mavenorder.Constraint) (string, error) {
+	if asked.Open() {
+		return "", fmt.Errorf("the parent of %s is named with the range %s, which has no upper end", child, asked)
+	}
+	versions, err := r.versionsFor(ctx, name, asked)
+	if err != nil {
+		return "", err
+	}
+	return versions[len(versions)-1], nil
 }
 
 // coordinates returns the coordinates of a file after its parents are merged and its properties
@@ -275,65 +340,26 @@ func (c coordinates) check(p *pom) error {
 
 func holdsProperty(text string) bool { return strings.Contains(text, "${") }
 
-// lastOfEach applies Maven's rule for one POM that declares a dependency twice: the last
-// declaration counts, at the place of the first.
-func lastOfEach(entries []*entry) []*entry { return override(nil, entries) }
-
-// override puts entries over a list. An entry with the key of an earlier one takes its place, as
-// the entries of an active profile do in Maven.
-func override(list, over []*entry) []*entry {
-	at := make(map[maven.DependencyKey]int, len(list)+len(over))
-	for i, e := range list {
-		at[e.dependency.Key()] = i
-	}
-	for _, e := range over {
-		key := e.dependency.Key()
-		if i, ok := at[key]; ok {
-			list[i].settle(merged)
-			list[i] = e
-			continue
-		}
-		at[key] = len(list)
-		list = append(list, e)
-	}
-	return list
-}
-
-// interpolate replaces the properties in every entry. The library's own step for a whole project
-// drops an entry that still holds one, and never reads exclusions.
+// interpolate replaces the properties in every text of every entry, also in exclusions.
 func (m *model) interpolate() {
-	// The library's property map has no artifact ids.
-	names := []maven.Property{{Name: "project.artifactId", Value: string(m.project.ArtifactID)}, {Name: "pom.artifactId", Value: string(m.project.ArtifactID)},
-		{Name: "project.parent.artifactId", Value: string(m.project.Parent.ArtifactID)}}
-	m.project.Properties.Properties = append(m.project.Properties.Properties, names...)
-
-	var all []*entry
 	for _, e := range m.entries {
-		all = append(append(all, e), e.exclusions...)
-	}
-	texts := make([]maven.Dependency, len(all))
-	for i, e := range all {
-		texts[i] = e.dependency
-	}
-	for i, d := range m.replaced(texts) {
-		all[i].dependency = d
+		m.replaceIn(&e.dependency)
+		for _, x := range e.exclusions {
+			m.replaceIn(&x.dependency)
+		}
 	}
 }
 
-// replaced returns the dependencies with every property replaced that the model sets. Others stay
-// as they are written.
-func (m *model) replaced(dependencies []maven.Dependency) []maven.Dependency {
-	scratch := m.project
-	scratch.Dependencies = dependencies
-	// The library's signature has an error; it returns none for a parsed project.
-	_ = scratch.InterpolateDependencies()
-	return scratch.Dependencies
+func (m *model) replaceIn(d *maven.Dependency) {
+	for _, field := range []*maven.String{&d.GroupID, &d.ArtifactID, &d.Version, &d.Type, &d.Classifier, &d.Scope} {
+		*field = maven.String(m.text(string(*field)))
+	}
+	d.Optional = maven.FalsyBool(m.text(string(d.Optional)))
 }
 
-// text replaces the properties in any text of the POM.
-func (m *model) text(s string) string {
-	return string(m.replaced([]maven.Dependency{{Version: maven.String(s)}})[0].Version)
-}
+// text replaces the properties in any text of the POM. What the model does not set stays as it is
+// written.
+func (m *model) text(s string) string { return m.properties.text(s) }
 
 func (m *model) coordinates() coordinates {
 	c := coordinatesOf(m.project.ProjectKey)
@@ -347,23 +373,32 @@ func (m *model) leave(e *entry, reason string, followed bool) {
 	m.left = append(m.left, e)
 }
 
-// firstOfEach keeps the first entry of each artifact, so a child wins over its parent. An entry
-// whose group or artifact cannot be read has no key and is left out.
+// firstOfEach keeps the first entry of each key, so a child wins over its parent. The key is the
+// one that the POMs write: Maven merges a child and its parents before it replaces properties, so
+// two entries that only a property makes equal both stay.
 func (m *model) firstOfEach(entries []*entry) []*entry {
 	var kept []*entry
 	seen := map[maven.DependencyKey]bool{}
-	for _, e := range entries {
-		d := e.dependency
-		if reason := unreadableName(d); reason != "" {
-			m.leave(e, reason, followed(d))
-			continue
-		}
-		if key := d.Key(); seen[key] {
+	for _, e := range m.named(entries) {
+		if seen[e.key] {
 			e.settle(merged)
 		} else {
-			seen[key] = true
+			seen[e.key] = true
 			kept = append(kept, e)
 		}
+	}
+	return kept
+}
+
+// named returns the entries whose group and artifact can be read, and leaves the others out.
+func (m *model) named(entries []*entry) []*entry {
+	var kept []*entry
+	for _, e := range entries {
+		if reason := unreadableName(e.dependency); reason != "" {
+			m.leave(e, reason, followed(e.dependency))
+			continue
+		}
+		kept = append(kept, e)
 	}
 	return kept
 }
@@ -394,24 +429,26 @@ func followed(d maven.Dependency) bool {
 	return d.Scope != "test" && d.Scope != "provided" && !d.Optional.Boolean()
 }
 
-// manage collects the management in force: the POM's own entries first, then its imports in their
-// order. An entry whose version cannot be read keeps its key, so that no later entry silently
-// gives another version than Maven would use.
+// manage collects the management in force: the entries of the POM and its parents, then those of
+// its imports in their order. An entry whose version cannot be read keeps its key, so that no
+// later entry silently gives another version than Maven would use.
 func (r *reader) manage(ctx context.Context, into *reading) error {
 	m := into.model
-	into.managed = managed{byKey: map[maven.DependencyKey]*entry{}}
-	var imports []*entry
-	for _, e := range m.management {
+	into.managed = managed{byKey: map[maven.DependencyKey]*entry{}, later: map[maven.DependencyKey][]*entry{}, through: map[maven.DependencyKey]imported{}}
+	var own, imports []*entry
+	for _, e := range m.named(m.management) {
 		if e.dependency.Scope == "import" && e.dependency.Type == "pom" {
 			e.kind = bomImport
+			imports = append(imports, e)
+		} else {
+			own = append(own, e)
 		}
 	}
-	for _, e := range m.firstOfEach(m.management) {
-		if e.kind == bomImport {
-			imports = append(imports, e)
-			continue
-		}
-		into.managed.add(e)
+	if len(imports) > 0 {
+		own = lastOfEach(own)
+	}
+	for _, e := range own {
+		into.managed.set(e)
 		if holdsProperty(string(e.dependency.Version)) {
 			m.leave(e, unreadableVersion(string(e.dependency.Version)), false)
 		} else {
@@ -434,10 +471,31 @@ func (r *reader) manage(ctx context.Context, into *reading) error {
 		e.settle(inUse)
 		into.imports = append(into.imports, bom)
 		for _, held := range bom.managed.entries {
-			into.managed.add(held)
+			if into.managed.add(held) {
+				into.managed.through[held.dependency.Key()] = imported{by: e, bom: bom}
+			}
 		}
 	}
 	return nil
+}
+
+// lastOfEach keeps the last entry of each artifact at the place of the first. Maven does this to
+// the entries of a POM when it adds those of imports. Without an import two entries of one
+// artifact both stay, and each value is set by the first of them that states it.
+func lastOfEach(entries []*entry) []*entry {
+	at := map[maven.DependencyKey]int{}
+	var kept []*entry
+	for _, e := range entries {
+		key := e.dependency.Key()
+		if i, held := at[key]; held {
+			kept[i].settle(merged)
+			kept[i] = e
+			continue
+		}
+		at[key] = len(kept)
+		kept = append(kept, e)
+	}
+	return kept
 }
 
 func (r *reader) importOf(ctx context.Context, d maven.Dependency) (*reading, error) {
@@ -454,7 +512,7 @@ func (r *reader) importOf(ctx context.Context, d maven.Dependency) (*reading, er
 func (m *model) require(e *entry, in managed) (maven.Dependency, bool) {
 	d := e.dependency
 	exclusions := e.exclusions
-	if held := in.byKey[d.Key()]; held != nil {
+	for _, held := range in.forKey(d.Key()) {
 		if d.Version == "" {
 			d.Version = held.dependency.Version
 		}
@@ -465,7 +523,9 @@ func (m *model) require(e *entry, in managed) (maven.Dependency, bool) {
 			exclusions = managedExclusions(e, held)
 		}
 	}
-	d.Scope = knownScope(d.Scope)
+	if d.Scope == "" {
+		d.Scope = "compile"
+	}
 	if reason := unreadableVersion(string(d.Version)); reason != "" {
 		m.leave(e, reason, followed(d))
 		return d, false
@@ -493,17 +553,15 @@ func managedExclusions(e, held *entry) []*entry {
 }
 
 func unreadableExclusion(d maven.Dependency) string {
-	switch {
-	case holdsProperty(d.Name()):
+	if holdsProperty(d.Name()) {
 		return "a property in its name is not set"
-	case strings.ContainsAny(d.Name(), "|,"):
-		return "its name holds a separator" // The library would read it as two names, or drop it.
 	}
 	return ""
 }
 
-// knownScope reads a scope that Maven does not define as compile, the widest one.
-func knownScope(scope maven.String) maven.String {
+// knownScope reads a scope that Maven does not define as compile, the widest one. Maven itself
+// keeps such a text and treats the dependency as a compile one.
+func knownScope(scope string) string {
 	switch scope {
 	case "compile", "runtime", "provided", "test", "system":
 		return scope

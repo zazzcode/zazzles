@@ -33,6 +33,12 @@ type entry struct {
 	exclusions []*entry
 	of         *entry // the declaration of an exclusion
 	origin     *pom
+	profile    string // the profile of the origin that holds it, or ""
+	// key names the artifact as the POM writes it, before properties are replaced. Maven merges the
+	// entries of a POM, of its profiles and of its parents by this key.
+	key maven.DependencyKey
+	// writtenName and writtenVersion are the texts of the POM before its properties are replaced.
+	writtenName, writtenVersion string
 
 	ends   []end // a test checks that this is exactly one
 	reason string
@@ -41,8 +47,9 @@ type entry struct {
 	followed bool
 }
 
-func newEntry(k kind, d maven.Dependency, origin *pom) *entry {
-	e := &entry{kind: k, dependency: d, origin: origin}
+func newEntry(k kind, d maven.Dependency, origin *pom, profile string) *entry {
+	e := &entry{kind: k, dependency: d, origin: origin, profile: profile, key: d.Key(),
+		writtenName: d.Name(), writtenVersion: string(d.Version)}
 	for _, x := range d.Exclusions {
 		e.exclusions = append(e.exclusions, &entry{kind: exclusion, origin: origin, of: e,
 			dependency: maven.Dependency{GroupID: x.GroupID, ArtifactID: x.ArtifactID}})

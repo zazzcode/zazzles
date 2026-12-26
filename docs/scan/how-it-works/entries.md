@@ -265,13 +265,17 @@ captured literal. Each route keeps its own values and conditions. A registry tha
 time, an unresolved callback or a member from another package leaves a gap.
 
 A decorator with a literal path inside a function is read where it stands, which shows what holds for any call, and again
-through each call that is followed, which has the values of that call. The entry of the decorator always stays. The entry
-of a call is left out when it repeats that one: the same method and path, a handler that uses no name whose value the
-followed call has, and no mount that only the call shows. Otherwise both are entries of the report:
+through each call that is followed, which has what that call hands over. The entry of the decorator always stays. The entry
+of a call is left out when it repeats that one: the same method and path, a handler that uses no name which the call hands
+over, and no mount that only the call shows. Otherwise both are entries of the report. A call hands over:
 
-- A handler that reads a value handed over by two calls has three entries.
-- The followed call has the known constants of the file too. With `DB = 'd'` in the file, a handler that runs
+- **A known text, number, `True`, `False` or `None`.** The handler has that value. A handler that uses one that two calls
+  hand over has three entries. The known constants of the file count too: with `DB = 'd'` in the file, a handler that runs
   `sqlite3.connect(DB)` has two entries with the same finding.
+- **An object of a class of the project, or such a class.** Its name is taken, and its value is not known. An object that the
+  file makes counts too.
+- **Not a function, a list, a dictionary or a module.** It is not taken along, and in the handler its name can still mean the
+  one of the file with that spelling ([issue 696](https://github.com/zazzcode/zazzles/issues/696)).
 
 ## Limits and nuances
 

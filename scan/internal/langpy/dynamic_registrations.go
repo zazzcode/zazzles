@@ -57,12 +57,17 @@ type pythonStatic struct {
 	provenance []analysis.Evidence
 }
 
-// capturedText reports a value that a handler takes along as a text, with the lines that say
-// so. An object (a class, an instance, a route) has no text of its own, and a value without
-// evidence cannot be the origin of an input.
-func (v *pythonStaticValue) capturedText() bool {
-	object := v.fn != nil || v.module != nil || v.fields != nil || v.items != nil || v.class != nil || v.instance != nil || v.route != nil
-	return v.known && !object && len(v.evidence) > 0
+// handedOver reports a value that a handler takes along from the call that registers it.
+// Evidence decides that the name is taken, for a value without evidence cannot be the origin
+// of an input; isText decides whether its value is known. A function, a module, a list and a
+// dictionary are not taken along: such a name still resolves to the file.
+func (v *pythonStaticValue) handedOver() bool {
+	return v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil && len(v.evidence) > 0
+}
+
+// isText reports a value that its text says in full: a text, a number, True, False or None.
+func (v *pythonStaticValue) isText() bool {
+	return v.class == nil && v.instance == nil && v.route == nil
 }
 
 func staticText(text string) *pythonStaticValue {
@@ -194,7 +199,7 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 		r.provenance = pythonMergeEvidence(nil, f.provenance)
 		r.closures = map[string]*pythonStaticValue{}
 		for k, v := range f.env {
-			if v.capturedText() {
+			if v.handedOver() {
 				r.closures[k] = v
 			}
 		}
@@ -271,9 +276,9 @@ func (f *pythonStatic) appendRoute(r pythonRoute) {
 
 // joinReadings joins the two readings of the registrations. placed is read where a decorator
 // stands and knows what holds for any call of the function around it; called is read by
-// following a call and knows the values of that one call. Neither replaces the other, so a
+// following a call and knows what that one call hands over. Neither replaces the other, so a
 // placed route always stays, and a called route is left out only as an exact double: the same
-// site, method and path, a handler that reads no name whose value the followed call has, and
+// site, method and path, a handler that uses no name which the followed call hands over, and
 // no mount that only the called reading knows.
 func joinReadings(placed, called []pythonRoute) []pythonRoute {
 	key := func(r pythonRoute) string {
@@ -287,7 +292,7 @@ func joinReadings(placed, called []pythonRoute) []pythonRoute {
 	out := slices.Clone(placed)
 	for _, r := range called {
 		if p, ok := inPlace[key(r)]; ok {
-			if !readsKnownValue(r) && (r.mountOpen() || !p.mountOpen()) {
+			if !usesHandedOver(r) && (r.mountOpen() || !p.mountOpen()) {
 				continue
 			}
 			if r.instance == "" {
@@ -300,11 +305,12 @@ func joinReadings(placed, called []pythonRoute) []pythonRoute {
 	return out
 }
 
-// readsKnownValue reports a handler that names a value which the followed call has. Any
-// identifier with that spelling counts, also a local of the handler: when in doubt both
-// routes stay. A text of the file counts too, although the reading in place has it: only the
-// followed call decides a condition with it (constantCondition), so its records can differ.
-func readsKnownValue(r pythonRoute) bool {
+// usesHandedOver reports a handler that uses a name which the followed call hands over, with a
+// known text or taken by a value that is not known. Any identifier with that spelling counts,
+// also a local of the handler: when in doubt both routes stay. A text of the file counts too,
+// although the reading in place has it: only the followed call decides a condition with it
+// (constantCondition), so its records can differ.
+func usesHandedOver(r pythonRoute) bool {
 	found := false
 	pyWalk(r.fn, func(n *sitter.Node) {
 		found = found || n.Kind() == "identifier" && r.closures[pyText(r.module, n)] != nil

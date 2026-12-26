@@ -197,6 +197,11 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		v := r.closures[k]
+		if !v.isText() {
+			// The name is taken, so it is neither an empty text nor the name of the file.
+			f.env[k] = pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_value_unresolved", Detail: "Value definition is not resolved: " + k, At: v.evidence[0].Span}}}
+			continue
+		}
 		f.env[k] = pythonValue{literal: v.text, constant: true, evidence: v.evidence}
 		f.invocation.Closures = append(f.invocation.Closures, analysis.InputBinding{Constant: &v.text, Role: "closure", Parameter: k, Origin: analysis.InputOrigin{Kind: "constant", Evidence: v.evidence}})
 	}

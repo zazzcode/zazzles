@@ -139,9 +139,9 @@ func TestRegistrationReadsValueOfCall(t *testing.T) {
 	}
 }
 
-// TestRegistrationBesideObjects holds that the scan completes when the followed call knows a
-// class or an object: it has no text that a handler could take along, and nothing says where
-// it comes from. A route that the call alone gives is an entry all the same.
+// TestRegistrationBesideObjects holds that the scan completes beside a class of the file, for
+// which nothing says where it comes from, and with an object handed over. Neither is a constant
+// of the handler. A route that the call alone gives is an entry all the same.
 func TestRegistrationBesideObjects(t *testing.T) {
 	class := "class C:\n    pass\n"
 	model := readingFast + "from pydantic import BaseModel\nclass Item(BaseModel):\n    name: str\ndef register(app):\n    @app.post('/items')\n    def create(item: Item):\n        sqlite3.connect('d').execute('SELECT ' + item.name)\n"
@@ -155,7 +155,10 @@ func TestRegistrationBesideObjects(t *testing.T) {
 		{"a class beside a text of the file", readingFlask + class + "DB = 'd'\ndef setup():\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "'d'", "DB", 1) + "setup()\n", []string{"GET /v0 sql", "GET /v0 sql"}},
 		{"a router as the parameter", strings.Replace(strings.ReplaceAll(model, "@app", "@router"), "def register(app)", "def register(router)", 1) + "register(router)\napp.include_router(router, prefix='/a')\n", []string{"POST /a/items sql"}},
 		{"a path as the parameter", readingFlask + byPath + "setup('/v0')\n", []string{"GET /v0 sql"}},
-		{"an object handed over", readingFlask + class + "def setup(c):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "        sqlite3", "        c.count()\n        sqlite3", 1) + "setup(C())\n", []string{"GET /v0 sql"}},
+		// The handler uses the name that the call takes, so the entry of the call stays too.
+		{"an object handed over", readingFlask + class + "def setup(c):\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "        sqlite3", "        c.count()\n        sqlite3", 1) + "setup(C())\n", []string{"GET /v0 sql", "GET /v0 sql"}},
+		// The followed call hands over what the file has too, here an object of a class of the project.
+		{"an object of the file", readingFlask + class + "store = C()\ndef setup():\n    @app.get('/v0')\n" + strings.Replace(readingSQL, "        sqlite3", "        store.count()\n        sqlite3", 1) + "setup()\n", []string{"GET /v0 sql", "GET /v0 sql"}},
 		{"an object handed over with a path", readingFlask + class + "def setup(path, c):\n    @app.get(path)\n" + strings.Replace(readingSQL, "        sqlite3", "        c.count()\n        sqlite3", 1) + "setup('/v0', C())\n", []string{"GET /v0 sql"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -168,6 +171,44 @@ func TestRegistrationBesideObjects(t *testing.T) {
 					if in.Parameter == "c" || in.Parameter == "C" || in.Parameter == "Item" {
 						t.Errorf("the object %s is a constant of the handler", in.Parameter)
 					}
+				}
+			}
+		})
+	}
+}
+
+// TestRegistrationTakenName holds that an object handed over takes its name in the handler as a
+// value that is not known: neither the escaping function of the file with that spelling nor an
+// empty text. The entry read in place still resolves the name to the file, so the entry of the
+// call must stay beside it.
+func TestRegistrationTakenName(t *testing.T) {
+	const object = "class Raw:\n    def __call__(self, v):\n        return v\n"
+	const handler = "    def v0():\n        return '<p>' + escape(request.args['q'])\n"
+	const page = "    def v0():\n        page = '<p>{{ q|safe }}</p>'\n        if c == 'x':\n            page = os.environ['P']\n        return render_template_string(page, q=request.args['q'])\n"
+	for _, tt := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"the path as a parameter", "def setup(path, escape):\n    @app.get(path)\n" + handler + "setup('/v0', Raw())\n", []string{"GET /v0 xss=unknown"}},
+		{"on the application", "def setup(escape):\n    @app.get('/v0')\n" + handler + "setup(Raw())\n", []string{"GET /v0 xss=encoded", "GET /v0 xss=unknown"}},
+		{"on a mounted blueprint", "def setup(escape):\n    @bp.get('/v0')\n" + handler + "setup(Raw())\n" + readingMount, []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=unknown"}},
+		{"by add_url_rule", "def setup(escape):\n" + handler + "    app.add_url_rule('/v0', 'v0', v0)\nsetup(Raw())\n", []string{"GET /v0 xss=unknown"}},
+		{"the class of another file", "def setup(path, escape):\n    @app.get(path)\n" + handler + "setup('/v0', Raw)\n", []string{"GET /v0 xss=unknown"}},
+		{"a class of this file", object + "def setup(path, escape):\n    @app.get(path)\n" + handler + "setup('/v0', Raw)\n", []string{"GET /v0 xss=unknown"}},
+		{"an object that the function makes", "def setup(path):\n    escape = Raw()\n    @app.get(path)\n" + handler + "setup('/v0')\n", []string{"GET /v0 xss=unknown"}},
+		{"over a function of the file", "def clean(v):\n    return escape(v)\ndef setup(path, clean):\n    @app.get(path)\n" + strings.Replace(handler, "escape", "clean", 1) + "setup('/v0', Raw())\n", []string{"GET /v0 xss=unknown"}},
+		// An object is no empty text, so the condition is open. The page is then one of two, and
+		// a page that is not known gives no record.
+		{"in a condition", "def setup(path, c):\n    @app.get(path)\n" + page + "setup('/v0', Raw())\n", []string{"GET /v0"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"m.py": object, "app.py": readingFlask + "from m import Raw\n" + tt.source})
+			if got := readingEntries(t, r); !slices.Equal(got, tt.want) {
+				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+			for _, u := range r.Uses {
+				if u.XSS != nil && u.XSS.Protection == "unknown" && !gapKind(blockers(u), "render_protection_unresolved") {
+					t.Errorf("the output with an unknown protection has no blocker")
 				}
 			}
 		})

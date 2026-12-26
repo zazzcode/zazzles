@@ -27,4 +27,9 @@ func TestUnknownEcosystemIsRefused(t *testing.T) {
 			t.Errorf("%s: %+v", tc.ecosystem, line)
 		}
 	}
+	for ecosystem, want := range map[string]bool{"npm": true, "python": true, "php": true, "pnpm": false, "yarn": false, "composer": false, "jvm": false, "zz-unknown": false, "": false} {
+		if got := (Saved{Schema: Schema, Packages: []Package{{Ecosystem: ecosystem, Name: "left", State: NoRepository}}}).valid(); got != want {
+			t.Errorf("%q: a saved answer is valid: %v", ecosystem, got)
+		}
+	}
 }

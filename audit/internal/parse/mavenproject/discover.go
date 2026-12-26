@@ -174,7 +174,7 @@ func (l *listings) project(root string, files []string) Project {
 			case outside(m.at) || m.file != "" && !inside:
 				problem = "is outside the directory of the project." + notYet
 			case m.file != "" && !model.SafeRelative(relative):
-				problem = "has a colon or a backslash in its path, which a saved run cannot hold."
+				problem = "has a path that a saved run cannot hold, such as one with a colon."
 			case m.file == "" && m.profile:
 				if l.refused[m.at] == "" { // Refused names the others.
 					p.NotRead = append(p.NotRead, file+": "+m.text)

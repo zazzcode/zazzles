@@ -82,8 +82,13 @@ func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
 		text = "Publisher advisories: nothing to ask"
 	}
 	private, projects := 0, 0
+	var notAsked []string
 	for _, n := range c.NotChecked {
-		if n.Package == "" {
+		if row := model.EcosystemOf(n.Ecosystem); row.Inventory {
+			if !slices.Contains(notAsked, row.Display) {
+				notAsked = append(notAsked, row.Display)
+			}
+		} else if n.Package == "" {
 			projects++
 		} else if n.Reason == publisher.NotPublic {
 			private++
@@ -94,6 +99,9 @@ func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
 	}
 	if projects > 0 {
 		text += fmt.Sprintf(", %s not or not fully read", plural(projects, "project"))
+	}
+	if len(notAsked) > 0 {
+		text += fmt.Sprintf(", publishers of %s packages are not asked yet", strings.Join(notAsked, " and "))
 	}
 	if n := len(c.Undecided); n > 0 {
 		text += fmt.Sprintf(", %d advisory matches undecided", n)

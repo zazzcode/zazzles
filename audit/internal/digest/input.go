@@ -68,6 +68,10 @@ type ProjectInput struct {
 	// packageManager pin), 0 when it is not known. Neither is saved: both come from the bundle.
 	YarnLock bool
 	YarnLine int
+	// Inventory is set for a project whose evidence is a saved inventory.
+	Inventory *InventorySource
+	// State is what the run saved about such a project, nil when only its findings say something about it.
+	State *InventoryState
 }
 
 // LockEntry is a lockfile entry's source evidence.

@@ -527,8 +527,8 @@ clears its advisories with a fixed version. Audit finds it in three steps:
    ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
 3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
 
-The other advisories are listed as unresolved. One of them that names only a last affected version does not
-move the target. When the target is above that version, advisory detail can settle it.
+The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version for the installed
+version's range does not move the target, also when it names a fixed version for a later range of versions. When the target is above that version, advisory detail can settle it.
 
 Every vulnerable package is counted in one of three limits:
 
@@ -536,16 +536,33 @@ Every vulnerable package is counted in one of three limits:
 |---|---|
 | "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
 | "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
-| "their advisories name no fixed version for the installed versions" | Packages without a target whose advisories give a last affected version or no end. A later release line can have a fix |
+| "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later range of versions" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
+
+When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. A **line**
+is all releases with the same major number. Audit starts with the line of the target, or of the installed version without one, and goes up. It takes the
+first line whose newest release of step 1 is outside the ranges of every advisory listed for the installed version, and names that release. The page also
+says when it is a new major version. When no line has such a release, the page names none and says why.
+
+Such a release is no fix target:
+
+- It was compared only with the advisories listed for the installed version, by the ranges that they state. **A later version can have advisories of its
+  own**, which this audit did not ask for. Audit the project again after the change.
+- An advisory that ends in a last affected version does not say that the next release is fixed.
+
+Without `raw/` the page has no list of releases and names none.
 
 Each target is worked out for one package alone, so the targets of one project need not fit together. A
 plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.
 
 The run saves the release lists that it read, so a replay gives the same targets without the network.
 
-Audit does not yet compute affected copies, look for candidate releases or write an upgrade plan for
-Maven. `digest.md` therefore leaves the advisories open, and `findings.json` has the fix target of each
-package. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
+The run knows a new name only when the old package's own file points to it; Maven then installs the new package, and the
+limit "moved by its publisher" counts it. `log4j:log4j` has no such pointer, so the reports cannot name its successor.
+
+Audit does not yet count installed copies, look for candidate releases, write an upgrade plan or look up
+support dates for Maven, and it does not ask the publishers of the packages. The reports say so and leave the
+advisories open. `report.html` gives each package its fix target, or the reason why it has none, and says why a target
+leaves advisories unresolved. `digest.md` and `summary.md` count the targets and what they leave open. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
 --raw` replays a saved run.
 
 **What we recommend.** For a package with a path of one step, change its version in the module that the
@@ -554,6 +571,37 @@ path names. For another, look for a newer release of the first package of the pa
 
 **Why.** An advisory can name a fixed version that was never published under that name. One without a fix for
 your release line would otherwise move the package to another major version, which can bring new advisories.
+
+### Limits of a Maven or Gradle project
+
+The reports list these limits in the run conditions. Most have a count; the limits on the supplied file, the Java level
+and the scopes of the supplied inventory say one thing about the whole project instead. The names behind a count are in the saved
+inventory, `raw/projects/<n>/inventory.json`, under `limits[].subjects`, and the run conditions give the path. The packages
+behind the counts of fix targets are in `findings.json`. No `audit query` shows them. When an audit finds nothing, the first one that
+applies is named after "Not checked:", with the number of the others.
+
+| What was not checked | What you can do |
+|---|---|
+| Packages that the supplied inventory does not name with one version | Write the inventory again with a current version of the build's plugin |
+| What declarations in packages of Maven Central bring in, which Audit could not read | Compare with `mvn dependency:tree` |
+| What profiles of `pom.xml` bring in that were not active | If your build activates one, compare with `mvn dependency:tree -P <profile>` |
+| What profiles in the POMs of dependencies bring in, which depend on the build | Run `mvn dependency:tree` on the computer that builds |
+| What profiles for a JDK bring in, when `pom.xml` states no Java level | State the level in `maven.compiler.release` |
+| What profiles bring in whose conditions Audit could not read | Compare with `mvn dependency:tree` |
+| Modules that only a profile lists and that have no file | Check out the modules, or remove them from the profile |
+| Parents or modules at whose place a link or no regular file is | Put the file itself there; Audit follows no link |
+| Whether Maven Central holds a higher version of a module that the project requires with a range | Require the module with `${project.version}` |
+| Repositories that `pom.xml` names, because Audit reads Maven Central only | Supply an [inventory of the build](#inventory-that-the-build-wrote) |
+| Components of the supplied inventory without a Maven package URL | Audit them with the tool of their ecosystem |
+| Whether the supplied inventory belongs to the audited revision | Write it in the same job, from a clean checkout |
+
+The other limits leave nothing unchecked. They say how packages are counted, such as `provided` and moved packages, which Java
+level was used, or what is known about [fix targets](#maven-fix-targets). In `report.html` a vulnerable package with the
+scope `provided` or `system` has that word beside its scope, and "in part" when another module needs it with another scope. A
+replay reads the same inventory and shows the same mark. `audit report` on a folder without `raw/` cannot, and the page says so.
+
+The run conditions also name the source of the packages: "resolved by Audit from `pom.xml`" or
+"from the supplied inventory". For a project that failed they say "read by Audit from `pom.xml`".
 
 ## Gradle
 

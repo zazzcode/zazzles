@@ -38,6 +38,10 @@ type Header struct {
 	// Other units, never used for clears or leaves of copies.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
+	// notBuilt names the ecosystems whose installed copies Audit does not count yet, and onlyNotBuilt is
+	// set when an option for such a part does nothing in the run.
+	notBuilt     []string
+	onlyNotBuilt bool
 	// Support has each project's support dates, nil when the bundle did not record any.
 	Support []model.SupportText
 	// Needs has the pins that recommended Python releases need to move, nil when none was collected.
@@ -55,18 +59,30 @@ type ProjectHeader struct {
 	Dir, Ecosystem, Tool string
 	Manifest, Lockfile   string
 	LockDigest           string
-	State                int
-	Reason               string
-	Affected             int
-	AffectedKnown        bool
-	ByScope              map[string]int
-	Table                map[string]map[string]int
-	Candidates           string
-	Partial              []string
-	Unknown              int
-	Dropped              int
-	Withheld             int
-	Runtime              string
+	// Source says where the packages come from when that is an inventory, "" for a project with a
+	// lockfile and for one without packages.
+	Source string
+	// Way says how the reader gets the packages that Audit could not read, "" when nothing says that it
+	// left any out for want of a repository or an inventory.
+	Way string
+	// state is what the run saved about a project that needs an inventory.
+	state InventoryState
+	// Provided is InventorySource.Provided, and limitNames its Path. Releases is its Releases.
+	Provided      map[string]string
+	Releases      map[string][]string
+	limitNames    string
+	State         int
+	Reason        string
+	Affected      int
+	AffectedKnown bool
+	ByScope       map[string]int
+	Table         map[string]map[string]int
+	Candidates    string
+	Partial       []string
+	Unknown       int
+	Dropped       int
+	Withheld      int
+	Runtime       string
 	// ReleaseAge is the release-age condition of an npm or pnpm project, "" for others.
 	ReleaseAge string
 	// Commands names the Yarn line a Yarn project's commands are confirmed for, or why it has
@@ -140,11 +156,21 @@ func newHeader(in Input) Header {
 				ph.LockDigest = "sha256:" + p.Lockfile.SHA256[:8]
 			}
 		}
+		if i < len(in.Projects) && in.Projects[i].Inventory != nil {
+			source := *in.Projects[i].Inventory
+			ph.Source, ph.Provided, ph.limitNames = sourceText(p.Ecosystem, source, p.Status == "failed"), source.Provided, source.Path
+			ph.Releases = source.Releases
+		}
+		if ph.state = StateOf(p, nil); i < len(in.Projects) && in.Projects[i].State != nil {
+			ph.state = *in.Projects[i].State
+		}
+		ph.Way = wayOut([]ProjectHeader{ph})
 		h.Projects = append(h.Projects, ph)
 	}
 	h.Support = model.SupportTexts(f.Projects, digestCode)
 	h.Needs = model.NeedsTexts(f.Projects, digestCode)
 	h.Publisher = NewPublisherText(f)
+	h.notBuilt, h.onlyNotBuilt = model.InventoryEcosystems(f.Projects)
 	if in.Notes != nil {
 		h.Notes = in.Notes(in.Candidates)
 	}
@@ -396,7 +422,7 @@ func (h Header) notComputed() string {
 	var clauses []string
 	for _, p := range h.Projects {
 		if p.State == stateNoCopies && p.Reason != "not_requested" {
-			clauses = append(clauses, "`"+codeText(p.Dir)+"` not computed ("+codeText(p.Reason)+")")
+			clauses = append(clauses, "`"+codeText(p.Dir)+"` not computed ("+p.noCopies()+")")
 		}
 	}
 	return strings.Join(clauses, "; ")

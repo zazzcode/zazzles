@@ -14,6 +14,9 @@ See [scoring and severity](../reference/rules/advisories.md#cvss-ordering-and-th
 For a source build with Node.js, set `TARGET` to the trusted application checkout and
 run these shell steps from the Zazzles checkout. For other ecosystems, first follow
 [Python](../install-tools.md#python) or [PHP setup](../install-tools.md#php-and-composer).
+A Maven project needs [OSV-Scanner](../install-tools.md#maven), and no Java or Maven. For a Gradle
+project, let an earlier step of the same job
+[write the inventory](running.md#java-inventory-from-the-build), then pass it with `--java-inventory`.
 
 Install the repository's Go version and the project's Node.js version. Provision the
 [tested package manager or local pin](../install-tools.md#package-manager-pins).

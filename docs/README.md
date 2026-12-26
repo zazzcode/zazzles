@@ -18,7 +18,7 @@ The tools also work independently.
 
 | Area | Guide | Availability |
 | --- | --- | --- |
-| Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Yarn, Python and Composer |
+| Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Yarn, Python, Composer and Maven, and for Gradle with an [inventory from the build](audit/guides/running.md#java-inventory-from-the-build). For Maven and Gradle: findings and fix targets, no upgrade plan yet |
 | Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Available for findings of Dependency Audit and Code Scan. Fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects ([limits](remediation/README.md#when-these-rules-do-not-apply-in-full)) |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
 | Recurring security maintenance | [Run Audit and Code Scan in CI or on a schedule](#recurring-security-maintenance) | Your own CI or scheduler |

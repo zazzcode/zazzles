@@ -138,8 +138,12 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	}
 	w("# Dependency audit digest\n\n")
 	w("%s · generated %s · audit %s · evaluator %s\n", span(FormatID), span(h.GeneratedAt), audit, span(h.Evaluator))
-	w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it%s.\n", unit)
-	w("%s\n", orderLine())
+	if h.onlyNotBuilt {
+		w("Unit: advisory and package version. Audit does not count installed copies for %s yet.\n", andList(h.notBuilt))
+	} else {
+		w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it%s.\n", unit)
+		w("%s\n", orderLine())
+	}
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
 	writeConditions(&b, h, views)
@@ -327,10 +331,13 @@ func conditions(h Header, views []view) []Condition {
 				head += " " + span(p.LockDigest)
 			}
 		}
+		if p.Source != "" {
+			head += ", " + p.Source
+		}
 		var before, after string
 		switch {
 		case p.State == stateNoCopies:
-			before = head + "; copies not computed (" + codeText(p.Reason) + ")."
+			before = head + "; copies not computed (" + p.noCopies() + ")."
 			if p.Runtime != "" {
 				after = " Runtime: " + p.Runtime
 			}
@@ -363,6 +370,9 @@ func conditions(h Header, views []view) []Condition {
 		if p.MemberReason != "" {
 			after += " Member attribution unavailable: " + span(p.MemberReason) + "."
 		}
+		if p.Way != "" && p.outcome.status == "audited" {
+			after += " A package from a repository that Audit does not read can be missing. " + p.Way
+		}
 		age := ""
 		if p.ReleaseAge != "" {
 			age = " " + p.ReleaseAge
@@ -381,6 +391,11 @@ func conditions(h Header, views []view) []Condition {
 	vendored := "not inspected (`--inspect-artifacts` off)."
 	if h.Inspect {
 		vendored = "inspected, " + quantity(h.Archives, "archive") + " (`--inspect-artifacts`)."
+	}
+	if notInspected := "Audit does not inspect the archives of " + andList(h.notBuilt) + " packages yet"; h.onlyNotBuilt {
+		vendored = "not inspected; " + notInspected + "."
+	} else if len(h.notBuilt) > 0 {
+		vendored += " " + notInspected + ", with or without it."
 	}
 	limits := "none."
 	if len(h.Limits) > 0 {
@@ -404,11 +419,40 @@ func conditions(h Header, views []view) []Condition {
 		}
 	}
 	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: PublisherTerm, Text: h.Publisher.Condition}, {Term: "Usage scan", Text: usageConditions(views) + "."},
-		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: otherUnits, Text: units}} {
+		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: "Names behind the limits", Text: h.limitNames()}, {Term: otherUnits, Text: units}} {
+		if c.Text == "" {
+			continue
+		}
 		c.Sep, c.Plain, c.Project = ": ", c.Text, -1
 		out = append(out, c)
 	}
 	return out
+}
+
+// limitNames says where the reader finds the packages and files that the limits of projects with an inventory
+// count. It is "" when the run conditions show no limit of such a project.
+func (h Header) limitNames() string {
+	var places, texts []string
+	vulnerable := false
+	for _, p := range h.Projects {
+		if !slices.ContainsFunc(h.Limits, func(l string) bool { return strings.HasPrefix(l, p.Dir+" ("+p.Ecosystem+"): ") }) {
+			continue
+		}
+		vulnerable = vulnerable || ofInventory(p.Ecosystem) && len(p.outcome.versions) > 0
+		if p.limitNames != "" {
+			places = append(places, span(p.limitNames))
+		}
+	}
+	if extra := len(places) - maxOutcomeProjects; extra > 0 {
+		places = append(places[:maxOutcomeProjects], quantity(extra, "more file"))
+	}
+	if len(places) > 0 {
+		texts = append(texts, andList(places)+", in `limits[].subjects`.")
+	}
+	if vulnerable {
+		texts = append(texts, "The packages behind the counts of fix targets are in `findings.json`.")
+	}
+	return strings.Join(texts, " ")
 }
 
 func writeConditions(b *strings.Builder, h Header, views []view) {

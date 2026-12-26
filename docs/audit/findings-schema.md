@@ -336,7 +336,7 @@ not record it. That does not mean that the versions are supported.
 |---|---|
 | `as_of` | Day for which every status was computed, in UTC |
 | `snapshot`, `retrieved`, `stale` | The snapshot's identifier, the oldest day on which one of its sources was read, and `true` when it was more than 90 days old |
-| `reason` | `no_lockfile`, or `lockfile_not_readable` when the lockfile or an input was not saved or its format is not supported. Without `packages`, no dependency could be listed; with them, a Python project has another input that could not be read |
+| `reason` | `no_lockfile`, or `lockfile_not_readable` when the lockfile or an input was not saved or its format is not supported. A Maven or Gradle project always has this value: Audit does not look up support dates for its packages yet, and the reports say so. Without `packages`, no dependency could be listed; with them, a Python project has another input that could not be read |
 | `packages` | One row for each direct dependency and installed version: `name` (the real one, also for an npm alias), `version`, `scope` and `support`. A declared dependency without an installed version has no `version` |
 | `directness_unknown` | `true` when the input does not say which packages are direct, such as a requirements file, or when a Python lockfile's `pyproject.toml` was not saved, which needs `--remediation-facts`. Every installed package is then listed |
 | `proposed` | Versions Audit proposes for this package: `version`, `role` (`fix` from the record, `recommended` and `alternative` from `remediation.json`) and `support`. An npm fix that updates a direct parent is listed under the parent; with several installed versions of it, under those below the fix |

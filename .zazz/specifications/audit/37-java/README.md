@@ -44,7 +44,7 @@ resolve without the owner's help. Everything later reads what this phase saves.
 | [37b · Maven resolver](37b-maven-resolver.md) | No code in Audit can say which versions a `pom.xml` installs | A package that resolves a `pom.xml` and its modules to a graph with scope, tested offline against real Maven's trees. No command uses it yet | — | `TestProbeEqualsMaven` |
 | [37c · Saved inventory](37c-saved-inventory.md) | A saved run can only name a lockfile of the target. A Maven project has none | `raw/run.json` can declare an inventory that Audit wrote, and both readers load and check it. Nothing writes one yet | 37a, 37b | `TestInventoryReferenceValidation` |
 | [37d · Maven findings](37d-maven-findings.md) | The three parts above are not connected to a run | `audit run` audits a Maven project: findings, paths, scope, fix targets, SBOM, replay | 37a, 37b, 37c | `TestMavenRun`, `TestMavenReplayIsByteEqual` |
-| [37e · Maven in the reports and guides](37e-maven-presentation.md) | The header has no word for a project without a lockfile, the "not checked" list does not know the Maven limits, and no guide names Maven | Reports say how the packages were found and what was not checked. The guides name Maven | 37d | `TestMavenReportsNameTheSource`, the documentation tests |
+| [37e · Maven in the reports and guides](37e-maven-presentation.md) | The header has no word for a project without a lockfile, the "not checked" list does not know the Maven limits, and no guide names Maven | Reports say how the packages were found, what was not checked and why a package has no fix target. The guides name Maven and Gradle | 37d, 37f | `TestMavenReportsNameTheSource`, the documentation tests |
 
 ## What a reader sees
 
@@ -53,7 +53,7 @@ resolve without the owner's help. Everything later reads what this phase saves.
 | Run Audit on a Maven repository | The project as `maven`, tool `osv-scanner`, evidence `resolved`, with the limits that apply: repositories that were not contacted, profiles that were not applied, the Java version that was used | — | 37d, criteria 1 to 4 |
 | A dependency is not on Maven Central | The project is `failed` with its records kept. The reason names the packages that were not found | Supply an inventory, when [phase 3](#later-phases) exists | 37d, criterion 6 |
 | Maven Central cannot be reached | The project is `failed`: `Maven Central could not be read`. No finding is reported as complete | Run again | 37d, criterion 7 |
-| Open the report of a Maven project | Packages, advisories, paths and fix targets as for Node. The header says `resolved by Audit from pom.xml`. Copies and a plan are absent, worded as for Python and PHP today | — | 37e, criteria 1 and 3 |
+| Open the report of a Maven project | Packages, advisories, paths and fix targets as for Node. The header says `resolved by Audit from pom.xml`. Copies and a plan are absent, and the report says that they are not built yet | — | 37e, criteria 1 and 3 |
 | The parent `pom.xml` is in a company's repository | The project is `failed`, without libraries. The reason names the parent and says that Audit reads no other repository | Supply an inventory, when [phase 3](#later-phases) exists | 37d, criterion 7 |
 | Rebuild a saved run without the checkout | The same bytes | — | 37d, criterion 9 |
 
@@ -95,7 +95,7 @@ owner assigns. This plan and its specifications are one documentation pull reque
 | 37b | `audit-37b-maven-resolver` | `audit-37a-ecosystem-table` | 20 | D-1, Maven's results for the cases | The probe and the cases equal Maven's results offline. `CGO_ENABLED=0 go build ./audit/...` passes | Unchanged for users. The binary is larger |
 | 37c | `audit-37c-saved-inventory` | `audit-37b-maven-resolver` | 14 | The table of 37a, the version scheme of 37b | Saved bundles of existing ecosystems keep their bytes | Unchanged for users |
 | 37d | `audit-37d-maven-findings` | `audit-37c-saved-inventory` | 50 | 37a, 37b, 37c | The probe's saved run validates and replays to the same bytes | Maven projects are audited |
-| 37e | `audit-37e-maven-presentation` | `audit-37d-maven-findings` | 22 | 37d | The documentation tests pass | Reports and guides name Maven |
+| 37e | `audit-37e-maven-presentation` | `audit-37f-supplied-inventory` | 58 | 37d, 37f | The documentation tests pass | Reports and guides name Maven |
 
 The estimates come from the places that [the research](#research-behind-the-estimates) found, not from a trial
 diff. The warning and the cap are the settings of [PR slices](../../../standards/pr-slices.md). If 37d passes the

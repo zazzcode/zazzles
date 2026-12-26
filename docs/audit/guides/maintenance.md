@@ -20,6 +20,10 @@ alongside the schedule-based suggestion.
 [Runtime lifecycle](../how-it-works.md#runtime-lifecycle) explains the sources, statuses, saved
 capture and what the remediation Agent reads.
 
+For a Maven or Gradle project, Audit does not check the support of the Java version, the
+support dates of its packages or their age yet. The report says so. Look up the Java version
+of your build and of your servers with their vendor.
+
 ## Check package freshness
 
 Pass `--package-freshness` to `audit run` or external-file `audit ingest --target` to check the

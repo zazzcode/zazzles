@@ -355,7 +355,7 @@ func TestMavenTargetsArePublished(t *testing.T) {
 	limits := projectLimits(f, p)
 	for _, limit := range []string{
 		"1 vulnerable package has no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
-		"1 vulnerable package has no fix target: its advisories name no fixed version for the installed version",
+		"1 vulnerable package has no fix target: its advisories name no fixed version in the range that holds the installed version, though one can name a fix for a later range of versions",
 	} {
 		if !slices.Contains(limits, limit) {
 			t.Errorf("limits %q", limits)

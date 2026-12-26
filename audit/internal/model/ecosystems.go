@@ -38,6 +38,10 @@ type Ecosystem struct {
 	Lockfile string
 	// Inventory is set when the evidence of a project is an inventory that Audit wrote, not a lockfile.
 	Inventory bool
+	// InventoryOption is the option that gives a project an inventory that its build wrote.
+	InventoryOption string
+	// Unread is set when a project can be audited only from such an inventory. It says what Audit does not read.
+	Unread string
 	// Tools are the audit tools. A Python project's inputs decide which of its two runs.
 	Tools []string
 	// AuditCommand is how a report names the tool, where that is not the tool's own name.
@@ -69,6 +73,8 @@ type VersionScheme struct {
 
 var semanticVersions = &VersionScheme{Compare: CompareVersions, Valid: IsVersion, Minimum: ExactMinimum, Change: VersionChange}
 
+const javaInventory = "--java-inventory"
+
 // ecosystems is the one table of ecosystems. The rows without tools are recognized and not audited.
 var ecosystems = []Ecosystem{
 	{Name: EcosystemNPM, OSV: "npm", PackageURL: "npm", Lockfile: "package-lock.json", Tools: []string{"npm"}, AuditCommand: "npm audit",
@@ -82,17 +88,50 @@ var ecosystems = []Ecosystem{
 		Manifest: "package.json", Feed: "npm", Registry: "npm registry", KeepsFailed: true, Versions: semanticVersions},
 	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
 		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
-	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
+	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},
 		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
-	{Name: EcosystemGradle, Display: "Gradle", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
+	{Name: EcosystemGradle, Display: "Gradle", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},
 		Manifest: "build.gradle", OtherManifest: "build.gradle.kts", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
 	{Name: "bun", Manifest: "package.json"},
 	// Advisory records of Go modules are read, although no Go project is audited.
 	{Name: "go", Versions: semanticVersions},
 	{Name: "rust"},
 	{Name: "ruby"},
-	{Name: "jvm"},
+	{Name: "jvm", Display: "Gradle", InventoryOption: javaInventory, Unread: "Audit does not read Gradle build files"},
 	{Name: "dotnet"},
+}
+
+// NeedsInventory reports whether an inventory is the only evidence of a project's packages: one that Audit
+// wrote or was given, or one that the owner can still supply for a project that Audit does not read.
+func (e Ecosystem) NeedsInventory() bool { return e.Inventory || e.Unread != "" }
+
+// InventoryEcosystems names the ecosystems of a run whose packages come only from an inventory. Audit has no
+// installed copies, recommendations, publishers, archives or lifecycle for them yet. only is set when no
+// other project of the run has an audit tool, so that an option for such a part does nothing in the run.
+func InventoryEcosystems(projects []Project) (names []string, only bool) {
+	others := false
+	for _, p := range projects {
+		row := EcosystemOf(p.Ecosystem)
+		switch {
+		case p.Status == "excluded":
+		case row.NeedsInventory():
+			if !slices.Contains(names, row.Display) {
+				names = append(names, row.Display)
+			}
+		case len(row.Tools) > 0:
+			others = true
+		}
+	}
+	return names, len(names) > 0 && !others
+}
+
+// ReaderReason is why a project was not audited, as a report says it. The saved reason of a project that
+// needs an inventory names an ecosystem that no reader knows.
+func ReaderReason(p Project) string {
+	if text := EcosystemOf(p.Ecosystem).Unread; text != "" && p.Status == "unsupported" {
+		return text
+	}
+	return p.Reason
 }
 
 // Ecosystems returns the rows of the table in its order.

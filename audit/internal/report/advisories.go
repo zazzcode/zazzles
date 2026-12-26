@@ -11,13 +11,22 @@ import (
 
 type dependencyTable struct {
 	Project   int
+	Ecosystem string
 	ID        string
 	Libraries []model.Library
+	project   model.Project
+	screen    screen
 }
 
-func tableView(project int, id string, libraries []model.Library) dependencyTable {
-	return dependencyTable{project, id, libraries}
+func tableView(n int, p model.Project, id string, libraries []model.Library, s screen) dependencyTable {
+	return dependencyTable{n, p.Ecosystem, id, libraries, p, s}
 }
+
+// Provided is the scope of a package that the server is expected to supply, as the build tool writes it.
+func (t dependencyTable) Provided(l model.Library) string { return t.screen.Provided(t.project, l) }
+
+// FixReason is why a package has no fix target, or why its target leaves advisories open.
+func (t dependencyTable) FixReason(l model.Library) string { return t.screen.FixReason(t.project, l) }
 
 var cweID = regexp.MustCompile(`^CWE-([0-9]+)$`)
 

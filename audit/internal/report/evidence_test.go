@@ -163,9 +163,9 @@ func TestSummaryEvidenceCutOrder(t *testing.T) {
 	d = digestFixture(wide(150), "zz-left", nil)
 	pad := model.Project{Dir: "pad", Ecosystem: "npm", Status: "failed"}
 	f.Projects = []model.Project{pad}
-	full := len(summaryText(f, d, lastLevel, summaryEvidence(e, false)+summarySupport(f, false)))
+	full := len(summaryText(f, d, lastLevel, summaryEvidence(f, e, false)+summarySupport(f, false)))
 	f.Projects[0].Reason = strings.Repeat("x", SummaryLimit-full+20)
-	if over := len(summaryText(f, d, lastLevel, summaryEvidence(e, false)+summarySupport(f, false))); over <= SummaryLimit {
+	if over := len(summaryText(f, d, lastLevel, summaryEvidence(f, e, false)+summarySupport(f, false))); over <= SummaryLimit {
 		t.Fatalf("padding left the summary at %d bytes", over)
 	}
 	md = evidenceSummary(t, f, d, e)

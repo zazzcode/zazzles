@@ -302,7 +302,7 @@ func TestMavenRunSavesParentsNotTaken(t *testing.T) {
 				t.Errorf("%s: files %+v", c.name, i.Files)
 			}
 		}
-		const limit = "1 parent or module that a `pom.xml` names could not be read, for example because of a link; a parent was then looked for on Maven Central, and a module was left out"
+		const limit = "1 parent or module that a `pom.xml` names could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out"
 		if f := findings(t, out); slices.Contains(projectLimits(f, mavenProjectOf(t, f)), limit) != (c.want.State == inventory.Unreadable) {
 			t.Errorf("%s: limits %q", c.name, f.Limits)
 		}

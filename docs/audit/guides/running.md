@@ -139,12 +139,17 @@ mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json -Dout
 you want to audit this way, such as `--java-inventory api=/path/to/api/target/bom.json`. Do not use the
 file of `makeAggregateBom`: it mixes the versions of all modules.
 
-- **Give the root a flag too.** A flag holds for its own directory. A root without a flag is still resolved
-  from its `pom.xml` with all its modules, so a module with a flag is then audited twice, once from the file
-  and once as a module of the root. When the root's parent is not on Maven Central, that resolution fails and
-  the run is not clean.
-- **A root without packages of its own.** Its file names no package, and Audit reports the root as `failed`
-  for that reason. The modules are audited; the run is not clean.
+- **A flag holds for its own directory.** A root without a flag is still resolved from its `pom.xml` with all
+  its modules. What to do with the root depends on what it is:
+
+  | The root | What to do | What the run gives |
+  |---|---|---|
+  | Has packages of its own | Give it a flag too | The root and each module with a flag are audited from their files |
+  | Only lists modules, and Audit can find its parent | Give it no flag | A complete run. A module with a flag is reported twice: from its file, and as a module of the root |
+  | Only lists modules, and its parent is in a private repository | Nothing gives a clean run today | Without a flag the root is `failed`, because its parent is not on Maven Central. With a flag it is `failed`, because its file names no package. The modules with a flag are audited |
+
+- **A module without a flag** is audited only as a module of its root. When the root is `failed`, that module is
+  not audited.
 - **What the file does not say.** It does not say which packages have the scope `provided`. Audit's own
   resolution names them in a limit; a run from the file cannot.
 - **What was tested.** Plugin 2.9.3 with `makeBom` on a small project of three modules. The files of the three

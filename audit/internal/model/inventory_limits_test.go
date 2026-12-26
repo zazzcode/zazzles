@@ -26,7 +26,7 @@ func TestInventoryLimit(t *testing.T) {
 		"relocated":                       "3 packages were moved by their publisher; the inventory names the new coordinates",
 		"provided":                        "3 packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production",
 		"modules_not_read":                "3 modules that only a profile lists have no file and were not read",
-		"files_not_read":                  "3 parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for on Maven Central, and a module was left out",
+		"files_not_read":                  "3 parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out",
 		"declarations_not_read":           "",
 		"fixes_not_provided":              "3 vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
 		"fixes_not_named":                 "3 vulnerable packages have no fix target: their advisories name no fixed version for the installed versions",

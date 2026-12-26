@@ -212,6 +212,7 @@ func TestPublishedFix(t *testing.T) {
 		{"an advisory whose range has no end", "1.0", []string{"<1.5", ">=0.0.0"}, []string{"1.5", "1.6"}, "1.5", "minor", 1, target},
 		{"two ranges hold the version, one with a fix", "1.0", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6", "1.7"}, "1.7", "minor", 1, target},
 		{"each advisory is left by another release", "1.0", []string{"<2 || >=3", "<3"}, []string{"2", "3"}, "", "unknown", 2, notProvided},
+		{"an older release outside the range is no target", "2.1", []string{">=2.0 <2.5"}, []string{"1.9", "2.1", "2.5"}, "2.5", "minor", 0, target},
 		{"a pre-release only", "1.0", []string{"<1.5"}, []string{"1.5-rc1"}, "", "unknown", 1, notProvided},
 		{"no release at all", "1.0", []string{"<1.5"}, nil, "", "unknown", 1, notProvided},
 		{"ranges that could not be written", "1.0", []string{""}, []string{"1.5"}, "", "unknown", 1, notNamed},

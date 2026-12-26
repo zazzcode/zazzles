@@ -251,3 +251,9 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
   "what was tested" line and says that the file does not tell `provided` packages; "no build file is read" is
   exact. Left: the report does not say that a step of a path is a development package; the report gives no warning
   for a file that lists tools of the build; the limit does not count packages without a mark.
+- **2026-12-26, bounded pass 4 on that text:** 2 pebbles, both in the text of pass 3. (1) "In each of these cases the
+  run is not clean" was false for a module with a flag below a root without one, which is a complete run; and a
+  module without a flag is not audited when its root fails. (2) "Give the root a flag too" was wrong for a root
+  that only lists modules: its file names no package, so the flag turns a complete run into a failed one. The
+  guide now has a table by the kind of root, and the rules page ties "not clean" to the failed and unsupported
+  cases.

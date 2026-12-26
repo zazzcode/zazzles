@@ -102,7 +102,7 @@ recorded as `run.options.pretty`; `ingest --raw` writes a bundle the way its rec
 | Key | Meaning |
 |---|---|
 | `command` | Original `run` or external-file `ingest` command |
-| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `min_release_age` (with remediation facts), `inspect_artifacts`, `package_freshness`, `package_freshness_include` and `pretty`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
+| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `min_release_age` (with remediation facts, and for a run with a Maven or Gradle project that was read), `inspect_artifacts`, `package_freshness`, `package_freshness_include` and `pretty`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
 | `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
 | `build` | Binary `audit_version`, and `vcs_revision` and `vcs_modified` when carried by the build |
 | `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
@@ -500,6 +500,8 @@ enriched findings, including failed or skipped lookups.
 | `cve_status` | Per-`cve` status for `nvd`, `kev`, and `epss`. |
 | `tool_fix` | Original tool fix object when enrichment removes an unresolved advisory or changes the selected target. The enriched `fix.source` shows `tool`, `osv`, or `nvd`. |
 | `fix.above_last_affected` | Advisories without a fixed release that the target settles, because it is above the last version their OSV ranges affect: `id` and that version as `last_affected`. They are no longer in `fix.unresolved`. |
+| `fix.too_new` | For Maven and Gradle: the release that would be the target if it had the [minimum release age](reference/rules/ecosystems.md#age-of-a-fix-target). `target`, `change`, `published`, `installable_at` when it has that age, and `clears` with the first identifier of each advisory that it clears. An advisory in both `clears` and `fix.unresolved` is cleared by this release and not by the target |
+| `fix.age_reason` | For Maven and Gradle: `release_age_unknown` when Audit could not tell whether the target has the minimum release age. Absent for a target that has it, and when `options.min_release_age` is absent or `0s` |
 
 | Source fields | Meaning |
 | --- | --- |

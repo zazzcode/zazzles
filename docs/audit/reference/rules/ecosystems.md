@@ -527,15 +527,18 @@ clears its advisories with a fixed version. Audit finds it in three steps:
    ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
 3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
 
+The releases that are [too young](#age-of-a-fix-target) are left out of step 1.
+
 The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version for the installed
 version's range does not move the target, also when it names a fixed version for a later range of versions. When the target is above that version, advisory detail can settle it.
 
-Every vulnerable package is counted in one of three limits:
+Every vulnerable package is counted in one of four limits:
 
 | Limit | What it counts |
 |---|---|
 | "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
 | "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
+| "the releases that clear their advisories are younger than the minimum release age" | Packages without a target, because the release that clears is [too young](#age-of-a-fix-target). The reports name it |
 | "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later range of versions" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
 
 When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. A **line**
@@ -547,6 +550,7 @@ Such a release is no fix target:
 
 - It was compared only with the advisories listed for the installed version, by the ranges that they state. **A later version can have advisories of its
   own**, which this audit did not ask for. Audit the project again after the change.
+- Audit does not read when it was published. The page says so when the release can be younger than the minimum release age.
 - An advisory that ends in a last affected version does not say that the next release is fixed.
 
 Without `raw/` the page has no list of releases and names none.
@@ -554,7 +558,7 @@ Without `raw/` the page has no list of releases and names none.
 Each target is worked out for one package alone, so the targets of one project need not fit together. A
 plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.
 
-The run saves the release lists that it read, so a replay gives the same targets without the network.
+The run saves the release lists and the times that it read, so a replay gives the same targets without the network.
 
 The run knows a new name only when the old package's own file points to it; Maven then installs the new package, and the
 limit "moved by its publisher" counts it. `log4j:log4j` has no such pointer, so the reports cannot name its successor.
@@ -571,6 +575,35 @@ path names. For another, look for a newer release of the first package of the pa
 
 **Why.** An advisory can name a fixed version that was never published under that name. One without a fix for
 your release line would otherwise move the package to another major version, which can bring new advisories.
+
+### Age of a fix target
+
+A release of the last hours can be harmful, and nobody has noticed yet. So a release younger than the
+[minimum release age](candidates.md#release-age) is not the fix target: 24 hours, or what `--min-release-age` says. It is never
+left out without a word, because it can be the only fix for a weakness that attackers already use.
+
+| The case | What the reports show |
+|---|---|
+| An older release clears the same advisories | The older one is the target. The young one is named with its publish time, the time from which it can be installed, and what it clears |
+| An older release clears only some | The older one is the target. The report also names the advisories that the target leaves open and the young one clears |
+| Only a young release clears | There is no target. The report says so and names the young one. To take it at once, check it and accept the risk |
+| The publish time is not known | The release stays the target, and the report says that it can be too young. Look the time up |
+
+`digest.md`, `summary.md` and the run conditions of `report.html` list them under "Fixes too new to install" and "Fix targets of
+unknown age", five packages each. `report.html` also has the text beside each package, and `findings.json` has all of them in
+[`fix.too_new` and `fix.age_reason`](../../findings-schema.md#advisories-and-fixes).
+
+**How Audit reads the time.** Maven Central's list of releases has no time for a single one. Audit uses two times that are never before the publication:
+
+1. When the list of the package last changed. When that is longer ago than the minimum, no release in it is too young, and Audit asks nothing more.
+2. Otherwise, when the page of the release's folder was written, such as `.../activemq-client/6.4.1/`. Audit asks for the release that would be the target, then for the next one, for at most ten
+   releases of a package. Beyond that, the time is not known.
+
+The time that a report gives is mostly minutes, and up to about an hour, after the publication. Maven Central can write the page of an old release again. For one day such a release then looks too young. Audit
+does not use the time of the release's POM file: many publishers upload a release days before they publish it, so a new release would look old.
+
+Age is measured against the time of the run, which the run saves, so a replay gives the same answer. With `--min-release-age 0` Audit reads no
+time and says nothing about age. The check is about the target only, and not about new packages that it brings in. A run saved before Audit had this check also says nothing about age.
 
 ### Limits of a Maven or Gradle project
 

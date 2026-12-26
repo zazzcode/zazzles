@@ -92,8 +92,8 @@ var inventoryLimits = map[string][2]string{
 		"package is not reached from the project through the packages of the supplied inventory; it has no path, and whether the project itself needs it is not known",
 		"packages are not reached from the project through the packages of the supplied inventory; they have no path, and whether the project itself needs them is not known"},
 	"files_not_read": {
-		"parent or module that a `pom.xml` names could not be read, for example because of a link; a parent was then looked for on Maven Central, and a module was left out",
-		"parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for on Maven Central, and a module was left out"},
+		"parent or module that a `pom.xml` names could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out",
+		"parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out"},
 	LimitFixesNotProvided: {
 		"vulnerable package has no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
 		"vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories"},

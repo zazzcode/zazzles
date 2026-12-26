@@ -437,7 +437,7 @@ Audit runs neither Maven nor any code of the project, and writes nothing into it
 A `pom.xml` that no other `pom.xml` lists as a module is a project. The files that it lists, also in a
 profile, are its members, named by their directory. A module that a profile lists and that has no file
 is named in the limits. Audit follows no link, and it reads no file over 64 MiB, without read permission or with a name that is too long.
-A limit counts the parents and modules that it could not read for such a reason, and the parent is then looked for on Maven Central. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
+A limit counts the parents and modules that it could not read for such a reason, and the parent is then looked for among the project's modules and on Maven Central. A `pom.xml` or a parent file over 8 MiB that Audit does read makes the project `failed`; the reason names the file and the bound. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
 ignored. In a directory with a `pom.xml` and Gradle files, the Maven project is audited. A directory with
 Gradle files only is `unsupported` without a [supplied inventory](#inventory-that-the-build-wrote).
 
@@ -468,12 +468,22 @@ versions of one package; both are reported.
   POMs of dependencies that depend on the computer that builds, its Java version or a property.
 - **A package with a POM that Maven cannot use** is listed without its dependencies, as Maven installs
   it. A limit counts these packages, also one that was read and then lost to another version.
-- **A module that another one requires with a range.** Audit looks at the project's own versions only and
-  does not ask Maven Central for the list of versions. A limit counts these modules.
-- **What Maven Central is asked about your own names.** Nothing, as long as your files refer to your own
-  modules at the versions that the project holds. When a file names another version of one of your modules, of
-  your parent or of an imported BOM, Audit asks Maven Central for that one POM, as Maven would. The path of the
-  request holds its group, artifact and version, and nothing else of your project.
+- **A module that another one requires with a range.** Audit takes the version from the project's own
+  versions only and does not ask Maven Central which versions the range could mean. A limit counts these modules.
+- **What Maven Central is asked about your own names.** Audit asks Maven Central for the POM of every package
+  that a file needs and that is not a module of the same project at the version the project holds. So a module
+  that your files refer to at its own version is not asked for. These are asked for, and the path of each
+  request holds the group, the artifact and the version:
+  - another version of one of your modules, of your parent or of an imported BOM;
+  - a BOM that lies in the target and is no module of the project that imports it (a parent is read from the
+    target at its `relativePath`, also when it is no module);
+  - a package that is another project of the same target.
+
+  For each vulnerable package Audit also reads the list of its releases, to find a fix target. If one of your
+  own modules has the group and artifact of a package with a public advisory, that list is read for its name.
+  The scanner sends more: see [what leaves the machine](../../how-it-works.md#what-leaves-the-machine).
+  OSV-Scanner sends the name and version of every listed package to OSV, and a module of the project that
+  another module needs is among them.
 - **Missing packages.** When a declaration cannot be read, or Maven Central does not hold a package,
   the project is `failed` and the reason names them. The other packages and their advisories are kept.
 - **No inventory.** When a parent or a BOM is nowhere, or Maven Central cannot be read, the project is

@@ -196,14 +196,22 @@ with `git archive` give a run without a revision, and `coverage` refuses it.
 | The run found | The input is `bound`, or needs no row, when |
 |---|---|
 | A file, and read it (`read`) | The committed file has the digest that the run saved |
-| Nothing (`absent`) | The commit holds nothing at that path, and no link, file or submodule in place of one of its directories. A path that differs only in letter case or in its Unicode form counts as the same one, because it is the same on some disks |
+| Nothing (`absent`) | The commit holds nothing at that path, and no link, file or submodule in place of one of its directories. A path that differs only in letter case or in its Unicode form counts as the same one, because it is the same on some disks. This does not find every such pair: not a letter that a disk takes for two others, such as `ß` and `ss`, nor some of the characters that have a second code point |
 | A place that it could not read, for example because of a link (`unreadable`) | Never |
 | A path that a run cannot save, such as one with a colon (`files_not_named`) | Never. It has no row; `reasons` gives the number |
 
 **The Maven projects of a repository are bound together or not at all.** Each `pom.xml` can make another one its
-module, and that changes its packages. So one held file, or one committed `pom.xml` that the run does not name, sets
-`sources_bound` to false for every Maven project, also for one whose own files are all bound. The reason of
-each pass names the files. Also a `pom.xml` that is not committed, one in a submodule and a supplied inventory do this.
+module, and that changes its packages. So each of these sets `sources_bound` to false for every Maven project, also
+for one whose own files are all bound:
+
+- one held file, or one committed `pom.xml` that the run does not name;
+- one `pom.xml` that is not committed, or that is in a submodule that is checked out;
+- **one project that failed**, so that the run has no inventory for it, or one with a supplied inventory. In a repository that
+  nobody changed, this is the most likely case: a broken test `pom.xml` below `src/it/`, a parent that is not on
+  Maven Central, or a listed module without a file. The good projects still show their packages, but no
+  pass is `audited` until that `pom.xml` is repaired or removed in the commit and Audit has run again.
+
+The reason of each pass names the files and the projects that are the cause.
 
 These digests, and with them `sources_bound`, protect against damage and against a mix-up of runs and commits. They do not protect against somebody
 who writes a new bundle with new digests: nothing signs a bundle on this way.

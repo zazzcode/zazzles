@@ -191,12 +191,14 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
   compared instead.
 - **All Maven projects are bound together or not at all.** A project's own list does not show which project it
   belongs to: another `pom.xml` can list its file as a module, and then it has other packages and another scanner configuration. A pass has bound
-  sources only when every Maven input of the answer is bound, no committed `pom.xml` is outside every project, and no
-  project has `files_not_named`. This is enough. A project starts at a `pom.xml` that no file lists, and Audit and the Agent
+  sources only when every Maven input of the answer is bound, no committed `pom.xml` is outside every project, no
+  project is held as a whole, because it has no inventory or a supplied one, and no project has `files_not_named`. This is enough. A project starts at a `pom.xml` that no file lists, and Audit and the Agent
   have the same rule for the files that can start one. When every start of the commit is in the run, and every file and
   every absent place of the run is as in the commit, then the same files list the same modules, so the projects are
-  the same. It costs that one held file unbinds every Maven project of the repository. Planning is held for Maven
-  in any case. The reason of each pass names the files.
+  the same. It costs that one held file or one failed project unbinds every Maven project of the repository. Planning is held for Maven
+  in any case. The reason of each pass names every cause: files that are not matched, projects without an inventory or
+  with a supplied one, and projects with a path that could not be saved. What the project's own list has comes first. The
+  same function decides whether the projects are bound, so no pass is held without a cause.
 - **The inventory is read through its declared digest,** as Python's declarations are: the reference of the
   project in `raw/run.json` gives the path and the SHA-256. Of a module, `manifest`, `manifest_sha256` and
   whether it has a package are read; of `files`, the path, the state and the digest; and `files_not_named`. The replay has validated the whole file before.
@@ -430,3 +432,13 @@ sentence in Audit's guide. The specifications of the lane 38 came with the branc
 | The guide does not name `sources_bound` | It does | None: text |
 
 The binding needed a third fixture, with two projects, and one more file.
+
+**Review pass 5, on the fix of pass 4 only, fixed on 2026-12-26.** It found the rule right, and four things that the
+answer or the guide said wrongly.
+
+| Finding | Change | Test |
+|---|---|---|
+| The reason of an unbound pass can name nothing, and can leave out the project's own file | The reason lists the causes by kind, and the binding asks the same function. A file is a project's own when its list has it | `TestMavenReasonNamesTheCause`, `TestMavenProjectsAreBoundTogether` |
+| The guide does not say that one failed project unbinds all others | It does, with the usual cases and the cost | None: text |
+| Characters with a second code point are a gap too, and the guide states none | The guide states both gaps. The pair is found when it differs in letter case only, as for the Kelvin sign | None: text |
+| "In a submodule" is true only for one that is checked out | Corrected | None: text |

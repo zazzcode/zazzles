@@ -284,14 +284,19 @@ func editedMavenRun(t *testing.T, bundle string, code int, edit func(run, entry,
 	return out
 }
 
+func withoutInventory(entry, project map[string]any, reason string) {
+	delete(entry, "inventory")
+	delete(entry, "sources")
+	entry["passes"], project["inputs"] = []any{}, []any{}
+	entry["outcome"], entry["outcome_reason"] = "failed", reason
+	project["status"], project["reason"] = "failed", reason
+}
+
 func TestMavenCoverageWithoutInventory(t *testing.T) {
 	const reason = "Maven Central could not be read"
 	repository, revision := mavenprobe.Repository(t)
 	bundle := editedMavenRun(t, mavenBundle(t, revision), 3, func(run, entry, project map[string]any) {
-		delete(entry, "inventory")
-		entry["passes"], project["inputs"] = []any{}, []any{}
-		entry["outcome"], entry["outcome_reason"] = "failed", reason
-		project["status"], project["reason"] = "failed", reason
+		withoutInventory(entry, project, reason)
 		// A run without a pass did not see the scanner work.
 		run["run"].(map[string]any)["tools"] = []any{}
 	})
@@ -555,23 +560,29 @@ func TestCommittedPathOnOtherDisks(t *testing.T) {
 // when all of its files are, and each says what holds it.
 func TestMavenProjectsAreBoundTogether(t *testing.T) {
 	const listsBoth = "shop/pom.xml"
+	const together = "every pom.xml of the repository can decide which files form a project, so its Maven projects are bound together or not at all"
 	for _, tc := range []struct {
 		name   string
 		files  map[string]string              // the change to the commit
 		edit   func(inventory map[string]any) // the change to the inventory of shop
 		held   string                         // the held input, or ""
-		causes string                         // the end of the reason of both passes
+		causes string                         // the files that are not matched
+		reason string                         // what the reason of the passes says after its first sentence
+		failed bool                           // shop has no inventory
+		parent bool                           // and shop/b reads its pom.xml
 	}{
 		{name: "the commit of the run"},
 		{name: "the project lists the other one", files: map[string]string{listsBoth: mavenprobe.Lister("a", "b")}, held: listsBoth, causes: listsBoth},
 		{name: "a file above both", files: map[string]string{"pom.xml": mavenprobe.Lister("shop", "shop/b")}, held: "pom.xml", causes: "pom.xml"},
 		{name: "a module that the run did not find lists it", files: map[string]string{"shop/dist/agg.xml": mavenprobe.Lister("../a", "../b")}, held: "shop/dist/agg.xml", causes: "shop/dist/agg.xml"},
 		{name: "another scanner configuration", files: map[string]string{"shop/b/osv-scanner.toml": "# other\n"}, held: "shop/b/osv-scanner.toml", causes: "shop/b/osv-scanner.toml"},
-		{name: "a path that cannot be saved", causes: "a path of maven:shop that could not be saved", edit: func(inventory map[string]any) { inventory["files_not_named"] = 1 }},
+		{name: "a path that cannot be saved", reason: ". With a path that the run could not save: maven:shop", edit: func(inventory map[string]any) { inventory["files_not_named"] = 1 }},
 		{name: "the projects do not agree on a file", held: "shop/b/pom.xml", causes: "shop/b/pom.xml", edit: func(inventory map[string]any) {
 			inventory["files"] = []any{map[string]any{"path": "shop/b/pom.xml", "state": "read", "sha256": digest(nil)}}
 		}},
-		{name: "a supplied inventory", causes: "shop/a/pom.xml, shop/pom.xml", edit: func(inventory map[string]any) { inventory["level"] = "built" }},
+		{name: "a project without an inventory", failed: true, reason: ". Without an inventory in the run: maven:shop"},
+		{name: "a project without an inventory that is the parent of the other", failed: true, parent: true, reason: ". Without an inventory in the run: maven:shop"},
+		{name: "a supplied inventory", reason: ". With an inventory that was supplied to the run: maven:shop", edit: func(inventory map[string]any) { inventory["level"] = "built" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repository, recorded := mavenprobe.ProjectsRepository(t)
@@ -586,12 +597,32 @@ func TestMavenProjectsAreBoundTogether(t *testing.T) {
 					entry["inventory"].(map[string]any)["sha256"] = sum
 				})
 			}
+			if tc.failed {
+				sum := editedInventoryOf(t, bundle, "2", func(inventory map[string]any) {
+					if tc.parent {
+						inventory["files"] = []any{map[string]any{"path": "shop/pom.xml", "state": "read", "sha256": digest([]byte(mavenprobe.Projects["shop/pom.xml"]))}}
+					}
+				})
+				bundle = editedMavenRun(t, bundle, 3, func(run, entry, project map[string]any) {
+					run["projects"].([]any)[1].(map[string]any)["inventory"].(map[string]any)["sha256"] = sum
+					withoutInventory(entry, project, "a module has no file")
+				})
+			}
 			got := mavenAnswer(t, repository, revision, bundle)
 			if len(got.Projects) != 2 {
 				t.Fatalf("projects %+v", got.Projects)
 			}
-			bound := tc.causes == ""
+			if tc.causes != "" {
+				tc.reason = ". Not matched between the run and the committed revision: " + tc.causes
+			}
+			bound := tc.reason == ""
 			for _, p := range got.Projects {
+				if tc.failed && p.ID == "maven:shop" {
+					if p.Outcome != "failed" || len(p.Passes) != 0 {
+						t.Errorf("project %+v", p)
+					}
+					continue
+				}
 				pass := p.Passes[0]
 				if pass.SourcesBound != bound || (pass.Status == "audited") != bound {
 					t.Errorf("project %+v", p)
@@ -600,8 +631,13 @@ func TestMavenProjectsAreBoundTogether(t *testing.T) {
 					if pass.Reason != suppliedInventory {
 						t.Errorf("reason %q", pass.Reason)
 					}
-				} else if !bound && !strings.HasSuffix(pass.Reason, "with the committed revision: "+tc.causes) {
+				} else if !bound && pass.Reason != together+tc.reason {
 					t.Errorf("%s: reason %q", p.ID, pass.Reason)
+				}
+			}
+			if tc.failed {
+				if in := inputOf(t, got, "shop/pom.xml"); (in.Status == "bound") != tc.parent {
+					t.Errorf("input %+v", in)
 				}
 			}
 			if tc.held != "" {
@@ -612,6 +648,52 @@ func TestMavenProjectsAreBoundTogether(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The reason of a pass names what holds it, also when no input is held, and its own files first.
+func TestMavenReasonNamesTheCause(t *testing.T) {
+	file := func(names ...string) (files []mavenFile) {
+		for _, name := range names {
+			files = append(files, mavenFile{Path: name})
+		}
+		return files
+	}
+	row := func(status string) *diagnosticInput { return &diagnosticInput{Status: status} }
+	many := []mavenSources{{id: "maven:a", modules: file("a/pom.xml"), others: file("zz/base.xml")}}
+	inputs := map[string]*diagnosticInput{"zz/base.xml": row("held")}
+	for _, name := range []string{"p0", "p1", "p2", "p3", "p4", "p5"} {
+		many = append(many, mavenSources{id: "maven:" + name, modules: file(name + "/pom.xml")})
+		inputs[name+"/pom.xml"] = row("held")
+	}
+	child := func(id, dir string) mavenSources {
+		return mavenSources{id: id, modules: file(dir + "/pom.xml"), others: file("pom.xml")}
+	}
+	parent := mavenSources{id: "maven:.", held: noInventory, modules: file("pom.xml")}
+	for _, tc := range []struct {
+		name    string
+		project mavenSources
+		others  []mavenSources
+		inputs  map[string]*diagnosticInput
+		want    string
+	}{
+		{"nothing", child("maven:a", "a"), nil, map[string]*diagnosticInput{"a/pom.xml": row("bound"), "pom.xml": row("bound")}, ""},
+		{"a parent that is bound, of a project without an inventory", child("maven:a", "a"), []mavenSources{parent, child("maven:b", "b")},
+			map[string]*diagnosticInput{"pom.xml": row("bound"), "a/pom.xml": row("bound"), "b/pom.xml": row("bound")}, ". Without an inventory in the run: maven:."},
+		{"that parent is another file in the commit", child("maven:a", "a"), []mavenSources{parent},
+			map[string]*diagnosticInput{"pom.xml": row("held")}, ". Not matched between the run and the committed revision: pom.xml. Without an inventory in the run: maven:."},
+		{"a file that another project named first", mavenSources{id: "maven:q", modules: file("q/pom.xml"), others: file("zz/base.xml")}, many, inputs,
+			". Not matched between the run and the committed revision: zz/base.xml, p0/pom.xml, p1/pom.xml, p2/pom.xml, p3/pom.xml and 2 more"},
+		{"a configuration whose row is bound", mavenSources{id: "maven:a", config: "a/osv-scanner.toml", otherConfig: true}, nil,
+			map[string]*diagnosticInput{"a/osv-scanner.toml": row("bound")}, ". Not matched between the run and the committed revision: a/osv-scanner.toml"},
+	} {
+		want := tc.want
+		if want != "" {
+			want = "every pom.xml of the repository can decide which files form a project, so its Maven projects are bound together or not at all" + want
+		}
+		if got := unboundMaven(tc.project, append([]mavenSources{tc.project}, tc.others...), tc.inputs); got != want {
+			t.Errorf("%s: %q, want %q", tc.name, got, want)
+		}
 	}
 }
 
@@ -738,7 +820,12 @@ func TestMavenSuppliedInventory(t *testing.T) {
 // editedInventory changes the inventory of a saved run and returns its new digest.
 func editedInventory(t *testing.T, bundle string, edit func(inventory map[string]any)) string {
 	t.Helper()
-	name := filepath.Join(bundle, "raw", "projects", "1", "inventory.json")
+	return editedInventoryOf(t, bundle, "1", edit)
+}
+
+func editedInventoryOf(t *testing.T, bundle, project string, edit func(inventory map[string]any)) string {
+	t.Helper()
+	name := filepath.Join(bundle, "raw", "projects", project, "inventory.json")
 	data, err := os.ReadFile(name)
 	if err != nil {
 		t.Fatal(err)

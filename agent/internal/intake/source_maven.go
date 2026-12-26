@@ -16,10 +16,13 @@ const pomFile = "pom.xml"
 
 var mavenPass = passWords{tool: "OSV-Scanner"}
 
-// The reasons that hold every file of a project, whatever the commit has.
+// What can keep Maven projects from being bound. The first two hold every file of a project, whatever the
+// commit has.
 const (
 	noInventory       = "the run holds no inventory for the project"
 	suppliedInventory = "the inventory was supplied to the run, so nothing binds it to the commit"
+	notMatched        = "not matched"
+	notSaved          = "not saved"
 	tooManyFiles      = "there are too many Maven files to compare with the commit"
 )
 
@@ -107,7 +110,8 @@ type mavenSources struct {
 	// others are the paths that are no module's file. One that neither the run nor the commit has is
 	// left out: there is nothing to show.
 	modules, others []mavenFile
-	notNamed        int // the paths that the run could not save
+	notNamed        int  // the paths that the run could not save
+	otherConfig     bool // the run did not use the configuration that the commit holds
 }
 
 func (s *capture) mavenSources(root *os.Root, snapshot *committedSnapshot, id string) (mavenSources, error) {
@@ -211,7 +215,6 @@ func (d *CoverageDiagnostic) reconcileMaven(snapshot *committedSnapshot, saved *
 		return false, err
 	}
 	raws := make([][]diagnosticRawSource, len(projects))
-	matched := !tooMany
 	for i, sources := range projects {
 		if !sources.pass || tooMany {
 			continue
@@ -221,9 +224,10 @@ func (d *CoverageDiagnostic) reconcileMaven(snapshot *committedSnapshot, saved *
 		if err != nil {
 			return false, err
 		}
-		raws[i], matched = raw, matched && same
+		raws[i], projects[i].otherConfig = raw, !same
 	}
-	bound := !tooMany && bindMaven(snapshot, inputs, projects, raws) && matched
+	bindMaven(snapshot, inputs, projects, raws)
+	bound := !tooMany && unboundMaven(mavenSources{}, projects, inputs) == ""
 	for i, sources := range projects {
 		report := saved.reports[sources.id]
 		project, err := diagnosticsForProject(report)
@@ -239,7 +243,7 @@ func (d *CoverageDiagnostic) reconcileMaven(snapshot *committedSnapshot, saved *
 			case tooMany:
 				words.unbound = tooManyFiles
 			default:
-				words.unbound = unboundMaven(sources.id, projects, inputs)
+				words.unbound = unboundMaven(sources, projects, inputs)
 			}
 			pass := saved.passDiagnostic(sources.id, path.Join(report.Dir, pomFile), "all", words, bound)
 			pass.RawSources = raws[i]
@@ -251,28 +255,64 @@ func (d *CoverageDiagnostic) reconcileMaven(snapshot *committedSnapshot, saved *
 	return tooMany || len(outside) != 0, nil
 }
 
-// unboundMaven says what keeps a project from being bound, its own files first.
-func unboundMaven(id string, projects []mavenSources, inputs map[string]*diagnosticInput) string {
-	var own, others []string
-	add := func(project, name string) {
-		if project == id {
-			own = append(own, name)
-		} else {
-			others = append(others, name)
+// unboundMaven names everything that keeps the Maven projects from being bound, in each list what belongs to
+// the project first. It is "" when there is nothing. Only then they are bound, so no hold is without a cause.
+func unboundMaven(project mavenSources, projects []mavenSources, inputs map[string]*diagnosticInput) string {
+	own, compared, held := map[string]bool{project.config: true}, map[string]bool{}, map[string]bool{}
+	for _, f := range slices.Concat(project.modules, project.others) {
+		own[f.Path] = true
+	}
+	for _, p := range projects {
+		named := compared
+		if p.held != "" {
+			named = held
+		}
+		for _, f := range slices.Concat(p.modules, p.others) {
+			named[f.Path] = true
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(inputs)) {
-		if in := inputs[name]; in.Status != "bound" {
-			add(in.ProjectID, name)
+	causes := map[string][]string{}
+	for name, in := range inputs {
+		// Where only a project that is held as a whole names a file, the project is the cause.
+		if in.Status != "bound" && (compared[name] || !held[name]) {
+			causes[notMatched] = append(causes[notMatched], name)
 		}
 	}
 	for _, p := range projects {
+		if p.id == project.id {
+			own[p.id] = true
+		}
+		if p.held != "" {
+			causes[p.held] = append(causes[p.held], p.id)
+		}
 		if p.notNamed > 0 {
-			add(p.id, "a path of "+p.id+" that could not be saved")
+			causes[notSaved] = append(causes[notSaved], p.id)
+		}
+		if p.otherConfig && !slices.Contains(causes[notMatched], p.config) {
+			causes[notMatched] = append(causes[notMatched], p.config)
 		}
 	}
-	return "every pom.xml of the repository can decide which files form a project, and not all that the run read, or found missing, could be matched with the committed revision: " +
-		firstNames(slices.Concat(own, others))
+	text := ""
+	for _, cause := range []struct{ kind, words string }{
+		{notMatched, "Not matched between the run and the committed revision: "},
+		{noInventory, "Without an inventory in the run: "},
+		{suppliedInventory, "With an inventory that was supplied to the run: "},
+		{notSaved, "With a path that the run could not save: "},
+	} {
+		if names := causes[cause.kind]; len(names) != 0 {
+			slices.SortFunc(names, func(a, b string) int {
+				if own[a] != own[b] {
+					return map[bool]int{true: -1, false: 1}[own[a]]
+				}
+				return strings.Compare(a, b)
+			})
+			text += ". " + cause.words + firstNames(names)
+		}
+	}
+	if text != "" {
+		text = "every pom.xml of the repository can decide which files form a project, so its Maven projects are bound together or not at all" + text
+	}
+	return text
 }
 
 // firstNames joins the first names of a list and counts the others.
@@ -333,22 +373,18 @@ func addMavenInputs(snapshot *committedSnapshot, inputs map[string]*diagnosticIn
 	return nil
 }
 
-// bindMaven compares each file with the committed one, and reports whether all are as the run found them. raws
+// bindMaven compares each file with the committed one. Without an inventory there is nothing to compare. raws
 // are the files that the scanner read, which bindPassSources has compared. Two projects can name one file.
 // A match takes away that one of them has no inventory. A difference comes last, so that it stays.
-func bindMaven(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, projects []mavenSources, raws [][]diagnosticRawSource) bool {
+func bindMaven(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, projects []mavenSources, raws [][]diagnosticRawSource) {
 	bind := func(in *diagnosticInput) { in.Status, in.Reasons = "bound", nil }
 	for _, file := range slices.Concat(raws...) {
 		if in := inputs[file.Path]; in.SHA256 == file.SHA256 {
 			bind(in)
 		}
 	}
-	bound := true
 	differ := map[string][]string{} // the reasons by path
 	for _, p := range projects {
-		if p.held != "" || len(p.modules) == 0 || p.notNamed != 0 {
-			bound = false
-		}
 		if p.held != "" {
 			continue
 		}
@@ -365,10 +401,6 @@ func bindMaven(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, 
 			holdDiagnosticInput(inputs[name], reason)
 		}
 	}
-	for _, in := range inputs {
-		bound = bound && in.Status == "bound"
-	}
-	return bound
 }
 
 // compare compares what the run found at a path with the commit, and gives the reason when they differ.

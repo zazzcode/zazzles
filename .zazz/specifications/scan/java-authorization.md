@@ -12,8 +12,8 @@ Read the [Java rollout](../../project/scan-language-foundation.md#java-analyzer-
 [request standard](../../standards/decision-model-requests.md),
 [entry model](../../architecture/common-entry-dispatch.md#the-records)
 and [both saved readers](../../architecture/saved-results.md#the-two-readers).
-The [field and cookie specifications](https://github.com/zazzcode/zazzles/pull/727)
-are pending. They supply no new runtime prerequisite.
+The [field](java-validation.md) and [cookie](java-configuration.md)
+specifications are pending in [#727](https://github.com/zazzcode/zazzles/pull/727). They supply no new runtime prerequisite.
 
 ## Reader boundary
 
@@ -119,8 +119,10 @@ No global type index or cross-file search.
    [authorization protocol](../../../scan/internal/analysispacks/authorization.go)
    `authorization-components-v9` with `subject_control`, `guard_adequacy`
    and `access_adequacy`. Extend the [policy's contract list](../../../scan/internal/judge/authorization.go).
-   Keep its existing blocker and answer rules. Even confident answers
-   cannot remove the access gap. A caller-supplied administrator role,
+   Preserve existing decisions and other languages. On this Java binding,
+   retain the located `access_rule_unresolved` even on an early return
+   for `authorization_answers_inconsistent`. The assessment must carry
+   both blockers. Even confident answers cannot remove the access gap. A caller-supplied administrator role,
    an operation on another object or a role invented by a reader is
    never evidence of protection.
 
@@ -152,7 +154,9 @@ No prerequisite on its family, guidance or judgment.
 2. `TestJavaAuthorizationSelection` and `TestJavaAuthorizationRequest`
    verify all roles, contract ownership and real offline request bytes.
    Require `needs_evidence` despite answers claiming adequate access,
-   protection or no guard. Reject a different protocol, a substituted
+   protection or no guard. For `guard_adequacy=adequate` with no guards
+   assert both blockers and the mapping location of the access gap.
+   Reject a different protocol, a substituted
    manager and a non-HTTP caller. Compare the ordinary JS/TS and PHP
    requests and the distinct participation and disclosure requests.
 3. `TestJavaAuthorizationEntries` and `TestJavaAuthorizationGlossary`
@@ -162,7 +166,12 @@ No prerequisite on its family, guidance or judgment.
    `TestJavaAuthorizationReceipts` accepts valid standalone and paired
    reports. Mutate the target, location, source digest, key, receiver,
    transfer, role, API, caller, access, guard, blocker, coverage and
-   result separately. Refresh the pair digests. Both readers reject each.
+   result separately. With the contradictory guard answer, drop each
+   blocker in turn and move the access gap away from its mapping.
+   Refresh the pair digests. Both readers reject each change. Verify
+   the export and installed remediation routing of both unresolved cases.
+   Each has one Review outcome with the access reason visible, including
+   when the answers conflict. Neither case enters the repair queue.
 4. Run `go test -count=3 -run '^TestJavaAuthorization' ./scan/internal/... ./agent/cli`
    and the [common checks](../../project/scan-language-foundation.md#entry-and-analyzer-checks).
    Measure visits, time, allocations and preview bytes at 1, 32 and 128
@@ -178,3 +187,5 @@ contract, selection and readers together. Leave other languages intact.
 ## Implementation and review change log
 
 Initial contract for request-selected record removal with unresolved access.
+
+Pass 1 required both blockers, export and installed routing, and linked the pending contracts.

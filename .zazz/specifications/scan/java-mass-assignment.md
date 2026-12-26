@@ -12,8 +12,8 @@ Read the [Java rollout](../../project/scan-language-foundation.md#java-analyzer-
 [request standard](../../standards/decision-model-requests.md),
 [entry model](../../architecture/common-entry-dispatch.md#the-records)
 and [both saved readers](../../architecture/saved-results.md#the-two-readers).
-The [field and cookie specifications](https://github.com/zazzcode/zazzles/pull/727)
-are pending. They supply no new runtime prerequisite.
+The [field](java-validation.md) and [cookie](java-configuration.md)
+specifications are pending in [#727](https://github.com/zazzcode/zazzles/pull/727). They supply no new runtime prerequisite.
 
 ## Reader boundary
 
@@ -150,6 +150,10 @@ Compare both forms before changing any shared semantics.
    class, order, guard, role, storage, field list, protocol, location,
    coverage and result separately. Refresh pair digests. Both consumers
    reject each inconsistent version, including a fabricated owner role.
+   Verify the export and installed remediation routing for each outcome.
+   The unresolved write appears once in Review with its missing evidence
+   or contradiction visible. The guarded write with adequate restriction
+   appears once as Protected. Neither enters the repair queue.
 4. Run `go test -count=3 -run '^TestJavaMassAssignment' ./scan/internal/... ./agent/cli`
    and the [common checks](../../project/scan-language-foundation.md#entry-and-analyzer-checks).
    Measure visits, time, allocations and preview bytes at 1, 32 and 128
@@ -166,3 +170,5 @@ class lookup used by another binding.
 ## Implementation and review change log
 
 Initial contract for one request-selected member of a local object.
+
+Pass 1 required export and installed routing and linked the pending contracts.

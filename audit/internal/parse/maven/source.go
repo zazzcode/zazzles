@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf16"
@@ -95,13 +94,16 @@ func (p *pom) String() string {
 // source hands out POMs: files of the target by their path, and members of the project and
 // documents of the registry by their coordinates. It parses each once and keeps the bounds.
 type source struct {
-	registry  Registry
-	files     map[string][]byte
-	members   map[coordinates]string // the path of each member
-	poms      map[string]*pom        // by document path
-	fromFile  map[string]*pom        // by target path
-	parsed    *Parsed                // the same for all resolutions of a project, or nil
-	documents map[string][]byte      // every document that was asked for, nil when not held
+	registry Registry
+	files    map[string][]byte
+	members  map[coordinates]string // the path of each member
+	// unnamed holds, while the coordinates of the members are read, the paths of those that are
+	// not read yet, by the artifactId that their file writes.
+	unnamed   map[string][]string
+	poms      map[string]*pom   // by document path
+	fromFile  map[string]*pom   // by target path
+	parsed    *Parsed           // the same for all resolutions of a project, or nil
+	documents map[string][]byte // every document that was asked for, nil when not held
 	notFound  map[string]bool
 	ownRanges map[string]bool // the names of the project for which a range was answered by its modules alone
 }
@@ -423,11 +425,10 @@ func decode(data []byte, into any) error {
 	return decoder.Decode(into)
 }
 
-// newDecoder reads any character set that keeps ASCII. Coordinates and versions are ASCII, so a
-// byte that is not UTF-8, or a character that XML does not allow, stands in a text or a name that
-// the resolver does not compare with anything else, such as a person's name in a Latin-1 file.
-// Each such byte is replaced by one other byte, so an offset of the decoder is an offset of the
-// file. The replacement of a byte that is no UTF-8 can stand in a name.
+// newDecoder reads a text that decodedBytes or forEditing returned. In a text that is UTF-8, a
+// character that XML does not allow stands in a text that the resolver does not compare with
+// anything else. It is replaced by one "?" for each of its bytes, so an offset of the decoder is
+// an offset of the file.
 func newDecoder(data []byte) *xml.Decoder {
 	decoder := xml.NewDecoder(bytes.NewReader(readableBytes(data)))
 	decoder.Entity = xml.HTMLEntity
@@ -442,19 +443,12 @@ func readableBytes(data []byte) []byte {
 	var result []byte
 	for at := 0; at < len(data); {
 		r, size := utf8.DecodeRune(data[at:])
-		replaced := byte(0)
-		switch {
-		case r == utf8.RuneError && size == 1:
-			replaced = '_' // A byte that cannot be read may stand in a name, and a name stays a name.
-		case !xmlCharacter(r):
-			replaced = '?'
-		}
-		if replaced != 0 {
+		if r == utf8.RuneError && size == 1 || !xmlCharacter(r) {
 			if result == nil {
 				result = bytes.Clone(data)
 			}
 			for i := range size {
-				result[at+i] = replaced
+				result[at+i] = '?'
 			}
 		}
 		at += size
@@ -465,30 +459,74 @@ func readableBytes(data []byte) []byte {
 	return result
 }
 
-// declaredEncoding finds the encoding that an XML declaration at the start of a document names.
-var declaredEncoding = regexp.MustCompile(`^(?:\xef\xbb\xbf)?\s*<\?xml[^>]*\sencoding\s*=\s*["']([A-Za-z0-9._-]+)["']`)
-
-// decodedBytes returns a document in UTF-8 for reading. A document that declares ISO-8859-1 is
-// decoded, so that a name with an accent keeps its meaning: ${propriété} finds <propriété>. The
-// places of its bytes change, so the editor does not use this text; it reads the file with
-// readableBytes, which keeps every place. In any other encoding that keeps ASCII, a byte that is
-// no UTF-8 is read as "_".
+// decodedBytes returns a document in UTF-8 for reading. A text that is UTF-8 is read as it is,
+// whatever it declares, and one in UTF-16 is decoded. Any other text is read byte by byte: see
+// fromBytes.
 func decodedBytes(data []byte) []byte {
 	if inUTF16(data) || utf8.Valid(data) {
 		return readableBytes(data)
 	}
-	if named := declaredEncoding.FindSubmatch(data[:min(len(data), 256)]); named != nil {
-		switch strings.ToLower(string(named[1])) {
-		case "iso-8859-1", "iso8859-1", "iso_8859-1", "latin1", "latin-1", "l1":
-			// Each byte of ISO-8859-1 is the character with its number.
-			decoded := make([]byte, 0, len(data)+len(data)/8)
-			for _, b := range data {
-				decoded = utf8.AppendRune(decoded, rune(b))
-			}
-			return readableBytes(decoded)
+	return fromBytes(data)
+}
+
+// standIn is the first of the 256 letters that stand for the bytes that are no letters.
+const standIn = 0x4E00
+
+// fromBytes reads a document that is neither UTF-8 nor UTF-16. Each byte is the character with
+// its number, as in ISO-8859-1. A byte that is no letter there, so that no XML name can hold it,
+// gets a letter of its own: the reader refuses a name with the sign that such a byte is in
+// ISO-8859-1, and in windows-1252 or ISO-8859-15 the same byte is a letter. So two different
+// bytes are never the same character, a name stays a name, and toBytes gives every byte back.
+//
+// No table of encodings is needed, and the encoding that the document declares is not read:
+// ASCII is the same in all of them, and what a name or a value holds beside ASCII is only ever
+// compared with another text of the project.
+func fromBytes(data []byte) []byte {
+	decoded := make([]byte, 0, len(data)+len(data)/8)
+	for _, b := range data {
+		r := rune(b)
+		if !latinLetterOrASCII(b) {
+			r += standIn
+		}
+		decoded = utf8.AppendRune(decoded, r)
+	}
+	return decoded
+}
+
+// latinLetterOrASCII reports whether a byte is read as the character with its number: a
+// character of ASCII, or a letter of ISO-8859-1.
+func latinLetterOrASCII(b byte) bool {
+	return b < 0x80 || b >= 0xC0 && b != 0xD7 && b != 0xF7
+}
+
+// toBytes is the way back from fromBytes. A text that the editor wrote into the document is
+// ASCII; a character that no byte stands for is an error.
+func toBytes(text []byte) ([]byte, error) {
+	data := make([]byte, 0, len(text))
+	for _, r := range string(text) {
+		switch {
+		case r >= standIn && r < standIn+0x100 && !latinLetterOrASCII(byte(r-standIn)):
+			data = append(data, byte(r-standIn))
+		case r < 0x100 && latinLetterOrASCII(byte(r)):
+			data = append(data, byte(r))
+		default:
+			return nil, fmt.Errorf("the character %q cannot be written in the encoding of the file", r)
 		}
 	}
-	return readableBytes(data)
+	return data, nil
+}
+
+// forEditing returns the text of a file of the project as the editor reads it: the text that the
+// resolver reads, so that both find the same names. For a file in UTF-8 it has the bytes of the
+// file at their places. written gives the bytes of the file for a text that was changed.
+func forEditing(data []byte) (text []byte, written func([]byte) ([]byte, error), err error) {
+	switch {
+	case inUTF16(data):
+		return nil, nil, errors.New("the file is written in UTF-16, which Audit reads and does not change")
+	case utf8.Valid(data):
+		return data, func(text []byte) ([]byte, error) { return text, nil }, nil
+	}
+	return fromBytes(data), toBytes, nil
 }
 
 // xmlCharacter reports whether XML allows a character. Maven's reader takes the others as they
@@ -563,11 +601,15 @@ func addPrefixedProperties(model *maven.Project, project *element) {
 // on, and a dependency in a misspelt list, in a wrong place or inside another one must not make
 // the project look smaller without a word. Two rules name them, by what the reader reads:
 //
-//   - an element called dependency, in any case of its letters, that does not stand in a list of
-//     dependencies that the reader reads, and not inside a plugin, whose dependencies and
-//     configuration are not the project's;
+//   - an element called dependency or parent, in any case of its letters and with any prefix,
+//     that the reader does not read: a dependency outside the lists of dependencies that the
+//     reader reads, and a parent that is not the one of the project;
 //   - an element in such a list that is no dependency, and a part that a dependency of such a
 //     list writes twice: the reader takes the last one, and Maven refuses the file.
+//
+// Nothing is looked for where Maven's model has no declarations of the project: inside a plugin,
+// whose dependencies are its own, inside the elements whose content the model keeps as it is
+// written, and in a property, which is a name that somebody chose.
 func unreadDeclarations(data []byte, project *element) []string {
 	read := map[*element]bool{} // the lists that the reader reads
 	for _, section := range append([]*element{project}, project.all("profiles", "profile")...) {
@@ -582,8 +624,6 @@ func unreadDeclarations(data []byte, project *element) []string {
 	var walk func(e, parent *element)
 	walk = func(e, parent *element) {
 		switch {
-		case e.name == "plugin":
-			return
 		case read[parent] && e.name != "dependency":
 			name(e, fmt.Sprintf("<%s> stands in a list of dependencies and is no dependency", e.name))
 		case read[parent]:
@@ -594,15 +634,35 @@ func unreadDeclarations(data []byte, project *element) []string {
 				}
 				seen[part.name] = true
 			}
-		case strings.EqualFold(e.name, "dependency") && parent != nil:
+		case e.called("dependency") && parent != nil:
 			name(e, fmt.Sprintf("<%s> in <%s> is no declaration that is read", e.name, parent.name))
+		case e.called("parent") && parent != nil && e != project.child("parent"):
+			name(e, fmt.Sprintf("<%s> in <%s> is no parent that is read", e.name, parent.name))
+		}
+		if e.name == "plugin" || slices.Contains(freeForm, e.name) {
+			return
 		}
 		for _, child := range e.children {
-			walk(child, e)
+			// In properties, an element with a text and no element is a property, whatever its name.
+			if e.name != "properties" || len(child.children) > 0 {
+				walk(child, e)
+			}
 		}
 	}
 	walk(project, nil)
 	return found
+}
+
+// freeForm are the elements whose content Maven's model keeps as it is written, without a
+// meaning of its own: the configuration of a plugin, of an execution, of a report or of a
+// notifier, and the reports and the goals of the old model. An element in them is a name that
+// somebody chose, and no declaration.
+var freeForm = []string{"configuration", "reports", "goals"}
+
+// called reports whether an element has a name in any case of its letters, with or without a
+// prefix.
+func (e *element) called(name string) bool {
+	return strings.EqualFold(e.name[strings.LastIndex(e.name, ":")+1:], name)
 }
 
 // utf8Mark is the byte order mark that some editors write before a UTF-8 text. Maven passes over it.

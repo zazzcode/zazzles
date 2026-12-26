@@ -77,8 +77,9 @@ func changed(files map[string][]byte, value Value, to string) ([]byte, error) {
 	if to == "" || to != strings.TrimSpace(to) {
 		return nil, fmt.Errorf("%q is not a version text", to)
 	}
-	if inUTF16(data) {
-		return nil, errors.New("the file is written in UTF-16, which Audit reads and does not change")
+	data, written, err := forEditing(data)
+	if err != nil {
+		return nil, err
 	}
 	project, err := parseTree(data)
 	if err != nil {
@@ -96,8 +97,10 @@ func changed(files map[string][]byte, value Value, to string) ([]byte, error) {
 		return nil, fmt.Errorf("the file cannot be read after the change: %w", err)
 	}
 	value.Text = to
-	_, err = find(project, value)
-	return data, err
+	if _, err = find(project, value); err != nil {
+		return nil, err
+	}
+	return written(data)
 }
 
 func replacedText(data []byte, project *element, value Value, to string) ([]byte, error) {

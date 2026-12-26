@@ -418,7 +418,20 @@ func (r *reader) findMembers(ctx context.Context, members []string) error {
 			return nil
 		}
 	}
+	// The coordinates of one member can need another member: its parent, which does not have to
+	// lie at its relativePath. So the members are known from the start by the artifactId that
+	// their file writes, and the map of their coordinates fills while it is read: see nameCalled.
 	found := map[coordinates]string{}
+	r.source.members, r.source.unnamed = found, map[string][]string{}
+	defer func() { r.source.unnamed = nil }()
+	for _, member := range members {
+		p, err := r.source.file(member)
+		if err != nil {
+			return err
+		}
+		artifact := string(p.project.ArtifactID)
+		r.source.unnamed[artifact] = append(r.source.unnamed[artifact], member)
+	}
 	for _, member := range members {
 		p, err := r.source.file(member)
 		if err != nil {
@@ -433,13 +446,34 @@ func (r *reader) findMembers(ctx context.Context, members []string) error {
 		}
 		found[c] = member
 	}
-	r.source.members = found
 	if shared != nil {
 		shared.mu.Lock()
 		shared.members[set] = found
 		shared.mu.Unlock()
 	}
 	return nil
+}
+
+// nameCalled reads the coordinates of the members that write an artifactId and whose
+// coordinates are not read yet. It is called before the registry is asked for a parent of that
+// artifactId: a parent that is a file of the project is taken from the project, wherever it lies,
+// and the registry is not asked for it. A member whose coordinates cannot be read is no such
+// parent; its own turn says why.
+func (r *reader) nameCalled(ctx context.Context, artifact string) {
+	for _, member := range slices.Clone(r.source.unnamed[artifact]) {
+		p, err := r.source.file(member)
+		if err != nil {
+			continue
+		}
+		c, err := r.coordinates(ctx, p)
+		if err != nil {
+			continue // also the member that is asking: it is not its own parent
+		}
+		if _, taken := r.source.members[c]; !taken {
+			r.source.members[c] = member
+		}
+		r.source.unnamed[artifact] = slices.DeleteFunc(r.source.unnamed[artifact], func(other string) bool { return other == member })
+	}
 }
 
 // addFiles adds the limits of the resolved file and of the files of the target that it inherits

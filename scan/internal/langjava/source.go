@@ -13,6 +13,7 @@ import (
 
 // source and its symbol tables live only while the syntax tree is open.
 type source struct {
+	packageName   string
 	root          *sitter.Node
 	sqlSource     *parse.SourceFile
 	raw           []byte
@@ -115,6 +116,15 @@ func excerpt(raw []byte, start, end uint) string {
 // Only direct children of the compilation unit contribute file-wide names.
 func (s *source) declare(n *sitter.Node) {
 	switch n.Kind() {
+	case "package_declaration":
+		for _, part := range codeChildren(n) {
+			switch part.Kind() {
+			case "identifier", "scoped_identifier":
+				var name strings.Builder
+				packageIdentifier(&name, s, part)
+				s.packageName = name.String()
+			}
+		}
 	case "import_declaration":
 		var path *sitter.Node
 		static, wildcard := false, false
@@ -149,6 +159,32 @@ func (s *source) declare(n *sitter.Node) {
 	case "class_declaration", "annotation_type_declaration", "interface_declaration", "enum_declaration", "record_declaration":
 		s.imports[s.text(n.ChildByFieldName("name"))] = importBinding{}
 	}
+}
+
+// Read the package once, without whitespace, comments or annotations.
+// Keep the prefix separate so a large package name is never copied per type.
+func packageIdentifier(name *strings.Builder, s *source, n *sitter.Node) {
+	if n.Kind() == "identifier" {
+		if name.Len() > 0 {
+			name.WriteByte('.')
+		}
+		name.WriteString(s.text(n))
+		return
+	}
+	for _, part := range codeChildren(n) {
+		packageIdentifier(name, s, part)
+	}
+}
+
+// Only declarations in this compilation unit can contradict a qualified
+// library type here. A same-named declaration in another package cannot.
+func (s *source) declaresType(qualified string) bool {
+	dot := strings.LastIndexByte(qualified, '.')
+	if dot < 0 || qualified[:dot] != s.packageName {
+		return false
+	}
+	binding, found := s.imports[qualified[dot+1:]]
+	return found && binding.node == nil
 }
 
 func (s *source) resolve(name string) string {

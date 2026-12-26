@@ -23,7 +23,11 @@ func (m *method) responseType(p *sitter.Node) string {
 	if s.wildcardImport || s.unicodeEscape || len(httpAnnotations(modifiersOf(p))) != 0 {
 		return ""
 	}
-	return m.resolve(s.text(p.ChildByFieldName("type")))
+	name := m.resolve(s.text(p.ChildByFieldName("type")))
+	if s.declaresType(name) {
+		return ""
+	}
+	return name
 }
 
 func (f *invocation) redirectReceiver(m *method, call *sitter.Node) (responseBinding, string) {

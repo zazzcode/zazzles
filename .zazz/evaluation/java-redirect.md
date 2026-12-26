@@ -59,3 +59,14 @@ The PR records the raw benchmark and offline preview output at the tested revisi
 test checks distinct callers and uncertainty on repeated uses. The evidence comes from inert
 fixtures and compatible saved results. No application ran and no model judged these examples.
 Accuracy remains unmeasured.
+
+A project type in the same compilation unit can contradict even a fully qualified
+response name. Read the package once and check it against the declared type.
+An unrelated package can still use the real interface by its qualified name.
+This file-local check cannot establish which types other source files supply.
+Resolve local helpers before recording an unresolved receiver. An exact-name
+helper can contain a verified operation or no redirect at all.
+
+Both saved readers project native evidence into the same check for the API,
+destination, final transfer and completeness citation. The request tests check
+the envelope and questions, evidence and supplied answers separately.

@@ -193,31 +193,27 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 		}
 		call := children[0]
 		args, ok := src.arguments(call, f.values)
-		if phase == responseHandlers || src.text(call.ChildByFieldName("name")) == "sendRedirect" {
-			f.recordRedirect(m, call, args)
-		}
 		receiver := call.ChildByFieldName("object")
 		if receiver != nil && receiver.Kind() == "method_invocation" && src.text(call.ChildByFieldName("name")) == "exec" {
 			ok = false
 		}
 		if !ok {
+			if src.text(call.ChildByFieldName("name")) == "sendRedirect" {
+				f.recordRedirect(m, call, nil)
+			}
 			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
 			continue
 		}
 		if receiver == nil || receiver.Kind() == "this" {
-			if f.via == nil && call.ChildByFieldName("type_arguments") == nil {
-				target := m.class.methods[src.text(call.ChildByFieldName("name"))]
-				if target != nil && target != m {
-					if bound := target.bind(args); bound != nil {
-						child := *f
-						child.values, child.via = bound, call
-						child.visit(target, codeChildren(target.body), phase)
-					}
-				}
+			if !f.visitHelper(m, call, args, phase) && src.text(call.ChildByFieldName("name")) == "sendRedirect" {
+				f.recordRedirect(m, call, args)
 			}
 		} else {
+			if phase == responseHandlers || src.text(call.ChildByFieldName("name")) == "sendRedirect" {
+				f.recordRedirect(m, call, args)
+			}
 			if receiver.Kind() != "identifier" && !(receiver.Kind() == "field_access" && src.text(receiver.ChildByFieldName("object")) == "this") {
 				return
 			}
@@ -245,6 +241,26 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 			f.notePrior(call, receiver, method, f.values[src.text(receiver)])
 		}
 	}
+}
+
+// Resolve a local call before considering its name as an operation.
+// A bound helper can contain its own verified operation or none at all.
+func (f *invocation) visitHelper(m *method, call *sitter.Node, args []argument, phase pass) bool {
+	if f.via != nil || call.ChildByFieldName("type_arguments") != nil {
+		return false
+	}
+	target := m.class.methods[m.class.src.text(call.ChildByFieldName("name"))]
+	if target == nil || target == m {
+		return false
+	}
+	bound := target.bind(args)
+	if bound == nil {
+		return false
+	}
+	child := *f
+	child.values, child.via = bound, call
+	child.visit(target, codeChildren(target.body), phase)
+	return true
 }
 
 // Different parameters can read the same HTTP field. Track uncertainty by

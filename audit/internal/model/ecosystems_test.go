@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -75,6 +76,17 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 			t.Errorf("%q:\n got %+v\nwant %+v", name, got, want)
 		}
 	}
+	tools := map[string]string{"npm": "npm: npm audit", "pnpm": "pnpm: pnpm audit", "yarn": "osv-scanner: ", "python": "pip-audit osv-scanner: ", "php": "composer: composer audit"}
+	for _, row := range Ecosystems() {
+		if got, want := strings.Join(row.Tools, " ")+": "+row.AuditCommand, cmp.Or(tools[row.Name], ": "); got != want {
+			t.Errorf("%s: tools and command %q, want %q", row.Name, got, want)
+		}
+	}
+	for name, want := range map[string]bool{"npm": true, "pnpm": true, "pip-audit": true, "osv-scanner": true, "composer": true, "yarn": false, "python": false, "": false} {
+		if auditTool(name) != want {
+			t.Errorf("auditTool(%q) = %t", name, !want)
+		}
+	}
 	for name, manager := range map[string]string{"package-lock.json": "npm", "pnpm-lock.yaml": "pnpm", "yarn.lock": "yarn", "composer.lock": ""} {
 		if got := NodeLockEcosystem(name); got != manager {
 			t.Errorf("NodeLockEcosystem(%q) = %q", name, got)
@@ -85,8 +97,9 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 			t.Errorf("ProjectEcosystem(%q) = %q", name, got)
 		}
 	}
-	// Every audited ecosystem reads versions as npm does, under each of its names.
-	for _, name := range []string{"npm", "pnpm", "yarn", "python", "php", "composer", "", "PyPI", "Packagist"} {
+	// Every audited ecosystem reads versions as npm does, under each of its names, and so do the
+	// advisory records of Go modules.
+	for _, name := range []string{"npm", "pnpm", "yarn", "python", "php", "composer", "", "PyPI", "Packagist", "go", "Go"} {
 		if v := VersionsOf(name); v == nil || v.Compare("1.10.0", "1.9.0") != 1 || !v.Valid("1.2.3-rc.1") || v.Valid("2.9.10.8") ||
 			v.Minimum(">=1.2.3") != "1.2.3" || v.Change("1.0.0", "1.2.0") != "minor" {
 			t.Errorf("%q reads versions in another way than before", name)
@@ -114,7 +127,7 @@ func TestMavenRow(t *testing.T) {
 }
 
 func TestUnknownEcosystemIsRefused(t *testing.T) {
-	for _, name := range []string{"zz-unknown", "jvm"} {
+	for _, name := range []string{"zz-unknown", "jvm", "rust", "ruby", "dotnet", "bun"} {
 		if VersionsOf(name) != nil || SameRegistry(name, name) || SameRegistry(name, "npm") || NPMPackages(name) {
 			t.Errorf("%q has the versions or the registry of another ecosystem", name)
 		}

@@ -36,6 +36,7 @@ type runManifest struct {
 		PythonDeclarations *fileRef       `json:"python_declarations"`
 		CopyDeclarations   *fileRef       `json:"copy_declarations"`
 		YarnDeclarations   *fileRef       `json:"yarn_declarations"`
+		Inventory          *fileRef       `json:"inventory"`
 		Usage              *fileRef       `json:"usage_evidence"`
 		Passes             []manifestPass `json:"passes"`
 		Python             []struct {
@@ -168,7 +169,7 @@ func (c *snapshotCopier) projectEvidence(m runManifest) error {
 			}
 			return c.bound(ref, limit)
 		}
-		for _, ref := range []*fileRef{p.Lock, p.Composer} {
+		for _, ref := range []*fileRef{p.Lock, p.Composer, p.Inventory} {
 			if err := read(ref, findingsLimit); err != nil {
 				return err
 			}

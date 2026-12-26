@@ -396,3 +396,7 @@ From the resolver's third and fourth review (37b):
   other.
 - An edge of the resolver's graph says what was asked for before management. The inventory does not save it yet; no
   reader of the inventory uses it.
+- **After the resolver's fourth review:** a declaration of a project's file that the reader did not read, such as
+  a dependency in a misspelt list, is named in `declarations_not_read`, so the project is `failed` with the packages
+  that could be read, and no longer reads as clean. The guide says what Maven Central is asked about a project's own
+  names: one POM, when a file names another version of a module, a parent or an imported BOM.

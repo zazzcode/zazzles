@@ -18,7 +18,6 @@ type element struct {
 	children                   []*element
 	text                       string // its character data, trimmed
 	marked                     bool   // it holds a comment or an instruction
-	attribute                  string // the name of its first attribute, or ""
 }
 
 // parseTree reads a file of the project into elements: one well-formed XML document whose only
@@ -37,6 +36,7 @@ func parseTree(data []byte) (*element, error) {
 // parseDocument reads a POM into elements and returns the document, which holds its one root.
 // Maven reads the POM of a package whatever its root is called.
 func parseDocument(data []byte) (*element, error) {
+	data = readableBytes(data) // the bytes that the decoder reads, with their places
 	decoder := newDecoder(data)
 	document := &element{}
 	open := []*element{document}
@@ -54,10 +54,7 @@ func parseDocument(data []byte) (*element, error) {
 		}
 		switch t := token.(type) {
 		case xml.StartElement:
-			child := &element{name: t.Name.Local, start: start, inner: end}
-			if len(t.Attr) > 0 {
-				child.attribute = t.Attr[0].Name.Local
-			}
+			child := &element{name: writtenName(data, start, t.Name.Local), start: start, inner: end}
 			current.children = append(current.children, child)
 			open, texts = append(open, child), append(texts, nil)
 		case xml.EndElement:
@@ -71,6 +68,27 @@ func parseDocument(data []byte) (*element, error) {
 		}
 	}
 }
+
+// writtenName returns the name of an element as the file writes it at a place: with its prefix,
+// when it has one. Maven's reader knows no name spaces, so <z:version> is not <version> for it,
+// whatever the prefix stands for, and it passes over such an element with all that it holds.
+func writtenName(data []byte, start int, local string) string {
+	rest := data[min(start, len(data)):]
+	if len(rest) == 0 || rest[0] != '<' {
+		return local
+	}
+	end := bytes.IndexAny(rest, " \t\r\n/>")
+	if end < 0 {
+		return local
+	}
+	if written := string(rest[1:end]); strings.Contains(written, ":") {
+		return written
+	}
+	return local
+}
+
+// prefixed reports whether an element is written with a prefix.
+func (e *element) prefixed() bool { return strings.Contains(e.name, ":") }
 
 // oneRoot says why a document is not one element and nothing else, or nil. A byte order mark
 // before the element is no text.

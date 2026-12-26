@@ -1,7 +1,7 @@
 # Audit 37b — Resolve a `pom.xml` to a graph, as Maven does
 
 [Plan](README.md) · **Branch:** `audit-37b-maven-resolver`, on `audit-37a-ecosystem-table`.
-**Size:** 22 counted files in two packages, plus fixtures. **Evaluator change:** none.
+**Size:** 21 Go files in two packages and two in `model`, plus tests and fixtures. **Evaluator change:** none.
 
 ## 0. Capability
 
@@ -49,14 +49,17 @@ compared with Maven on whole trees.
 |---|---|
 | `go.mod`, `go.sum` | `deps.dev/util/maven` at the pin of D-1. `deps.dev/util/semver` only as its indirect requirement. `deps.dev/util/resolve`, gRPC and protobuf are not required |
 | `audit/internal/parse/maven/resolve.go` | `Resolve`, the errors, the second resolution, the limits |
-| `…/pom.go`, `source.go`, `replace.go`, `profile.go`, `account.go` | The one reader of a POM: parents, profiles, management, properties, what was left out; the strict reading of the project's own files |
+| `…/pom.go`, `source.go`, `replace.go`, `profile.go`, `account.go` | The one reader of a POM: parents, profiles, management, properties, what was left out |
+| `…/tree.go`, `validity.go` | The elements of a document with their places; the rules by which the POM of a package is `Invalid` |
+| `…/edit.go`, `origin.go` | For 38b: where a version is written (`Explain`, `Value`, `Origin`) and how it is changed (`Apply`) |
+| `…/releases.go` | For 38c: the releases of a package and their times |
 | `…/collect.go`, `describe.go`, `artifact.go` | Step 1: collect every path |
 | `…/groups.go`, `settle.go`, `javaorder.go` | Step 2: settle versions and scopes |
 | `…/graph.go` | `Graph`, `Node`, `Edge`, `Limit`, sorting |
 | `…/registry.go`, `links.go` | `Registry`, the HTTP registry, the registry of saved documents, the links of a file |
 | `…/*_test.go`, `testdata/` | The tests of section 6 and their fixtures |
 | `audit/internal/mavenorder/order.go`, test, `testdata/` | The resolver's version order and its reading of a requirement |
-| `audit/internal/model/maven_version.go`, test | Maven's version scheme for Audit; `MavenCompare` is `mavenorder.Compare` |
+| `audit/internal/model/maven_version.go`, `maven_release.go`, tests | Maven's version scheme for Audit; `MavenCompare` is `mavenorder.Compare`. For 38c: which release may follow an installed one |
 | `docs/contributing.md` | One paragraph: how the fixtures were made and how to refresh them |
 
 **The pin of D-1:** `deps.dev/util/maven v0.0.0-20260928000106-0e158e8db197`.
@@ -94,7 +97,8 @@ type Node struct {
 }
 
 // From and To are Name@Version; the file itself is "". Asked is the version text of the declaration
-// itself, before the file's management replaced it; Requirement is the text that Maven worked with.
+// itself, before the file's management replaced it or, for a relocated package, the version that the
+// relocation names; Requirement is the text that Maven worked with.
 type Edge struct{ From, To, Requirement, Scope, Asked string }
 
 type Limit struct {
@@ -145,6 +149,11 @@ The reader follows Maven's own order of work, because the result depends on it:
   it as it is written and never asks which versions exist, for a dependency and for a parent. So a private package
   that no list names resolves, and `[1.0]` does not become the `1.0.0` that a list spells. Every other range reads
   the list.
+- **An element that is written with a prefix is none of Maven's.** Maven's reader knows no name spaces: `<z:version>`
+  is not `<version>` for it, whatever `z` stands for, and it passes over such an element with all that it holds.
+  The resolver does the same, also for the library's model, which would take the element for Maven's. Inside
+  `properties` every element is a property, so `<a:b>1</a:b>` sets the property `a:b`. A root that is written
+  `<m:project>` is no project.
 - A property whose text names itself, such as `<java.home>${java.home}</java.home>`, is passed over: Maven then
   asks the computer that builds, and then the model, for the name. The resolver knows the model's answer
   (`version`, `groupId`, `artifactId`, `packaging`, `parent.version`, with or without `project.`) and not the
@@ -184,13 +193,39 @@ Everything else is read on.
   the sets a module of this class is recorded with `reads_what_maven_refuses` and the tree that the resolver gave.
 - **Named, as before:** a declaration or an import without a version, and an entry in which a property is not
   set. The entry is left out, `declarations_not_read` says so, and 37d makes the project incomplete.
+- **Nothing disappears from a file that is read on.** A file that Maven would refuse can hold a dependency where
+  the reader reads none: in a misspelt list, in a list inside `build`, directly below `project`, inside another
+  dependency. The project would look smaller, or clean, without a word. Two rules name what the reader did not
+  read, by what it reads: the lists `dependencies` of the project, of its `dependencyManagement` and of its
+  profiles.
+  1. An element called `dependency`, in any case of its letters, that stands in none of these lists, and not
+     inside a `plugin`: the dependencies and the configuration of a plugin are not the project's.
+  2. An element in one of these lists that is no `dependency`, and a part that a dependency of such a list writes
+     twice. Of two `<version>` elements the reader takes the last; Maven refuses the file, so there is no choice of
+     Maven's to match.
+
+  Each one is a subject of `declarations_not_read`, with the file and the line. A list and its items that are
+  both misspelt (`<dependancies><dependancy>`) are not seen: no rule that names no word can see them. Of the 1,116
+  real POMs of the offline repository, the rules name nothing.
 - **What the editor needs stays in the editor.** `Apply` and `Explain` place a value by the elements of the file.
   A value that cannot be placed is not offered, and `Apply` refuses it with the reason: the entry stands twice,
   it writes its version twice, its text holds a comment, the file is in UTF-16.
 
-A file is read in UTF-8, in UTF-16, and in any encoding that keeps ASCII. A byte that is no UTF-8, and a character
-that XML does not allow, such as U+0001 in a description, is read as `?`: Maven's reader takes it, and it stands
-in a text that nobody reads. A UTF-16 file is read and never changed.
+**Encodings and names.** A file is read in UTF-8, in UTF-16, and in any encoding that keeps ASCII.
+
+- A document that declares **ISO-8859-1** is decoded, so a name with an accent keeps its meaning: `${propriété}`
+  finds `<propriété>`.
+- In **any other encoding that keeps ASCII**, a byte that is no UTF-8 is read as `_`, in a text and in a name. A
+  name stays a name, so the file is read. Two names that differ only in such bytes are one name.
+- A character that XML does not allow, such as U+0001 in a description, is read as `?`.
+- The editor reads a file with the places of its bytes, and does not decode it. A value whose name or text holds
+  a byte that the editor cannot read is not offered. A UTF-16 file is read and never changed.
+- **Not read, where Maven reads:** a name that Go's XML reader refuses and Maven's takes (two colons as in
+  `<a:b:c>`, a sign such as `<a×b>`, an emoji), and an encoding that does not keep ASCII or that changes the
+  bytes of `<` (ISO-2022-JP, EBCDIC). A file of the project with one of them is `Unresolvable`, and a package
+  with one is `Invalid`. This is the one place where the resolver refuses what Maven builds: six forms of the
+  fourth reviewer's 176, none in the real POMs of the offline repository. Reading them needs an XML reader of
+  the resolver's own.
 
 **Only a file of the project can fail the project.** A package of the graph is marked and stays:
 
@@ -231,15 +266,28 @@ dependencies where the rule holds and keeps them where it does not. A rule holds
 - **The direction that must hold: no POM that Maven keeps loses its dependencies.** 0 of 254 forms. The test
   refuses it everywhere: a module in which the resolver marks a package `Invalid` and Maven's tree holds
   dependencies below that package fails, whatever limit is present.
-- **A rule is added only with saved cases of Maven for both directions.**
+- **A rule is added only with saved cases of Maven for both directions.** The cases of the table are in
+  `package-forms`; `package-forms-3` adds a part twice in `activation`, `profiles`, `dependencyManagement` and
+  `exclusions`, `~` in an id, and `${pom.basedir}`.
 
 **Rule 3. The project is what Maven builds together.** Unchanged from the first build: the files that the caller
 hands in; a parent in the target at its `relativePath`, when group and artifact are the reference's and the version
 is, or is inside its range, or holds `${`; the coordinates of a file after its parents are merged and its
 properties replaced; a dependency on a member found among `Options.Members` before the registry is asked; limits
-that belong to the file that was resolved. A range on a name of the project is answered from the members only: the
-registry is never asked for such a name, and `registry_not_asked_for_own_name` says that Maven would also have
-looked there. A parent or an import can be named with `LATEST` or `RELEASE`.
+that belong to the file that was resolved. A parent or an import can be named with `LATEST` or `RELEASE`.
+
+**What is asked of the registry about the project's own names.**
+
+- The exact coordinates of a member, group, artifact and version, are never asked for: the file is in the target.
+- A range on a name of the project, which needs the list of versions, is answered from the members only.
+  `registry_not_asked_for_own_name` says that Maven would also have looked at the registry's list.
+- **Another version of a name of the project is asked for:** a module that needs a sibling at a version that no
+  member has, a parent or an import at such a version, also as `[2]`. It has to be: a library can depend on an
+  older release of itself, and that release is in the registry.
+- **So the group and the artifact of a private project can reach Maven Central in the path of a request,** when a
+  file of the project names another version of them than the project holds. The request is
+  `<group as a path>/<artifact>/<version>/<artifact>-<version>.pom`. Nothing else of the project is sent: no file,
+  no other name, no credential.
 
 ### The two steps, and a third
 
@@ -353,6 +401,13 @@ dependency and for every group that is settled.
 - **Maven calls the POM of a package invalid by a rule that the resolver does not judge** (rule 2). The package
   keeps its dependencies.
 - A relocation that a parent POM states for its children is not read.
+- A package that relocates to itself keeps its dependencies. Maven calls it a circle, and mostly ends with a
+  stack overflow.
+- `[]` as a version, and `(1,1)` for a parent, end the resolution with "a range text that cannot be read" or with
+  no version in the range; Maven's own words for them were not compared.
+- A space that is no ASCII space at the end of a version, such as U+00A0, is cut off. Maven keeps it and looks for
+  a version of that text.
+- Forty thousand classifiers of one package take 26 seconds. The context ends such a resolution.
 - A Java hash set with nine or more entries in one place of its table is walked in another order by Java. That
   needs nine group numbers that agree in their last six bits below one parent.
 - Where a circle of artifacts meets ranges, Maven 3.9.12 can end with a `StackOverflowError`. The resolver gives a
@@ -384,17 +439,22 @@ classifier, its scope, and the order. A set is one gzip under `testdata/oracle`.
 | `invalid`: POMs of packages, eighteen of which Maven calls invalid | 30 | 30 | 27 | 0 | 1 | 1 | 1 |
 | `files`: files of a project that Maven builds or refuses | 108 | 108 | 63 | 7 | 31 | 7 | 0 |
 | `shapes`: projects of several modules | 20 | 40 | 39 | 0 | 0 | 1 | 0 |
-| `package-forms`: the third reviewer's forms of the POM of a package | 254 | 254 | 206 | 0 | 5 | 0 | 43 |
-| `file-forms`: its forms of a project's own file | 311 | 312 | 151 | 34 | 127 | 0 | 0 |
+| `package-forms`: the third reviewer's forms of the POM of a package | 257 | 257 | 210 | 0 | 5 | 0 | 42 |
+| `file-forms`: its forms of a project's own file | 311 | 312 | 151 | 36 | 125 | 0 | 0 |
 | `attributes`: four real POMs with Maven's `child.*` attributes, each as a project's own file | 4 | 4 | 3 | 0 | 1 | 0 | 0 |
 | `exact`: one version in brackets, with and without a list | 9 | 9 | 8 | 1 | 0 | 0 | 0 |
 | `parent-paths`: a `relativePath` in 21 forms, also with `\` | 23 | 21 | 21 | 0 | 0 | 0 | 0 |
-| All | 941 | 4,339 | 4,037 | 69 | 173 | 16 | 44 |
+| `package-forms-2`: the fourth reviewer's forms of the POM of a package: encodings, names, prefixes | 169 | 169 | 152 | 0 | 3 | 2 | 12 |
+| `file-forms-2`: the same forms as a project's own file | 169 | 169 | 99 | 27 | 41 | 2 | 0 |
+| `package-forms-3`: parts that stand twice, `~` in an id, `${pom.basedir}` | 17 | 17 | 14 | 0 | 0 | 0 | 3 |
+| `unread`: declarations of a file that the reader does not read, and what a plugin holds | 19 | 19 | 5 | 2 | 12 | 0 | 0 |
+| All | 1,318 | 4,716 | 4,311 | 100 | 227 | 20 | 58 |
 
 A module of the last three columns is recorded in its set with the exact kinds of what the resolver says about
 itself and with the tree that the resolver gave, and the test compares both. So a stated difference cannot turn
-into another one. Three forms of `package-forms` whose POM is written in UTF-16 are compared in the folder and
-are not in the saved set, which holds documents as text.
+into another one. A set holds a document of the registry that is no UTF-8 text, such as a POM in UTF-16 or
+Latin-1, as its bytes. Seven forms of the fourth reviewer are not in a set: the six that the resolver does not
+read (see "Encodings and names") and the version that ends with U+00A0.
 
 For an equal tree the graph that callers get is checked too: the same packages with the widest scope of their
 artifacts, a path from the file to every package, no edge to a package that is not there.
@@ -405,7 +465,10 @@ other in a circle, and packages that need a module of the project. During the bu
 compared: 14,473 equal trees with 114,110 dependencies, 72 where both fail, none different. A second reviewer's
 generator of another design gave 22,425 modules: 22,306 equal trees, 102 where both fail, 17 that Maven refuses
 and the resolver reads, none different. A third reviewer's generator gave 5,610 modules: 5,183 equal trees, 427
-where both fail, none where the resolver fails and Maven builds, none different. Every real POM of the offline
+where both fail, none where the resolver fails and Maven builds, none different. A fourth reviewer's generator
+gave 9,762 modules: 9,524 equal trees, 204 where both fail, 33 that Maven refuses, mostly with a stack overflow
+on a package that relocates to itself, and the resolver reads, one different tree for such a package where Maven
+survives, none where the resolver fails and Maven builds. Every real POM of the offline
 repository as a project's own file, 1,116 files: 778 equal trees, 3 that differ and say so with a limit, 335 that
 Maven refuses offline and the resolver reads, none that Maven builds and the resolver refuses. The three sample
 applications give Maven's trees: verademo 78 packages, WebGoat 243, BenchmarkJava 132.
@@ -446,6 +509,14 @@ applications give Maven's trees: verademo 78 packages, WebGoat 243, BenchmarkJav
    `TestSecondFileOfAPackageHasItsOwnPin`. The members are named once for all resolutions of the same files:
    `TestMembersAreNamedOnceForAllResolutions`. An import by an unset property: `TestImportByUnsetPropertyIsMissing`.
    An edge says what its declaration asked for, before management: `TestEdgesSayWhatWasAsked`.
+9c. A name in another encoding stays a name: `TestNamesInOtherEncodings`, the sets `package-forms-2` and
+   `file-forms-2`. An element with a prefix is none of Maven's: `TestElementWithAPrefixIsNotMavens`. A circle of
+   properties reads the same on every run: `TestCircleOfPropertiesIsTheSameOnEveryRun`. What looks like a
+   declaration and is not read is named: `TestUnreadDeclarationsAreNamed`, the set `unread`. What an edge asked
+   after a relocation and after it was overruled: `TestEdgeAskedForRelocatedAndOverruled`. A shared store knows
+   the members: `TestSharedStoreKnowsTheMembers`. A pin behind an entry without a readable version:
+   `TestPinBehindAnEntryWithoutAReadableVersionIsOffered`. `[1,1)` is no single version:
+   `TestOnlyNeedsBothEndsClosed`.
 9. The version order equals the resolver's own classes on every pair of 163 versions, and the reading of 40
    requirement texts equals theirs. `TestVersionOrderIsTheResolvers`, `TestConstraintsAreTheResolvers`.
 10. A hash set is walked as Java 25 walks it, on 60 sets. `TestHashSetWalksAsJavas`.
@@ -533,7 +604,7 @@ found three rocks and nine pebbles around it; the Agent's review added one. The 
 | 3. A pin changes nothing for a package with a classifier or a type | Fixed: a value names the file of its entry (`Value.Type`, `Value.Classifier`); an entry without a version takes it; no value is offered that `Apply` would refuse. `TestValueNamesTheFileOfItsEntry`, against Maven's trees |
 | 4. A package in the graph with no edge to it | Fixed: a dependency that is still in the tree is the end of its own edge. Every equal tree of every set is checked for a path to every package |
 | 5. The version order for `0-` and a word | Fixed, and 17 such versions are in the saved answers: the old rule fails 123 pairs of them |
-| 6. A range on a module of the project | Stated: `registry_not_asked_for_own_name`. The registry is still never asked for a name of the project |
+| 6. A range on a module of the project | Stated: `registry_not_asked_for_own_name`. The list of versions of a name of the project is not asked for; another version of such a name is (rule 3) |
 | 7. Files of the project that Maven refuses are accepted | Fixed then for a table of rules. The fourth review replaced that table: see below |
 | 8. `LATEST` and `RELEASE` for a parent or an import | Fixed. `par-latest`, `imp-latest` in the set `files` |
 | 9. `Explanation.Reads` and `Graph.Files` disagree | Fixed: `Reads` is `Files` |
@@ -574,5 +645,31 @@ What the work found beyond the review:
   the version. The plan search of Audit 38 needs it, and only the collector holds it. Checked against Maven's
   verbose trees of two samples, offline: each of the 70 and 341 lines "version managed from" has the edge that
   asked for that version.
-- The fixtures of the package are 1,549 KiB, 69 KiB more than before: the five new sets, and the trees that
-  the four restated sets now hold.
+- The fixtures of the package are 1,549 KiB, 69 KiB more than before: the five new sets, and the trees that the
+  four restated sets now hold.
+
+**2026-12-26, the fifth review, the last.** The reviewer's generator gave 9,762 modules with one different tree, for a
+package that relocates to itself, and 152 of 152 pins made by hand agree with Maven. It found one rock and six pebbles, all local. The outcome of each:
+
+| Finding | Outcome |
+|---|---|
+| 1. A byte that is no UTF-8 in a NAME makes the file unreadable: a valid Latin-1 file with `<propriété>` is refused, and such a POM of a package is `Invalid` | Fixed. A document that declares ISO-8859-1 is decoded; in any other encoding such a byte is read as `_`, which a name can hold. The four Latin-1 forms give Maven's tree as a file and as a package. `TestNamesInOtherEncodings`, the sets `package-forms-2` and `file-forms-2`. Stated: the names and encodings that Go's reader refuses |
+| 2. An element with a foreign prefix is taken for Maven's own | Fixed: an element that is written with a prefix is none of Maven's, as for Maven's reader, which knows no name spaces. Maven treats a prefix that is bound to its own name space the same way. `TestElementWithAPrefixIsNotMavens`; the forms `foreign-*` in both sets and `u-foreign-*` in `package-forms-3` |
+| 3. A circle of properties gets another name on every run | Fixed: the properties are walked in the order of their names. `TestCircleOfPropertiesIsTheSameOnEveryRun`, 200 runs |
+| 4. In a file that Maven refuses, declared packages vanish without a word | Fixed with two rules that follow from what the reader reads (rule 2). `TestUnreadDeclarationsAreNamed`, the set `unread`: the six forms are named, the dependencies and the configuration of a plugin are not. A version twice in one dependency is named, and the last one is read |
+| 5. Changes of the code that no test noticed | Fixed. The reviewer's forms are the set `package-forms-3`; the other changes have the tests of criterion 9c. Each change of the list and of this round was taken out once, and a test failed for each. One of the list was no fault of the tests: see below |
+| 6. "The registry is never asked for a name of the project" is not true | The sentence is corrected in rule 3 and in the code, and a part says what reaches Maven Central of a private project's names |
+| 7. A set that does not exist is named; a field that is written and never read; counts | Fixed: `validity.go` names the sets, `element.attribute` is gone, the size and the scope table name every file, and the counts of this page were counted again |
+| Sand: a package that relocates to itself; `[]` and `(1,1)`; 40,000 classifiers | Stated in "What remains" |
+
+What the work found beyond the review:
+
+- **What an edge asked, after a relocation.** The build before kept the text of the declaration that led to the
+  relocated package. Maven's verbose tree prints the version that the relocation names: for `old` at 1.5 that is
+  relocated to `new` at 1 and managed to 2, it prints "version managed from 1". `Edge.Asked` is now that version.
+  `TestEdgeAskedForRelocatedAndOverruled` quotes Maven's lines.
+- **A property with a prefix is a property.** `<a:b>1</a:b>` in `properties` sets `a:b` for Maven, and now here.
+- **A set can hold documents of the registry that are no text,** so the three UTF-16 forms that the round before
+  left out are in `package-forms` now.
+- The fixtures of the package are 1,588 KiB, 39 KiB more than before: the four new sets, and the two older sets of
+  forms that were saved again.

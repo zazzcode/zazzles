@@ -269,7 +269,7 @@ func TestApplyRefuses(t *testing.T) {
 		{"not XML", "version: 1", property, "2", "it holds no element"},
 		{"XML that is cut off", editable[:len(editable)-5], property, "2", "cannot be changed"},
 		{"another document", "<settings/>", property, "2", "its root element is <settings> and not <project>"},
-		{"elements with a prefix", `<m:project xmlns:m="x"/>`, with(func(v *Value) { v.Text = "" }), "2", "prefix"},
+		{"elements with a prefix", `<m:project xmlns:m="x"/>`, with(func(v *Value) { v.Text = "" }), "2", "its root element is <m:project> and not <project>"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := Apply(map[string][]byte{"pom.xml": []byte(c.file)}, c.value, c.to)

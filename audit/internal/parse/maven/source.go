@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf16"
@@ -74,6 +75,9 @@ type pom struct {
 	// registry, which held names.
 	path string
 	held coordinates
+	// unread names what a file of the target holds that looks like a declaration and was not read
+	// as one, each with its line.
+	unread []string
 	// parentPath is where a file of the target looks for its parent, or "" for the registry only.
 	parentPath string
 	facts      documentFacts // what the library's model does not keep of the document
@@ -125,15 +129,16 @@ func (s *source) file(name string) (*pom, error) {
 		s.fromFile[name] = p
 		return p, nil
 	}
-	text := readableBytes(data)
+	text := decodedBytes(data)
 	project, err := parseTree(text)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	p := &pom{path: name, parentPath: "../pom.xml", facts: factsOf(project)}
-	if err := decode(plainBooleans(text, project), &p.project); err != nil {
+	p := &pom{path: name, parentPath: "../pom.xml", facts: factsOf(project), unread: unreadDeclarations(text, project)}
+	if err := decode(forLibrary(text, project), &p.project); err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
+	addPrefixedProperties(&p.project, project)
 	// The library's model cannot tell no relativePath element, which means ../pom.xml, from an
 	// empty one, which means the registry.
 	if stated := project.all("parent", "relativePath"); len(stated) > 0 {
@@ -172,7 +177,6 @@ func packageDocument(data []byte) (*element, error) {
 	checks := []error{
 		checkParts([]*element{project}, projectParts),
 		checkParts(project.all("parent"), parentParts),
-		checkParts(project.all("profiles"), []string{"profile"}, "profile"),
 		checkParts(project.all("profiles", "profile"), profileParts),
 		checkParts(project.all("profiles", "profile", "activation"), activationParts),
 	}
@@ -190,19 +194,12 @@ func packageDocument(data []byte) (*element, error) {
 
 func checkDependencies(lists []*element) error {
 	for _, list := range lists {
-		if err := checkParts([]*element{list}, []string{"dependency"}, "dependency"); err != nil {
-			return err
-		}
 		dependencies := list.all("dependency")
 		if err := checkParts(dependencies, dependencyParts); err != nil {
 			return err
 		}
 		for _, d := range dependencies {
-			exclusions := d.all("exclusions")
-			if err := checkParts(exclusions, []string{"exclusion"}, "exclusion"); err != nil {
-				return err
-			}
-			for _, x := range exclusions {
+			for _, x := range d.all("exclusions") {
 				if err := checkParts(x.all("exclusion"), exclusionParts); err != nil {
 					return err
 				}
@@ -212,12 +209,13 @@ func checkDependencies(lists []*element) error {
 	return nil
 }
 
-// checkParts refuses an element that holds one of these parts twice, unless it may repeat.
-func checkParts(elements []*element, parts []string, repeating ...string) error {
+// checkParts refuses an element that holds one of these parts twice. The parts of a list, such as
+// the dependencies of a list or the profiles of a POM, are not among them: they repeat.
+func checkParts(elements []*element, parts []string) error {
 	for _, e := range elements {
 		seen := map[string]bool{}
 		for _, child := range e.children {
-			if seen[child.name] && slices.Contains(parts, child.name) && !slices.Contains(repeating, child.name) {
+			if seen[child.name] && slices.Contains(parts, child.name) {
 				return fmt.Errorf("<%s> stands twice in one <%s>", child.name, e.name)
 			}
 			seen[child.name] = true
@@ -277,15 +275,16 @@ func (s *source) at(ctx context.Context, c coordinates) (*pom, error) {
 	if data == nil {
 		return nil, &notHeld{c}
 	}
-	text := readableBytes(data)
+	text := decodedBytes(data)
 	project, err := packageDocument(text)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
 	p := &pom{held: c, facts: factsOf(project)}
-	if err := decode(plainBooleans(text, project), &p.project); err != nil {
+	if err := decode(forLibrary(text, project), &p.project); err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
+	addPrefixedProperties(&p.project, project)
 	s.poms[name] = p
 	return p, nil
 }
@@ -305,7 +304,9 @@ func (s *source) isMember(c coordinates) bool {
 }
 
 // versions returns the versions of a package: those of the members that have its name, or those
-// that the registry lists. The registry is not asked for a name of the project.
+// that the registry lists. The registry is not asked for the list of a name of the project. It is
+// asked for another version of such a name than the members have, by its exact coordinates: a
+// library can need an older release of itself.
 func (s *source) versions(ctx context.Context, name string) ([]string, error) {
 	var found []string
 	for member := range s.members {
@@ -314,7 +315,7 @@ func (s *source) versions(ctx context.Context, name string) ([]string, error) {
 		}
 	}
 	if found != nil {
-		// Maven would also look at the registry's list. A name of the project is never asked for.
+		// Maven would also look at the registry's list. The list of a name of the project is not asked for.
 		s.ownRanges[name] = true
 		slices.Sort(found)
 		return found, nil
@@ -422,10 +423,11 @@ func decode(data []byte, into any) error {
 	return decoder.Decode(into)
 }
 
-// newDecoder reads any character set. Coordinates and versions are ASCII, so a byte that is not
-// UTF-8, or a character that XML does not allow, stands in a text that nobody reads here, such as
-// a person's name in a Latin-1 file. Each such byte is replaced by one other byte, so an offset of
-// the decoder is an offset of the file.
+// newDecoder reads any character set that keeps ASCII. Coordinates and versions are ASCII, so a
+// byte that is not UTF-8, or a character that XML does not allow, stands in a text or a name that
+// the resolver does not compare with anything else, such as a person's name in a Latin-1 file.
+// Each such byte is replaced by one other byte, so an offset of the decoder is an offset of the
+// file. The replacement of a byte that is no UTF-8 can stand in a name.
 func newDecoder(data []byte) *xml.Decoder {
 	decoder := xml.NewDecoder(bytes.NewReader(readableBytes(data)))
 	decoder.Entity = xml.HTMLEntity
@@ -440,12 +442,19 @@ func readableBytes(data []byte) []byte {
 	var result []byte
 	for at := 0; at < len(data); {
 		r, size := utf8.DecodeRune(data[at:])
-		if r == utf8.RuneError && size == 1 || !xmlCharacter(r) {
+		replaced := byte(0)
+		switch {
+		case r == utf8.RuneError && size == 1:
+			replaced = '_' // A byte that cannot be read may stand in a name, and a name stays a name.
+		case !xmlCharacter(r):
+			replaced = '?'
+		}
+		if replaced != 0 {
 			if result == nil {
 				result = bytes.Clone(data)
 			}
 			for i := range size {
-				result[at+i] = '?'
+				result[at+i] = replaced
 			}
 		}
 		at += size
@@ -456,23 +465,59 @@ func readableBytes(data []byte) []byte {
 	return result
 }
 
+// declaredEncoding finds the encoding that an XML declaration at the start of a document names.
+var declaredEncoding = regexp.MustCompile(`^(?:\xef\xbb\xbf)?\s*<\?xml[^>]*\sencoding\s*=\s*["']([A-Za-z0-9._-]+)["']`)
+
+// decodedBytes returns a document in UTF-8 for reading. A document that declares ISO-8859-1 is
+// decoded, so that a name with an accent keeps its meaning: ${propriété} finds <propriété>. The
+// places of its bytes change, so the editor does not use this text; it reads the file with
+// readableBytes, which keeps every place. In any other encoding that keeps ASCII, a byte that is
+// no UTF-8 is read as "_".
+func decodedBytes(data []byte) []byte {
+	if inUTF16(data) || utf8.Valid(data) {
+		return readableBytes(data)
+	}
+	if named := declaredEncoding.FindSubmatch(data[:min(len(data), 256)]); named != nil {
+		switch strings.ToLower(string(named[1])) {
+		case "iso-8859-1", "iso8859-1", "iso_8859-1", "latin1", "latin-1", "l1":
+			// Each byte of ISO-8859-1 is the character with its number.
+			decoded := make([]byte, 0, len(data)+len(data)/8)
+			for _, b := range data {
+				decoded = utf8.AppendRune(decoded, rune(b))
+			}
+			return readableBytes(decoded)
+		}
+	}
+	return readableBytes(data)
+}
+
 // xmlCharacter reports whether XML allows a character. Maven's reader takes the others as they
 // are, and Go's refuses them; they stand in texts that nobody reads here.
 func xmlCharacter(r rune) bool {
 	return r == '\t' || r == '\n' || r == '\r' || r >= 0x20 && r <= 0xD7FF || r >= 0xE000 && r <= 0xFFFD || r >= 0x10000
 }
 
-// plainBooleans returns the document with every yes-or-no text that the library's model refuses
-// made empty. Maven reads any text but "true" as false, and an empty one is false for the library
-// in the elements that the resolver reads.
-func plainBooleans(data []byte, project *element) []byte {
-	var refused []*element
+// forLibrary returns the document as the library's model may read it. The library reads two
+// things otherwise than Maven, and both are made empty here, at their own places, so that the
+// offsets of the document stay:
+//
+//   - a yes-or-no text that the library refuses. Maven reads any text but "true" as false, and an
+//     empty one is false for the library in the elements that the resolver reads;
+//   - an element that is written with a prefix. The library takes <z:version> for <version>; for
+//     Maven it is an element that it does not know, and it passes over it with all that it holds.
+func forLibrary(data []byte, project *element) []byte {
+	type span struct{ from, to int }
+	var empty []span
 	var find func(e *element)
 	find = func(e *element) {
+		if e.prefixed() && e != project {
+			empty = append(empty, span{e.start, e.end})
+			return
+		}
 		switch e.name {
 		case "optional", "activeByDefault", "enabled", "inherited":
 			if text := strings.ToLower(e.text); text != "" && text != "true" && text != "false" && !holdsProperty(text) && len(e.children) == 0 {
-				refused = append(refused, e)
+				empty = append(empty, span{e.inner, e.closing})
 			}
 		}
 		for _, child := range e.children {
@@ -480,16 +525,84 @@ func plainBooleans(data []byte, project *element) []byte {
 		}
 	}
 	find(project)
-	if refused == nil {
+	if empty == nil {
 		return data
 	}
 	plain := bytes.Clone(data)
-	for _, e := range refused {
-		for i := e.inner; i < e.closing; i++ {
+	for _, s := range empty {
+		for i := s.from; i < s.to; i++ {
 			plain[i] = ' '
 		}
 	}
 	return plain
+}
+
+// addPrefixedProperties gives the model the properties that are written with a prefix. Inside
+// properties every element is a property, and Maven, which knows no name spaces, takes the name
+// as it is written: <a:b>1</a:b> sets a:b.
+func addPrefixedProperties(model *maven.Project, project *element) {
+	add := func(into *maven.Properties, sections []*element) {
+		for _, section := range sections {
+			for _, e := range section.children {
+				if e.prefixed() && len(e.children) == 0 {
+					into.Properties = append(into.Properties, maven.Property{Name: e.name, Value: e.text})
+				}
+			}
+		}
+	}
+	add(&model.Properties, project.all("properties"))
+	for i, profile := range project.all("profiles", "profile") {
+		if i < len(model.Profiles) {
+			add(&model.Profiles[i].Properties, profile.all("properties"))
+		}
+	}
+}
+
+// unreadDeclarations names what a file of the project holds that looks like a declaration and
+// that the reader did not read as one. Nothing disappears: a file that Maven would refuse is read
+// on, and a dependency in a misspelt list, in a wrong place or inside another one must not make
+// the project look smaller without a word. Two rules name them, by what the reader reads:
+//
+//   - an element called dependency, in any case of its letters, that does not stand in a list of
+//     dependencies that the reader reads, and not inside a plugin, whose dependencies and
+//     configuration are not the project's;
+//   - an element in such a list that is no dependency, and a part that a dependency of such a
+//     list writes twice: the reader takes the last one, and Maven refuses the file.
+func unreadDeclarations(data []byte, project *element) []string {
+	read := map[*element]bool{} // the lists that the reader reads
+	for _, section := range append([]*element{project}, project.all("profiles", "profile")...) {
+		for _, list := range append(section.all("dependencies"), section.all("dependencyManagement", "dependencies")...) {
+			read[list] = true
+		}
+	}
+	var found []string
+	name := func(e *element, text string) {
+		found = append(found, fmt.Sprintf("line %d: %s", 1+bytes.Count(data[:e.start], []byte("\n")), text))
+	}
+	var walk func(e, parent *element)
+	walk = func(e, parent *element) {
+		switch {
+		case e.name == "plugin":
+			return
+		case read[parent] && e.name != "dependency":
+			name(e, fmt.Sprintf("<%s> stands in a list of dependencies and is no dependency", e.name))
+		case read[parent]:
+			seen := map[string]bool{}
+			for _, part := range e.children {
+				if seen[part.name] && slices.Contains(dependencyParts, part.name) {
+					name(e, fmt.Sprintf("the dependency writes <%s> twice, and the last one is read", part.name))
+				}
+				seen[part.name] = true
+			}
+		case strings.EqualFold(e.name, "dependency") && parent != nil:
+			name(e, fmt.Sprintf("<%s> in <%s> is no declaration that is read", e.name, parent.name))
+		}
+		for _, child := range e.children {
+			walk(child, e)
+		}
+	}
+	walk(project, nil)
+	return found
 }
 
 // utf8Mark is the byte order mark that some editors write before a UTF-8 text. Maven passes over it.

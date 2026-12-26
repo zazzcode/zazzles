@@ -95,3 +95,22 @@ func TestOnlyVersionOfARange(t *testing.T) {
 		}
 	}
 }
+
+// A range with an open end at one version is not that version: Maven refuses it or reads the list.
+func TestOnlyNeedsBothEndsClosed(t *testing.T) {
+	for _, text := range []string{"[1,1)", "(1,1]", "(1,1)", "[1.0,1.0)", "(1.0,1.0]"} {
+		c, err := ParseConstraint(text)
+		if err != nil {
+			continue // not a requirement at all
+		}
+		if only, ok := c.Only(); ok {
+			t.Errorf("%s is taken for the version %s", text, only)
+		}
+	}
+	// An end that is written as another text of the same version is still that one version, and
+	// the text is that of the lower end.
+	c, err := ParseConstraint("[1.0,1]")
+	if only, ok := c.Only(); err != nil || !ok || only != "1.0" {
+		t.Errorf("[1.0,1]: %q %v %v", only, ok, err)
+	}
+}

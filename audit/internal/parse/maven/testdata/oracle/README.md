@@ -19,9 +19,14 @@ the whole tree: the place of each dependency, its version, its file and its scop
 | `attributes` | Four real POMs that use Maven's `child.*` attributes, each as a project's own file |
 | `exact` | One version in brackets, such as `[1.0]`, with and without a list of versions |
 | `parent-paths` | A `relativePath` in 21 forms: a file, a directory, absent, another project, with a backslash |
+| `package-forms-2` | 169 forms of the POM of a package, from the last review: encodings, names that are no ASCII, elements with a prefix, relocations, system paths |
+| `file-forms-2` | The same 169 forms as a project's own file |
+| `package-forms-3` | 17 forms of the POM of a package: a part twice in `activation`, `profiles`, `dependencyManagement` and `exclusions`, `~` in an id, `${pom.basedir}` |
+| `unread` | 19 files of a project: a dependency in a misspelt list, in a wrong place or inside another one, and the dependencies and the configuration of a plugin |
 
-A set is one gzip of a JSON object. `registry` maps the path of a document to its text. `cases` maps
-a name to:
+A set is one gzip of a JSON object. `registry` maps the path of a document to its text, and
+`registry_binary` maps the path of a document that is no UTF-8 text, such as a POM in UTF-16 or
+Latin-1, to its bytes in base64. `cases` maps a name to:
 
 | Field | Content |
 |---|---|
@@ -56,8 +61,8 @@ go test ./maven -run TestMavenFolder -oracle FOLDER -repository REPOSITORY -save
 ```
 
 The last command compares before it saves, and saves nothing when a module differs. `-cases REGEX` takes only
-the cases of that name, and `-leave-out REGEX` leaves cases out: a case whose registry documents are no UTF-8
-text cannot be saved, because the registry of a set holds text.
+the cases of that name, and `-leave-out REGEX` leaves cases out: a form that the specification states as not
+read cannot be saved, because the test never accepts a module for which the resolver fails and Maven builds.
 
 When the resolver changes what it says about itself, `go test ./maven -run TestMavenAgrees -restate` writes
 `stated` and `reads` of every set anew and logs each module that changed. Read that log: it is the review of the

@@ -16,7 +16,7 @@ import org.springframework.web.client.RestOperations;
  @GetMapping("/first") public void first() { pass("https://one.invalid/"); }
  @GetMapping("/second") public void second() { pass("https://two.invalid/"); }
  @GetMapping("/direct") public void direct() { client.headForHeaders("https://three.invalid/"); }
- private void pass(String data) { client.headForHeaders(data); }
+ private void pass(String data) { client.headForHeaders(/*data*/ data); }
 }`
 	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
 	contexts := rowsBy(r, "invocation_contexts", "entry_id")
@@ -61,6 +61,21 @@ import org.springframework.web.client.RestOperations;
 		checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 0)
 		checkStandaloneJava(t, r, 0)
 	})
+	t.Run("forwarded operand inside comment", func(t *testing.T) {
+		operand := p["operand"].(javaObject)
+		span := operand["span"].(javaObject)
+		start := strings.Index(source, "/*data*/ data") + len("/*data*/ ")
+		if operand["text"] != "data" || span["start_byte"] != float64(start) || span["end_byte"] != float64(start+len("data")) {
+			t.Fatalf("expected the identifier after the comment: %v", operand)
+		}
+		shifted := javaObject{}
+		for key, value := range span {
+			shifted[key] = value
+		}
+		comment := start - len("data*/ ")
+		shifted["start_byte"], shifted["end_byte"] = comment, comment+len("data")
+		javaHTTPReject(t, r, m, true)(operand, "span", shifted)
+	})
 	for _, tc := range []struct {
 		name  string
 		row   javaObject
@@ -69,9 +84,9 @@ import org.springframework.web.client.RestOperations;
 	}{
 		{"forwarded operand text", p["operand"].(javaObject), "text", "item"},
 		{"operand newline", p["operand"].(javaObject), "text", "da\na"},
-		{"outer call text", u["sink"].(javaObject), "text", "client.headForHeaders(item)"},
+		{"outer call text", u["sink"].(javaObject), "text", "client.headForHeaders(/*data*/ item)"},
 		{"outer call role", u["sink"].(javaObject), "kind", "destination_operand"},
-		{"outer call width", u["sink"].(javaObject), "text", "client.headForHeaders(data, more)"},
+		{"outer call width", u["sink"].(javaObject), "text", "client.headForHeaders(/*data*/ data, more)"},
 		{"handler text", firstContext["invoked_callable"], "text", strings.Replace(firstContext["invoked_callable"]["text"].(string), "first", "third", 1)},
 		{"forwarded literal text", literal, "text", origin(other)["source"].(javaObject)["text"]},
 		{"direct literal text", origin(direct)["source"].(javaObject), "text", `"https://other.invalid/"`},

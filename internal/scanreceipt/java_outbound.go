@@ -1,6 +1,9 @@
 package scanreceipt
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 const fixedHead = "java-spring-head-observation-v1"
 const restClient = "org.springframework.web.client.RestOperations"
@@ -39,7 +42,7 @@ func CheckObservation[E any](o Observation[E], site func(E) Site) string {
 	if o.Sink.Kind != o.Kind || o.Operand.Kind != "destination_operand" || !o.Sink.contains(o.Operand) {
 		return "Java destination and receiver citations disagree"
 	}
-	if !o.fixedLiteral(site) || !o.consistentSource(site) {
+	if !o.fixedLiteral(site) || !o.consistentSource(site) || !singleJavaArgument(o.Sink, o.Operand) {
 		return "Java destination and literal citations disagree"
 	}
 	return ""
@@ -81,7 +84,7 @@ func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
 				return false
 			}
 			actual, formal := site(o.Transfers[0]), site(o.Transfers[1])
-			return actual.Kind == "argument" && formal.Kind == "parameter" && call.contains(actual) && signature.contains(formal) && sameLiteral(o.Literal, actual)
+			return actual.Kind == "argument" && formal.Kind == "parameter" && singleJavaArgument(call, actual) && signature.contains(formal) && sameLiteral(o.Literal, actual)
 		}
 	} else if !o.Method.contains(o.Sink) || handler.End > o.Sink.Start {
 		return false
@@ -155,4 +158,32 @@ func consistentExcerpts(sites []Site) bool {
 		}
 	}
 	return true
+}
+
+// Match whole quoted literals first. A destination can itself
+// contain comment markers. Keep the original byte positions in either case.
+var javaLiteralOrComment = regexp.MustCompile(`(?s)"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|/\*.*?\*/|//[^\r\n]*`)
+
+func withoutJavaComments(text string) string {
+	if !strings.Contains(text, "/") {
+		return text
+	}
+	return javaLiteralOrComment.ReplaceAllStringFunc(text, func(part string) string {
+		if part[0] != '/' {
+			return part
+		}
+		return strings.Repeat(" ", len(part))
+	})
+}
+
+// For a single identifier or literal, the complete call fixes the
+// operand position. A matching excerpt in a comment is not an argument.
+func singleJavaArgument(call, argument Site) bool {
+	if !call.contains(argument) || call.Start < 0 || len(call.Text) > 256 || len(call.Text) != call.End-call.Start || argument.Text == "" {
+		return false
+	}
+	text := withoutJavaComments(call.Text)
+	start, end := argument.Start-call.Start, argument.End-call.Start
+	_, before, ok := strings.Cut(text[:start], "(")
+	return ok && strings.TrimSpace(before) == "" && text[start:end] == argument.Text && strings.TrimSpace(text[end:]) == ")"
 }

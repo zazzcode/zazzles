@@ -153,7 +153,7 @@ Nothing on the page was built or tested, and the page says so at its top.
 **Content, in this order:**
 
 1. The header line "Zazzles · Dependency Audit · Remediation Plan", so that the page is not taken for a
-   remediation plan of Code Scan.
+   remediation plan of Code Scan. The title below it is the project's name alone.
 2. A box that says which stage the page shows and what was not built or tested.
 3. What you must decide: each decision once, two options side by side, each with what it fixes, leaves open,
    costs and risks. Then the recommendation with its reason and what must hold for it. Then the points that a

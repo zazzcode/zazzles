@@ -475,7 +475,8 @@ versions of one package; both are reported.
   that your files refer to at its own version is not asked for. These are asked for, and the path of each
   request holds the group, the artifact and the version:
   - another version of one of your modules, of your parent or of an imported BOM;
-  - a BOM or a parent that lies in the target and is no module of the project that needs it;
+  - a BOM that lies in the target and is no module of the project that imports it (a parent is read from the
+    target at its `relativePath`, also when it is no module);
   - a package that is another project of the same target.
 
   For each vulnerable package Audit also reads the list of its releases, to find a fix target. If one of your

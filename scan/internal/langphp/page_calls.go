@@ -272,7 +272,7 @@ func (f *phpFlow) recordValues(p pagePlace, r parse.PageRecord[phpValue], shown 
 		}
 		v := h.Value
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d phpDep) bool {
-			return h.Skipped(d.dep, recorded, p.known, f.module.file)
+			return h.Skipped(d.dep, recorded, p.known)
 		})
 		all = phpCombine(all, v)
 	}

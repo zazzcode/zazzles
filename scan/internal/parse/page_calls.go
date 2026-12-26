@@ -456,6 +456,7 @@ type PageValue[V any] struct {
 
 	Unsettled bool
 	Beside    []string
+	Read      bool // an output that was read writes the name: it has its record, or needs none
 
 	// Of a value that an earlier line gave to the object of the page (Before): the call or the assignment, the
 	// object, and the text next to which the name stands inside of other data (SetBy).
@@ -466,14 +467,13 @@ type PageValue[V any] struct {
 	Element bool
 }
 
-// Skipped reports an input of the value that gets no record at a page call, because another record has it. What an earlier line
-// gave is another value of the page, also when an output gets the same input: view.q = q; render('list', { rows: find(q) }).
-// Of a render that the reader knows, only a request value itself is recorded. The result of a call that was not read, such as
-// a query, is another value.
-func (h PageValue[V]) Skipped(d analysis.Dependency, recorded ValueOrigins, known bool, file string) bool {
-	return h.Given == nil && recorded.Has(d) || known && slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool {
-		return t.Kind == "call_argument_dependency" && (h.Given == nil || t.Span != Span(file, h.Given))
-	})
+// Skipped reports an input of the value that gets no record at a page call: another record has it, or the reader knows the render,
+// has read its outputs, and the value is the result of a call that was not read, such as a query. No output was read for what an
+// earlier line gave, so that is never skipped: view.q = q.trim(); render('list', { rows: find(q) }).
+func (h PageValue[V]) Skipped(d analysis.Dependency, recorded ValueOrigins, known bool) bool {
+	return h.Given == nil && (recorded.Has(d) || known && slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool {
+		return t.Kind == "call_argument_dependency"
+	}))
 }
 
 // ValueNames are the names of values.
@@ -603,7 +603,9 @@ func PageRecords[V any](handed []PageValue[V], templates []analysis.Evidence, de
 			rest = append(rest, h)
 			continue
 		}
-		sure.Values = append(sure.Values, h)
+		if !h.Read {
+			sure.Values = append(sure.Values, h)
+		}
 		if certain[h.Name] == nil {
 			certain[h.Name] = ValueOrigins{}
 		}

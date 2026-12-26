@@ -305,19 +305,23 @@ func (f *pythonFlow) pageReturn(expr *sitter.Node, v pythonValue, start int) {
 }
 
 // pageRest records the values that a render which the reader knows hands to a page, and that no
-// output which it read names: an included part can write them. The values that earlier lines gave its object are
-// recorded too. It reports that it found the page.
-func (f *pythonFlow) pageRest(n *sitter.Node, unread []pageHanded, start int) bool {
-	_, on, since := f.pageObject(n.ChildByFieldName("function"))
-	if f.report == nil || len(unread) == 0 && !f.set.pageSets.Any(on, since, n.StartByte()) {
+// output which it read has: an included part can write them. The values that earlier lines gave its object are
+// recorded too. names are the texts that can name the page. It reports a record of a value that the call hands over.
+func (f *pythonFlow) pageRest(n *sitter.Node, names []string, handed []pageHanded, start int) bool {
+	if f.report == nil {
 		return false
 	}
+	_, on, since := f.pageObject(n.ChildByFieldName("function"))
+	made := len(f.report.Uses)
 	in := parse.PageSearch{From: f.module.file, Top: f.set.pageFinder().Application(f.module.file)}
-	for _, name := range f.pageTexts(n.ChildByFieldName("arguments"))[0] {
+	for _, name := range names {
 		if page, folder, ok := f.set.pages.Page(in, name); ok {
-			unread = append(unread, f.set.pageSets.Before(on, since, n.StartByte(), page.Span.File)...)
-			f.recordPage(pagePlace{at: n, known: true, on: on}, parse.CalledPage{Search: in, Page: page, Folder: folder}, unread, start)
-			return true
+			handed = append(handed, f.set.pageSets.Before(on, since, n.StartByte(), page.Span.File)...)
+			f.recordPage(pagePlace{at: n, known: true, on: on}, parse.CalledPage{Search: in, Page: page, Folder: folder}, handed, start)
+			return slices.ContainsFunc(f.report.Uses[made:], func(u analysis.CandidateUse) bool {
+				_, _, earlier := analysis.EarlierValue(u)
+				return !earlier
+			})
 		}
 	}
 	return false
@@ -365,7 +369,7 @@ func (f *pythonFlow) recordValues(p pagePlace, r parse.PageRecord[pythonValue], 
 		}
 		v := h.Value
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d pythonDep) bool {
-			return h.Skipped(d.dep, recorded, p.known, f.module.file)
+			return h.Skipped(d.dep, recorded, p.known)
 		})
 		all = pyCombine(all, v)
 	}

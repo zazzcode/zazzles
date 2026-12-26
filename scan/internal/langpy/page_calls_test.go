@@ -456,7 +456,12 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 		"v.put('q', a)\n    return v.show('list.html', {'n': a})":                              "q",
 		"v.q = a\n    return v.show('list.html', n=made_up.find(a))":                           "q",
 		"v.put('q', a)\n    v.put('q', 'all')\n    return v.show('list.html', n=1)":            "q",
-		"v.put('q', made_up.find(a))\n    return v.show('list.html', n=1)":                     "",
+		"page = 'list.html'\n    v.put('q', a)\n    return v.show(page, n=1)":                  "q",
+		"v.put('q', a)\n    return v.show('list.html', q=a)":                                   "",
+		"v.put('q', a)\n    return v.show('list.html', q='all')":                               "q",
+		"v.put('q', a)\n    v = made_up.pages()\n    return v.show('list.html', n=1)":          "",
+		"v.show('list.html', q=a)\n    return v.show('list.html', n=1)":                        "",
+		"v.put('q', made_up.find(a))\n    return v.show('list.html', n=1)":                     "q",
 		"if b:\n        v.put('q', a)\n        return ''\n    return v.show('list.html', n=1)": "",
 		"w.put('q', a)\n    return v.show('list.html', n=1)":                                   "",
 		"v.q = a\n    v.view.show('list.html', n=1)\n    return v.view.show('list.html', n=1)": "q q",
@@ -473,6 +478,26 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 		}
 		if got := recordTexts(uses); got != want {
 			t.Errorf("%s: %s, want %s", body, got, want)
+		}
+	}
+}
+
+// TestValueSetEarlierLeavesOtherRecords: the record of a value changes nothing on the way of the values that the call hands over.
+func TestValueSetEarlierLeavesOtherRecords(t *testing.T) {
+	for _, given := range []string{"pass", "v.put('q', a)"} {
+		others := 0
+		for _, u := range pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>",
+			"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a, v = flask.request.args.get('q'), made_up.pages()\n    " + given + "\n    return v.show('list.html', {'other': a})\n"}) {
+			if _, _, earlier := analysis.EarlierValue(u); earlier {
+				continue
+			}
+			others++
+			if slices.ContainsFunc(u.Dependencies[0].Transfers, func(e analysis.Evidence) bool { return e.Kind == "call_argument_dependency" }) {
+				t.Errorf("%s: %+v", given, u.Dependencies[0].Transfers)
+			}
+		}
+		if others != 1 {
+			t.Errorf("%s: %d other records", given, others)
 		}
 	}
 }

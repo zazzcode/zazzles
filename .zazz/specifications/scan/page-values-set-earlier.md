@@ -68,7 +68,8 @@ The rules of page calls stay, except where one is changed here.
 6. **The question** `resolve_page_value` (`page-value-v2`): `arrives`, `replaced`, `not_this_page`, `cannot_tell`. The question about the output, `resolve_render_output`, is asked about this one value and not about the least protected one of the page.
 7. **Status.** An unsafe output stands only together with `arrives`. Every other answer, and none, gives Review, also when a reader knows the output. Nothing is closed and nothing is Protected by this question.
 8. **An output that gets the result of the page call** (rule 5 of page calls) stays as it was, without the page, and the record of the value stands beside it: the output can have several values, and the question is about one.
-9. **A render that a reader knows** gets such values too: `res.locals.q = q; res.render('list')`.
+9. **A render that a reader knows** gets such values too: `res.locals.q = q; res.render('list')`. The reader read no output for them, so what holds for the values of the call does not hold here: a value has its record also when an output of the page has
+   the same input, and when it is the result of a call, `res.locals.q = req.query.q.trim()`. Only a value that the call hands over under the same name, with the same input, takes its place.
 10. **Requests of other records keep their bytes.**
 
 **Changed after review pass 1, 2026-12-25.** The first version chose the lines that name the object, told the model that these are all, and held a record when the object had a second name. The review found six ordinary forms that this list of names missed,
@@ -188,9 +189,11 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 - **Of the 10 safe places, 7 are Confirmed on `stage` too.** They come from a finding about a whole call. The three new ones are wrong answers of the model: a value from a fixed list, a Pug `=` taken for raw output, and `setVars($data, false)`, which replaces all values.
 - **The known programs promised too much.** They contain the forms that the design is about. In applications of an author who does not know the design, the most frequent form is the one that this change holds back.
 
-**Repaired after set C was opened.** Looking for the reason of the last row showed two defects in every program of that kind, not only in set C. The numbers above are those before the repair, and only a new sealed set can give new ones:
+**Repaired after set C was opened.** Looking for the reason of the last row and review pass 11 showed four defects in every program of that kind, not only in set C. The numbers above are those before the repair, and only a new sealed set can give new ones:
 
-- A value of an earlier line got no record when an output of the page had the same input, as in `res.locals.q = q; res.render('list', { n: q })`. The rule that one input gets one record is now in one place for all languages (`PageValue.Skipped`), and it does not count for a value that an earlier line gave.
-- Python: when the scanner reads the page itself, as for `v.put('q', q); return v.show('a.html', n=1)`, the values of earlier lines were left out. They are recorded now.
+- A value of an earlier line got no record when an output of the page had the same input, as in `res.locals.q = q; res.render('list', { n: q })`. The rule was in three copies that had drifted apart. It is in one place now (`PageValue.Skipped`), and it does not count for a value that an earlier line gave.
+- The same rule left out a value that a call had changed, when the reader knows the render: `res.locals.q = req.query.q.trim()`.
+- Python: when the scanner reads the page itself, as for `v.put('q', q); return v.show('a.html', n=1)`, the values of earlier lines were left out.
+- The first repair of that found the page only by a text in the call, and not for `page = 'a.html'; return v.show(page, n=1)`. It also gave a value a second record when the call hands the same one over: `v.put('q', q); return v.show('a.html', q=q)`.
 
 The opened set gives 14 of 39 and 10 of 63 with the repair (37 paid requests). That only shows that the repair works.

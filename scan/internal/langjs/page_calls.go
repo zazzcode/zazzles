@@ -334,7 +334,7 @@ func (f *flow) recordValues(p pagePlace, page parse.CalledPage, r parse.PageReco
 		}
 		v := h.Value
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d analysis.Dependency) bool {
-			return h.Skipped(d, recorded, p.known, f.module.file)
+			return h.Skipped(d, recorded, p.known)
 		})
 		all = combine(all, v)
 	}

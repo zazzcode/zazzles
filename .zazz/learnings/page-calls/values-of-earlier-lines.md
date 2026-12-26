@@ -98,7 +98,8 @@ Ten applications of an author who did not know the scanner, 39 weak and 63 safe 
   (all code from the line to the call, who else gets the object) are the same.
 - **Count forms before you build.** Free scans of a few foreign applications would have shown the 14 on the first day. Ask of each weak place "is it asked about at all?" before the first paid request.
 - **A sealed set also finds defects that ten reviews did not.** `res.locals.q = q; res.render('list', { n: q })` lost its finding, because one input gets one record. The reviews looked at the new code. The loss was in an older rule that the new record passes through, and three copies of it had drifted apart.
-- **A review finds what a rule does wrong, and not what the rule is not asked about.** Ten passes made `Reaches` right for 458,370 of 458,370 values. It moved nothing on set C.
+- **A review finds what a rule does wrong, and not what the rule is not asked about.** After pass 4 the reviews were mostly about `Reaches`, which now holds back none of 458,370 values that arrive. None of the 26 misses on set C comes from it.
+- **Ask a reviewer for the lost record.** Pass 11 got the question "where does a value disappear without any record?" and found three more places in one pass, two of them older than the change.
 
 ## What it does not do
 

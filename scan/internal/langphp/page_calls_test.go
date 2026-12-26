@@ -500,6 +500,9 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 		"$this->q = $request->query->get('q'); return $this->render('list.html.twig');":                                     "q",
 		"$this->put('q', $request->query->get('q')); return $this->render('list.html.twig');":                               "q",
 		"$this->q = $request->query->get('q'); return $this->render('list.html.twig', ['n' => $request->query->get('n')]);": "q",
+		"$a = $request->query->get('q'); $this->put('q', $a); return $this->render('list.html.twig', ['n' => $a]);":         "q",
+		"$a = $request->query->get('q'); $this->put('q', $a); return $this->render('list.html.twig', ['q' => $a]);":         "",
+		"$this->put('q', made_up($request->query->get('q'))); return $this->render('list.html.twig');":                      "q",
 	} {
 		var uses []analysis.CandidateUse
 		for _, u := range phpAnalyze(t, phpFixture(t, map[string]string{"templates/list.html.twig": "<p>{{ q|raw }} {{ n|raw }}</p>",

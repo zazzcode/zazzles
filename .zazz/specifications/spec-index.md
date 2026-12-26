@@ -135,6 +135,9 @@ Specifications live in [`scan/`](scan/).
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
+| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | Planned |
+| 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | Planned |
+| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |
 | 63 | [Phase 7: npm corpus and direct-model baseline](scan/architecture-phase-7-npm-corpus.md) | A pinned npm library corpus, answer keys and a direct-model baseline | 2026-11-17 | Plan order 4 (waypoint W2) |

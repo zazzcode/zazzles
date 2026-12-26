@@ -66,7 +66,9 @@ without reading it against this contract).
 2. **Expressions.** One function evaluates every expression. A name gives its value. `+` on strings, a
    parenthesis, a cast, a conditional expression and an assignment give the join of their parts. A part that may not run, the right
    side of `&&` and `||` and each arm of a conditional expression, is evaluated on a copy of the names, and the
-   copies are joined. A pattern variable takes the value of the expression that it is matched against. A call that
+   copies are joined. A pattern variable takes the value of the expression that it is matched against, and is a name
+   only where Java keeps it: in the statement that matches it, and after an `if` without `else` whose branch
+   ended. Leaving a scope gives a name the binding that it had before the scope. A call that
    the walk does not know gives the join of its receiver and arguments, marked as not fully read, with one gap
    `java_call_unread` at the call when that join holds an input and the result is used: assigned, passed on
    or returned. A result that is dropped, or used only in a condition, gives no gap. An object creation and
@@ -80,16 +82,19 @@ without reading it against this contract).
    walked once and joined with the state before it. When the body, the condition or the update of a loop
    changes a name that was set outside it, a later round can bring a value that the single walk did not
    see. Every record of a call inside that loop, and every record of a later call that uses a name which
-   the loop changed, carries a gap `java_loop_unresolved` and that loop under its coverage. A counter that
-   the head of a `for` declares does not count. One case stays unseen and is a stated limit: when a request
+   the loop changed, carries a gap `java_loop_unresolved` and that loop under its coverage. A name that
+   the head of a `for` declares is exempt only when the value that the update gives it is fully read: no
+   input, no gap and no open text. One case stays unseen and is a stated limit: when a request
    value enters a name only in a later round and no argument of the call holds an input after the single
-   walk, there is no record to mark. A `return` or `throw` ends its path. A statement kind that
+   walk, there is no record to mark. A `return` or `throw` ends its path. An exit that leaves a `try`
+   (`break`, `continue`, `yield`, `return`) takes the state after its `finally`. A statement kind that
    the walk does not know is walked for the expressions inside it and gives one gap `java_statement_unread`.
 4. **Methods of the same class.** A call without a receiver, or on `this`, to a method name that the class
    declares exactly once is entered, whatever its modifiers, with the values of its arguments bound to its
    parameters, to a depth of three. Its result is the join of the values that it returns. When the method can
    be overridden (not private, final or static, in a class that is not final), add one gap
-   `java_method_overridable` at the call. Two methods of one name, recursion past the depth, and the work limit
+   `java_method_overridable` at the call, also when the value that it returns holds no input: a subclass can
+   return another statement. Two methods of one name, recursion past the depth, and the work limit
    of the file give a gap and the join of the arguments as the result.
    A handler without an input is not walked.
 5. **Unread parameters and fields.** A handler parameter that is not read as request text
@@ -113,7 +118,10 @@ without reading it against this contract).
 8. **Saved readers.** No new record shape and no reader change. A use keeps the kinds that
    `internal/scanreceipt` and both readers accept for Java SQL today. If a report of a sample is refused, find
    the rule and bring it to the lead before changing a reader.
-9. **Cost.** Work is bounded per file as today. The scan of each sample takes at most twice the time of the
+9. **A failure of the walk is seen and loses nothing.** The new walk adds records to what the straight-line
+   walk wrote. When it fails on a file, the records and gaps written before stay, the file gets one gap
+   `java_value_walk_failed`, and the scan goes on. It never ends the scan.
+10. **Cost.** Work is bounded per file as today. The scan of each sample takes at most twice the time of the
    base.
 
 ## Scope and files
@@ -135,6 +143,16 @@ hold a request value; collections; lambdas and inner classes as values; types; t
 
 ## Acceptance
 
+0. **Generated programs.** `TestJavaValueWalkGenerated` builds handler bodies at random from the statement
+   and expression kinds of Decisions 2 and 3 (declarations, assignments, `+`, conditional expressions,
+   `if`, `switch`, `try`/`catch`/`finally`, the loops, `break`, `continue`, `return`, pattern variables,
+   same-class methods), runs each body in a small interpreter over all its paths to a bounded number of
+   loop rounds, and compares with the walk. For every generated call: the walk does not panic; an input
+   that can arrive at an argument is in the record, or the record carries a limit, or (the stated loop
+   limit) there is no record because no argument holds an input after one round; a record without a limit
+   names no input that cannot arrive, outside the known over-approximations of `catch`. The seeds are
+   fixed, the test runs at least 20,000 programs in the ordinary test run, and it prints the seed of a
+   failure. Run it once with 200,000 for the pull request.
 1. **The walk.** `TestJavaValueWalk`, table-driven on small handlers, asserts for a marked call which inputs
    reach which argument and which gaps are written:
    - declaration, reassignment, `+=`, concatenation, a cast, a conditional expression;
@@ -150,6 +168,16 @@ hold a request value; collections; lambdas and inner classes as values; types; t
    - an assignment on the right side of `&&` and in both arms of a conditional expression: both values reach
      the call; a pattern variable of `instanceof` and of a `case`;
    - `return port.f(value)`: one `java_call_unread`;
+   - a pattern variable whose name a later block declares again, in an `if`, a `for`, a `try` and a `switch`,
+     and before a field of the same name in the statement text: no failure, and the field is no input;
+   - a `for` whose head declares the statement text and whose update calls a method or reads a name that an
+     earlier loop changed: `java_loop_unresolved`;
+   - a `break` in a `try` whose `finally` changes the text, inside a `switch`: the later call has the value;
+   - an overridable method that returns literal statement text: the gap on the record;
+   - an assignment in the second arm of a conditional expression whose result is dropped; an assignment in
+     `catch` that `finally` reads;
+   - a body on which the walk is made to fail (test hook): the earlier records stay, one
+     `java_value_walk_failed`, exit status as before;
    - a method that is final, a static method and a method of a final class: no `java_method_overridable`; an
      overridable method whose result is returned: the gap;
    - an early `return` before the call on one path;
@@ -201,3 +229,9 @@ approach the same day.
 2026-12-26, after review pass 1 of [#760](https://github.com/zazzcode/zazzles/pull/760): a record inside a loop
 whose values change in a later round carries `java_loop_unresolved`, as in the Python and PHP readers; parts of
 an expression that may not run are evaluated on copies; pattern variables and locals of a `switch` group.
+
+2026-12-26, after review pass 2: a pattern variable is a name only where Java keeps it, after a scan that
+ended on valid Java; a failure of the walk leaves a gap and never ends the scan; the exemption of a `for`
+head name is stated as a rule; exits from a `try` take the state after `finally`; the overridable gap does
+not depend on inputs. The loop rule had failed in a third form, so its acceptance is now a test on generated
+programs and no longer a list of shapes.

@@ -212,27 +212,29 @@ func TestEnclosingEscaper(t *testing.T) {
 	})
 }
 
-// TestEnclosingImports holds that an import in the function around is read as an import.
+// TestEnclosingImports holds that an import in the function around is read as an import. It leaves
+// a gap when it hides something that the scan knows, also when the import is read well.
 func TestEnclosingImports(t *testing.T) {
 	run := "        os.system(request.args['c'])\n        return 'x'\n"
 	for _, tt := range []struct {
 		name, source string
 		commands     int
+		gaps         int
 	}{
-		{"the import of the file again", around(aroundFlask, "", "    import os\n", run, ""), 1},
-		{"a part of the same package", around(aroundFlask, "", "    import os.path\n", run, ""), 1},
-		{"not in the file", around(strings.Replace(aroundFlask, "import os, ", "import ", 1), "", "    import os\n", run, ""), 1},
-		{"another package under the name", around(aroundFlask, "", "    import json as os\n", run, ""), 0},
-		{"over a text of the file", around(aroundFlask+"os = 'x'\n", "", "    import os\n", run, ""), 1},
-		{"over a function of the file", around(aroundFlask+"def run(c):\n    return c\n", "", "    from os import system as run\n", "        run(request.args['c'])\n        return 'x'\n", ""), 1},
+		{"the import of the file again", around(aroundFlask, "", "    import os\n", run, ""), 1, 0},
+		{"a part of the same package", around(aroundFlask, "", "    import os.path\n", run, ""), 1, 0},
+		{"not in the file", around(strings.Replace(aroundFlask, "import os, ", "import ", 1), "", "    import os\n", run, ""), 1, 0},
+		{"another package under the name", around(aroundFlask, "", "    import json as os\n", run, ""), 0, 1},
+		{"over a text of the file", around(aroundFlask+"os = 'x'\n", "", "    import os\n", run, ""), 1, 1},
+		{"over a function of the file", around(aroundFlask+"def run(c):\n    return c\n", "", "    from os import system as run\n", "        run(request.args['c'])\n        return 'x'\n", ""), 1, 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"app.py": tt.source})
 			if got := kindsOf(r)["command_execution_candidate"]; got != tt.commands {
 				t.Errorf("%d commands, want %d", got, tt.commands)
 			}
-			if gaps := r.Entries[0].Gaps; len(gaps) != 0 {
-				t.Errorf("the import has gaps: %v", gaps)
+			if gaps := r.Entries[0].Gaps; len(gaps) != tt.gaps {
+				t.Errorf("gaps %v, want %d", gaps, tt.gaps)
 			}
 		})
 	}
@@ -470,8 +472,9 @@ func TestEnclosingLoss(t *testing.T) {
 	}
 }
 
-// TestEnclosingProjectImport holds that an import of a project file in the function leaves the gap
-// when it hides something that the scan knows. It is not followed.
+// TestEnclosingProjectImport holds that an import in the function which is not followed leaves the
+// gap when it hides something that the scan knows, whether it names a file of the project, a file
+// that the scan does not find or a package.
 func TestEnclosingProjectImport(t *testing.T) {
 	const run = "def run(c):\n    os.system(c)\n"
 	files := map[string]string{
@@ -490,7 +493,8 @@ func TestEnclosingProjectImport(t *testing.T) {
 		{"a project file that hides nothing", "", "from tools import run", "run", "run(request.args['c'])", 0},
 		{"the import of the file again", "from tools import run\n", "from tools import run", "run", "run(request.args['c'])", 0},
 		{"a package that hides nothing", "", "from vendor import run", "run", "run(request.args['c'])", 0},
-		{"the same thing of a package by another path", "", "from flask.globals import request", "request", "return '<p>' + request.args['q']", 0},
+		{"the same thing of a package by another path", "", "from flask.globals import request", "request", "return '<p>' + request.args['q']", 1},
+		{"a module of a package by another path", "", "import posix as os", "os", "os.system(request.args['c'])", 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			all := map[string]string{"app.py": around(aroundFlask+tt.file, "", "    "+tt.load+"\n", "        "+tt.body+"\n", "")}
@@ -502,6 +506,13 @@ func TestEnclosingProjectImport(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a file beside one of a folder", func(t *testing.T) {
+		// The scan looks for tools at the root of the project, not beside web/app.py.
+		r := pythonReport(t, map[string]string{"web/app.py": around(aroundFlask+run, "", "    from tools import run\n", "        run(request.args['c'])\n", ""), "web/tools.py": "import os\n" + run})
+		if got := routeGaps(r, "run"); got != 1 {
+			t.Errorf("%d gaps, want 1", got)
+		}
+	})
 }
 
 // TestEnclosingPath pins that a route has no entry when its path uses a name which the followed
@@ -658,37 +669,40 @@ func TestEnclosingTemplate(t *testing.T) {
 	})
 }
 
-// TestEnclosingFileText holds that a text of the file which a call hands over under its own name
-// is the text in the entry of the call, also when a call that is not read gets the text too. The
-// last case has the same cause without a function around the handler.
+// TestEnclosingFileText pins that a text of the file which a call hands over under its own name is
+// not known in the handler. In the first cases the call in the handler that gets the parameter
+// counts as one that can change the name of the file, so the text is not taken along.
 func TestEnclosingFileText(t *testing.T) {
 	const raw = "card = '<p>{{ q|safe }}</p>'\n"
 	for _, tt := range []struct {
 		name, file, after string
 		want              []string
 	}{
-		{"raw", raw, "wire(card)\n", []string{"GET /v0 xss=raw", "GET /v0 xss=unknown"}},
-		{"encoded", aroundCard, "wire(card)\n", []string{"GET /v0 xss=encoded", "GET /v0 xss=unknown"}},
-		{"raw, and another text", raw, "wire(card)\nwire('<p>{{ q }}</p>')\n", []string{"GET /v0 xss=encoded", "GET /v0 xss=raw", "GET /v0 xss=unknown"}},
-		{"raw, after a call that is not read", raw, "from m import other\nother(card)\nwire(card)\n", []string{"GET /v0 xss=raw", "GET /v0 xss=unknown"}},
-		// The scan does not take these texts along, so only the entry of the decorator is left.
+		{"raw", raw, "wire(card)\n", []string{"GET /v0 xss=unknown"}},
+		{"encoded", aroundCard, "wire(card)\n", []string{"GET /v0 xss=unknown"}},
+		{"raw, and another text", raw, "wire(card)\nwire('<p>{{ q }}</p>')\n", []string{"GET /v0 xss=encoded", "GET /v0 xss=unknown"}},
+		{"raw, after a call that is not read", raw, "from m import other\nother(card)\nwire(card)\n", []string{"GET /v0 xss=unknown"}},
 		{"set again under a condition", aroundCard + "if os.environ.get('RAW'):\n    " + raw, "wire(card)\n", []string{"GET /v0 xss=unknown"}},
 		{"raw, by a list of arguments", raw, "wire(*[card])\n", []string{"GET /v0 xss=unknown"}},
 		{"raw, by keyword", raw, "wire(card=card)\n", []string{"GET /v0 xss=unknown"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			checkEntries(t, around(aroundFlask+tt.file, "card", "", aroundPage, tt.after), tt.want...)
+			r := checkEntries(t, around(aroundFlask+tt.file, "card", "", aroundPage, tt.after), tt.want...)
+			if got := routeGaps(r, "card"); got != 1 {
+				t.Errorf("%d gaps for the text, want 1", got)
+			}
 		})
 	}
 	t.Run("a text that decides a branch", func(t *testing.T) {
+		// As before: a text that a call which is not read gets decides no branch.
 		const wire = "def wire(prefix, mode):\n    @app.get(prefix + '/v0')\n    def v0():\n        if mode == 'on':\n            %s\n        return 'x'\n"
 		const command, both = "os.system(request.args['c'])", "return '<p>' + request.args['q']\n        return '<p>' + str(escape(request.args['q']))"
 		for _, tt := range []struct {
 			name, change, other string // other is the text of a second file
 			known               bool
 		}{
-			{"kept", "announce(MODE)\n", "", true},
-			{"kept, with a local of that name elsewhere", "announce(MODE)\ndef other():\n    MODE = 'on'\n", "", true},
+			{"no call gets it", "", "", true},
+			{"a call gets it", "announce(MODE)\n", "", false},
 			{"global", "def configure():\n    global MODE\n    MODE = read(MODE)\nconfigure()\n", "", false},
 			{"global, and another call", "def configure():\n    global MODE\n    MODE = 'on'\nconfigure()\nannounce(MODE)\n", "", false},
 			{"with", "with read(MODE) as MODE:\n    pass\n", "", false},
@@ -700,7 +714,7 @@ func TestEnclosingFileText(t *testing.T) {
 			{"a second assignment", "MODE = read(MODE)\n", "", false},
 			{"another file, by an attribute", "import conf\nannounce(MODE)\n", "def go():\n    import app\n    app.MODE = 'on'\ngo()\n", false},
 			{"another file, by setattr", "import conf\nannounce(MODE)\n", "import app\nsetattr(app, 'MODE', 'on')\n", false},
-			{"another file that sets another name", "import conf\nannounce(MODE)\n", "import app\napp.LEVEL = 'on'\n", true},
+			{"another file, by its dictionary", "import conf\nannounce(MODE)\n", "import app\napp.__dict__.update(MODE='on')\n", false},
 		} {
 			for kind, body := range map[string]string{"command_execution_candidate": command, "xss_candidate": both} {
 				r := pythonReport(t, map[string]string{"app.py": aroundFlask + "import sys\nfrom settings import announce, read\nMODE = 'off'\n" + tt.change + strings.Replace(wire, "%s", body, 1) + "wire('/a', MODE)\n", "conf.py": tt.other})
@@ -718,7 +732,8 @@ func TestEnclosingFileText(t *testing.T) {
 		checkEntries(t, aroundFlask+"from settings import announce\nPATHS = ['/v0']\nannounce(PATHS)\n"+wire)
 	})
 	t.Run("a start of a path that a call gets", func(t *testing.T) {
-		checkEntries(t, aroundFlask+"from setup import announce\nPREFIX = '/api'\nannounce(PREFIX)\n@app.get(PREFIX + '/v0')\ndef v0():\n    return '<p>' + request.args['q']\n", "GET /api/v0 xss=raw")
+		// As before: the route has no entry.
+		checkEntries(t, aroundFlask+"from setup import announce\nPREFIX = '/api'\nannounce(PREFIX)\n@app.get(PREFIX + '/v0')\ndef v0():\n    return '<p>' + request.args['q']\n")
 	})
 }
 

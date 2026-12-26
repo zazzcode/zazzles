@@ -1,8 +1,6 @@
 package langpy
 
 import (
-	"maps"
-
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -89,10 +87,7 @@ func (s *pythonSet) indexStaticMutations() {
 				target, key := s.resolve(m, name, 0)
 				if (target == nil || target.funcs[key] == nil) && name != "print" && name != "len" && name != "str" {
 					for _, arg := range pyArgs(n) {
-						if arg.Kind() != "identifier" || m.vars[pyText(m, arg)] == nil {
-							continue
-						}
-						if !s.keepsText(m, pyText(m, arg)) {
+						if arg.Kind() == "identifier" && m.vars[pyText(m, arg)] != nil {
 							mark(pyText(m, arg))
 						}
 					}
@@ -122,22 +117,4 @@ func (s *pythonSet) indexStaticMutations() {
 			}
 		})
 	}
-}
-
-// keepsText reports a name of the file that has one text and keeps it: a text is bound to it once,
-// no global statement names it, no file sets an attribute of that name, and no file reaches a name
-// by its text (globals, setattr, exec). A call that gets the text cannot change it. Of any other
-// name nothing is said.
-func (s *pythonSet) keepsText(m *pythonModule, name string) bool {
-	if _, text := pyStaticString(m, m.vars[name]); !text || len(m.bindingsIn(nil, name)) != 1 {
-		return false
-	}
-	if s.setNames == nil {
-		s.setNames = &pythonBindingIndex{attributes: map[string]bool{}}
-		for _, o := range s.modules {
-			s.setNames.dynamic = s.setNames.dynamic || o.bindingIndex().dynamic
-			maps.Copy(s.setNames.attributes, o.bindingIndex().attributes)
-		}
-	}
-	return !s.setNames.dynamic && !s.setNames.attributes[name]
 }

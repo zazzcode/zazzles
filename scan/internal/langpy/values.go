@@ -204,9 +204,6 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			binding = pyPackageLogger
 		}
 		unresolved := f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)
-		if f.importedAround(name) && f.hidesKnown(name) {
-			unnamed = &unresolved // the import is known, the value that it brings is not
-		}
 		return pythonValue{unknown: true, unnamed: unnamed, binding: binding, gaps: []analysis.Gap{unresolved}}
 	case "integer", "float", "true", "false", "none":
 		return pythonValue{literal: pyText(m, n), constant: true}

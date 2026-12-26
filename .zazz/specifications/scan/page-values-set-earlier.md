@@ -70,6 +70,7 @@ The rules of page calls stay, except where one is changed here.
 8. **An output that gets the result of the page call** (rule 5 of page calls) stays as it was, without the page, and the record of the value stands beside it: the output can have several values, and the question is about one.
 9. **A render that a reader knows** gets such values too: `res.locals.q = q; res.render('list')`. The reader read no output for them, so what holds for the values of the call does not hold here: a value has its record also when an output of the page has
    the same input, and when it is the result of a call, `res.locals.q = req.query.q.trim()`. Only a value that the call hands over under the same name, with the same input, takes its place.
+   The model gets the same questions as for a render that no reader knows. With the shorter request of a known render it confirmed `int(q)` and a counter of the project (4 of 7 safe programs, against 2 of 7; 4 of 4 weak ones both times).
 10. **Requests of other records keep their bytes.**
 
 **Changed after review pass 1, 2026-12-25.** The first version chose the lines that name the object, told the model that these are all, and held a record when the object had a second name. The review found six ordinary forms that this list of names missed,
@@ -164,7 +165,7 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 - What stays wrong: a function of the handler or the class that replaces the value, now and then; `ctx.session` taken for data of the page; a value made safe before it is given, when the output is judged wrongly.
 - Sample applications without a model: 6,733 records, none lost. Two records with the gap became four that are asked about, and 13 have the new wording of the gap. Every other request has the same bytes. Juice Shop (381 records) and VCX-nestjs (50) are among
   them as larger TypeScript applications. No line of either gives a page a value in this form, so they show that nothing broke and not that the change helps.
-- Paid requests: 1,877. 492 for the design, 326 for the first version, 883 for the second, 93 for the branches, 83 for sealed set C.
+- Paid requests: 2,007. 492 for the design, 326 for the first version, 883 for the second, 93 for the branches, 120 for sealed set C, 93 for the repairs after it.
 
 **Sealed set C: the goals are missed.** It was opened once on 2026-12-25, after review pass 10 found nothing to change, and judged with commit `c5d211718` and with `stage` (`282e13725`) beside it. All four digests matched. 46 paid requests.
 
@@ -196,4 +197,9 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 - Python: when the scanner reads the page itself, as for `v.put('q', q); return v.show('a.html', n=1)`, the values of earlier lines were left out.
 - The first repair of that found the page only by a text in the call, and not for `page = 'a.html'; return v.show(page, n=1)`. It also gave a value a second record when the call hands the same one over: `v.put('q', q); return v.show('a.html', q=q)`.
 
-The opened set gives 14 of 39 and 10 of 63 with the repair (37 paid requests). That only shows that the repair works.
+Review pass 12 found an older defect in the same file, which is repaired with it: in Python the inputs of a record had another order in each run, and so its id and its request changed.
+
+**What the repair costs.** A result of a query that an earlier line gives a known render, `res.locals.user = await User.findById(id)`, is asked about now, as it was for other renders. In an ordinary Express handler with eleven such lines, 7 records are asked instead of 2.
+**What stays wrong:** `view.put('q', escape(q))` with `escape` from a package is Confirmed on a page that writes it raw. The request does not show the import of a function that is called inside of the value. It is the same when the call hands the value over, also on `stage`.
+
+The opened set gives 14 of 39 and 10 of 63 with the repairs, judged twice (74 paid requests). That only shows that the repair works.

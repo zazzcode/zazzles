@@ -705,6 +705,9 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 			for _, u := range pageUses(t, map[string]string{"package.json": "{}", "views/" + page: "<p><%- q %> <%= n %></p>",
 				"app.js": "const express = require('express'); const { clean, other, kept, load } = require('./more'); const app = express(); " + engine + "\napp.get('/s', (req, res) => { " + body + " });"}) {
 				if _, _, earlier := analysis.EarlierValue(u); earlier {
+					if u.APIModel.ID != analysispacks.PageCallContract || u.XSS.ContentType != "unknown" {
+						t.Errorf("%s: the question depends on who shows the page", body)
+					}
 					uses = append(uses, u)
 				}
 			}

@@ -320,7 +320,7 @@ func (f *pythonFlow) pageRest(n *sitter.Node, names []string, handed []pageHande
 			f.recordPage(pagePlace{at: n, known: true, on: on}, parse.CalledPage{Search: in, Page: page, Folder: folder}, handed, start)
 			return slices.ContainsFunc(f.report.Uses[made:], func(u analysis.CandidateUse) bool {
 				_, _, earlier := analysis.EarlierValue(u)
-				return !earlier
+				return !earlier && !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageValueUnresolved }) // only a value of an earlier line is held here
 			})
 		}
 	}
@@ -361,6 +361,7 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 
 // recordValues makes one record of the values.
 func (f *pythonFlow) recordValues(p pagePlace, r parse.PageRecord[pythonValue], extra []analysis.Evidence, recorded parse.ValueOrigins) {
+	p.known = p.known && !r.Earlier // whoever shows the page, the question about such a value is the same
 	span := parse.Span(f.module.file, p.at)
 	var all pythonValue
 	for _, h := range r.Values {

@@ -264,6 +264,7 @@ func (f *phpFlow) projectFunction(call *sitter.Node) []analysis.Evidence {
 
 // recordValues makes one record of the values.
 func (f *phpFlow) recordValues(p pagePlace, r parse.PageRecord[phpValue], shown []analysis.Evidence, recorded parse.ValueOrigins) {
+	p.known = p.known && !r.Earlier // whoever shows the page, the question about such a value is the same
 	m, span := f.module, parse.Span(f.module.file, p.at)
 	var all phpValue
 	for _, h := range r.Values {

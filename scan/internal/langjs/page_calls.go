@@ -326,6 +326,7 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 
 // recordValues makes one record of the values.
 func (f *flow) recordValues(p pagePlace, page parse.CalledPage, r parse.PageRecord[value], extra []analysis.Evidence, cut bool, recorded parse.ValueOrigins) {
+	p.known = p.known && !r.Earlier // whoever shows the page, the question about such a value is the same
 	s, span := f.set, parse.Span(f.module.file, p.at)
 	var all value
 	for _, h := range r.Values {

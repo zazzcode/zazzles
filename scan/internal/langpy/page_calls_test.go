@@ -457,6 +457,7 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 		"v.q = a\n    return v.show('list.html', n=made_up.find(a))":                           "q",
 		"v.put('q', a)\n    v.put('q', 'all')\n    return v.show('list.html', n=1)":            "q",
 		"page = 'list.html'\n    v.put('q', a)\n    return v.show(page, n=1)":                  "q",
+		"v.put('q', a)\n    return v.show(PAGES[b], n=1)":                                      "",
 		"v.put('q', a)\n    return v.show('list.html', q=a)":                                   "",
 		"v.put('q', a)\n    return v.show('list.html', q='all')":                               "q",
 		"v.put('q', a)\n    v = made_up.pages()\n    return v.show('list.html', n=1)":          "",
@@ -470,9 +471,12 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 		"v.put('q', a)\n    return flask.render_template('list.html', n=1)":                    "",
 	} {
 		var uses []analysis.CandidateUse
-		for _, u := range pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>\n{{ n|safe }}\n",
-			"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a, b = flask.request.args.get('q'), made_up.b()\n    v, w = made_up.pages(), made_up.pages()\n    " + body + "\n"}) {
+		for _, u := range pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>\n{{ n|safe }}\n", "templates/other.html": "<p>none</p>",
+			"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\nPAGES = {'l': 'list.html', 'o': 'other.html'}\n\n@app.route('/s')\ndef run():\n    a, b = flask.request.args.get('q'), made_up.b()\n    v, w = made_up.pages(), made_up.pages()\n    " + body + "\n"}) {
 			if _, _, earlier := analysis.EarlierValue(u); earlier {
+				if u.APIModel.ID != analysispacks.PageCallContract || u.XSS.ContentType != "unknown" {
+					t.Errorf("%s: the question depends on who shows the page", body)
+				}
 				uses = append(uses, u)
 			}
 		}
@@ -484,7 +488,7 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 
 // TestValueSetEarlierLeavesOtherRecords: the record of a value changes nothing on the way of the values that the call hands over.
 func TestValueSetEarlierLeavesOtherRecords(t *testing.T) {
-	for _, given := range []string{"pass", "v.put('q', a)"} {
+	for _, given := range []string{"pass", "v.put('q', a)", "v.put('q', a)\n    prepare(v)"} {
 		others := 0
 		for _, u := range pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>",
 			"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a, v = flask.request.args.get('q'), made_up.pages()\n    " + given + "\n    return v.show('list.html', {'other': a})\n"}) {

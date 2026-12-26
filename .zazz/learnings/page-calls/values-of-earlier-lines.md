@@ -101,6 +101,8 @@ Ten applications of an author who did not know the scanner, 39 weak and 63 safe 
 - **A review finds what a rule does wrong, and not what the rule is not asked about.** After pass 4 the reviews were mostly about `Reaches`, which now holds back none of 458,370 values that arrive. None of the 26 misses on set C comes from it.
 - **Ask a reviewer for the lost record.** Pass 11 got the question "where does a value disappear without any record?" and found three more places in one pass, two of them older than the change.
 
+- **One question for one kind of value.** A value of an earlier line had a shorter request when the reader knows the render. The model then confirmed `int(q)` and a counter, which it judged right with the longer one. No free check shows this: the records were right, and only the answers were not. Judge a few safe programs after each change of what is asked.
+
 ## What it does not do
 
 - It is not sure of a value that a function of the project replaces. `defaults()` with `ctx.state.q = 'all'` inside was answered wrongly in versions 2 to 5.
@@ -109,4 +111,4 @@ Ten applications of an author who did not know the scanner, 39 weak and 63 safe 
 
 ## Cost
 
-1,877 paid requests: 492 for the design, 326 for the first version, 883 for versions 2 to 5, 93 for the branches, 83 for sealed set C.
+2,007 paid requests: 492 for the design, 326 for the first version, 883 for versions 2 to 5, 93 for the branches, 120 for sealed set C, 93 for the repairs after it.

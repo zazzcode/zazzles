@@ -506,8 +506,12 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 	} {
 		var uses []analysis.CandidateUse
 		for _, u := range phpAnalyze(t, phpFixture(t, map[string]string{"templates/list.html.twig": "<p>{{ q|raw }} {{ n|raw }}</p>",
-			"C.php": "<?php\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\nuse Symfony\\Component\\HttpFoundation\\Request;\nclass C extends AbstractController {\n#[Route('/s')]\npublic function s(Request $request) { " + body + " } }\n"}), "").Uses {
+			"composer.json": `{"require":{"symfony/framework-bundle":"^7.0","symfony/twig-bundle":"^7.0"},"autoload":{"psr-4":{"App\\\\":"src/"}}}`,
+			"src/C.php":     "<?php\nnamespace App;\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\nuse Symfony\\Component\\HttpFoundation\\Request;\nclass C extends AbstractController {\n#[Route('/s')]\npublic function s(Request $request) { " + body + " } }\n"}), "").Uses {
 			if _, _, earlier := analysis.EarlierValue(u); earlier {
+				if u.APIModel.ID != analysispacks.PageCallContract || u.XSS.ContentType != "unknown" {
+					t.Errorf("%s: the question depends on who shows the page", body)
+				}
 				uses = append(uses, u)
 			}
 		}

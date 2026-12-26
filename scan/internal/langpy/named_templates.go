@@ -141,13 +141,16 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []string, [
 	for _, file := range files {
 		whole = whole && f.templateWhole(file.Text, locals, 0)
 	}
-	for k, v := range locals {
-		if len(v.deps) > 0 && (!whole || !f.templateUsed[k] && !mapped[k]) { // a mapping handed over gives its fields
+	for _, k := range slices.Sorted(maps.Keys(locals)) {
+		if v := locals[k]; len(v.deps) > 0 && (!whole || !f.templateUsed[k] && !mapped[k]) { // a mapping handed over gives its fields
 			rest = pyCombine(rest, v)
 		}
 	}
 	handed := f.localValues(locals, mapped)
 	f.templateUsed = nil
+	if len(names) > 1 {
+		names = nil // a table of pages: nobody says which one it is
+	}
 	return true, rest, names, handed
 }
 

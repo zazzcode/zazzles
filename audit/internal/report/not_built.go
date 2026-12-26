@@ -28,13 +28,18 @@ func newNotBuilt(projects []model.Project) notBuilt {
 
 // fixReason says why a vulnerable package has no fix target, or why its target leaves advisories open, and
 // names at most one later release. It is "" for an ecosystem whose reader does not decide the target.
-// Rule: it prints the facts of maveninv.FactsOf and concludes nothing itself.
-func fixReason(ecosystem string, l model.Library, releases map[string][]string) string {
+// Rule: it prints the facts of maveninv.FactsOf and concludes nothing itself. It follows model.FixAgeText, and
+// speaks only of what a release that is too new leaves open. unaged says that a later release can be too new.
+func fixReason(ecosystem string, l model.Library, releases map[string][]string, unaged bool) string {
 	if !model.EcosystemOf(ecosystem).ReaderFix || len(l.Advisories) == 0 || l.Fix.Target != "" && len(l.Fix.Unresolved) == 0 {
 		return ""
 	}
+	young := l.Fix.TooNew
+	if young != nil && !slices.ContainsFunc(l.Fix.Unresolved, func(id string) bool { return !young.ClearsID(id) }) {
+		return ""
+	}
 	f := maveninv.FactsOf(l, releases)
-	if l.Fix.Target == "" && f.Named > 0 {
+	if l.Fix.Target == "" && f.Named > 0 && young == nil {
 		text := "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories."
 		if f.OtherKind {
 			text += " " + sameKind
@@ -45,7 +50,14 @@ func fixReason(ecosystem string, l model.Library, releases map[string][]string) 
 	if l.Fix.Target != "" {
 		here, text = "the target", "The target is the lowest release that clears the other advisories. Of the unresolved, "
 	}
-	return text + strings.Join(openCases(f, here), "; ") + ". " + nextRelease(f, here)
+	if young != nil {
+		text = "Of the other advisories, "
+	}
+	text += strings.Join(openCases(f, here), "; ") + ". " + nextRelease(f, here)
+	if unaged && f.Next != "" {
+		text += " Audit did not check its age, and it can be younger than the minimum release age."
+	}
+	return text
 }
 
 // openCases gives a clause for each case of the open advisories.

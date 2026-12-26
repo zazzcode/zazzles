@@ -91,6 +91,16 @@ func (p ReleaseAgePolicy) minutesFor(name, version string) int {
 	return p.Minutes
 }
 
+// InstallableAt is when a release published at the given time reaches a minimum release age, "" when
+// that cannot be told.
+func InstallableAt(published string, minutes int) string {
+	at, err := time.Parse(time.RFC3339, published)
+	if err != nil || minutes <= 0 {
+		return ""
+	}
+	return at.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339Nano)
+}
+
 // Check applies the policy to one release by its publish time: "eligible", "ineligible" or
 // "unknown", with the reason of the last two.
 func (p ReleaseAgePolicy) Check(name, version, publishTime string) (string, string) {

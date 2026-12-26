@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -29,17 +28,22 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 		if i >= len(b.Manifest.Projects) {
 			break
 		}
-		at := slices.IndexFunc(candidates, func(c facts.ProjectCandidates) bool { return c.Dir == p.Dir && c.Ecosystem == p.Ecosystem })
-		if at < 0 {
-			continue
-		}
-		entry := &candidates[at]
 		add := func(term, text string) {
 			if text != "" {
 				notes = append(notes, depdigest.Note{Term: term, Dir: p.Dir, Ecosystem: p.Ecosystem, Text: text})
 			}
 		}
-		add("Fixes too new to install", tooNewNote(entry, b.minimumAge(i, p, entry)))
+		if model.EcosystemOf(p.Ecosystem).ReaderFix {
+			tooNew, unknown := fixAgeNotes(p)
+			add(tooNewTerm, tooNew)
+			add("Fix targets of unknown age", unknown)
+		}
+		at := slices.IndexFunc(candidates, func(c facts.ProjectCandidates) bool { return c.Dir == p.Dir && c.Ecosystem == p.Ecosystem })
+		if at < 0 {
+			continue
+		}
+		entry := &candidates[at]
+		add(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)))
 		switch {
 		case p.Ecosystem == "python":
 			installed, _ := b.installedPackages(i, f.Scope)
@@ -50,6 +54,29 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 		}
 	}
 	return notes
+}
+
+// tooNewTerm heads the list that the remediation framework's cooldown guide names.
+const tooNewTerm = "Fixes too new to install"
+
+// fixAgeNotes are the notes of a project whose fix targets come from the reader and not from a plan.
+func fixAgeNotes(p model.Project) (tooNew, unknown string) {
+	var young, undated []string
+	for _, l := range p.Libraries {
+		if row := model.TooNewRow(l); row != "" {
+			young = append(young, row)
+		}
+		if l.Fix.AgeReason != "" {
+			undated = append(undated, quoted(l.Name+" "+l.Fix.Target))
+		}
+	}
+	if len(young) > 0 {
+		tooNew = "each of these releases clears advisories, but it is younger than the minimum release age. " + noted(young) + "."
+	}
+	if len(undated) > 0 {
+		unknown = "Audit could not read when these releases were published, so each can be younger than the minimum release age. " + noted(undated) + "."
+	}
+	return tooNew, unknown
 }
 
 // noted joins package lines, bounded, with a count of the rest.
@@ -63,16 +90,6 @@ func noted(rows []string) string {
 }
 
 func quoted(s string) string { return "`" + strings.ReplaceAll(model.CleanText(s), "`", "'") + "`" }
-
-// installableAt is when a release published at the given time reaches the minimum release age,
-// "" when that cannot be told.
-func installableAt(published string, minutes int) string {
-	at, err := time.Parse(time.RFC3339, published)
-	if err != nil || minutes <= 0 {
-		return ""
-	}
-	return at.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339Nano)
-}
 
 // minimumAge is the saved minimum release age with the exclusions that shorten it for a package,
 // which the companion does not state.
@@ -116,7 +133,7 @@ func tooNewNote(entry *facts.ProjectCandidates, age *facts.ReleaseAgeRecord) str
 				row += " needs " + quoted(name+" "+version) + ", which"
 			}
 			row += " was published " + quoted(published)
-			if end := installableAt(published, age.MinutesFor(name, version)); end != "" {
+			if end := facts.InstallableAt(published, age.MinutesFor(name, version)); end != "" {
 				row += " and can be installed from " + quoted(end)
 			}
 			rows = append(rows, row)

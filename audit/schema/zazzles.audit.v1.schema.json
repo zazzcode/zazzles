@@ -452,7 +452,7 @@
           "type": "boolean"
         },
         "min_release_age": {
-          "description": "Audit's own minimum release age floor, recorded with remediation facts.",
+          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run that audited a project from an inventory.",
           "type": "string"
         }
       },
@@ -781,6 +781,17 @@
           "items": {
             "$ref": "#/$defs/LastAffected"
           }
+        },
+        "age_reason": {
+          "description": "release_age_unknown when Audit could not tell whether the target has the minimum release age.",
+          "type": "string",
+          "enum": [
+            "release_age_unknown"
+          ]
+        },
+        "too_new": {
+          "description": "The release that would be the target if it had the minimum release age.",
+          "$ref": "#/$defs/TooNew"
         }
       },
       "required": [
@@ -788,6 +799,43 @@
         "change",
         "source",
         "unresolved"
+      ],
+      "additionalProperties": false
+    },
+    "TooNew": {
+      "description": "TooNew is a release that clears advisories and is younger than the minimum release age.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "The release, which would be the target if it had the minimum release age.",
+          "type": "string"
+        },
+        "change": {
+          "description": "Size of the change from the installed version to the release.",
+          "type": "string"
+        },
+        "published": {
+          "description": "A time at or after the publication of the release, in RFC 3339.",
+          "type": "string"
+        },
+        "installable_at": {
+          "description": "When the release has the minimum release age, in RFC 3339.",
+          "type": "string"
+        },
+        "clears": {
+          "description": "First identifier of each advisory that the release clears.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "target",
+        "change",
+        "published",
+        "installable_at",
+        "clears"
       ],
       "additionalProperties": false
     },
@@ -2675,7 +2723,7 @@
           "type": "boolean"
         },
         "min_release_age": {
-          "description": "Audit's own minimum release age floor, recorded with remediation facts.",
+          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run that audited a project from an inventory.",
           "type": "string"
         },
         "package_freshness": {

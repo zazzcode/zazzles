@@ -42,6 +42,7 @@ func countSubjects(subjects []string) int {
 const (
 	LimitFixesNotProvided  = "fixes_not_provided"
 	LimitFixesNotNamed     = "fixes_not_named"
+	LimitFixesTooNew       = "fixes_too_new"
 	LimitTargetsNotAudited = "targets_not_audited"
 )
 
@@ -142,6 +143,10 @@ var inventoryLimits = []inventoryLimit{
 	{kind: LimitFixesNotNamed,
 		one:     "vulnerable package has no fix target: its advisories name no fixed version in the range that holds the installed version, though one can name a fix for a later range of versions",
 		many:    "vulnerable packages have no fix target: their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later range of versions",
+		covered: "it is about fixes"},
+	{kind: LimitFixesTooNew,
+		one:     "vulnerable package has no fix target: the release that clears its advisories is younger than the minimum release age",
+		many:    "vulnerable packages have no fix target: the releases that clear their advisories are younger than the minimum release age",
 		covered: "it is about fixes"},
 	{kind: LimitTargetsNotAudited,
 		one:     "fix target was checked only against the advisories of the installed version; it can have advisories of its own",

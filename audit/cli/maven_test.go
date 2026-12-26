@@ -63,7 +63,7 @@ func mavenCentral(t *testing.T, changed map[string]*string) Env {
 		if text == nil {
 			return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
 		}
-		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(*text))}, nil
+		return listReply(*text), nil
 	})
 	return env
 }
@@ -72,6 +72,11 @@ func mavenCentral(t *testing.T, changed map[string]*string) Env {
 func releaseList(name string) string {
 	group, artifact, _ := strings.Cut(name, ":")
 	return strings.ReplaceAll(group, ".", "/") + "/" + artifact + "/maven-metadata.xml"
+}
+
+// listReply is a document of Maven Central that did not change for a long time, so no release that it lists is young.
+func listReply(text string) *http.Response {
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Last-Modified": {"Sun, 01 Nov 2026 08:00:00 GMT"}}, Body: io.NopCloser(strings.NewReader(text))}
 }
 
 func releaseListText(versions ...string) *string {

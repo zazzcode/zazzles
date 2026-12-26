@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/osvscanner"
@@ -23,8 +24,9 @@ func (n NotExamined) Error() string {
 	return fmt.Sprintf("OSV-Scanner did not examine %d packages of the inventory", int(n))
 }
 
-// Libraries returns the vulnerable packages of an inventory.
-func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library, error) {
+// Libraries returns the vulnerable packages of an inventory. The policy decides which releases are too
+// young to be a fix target; its zero value admits all.
+func Libraries(raw []byte, i inventory.Inventory, scope string, policy facts.ReleaseAgePolicy) ([]model.Library, error) {
 	rows, err := osvscanner.ReadMaven(raw)
 	if err != nil {
 		return nil, err
@@ -78,7 +80,7 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 			unlisted = append(unlisted, model.CleanText(l.Name))
 			continue
 		}
-		l.Fix = publishedFix(l, i.Releases[n].Versions)
+		l.Fix = agedFix(l, i.Releases[n], policy)
 		libraries = append(libraries, l)
 	}
 	if len(unlisted) > 0 {
@@ -175,7 +177,7 @@ type Facts struct {
 
 // FactsOf reads the advisories of a package against its saved releases, which it finds by name.
 // Rule: Next is tested against every advisory of the installed version, so that it never brings back what the
-// target cleared. The run did not ask for the advisories of Next itself, so nothing here says that it has none.
+// target cleared. An advisory that the release above the minimum age clears is in no count. The run did not ask for the advisories of Next itself, so nothing here says that it has none.
 func FactsOf(l model.Library, releases map[string][]string) Facts {
 	here := cmp.Or(l.Fix.Target, l.Version)
 	outside := func(version string) bool {
@@ -183,7 +185,7 @@ func FactsOf(l model.Library, releases map[string][]string) Facts {
 	}
 	f := Facts{Clear: outside(here)}
 	for _, a := range l.Advisories {
-		if l.Fix.Target == "" || slices.Contains(l.Fix.Unresolved, a.IDs[0]) {
+		if (l.Fix.Target == "" || slices.Contains(l.Fix.Unresolved, a.IDs[0])) && !l.Fix.TooNew.ClearsID(a.IDs[0]) {
 			f.count(l.Version, here, a)
 		}
 	}

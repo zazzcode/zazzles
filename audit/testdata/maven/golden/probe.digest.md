@@ -13,7 +13,7 @@ Publishers' own advisories: not checked. Audit does not ask the publishers of Ma
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (maven): tool `osv-scanner 2.7.1`, Maven packages resolved by Audit from `pom.xml` and 2 modules, inventory `sha256:e6ae6b2a`; copies not computed (not built yet for Maven).
+- Project `.` (maven): tool `osv-scanner 2.7.1`, Maven packages resolved by Audit from `pom.xml` and 2 modules, inventory `sha256:8886dd33`; copies not computed (not built yet for Maven).
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
 - Publisher advisories: not checked; Audit does not ask the publishers of Maven packages yet.
 - Usage scan: not assessed.

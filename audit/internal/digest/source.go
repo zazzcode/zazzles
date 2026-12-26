@@ -31,6 +31,8 @@ type InventorySource struct {
 	SHA256           string
 	// Releases has the saved releases of the vulnerable packages by name, nil when they could not be read.
 	Releases map[string][]string
+	// Unaged names the packages with a release that can be younger than the minimum release age.
+	Unaged []string
 }
 
 // InventoryState is what a run saved about a project whose packages come only from an inventory. The

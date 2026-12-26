@@ -135,8 +135,12 @@ func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySou
 		source.Manifest, source.Modules = packages.Modules[0].Manifest, len(packages.Modules)-1
 	}
 	source.Releases = map[string][]string{}
+	policy := b.inventoryAgePolicy(packages)
 	for _, r := range packages.Releases {
 		source.Releases[r.Name] = r.Versions
+		if maveninv.Unaged(r, policy) {
+			source.Unaged = append(source.Unaged, r.Name)
+		}
 	}
 	for _, l := range packages.Limits {
 		// A kind without words stands in no report, so nothing sends the reader to its names.

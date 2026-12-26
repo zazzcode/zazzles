@@ -28,6 +28,7 @@
       "max_age": "24h0m0s",
       "remediation_facts": false,
       "inspect_artifacts": false,
+      "min_release_age": "24h0m0s",
       "package_freshness": false,
       "package_freshness_include": [],
       "timeout": "5m0s",
@@ -40,6 +41,7 @@
       "--max-age=24h0m0s",
       "--remediation-facts=false",
       "--inspect-artifacts=false",
+      "--min-release-age=24h0m0s",
       "--package-freshness=false",
       "--timeout=5m0s",
       "--no-input=false"
@@ -240,7 +242,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "35f4a6e3c12b5f12d650ce7cdc5f8e78ba361cfdc876db56dab5c8c6f9423516"
+    "sha256": "51794a7245f97eceb6c460e9f8c6a12a57f84a0aa348d0ca60a5325a820afaa1"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -287,7 +289,7 @@
       "outcome": "audited",
       "inventory": {
         "path": "raw/projects/1/inventory.json",
-        "sha256": "e6ae6b2abd547479287acff669de2f3115a3a73f6079aeee8bdfc8526850840e",
+        "sha256": "8886dd33b5e0a74764b2b822c104b350c8f752ead5804451d10763672889cc00",
         "scope": "inventory"
       },
       "passes": [

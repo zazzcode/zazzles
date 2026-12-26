@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
@@ -72,7 +73,7 @@ func TestLibraries(t *testing.T) {
 		{"prod", []string{"g:d prod direct=true 1 lib d"}},
 		{"dev", []string{"g:t dev direct=true 1 app t"}},
 	} {
-		libraries, err := Libraries(scan("t!", "d!"), two(), c.scope)
+		libraries, err := Libraries(scan("t!", "d!"), two(), c.scope, facts.ReleaseAgePolicy{})
 		var got []string
 		for _, l := range libraries {
 			got = append(got, describe(l))
@@ -96,7 +97,7 @@ func TestPathThroughDevelopment(t *testing.T) {
 		"all":  "g:d prod direct=true 4 tests d, both c>d, . t>d, both t>d",
 		"prod": "g:d prod direct=false 2 both c>d, . t>d",
 	} {
-		libraries, err := Libraries(scan("t", "d!", "c"), i, scope)
+		libraries, err := Libraries(scan("t", "d!", "c"), i, scope, facts.ReleaseAgePolicy{})
 		if err != nil || len(libraries) != 1 || describe(libraries[0]) != want || libraries[0].DirectnessUnknown {
 			t.Errorf("%s: %+v %v", scope, libraries, err)
 		}
@@ -104,12 +105,12 @@ func TestPathThroughDevelopment(t *testing.T) {
 }
 
 func TestLibrariesCoverage(t *testing.T) {
-	libraries, err := Libraries(scan("d!"), two(), "all")
+	libraries, err := Libraries(scan("d!"), two(), "all", facts.ReleaseAgePolicy{})
 	var missing NotExamined
 	if !errors.As(err, &missing) || missing != 1 || len(libraries) != 1 {
 		t.Errorf("%d libraries, %v", len(libraries), err)
 	}
-	if libraries, err := Libraries(scan("t", "d", "other!"), two(), "all"); err == nil || libraries != nil || errors.As(err, &missing) {
+	if libraries, err := Libraries(scan("t", "d", "other!"), two(), "all", facts.ReleaseAgePolicy{}); err == nil || libraries != nil || errors.As(err, &missing) {
 		t.Errorf("a vulnerable package that the inventory does not hold: %v %v", libraries, err)
 	}
 }
@@ -132,7 +133,7 @@ func TestPathsOfManyRoutes(t *testing.T) {
 	for _, p := range m.Packages {
 		names = append(names, strings.TrimPrefix(p.Name, "g:"))
 	}
-	libraries, err := Libraries(scan(append(names[:len(names)-1:len(names)-1], "b19!")...), inventory.Inventory{Modules: []inventory.Module{m}, Releases: []inventory.Releases{{Name: "g:b19", Versions: []string{"2"}}}}, "all")
+	libraries, err := Libraries(scan(append(names[:len(names)-1:len(names)-1], "b19!")...), inventory.Inventory{Modules: []inventory.Module{m}, Releases: []inventory.Releases{{Name: "g:b19", Versions: []string{"2"}}}}, "all", facts.ReleaseAgePolicy{})
 	if err != nil || len(libraries) != 1 || len(libraries[0].Paths) != maxPaths || libraries[0].PathCount != 1<<19 {
 		t.Fatalf("%v %v", libraries, err)
 	}
@@ -298,7 +299,7 @@ func TestLibrariesNeedsReleases(t *testing.T) {
 	i := two()
 	for _, want := range []string{"g:d, ", "g:d, g:t, "} {
 		i.Releases = i.Releases[1:]
-		if libraries, err := Libraries(scan("t!", "d!"), i, "all"); err == nil || libraries != nil || !strings.Contains(err.Error(), "no list of releases for "+want) {
+		if libraries, err := Libraries(scan("t!", "d!"), i, "all", facts.ReleaseAgePolicy{}); err == nil || libraries != nil || !strings.Contains(err.Error(), "no list of releases for "+want) {
 			t.Errorf("%v %v", libraries, err)
 		}
 	}

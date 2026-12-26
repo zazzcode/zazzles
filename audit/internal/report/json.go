@@ -334,7 +334,8 @@ func safeLibrary(l model.Library) bool {
 		return false
 	}
 	if slices.ContainsFunc([]string{l.Name, l.Version, l.Fix.Package, l.Fix.Target, l.Fix.Change, l.Fix.Source}, model.HasFilePath) ||
-		slices.ContainsFunc(l.Fix.Unresolved, model.HasFilePath) ||
+		slices.ContainsFunc(l.Fix.Unresolved, model.HasFilePath) || model.HasFilePath(l.Fix.AgeReason) ||
+		l.Fix.TooNew != nil && slices.ContainsFunc(append([]string{l.Fix.TooNew.Target, l.Fix.TooNew.Change, l.Fix.TooNew.Published, l.Fix.TooNew.InstallableAt}, l.Fix.TooNew.Clears...), model.HasFilePath) ||
 		slices.ContainsFunc(l.Fix.AboveLastAffected, func(a model.LastAffected) bool {
 			return model.HasFilePath(a.ID) || model.HasFilePath(a.Version)
 		}) {

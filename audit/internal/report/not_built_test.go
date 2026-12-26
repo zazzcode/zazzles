@@ -105,13 +105,13 @@ func TestFixReason(t *testing.T) {
 		if c.releases != nil {
 			releases["g:a"] = c.releases
 		}
-		if got := fixReason("maven", l, releases); got != c.want {
+		if got := fixReason("maven", l, releases, false); got != c.want {
 			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.want)
 		}
-		if got := fixReason("python", l, releases); got != "" {
+		if got := fixReason("python", l, releases, false); got != "" {
 			t.Errorf("%s, another ecosystem: %q", c.name, got)
 		}
-		if l.Fix.Unresolved = nil; c.target != "" && fixReason("maven", l, releases) != "" {
+		if l.Fix.Unresolved = nil; c.target != "" && fixReason("maven", l, releases, false) != "" {
 			t.Errorf("%s: a reason with nothing unresolved", c.name)
 		}
 	}
@@ -137,6 +137,36 @@ func TestCoverageOfExcludedProjects(t *testing.T) {
 		p := model.RemediationProject{Dir: projects[i].Dir, Ecosystem: projects[i].Ecosystem, Candidates: "not_requested"}
 		if got := candidateCoverage(projects, p); got != want {
 			t.Errorf("%s: %q, want %q", p.Dir, got, want)
+		}
+	}
+}
+
+// TestFixReasonBesideYoungRelease checks that the reason speaks only of what the release that is too new leaves
+// open, and does not say of the others that no release clears them.
+func TestFixReasonBesideYoungRelease(t *testing.T) {
+	advisory := func(id, affected, patched string) model.Advisory {
+		return model.Advisory{IDs: []string{id}, Affected: affected, Patched: patched}
+	}
+	const other = "Of the other advisories, 1 gives only a last affected version (1.5). On Maven Central, the newest stable release of the same kind in the 1 line is 1.7. It is outside the range of every advisory listed for the installed version."
+	both := []model.Advisory{advisory("A", "<1.4", ">=1.4"), advisory("B", "<=1.5", "")}
+	for _, c := range []struct {
+		name       string
+		advisories []model.Advisory
+		target     string
+		unresolved []string
+		unaged     bool
+		want       string
+	}{
+		{"all are cleared, no target", both[:1], "", []string{"A"}, true, ""},
+		{"all are cleared, a target clears a part", both[:1], "1.2", []string{"A"}, true, ""},
+		{"one stays open", both, "", []string{"A", "B"}, false, other},
+		{"one stays open beside a target", both, "1.2", []string{"A", "B"}, false, other},
+		{"the age of the later release is not known", both, "", []string{"A", "B"}, true, other + " Audit did not check its age, and it can be younger than the minimum release age."},
+	} {
+		l := model.Library{Name: "g:a", Version: "1.0", Advisories: c.advisories,
+			Fix: model.Fix{Target: c.target, Unresolved: c.unresolved, TooNew: &model.TooNew{Target: "1.4", Clears: []string{"A"}}}}
+		if got := fixReason("maven", l, map[string][]string{"g:a": {"1.0", "1.2", "1.4", "1.7"}}, c.unaged); got != c.want {
+			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.want)
 		}
 	}
 }

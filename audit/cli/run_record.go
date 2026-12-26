@@ -56,6 +56,9 @@ func (b *bundle) recordOrigin(command string, common commonFlags, detail enrichm
 		PackageFreshnessInclude: append([]string{}, slices.Sorted(maps.Keys(freshness.include))...),
 		NoInput:                 noInput, Pretty: detail.pretty,
 	}
+	if slices.ContainsFunc(b.Manifest.Projects, func(p projectRun) bool { return p.Inventory != nil }) {
+		options.MinReleaseAge = detail.minReleaseAge.String() // It decides the fix targets of such a project.
+	}
 	if noInput != nil {
 		options.Timeout = timeout.String()
 	}

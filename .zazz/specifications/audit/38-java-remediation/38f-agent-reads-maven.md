@@ -2,7 +2,7 @@
 
 [Plan](README.md) · **Branch:** `audit-38f-agent-reads-maven`, on `stage` with
 [37d](../37-java/37d-maven-findings.md) merged. It is a sibling of the stack 38a to 38e and needs nothing of it.
-**Size:** 28 counted files, plus two fixture bundles. The first estimate was 9; the change log says what grew. **Evaluator change:** none. No model is called.
+**Size:** 27 counted files, 10 of them specification pages of the lane, plus two fixture bundles. The first estimate was 9; the change log says what grew. **Evaluator change:** none. No model is called.
 
 ## 0. Capability
 
@@ -105,7 +105,6 @@ for Maven, `audit compare` decides nothing for Maven versions yet, and the signe
 | `audit/internal/parse/mavenproject/discover.go`, `audit/internal/run/maven.go` | Modified | They ask `BelowTarget` there |
 | `audit/cli/safety_test.go` | Modified | `internal/mavenlayout` is on the list of packages that Audit may import |
 | `.zazz/architecture/README.md` | Modified | One row for `internal/mavenlayout` |
-| `docs/audit/reference/manifest.md` | Modified | What `files[]` holds |
 | This specification | New | |
 
 **Out of scope:** recommendations for Maven and their place in the Agent's answer; `maven` in the list of
@@ -405,6 +404,6 @@ So the approach changed, as the stop rule asks, and no field for modules was add
 
 **What grew, and why.** The first estimate was 9 counted files. The reviews added: the function that Audit and the Agent
 share (`internal/mavenlayout`, two files, with the two callers in Audit, the import list and the architecture page), the
-test package that commits the two projects, the shared functions of Composer and Python, a second fixture, and
-the pages of Audit that name what the Agent needs. The slice stays one, because each part is needed for the answer
+test package that commits the two projects, the shared functions of Composer and Python, a second fixture, and a
+sentence in Audit's guide. The specifications of the lane 38 came with the branch. The slice stays one, because each part is needed for the answer
 "bound" to be true.

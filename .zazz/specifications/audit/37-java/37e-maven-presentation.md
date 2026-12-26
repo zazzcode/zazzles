@@ -154,7 +154,7 @@ Paths are under `audit/` unless they start with `docs/`.
   value stays. Wrong reasons are corrected where a report words them and not by leaving the project out, because that would
   change `findings.json`. Criteria 9 and 10 are new: fix reasons and whole failure reasons, from the reviews and from reading the
   reports of four samples. `rules.md` already named Maven and did not change.
-- **2026-12-26, merge of 37f.** The table has the kind `files_not_read`: a parent or a module that is a link.
+- **2026-12-26, merge of 37f.** The table has the kind `files_not_read`: a parent or a module that Audit could not read, for example because of a link.
 - **2026-12-26, review pass 1: 5 rocks, 6 pebbles, 5 sand.** Fixed:
   - Rock 1: the texts on publishers, archives and lifecycle name no option for these projects, in every run. The test asserted the wrong text.
   - Rock 2: a Gradle directory without an inventory says that Audit does not read Gradle build files, and names `--java-inventory`. The saved

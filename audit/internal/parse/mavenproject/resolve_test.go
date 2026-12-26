@@ -426,7 +426,7 @@ func TestRefusedParent(t *testing.T) {
 		}) {
 			t.Errorf("%+v, limits %+v", outcome, i.Limits)
 		}
-		if named := strings.HasSuffix(outcome.Reason, "g/base/1/base-1.pom. Audit does not read a link, or what is no regular file: pom.xml: up"); named == held {
+		if named := strings.HasSuffix(outcome.Reason, "g/base/1/base-1.pom. Audit could not read, for example because of a link: pom.xml: up"); named == held {
 			t.Errorf("reason %s", outcome.Reason)
 		}
 	}

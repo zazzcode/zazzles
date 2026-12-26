@@ -173,7 +173,7 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | `registry_documents_not_read` | `<n>` packages have a POM that Maven cannot use; Maven installs such a package without its dependencies |
   | `registry_not_asked_for_own_name` | `<n>` modules of the project are required with a range, and only the project's own versions were looked at |
   | `registry_profiles_not_judged` | `<n>` profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages |
-  | `files_not_read` | `<n>` parents or modules that `pom.xml` files name were not read, because a link or no regular file is there; a parent was then looked for on Maven Central, and a module was left out |
+  | `files_not_read` | `<n>` parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for on Maven Central, and a module was left out |
   | `java_level_unknown` | `<n>` profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version` |
   | `java_level` | profiles that a JDK activates were evaluated for Java `<levels>` |
   | `relocated` | `<n>` packages were moved by their publisher; the inventory names the new coordinates |
@@ -400,3 +400,8 @@ From the resolver's third and fourth review (37b):
   a dependency in a misspelt list, is named in `declarations_not_read`, so the project is `failed` with the packages
   that could be read, and no longer reads as clean. The guide says what Maven Central is asked about a project's own
   names: one POM, when a file names another version of a module, a parent or an imported BOM.
+
+From the fourth review of #719:
+
+- `files_not_read` says that the parent or module could not be read, and gives a link as an example. Before, it named two
+  causes, and a file without read permission, a file over 64 MiB and a name that is too long are neither.

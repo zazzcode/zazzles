@@ -186,7 +186,7 @@ func (l *listings) project(root string, files []string) Project {
 					p.NotRead = append(p.NotRead, file+": "+m.text)
 				}
 			case m.file == "" && l.refused[m.at] != "":
-				problem = "is a link, or something else that Audit does not read."
+				problem = "could not be read, for example because it is a link."
 			case m.file == "":
 				problem = "has no file."
 			case in[dir] == "":

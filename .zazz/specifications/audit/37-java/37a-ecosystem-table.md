@@ -1,0 +1,152 @@
+# Audit 37a — One ecosystem table, and honest answers for an unknown ecosystem
+
+[Plan](README.md) · **Branch:** `audit-37a-ecosystem-table`, on `stage`. **Size:** about 38 counted files.
+**Evaluator change:** none.
+
+## 0. Capability
+
+Every fact that Audit needs about an ecosystem stands in one table: its OSV name, its package URL type, its lockfile
+name, its detector, its default manifest. A place that meets an ecosystem without a row no longer answers as if it
+were npm or Python. It refuses, or says that it did not evaluate. No output of npm, pnpm, Yarn, Python or PHP changes.
+
+**Why we need this.** A review ran three of these places with the value `maven`. The comparison read
+`5.3.9.RELEASE`, `32.0-jre` and `2.0.Final` as unreadable and `2.0-M1` as a stable release. A fix in `2.9.10.8` was
+lost without a word. The SBOM inventory was empty with no gap and no error. Without this slice, Maven would get
+answers that look right.
+
+## 1. Required reading
+
+- [Plan](README.md), the [rules for the implementing session](README.md#rules-for-the-implementing-session).
+- [Wrong defaults to remove first](../../../proposals/audit-java-capabilities.md#wrong-defaults-to-remove-first).
+- [Design principles](../../../standards/design-principles.md), section 4: a change in one place that breaks another
+  without a failing test.
+- Code to trace: the helpers in `audit/internal/model/ecosystems.go` (`NodeEcosystem`, `ComposerEcosystem`,
+  `OSVEcosystem`, `PackageURLType`, `NodeLockName`), `AuditEcosystemKnown` in `audit/internal/model/run_record.go`,
+  and `PythonTool` in `audit/internal/run/python.go`.
+
+## 2. Invariants
+
+- No file under `audit/testdata/`, `agent/` test data or `docs/samples/` changes. No test is run with `-update`.
+- Every function keeps its result for `npm`, `pnpm`, `yarn`, `python` and `php`, and for the empty ecosystem where
+  it means npm today.
+- No Java name enters the code. `jvm` keeps its row as it is: known, unsupported. `maven` gets its row in 37c.
+- An unknown ecosystem never yields a version order, a range match, an advisory name, a registry address or the word
+  "covered". It yields the state that the place already has for "not evaluated", or an error.
+
+## 3. Scope
+
+All paths are under `audit/`. The table lists the function to change; its tests sit beside it.
+
+**The table.** `internal/model/ecosystems.go` gets one row for each known ecosystem and one lookup. The existing
+helpers read it.
+
+| Column | Read today by |
+|---|---|
+| Name | `AuditEcosystemKnown` |
+| OSV name, package URL type | `OSVEcosystem`, `PackageURLType` |
+| Lockfile names | `run.LockName`, `NodeLockName`, `safeProject` in `internal/report/json.go`, `internal/evidence/members.go` |
+| Detector tool | `project` in `internal/run/detect.go`, the tool list of `cli/tools.go` |
+| Default manifest | `manifestName` in `internal/digest/header.go`, `ManifestPath` in `internal/digest/ids.go` |
+| Advisory feed and registry label | `feedName` in `internal/publisher/match.go`, `cli/recommendation_report.go` |
+| Failed projects keep their libraries | `internal/report/json.go` |
+| Version order: compare, valid, stable | `osvRangeCoverage` and the fix reader in `internal/enrich/`, `affectedRange.contains` |
+| Recommendation policy | `versionPolicy` in `cli/recommendation_inputs.go` |
+| Comparison rules | `prerelease`, `matcherFor` in `internal/compare/decide.go` |
+
+A cell that is empty means that the capability is not there for the ecosystem. A later ecosystem can so have a
+version order without a recommendation policy.
+
+**Wrong defaults.** Each gets an explicit list of the ecosystems it serves and a default that refuses.
+
+| # | Function | Answer for an unknown ecosystem today | After |
+|---|---|---|---|
+| 1 | `versionPolicy`, `cli/recommendation_inputs.go` | npm's policy | No policy; the caller reports candidates as unsupported |
+| 2 | `prerelease`, `matcherFor` and the version comparison in `internal/compare/decide.go` | Python's rules | Unsupported, with the reason `ecosystem` |
+| 3 | `osvEcosystem`, `internal/freshness/candidate_advisories.go` | Asks OSV for npm advisories | Not checked |
+| 4 | The OSV name in `internal/facts/candidate_advisories.go` | npm | `model.OSVEcosystem`; no entries for an empty name |
+| 5 | `RegistryCandidateKey`, `internal/freshness/candidate_registries.go`, and its callers in `cli/candidate_evidence.go` | The npm registry | `registry_ineligible` |
+| 6 | `foreignRelease`, `cli/candidate_evidence.go` | Packagist | Explicit for Composer |
+| 7 | `feedName`, `osvName` in `internal/publisher/match.go`; `orderOf` in `internal/publisher/order.go` | npm's feed, names and order | Undecided |
+| 8 | `coversLock`, `cli/publisher_advisories.go` | Reported as covered | Not covered |
+| 9 | `Inventory`, `internal/sbom/cyclonedx.go` | Empty, without a gap or an error | An error, shown as unavailable |
+| 10 | `osvRangeCoverage` in `internal/enrich/osv.go`; `internal/enrich/fix.go`, `aliases.go` | npm's order; a bound that is not three numbers loses the fix | Only for ecosystems whose row says npm's order; else the existing "no fix evidence" state with a reason |
+| 11 | `describeEcosystemEdges`, `internal/facts/copies.go` | npm's pins and aliases | Explicit for npm |
+| 12 | `manifestName`, `ManifestPath` in `internal/digest/` | `package.json` | Empty |
+| 13 | `PackageURLType(a) == PackageURLType(b)` in `internal/evidence/sources.go`, `cli/publisher_findings.go`, `internal/digest/publisher.go` | Two unknown ecosystems are equal | `model.SameRegistry`, false when either is unknown |
+| 14 | `affectedRange.contains`, `internal/report/patch.go` | npm's ranges | The ecosystem is passed in; unknown gives no statement |
+
+**Silent gaps.** Each says the reason `ecosystem` where it says nothing or the wrong thing today:
+`cli/freshness.go` (no maintenance section), `cli/compare_capture.go` (no capture roles), `readGraph` in
+`cli/compare.go` (empty graph reason), `internal/publisher/origins.go` and `fetch.go` (`no_repository`),
+`cli/support.go` ("lockfile not readable").
+
+**Routing.** Where `PythonTool` decides the path, the ecosystem decides first: `cli/manifest.go`, `cli/ingest.go`,
+`internal/run/tools.go`, `internal/run/python_tool.go`. A project that uses OSV-Scanner and is neither Yarn nor
+Python is refused there.
+
+**Other closed lists** read the table: `internal/publisher/saved.go`, `internal/evidence/comparison_lookup.go`.
+
+**Out of scope:** any Java behavior, the schemas, the Agent's own lists, the Node-only gates for copies (phase 2),
+and `VersionPolicy.NPM` itself.
+
+## 4. Decisions
+
+- **One table, not a registry of plug-ins.** Why: a reader finds every fact about an ecosystem on one screen, and a
+  missing cell is a compile-time zero value that the callers already treat as unknown. Rejected: an interface per
+  ecosystem, which this slice does not need.
+- **The empty ecosystem keeps meaning npm where it does today.** Why: saved bundles of the first Audit versions carry
+  it, and their bytes must not change. The table states it in one place.
+- **Refusal uses states that exist.** Why: a new status would change schemas and reports. Each row of the table above
+  names the state.
+- **No behavior for `jvm` changes.** Why: this slice has no user-visible effect by design; 37c adds the `maven` row and 37d its discovery.
+
+## 5. Acceptance criteria
+
+1. For a made-up ecosystem name, each of the 14 functions returns the "After" state of the table.
+   `TestUnknownEcosystemIsRefused`, one table-driven case per row, in the package of each function.
+2. For the same name, each of the six silent gaps gives the reason `ecosystem`. One case each, in the same tests.
+3. A project with tool `osv-scanner` and an ecosystem that is neither `yarn` nor `python` is refused by ingest and by
+   normalization, not read as Python. `TestOSVScannerProjectIsNotPython` in `audit/cli`.
+4. Every helper of `ecosystems.go` returns for the five existing ecosystems what it returned before.
+   `TestEcosystemTableKeepsValues`, with the expected values written out, not computed from the table.
+5. `git diff --stat <base> -- audit/testdata agent docs/samples` is empty, and
+   `go test ./audit/... ./agent/... -count=1` passes without `-update`.
+6. No function outside `internal/model/ecosystems.go` holds a `switch` or a list of ecosystem names that the table
+   could answer. Checked by review against the list of section 3; a place that must keep its own list says why in
+   one comment line.
+
+## 6. Test strategy
+
+- One table-driven test per package, with the made-up name `zz-unknown` and with `""`, asserting the refusal and that
+  `npm` still gets its value. A row is one function, so a new default later adds a row.
+- `TestEcosystemTableKeepsValues` pins the five existing rows by literal values.
+- The existing golden, replay and saved-bundle tests are the proof that nothing changed. They are not edited.
+- Not tested separately: each caller of a helper. The helper's test and the unchanged goldens cover them.
+
+## 7. Execution sequence
+
+**First failing test:** `TestUnknownEcosystemIsRefused` in `audit/cli` for `versionPolicy`: `zz-unknown` must not get
+npm's policy.
+
+1. The table and `TestEcosystemTableKeepsValues`. Helpers read the table. Run the whole Audit suite.
+2. The 14 defaults, one commit for each group of rows 1 to 6, 7 to 9, 10 to 14. Suite after each.
+3. The silent gaps.
+4. Routing by ecosystem before tool, with `TestOSVScannerProjectIsNotPython`.
+5. The remaining closed lists.
+
+## 8. Halt conditions
+
+- A golden file, a saved bundle or a sample of an existing ecosystem would change. Stop: the default is reachable
+  today, and the owner decides whether the old answer was a defect.
+- A default cannot refuse without a new status, a new schema field or a new reason value. Stop and name the place.
+- The slice passes the cap of counted files.
+
+## 9. Definition of done
+
+- [ ] Criteria 1 to 6 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
+- [ ] The pull request lists each of the 14 rows with its test.
+- [ ] The review passes have ended with no finding that needs a change.
+
+## 10. Implementation and review change log
+
+No changes recorded.

@@ -460,12 +460,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 			}
 		}
 	}
-	for _, decl := range parse.CollectionDefinitions(conditions, f.module.src, func(name string) *sitter.Node {
-		if !f.taken(name) && pyConstantCollection(f.module, name) {
-			return pyModuleVarDecl(f.module, name)
-		}
-		return nil
-	}) {
+	for _, decl := range parse.CollectionDefinitions(conditions, f.module.src, f.fileCollection) {
 		u.Context = append(u.Context, f.module.evidence("allowlist_definition", decl))
 	}
 	base = len(u.Context)

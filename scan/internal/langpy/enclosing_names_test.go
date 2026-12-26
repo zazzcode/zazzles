@@ -71,6 +71,9 @@ func TestEnclosingNames(t *testing.T) {
 		{"a class", "", "    class card:\n        pass\n"},
 		{"a function", "", "    def card():\n        pass\n"},
 		{"an import", "", "    from m import raw as card\n"},
+		{"a type without a value", "", "    card: str\n"},
+		{"a type, and a function inside that sets the name", "", "    card: str\n    def load():\n        nonlocal card\n        card = os.environ['T']\n    load()\n"},
+		{"a function inside that says nonlocal", "", "    def load():\n        nonlocal card\n        card = os.environ['T']\n    load()\n"},
 	} {
 		for call, after := range map[string]string{"never called": "", "called": "wire()\n", "called with a value that is not known": "wire(os.environ['T'])\n"} {
 			t.Run(tt.name+", "+call, func(t *testing.T) {
@@ -108,6 +111,9 @@ func TestEnclosingScopes(t *testing.T) {
 		{"two functions, the outer one binds it", file + "def outer(card):\n" + strings.Replace(inner, "%", "", 1), open},
 		{"two functions, the inner one says global", file + "def outer(card):\n" + strings.Replace(inner, "%", "        global card\n", 1), known},
 		{"two functions, the inner one says nonlocal", file + "def outer(card):\n" + strings.Replace(inner, "%", "        nonlocal card\n        card = 'x'\n", 1), open},
+		{"nonlocal in a function that has the name itself", around(file, "", "    def other():\n        card = 'x'\n        def load():\n            nonlocal card\n            card = 'y'\n", aroundPage, ""), known},
+		{"a type without a value in another function", around(file, "", "    def other():\n        card: str\n", aroundPage, ""), known},
+		{"a type for a part of an object", around(file, "", "    app.card: str\n", aroundPage, ""), known},
 		{"a name of the class around", aroundFlask + aroundCard + "def wire():\n    class V:\n        card = 'x'\n        @app.get('/v0')\n        def v0():\n" + page, known},
 		{"a comprehension in the function", around(file, "", "    all = [card for card in 'ab']\n", aroundPage, ""), known},
 		{"a comprehension with two names", around(file, "", "    all = {card: b for card, b in [('a', 'b')] if card}\n", aroundPage, ""), known},
@@ -304,6 +310,23 @@ func TestEnclosingObjects(t *testing.T) {
 	}
 }
 
+// TestEnclosingInner holds what is left in a function of the handler when a name that the handler
+// sets below hides one of the file.
+func TestEnclosingInner(t *testing.T) {
+	for _, tt := range []struct {
+		name, below string
+		want        int
+	}{
+		{"a value", "        os = other\n", 1},
+		{"a function, which is known", "        def os():\n            pass\n", 0},
+	} {
+		r := pythonReport(t, map[string]string{"app.py": aroundFlask + "@app.get('/v0')\ndef v0():\n        def one():\n            os.system(request.args['c'])\n" + tt.below + "        one()\n"})
+		if got := routeGaps(r, "os"); got != tt.want || kindsOf(r)["command_execution_candidate"] != 0 {
+			t.Errorf("%s: %d gaps and %v, want %d and no command", tt.name, got, kindsOf(r), tt.want)
+		}
+	}
+}
+
 // TestEnclosingGuard holds that a parameter with the name of a constant list or path of the file
 // is not that constant: the request does not show the list as what limits the command.
 func TestEnclosingGuard(t *testing.T) {
@@ -338,6 +361,28 @@ func TestEnclosingGuard(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a text of the file beside a followed call", func(t *testing.T) {
+		one, two := evidence("ROOT = '/srv/files/'\n", "", file, "", "constant_base"), evidence("ROOT = '/srv/files/'\n", "", file, "wire()\n", "constant_base")
+		if one == 0 || two != 2*one {
+			t.Errorf("the constant is shown %d times without the call and %d times with it, want twice as often", one, two)
+		}
+	})
+	t.Run("a parameter of the handler", func(t *testing.T) {
+		source := strings.Replace(aroundFast, "import FastAPI", "import FastAPI, Query, HTTPException", 1) + "ALLOWED = ['ls', 'id']\n@app.get('/v0')\ndef v0(c: str, %):\n    if c not in ALLOWED:\n        raise HTTPException(400)\n    os.system(c)\n    return 'x'\n"
+		for parameter, want := range map[string]int{"n: int = 1": 1, "ALLOWED: list[str] = Query()": 0} {
+			shown := 0
+			for _, u := range usesOf(pythonReport(t, map[string]string{"app.py": strings.Replace(source, "%", parameter, 1)}), "command_execution_candidate", "") {
+				for _, e := range u.Context {
+					if e.Kind == "allowlist_definition" {
+						shown++
+					}
+				}
+			}
+			if shown != want {
+				t.Errorf("%s: the list of the file is shown %d times, want %d", parameter, shown, want)
+			}
+		}
+	})
 }
 
 // routeGaps counts the gaps of the route entries that name a value which is not known.
@@ -353,8 +398,9 @@ func routeGaps(r *analysis.AnalysisReport, name string) (gaps int) {
 }
 
 // TestEnclosingLoss holds the programs in which the handler uses what the file has under the
-// name of a parameter: no record stands under the route, and the entry has a gap at the name.
-// Without the parameter there is a record.
+// name of a parameter or a local of the function around, or what the language has under it: no
+// record stands under the route, and the entry has a gap at the name. Without the function's own
+// name there is a record.
 func TestEnclosingLoss(t *testing.T) {
 	const (
 		run    = "import threading\ndef run(c):\n    os.system(c)\n"
@@ -362,25 +408,33 @@ func TestEnclosingLoss(t *testing.T) {
 		inside = 1 // the record under the function run
 	)
 	for _, tt := range []struct {
-		name, file, parameter, after, body, kind string
-		under                                    int // the records under a function
+		name, file, hidden, before, after, body, kind string
+		under                                         int // the records under a function
 	}{
-		{"a function", run, "run", "wire(run)\n", "run(request.args['c'])", "command_execution_candidate", inside},
-		{"another name for a function", shell, "shell", "wire(shell)\n", "shell(request.args['c'], shell=True)", "command_execution_candidate", 0},
-		{"a function that a thread runs", run, "run", "wire(run)\n", "threading.Thread(target=run, args=(request.args['c'],)).start()", "command_execution_candidate", inside},
-		{"a module", "", "os", "wire(os)\n", "os.system(request.args['c'])", "command_execution_candidate", 0},
-		{"the request", "", "request", "wire(request)\n", "return '<p>' + request.args['q']", "xss_candidate", 0},
-		{"a function of the language", "", "print", "wire(print)\n", "print(request.form['password'])", "log_sink_candidate", 0},
+		{"a function", run, "run", "", "wire(run)\n", "run(request.args['c'])", "command_execution_candidate", inside},
+		{"another name for a function", shell, "shell", "", "wire(shell)\n", "shell(request.args['c'], shell=True)", "command_execution_candidate", 0},
+		{"a function that a thread runs", run, "run", "", "wire(run)\n", "threading.Thread(target=run, args=(request.args['c'],)).start()", "command_execution_candidate", inside},
+		{"a module", "", "os", "", "wire(os)\n", "os.system(request.args['c'])", "command_execution_candidate", 0},
+		{"the request", "", "request", "", "wire(request)\n", "return '<p>' + request.args['q']", "xss_candidate", 0},
+		{"a function of the language", "", "print", "", "wire(print)\n", "print(request.form['password'])", "log_sink_candidate", 0},
+		{"the request by a call of a package", "", "request", "    import flask\n    request = flask.request._get_current_object()\n", "", "return '<p>' + request.args['q']", "xss_candidate", 0},
+		{"a module by a call of a package", "", "subprocess", "    import importlib\n    subprocess = importlib.import_module('subprocess')\n", "", "subprocess.run(request.args['c'], shell=True)", "command_execution_candidate", 0},
+		{"a function of the language by a call of a package", "", "print", "    import builtins, functools\n    print = functools.partial(builtins.print, flush=True)\n", "", "print(request.form['password'])", "log_sink_candidate", 0},
+		{"a function that runs code", "", "eval", "    import functools\n    eval = functools.partial(str)\n", "", "eval(request.args['c'])", "code_execution_candidate", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			body := "        " + tt.body + "\n"
 			if r := pythonReport(t, map[string]string{"app.py": around(aroundFlask+tt.file, "", "", body, "")}); kindsOf(r)[tt.kind] != 1 || len(r.Entries[0].Gaps) != 0 {
-				t.Errorf("without the parameter: %d records, gaps %v", kindsOf(r)[tt.kind], r.Entries[0].Gaps)
+				t.Errorf("without the name: %d records, gaps %v", kindsOf(r)[tt.kind], r.Entries[0].Gaps)
 			}
-			r := pythonReport(t, map[string]string{"app.py": around(aroundFlask+tt.file, tt.parameter, "", body, tt.after)})
+			parameters := ""
+			if tt.before == "" {
+				parameters = tt.hidden
+			}
+			r := pythonReport(t, map[string]string{"app.py": around(aroundFlask+tt.file, parameters, tt.before, body, tt.after)})
 			under := kindsOf(r)[tt.kind]
-			if all := len(usesOf(r, tt.kind, "")); under != 0 || all != tt.under || routeGaps(r, tt.parameter) != 1 {
-				t.Errorf("%d records under the route and %d in all, %d gaps, want 0, %d and 1", under, all, routeGaps(r, tt.parameter), tt.under)
+			if all := len(usesOf(r, tt.kind, "")); under != 0 || all != tt.under || routeGaps(r, tt.hidden) != 1 {
+				t.Errorf("%d records under the route and %d in all, %d gaps, want 0, %d and 1", under, all, routeGaps(r, tt.hidden), tt.under)
 			}
 		})
 	}
@@ -413,6 +467,9 @@ func TestEnclosingUse(t *testing.T) {
 		{"set in the handler", "thing", "", "        thing = 1\n" + body, 0},
 		{"in a function of the handler", "thing", "", inner, 1},
 		{"no name of a function around", "", "", body, 0},
+		{"a function of the handler that calls itself", "", "", "        def thing(n):\n            return [thing(c) for c in n]\n        return str(thing([]))\n", 0},
+		{"a function of the handler that calls one below", "", "", "        def one(n):\n            return thing(n)\n        def thing(n):\n            return n\n        return str(one(1))\n", 0},
+		{"a function of the handler that reads a name set below", "", "", "        def one():\n            return thing\n        thing = 1\n        return str(one())\n", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := routeGaps(pythonReport(t, map[string]string{"app.py": around(aroundFlask, tt.parameters, tt.before, tt.body, "")}), "thing"); got != tt.want {
@@ -425,6 +482,22 @@ func TestEnclosingUse(t *testing.T) {
 // TestEnclosingList shows a list of the function around that gets request data in the handler.
 func TestEnclosingList(t *testing.T) {
 	checkEntries(t, around(aroundFlask, "", "    rows = []\n", "        rows.append(request.args['q'])\n        return '<p>' + ''.join(rows)\n", ""), "GET /v0 xss=raw")
+}
+
+// TestUnknownCall holds that a call which is not read gives no known text: the template is not the
+// argument of the call.
+func TestUnknownCall(t *testing.T) {
+	page := func(call string) string {
+		return "        return render_template_string(" + call + ", q=request.args['q'])\n"
+	}
+	const raw = "def page(name):\n    return '<p>{{ q|safe }}</p>'\n"
+	const open, text = "GET /v0 xss=unknown", "page('<p>{{ q }}</p>')"
+	checkEntries(t, around(aroundFlask+"def page(text):\n    return text\n", "page", "", page(text), ""), open)
+	checkEntries(t, around(aroundFlask+"from vendor import Loader\n", "", "    page = Loader()\n", page(text), ""), open)
+	checkEntries(t, around(aroundFlask+raw, "", "", page("page('card')"), ""), "GET /v0 xss=raw")
+	if r := checkEntries(t, around(aroundFlask+raw, "page", "", page("page('card')"), ""), open); routeGaps(r, "page") != 1 {
+		t.Errorf("%d gaps for the function, want 1", routeGaps(r, "page"))
+	}
 }
 
 // TestUnknownTemplateInFunction holds that the record under the route does not take the place of
@@ -440,20 +513,30 @@ func TestUnknownTemplateInFunction(t *testing.T) {
 	}
 }
 
-// TestUnknownTemplate holds that a page with request data and a template that is not known is a
-// record for review in any handler. Without data there is none.
+// TestUnknownTemplate holds that these pages with request data and a template that is not known
+// are records for review. Without data, or with a number only, there is none.
 func TestUnknownTemplate(t *testing.T) {
 	for _, tt := range []struct{ template, handed, want string }{
 		{"os.environ['T']", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"m.page('t')", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"PAGE", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"os.environ['T']", ", q=escape(request.args['q'])", "GET /v0 xss=unknown"},
+		{"open('card.html').read()", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"pathlib.Path('card.html').read_text()", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"m.load('<p>{{ q }}</p>')", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"os.environ['T']", ", q=int(request.args['q'])", "GET /v0"},
+		{"os.environ['T']", ", q=len(request.args['q'])", "GET /v0"},
+		{"os.environ['T']", ", n=int(request.args['n']), q=request.args['q']", "GET /v0 xss=unknown"},
 		{"os.environ['T']", "", "GET /v0"},
+		// The cost: a template that is not one known text, also when each text that it can be escapes.
+		{"A if request.args.get('x') else B", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"A.replace('@', 'x')", ", q=request.args['q']", "GET /v0 xss=unknown"},
+		{"A.format('x')", ", q=request.args['q']", "GET /v0 xss=unknown"},
 		{"'<p>{{ q }}</p>'", ", q=request.args['q']", "GET /v0 xss=encoded"},
 		{"'<p>{{ q|safe }}</p>'", ", q=request.args['q']", "GET /v0 xss=raw"},
 	} {
 		t.Run(tt.template+tt.handed, func(t *testing.T) {
-			r := checkEntries(t, aroundFlask+"import m\nfrom pages import PAGE\n@app.get('/v0')\ndef v0():\n    return render_template_string("+tt.template+tt.handed+")\n", tt.want)
+			r := checkEntries(t, aroundFlask+"import m, pathlib\nfrom pages import PAGE\nA = '<p>{{ q }}</p>'\nB = '<b>{{ q }}</b>'\n@app.get('/v0')\ndef v0():\n    return render_template_string("+tt.template+tt.handed+")\n", tt.want)
 			for _, u := range usesOf(r, "xss_candidate", "") {
 				if u.XSS.Protection == "unknown" && !namesValue(u, tt.template) {
 					t.Errorf("no gap names the template: %v", u.Gaps)

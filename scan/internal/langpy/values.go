@@ -36,6 +36,9 @@ func pyCombine(a, b pythonValue) pythonValue {
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
 	a.taken = a.taken && b.taken
+	if a.file != b.file {
+		a.file = ""
+	}
 	a.guessed = a.guessed || b.guessed
 
 	a.deps = pyMergeDeps(a.deps, b.deps)

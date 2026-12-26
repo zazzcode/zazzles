@@ -101,6 +101,34 @@ func stringHasInterpolation(n *sitter.Node) bool {
 	return false
 }
 
+// fileDeclaration returns the assignment of the file that a name of the handler stands for, and
+// nil when the handler has a value of its own under the name: a parameter, a local, or a name of
+// a function around it. What a followed call takes along from the file is still the file's.
+func (f *pythonFlow) fileDeclaration(m *pythonModule, name string) *sitter.Node {
+	name = strings.TrimSpace(name)
+	if v, own := f.env[name]; m == f.module && own && v.file != name {
+		return nil
+	}
+	return pyModuleVarDecl(m, name)
+}
+
+// fileCollection returns the declaration of a constant collection of the file (pyConstantCollection).
+func (f *pythonFlow) fileCollection(name string) *sitter.Node {
+	if !pyConstantCollection(f.module, name) {
+		return nil
+	}
+	return f.fileDeclaration(f.module, name)
+}
+
+// fileBase returns the declaration of a constant path of the file (pyConstantPath).
+func (f *pythonFlow) fileBase(m *pythonModule, name string) *sitter.Node {
+	name = strings.TrimSpace(name)
+	if m.vars[name] == nil || pythonReassigned(m, name) || !f.pyConstantPath(m, m.vars[name], 0) {
+		return nil
+	}
+	return f.fileDeclaration(m, name)
+}
+
 // pyModuleVarDecl returns the full assignment node (`NAME = ...`) for a module constant.
 func pyModuleVarDecl(m *pythonModule, name string) *sitter.Node {
 	v := m.vars[strings.TrimSpace(name)]
@@ -235,19 +263,19 @@ func (f *pythonFlow) pythonPathGuards(call *sitter.Node, u *analysis.CandidateUs
 	var declEvidence []analysis.Evidence
 	declSeen := map[int]bool{}
 	collection := func(name string) bool {
-		if f.taken(name) || !pyConstantCollection(m, name) {
+		decl := f.fileCollection(name)
+		if decl == nil {
 			return false
 		}
-		if decl := pyModuleVarDecl(m, name); decl != nil && !declSeen[int(decl.StartByte())] {
+		if !declSeen[int(decl.StartByte())] {
 			declSeen[int(decl.StartByte())] = true
 			declEvidence = append(declEvidence, m.evidence("allowlist_definition", decl))
 		}
 		return true
 	}
 	baseConst := func(name string) bool {
-		trimmed := strings.TrimSpace(name)
-		if v := m.vars[trimmed]; v != nil && !f.taken(trimmed) && !pythonReassigned(m, trimmed) && f.pyConstantPath(m, v, 0) {
-			if decl := pyModuleVarDecl(m, trimmed); decl != nil && !declSeen[int(decl.StartByte())] {
+		if decl := f.fileBase(m, name); decl != nil {
+			if !declSeen[int(decl.StartByte())] {
 				declSeen[int(decl.StartByte())] = true
 				declEvidence = append(declEvidence, m.evidence("constant_base", decl))
 			}

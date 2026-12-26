@@ -276,9 +276,9 @@ project. Any other value is not taken along, for example a function, a list, an 
 environment. The value of an object or a class is not known in the handler; a route definition of aiohttp or Django counts as
 an object.
 
-When a function around the handler binds a name, the handler does not get the value that the file has under it. A parameter,
-an assignment, a loop, a `with` statement, a `def` or a `class` in that function binds it; `global` gives the name back to the
-file. The value is known when a followed call hands it over. So with `page = '<p>{{ q }}</p>'` in the file and a handler inside
+When a function around the handler has a name as a parameter, by an assignment, a loop, a `with` statement, a `def` or a `class`,
+the handler does not get the value that the file has under that name; `global` gives the name back to the file. The value is
+known when a followed call hands it over. So with `page = '<p>{{ q }}</p>'` in the file and a handler inside
 `def setup(page):`, the entry read where the decorator stands does not count the output of
 `render_template_string(page, q=request.args['q'])` as escaped.
 
@@ -289,7 +289,7 @@ file. The value is known when a followed call hands it over. So with `page = '<p
   way a parameter `request` hides the `request` of Flask.
 - Where the handler calls, reads or hands on such a name and its value is not known, the route has the gap
   `python_value_unresolved` with the name. An object that the function gets from a package, as in `app = Flask(__name__)`,
-  leaves no gap.
+  leaves no gap, unless its name is also one of the file or of the language, as in `print = functools.partial(print)`.
 
 A call hands over its arguments, the names that the function assigns before the decorator, and those that the file assigns
 above the function. With `DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` can have two

@@ -8,6 +8,10 @@ import (
 	"strings"
 )
 
+// pyCodeBuiltins are the functions of the language that run a text as code. pyBuiltinNames does
+// not have them.
+var pyCodeBuiltins = map[string]bool{"eval": true, "exec": true, "compile": true}
+
 func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue) {
 	name := pyText(f.module, fn)
 	q := f.qualified(name)
@@ -19,7 +23,7 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 		return
 	}
 	family, contract, keyword := "", "", ""
-	if (name == "eval" || name == "exec" || name == "compile") && (q == name || q == "") && f.module.imports[root].module == "" && f.module.vars[root] == nil && f.module.funcs[root] == nil {
+	if pyCodeBuiltins[name] && (q == name || q == "") && f.module.imports[root].module == "" && f.module.vars[root] == nil && f.module.funcs[root] == nil {
 		family, contract, keyword = "code", "python-eval-v1", "source"
 		q = name
 	}
@@ -156,12 +160,7 @@ func (f *pythonFlow) pythonOperandGuards(u *analysis.CandidateUse, n *sitter.Nod
 			}
 		}
 	}
-	for _, decl := range parse.CollectionDefinitions(conditions, m.src, func(name string) *sitter.Node {
-		if !f.taken(name) && pyConstantCollection(m, name) {
-			return pyModuleVarDecl(m, name)
-		}
-		return nil
-	}) {
+	for _, decl := range parse.CollectionDefinitions(conditions, m.src, f.fileCollection) {
 		u.Context = append(u.Context, m.evidence("allowlist_definition", decl))
 	}
 	return guards, guardIndex, scan.Derived(u.Dependencies), names

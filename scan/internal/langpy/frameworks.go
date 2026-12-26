@@ -108,6 +108,9 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 // decides whether the data is escaped.
 func (f *pythonFlow) unknownTemplate(n, template *sitter.Node, handed pythonValue) {
 	m := f.module
+	handed.deps = slices.DeleteFunc(slices.Clone(handed.deps), func(d pythonDep) bool {
+		return d.protection == "numeric" || d.protection == "non_content" // no markup in any template
+	})
 	handed = pyProtect(handed, "unknown")
 	handed.gaps = append(slices.Clone(handed.gaps), f.gap("python_value_unresolved", "Template is not resolved: "+pyText(m, template), template))
 	f.recordXSS(m.evidence("template_source", template), handed, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
@@ -223,12 +226,7 @@ func (f *pythonFlow) ssrf(n *sitter.Node, q string, fn *sitter.Node, destination
 			}
 		}
 	}
-	for _, decl := range parse.CollectionDefinitions(conditions, m.src, func(name string) *sitter.Node {
-		if !f.taken(name) && pyConstantCollection(m, name) {
-			return pyModuleVarDecl(m, name)
-		}
-		return nil
-	}) {
+	for _, decl := range parse.CollectionDefinitions(conditions, m.src, f.fileCollection) {
 		u.Context = append(u.Context, m.evidence("allowlist_definition", decl))
 	}
 	f.completePythonOperandClaim(u, n, destination, guards, guardIndex, scan.Derived(u.Dependencies), names, parse.SSRFCompleteness, u.Outbound.Paths)

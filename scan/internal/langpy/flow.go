@@ -46,10 +46,13 @@ type pythonValue struct {
 	evidence        []analysis.Evidence
 	built, rendered bool
 	unknown         bool
-	// taken marks a name that a function around the handler binds, so that it is not the one of
-	// the file; made is the expression that alone sets it there. See openEnclosingNames.
-	taken bool
-	made  *sitter.Node
+	// taken marks a name that a function around binds, so that it is not the one of the file; made
+	// is the expression or the def that alone sets it there, and inner says that this function is
+	// not around the handler but the handler itself, or one that it calls. See openEnclosingNames.
+	taken, inner bool
+	made         *sitter.Node
+	// file is the name of the file whose text a followed call took along as this value.
+	file string
 	// guessed: the text comes from a function that another import can replace. It rules out no
 	// branch, and an output of the template that it names is recorded also when it escapes.
 	guessed bool
@@ -207,7 +210,8 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		v := r.closures[k]
-		if !v.isText() && f.taken(k) {
+		taken := f.env[k].taken
+		if !v.isText() && taken {
 			continue // an object gives its name no value, and openEnclosingNames took the name
 		}
 		if !v.isText() {
@@ -215,7 +219,11 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 			f.env[k] = pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_value_unresolved", Detail: "Value definition is not resolved: " + k, At: v.evidence[0].Span}}}
 			continue
 		}
-		f.env[k] = pythonValue{literal: v.text, constant: true, evidence: v.evidence, taken: f.env[k].taken}
+		value := pythonValue{literal: v.text, constant: true, evidence: v.evidence}
+		if !taken {
+			value.file = k
+		}
+		f.env[k] = value
 		f.invocation.Closures = append(f.invocation.Closures, analysis.InputBinding{Constant: &v.text, Role: "closure", Parameter: k, Origin: analysis.InputOrigin{Kind: "constant", Evidence: v.evidence}})
 	}
 	f.context = append(f.context, r.provenance...)

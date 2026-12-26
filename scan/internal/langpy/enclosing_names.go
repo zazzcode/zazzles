@@ -1,18 +1,18 @@
 package langpy
 
 import (
-	"strings"
-
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // openEnclosingNames marks in the environment of a handler, or of a function that it calls, each
-// name that a function around it binds. Python decides by the text of a function which names are its own, and such a name hides
-// the one of the file, whatever a call hands over. So the name is taken before anything else is
-// read, and only what a followed call hands over makes its value known (pythonRoute.closures).
+// name that a function around it binds. Python decides by the text of a function which names are
+// its own, and such a name hides the one of the file, whatever a call hands over. So the name is
+// taken before anything else is read, and only what a followed call hands over makes its value
+// known (pythonRoute.closures).
 //
-// The function is walked once, and with it each expression that alone sets such a name (made).
+// The function is walked once. Of the expression that alone sets such a name (made) only the name
+// that it starts with is looked up, because that shows what kind of object it makes.
 func (f *pythonFlow) openEnclosingNames(fn *sitter.Node) {
 	around := scopeAround(fn)
 	for around != nil && around.Kind() == "class_definition" {
@@ -21,45 +21,76 @@ func (f *pythonFlow) openEnclosingNames(fn *sitter.Node) {
 	if around == nil {
 		return
 	}
-	m, seen := f.module, map[string]bool{}
-	var open func(*sitter.Node)
-	open = func(n *sitter.Node) {
-		pyWalk(n, func(n *sitter.Node) {
-			if n.Kind() != "identifier" || seen[pyText(m, n)] {
-				return
-			}
-			name := pyText(m, n)
-			seen[name] = true
-			if _, known := f.env[name]; known {
-				return // a function defined in the handler takes along what the handler has
-			}
-			bound := m.enclosingBindings(fn, name)
-			if len(bound) == 0 {
-				return
-			}
-			v := pythonValue{unknown: true, taken: true}
-			if imp, ok := m.importedBy(bound, name); ok {
-				if imp.sameAs(m.imports[name]) && m.vars[name] == nil && m.funcs[name] == nil {
-					return // the function repeats the import of the file
-				}
-				f.imports[name] = imp
-			} else if len(bound) == 1 && bound[0].Kind() == "assignment" && bound[0].ChildByFieldName("left").Kind() == "identifier" {
-				v.made = bound[0].ChildByFieldName("right")
-			}
-			f.env[name] = v
-			if v.made != nil {
-				open(v.made)
-			}
-		})
-	}
-	open(fn)
+	seen := map[string]bool{}
+	pyWalk(fn, func(n *sitter.Node) {
+		if n.Kind() == "identifier" {
+			f.openName(fn, n, seen, 0)
+		}
+	})
 }
 
-// open reports a name of a function around the handler whose value no followed call gave.
-func (v pythonValue) open() bool { return v.taken && v.unknown }
+// openName takes one name. The kind of an object is read through at most four names
+// (packageLogger), so no more are looked up.
+func (f *pythonFlow) openName(fn, n *sitter.Node, seen map[string]bool, depth int) {
+	m := f.module
+	name := pyText(m, n)
+	if seen[name] || depth > 5 {
+		return
+	}
+	seen[name] = true
+	if _, known := f.env[name]; known {
+		return // a function defined in the handler takes along what the handler has
+	}
+	scope, bound := m.enclosingBindings(fn, name)
+	if len(bound) == 0 {
+		return
+	}
+	handler := f.route.fn
+	v := pythonValue{unknown: true, taken: true, inner: m != f.route.module || handler.StartByte() < scope.StartByte() || handler.EndByte() > scope.EndByte() || sameNode(handler, scope)}
+	if imp, ok := m.importedBy(bound, name); ok {
+		if imp.sameAs(m.imports[name]) && m.vars[name] == nil && m.funcs[name] == nil {
+			return // the function repeats the import of the file
+		}
+		f.imports[name] = imp
+	} else if at := bound[0]; len(bound) == 1 {
+		switch at.Kind() {
+		case "function_definition":
+			v.made = at
+		case "assignment":
+			if at.ChildByFieldName("left").Kind() == "identifier" {
+				v.made = at.ChildByFieldName("right")
+			}
+		}
+	}
+	f.env[name] = v
+	if start := leftmostName(v.made); start != nil {
+		f.openName(fn, start, seen, depth+1)
+	}
+}
 
-// taken reports a name of a function around the handler, also one whose value is known.
-func (f *pythonFlow) taken(name string) bool { return f.env[strings.TrimSpace(name)].taken }
+// leftmostName returns the name that an expression starts with: thing in thing['a']().go.
+func leftmostName(n *sitter.Node) *sitter.Node {
+	for n != nil {
+		switch n.Kind() {
+		case "identifier":
+			return n
+		case "call":
+			n = n.ChildByFieldName("function")
+		case "attribute":
+			n = n.ChildByFieldName("object")
+		case "subscript":
+			n = n.ChildByFieldName("value")
+		case "parenthesized_expression":
+			n = n.NamedChild(0)
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// open reports a name of a function around whose value no followed call gave.
+func (v pythonValue) open() bool { return v.taken && v.unknown }
 
 // madeByPackage reports a name that the function around sets once, to what a call of an installed
 // package returns: app = Flask(__name__).
@@ -68,23 +99,28 @@ func (f *pythonFlow) madeByPackage(name string) bool {
 	return made != nil && made.Kind() == "call" && f.installed(made.ChildByFieldName("function")) != ""
 }
 
+// hidesKnown reports that the scan reads something under a name where no function binds it: an
+// import, a function or a variable of the file, or a function of the language.
+func (f *pythonFlow) hidesKnown(name string) bool {
+	m := f.module
+	return m.imports[name].node != nil || m.funcs[name] != nil || m.vars[name] != nil || pyBuiltinNames[name] || pyCodeBuiltins[name]
+}
+
 // noteOpen keeps a gap of the entry where the code reads an open name: what it stands for is not
-// known, so a call of it, a part of it or a call that gets it can do what no record shows. A name
-// with an object of a package is read like one of the file, which has no such gap either.
-// n is the name, or the expression that a call runs: thing in thing['a']().
+// known, so a call of it, a part of it or a call that gets it can do what no record shows. There
+// is none for a name that is known, as an import or as a function that the handler defines, and
+// none for an object of a package or a name of the handler itself that hides nothing.
+// n is the name, or the expression that a call runs.
 func (f *pythonFlow) noteOpen(n *sitter.Node) {
-	n = unwrapped(n)
-	for n != nil && (n.Kind() == "attribute" || n.Kind() == "subscript") {
-		field := "object"
-		if n.Kind() == "subscript" {
-			field = "value"
-		}
-		n = unwrapped(n.ChildByFieldName(field))
-	}
-	if n == nil {
+	if n = leftmostName(n); n == nil {
 		return
 	}
-	if name := pyText(f.module, n); n.Kind() == "identifier" && f.env[name].open() && !f.importedAround(name) && !f.madeByPackage(name) {
+	name := pyText(f.module, n)
+	v := f.env[name]
+	switch {
+	case !v.open(), f.importedAround(name), v.inner && v.made != nil && v.made.Kind() == "function_definition":
+	case (v.inner || f.madeByPackage(name)) && !f.hidesKnown(name):
+	default:
 		f.keepGaps([]analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)})
 	}
 }
@@ -107,34 +143,54 @@ func (f *pythonFlow) makers(name string) []*sitter.Node {
 	return out
 }
 
-// enclosingBindings returns what binds a name in the nearest function around fn that has it.
-// It is empty for a name of the file: no function around binds it, or a global statement of
-// fn or of a function around says so. A class around is no scope of its methods.
-func (m *pythonModule) enclosingBindings(fn *sitter.Node, name string) []*sitter.Node {
+// enclosingBindings returns the nearest function around fn that has a name, and what binds it
+// there. There is none for a name of the file: no function around binds it, or a global statement
+// of fn or of a function around says so. A class around is no scope of its methods.
+func (m *pythonModule) enclosingBindings(fn *sitter.Node, name string) (*sitter.Node, []*sitter.Node) {
 	for p := fn; p != nil; p = scopeAround(p) {
 		if p.Kind() == "class_definition" {
 			continue
 		}
 		bound, global := m.boundIn(p, name)
 		if global {
-			return nil
+			return nil, nil
 		}
 		if p.Id() != fn.Id() && len(bound) > 0 {
-			return bound
+			return p, bound
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 // boundIn returns what binds a name in a function, and whether a global statement of the
 // function gives the name to the file. It reads bindingsIn, for which a use that is not known
-// to only read the name binds it, so a form that is missed there leaves the name open.
+// to only read the name binds it. A nonlocal statement of a function inside, which Python allows
+// only when a function around has the name, and a type without a value count too.
 func (m *pythonModule) boundIn(fn *sitter.Node, name string) (bound []*sitter.Node, global bool) {
 	for _, at := range m.bindingsIn(fn, name) {
 		switch kind := at.Kind(); {
 		case kind == "global_statement":
 			global = global || sameNode(scopeAround(at), fn)
-		case kind != "nonlocal_statement" && !inComprehension(at):
+		case kind == "nonlocal_statement":
+			around := scopeAround(at)
+			if around != nil {
+				around = scopeAround(around)
+			}
+			for around != nil && around.Kind() == "class_definition" {
+				around = scopeAround(around)
+			}
+			if sameNode(around, fn) {
+				bound = append(bound, at)
+			}
+		case !inComprehension(at):
+			bound = append(bound, at)
+		}
+	}
+	if len(bound) > 0 {
+		return bound, global
+	}
+	for _, at := range (pyLine{f: &pythonFlow{module: m}}).bindings().Declared(name) {
+		if sameNode(scopeAround(at), fn) {
 			bound = append(bound, at)
 		}
 	}

@@ -59,6 +59,7 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	for _, module := range p.NotRead {
 		limits.add(LimitModulesNotRead, module)
 	}
+	read := map[string]bool{}
 	var stopped []*maven.Unresolvable
 	for _, m := range p.Members {
 		graph, found, err := maven.Resolve(ctx, registry, m.File, options)
@@ -73,12 +74,16 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 		}
 		module := moduleOf(m, files[m.File], graph)
 		result.Modules = append(result.Modules, module)
+		for _, file := range graph.Files {
+			read[file] = true
+		}
 		limits.addMember(module, found)
 	}
 	if stopped != nil {
 		return inventory.Inventory{}, Outcome{Unresolvable, unresolvableReason(stopped)}
 	}
 	result.Limits = limits.sorted()
+	result.Files = otherFiles(read, p.Members, files)
 	if reason := Gaps(result); reason != "" {
 		return result, Outcome{Incomplete, reason}
 	}
@@ -109,6 +114,21 @@ func releaseTexts(versions []string) []string {
 		}
 	}
 	return kept[max(0, len(kept)-inventory.MaxReleases):]
+}
+
+// otherFiles returns the files that the resolutions read and that are no member's own file, with
+// their digests: a parent that a module reaches by a path decides versions as a manifest does, and
+// no module names it.
+func otherFiles(read map[string]bool, members []Member, files map[string][]byte) []inventory.File {
+	for _, m := range members {
+		delete(read, m.File)
+	}
+	var others []inventory.File
+	for _, path := range slices.Sorted(maps.Keys(read)) {
+		digest := sha256.Sum256(files[path])
+		others = append(others, inventory.File{Path: path, SHA256: hex.EncodeToString(digest[:])})
+	}
+	return others
 }
 
 // moduleOf maps a graph to a module. Only the scope test is development.

@@ -14,8 +14,9 @@ const (
 
 // The limits of a Maven project that come from its fix targets and not from the inventory.
 const (
-	LimitTargetsNotPublished = "targets_not_published"
-	LimitTargetsNotAudited   = "targets_not_audited"
+	LimitFixesNotProvided  = "fixes_not_provided"
+	LimitFixesNotNamed     = "fixes_not_named"
+	LimitTargetsNotAudited = "targets_not_audited"
 )
 
 const noJavaLevel = "`pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version`"
@@ -34,9 +35,12 @@ var inventoryLimits = map[string][2]string{
 	"profile_conditions_not_read": {
 		"profile condition could not be read; that profile was left off",
 		"profile conditions could not be read; those profiles were left off"},
-	"managed_not_applied": {
-		"managed entry sets a scope or exclusions for packages that other packages bring in; Audit applied the managed version only",
-		"managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only"},
+	"registry_documents_not_read": {
+		"package has a POM that Maven cannot use; it is listed without its dependencies, as Maven installs it",
+		"packages have a POM that Maven cannot use; they are listed without their dependencies, as Maven installs them"},
+	"registry_profiles_not_judged": {
+		"profile in the POM of a dependency depends on the build: its computer, its Java version or a property; a build can install other packages",
+		"profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages"},
 	"java_level_unknown": {
 		"profile that a JDK activates was left off; " + noJavaLevel,
 		"profiles that a JDK activates were left off; " + noJavaLevel},
@@ -49,9 +53,12 @@ var inventoryLimits = map[string][2]string{
 	"modules_not_read": {
 		"module that only a profile lists has no file and was not read",
 		"modules that only a profile lists have no file and were not read"},
-	LimitTargetsNotPublished: {
-		"vulnerable package has no fixed release on Maven Central; the fixed version that an advisory names is not published for it",
-		"vulnerable packages have no fixed release on Maven Central; the fixed version that an advisory names is not published for them"},
+	LimitFixesNotProvided: {
+		"vulnerable package has no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
+		"vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories"},
+	LimitFixesNotNamed: {
+		"vulnerable package has no fix target: its advisories name no fixed version for the installed version",
+		"vulnerable packages have no fix target: their advisories name no fixed version for the installed versions"},
 	LimitTargetsNotAudited: {
 		"fix target was checked only against the advisories of the installed version; it can have advisories of its own",
 		"fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own"},

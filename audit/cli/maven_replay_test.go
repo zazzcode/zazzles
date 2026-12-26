@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -72,21 +73,25 @@ func TestMavenReplayIsByteEqual(t *testing.T) {
 func TestMavenRunFailures(t *testing.T) {
 	parallel(t)
 	const fileupload = "      <version>1.4</version>\n"
-	scan := probeScan(t)
+	scan, unusable := probeScan(t), "<project><artifactId>"
 	edit := func(file, old, new string) func(*testing.T, string) {
 		return func(t *testing.T, target string) { editText(t, filepath.Join(target, file), old, new) }
 	}
-	// only makes the project one file with one dependency.
-	only := func(version string) func(*testing.T, string) {
+	// whole makes the project one file that starts with its coordinates.
+	whole := func(rest string) func(*testing.T, string) {
 		return func(t *testing.T, target string) {
-			put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version><dependencies>"+
-				"<dependency><groupId>log4j</groupId><artifactId>log4j</artifactId>"+version+"</dependency></dependencies></project>"))
+			put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version>"+rest))
 			for _, dir := range []string{"app", "lib"} {
 				if err := os.RemoveAll(filepath.Join(target, dir)); err != nil {
 					t.Fatal(err)
 				}
 			}
 		}
+	}
+	const log4j = "<dependencies><dependency><groupId>log4j</groupId><artifactId>log4j</artifactId><version>1.2.17</version></dependency></dependencies>"
+	// only is a file with one dependency.
+	only := func(version string) func(*testing.T, string) {
+		return whole(strings.Replace(log4j, "<version>1.2.17</version>", version, 1) + "</project>")
 	}
 	for _, c := range []struct {
 		name      string
@@ -111,14 +116,7 @@ func TestMavenRunFailures(t *testing.T) {
 		{name: "the scanner finds no package", raw: []byte(""), exit: 128, reason: []string{"OSV-Scanner exited 128: no packages were extracted"}},
 		{name: "the scanner leaves out one package", raw: osvWithout(t, scan, "org.slf4j:slf4j-api", "2.0.9"), exit: 1, libraries: 10,
 			reason: []string{"OSV-Scanner did not examine 1 packages of the inventory"}},
-		{name: "a project without packages", edit: func(t *testing.T, target string) {
-			for _, dir := range []string{"app", "lib"} {
-				if err := os.RemoveAll(filepath.Join(target, dir)); err != nil {
-					t.Fatal(err)
-				}
-			}
-			put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version></project>"))
-		}, raw: []byte(""), exit: 128, audited: true},
+		{name: "a project without packages", edit: whole("</project>"), raw: []byte(""), exit: 128, audited: true},
 		{name: "nothing but a declaration that was left out", edit: only("<version>${log4j.version}</version>"), raw: []byte(""), exit: 128,
 			reason: []string{"Audit could not read 1 dependency: ", "log4j:log4j", "${log4j.version}"}},
 		{name: "nothing but a package that is not held", edit: only("<version>9</version>"), changed: map[string]*string{"log4j/log4j/9/log4j-9.pom": nil},
@@ -126,6 +124,13 @@ func TestMavenRunFailures(t *testing.T) {
 			reason: []string{"Audit could not read 1 dependency: pom.xml needs log4j:log4j@9, and Maven Central does not hold log4j:log4j:9."}},
 		{name: "a release list that cannot be read", changed: map[string]*string{releaseList("org.yaml:snakeyaml"): new(string)}, raw: scan, exit: 1,
 			reason: []string{"Maven Central could not be read: org/yaml/snakeyaml/maven-metadata.xml"}},
+		{name: "a package whose document Maven cannot use", changed: map[string]*string{"org/yaml/snakeyaml/1.33/snakeyaml-1.33.pom": &unusable}, raw: scan, exit: 1,
+			audited: true, libraries: 10},
+		// Maven refuses both files. Read leniently, they would be clean without log4j.
+		{name: "a project that ends too early", edit: whole("</project>" + log4j), raw: scan, exit: 1,
+			reason: []string{"Audit cannot resolve `pom.xml`: pom.xml: it is not one project and nothing else."}},
+		{name: "a closing tag too many", edit: whole("<dependencies></dependencies></dependencies>" + log4j + "</project>"), raw: scan, exit: 1,
+			reason: []string{"Audit cannot resolve `pom.xml`: ", "element <project> closed by </dependencies>"}},
 		{name: "a listed module without a file", edit: edit("pom.xml", "<module>lib</module>", "<module>lib</module><module>gone</module>"), raw: scan, exit: 1,
 			reason: []string{"Module gone of pom.xml has no file."}},
 		{name: "a module whose directory no saved path can name", edit: func(t *testing.T, target string) {
@@ -187,4 +192,44 @@ func TestMavenRunNotFound(t *testing.T) {
 		}
 	}
 	sameRun(t, out, replayed(t, 3, out))
+}
+
+// A run that holds no release lists, such as one of an earlier build, is refused, and the message names
+// the packages.
+func TestMavenReplayWithoutReleases(t *testing.T) {
+	parallel(t)
+	_, out, _ := runProbe(t)
+	file := filepath.Join(out, "raw", "projects", "1", inventoryName)
+	editJSON(t, file, func(doc map[string]any) { delete(doc, "releases") })
+	rewriteManifest(t, out, func(doc map[string]any) {
+		doc["projects"].([]any)[0].(map[string]any)["inventory"].(map[string]any)["sha256"] = digest(get(t, file))
+	})
+	got := expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(t.TempDir(), "replay"))
+	if !strings.Contains(got.stderr, "no list of releases for com.fasterxml.jackson.core:jackson-core, ") {
+		t.Errorf("%s", got.stderr)
+	}
+}
+
+// A parent that is no module decides versions as a manifest does. The run saves its digest.
+func TestMavenRunSavesOtherFiles(t *testing.T) {
+	parallel(t)
+	target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+	base := []byte("<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>base</artifactId><version>1</version><packaging>pom</packaging>" +
+		"<dependencyManagement><dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.33</version></dependency></dependencies></dependencyManagement></project>")
+	put(t, filepath.Join(target, "parent", "base.xml"), base)
+	put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>parent/base.xml</relativePath></parent>"+
+		"<artifactId>a</artifactId><dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId></dependency></dependencies></project>"))
+	mavenScanner(t, []byte(`{"results":[{"source":{"type":"sbom"},"packages":[{"package":{"name":"org.yaml:snakeyaml","version":"1.33","ecosystem":"Maven"}}]}]}`), 0)
+	expect(t, 0, mavenCentral(t, nil), "run", "--target", target, "--out", out)
+	if p := mavenProjectOf(t, findings(t, out)); p.Status != "audited" || !slices.Equal(p.Workspaces, []string{"."}) {
+		t.Errorf("%s %q: %s", p.Status, p.Workspaces, p.Reason)
+	}
+	want := []inventory.File{{Path: "parent/base.xml", SHA256: digest(base)}}
+	replay := replayed(t, 0, out)
+	for _, dir := range []string{out, replay} {
+		if i := savedInventory(t, dir); !slices.Equal(i.Files, want) || len(i.Modules) != 1 || i.Modules[0].Packages[0].ID() != "org.yaml:snakeyaml@1.33" {
+			t.Errorf("%+v", i)
+		}
+	}
+	sameRun(t, out, replay)
 }

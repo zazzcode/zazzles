@@ -253,16 +253,20 @@ func TestMavenRunLimits(t *testing.T) {
 		"1 package was moved by its publisher; the inventory names the new coordinates",
 		"1 profile of the project's `pom.xml` files was not active; a build that activates it can install other packages",
 		"10 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
+		"3 profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages",
 		"profiles that a JDK activates were evaluated for Java 17",
 	}
 	if got := projectLimits(f, mavenProjectOf(t, f)); !slices.Equal(got, want) {
 		t.Errorf("limits %q", got)
 	}
+	if n := targetCounts(want); n != len(mavenProjectOf(t, f).Libraries) {
+		t.Errorf("the limits count %d packages", n)
+	}
 	subjects := map[string][]string{}
 	for _, l := range savedInventory(t, out).Limits {
 		subjects[l.Kind] = l.Subjects
 	}
-	if len(subjects) != 4 || !slices.Equal(subjects["profiles_not_active"], []string{"pom.xml: by-property"}) || len(subjects["relocated"]) != 1 ||
+	if len(subjects) != 5 || len(subjects["registry_profiles_not_judged"]) != 3 || !slices.Equal(subjects["profiles_not_active"], []string{"pom.xml: by-property"}) || len(subjects["relocated"]) != 1 ||
 		len(subjects["provided"]) != 1 || !slices.Contains(subjects["java_level"], "pom.xml: 17 from maven.compiler.release") {
 		t.Errorf("subjects %q", subjects)
 	}

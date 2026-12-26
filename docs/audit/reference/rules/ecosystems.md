@@ -442,7 +442,8 @@ Gradle files only is `unsupported`.
 
 The project is `failed` when a listed module has no file, when a module is outside the project's
 directory, when two listed files are in one directory, or when files list each other. The reason names
-the module.
+the module. It is also `failed` when Maven would refuse a `pom.xml` of the project, for example for a
+closing tag too many. The reason names the file.
 
 **What we recommend.** Audit the directory of the topmost `pom.xml`, so that every module and parent is
 in the target.
@@ -459,7 +460,10 @@ versions of one package; both are reported.
 - **Development** is a package that has the scope `test` in every module that holds it.
 - **`provided` and `system`** count as production, and a limit counts them.
 - **Profiles.** Audit applies the profiles that are active by default, and those for a JDK, with the Java
-  level that the project states. A limit counts the others.
+  level that the project states. A limit counts the others. Another limit counts the profiles in the
+  POMs of dependencies that depend on the computer that builds, its Java version or a property.
+- **A package with a POM that Maven cannot use** is listed without its dependencies, as Maven installs
+  it, and a limit counts these packages.
 - **Missing packages.** When a declaration cannot be read, or Maven Central does not hold a package,
   the project is `failed` and the reason names them. The other packages and their advisories are kept.
 - **No inventory.** When a parent or a BOM is nowhere, or Maven Central cannot be read, the project is
@@ -471,25 +475,38 @@ root `pom.xml` is used by OSV-Scanner and named in the limits.
 
 **What we recommend.** Read the limits first. Where a build uses a profile or a private repository,
 compare with the output of `mvn dependency:tree`.
+Build plugins and their dependencies are not audited, because they are not packages of the project; check
+them with another tool.
 
 **Why.** A `pom.xml` is no lockfile: the build's settings, properties and repositories can change what
 is installed, and Audit sees only the files.
 
 ### Maven fix targets
 
-The fix of an advisory is the end of the affected range that holds the installed version, in Maven's
-order of versions. The highest of these is what a package needs. Its **fix target** is then the lowest
-release on Maven Central that is at or above it, is no pre-release, keeps the kind of the installed
-version (`-jre` stays `-jre`) and lies outside the affected ranges of the package's advisories. So a
-target is always a version that you can install.
+The **fix target** of a package is a version that you can install: the lowest release on Maven Central that
+clears its advisories with a fixed version. Audit finds it in three steps:
 
-- Where Maven Central lists no such release, the package has no target, and a limit counts these packages.
-  An example is a package that moved to a new name before the fix.
-- An advisory without a fixed version, or one that no release leaves, is listed as unresolved. Advisory
-  detail can settle one whose last affected version is below the target. It does not change the target.
-- **A target can have advisories of its own.** OSV-Scanner gives the advisories of the installed version
-  only, so Audit checks the target against no others. A limit says so. Audit the project again after the
-  change.
+1. **Releases that may follow the installed one.** They are higher in Maven's order of versions, are stable
+   and are of the same kind. `-jre` follows `-jre` and not `-android`; a release without such a word, or
+   with one that Maven ignores such as `.RELEASE`, may always follow. A version numbered by date, such as
+   `20231013`, follows only another one.
+2. **Advisories that decide.** An advisory decides when the affected range that holds the installed version
+   ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
+3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
+
+The other advisories are listed as unresolved. One of them that names only a last affected version does not
+move the target. When the target is above that version, advisory detail can settle it.
+
+Every vulnerable package is counted in one of three limits:
+
+| Limit | What it counts |
+|---|---|
+| "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
+| "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
+| "their advisories name no fixed version for the installed versions" | Packages without a target whose advisories give a last affected version or no end. A later release line can have a fix |
+
+Each target is worked out for one package alone, so the targets of one project need not fit together. A
+plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.
 
 The run saves the release lists that it read, so a replay gives the same targets without the network.
 
@@ -502,5 +519,5 @@ package. No flag of `audit ingest` supplies saved scanner output for a Maven pro
 path names. For another, look for a newer release of the first package of the path, or set the version in
 `dependencyManagement`. Then build, test and run Audit again.
 
-**Why.** The lowest fix over all ranges can belong to another release line, and an advisory can name a fixed
-version that was never published under that name.
+**Why.** An advisory can name a fixed version that was never published under that name. One without a fix for
+your release line would otherwise move the package to another major version, which can bring new advisories.

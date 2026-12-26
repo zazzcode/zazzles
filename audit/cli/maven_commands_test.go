@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -286,10 +287,25 @@ func TestMavenSourcesAgree(t *testing.T) {
 }
 
 // A target is a release that Maven Central holds. The lists are in the inventory for the replay.
+// targetCounts adds the counts of the limits that say what a vulnerable package has for a target.
+func targetCounts(limits []string) int {
+	sum := 0
+	for _, limit := range limits {
+		count, text, _ := strings.Cut(limit, " ")
+		if strings.HasPrefix(text, "fix target") || strings.HasPrefix(text, "vulnerable package") {
+			n, _ := strconv.Atoi(count)
+			sum += n
+		}
+	}
+	return sum
+}
+
 func TestMavenTargetsArePublished(t *testing.T) {
 	parallel(t)
 	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
-	mavenScanner(t, probeScan(t), 1)
+	// commons-io has a last affected version in the place of its fixed one.
+	scan := bytes.ReplaceAll(probeScan(t), []byte(`"fixed": "2.14.0"`), []byte(`"last_affected": "2.13.0"`))
+	mavenScanner(t, scan, 1)
 	env := mavenCentral(t, map[string]*string{
 		releaseList("org.yaml:snakeyaml"):                    releaseListText("1.33", "2.0-rc1", "2.2"),
 		releaseList("commons-fileupload:commons-fileupload"): nil,
@@ -310,9 +326,20 @@ func TestMavenTargetsArePublished(t *testing.T) {
 	if fix := fixes["com.google.guava:guava"]; !strings.HasSuffix(fix.Target, "-jre") {
 		t.Errorf("guava %+v", fix)
 	}
-	const limit = "1 vulnerable package has no fixed release on Maven Central; the fixed version that an advisory names is not published for it"
-	if limits := projectLimits(f, p); !slices.Contains(limits, limit) {
-		t.Errorf("limits %q", limits)
+	if fix := fixes["commons-io:commons-io"]; fix.Target != "" || len(fix.Unresolved) != 1 {
+		t.Errorf("commons-io %+v", fix)
+	}
+	limits := projectLimits(f, p)
+	for _, limit := range []string{
+		"1 vulnerable package has no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
+		"1 vulnerable package has no fix target: its advisories name no fixed version for the installed version",
+	} {
+		if !slices.Contains(limits, limit) {
+			t.Errorf("limits %q", limits)
+		}
+	}
+	if n := targetCounts(limits); n != len(p.Libraries) {
+		t.Errorf("the limits count %d of %d packages: %q", n, len(p.Libraries), limits)
 	}
 	lists := savedInventory(t, out).Releases
 	if len(lists) != len(p.Libraries) {

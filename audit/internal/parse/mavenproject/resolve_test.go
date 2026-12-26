@@ -99,6 +99,12 @@ func TestProbeInventory(t *testing.T) {
 		"relocated":           {"mysql:mysql-connector-java:8.0.33 -> com.mysql:mysql-connector-j:8.0.33"},
 		"profiles_not_active": {"pom.xml: by-property"},
 		"provided":            {"javax.servlet:javax.servlet-api@4.0.1"},
+		// The parent of Netty sets the classifier of a native library by the operating system.
+		"registry_profiles_not_judged": {
+			"io.netty:netty-parent:4.1.100.Final: boringssl-linux-aarch64: its condition is about the computer that builds",
+			"io.netty:netty-parent:4.1.100.Final: boringssl-mac-aarch64: its condition is about the computer that builds",
+			"io.netty:netty-parent:4.1.100.Final: boringssl: its condition is about the computer that builds",
+		},
 	}
 	if !maps.EqualFunc(kinds, wantLimits, slices.Equal) {
 		t.Errorf("limits %q", kinds)
@@ -247,6 +253,8 @@ func TestOutcomes(t *testing.T) {
 			return []byte(pom("a", "")), true, nil
 		case "g/down/1/down-1.pom":
 			return nil, false, down
+		case "g/bad/1/bad-1.pom":
+			return []byte(`<project><artifactId>`), true, nil
 		}
 		return nil, false, nil
 	})
@@ -265,6 +273,8 @@ func TestOutcomes(t *testing.T) {
 		{"no package", map[string]string{"pom.xml": pom("r", "")}, Resolved, "", 0},
 		{"a package that is not held", map[string]string{"pom.xml": pom("r", needing("a"+v1, "gone"+v1))}, Incomplete,
 			"Audit could not read 1 dependency: pom.xml needs g:gone@1, and Maven Central does not hold g:gone:1.", 2},
+		// Maven warns about such a document and installs the package without dependencies: no gap.
+		{"a package whose document is no POM", map[string]string{"pom.xml": pom("r", needing("a"+v1, "bad"+v1))}, Resolved, "", 2},
 		{"a declaration that was left out", map[string]string{"pom.xml": pom("r", needing("a"+v1, "x <version>${u}</version>"))}, Incomplete,
 			"Audit could not read 1 dependency: pom.xml: declaration g:x: " + unset + ".", 1},
 		{"more than five, each once, in the order of the members", map[string]string{
@@ -309,6 +319,63 @@ func TestOutcomes(t *testing.T) {
 				t.Errorf("the inventory: %v", err)
 			}
 		})
+	}
+}
+
+// A parent that is no module and is not named pom.xml decides versions as a manifest does. The
+// inventory names it with its digest, so that a reader can tell when it changed.
+func TestOtherFilesOfTheTarget(t *testing.T) {
+	registry := registryFunc(func(path string) ([]byte, bool, error) {
+		return []byte(pom(strings.Split(path, "/")[1], "")), true, nil
+	})
+	base := pom("base", `<packaging>pom</packaging><dependencyManagement>`+needing("x"+v1)+`</dependencyManagement>`)
+	inherits := `<parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>../build/base.xml</relativePath></parent>`
+	files := filesOf(map[string]string{
+		"pom.xml":        pom("r", strings.TrimSuffix(strings.TrimPrefix(listing("a", "b"), `<project>`), `</project>`)),
+		"a/pom.xml":      `<project>` + inherits + `<artifactId>ma</artifactId>` + needing("x") + `</project>`,
+		"b/pom.xml":      pom("mb", needing("ma"+v1)),
+		"build/base.xml": base,
+	})
+	projects, _ := Discover(files)
+	i, outcome := Resolve(context.Background(), registry, files, projects[0])
+	if outcome.Class != Resolved {
+		t.Fatal(outcome)
+	}
+	digest := sha256.Sum256([]byte(base))
+	if want := []inventory.File{{Path: "build/base.xml", SHA256: hex.EncodeToString(digest[:])}}; !slices.Equal(i.Files, want) {
+		t.Errorf("files %+v", i.Files)
+	}
+	if _, err := inventory.Encode(i); err != nil {
+		t.Error(err)
+	}
+
+	delete(files, "build/base.xml")
+	files["a/pom.xml"] = []byte(pom("ma", needing("x"+v1)))
+	if i, outcome := Resolve(context.Background(), registry, files, projects[0]); outcome.Class != Resolved || i.Files != nil {
+		t.Errorf("without the parent: %+v %+v", outcome, i.Files)
+	}
+}
+
+// A package whose document cannot be used is in the inventory, and a limit names it.
+func TestUnusableDocumentIsALimit(t *testing.T) {
+	registry := registryFunc(func(path string) ([]byte, bool, error) {
+		if path == "g/bad/1/bad-1.pom" {
+			return []byte(`<project><artifactId>`), true, nil
+		}
+		return []byte(pom(strings.Split(path, "/")[1], "")), true, nil
+	})
+	files := filesOf(map[string]string{"pom.xml": pom("r", needing("bad"+v1, "a"+v1))})
+	projects, _ := Discover(files)
+	i, outcome := Resolve(context.Background(), registry, files, projects[0])
+	if outcome.Class != Resolved || len(i.Modules) != 1 || len(i.Modules[0].Packages) != 2 || len(i.Modules[0].Edges) != 2 {
+		t.Fatalf("%+v %+v", outcome, i.Modules)
+	}
+	kinds := map[string][]string{}
+	for _, l := range i.Limits {
+		kinds[l.Kind] = l.Subjects
+	}
+	if got := kinds[maven.LimitRegistryDocumentsNotRead]; len(got) != 1 || !strings.HasPrefix(got[0], "g:bad:1: g/bad/1/bad-1.pom: ") {
+		t.Errorf("limits %q", kinds)
 	}
 }
 

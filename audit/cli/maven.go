@@ -112,16 +112,20 @@ func (b bundle) mavenLibraries(p projectRun) ([]model.Library, []string, error) 
 	for _, l := range packages.Limits {
 		add(l.Kind, l.Subjects)
 	}
-	var targets, unpublished []string
+	// Every vulnerable package is in one of the three.
+	var targets, notProvided, notNamed []string
 	for _, l := range libraries {
 		switch id := l.Name + "@" + l.Version; {
 		case l.Fix.Target != "":
 			targets = append(targets, id)
-		case maveninv.Unpublished(l):
-			unpublished = append(unpublished, id)
+		case maveninv.NamesFix(l):
+			notProvided = append(notProvided, id)
+		default:
+			notNamed = append(notNamed, id)
 		}
 	}
-	add(model.LimitTargetsNotPublished, unpublished)
+	add(model.LimitFixesNotProvided, notProvided)
+	add(model.LimitFixesNotNamed, notNamed)
 	add(model.LimitTargetsNotAudited, targets)
 	slices.Sort(limits)
 	return libraries, limits, err

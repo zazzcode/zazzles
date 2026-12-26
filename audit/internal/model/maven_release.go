@@ -13,14 +13,18 @@ func MavenPreRelease(version string) bool {
 }
 
 // Eligible reports whether a release may take the place of an installed version by its text: it is
-// no pre-release, and it is its plain number for Maven or carries the installed version's
-// qualifier. So 33.8.0-jre may follow 32.0.0-jre, and 33.8.0-android may not.
+// no pre-release, it is its plain number for Maven or carries the installed version's qualifier,
+// and both are numbered by date or neither is. So 33.8.0-jre may follow 32.0.0-jre, and neither
+// 33.8.0-android may, nor 20040902.021138 follow 1.6.1.
 func MavenEligible(installed, release string) bool {
 	plain, qualifier := mavenSplit(release)
 	if !MavenIsVersion(release) || plain == "" || MavenPreRelease(release) {
 		return false
 	}
-	_, has := mavenSplit(installed)
+	from, has := mavenSplit(installed)
+	if mavenDated.MatchString(from) != mavenDated.MatchString(plain) {
+		return false
+	}
 	return MavenCompare(release, plain) == 0 || mavenFlavour(qualifier) == mavenFlavour(has)
 }
 
@@ -29,6 +33,9 @@ func mavenSplit(version string) (plain, qualifier string) {
 	plain = mavenLeadingNumbers.FindString(version)
 	return plain, strings.TrimLeft(version[len(plain):], ".-_+")
 }
+
+// dated matches a version that is numbered by date: its first number has six or more digits.
+var mavenDated = regexp.MustCompile(`^[0-9]{6,}`)
 
 var mavenBuildDate = regexp.MustCompile(`[0-9]{6,}`)
 

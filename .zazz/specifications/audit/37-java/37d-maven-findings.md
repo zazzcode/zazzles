@@ -40,8 +40,8 @@ packages with Maven package URLs.
   for a package of the inventory. Audit adds no finding of its own.
 - A project is `audited` only when every module resolved, every package was found, and the scanner reported on every
   package of the inventory.
-- A fix target is a release that Maven Central holds and that clears the fixed versions which the advisories' own
-  ranges give. Where there is none, the library has no target, and the report says so.
+- A fix target is a release that Maven Central holds, and only an advisory that names a fixed version for the
+  installed version can move it. Where there is none, the library has no target, and the report says why.
 - A rebuilt run equals the first one byte for byte.
 - No output of npm, pnpm, Yarn, Python or PHP changes.
 
@@ -112,20 +112,27 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   target, and the advisory is recorded as one without a fixed version is recorded today. Rejected: the lowest
   `fixed` above the installed version over all ranges, which names a fix of another release line. The advisory
   detail of the existing ecosystems takes the lowest fix across entries; that stays for them.
-- **Fix target of a library** is built by the rule that Yarn libraries use, `model.NodeFix`: the highest target of
-  its advisories, raised while another advisory's range still holds it, with the advisories that give no target
-  listed as unresolved. The reader writes each advisory's affected ranges and fix in the text form that the Yarn
-  reader writes. 37a made `NodeFix` and the other readers of versions ask the table for the scheme, and 37c put
-  Maven's scheme on the `maven` row. This slice passes Maven's range matcher where npm's is passed for Yarn. Why one rule: a target that still lies inside another
-  advisory's range would look right.
-- **A fix target is a release that Maven Central holds.** The version that the two rules above give is what the
-  library needs. The target is the lowest release, in Maven's order, that is at or above it, that
-  `model.MavenEligible` accepts for the installed version, and that lies outside the affected ranges of the
-  library's advisories. An advisory whose ranges hold every such release does not decide; it stays unresolved.
-  Where there is no such release, the library has no target, its advisories are unresolved, and the limit
-  `targets_not_published` counts it. The lists come from the run's one registry, only for packages with an
-  advisory, and are saved in the inventory's `releases`. A list that cannot be read makes the project
-  `failed`, as any other `Unreadable`.
+- **Fix target of a library** is a release that Maven Central holds:
+  1. Eligible releases are the listed ones above the installed version, in Maven's order, that
+     `model.MavenEligible` accepts: no pre-release, of the installed version's flavour, and numbered by date only
+     when the installed version is. A version is numbered by date when its first number has six or more digits.
+  2. An advisory decides when at least one of its ranges holds the installed version and ends in `fixed`, and at
+     least one eligible release is outside all its ranges. One that no eligible release leaves is set aside.
+  3. The target is the lowest eligible release outside every range of the deciding advisories. Without a
+     deciding advisory, or such a release, there is no target.
+
+  Every other advisory is unresolved. So is one where a second range holds the installed version and ends in
+  `last_affected` or is open, although it decides: `settleLastAffected` can settle it, and names the last
+  affected version. The reader's own fix (`Patched`) keeps its meaning. Why the two parts of rule 2: a
+  `last_affected` says nothing about a fix, and `model.NodeFix` lets only a fix move the target too. The target
+  that clears everything known, with what else it moves, is the work of the recommendations. Each target is for
+  one library alone; the targets of a project need not fit together.
+- **A library without a target** is counted by `fixes_not_provided` when an advisory names a fixed version for the
+  installed one, and by `fixes_not_named` when none does. `targets_not_audited` counts the libraries with a
+  target. The three together are all vulnerable libraries.
+- **The release lists** come from the run's one registry, only for packages with an advisory, and are saved in the
+  inventory's `releases`. A list that cannot be read makes the project `failed`, as any other `Unreadable`. A
+  saved run without a list that it needs is refused, and the message names the packages.
 - **Advisory detail does not set the fix of a Maven library.** The step that fills fixes from advisory detail takes
   the lowest `fixed` of any entry, sets it as the library's target and takes the advisory off the unresolved list.
   That can name a version inside another affected range, and it would undo the two rules above. The scanner's
@@ -142,6 +149,7 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   |---|---|---|---|
   | Every member resolved, nothing was left out in the project's files, every package is held, the scanner reported on each | `audited` | All | — |
   | A package has `Missing`, or a member has the limit `declarations_not_read` | `failed` | Kept | Names up to five of them, with the document that Maven Central does not hold or the reason the declaration was left out, and the count |
+  | The registry holds a package's document and Maven cannot use it | `audited` | All | —. The limit `registry_documents_not_read` names the package |
   | `Unresolvable` | `failed` | None | "Audit cannot resolve `<file>`:" and the text. Then, when the list is not empty: "Not on Maven Central, and Audit reads no other repository:" and the documents |
   | `Unreadable` | `failed` | None | "Maven Central could not be read:" and the path with its cause, or the bound |
   | The scanner fails | `failed` | None | As the Yarn path words it |
@@ -159,17 +167,23 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | `repositories_not_contacted` | `<n>` repositories that `pom.xml` names were not contacted; only Maven Central was read |
   | `profiles_not_active` | `<n>` profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages |
   | `profile_conditions_not_read` | `<n>` profile conditions could not be read; those profiles were left off |
-  | `managed_not_applied` | `<n>` managed entries set a scope or exclusions for packages that other packages bring in; Audit applied the managed version only |
+  | `registry_documents_not_read` | `<n>` packages have a POM that Maven cannot use; they are listed without their dependencies, as Maven installs them |
+  | `registry_profiles_not_judged` | `<n>` profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages |
   | `java_level_unknown` | `<n>` profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version` |
   | `java_level` | profiles that a JDK activates were evaluated for Java `<levels>` |
   | `relocated` | `<n>` packages were moved by their publisher; the inventory names the new coordinates |
   | `provided` | `<n>` packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production |
 
+  `registry_documents_not_read` is a note and no gap: the inventory holds what Maven installs.
+  `registry_profiles_not_judged` is a gap, as `java_level_unknown` is: packages can be missing. 37e words the gaps
+  in `NotChecked`.
+
   `declarations_not_read` is not in this table: it fails the project and is its reason. `provided` is counted by
   this slice from the scopes; the other kinds come from the resolver.
 
 - **Inputs of the project** are those of its passes, as for Yarn. The `pom.xml` files and their digests are in
-  the inventory's modules (37c), not on the project.
+  the inventory's modules (37c), not on the project. A file of the target that a resolution read and that is
+  no member's own, such as a parent that is no module, is in the inventory's `files` with its digest.
 - **`--offline`** keeps its meaning: it concerns advisory detail. A Maven run still needs Maven Central, and says so
   when it cannot reach it.
 - **The transport** of the registry client is the one that the run's environment hands to its other registry
@@ -189,23 +203,28 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
 3. Its findings are those of the scanner fixture: 32 packages in the project, 10 of them vulnerable; 9 of the 10
    are in `app` and 5 in `lib`. Every vulnerable library has at least one path, and each path starts at a
    declaration of a member and ends at the library. `TestMavenRunFindings`.
-4. Its limits are of exactly four kinds: `java_level`, with `17` from `maven.compiler.release`; `relocated`, one
-   pair; `profiles_not_active`, one profile, `by-property`; `provided`, one package. A subject that three members
+4. Its limits are of exactly five kinds: `java_level`, with `17` from `maven.compiler.release`; `relocated`, one
+   pair; `profiles_not_active`, one profile, `by-property`; `provided`, one package;
+   `registry_profiles_not_judged`, three profiles of Netty's parent. A subject that three members
    share is counted once. `TestMavenRunLimits`.
 5. Fix targets, on advisories written by hand in `internal/parse/osvscanner`: the range that holds the installed
    version gives its fix; `2.9.10.8` is read as above `2.9.10`; two entries for one package give the highest; a range
    of another release line gives nothing; `last_affected` gives nothing. For a library with two advisories, where
    the target of the first lies inside the range of the second, the library's target is the fix of the second; an
    advisory without a target is listed as unresolved. An entry with `fixed` and one with `last_affected` that both
-   hold the version give no target. `TestMavenFixTarget`, one table. On a whole run with advisory detail, the
-   target and the unresolved list of such a library are those of the reader. `TestMavenDetailKeepsTheFix`. The same
+   hold the version give no target. `TestMavenFixTarget`, one table. The target among the releases of Maven Central,
+   with the libraries of the samples as rows, and the reason where there is none: `TestPublishedFix`. The three
+   limits together count every vulnerable package: `TestMavenRunLimits`, `TestMavenTargetsArePublished`. On a whole
+   run with advisory detail, the target and the unresolved list of such a library are those of the reader. `TestMavenDetailKeepsTheFix`. The same
    rows, given to the range statement of `internal/report` and to the range coverage of `internal/enrich`, give the
    same answers. `TestMavenRangeReadersAgree`.
 6. With one declared package answered "not found": status `failed`, the reason names it, and the other libraries and
    their advisories are in `findings.json`. `TestMavenRunNotFound`.
 7. Each other row of the outcome table gives its status, its libraries and its reason, and the saved run of each
    replays to the same bytes. `TestMavenRunFailures`, one table: a declaration that was left out, a parent that is nowhere, the registry failing, the scanner failing, the
-   scanner leaving out one package, a project without packages.
+   scanner leaving out one package, a project without packages, a `pom.xml` that Maven refuses (the project ends too
+   early; a closing tag too many). The digest of a parent that is no module is saved and kept by a replay:
+   `TestMavenRunSavesOtherFiles`.
 8. Each row of the discovery table gives its result. A target with a `pom.xml` and a `package-lock.json` in two
    directories reports both projects, each by its own rules. A target with only `build.gradle` reports `jvm`,
    unsupported, as today. `TestMavenDiscovery` in `internal/run`.
@@ -295,3 +314,26 @@ Review pass 1:
   recommendations ask `versionPolicy`, which has no Maven row.
 - The limit `targets_not_audited` says that a target can have advisories of its own. The limits have singular forms.
 - A `repositories_not_contacted` subject keeps only the scheme of an address that is not `http` or `https`.
+
+Review pass 2 (lead's decision; section 4):
+
+- The fix target rule was, after pass 1: the lowest release at or above the reader's own target, outside the
+  ranges of every advisory that some release leaves. It let `last_affected` move a target across major lines
+  (`spring-core` 5.2.7.RELEASE to 6.0.0, with a new high advisory), and a fixed version that was never published
+  (`htmlunit` 3.0.0) blocked the fix of another advisory.
+- Now only an advisory with a fixed version moves the target, one that no release leaves is set aside, and the
+  reader's own target is no floor.
+- A release numbered by date does not follow one that is not, nor the reverse (`dom4j` 20040902.021138 after 1.6.1).
+- `targets_not_published` said that a fix "is not published" when Maven Central holds it in another flavour
+  (`guava` 20.0). `fixes_not_provided` and `fixes_not_named` replace it.
+- A run without its release lists is refused with the names of the packages.
+- The guide says that build plugins are not audited.
+
+The resolver's new core (37b, through 37c):
+
+- `managed_not_applied` is gone, because managed scopes and exclusions are applied. `registry_documents_not_read`
+  and `registry_profiles_not_judged` are new.
+- `Inventory.Files` holds the files of the target that were read and are no module's manifest.
+- A `pom.xml` that Maven refuses makes the project `failed`. It was read leniently and reported as clean
+  (review pass 2, finding 4).
+- Of the probe run's expected values, only the limits changed: the new kind, with three profiles.

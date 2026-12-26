@@ -1,13 +1,11 @@
 package model
 
-// This file holds Maven's version scheme: the order of versions and what Audit asks about them.
-
 import (
 	"cmp"
 	"regexp"
 	"strings"
 
-	mavensemver "deps.dev/util/semver"
+	"github.com/zazzcode/zazzles/audit/internal/mavenorder"
 )
 
 // Valid reports whether a text is one version. Maven accepts almost any text, so this refuses only
@@ -16,23 +14,13 @@ func MavenIsVersion(version string) bool {
 	return version != "" && !strings.ContainsAny(version, " \t\r\n[](),") && !strings.Contains(version, "${")
 }
 
-// Compare orders two versions as Maven does. A text that the library cannot read, such as no text
-// or a number of more than 19 digits, sorts before every version, and two such texts sort as texts.
+// Compare orders two versions as Maven's resolver does: 1.0 and 1.0.0 are the same version, and a
+// number of any length is a number. No text sorts before every version.
 func MavenCompare(a, b string) int {
-	switch aReads, bReads := mavenReadable(a), mavenReadable(b); {
-	case aReads && bReads:
-		return mavensemver.Maven.Compare(a, b)
-	case aReads:
-		return 1
-	case bReads:
-		return -1
+	if a == "" || b == "" {
+		return cmp.Compare(len(a), len(b))
 	}
-	return cmp.Compare(a, b)
-}
-
-func mavenReadable(version string) bool {
-	_, err := mavensemver.Maven.Parse(version)
-	return version != "" && err == nil
+	return mavenorder.Compare(a, b)
 }
 
 // Minimum returns the version of a range text of the form ">=X", or "" for any other text.

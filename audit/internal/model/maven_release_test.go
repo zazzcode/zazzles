@@ -33,6 +33,11 @@ func TestEligible(t *testing.T) {
 		{"1.0-rc-1", "1.0-rc-1", false},
 		{"Neumann-SR1", "Neumann-SR9", false},
 		{"1.0", "[1.0,2.0)", false},
+		{"1.6.1", "20040902.021138", false},
+		{"20040902.021138", "20040903.1", true},
+		{"20190722", "20231013", true},
+		{"20190722", "99999.1", false},
+		{"20190722", "20231013-beta", false},
 	} {
 		if got := MavenEligible(c.installed, c.release); got != c.want {
 			t.Errorf("MavenEligible(%q, %q) is %v", c.installed, c.release, got)

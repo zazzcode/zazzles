@@ -487,9 +487,10 @@ versions of one package; both are reported.
     from the target and not asked for, also when it is no module;
   - a package that is another project of the same target.
 
-  **The exception, a known defect:** when a module writes its own group, artifact or version with a property,
-  and its parent is a module of the project that does not lie at the module's `relativePath`, Audit asks
-  Maven Central for that parent, and the project is `failed` when Maven Central does not hold it.
+  A parent that is a module of the project is found among the modules, also when it does not lie at the
+  child's `relativePath`. **One case is left:** when that parent writes its own `artifactId` with a property,
+  it is not found so, and Audit asks Maven Central for it. The project is `failed` when Maven Central does not
+  hold it.
 
   For each vulnerable package Audit also reads the list of its releases, to find a fix target. If one of your
   own modules has the group and artifact of a package with a public advisory, that list is read for its name.

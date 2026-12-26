@@ -527,7 +527,7 @@ clears its advisories with a fixed version. Audit finds it in three steps:
    ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
 3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
 
-The releases that are [too young](#age-of-a-fix-target) are left out of step 1.
+The releases that are [too young](#age-of-a-fix-target) are left out of step 1, so they do not change the target among the others.
 
 The other advisories are listed as unresolved, so a target can leave most advisories of a package open. One of them that names only a last affected version for the installed
 version's range does not move the target, also when it names a fixed version for a later range of versions. When the target is above that version, advisory detail can settle it.
@@ -538,7 +538,7 @@ Every vulnerable package is counted in one of four limits:
 |---|---|
 | "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
 | "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
-| "the releases that clear their advisories are younger than the minimum release age" | Packages without a target, because the release that clears is [too young](#age-of-a-fix-target). The reports name it |
+| "for each a release that clears at least one of its advisories is younger than the minimum release age" | Packages without a target that have a release that clears some or all advisories and is [too young](#age-of-a-fix-target). The reports name it |
 | "their advisories name no fixed version in the range that holds the installed version, though some can name a fix for a later range of versions" | Packages without a target whose advisories give a last affected version or no end for that range. `report.html` counts each case |
 
 When a target leaves advisories open, or when there is no target, `report.html` names at most one later release beside the package. A **line**
@@ -586,23 +586,23 @@ left out without a word, because it can be the only fix for a weakness that atta
 |---|---|
 | An older release clears the same advisories | The older one is the target. The young one is named with its publish time, the time from which it can be installed, and what it clears |
 | An older release clears only some | The older one is the target. The report also names the advisories that the target leaves open and the young one clears |
-| Only a young release clears | There is no target. The report says so and names the young one. To take it at once, check it and accept the risk |
-| The publish time is not known | The release stays the target, and the report says that it can be too young. Look the time up |
+| Only young releases clear | There is no target. The report says so and names each that clears an advisory more. To take it at once, check it and accept the risk |
+| The publish time is not known | The release stays the target, and the report says that it can be too young. Look the time up. When there is no target because of such a release, the report says that an older one can be the target |
 
 `digest.md`, `summary.md` and the run conditions of `report.html` list them under "Fixes too new to install" and "Fix targets of
-unknown age", five packages each. `report.html` also has the text beside each package, and `findings.json` has all of them in
+unknown age", five rows each. They also give the size of both steps: the young release can be a minor step where the target is a major one, and then waiting a day can be the better choice. `report.html` also has the text beside each package, and `findings.json` has all of them in
 [`fix.too_new` and `fix.age_reason`](../../findings-schema.md#advisories-and-fixes).
 
 **How Audit reads the time.** Maven Central's list of releases has no time for a single one. Audit uses two times that are never before the publication:
 
 1. When the list of the package last changed. When that is longer ago than the minimum, no release in it is too young, and Audit asks nothing more.
-2. Otherwise, when the page of the release's folder was written, such as `.../activemq-client/6.4.1/`. Audit asks for the release that would be the target, then for the next one, for at most ten
-   releases of a package. Beyond that, the time is not known.
+2. Otherwise, when the page of the release's folder was written, such as `.../activemq-client/6.4.1/`. Audit asks only for the releases on which the target depends, for at most ten
+   releases of a package. Beyond that, the time is not known. After a read that fails, or takes longer than 30 seconds, the run asks for no other release.
 
 The time that a report gives is mostly minutes, and up to about two hours, after the publication. Maven Central can write the page of an old release again. For one day such a release then looks too young. Audit
 does not use the time of the release's POM file: many publishers upload a release days before they publish it, so a new release would look old.
 
-Age is measured against the time of the run, which the run saves, so a replay gives the same answer. With `--min-release-age 0` Audit reads no
+Age is measured against the time of the run, which the run saves, so a replay gives the same answer. The minimum is that of `audit run`: `--min-release-age` of `audit enrich` changes no fix target of a Maven or Gradle project. With `--min-release-age 0` Audit reads no
 time and says nothing about age. The check is about the target only, and not about new packages that it brings in. A run saved before Audit had this check also says nothing about age.
 
 ### Limits of a Maven or Gradle project

@@ -500,8 +500,8 @@ enriched findings, including failed or skipped lookups.
 | `cve_status` | Per-`cve` status for `nvd`, `kev`, and `epss`. |
 | `tool_fix` | Original tool fix object when enrichment removes an unresolved advisory or changes the selected target. The enriched `fix.source` shows `tool`, `osv`, or `nvd`. |
 | `fix.above_last_affected` | Advisories without a fixed release that the target settles, because it is above the last version their OSV ranges affect: `id` and that version as `last_affected`. They are no longer in `fix.unresolved`. |
-| `fix.too_new` | For Maven and Gradle: the release that would be the target if it had the [minimum release age](reference/rules/ecosystems.md#age-of-a-fix-target). `target`, `change`, `published`, `installable_at` when it has that age, and `clears` with the first identifier of each advisory that it clears. An advisory in both `clears` and `fix.unresolved` is cleared by this release and not by the target |
-| `fix.age_reason` | For Maven and Gradle: `release_age_unknown` when Audit could not tell whether the target has the minimum release age. Absent for a target that has it, and when `options.min_release_age` is absent or `0s` |
+| `fix.too_new` | For Maven and Gradle: the releases that were left out because they are younger than the [minimum release age](reference/rules/ecosystems.md#age-of-a-fix-target). Each clears an advisory that none before it clears, and has `target`, `change`, `published`, `installable_at` when it has that age, and `clears` with the first identifier of each advisory that it clears. An advisory in both `clears` and `fix.unresolved` is cleared by that release and not by the target |
+| `fix.age_reason` | For Maven and Gradle: `release_age_unknown` when Audit could not tell whether the target has the minimum release age, or, without a target, whether a release that this depends on has it. Absent when the age is known, and when `options.min_release_age` is absent or `0s` |
 
 | Source fields | Meaning |
 | --- | --- |

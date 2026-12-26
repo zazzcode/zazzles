@@ -19,21 +19,34 @@ Owner direction, 2026-12-26. This section takes precedence over the order of the
 | BenchmarkJava-test `86d670ff5` | 2,767 | 2,740 servlets with `@WebServlet` | 0 | 0 |
 | VulnerableApp-test `694994d26` | 232 | 197 mappings of its own annotation, about 45 of Spring | 0 | 0 |
 
-The reader lists the methods of every file, about 12,400. It takes almost none of them as an HTTP handler, so
-no analyzer gets an input to follow. Every Java analyzer on `stage` recorded nothing. Why the ordinary Spring
-handlers of WebGoat are missed is not yet known.
+The reader lists the methods of every file, about 12,400. It took almost none of them as an HTTP handler, so
+no analyzer got an input to follow. Every Java analyzer on `stage` recorded nothing.
+
+**After step 2** ([handlers in their ordinary forms](../specifications/scan/java-handler-forms.md)):
+
+| Application | Java HTTP entries | Java inputs | Java records | Unread-parameter gaps |
+|---|---|---|---|---|
+| WebGoat-test | 4 → 259 | 0 → 191 | 0 → 0 | 0 → 215 |
+| BenchmarkJava-test | 0 → 3 | 0 → 0 | 0 → 0 | 0 → 8 |
+| VulnerableApp-test | 0 → 10 | 0 → 3 | 0 → 0 | 0 → 5 |
+
+There is still no Java record: the walk of a handler body stops at the first statement that it does not follow.
+In WebGoat-test 108 walks stop at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
+statements. BenchmarkJava-test needs servlets.
 
 **Order of work.**
 
 1. Finish [#722](https://github.com/zazzcode/zazzles/pull/722) as groundwork for the client binding.
-2. Find out why handlers are missed, and widen entry and input recognition with the
-   [general rule first](../standards/design-principles.md#1-general-before-specific): Spring mapping annotations in their ordinary
-   forms, and servlet `doGet` and `doPost` with `getParameter`. The annotation of VulnerableApp is its own and is out.
-3. Let the shared walk follow a call whose result is assigned or used in a chain, and a call after an ordinary
-   statement. This helps every Java analyzer.
-4. Measure the analyzers on `stage` on the samples and widen those that should have recorded something.
+2. Widen entry and input recognition with the
+   [general rule first](../standards/design-principles.md#1-general-before-specific): mapping annotations in their ordinary
+   forms ([specification](../specifications/scan/java-handler-forms.md)). The annotation of VulnerableApp is its own and is out.
+3. Let the walk of a handler body go past a local variable declaration and into an `if` and a `try`, and follow a
+   call whose result is assigned or used in a chain. This helps every Java analyzer.
+4. Read servlet `doGet` and `doPost` with `getParameter`, then path variables and request bodies, in the order
+   of the counts on the samples.
+5. Measure the analyzers on `stage` on the samples and widen those that should have recorded something.
    BenchmarkJava has an expected result for each test case.
-5. Publish further analyzers from the table below in the order in which the samples have code for them.
+6. Publish further analyzers from the table below in the order in which the samples have code for them.
    An analyzer that nothing in the samples would reach comes last.
 
 **Finish line.** The MVP is done when a stated share of the handlers and inputs of the three samples is read and the

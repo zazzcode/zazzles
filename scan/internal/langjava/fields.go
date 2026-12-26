@@ -109,7 +109,7 @@ func (f *invocation) receiverField(s *source, receiver *sitter.Node) fieldInfo {
 	switch receiver.Kind() {
 	case "identifier":
 		id := s.text(receiver)
-		if _, shadowed := f.values[id]; !shadowed {
+		if _, shadowed := f.values[id]; !shadowed && !f.hidden[id] {
 			return f.members[id]
 		}
 	case "field_access":

@@ -209,6 +209,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - The `command` family follows [Java process arguments](analysis/command-injection.md#java-process-arguments)
   in one inline string array. The report separates the executable from each argument. Platform
   assumptions and unresolved earlier calls limit what the scanner can conclude.
+- The `code` family follows [Java script source](analysis/code-injection.md#java-script-source)
+  from a named HTTP field into `ScriptEngine.eval(String)`. A declared receiver and the
+  argument establish the operation. Java template compilation remains outside this binding.
 - The `redirect` family follows a named HTTP field to the single destination of
   [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can
   pass the field and the response object separately to one same-class helper.
@@ -508,7 +511,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 |---|---|---|
 | `account` | JS/TS, PHP | [Account enumeration](detection-capabilities/account-enumeration.md), [Weak password recovery](detection-capabilities/weak-password-recovery.md), [Weak password hashing](detection-capabilities/weak-password-hashing.md) |
 | `authorization` | JS/TS, PHP | [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records), [Missing authorization](detection-capabilities/missing-authorization.md) |
-| `code` | JS/TS, Python, PHP | [Code injection](detection-capabilities/code-injection.md), [Server-side template injection](detection-capabilities/template-injection.md) |
+| `code` | JS/TS, Python, PHP, Java | [Code injection](detection-capabilities/code-injection.md), [Server-side template injection](detection-capabilities/template-injection.md) |
 | `command` | JS/TS, Python, PHP, Java | [OS command injection](detection-capabilities/command-injection.md), [Argument injection](detection-capabilities/argument-injection.md) |
 | `configuration` | JS/TS, PHP | [Insecure configuration](detection-capabilities/insecure-configuration.md) |
 | `deserialization` | JS/TS, Python, PHP | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |

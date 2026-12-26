@@ -60,7 +60,7 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	inputs, response, ok := httpInputs(m, c.http.namespace)
 	if !ok || response != nil && c.inherited {
 		if out != nil {
-			m.unboundRedirects(out)
+			m.unboundOperations(out)
 		}
 		return handler{}, false
 	}

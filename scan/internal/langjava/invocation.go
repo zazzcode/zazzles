@@ -28,7 +28,7 @@ type priorCall struct {
 }
 
 type invocation struct {
-	redirectHandler analysis.Evidence
+	handlerEvidence analysis.Evidence
 	handler         *method
 	out             *analysis.AnalysisReport
 	ctx             *analysis.InvocationContext
@@ -49,19 +49,19 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
 	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values}
+	s := m.class.src
+	params := m.node.ChildByFieldName("parameters")
+	if params.EndByte()-m.node.StartByte() <= maxExcerptBytes {
+		frame.handlerEvidence = s.rangeEvidence("invoked_callable", m.node, params)
+	}
 	if response == nil {
 		frame.visit(m, codeChildren(m.body), ordinaryCalls)
 		return
 	}
 	// The servlet response binds to a formal, never to an HTTP field.
 	// Defer newly recognized handlers so existing entries keep their work.
-	s := m.class.src
 	name := s.text(response.ChildByFieldName("name"))
 	values[name] = argument{response: responseBinding{declaration: response, typ: servletResponse}}
-	params := m.node.ChildByFieldName("parameters")
-	if params.EndByte()-m.node.StartByte() <= maxExcerptBytes {
-		frame.redirectHandler = s.rangeEvidence("invoked_callable", m.node, params)
-	}
 	s.pending = append(s.pending, pendingCall{phase: responseHandlers, frame: frame, method: m, statements: codeChildren(m.body), at: len(out.Uses)})
 }
 
@@ -198,22 +198,18 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 			ok = false
 		}
 		if !ok {
-			if src.text(call.ChildByFieldName("name")) == "sendRedirect" {
-				f.recordRedirect(m, call, nil)
-			}
+			f.recordOperation(m, call, nil, phase)
 			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
 			continue
 		}
 		if receiver == nil || receiver.Kind() == "this" {
-			if !f.visitHelper(m, call, args, phase) && src.text(call.ChildByFieldName("name")) == "sendRedirect" {
-				f.recordRedirect(m, call, args)
+			if !f.visitHelper(m, call, args, phase) {
+				f.recordOperation(m, call, args, phase)
 			}
 		} else {
-			if phase == responseHandlers || src.text(call.ChildByFieldName("name")) == "sendRedirect" {
-				f.recordRedirect(m, call, args)
-			}
+			f.recordOperation(m, call, args, phase)
 			if receiver.Kind() != "identifier" && !(receiver.Kind() == "field_access" && src.text(receiver.ChildByFieldName("object")) == "this") {
 				return
 			}
@@ -239,6 +235,21 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 		}
 		if receiver != nil && receiver.Kind() == "identifier" {
 			f.notePrior(call, receiver, method, f.values[src.text(receiver)])
+		}
+	}
+}
+
+// Resolve a local helper first. A name can identify an unresolved
+// candidate, but never establishes its receiver or operand.
+func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, phase pass) {
+	switch m.class.src.text(call.ChildByFieldName("name")) {
+	case "eval":
+		f.recordCode(m, call, args, scriptBinding)
+	case "sendRedirect":
+		f.recordRedirect(m, call, args)
+	default:
+		if phase == responseHandlers && args != nil {
+			f.recordRedirect(m, call, args)
 		}
 	}
 }
@@ -429,4 +440,30 @@ func (f *invocation) statement(m *method, call *sitter.Node, tail []*sitter.Node
 	s := m.class.src
 	s.pending = append(s.pending, pendingCall{phase: statementsSQL, frame: *f, method: m, sql: call, statements: tail, at: len(f.out.Uses)})
 	return false
+}
+
+// A mapped method can have a response type or signature we cannot bind.
+// Inspect only direct calls in its straight-line prefix. Keep the location,
+// without creating an HTTP invocation or inferring a destination.
+func (m *method) unboundOperations(out *analysis.AnalysisReport) {
+	s := m.class.src
+	for _, stmt := range codeChildren(m.body) {
+		if stmt.Kind() != "expression_statement" && stmt.Kind() != "return_statement" {
+			return
+		}
+		children := codeChildren(stmt)
+		if len(children) != 1 || children[0].Kind() != "method_invocation" {
+			return
+		}
+		call := children[0]
+		switch s.text(call.ChildByFieldName("name")) {
+		case "eval":
+			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_code_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the script receiver and its input."})
+		case "sendRedirect":
+			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_redirect_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the redirect receiver and its input."})
+		}
+		if stmt.Kind() == "return_statement" {
+			return
+		}
+	}
 }

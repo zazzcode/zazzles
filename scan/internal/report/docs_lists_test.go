@@ -76,7 +76,7 @@ var weaknessClasses = []weaknessClass{
 	{"Unrestricted file upload", "file-upload.md", kindUse("file_upload_candidate"), []string{"CWE-434"}, []docLink{owaspDesign}, nil},
 	{"Server-side request forgery", "server-side-request-forgery.md", kindUse("ssrf_candidate"), []string{"CWE-918"}, []docLink{owaspAccess, owaspAPISSRF}, nil},
 	{"Code injection", "code-injection.md", kindUse("code_execution_candidate"), []string{"CWE-95"}, []docLink{owaspInjection}, nil},
-	{"Server-side template injection", "template-injection.md", kindUse(analysispacks.TemplateKind), []string{"CWE-1336"}, nil, nil},
+	{"Server-side template injection", "template-injection.md", kindUse(analysispacks.TemplateKind), []string{"CWE-1336"}, nil, []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP}},
 	{"Unsafe deserialization", "unsafe-deserialization.md", kindUse(analysis.DeserializationKind), []string{"CWE-502"}, nil, nil},
 	{"Information exposure", "information-exposure.md", kindUse(analysis.ExposureKind), []string{"CWE-200", "CWE-215"}, []docLink{owaspMisconfig}, nil},
 	{"Credential response disclosure", "information-exposure.md#credential-fields-in-related-response-records",

@@ -25,7 +25,7 @@ pages say so.
 | NoSQL Injection | `nosql` | JS/TS | `pack.nosql`: `nosql-components-v2`; `document-operation-v3` for native MongoDB calls | [Database injection](../../docs/scan/analysis/database-injection.md) |
 | XSS (reflected, stored, client-side) | `xss` | All | `pack.xss`: `xss-components-v4` | [XSS](../../docs/scan/analysis/xss.md) |
 | Command Injection, with argument injection | `command` | All plus Java | `pack.command`: `command-components-v5` | [Command injection](../../docs/scan/analysis/command-injection.md) |
-| Code Injection; Template Injection | `code` | All | `pack.code`: `code-components-v2` | [Code and template injection](../../docs/scan/analysis/code-injection.md) |
+| Code Injection; Template Injection | `code` | All plus Java (script source only) | `pack.code`: `code-components-v2` | [Code and template injection](../../docs/scan/analysis/code-injection.md) |
 | Path Traversal | `path` | All plus Java | `pack.path`: `path-components-v3` | [Path traversal](../../docs/scan/analysis/path-traversal.md) |
 | File Upload | `upload` | All | `pack.upload`: `upload-components-v2` | [File upload](../../docs/scan/analysis/file-upload.md) |
 | Server-Side Request Forgery | `ssrf` | All | `pack.ssrf`: `ssrf-components-v2` | [SSRF](../../docs/scan/analysis/ssrf.md) |
@@ -86,7 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
-| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments and servlet destinations |
+| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments, script source and servlet destinations |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
@@ -249,6 +249,13 @@ so adding these families preserves previously selected component bytes. The deco
 selected protocol's choices even where question names overlap with SSRF. Operand paths preserve
 control indices through budgeting and wire projection; final decisions require source-established
 binding, origins and claim completeness. See the [implementation contract](../specifications/scan/nextjs-phase-2-and-code-redirect.md).
+
+The [Java script binding](../../docs/scan/analysis/code-injection.md#java-script-source)
+adds `language.code.java` and `java-script-engine-v1` to the existing code protocol.
+Require the script claim and server context together. The template class retains
+its own language list. The [field index](../../scan/internal/langjava/fields.go)
+collects shadowing declarations once per class. Both readers check the receiver,
+input and last transfer against the [saved citations](../../internal/scanreceipt/java_code.go).
 
 The [Java servlet binding](../evaluation/java-redirect.md) selects only the redirect contract.
 The HTTP invocation supplies the query or header origin when one declaration matches the source

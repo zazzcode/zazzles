@@ -44,29 +44,6 @@ func (f *invocation) redirectReceiver(m *method, call *sitter.Node) (responseBin
 
 const servletResponse = "jakarta.servlet.http.HttpServletResponse"
 
-// A mapped method can have a response type or signature we cannot bind.
-// Inspect only direct calls in its straight-line prefix. Keep the location,
-// without creating an HTTP invocation or inferring a destination.
-func (m *method) unboundRedirects(out *analysis.AnalysisReport) {
-	s := m.class.src
-	for _, stmt := range codeChildren(m.body) {
-		if stmt.Kind() != "expression_statement" && stmt.Kind() != "return_statement" {
-			return
-		}
-		children := codeChildren(stmt)
-		if len(children) != 1 || children[0].Kind() != "method_invocation" {
-			return
-		}
-		call := children[0]
-		if s.text(call.ChildByFieldName("name")) == "sendRedirect" {
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_redirect_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the redirect receiver and its input."})
-		}
-		if stmt.Kind() == "return_statement" {
-			return
-		}
-	}
-}
-
 func (f *invocation) recordRedirect(m *method, call *sitter.Node, args []argument) {
 	s := m.class.src
 	name := s.text(call.ChildByFieldName("name"))
@@ -94,7 +71,7 @@ func (f *invocation) recordRedirect(m *method, call *sitter.Node, args []argumen
 	}
 
 	helper, ok := f.helperEvidence(m)
-	if !ok || f.redirectHandler.Kind == "" || call.EndByte()-call.StartByte() > maxExcerptBytes {
+	if !ok || f.handlerEvidence.Kind == "" || call.EndByte()-call.StartByte() > maxExcerptBytes {
 		gap("work_limit", "Java redirect evidence exceeds the excerpt limit.")
 		return
 	}
@@ -117,7 +94,7 @@ func (f *invocation) recordRedirect(m *method, call *sitter.Node, args []argumen
 	if arg.priorRead != nil {
 		arg.prior = arg.priorRead
 	}
-	f.addRedirect(call, arg, evidence, helper, f.redirectHandler)
+	f.addRedirect(call, arg, evidence, helper, f.handlerEvidence)
 }
 
 func (f *invocation) addRedirect(call *sitter.Node, arg argument, binding, helper []analysis.Evidence, handler analysis.Evidence) {

@@ -50,7 +50,7 @@ func probe(t *testing.T) (map[string][]byte, maven.Registry) {
 func resolveProbe(t *testing.T) (map[string][]byte, inventory.Inventory) {
 	t.Helper()
 	files, registry := probe(t)
-	projects, _ := Discover(files)
+	projects, _ := Discover(files, nil)
 	if len(projects) != 1 {
 		t.Fatalf("projects %+v", projects)
 	}
@@ -307,7 +307,7 @@ func TestOutcomes(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			files := filesOf(c.files)
-			projects, _ := Discover(files)
+			projects, _ := Discover(files, nil)
 			i, outcome := Resolve(context.Background(), registry, files, projects[0])
 			if outcome.Class != c.class || outcome.Reason != c.reason {
 				t.Errorf("outcome %d %s", outcome.Class, outcome.Reason)
@@ -340,13 +340,13 @@ func TestOtherFilesOfTheTarget(t *testing.T) {
 		"b/pom.xml":      pom("mb", needing("ma"+v1)),
 		"build/base.xml": base,
 	})
-	projects, _ := Discover(files)
+	projects, _ := Discover(files, nil)
 	i, outcome := Resolve(context.Background(), registry, files, projects[0])
 	if outcome.Class != Resolved {
 		t.Fatal(outcome)
 	}
 	digest := sha256.Sum256([]byte(base))
-	if want := []inventory.File{{Path: "build/base.xml", SHA256: hex.EncodeToString(digest[:])}}; !slices.Equal(i.Files, want) {
+	if want := []inventory.File{{Path: "build/base.xml", State: inventory.Read, SHA256: hex.EncodeToString(digest[:])}}; !slices.Equal(i.Files, want) {
 		t.Errorf("files %+v", i.Files)
 	}
 	if _, err := inventory.Encode(i); err != nil {
@@ -355,15 +355,16 @@ func TestOtherFilesOfTheTarget(t *testing.T) {
 
 	delete(files, "build/base.xml")
 	files["a/pom.xml"] = []byte(pom("ma", needing("x"+v1)))
+	projects, _ = Discover(files, nil)
 	if i, outcome := Resolve(context.Background(), registry, files, projects[0]); outcome.Class != Resolved || i.Files != nil {
 		t.Errorf("without the parent: %+v %+v", outcome, i.Files)
 	}
 }
 
 // The parent of each module comes from the registry, because its place in the target holds no file or
-// another project. The inventory names each place that a commit can hold a file at, once, unless the
-// project uses the file there.
-func TestPassedPlaces(t *testing.T) {
+// another project. The inventory names each place once and says what was there, and it counts the places
+// whose path it cannot hold.
+func TestParentsNotTaken(t *testing.T) {
 	registry := registryFunc(func(path string) ([]byte, bool, error) {
 		artifact := strings.Split(path, "/")[1]
 		if artifact == "par" {
@@ -390,25 +391,43 @@ func TestPassedPlaces(t *testing.T) {
 		"x/i/pom.xml":   child("mi", at(`..\..\..\outside\pom.xml`)),
 		"other/pom.xml": other,
 	})
-	projects, _ := Discover(files)
+	projects, _ := Discover(files, nil)
 	at0 := slices.IndexFunc(projects, func(p Project) bool { return p.Dir == "x" })
 	i, outcome := Resolve(context.Background(), registry, files, projects[at0])
 	if outcome.Class != Resolved {
 		t.Fatal(outcome)
 	}
-	const none = "no file is there"
-	want := []inventory.Passed{
-		{Path: "other/pom.xml", SHA256: hex.EncodeToString(digest[:]), Reason: "it is not the parent g:par:1 that x/d/pom.xml names"},
-		{Path: "pom.xml", Reason: none},
-		{Path: "x/up", Reason: none},
-		{Path: "x/up/pom.xml", Reason: none},
-		{Path: "x/win/pom.xml", Reason: none},
+	want := []inventory.File{
+		{Path: "other/pom.xml", State: inventory.Read, SHA256: hex.EncodeToString(digest[:])},
+		{Path: "pom.xml", State: inventory.Absent},
+		{Path: "x/up/pom.xml", State: inventory.Absent},
 	}
-	if !slices.Equal(i.Passed, want) || i.Files != nil {
-		t.Errorf("passed %+v, files %+v", i.Passed, i.Files)
+	// The colon and the two backslashes. No path of a run can hold them.
+	if !slices.Equal(i.Files, want) || i.FilesNotNamed != 3 {
+		t.Errorf("files %+v, %d not named", i.Files, i.FilesNotNamed)
 	}
 	if _, err := inventory.Encode(i); err != nil {
 		t.Error(err)
+	}
+}
+
+// A link in the place of a parent is a limit, and part of the reason when the parent is nowhere else.
+func TestRefusedParent(t *testing.T) {
+	for held, class := range map[bool]Class{true: Resolved, false: Unresolvable} {
+		registry := registryFunc(func(string) ([]byte, bool, error) {
+			return []byte(pom("base", `<packaging>pom</packaging>`)), held, nil
+		})
+		files := filesOf(map[string]string{"pom.xml": strings.Replace(pom("r", parent("base")), `<relativePath/>`, `<relativePath>up</relativePath>`, 1)})
+		projects, _ := Discover(files, map[string]string{"up": "up"})
+		i, outcome := Resolve(context.Background(), registry, files, projects[0])
+		if outcome.Class != class || held != slices.ContainsFunc(i.Limits, func(l inventory.Limit) bool {
+			return l.Kind == LimitFilesNotRead && slices.Equal(l.Subjects, []string{"pom.xml: up"})
+		}) {
+			t.Errorf("%+v, limits %+v", outcome, i.Limits)
+		}
+		if named := strings.HasSuffix(outcome.Reason, "g/base/1/base-1.pom. Audit does not read a link, or what is no regular file: pom.xml: up"); named == held {
+			t.Errorf("reason %s", outcome.Reason)
+		}
 	}
 }
 
@@ -421,7 +440,7 @@ func TestUnusableDocumentIsALimit(t *testing.T) {
 		return []byte(pom(strings.Split(path, "/")[1], "")), true, nil
 	})
 	files := filesOf(map[string]string{"pom.xml": pom("r", needing("bad"+v1, "a"+v1))})
-	projects, _ := Discover(files)
+	projects, _ := Discover(files, nil)
 	i, outcome := Resolve(context.Background(), registry, files, projects[0])
 	if outcome.Class != Resolved || len(i.Modules) != 1 || len(i.Modules[0].Packages) != 2 || len(i.Modules[0].Edges) != 2 {
 		t.Fatalf("%+v %+v", outcome, i.Modules)
@@ -446,7 +465,7 @@ func TestLimitsAreJoined(t *testing.T) {
 		"a/pom.xml": `<project><modelVersion>4.0.0</modelVersion><parent><groupId>g</groupId><artifactId>r</artifactId><version>1</version></parent><artifactId>ma</artifactId>` + needing("x"+v1+`<scope>provided</scope>`) + `</project>`,
 		"b/pom.xml": pom("mb", needing("x"+v1+`<scope>provided</scope>`, "y"+v1+`<scope>system</scope><systemPath>${basedir}/lib/y.jar</systemPath>`, "z"+v1+`<scope>test</scope>`)),
 	})
-	projects, _ := Discover(files)
+	projects, _ := Discover(files, nil)
 	i, outcome := Resolve(context.Background(), registry, files, projects[0])
 	if outcome.Class != Resolved {
 		t.Fatal(outcome)
@@ -509,7 +528,7 @@ func TestRepositorySubjects(t *testing.T) {
 		}
 	}
 	files := filesOf(map[string]string{"pom.xml": pom("r", "<repositories><repository><id>x</id><url>file:///Users/me/repo</url></repository></repositories>")})
-	projects, _ := Discover(files)
+	projects, _ := Discover(files, nil)
 	i, _ := Resolve(context.Background(), registryFunc(func(string) ([]byte, bool, error) { return nil, false, nil }), files, projects[0])
 	if len(i.Limits) != 1 || !slices.Equal(i.Limits[0].Subjects, []string{"pom.xml: file: (a local address)"}) {
 		t.Errorf("limits %+v", i.Limits)

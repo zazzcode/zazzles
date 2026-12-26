@@ -33,18 +33,16 @@
       }
     },
     "files": {
-      "description": "The files of the target that were read and are no module's manifest, such as a parent or an imported BOM; sorted by path, each path once. Absent, never empty, when there is none.",
+      "description": "The paths of the target that were read, or looked for, to find the packages, and that are no module's manifest, such as a parent; sorted by path, each path once. Absent, never empty, when there is none.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/File"
       }
     },
-    "passed": {
-      "description": "The places of the target where a file looked for its parent and took none; sorted by path, each path once, none of them in files or a module's manifest. Absent, never empty, when there is none.",
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Passed"
-      }
+    "files_not_named": {
+      "description": "How many such paths files cannot hold, for example because of a colon in the path; absent when there is none.",
+      "type": "integer",
+      "minimum": 1
     },
     "releases": {
       "description": "The versions that the registry listed when Audit asked, sorted by name, each name once; absent when nothing was asked.",
@@ -202,46 +200,30 @@
       "additionalProperties": false
     },
     "File": {
-      "description": "File is a file of the target.",
+      "description": "File is a path of the target, with what was found there.",
       "type": "object",
       "properties": {
         "path": {
-          "description": "Path of the file relative to the target.",
+          "description": "The path of the file relative to the target.",
           "type": "string"
         },
+        "state": {
+          "description": "read: a file was there and was read. absent: nothing was there. unreadable: something was there that was not read, such as a link or a file over a bound.",
+          "enum": [
+            "read",
+            "absent",
+            "unreadable"
+          ]
+        },
         "sha256": {
-          "description": "SHA-256 of the file's exact bytes, in lowercase hex.",
+          "description": "SHA-256 of the file's exact bytes, in lowercase hex; present exactly when the state is read.",
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         }
       },
       "required": [
         "path",
-        "sha256"
-      ],
-      "additionalProperties": false
-    },
-    "Passed": {
-      "description": "Passed is a place of the target that was looked at and not used. The inventory holds only as long as the place stays as it was: without a file, or with the same file.",
-      "type": "object",
-      "properties": {
-        "path": {
-          "description": "The place, relative to the target.",
-          "type": "string"
-        },
-        "sha256": {
-          "description": "SHA-256 of the exact bytes of the file that is there, in lowercase hex; absent when no file is there.",
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "reason": {
-          "description": "Why nothing was taken there, in at most 200 characters.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "path",
-        "reason"
+        "state"
       ],
       "additionalProperties": false
     },

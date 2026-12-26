@@ -450,6 +450,9 @@ func (l limits) addFiles(m *model, level, property string) {
 			continue
 		}
 		prefix := current.pom.path + ": "
+		for _, unread := range current.pom.unread {
+			l.add(LimitDeclarationsNotRead, prefix+unread)
+		}
 		repositories := slices.Clone(current.pom.project.Repositories)
 		for _, j := range current.profiles {
 			subject := prefix + profileName(j.profile)

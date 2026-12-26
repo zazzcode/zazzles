@@ -444,8 +444,10 @@ Gradle files only is `unsupported` without a [supplied inventory](#inventory-tha
 The project is `failed` when a listed module has no file or is a link, when a module is outside the project's
 directory, when two listed files are in one directory, or when files list each other. The reason names
 the module. It is also `failed` when a `pom.xml` of the project cannot be read as a project, for example for a
-closing tag too many. The reason names the file. Audit does not check whether Maven would build the file: a file
-that Maven refuses for another reason is read as far as it can be.
+closing tag too many. The reason names the file. Audit does not check whether Maven would build the file. It
+reads every `pom.xml` that is one XML project, also one that Maven itself would refuse: it reports what the file
+declares and names each declaration that it could not read, for example a dependency in a misspelt list. The
+project is then `failed`, with the packages that could be read.
 
 **What we recommend.** Audit the directory of the topmost `pom.xml`, so that every module and parent is
 in the target.
@@ -467,7 +469,11 @@ versions of one package; both are reported.
 - **A package with a POM that Maven cannot use** is listed without its dependencies, as Maven installs
   it. A limit counts these packages, also one that was read and then lost to another version.
 - **A module that another one requires with a range.** Audit looks at the project's own versions only and
-  never asks Maven Central for a name of the project. A limit counts these modules.
+  does not ask Maven Central for the list of versions. A limit counts these modules.
+- **What Maven Central is asked about your own names.** Nothing, as long as your files refer to your own
+  modules at the versions that the project holds. When a file names another version of one of your modules, of
+  your parent or of an imported BOM, Audit asks Maven Central for that one POM, as Maven would. The path of the
+  request holds its group, artifact and version, and nothing else of your project.
 - **Missing packages.** When a declaration cannot be read, or Maven Central does not hold a package,
   the project is `failed` and the reason names them. The other packages and their advisories are kept.
 - **No inventory.** When a parent or a BOM is nowhere, or Maven Central cannot be read, the project is

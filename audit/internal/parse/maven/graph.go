@@ -32,9 +32,11 @@ type Node struct {
 
 // Edge says that one package needs another. From and To are Name@Version; the file itself is "".
 // Requirement is the version text that Maven worked with: that of the declaration or, where the
-// file's management sets the version, that of the management. Asked is the version text of the
-// declaration itself, in the POM of From, before the file's management replaced it. For a
-// declaration of the file the two are the same.
+// file's management sets the version, that of the management. Asked is the version text before
+// the file's management replaced it: that of the declaration in the POM of From or, when the
+// package was relocated, the version that the relocation names. Maven's verbose tree prints it
+// as "version managed from". For a declaration of the file that nothing overruled, the two are
+// the same.
 type Edge struct{ From, To, Requirement, Scope, Asked string }
 
 // Limit names what a resolution did not read or did not apply, or a choice that it made.
@@ -61,7 +63,9 @@ const (
 	LimitRegistryProfilesNotJudged = "registry_profiles_not_judged"
 	// LimitRegistryNotAskedForOwnName names a module of the project that is required with a range.
 	// Maven takes the highest version of the range that the project or the registry holds. Audit
-	// never asks a registry for a name of the project, so it knows the project's versions only.
+	// does not ask a registry for the list of versions of a name of the project, so it knows the
+	// project's versions only. Another version of such a name, by its exact coordinates, is asked
+	// for: see the specification, "What is asked of the registry about the project's own names".
 	LimitRegistryNotAskedForOwnName = "registry_not_asked_for_own_name"
 )
 

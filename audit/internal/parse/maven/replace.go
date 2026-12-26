@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"deps.dev/util/maven"
@@ -139,7 +141,9 @@ func (r *replacer) value(name string) (string, bool) {
 func (r *replacer) all() {
 	asked := r.asked
 	r.asked = map[string]bool{}
-	for name := range r.values {
+	// In the order of the names: the first property of a circle that is met gives the circle its
+	// name and the others their text, and a map would meet another one on every run.
+	for _, name := range slices.Sorted(maps.Keys(r.values)) {
 		r.value(name)
 	}
 	r.asked = asked

@@ -33,7 +33,10 @@ authorization with their existing owners.
    receiver declaration, helper bindings, chain and ordered argument. Collect
    the nested static call and its arguments independently of its name. Keep
    the associations when a method is renamed, a different library supplies a
-   value or a builder returns an object. Check this before operation selection.
+   value or a builder returns an object. Compare three distinct libraries
+   before selection. Use the servlet writer, a second library with the same
+   call shape and an invented builder library. Assert the same intermediate
+   receiver and operand evidence at their own source ranges.
 2. Require the bound `jakarta.servlet.http.HttpServletResponse` and
    [getWriter()](https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/ServletResponse.html#getWriter%28%29)
    followed by [print(Object)](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/PrintWriter.html#print%28java.lang.Object%29)
@@ -52,7 +55,9 @@ authorization with their existing owners.
    gap for incomplete apparent output. Preserve work limits and ordering.
    Discarded properties, logging, a fixed message, a single selected key,
    an unrelated writer, an unbound method and a redirect are controls.
-4. Emit one `info_exposure_candidate` per operation and invocation with
+4. The Java reader emits one `analysis.CandidateUse` with `analysis.ExposureFacts`
+   per operation and invocation. `analysispacks.Select` checks the
+   `info_exposure_candidate` binding with
    `java-system-properties-v1`, operation `System.getProperties`, subject
    `configuration` and `entry_served` equal to `yes` for the mapped entry.
    Require `diagnostic_operation`, `entry` and `control_flow` plus the
@@ -77,7 +82,7 @@ The dedicated implementer owns the first row. The lead integrates the rest.
 | Edit | `scan/internal/langjava/writer.go`, `invocation.go` and `source.go` | Reuse writer identity and remaining work, including handlers without request fields. |
 | Edit | `scan/internal/analysispacks/exposure.go`, `families.go`, `families_test.go`, `descriptors.go`, `select.go`, `scan/internal/guidelines/families.go` and `scan/internal/judge/exposure.go` | Add the Java contract, guidance and policy applicability. |
 | Add or edit | `internal/scanreceipt/java_exposure.go`, `java_writer.go`, `scan/internal/analysis/saved_evidence.go`, `saved_protection.go`, `agent/internal/codescan/wire_indices.go` and `wire_protection.go` | Join the exact writer, diagnostic, control flow and answer evidence on both paths. |
-| Add or edit | `java_exposure_test.go` in `scan/internal/analysispacks`, `judge`, `pipeline` and `report`, `scan/internal/report/findings.go` and `agent/cli/scan_java_exposure_test.go` | Verify the questions, policy, grouping, selection and report scope. |
+| Add or edit | `java_exposure_test.go` in `scan/internal/analysispacks`, `judge`, `pipeline` and `report`, `scan/internal/report/findings.go`, `finding_types.go`, `guidance.go` and `agent/cli/scan_java_exposure_test.go` | Verify the questions, policy, grouping, selection and report scope. |
 | Edit | `docs/scan/analysis/information-exposure.md`, `running-scans.md`, `detection-capabilities.md`, `detection-capabilities/information-exposure.md` and `.zazz/architecture/analysis-packs.md` | Describe the scope and refresh generated coverage. |
 | Update | `.zazz/specifications/scan/java-exposure.md`, `.zazz/specifications/spec-index.md` and `.zazz/learnings/scan-adding-new-language/README.md` | Record verification and lessons after this contract lands. |
 
@@ -100,7 +105,10 @@ The dedicated implementer owns the first row. The lead integrates the rest.
    then changes invocation, digest, operand, receiver, diagnostic, subject,
    entry, guards, answer and grouping separately. Swap two callers at equal
    totals and refresh pair digests. Both readers must reject inconsistent
-   reports. Compare Java-only, mixed orders and filtered glossaries.
+   reports. `TestJavaExposureReport` checks rendered coverage and the action
+   to remove the system properties write from the Java response. Exclude
+   `phpinfo()` advice on Java records. Preserve earlier actions and compare
+   Java-only, mixed orders and filtered glossaries.
 4. Run `go test -count=3 -run '^TestJavaExposure' ./scan/internal/... ./agent/cli`
    and the common gates. Compare earlier previews and reports, including
    reflected HTML, rendered documentation and logging. Measure work, time,

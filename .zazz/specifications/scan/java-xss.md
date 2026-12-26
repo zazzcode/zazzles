@@ -31,8 +31,10 @@ supply that evidence.
 1. Collect the receiver declaration, both call sites of a chained invocation,
    argument position, expression, prefix, suffix, source and earlier response
    operations before choosing a library. Preserve these facts for a renamed
-   method, a different declared client and a builder. Test the intermediate
-   facts even where no supported output follows. Reuse the invocation and
+   method. Compare three distinct libraries before selection. Use the servlet
+   writer, a second library with an equivalent chain and an invented builder
+   library. Assert the same intermediate receiver and operand facts at their
+   own spans even where no supported output follows. Reuse the invocation and
    response identities in [Java redirects](java-redirect.md),
    specified in pending [#694](https://github.com/zazzcode/zazzles/pull/694)
    and implemented in pending [#709](https://github.com/zazzcode/zazzles/pull/709).
@@ -49,14 +51,18 @@ supply that evidence.
    JSON or plain text response supplies no HTML claim.
 3. Accept the bound string by itself or one occurrence surrounded by optional
    ordinary string literals joined with `+`. Classify the decoded fixed prefix
-   with `parse.HTMLOutputContext`. Retain the original UTF-8 source ranges of
+   with `parse.HTMLOutputContext` only within the simple contexts tested
+   below. Reject ambiguous syntax, including a tag delimiter inside a quoted
+   value, before using that classifier. Retain the original UTF-8 source ranges of
    the expression and its parts. Do not guess at escaping, dynamic prefixes,
    text blocks, multiple substitutions, aliases or transformations. Refuse
    shadowed declarations, ambiguous helpers and unsupported overloads. Leave a
    located gap for an uncertain apparent write, including missing, late,
    dynamic or conflicting content type. Stop at an unknown branch, reassignment
    or incomplete prefix. Preserve earlier calls and spend only remaining work.
-4. Emit one `xss_candidate` per proven call and invocation. Require
+4. The Java reader emits one `analysis.CandidateUse` with `analysis.XSSFacts`
+   per proven call and invocation. `analysispacks.Select` checks the
+   `xss_candidate` binding. Require
    `java-servlet-html-v1`, `reflected`, HTTP, the exact content type, actual
    context, raw protection and resolved request origin. Include `render_source`,
    `render_binding` and `render_context` with handler, call, type, response and
@@ -88,8 +94,12 @@ implementer owns the first row. The lead integrates the remaining rows.
 
 1. Fail `TestJavaXSSSource` first on inert Java text. Check direct and shared
    helper calls with renamed formals, reversed callers, comments, non-ASCII
-   literals and exact ranges. Compare HTML text, quoted and unquoted attributes,
-   an active attribute, URL, script and style against the context classifier.
+   literals and exact ranges. Assert the following expected labels independently
+   of the classifier. For decoded prefixes `<p>`, `<span title="`,
+   `<span title=`, `<button onclick="`, `<a href="`, `<script>` and `<style>`
+   expect `html_text`, `html_attribute`, `unquoted_attribute`,
+   `active_attribute`, `url`, `script` and `style` respectively.
+   For `<span title="a > b` require a located gap and no HTML claim.
    Exercise each exclusion above and fixed output. Verify distinct same-named
    methods and a redirect-only control.
 2. `TestJavaXSSSelection` rejects wrong entry, language, API, response, origin,

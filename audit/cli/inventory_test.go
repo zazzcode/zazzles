@@ -269,13 +269,12 @@ func TestInventoryFixtureMatchesSchema(t *testing.T) {
 func TestQueryValidateChecksInventory(t *testing.T) {
 	parallel(t)
 	expect(t, 0, testEnv(), "query", "validate", "--bundle", inventoryBundle)
-	base, other := `{"path": "parent/base.xml", "sha256": "`+strings.Repeat("a", 64)+`"}`, `{"path": "bom.xml", "sha256": "`+strings.Repeat("b", 64)+`"}`
+	base, other := `{"path": "parent/base.xml", "state": "read", "sha256": "`+strings.Repeat("a", 64)+`"}`, `{"path": "gone/pom.xml", "state": "absent"}`
 	with := copyInventoryBundle(t)
-	passed := `"passed": [{"path": "base/pom.xml", "sha256": "` + strings.Repeat("c", 64) + `", "reason": "it is another project"}, {"path": "up/pom.xml", "reason": "no file is there"}], `
-	with.text(`"limits": [`, `"files": [`+other+", "+base+`], `+passed+`"limits": [`)
+	with.text(`"limits": [`, `"files": [`+other+", "+base+`], "files_not_named": 1, "limits": [`)
 	expect(t, 0, testEnv(), "query", "validate", "--bundle", with.dir)
 	if _, _, replayErr, queryErr := with.read(); replayErr != nil || queryErr != nil {
-		t.Errorf("with files of the target and passed places: replay reader: %v, query reader: %v", replayErr, queryErr)
+		t.Errorf("with files of the target: replay reader: %v, query reader: %v", replayErr, queryErr)
 	}
 	for _, tc := range []struct {
 		name, reason string
@@ -291,8 +290,8 @@ func TestQueryValidateChecksInventory(t *testing.T) {
 		{"files out of order", "is out of order or repeated", func(c inventoryCopy) {
 			c.text(`"limits": [`, `"files": [`+base+", "+other+`], "limits": [`)
 		}},
-		{"a passed place that was used", "is also a file that was used", func(c inventoryCopy) {
-			c.text(`"limits": [`, `"files": [`+base+`], "passed": [{"path": "parent/base.xml", "reason": "no file is there"}], "limits": [`)
+		{"a file that a module names", "is the manifest of a module", func(c inventoryCopy) {
+			c.text(`"limits": [`, `"files": [{"path": "pom.xml", "state": "absent"}], "limits": [`)
 		}},
 		{"other modules than the workspaces", "the modules differ", func(c inventoryCopy) {
 			c.entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "app"} })

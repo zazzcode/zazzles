@@ -32,12 +32,6 @@ func buildFile(dir, ecosystem string) string {
 	return row.Manifest
 }
 
-// hasInventoryConfig reports whether the run found an osv-scanner.toml in the project's directory.
-func (b bundle) hasInventoryConfig(p projectRun) bool {
-	row := model.EcosystemOf(p.Project.Ecosystem)
-	return b.hasProjectLimit(p, inventoryConfigLimit(row.Manifest)) || b.hasProjectLimit(p, inventoryConfigLimit(row.OtherManifest))
-}
-
 // runInventory audits one project whose evidence is an inventory: the packages are read from the one
 // that its build wrote, when the owner supplied it, and else resolved from its files. The inventory is
 // saved, and OSV-Scanner reads a document that is written from it. Nothing of the project is run. The
@@ -67,9 +61,6 @@ func (b *bundle) runInventory(i int, target string, env Env, stderr io.Writer, t
 	if !tool.Tested {
 		b.projectLimit(*p, run.OSVScanner+" "+tool.Version+" is untested")
 	}
-	if config != nil {
-		b.projectLimit(*p, inventoryConfigLimit(buildFile(dir, p.Project.Ecosystem)))
-	}
 	if b.mavenRegistry == nil {
 		b.mavenRegistry = maven.NewHTTPRegistry("zazzles-audit/"+version, env.packageTransport)
 	}
@@ -94,6 +85,10 @@ func (b *bundle) runInventory(i int, target string, env Env, stderr io.Writer, t
 		return
 	}
 	p.Inventory = b.addRaw(i, inventoryName, inventoryRole, data)
+	if config != nil {
+		p.Sources = []pythonSource{{Source: scannerConfig, Raw: *b.addRaw(i, scannerConfigRaw, "source", config)}}
+		b.projectLimit(*p, inventoryConfigLimit(buildFile(dir, p.Project.Ecosystem)))
+	}
 	b.addPass(i, "all", result)
 	switch {
 	case result.Reason == "canceled" || env.Context.Err() != nil:
@@ -186,7 +181,7 @@ func (b bundle) inventoryScan(p projectRun, packages inventory.Inventory) ([]mod
 	var missing maveninv.NotExamined
 	switch vulnerable := len(maveninv.Affected(raw)) > 0; {
 	case errors.As(err, &missing):
-		if b.hasInventoryConfig(p) {
+		if len(p.Sources) != 0 {
 			err = errors.New(err.Error() + yarnConfigExcludes)
 		}
 	case err != nil:

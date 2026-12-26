@@ -104,6 +104,9 @@ type projectRun struct {
 	// Inventory is raw/projects/<n>/inventory.json, which Audit wrote for a project whose ecosystem
 	// has no lockfile. Replay reads it instead of the target.
 	Inventory *model.Input `json:"inventory,omitempty"`
+	// Sources holds the osv-scanner.toml that the pass over the inventory used, in the form of a
+	// Python input's sources. It is absent when the pass used none.
+	Sources []pythonSource `json:"sources,omitempty"`
 	// ManifestDrift lists the manifest declarations the saved lock has no root or importer
 	// entry for; written only when there is one.
 	ManifestDrift []manifestDrift `json:"manifest_drift,omitempty"`

@@ -33,7 +33,12 @@ type entry struct {
 	exclusions []*entry
 	of         *entry // the declaration of an exclusion
 	origin     *pom
-	profile    string // the profile of the origin that holds it, or ""
+	profile    string     // the profile of the origin that holds it, or ""
+	facts      entryFacts // what the document writes beside that
+	systemPath string     // the file that it names, with its properties replaced
+	// settled is the dependency after management filled it, as Maven's model holds it.
+	settled maven.Dependency
+	inModel bool // it is an entry of the model after the merges: no other one took its place
 	// key names the artifact as the POM writes it, before properties are replaced. Maven merges the
 	// entries of a POM, of its profiles and of its parents by this key.
 	key maven.DependencyKey
@@ -73,3 +78,6 @@ func (e *entry) String() string {
 	}
 	return text
 }
+
+// effective reports whether the entry stands in the model that Maven validates.
+func (e *entry) effective() bool { return e.inModel }

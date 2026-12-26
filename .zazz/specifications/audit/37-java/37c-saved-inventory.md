@@ -118,6 +118,15 @@ a supplied inventory, and any other change to the Agent.
   target. It is absent when there is none, never `null` and never empty. Why: these files decide the packages as the
   manifests do, so the Agent has to bind them to the commit too. Nothing writes it in this slice. The reader does not
   compare the paths with the manifests of the modules.
+- **An optional `passed`** lists the places of the target where a file looked for its parent and took none, because
+  no file is there or it is another project than the one that is named:
+  `"passed": [{"path": "parent/pom.xml", "reason": "no file is there"}]`, with the `sha256` of the file when one is
+  there. It has the form of `files`: sorted, each path once, clean and inside the target, absent when there is none.
+  A place that is in `files` or is a module's manifest is refused, because it was used. `reason` is a text of 1 to 200
+  characters without a path of the machine. Why: the parent then came from the registry, and it would be another one
+  with another file at the place. A reader that binds the files to a commit therefore checks that the commit holds no
+  file there, or the same other file. Rejected: a mark `used` on an entry of `files`, which every reader of `files`
+  would have to know. Nothing writes it in this slice.
 - **An optional `releases`** holds the versions that Maven Central listed for a package when Audit asked:
   `"releases": [{"name": "org.yaml:snakeyaml", "versions": ["1.33", "2.0"]}]`. It is sorted by name, each name once,
   with the versions in the registry's order, each a text without spaces, at most 20,000 for one name. It is absent
@@ -126,8 +135,8 @@ a supplied inventory, and any other change to the Agent.
 - **Limits are a kind and its subjects.** The reader checks the form of a kind (lower-case words joined by `_`), not
   a list of kinds. Why: the kinds belong to the slice that writes them; 37d owns the Maven kinds and their texts.
 - **Checks of the reader:** the root first, then modules sorted by path, each once; packages sorted by name, then
-  version, each once; files sorted by path, each once; every edge end exists; `path` and `manifest` are relative,
-  clean and inside the target, by the rule for every other path of a run; no subject of a limit and no `missing`
+  version, each once; files and passed places sorted by path, each once; every edge end exists; `path` and `manifest` are relative,
+  clean and inside the target, by the rule for every other path of a run; no subject of a limit, no reason and no `missing`
   holds a local absolute path that `model.HasFilePath` finds, which a `file:` address is not; at most 64 MiB, the limit of a lockfile today. A required field that is absent or `null` is refused, not read as an empty
   text or false. An error quotes at most the start of a value.
 - **`audit query validate` applies the same checks**, and the digest, because the Agent runs it before it reads a
@@ -261,3 +270,4 @@ The decisions above already say what the code does. This list says what changed 
 **From the review of the Agent slice**
 
 - The optional section `files`.
+- The optional section `passed`: the places where a parent was looked for and not taken.

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -50,7 +51,7 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	if p.Failure != "" {
 		return inventory.Inventory{}, Outcome{Unresolvable, p.Failure}
 	}
-	options := maven.Options{Files: files}
+	options := maven.Options{Files: files, Parsed: maven.NewParsed()}
 	for _, m := range p.Members {
 		options.Members = append(options.Members, m.File)
 	}
@@ -59,7 +60,7 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	for _, module := range p.NotRead {
 		limits.add(LimitModulesNotRead, module)
 	}
-	read := map[string]bool{}
+	read, passed := map[string]bool{}, map[string]maven.Passed{}
 	var stopped []*maven.Unresolvable
 	for _, m := range p.Members {
 		graph, found, err := maven.Resolve(ctx, registry, m.File, options)
@@ -77,6 +78,11 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 		for _, file := range graph.Files {
 			read[file] = true
 		}
+		for _, place := range graph.Passed {
+			if _, ok := passed[place.Path]; !ok {
+				passed[place.Path] = place
+			}
+		}
 		limits.addMember(module, found)
 	}
 	if stopped != nil {
@@ -84,6 +90,7 @@ func Resolve(ctx context.Context, registry maven.Registry, files map[string][]by
 	}
 	result.Limits = limits.sorted()
 	result.Files = otherFiles(read, p.Members, files)
+	result.Passed = passedPlaces(passed, p.Members, result.Files)
 	if reason := Gaps(result); reason != "" {
 		return result, Outcome{Incomplete, reason}
 	}
@@ -124,11 +131,45 @@ func otherFiles(read map[string]bool, members []Member, files map[string][]byte)
 		delete(read, m.File)
 	}
 	var others []inventory.File
-	for _, path := range slices.Sorted(maps.Keys(read)) {
-		digest := sha256.Sum256(files[path])
-		others = append(others, inventory.File{Path: path, SHA256: hex.EncodeToString(digest[:])})
+	for _, file := range slices.Sorted(maps.Keys(read)) {
+		digest := sha256.Sum256(files[file])
+		others = append(others, inventory.File{Path: file, SHA256: hex.EncodeToString(digest[:])})
 	}
 	return others
+}
+
+// passedPlaces returns the places where a parent was looked for and not taken, each as the file that a
+// commit can hold: a place without a file can mean the path itself or the pom.xml of a directory. A
+// file that is a member's own, or that another file used, is named there already. A
+// backslash is a slash for Maven. A path that no inventory can hold, such as one with a colon, is
+// left out.
+func passedPlaces(places map[string]maven.Passed, members []Member, used []inventory.File) []inventory.Passed {
+	named := map[string]bool{}
+	for _, m := range members {
+		named[m.File] = true
+	}
+	for _, f := range used {
+		named[f.Path] = true
+	}
+	var passed []inventory.Passed
+	for _, at := range slices.Sorted(maps.Keys(places)) {
+		place, mean := places[at], []string{at}
+		if place.SHA256 == "" {
+			mean[0] = path.Clean(strings.ReplaceAll(at, `\`, "/"))
+			if path.Base(mean[0]) != pomFile {
+				mean = candidates(mean[0])
+			}
+		}
+		for _, file := range mean {
+			if file == "." || named[file] || !model.SafeRelative(file) {
+				continue
+			}
+			named[file] = true
+			passed = append(passed, inventory.Passed{Path: file, SHA256: place.SHA256, Reason: model.CleanText(place.Reason)})
+		}
+	}
+	slices.SortFunc(passed, func(a, b inventory.Passed) int { return strings.Compare(a.Path, b.Path) })
+	return passed
 }
 
 // moduleOf maps a graph to a module. Only the scope test is development.

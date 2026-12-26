@@ -80,14 +80,17 @@ type collector struct {
 	path    []*node // from the file to the node whose dependencies are read
 	nodes   int
 	read    map[*reading]bool // the POM of every node, for the caller
+	// invalid holds every package whose documents cannot be used, also one that loses later: with
+	// its dependencies it could have won.
+	invalid map[coordinates]string
 }
 
 // collect returns the tree of a file for these declarations: the root stands for the file itself.
-func collect(ctx context.Context, r *reader, own coordinates, top *reading, declared []requirement, read map[*reading]bool) (*node, error) {
+func collect(ctx context.Context, r *reader, own coordinates, top *reading, declared []requirement, read map[*reading]bool, invalid map[coordinates]string) (*node, error) {
 	root := &node{children: &[]*node{}}
 	root.artifact = artifact{name: own.name(), extension: fileTypeOf(string(top.model.pom.project.Packaging)).extension}
 	root.version = own.version
-	c := &collector{ctx: ctx, reader: r, managed: newManagement(top.managed.entries), pool: map[poolKey]*[]*node{}, path: []*node{root}, read: read}
+	c := &collector{ctx: ctx, reader: r, managed: newManagement(top.managed.entries), pool: map[poolKey]*[]*node{}, path: []*node{root}, read: read, invalid: invalid}
 	return root, c.addAll(declared, noExclusions)
 }
 
@@ -161,6 +164,9 @@ func (c *collector) place(n *node, under *exclusions) (bool, error) {
 	n.read, n.missing, n.invalid, n.installed = found.read, found.missing, found.invalid, found.installed
 	if n.read != nil {
 		c.read[n.read] = true
+	}
+	if n.invalid != "" {
+		c.invalid[n.coordinates()] = n.invalid
 	}
 	parent := c.path[len(c.path)-1]
 	if at := c.onPath(n.artifact); at > 0 {

@@ -62,8 +62,11 @@ var inventoryLimits = map[string][2]string{
 		"profile condition could not be read; that profile was left off",
 		"profile conditions could not be read; those profiles were left off"},
 	"registry_documents_not_read": {
-		"package has a POM that Maven cannot use; it is listed without its dependencies, as Maven installs it",
-		"packages have a POM that Maven cannot use; they are listed without their dependencies, as Maven installs them"},
+		"package has a POM that Maven cannot use; Maven installs such a package without its dependencies",
+		"packages have a POM that Maven cannot use; Maven installs such a package without its dependencies"},
+	"registry_not_asked_for_own_name": {
+		"module of the project is required with a range, and only the project's own versions were looked at",
+		"modules of the project are required with a range, and only the project's own versions were looked at"},
 	"registry_profiles_not_judged": {
 		"profile in the POM of a dependency depends on the build: its computer, its Java version or a property; a build can install other packages",
 		"profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages"},

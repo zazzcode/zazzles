@@ -242,6 +242,40 @@ func TestSnapshotCopiesInventory(t *testing.T) {
 	}
 }
 
+// The scanner's configuration that a pass over an inventory used is copied too.
+func TestSnapshotCopiesScannerConfig(t *testing.T) {
+	const name = "raw/projects/1/source-1"
+	bundle := t.TempDir()
+	if err := os.CopyFS(bundle, os.DirFS(filepath.Join(auditTestData, "maven", "inventory-bundle"))); err != nil {
+		t.Fatal(err)
+	}
+	config := []byte("# none\n")
+	if err := os.WriteFile(filepath.Join(bundle, filepath.FromSlash(name)), config, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(bundle, "raw", "run.json")
+	var run map[string]any
+	if err := json.Unmarshal(mustRead(t, file), &run); err != nil {
+		t.Fatal(err)
+	}
+	run["projects"].([]any)[0].(map[string]any)["sources"] = []any{map[string]any{"source": "osv-scanner.toml",
+		"raw": map[string]string{"path": name, "sha256": sum(config), "scope": "source"}}}
+	data, err := json.Marshal(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if s, err := captureBundle(bundle, dir); err != nil || s.digests[name] != sum(config) {
+		t.Fatalf("snapshot of %s: %v", name, err)
+	}
+	if !bytes.Equal(mustRead(t, filepath.Join(dir, filepath.FromSlash(name))), config) {
+		t.Error("the copied configuration differs")
+	}
+}
+
 // A manager whose detector saves one pass for every scope (intake's one-pass rule, today Yarn's
 // OSV-Scanner pass with scope all) proves both scopes with that one successful pass; npm and
 // pnpm still need an all and a prod pass, and a failed or missing all pass still holds.

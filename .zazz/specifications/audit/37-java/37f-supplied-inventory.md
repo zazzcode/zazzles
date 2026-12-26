@@ -225,3 +225,6 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
   text. (7) Fixed: the supplied file is the source in the SBOM. (8) Fixed: Maven packages without a usable version have
   a limit of their own; the guide says which names are saved. The scratch path in the saved scanner output stays with
   the slice that owns it. (9) Fixed: `app/=` and `./app=` are accepted. (10) Nothing to do.
+- **2026-12-26, merge of 37d.** The run saves the `osv-scanner.toml` that the scanner used, also with a supplied
+  inventory. The limit is still written by the run and not read from the saved file as in 37d, because it names the
+  build file, which only the target can tell (`build.gradle` or `build.gradle.kts`).

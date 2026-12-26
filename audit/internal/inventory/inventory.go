@@ -27,6 +27,9 @@ const MaxSize = 64 << 20
 // MaxReleases bounds the versions listed for one package name.
 const MaxReleases = 20000
 
+// MaxReason bounds the reason of a passed place, in characters.
+const MaxReason = 200
+
 // The levels say where the packages come from.
 const (
 	Resolved = "resolved" // Audit resolved the manifests
@@ -44,6 +47,10 @@ type Inventory struct {
 	// Files are the files of the target that decided the inventory and are no manifest of a module: a
 	// parent or an imported BOM. They are sorted by path, and nil when there is none.
 	Files []File `json:"files,omitzero"`
+	// Passed are the places of the target where a file looked for its parent and took none. They
+	// decided the inventory too: with another file there, the parent can be another one. They are
+	// sorted by path, and nil when there is none.
+	Passed []Passed `json:"passed,omitzero"`
 	// Releases is nil when no registry was asked. It is sorted by name.
 	Releases []Releases `json:"releases,omitzero"`
 }
@@ -52,6 +59,14 @@ type Inventory struct {
 type File struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
+}
+
+// Passed is a place of the target that was looked at and not used. Path is relative to the target,
+// and SHA256 is absent when no file is there.
+type Passed struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256,omitempty"`
+	Reason string `json:"reason"`
 }
 
 // Module is one member of the project. Path is relative to the project's directory and Manifest to
@@ -253,7 +268,7 @@ func (i Inventory) check() error {
 			return invalid("a subject of limit %q holds a path of the machine", l.Kind)
 		}
 	}
-	if err := i.checkFiles(); err != nil {
+	if err := errors.Join(i.checkFiles(), i.checkPassed()); err != nil {
 		return err
 	}
 	for n, r := range i.Releases {
@@ -283,6 +298,38 @@ func (i Inventory) checkFiles() error {
 			return invalid("file %q is out of order or repeated", f.Path)
 		case !sha256Text.MatchString(f.SHA256):
 			return invalid("the digest of file %q is not a SHA-256 in lower case", f.Path)
+		}
+	}
+	return nil
+}
+
+// checkPassed holds the list of passed places to the form of the files. A place that was used is
+// named by the list of files or by its module, and never here.
+func (i Inventory) checkPassed() error {
+	if i.Passed != nil && len(i.Passed) == 0 {
+		return invalid("the list of passed places is empty; it is absent when there is none")
+	}
+	used := map[string]bool{}
+	for _, m := range i.Modules {
+		used[m.Manifest] = true
+	}
+	for _, f := range i.Files {
+		used[f.Path] = true
+	}
+	for n, p := range i.Passed {
+		switch {
+		case !model.SafeRelative(p.Path) || p.Path == ".":
+			return invalid("passed place %q is not a clean path of a file inside the target", p.Path)
+		case n > 0 && p.Path <= i.Passed[n-1].Path:
+			return invalid("passed place %q is out of order or repeated", p.Path)
+		case used[p.Path]:
+			return invalid("passed place %q is also a file that was used", p.Path)
+		case p.SHA256 != "" && !sha256Text.MatchString(p.SHA256):
+			return invalid("the digest of passed place %q is not a SHA-256 in lower case", p.Path)
+		case p.Reason == "" || utf8.RuneCountInString(p.Reason) > MaxReason:
+			return invalid("the reason of passed place %q is empty or longer than %d characters", p.Path, MaxReason)
+		case model.HasFilePath(p.Reason):
+			return invalid("the reason of passed place %q holds a path of the machine", p.Path)
 		}
 	}
 	return nil

@@ -6,11 +6,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -128,7 +130,7 @@ func TestMavenRunFailures(t *testing.T) {
 			audited: true, libraries: 10},
 		// Maven refuses both files. Read leniently, they would be clean without log4j.
 		{name: "a project that ends too early", edit: whole("</project>" + log4j), raw: scan, exit: 1,
-			reason: []string{"Audit cannot resolve `pom.xml`: pom.xml: it is not one project and nothing else."}},
+			reason: []string{"Audit cannot resolve `pom.xml`: pom.xml: the element <dependencies> stands after the end of the project."}},
 		{name: "a closing tag too many", edit: whole("<dependencies></dependencies></dependencies>" + log4j + "</project>"), raw: scan, exit: 1,
 			reason: []string{"Audit cannot resolve `pom.xml`: ", "element <project> closed by </dependencies>"}},
 		{name: "a listed module without a file", edit: edit("pom.xml", "<module>lib</module>", "<module>lib</module><module>gone</module>"), raw: scan, exit: 1,
@@ -210,6 +212,37 @@ func TestMavenReplayWithoutReleases(t *testing.T) {
 	}
 }
 
+// Maven accepts a pom.xml that starts with a UTF-8 byte order mark. On the root and on a module, it
+// changes nothing but the digest of the file.
+func TestMavenRunByteOrderMark(t *testing.T) {
+	parallel(t)
+	plain, _, _ := markedProbe(t, "")
+	for _, file := range []string{"pom.xml", "app/pom.xml"} {
+		marked, target, out := markedProbe(t, file)
+		if marked.Status != "audited" || len(marked.Libraries) == 0 || !reflect.DeepEqual(marked.Libraries, plain.Libraries) {
+			t.Errorf("%s: %s, %d libraries, and %d without the mark: %s", file, marked.Status, len(marked.Libraries), len(plain.Libraries), marked.Reason)
+		}
+		module := savedInventory(t, out).Modules[slices.Index([]string{"pom.xml", "app/pom.xml"}, file)]
+		if module.Manifest != file || module.ManifestSHA256 != digest(get(t, filepath.Join(target, file))) {
+			t.Errorf("%s: the inventory has %s %s", file, module.Manifest, module.ManifestSHA256)
+		}
+		sameRun(t, out, replayed(t, 0, out))
+	}
+}
+
+// markedProbe runs the probe with a byte order mark before one file, or before none.
+func markedProbe(t *testing.T, file string) (project model.Project, target, out string) {
+	t.Helper()
+	target, out = mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	if file != "" {
+		file = filepath.Join(target, file)
+		put(t, file, append([]byte("\ufeff"), get(t, file)...))
+	}
+	mavenScanner(t, probeScan(t), 1)
+	expect(t, 0, mavenCentral(t, nil), "run", "--target", target, "--out", out)
+	return mavenProjectOf(t, findings(t, out)), target, out
+}
+
 // A parent that is no module decides versions as a manifest does. The run saves its digest.
 func TestMavenRunSavesOtherFiles(t *testing.T) {
 	parallel(t)
@@ -232,4 +265,37 @@ func TestMavenRunSavesOtherFiles(t *testing.T) {
 		}
 	}
 	sameRun(t, out, replay)
+}
+
+// The parent comes from Maven Central when the place in the target holds none, or another project.
+// The run saves the place, because another file there would give another parent.
+func TestMavenRunSavesPassedPlaces(t *testing.T) {
+	parallel(t)
+	base := func(version string) string {
+		return "<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>base</artifactId><version>" + version + "</version><packaging>pom</packaging></project>"
+	}
+	central, other := base("1"), base("2")
+	mavenScanner(t, []byte(`{"results":[{"source":{"type":"sbom"},"packages":[{"package":{"name":"org.yaml:snakeyaml","version":"1.33","ecosystem":"Maven"}}]}]}`), 0)
+	for _, c := range []struct {
+		name string
+		edit func(target string)
+		want inventory.Passed
+	}{
+		{"no file", func(string) {}, inventory.Passed{Path: "parent/pom.xml", Reason: "no file is there"}},
+		{"another project", func(target string) { put(t, filepath.Join(target, "parent", "pom.xml"), []byte(other)) },
+			inventory.Passed{Path: "parent/pom.xml", SHA256: digest([]byte(other)), Reason: "it is not the parent g:base:1 that pom.xml names"}},
+	} {
+		target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+		put(t, filepath.Join(target, "pom.xml"), []byte("<project><modelVersion>4.0.0</modelVersion><parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>parent/pom.xml</relativePath></parent>"+
+			"<artifactId>a</artifactId><dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.33</version></dependency></dependencies></project>"))
+		c.edit(target)
+		expect(t, 0, mavenCentral(t, map[string]*string{"g/base/1/base-1.pom": &central}), "run", "--target", target, "--out", out)
+		replay := replayed(t, 0, out)
+		for _, dir := range []string{out, replay} {
+			if i := savedInventory(t, dir); !slices.Equal(i.Passed, []inventory.Passed{c.want}) || i.Files != nil {
+				t.Errorf("%s: passed %+v, files %+v", c.name, i.Passed, i.Files)
+			}
+		}
+		sameRun(t, out, replay)
+	}
 }

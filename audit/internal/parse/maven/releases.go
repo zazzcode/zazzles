@@ -15,7 +15,7 @@ func Releases(ctx context.Context, registry Registry, name string) ([]string, er
 	if path == "" {
 		return nil, nil // No registry can hold such a name.
 	}
-	data, err := newSource(registry, nil).document(ctx, path)
+	data, err := newSource(registry, Options{}).document(ctx, path)
 	if err != nil || data == nil {
 		return nil, err
 	}

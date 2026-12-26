@@ -407,7 +407,8 @@ The tests of `audit/internal/parse/maven` compare the resolver with **real Maven
   versions and scopes) and `bom-<module>.json` (a CycloneDX inventory, for the edges). A case that Maven does not
   build has the text of its failure instead.
 - `testdata/oracle/` holds sets of projects with Maven's whole tree for each: three sets of random builds, the named
-  cases of the reviews, and the pins. Its `README.md` says how a set is generated (`generate.py`) and how Maven is
+  cases of the reviews, the pins, and three sets from the second review: the project's own files, POMs that Maven
+  calls invalid, and shapes of a project. Its `README.md` says how a set is generated (`generate.py`) and how Maven is
   run on it offline (`run-maven.sh`).
 - `documents.json.gz` files hold the documents of Maven Central that the resolver reads for those projects, and the
   "not found" answers, as one object from path to text.

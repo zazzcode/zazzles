@@ -399,6 +399,9 @@ func TestSuppliedInventoryForMaven(t *testing.T) {
 	if want := []string{mavenConfigLimit, "3 components of the supplied inventory have no Maven package URL and were not audited", limitSupplied(document), limitScopes, "2" + limitPaths}; !slices.Equal(slices.Sorted(slices.Values(projectLimits(f, p))), slices.Sorted(slices.Values(want))) {
 		t.Errorf("limits %q", projectLimits(f, p))
 	}
+	if got := runManifest(t, out).Projects[0].Sources; len(got) != 1 || got[0].Source != scannerConfig || got[0].Raw.SHA256 != digest(get(t, filepath.Join(target, scannerConfig))) {
+		t.Errorf("sources %+v", got)
+	}
 	sameRun(t, out, replayed(t, 0, out))
 }
 

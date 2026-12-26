@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 // savedEnclosingFunction is one row of the report's functions table: the
@@ -243,6 +245,7 @@ func validateFunctions(r report) error {
 		file, sha  string
 		start, end int
 	}
+	var visits scanreceipt.JavaVisits
 	holder := map[sink]string{}
 	for _, u := range r.Uses {
 		s := u.Sink.Span
@@ -255,6 +258,16 @@ func validateFunctions(r report) error {
 			return referenceError("two uses at one operation name different functions")
 		}
 		holder[key] = id
+		if u.Kind == "outbound_http_candidate" {
+			var function scanreceipt.Site
+			if n, exists := rows[id]; exists {
+				f := r.Functions[n]
+				function = citationSite(evidence{Span: f.Span, SHA256: f.SHA256})
+			}
+			if problem := scanreceipt.RecordObservation(&visits, u.InvocationID, citationSite(u.Sink), function, u.Context, citationSite); problem != "" {
+				return referenceError(problem)
+			}
+		}
 		if id == "" {
 			continue
 		}

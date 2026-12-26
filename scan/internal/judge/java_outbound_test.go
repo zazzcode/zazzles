@@ -4,11 +4,16 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
+	"github.com/zazzcode/zazzles/scan/internal/langjava"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+	"github.com/zazzcode/zazzles/scan/internal/walk"
 )
 
 func TestJavaOutboundObservation(t *testing.T) {
@@ -117,4 +122,68 @@ import org.springframework.web.client.RestOperations;
 			t.Logf("%s %d calls, 0 preview bytes, 0 submissions", form, n)
 		}
 	}
+}
+
+// A fixed destination in the same handler must leave its earlier decision intact.
+func TestJavaOutboundPreservesScriptRequest(t *testing.T) {
+	const src = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.RestOperations;
+import javax.script.ScriptEngine;
+@RestController class C {
+ private final RestOperations client;
+ private final ScriptEngine engine;
+ @GetMapping("/both") public void script(@RequestParam("code") String text) {
+  engine.eval(text);
+  CALL("https://fixed.invalid/");
+ }
+ private void relay(String target) { client.headForHeaders(target); }
+}`
+	for _, form := range []string{"client.headForHeaders", "relay"} {
+		t.Run(form, func(t *testing.T) {
+			root := writeFixture(t, map[string]string{"C.java": strings.Replace(src, "CALL", form, 1)})
+			before, old := javaScriptWithOutbound(t, root, false)
+			after, current := javaScriptWithOutbound(t, root, true)
+			if before.InvocationContextID != after.InvocationContextID || before.ID != after.ID {
+				t.Errorf("invocation %s -> %s, script %s -> %s", before.InvocationContextID, after.InvocationContextID, before.ID, after.ID)
+			}
+			if !slices.Equal(before.InvocationFacts.Controls, after.InvocationFacts.Controls) {
+				t.Errorf("shared controls changed from %d to %d", len(before.InvocationFacts.Controls), len(after.InvocationFacts.Controls))
+			}
+			if !bytes.Equal(old.Request, current.Request) {
+				t.Errorf("script request changed from %d to %d bytes", old.RequestBytes, current.RequestBytes)
+			}
+		})
+	}
+}
+
+func javaScriptWithOutbound(t *testing.T, root string, include bool) (analysis.CandidateUse, DecisionTrace) {
+	t.Helper()
+	inv := parse.Inventory{Root: root, Files: []walk.File{{Path: "C.java", Language: lang.Java}}}
+	r, _, err := langjava.RunWithRegistrations(inv, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Uses) != 2 || r.Uses[0].Kind != "code_execution_candidate" || r.Uses[1].Kind != "outbound_http_candidate" {
+		t.Fatal("expected a script use followed by a fixed observation")
+	}
+	// Use fresh reports because finalization mutates shared invocation evidence.
+	if !include {
+		r.Uses = r.Uses[:1]
+	}
+	if err := parse.FinalizeEntries(r); err != nil {
+		t.Fatal(err)
+	}
+	script := r.Uses[0]
+	if include && script.InvocationContextID != r.Uses[1].InvocationContextID {
+		t.Fatal("expected both uses in the same invocation")
+	}
+	analysispacks.Attach(&script)
+	c := &Client{provider: "openai", model: "fixture-model"}
+	preview, err := c.Preview(script)
+	if err != nil || len(preview.Request) == 0 {
+		t.Fatalf("empty script preview: %v", err)
+	}
+	return script, preview
 }

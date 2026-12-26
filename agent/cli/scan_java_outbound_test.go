@@ -4,6 +4,7 @@ package cli_test
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -145,8 +146,7 @@ import org.springframework.web.client.RestOperations;
 	}
 }
 
-func TestJavaOutboundReceiptCallIdentity(t *testing.T) {
-	const source = `import org.springframework.web.bind.annotation.RestController;
+const javaOutboundHelpers = `import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.client.RestOperations;
 @RestController class Demo {
@@ -155,7 +155,9 @@ import org.springframework.web.client.RestOperations;
  private void a(String unused) { client.headForHeaders("one"); }
  private void b(String unused) { client.headForHeaders("two"); }
 }`
-	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
+
+func TestJavaOutboundReceiptCallIdentity(t *testing.T) {
+	r, m := javaHTTPBundle(t, javaOutboundHelpers, []string{"--entry", "Demo.java"})
 	uses := tableRows(r, "uses")
 	if len(uses) != 2 {
 		t.Fatal("need two observations")
@@ -177,6 +179,93 @@ import org.springframework.web.client.RestOperations;
 	t.Run("exchanged calls", func(t *testing.T) {
 		rejectOutboundCopies(t, r, m, a["helper_call"], b["helper_call"], binding["helper_call"])
 	})
+}
+
+func TestJavaOutboundReceiptVisits(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		sameHelper   bool
+	}{
+		{"duplicate visit", strings.Replace(javaOutboundHelpers, `b("y")`, `a("y")`, 1), true},
+		{"wrong enclosing method", javaOutboundHelpers, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, m := javaHTTPBundle(t, tc.source, []string{"--entry", "Demo.java"})
+			uses := tableRows(r, "uses")
+			if len(uses) != 2 || uses[0]["id"] == uses[1]["id"] ||
+				uses[0]["invocation_context_id"] != uses[1]["invocation_context_id"] {
+				t.Fatal("expected two uses in one invocation")
+			}
+			// Use the earlier declaration so it also precedes the second sink.
+			first := uses[0]["sink"].(javaObject)["span"].(javaObject)
+			second := uses[1]["sink"].(javaObject)["span"].(javaObject)
+			if first["start_byte"].(float64) > second["start_byte"].(float64) {
+				slices.Reverse(uses)
+			}
+			a, b := rowsBy(uses[0], "context", "kind"), rowsBy(uses[1], "context", "kind")
+			sameSink := maps.Equal(first, second)
+			sameMethod := uses[0]["function_id"] == uses[1]["function_id"]
+			if a["helper_call"]["text"] == b["helper_call"]["text"] ||
+				sameMethod != tc.sameHelper || sameSink != tc.sameHelper {
+				t.Fatal("unexpected calls or enclosing methods")
+			}
+			functions := rowsBy(r, "functions", "id")
+			for i, use := range uses {
+				fn := functions[use["function_id"].(string)]["span"].(javaObject)
+				signature := rowsBy(use, "context", "kind")["helper_signature"]["span"].(javaObject)
+				if fn["start_byte"] != signature["start_byte"] {
+					t.Fatalf("use %d has the wrong signature", i)
+				}
+			}
+			p := uses[1]["outbound"].(javaObject)["destination_provenance"].(javaObject)
+			binding := rowsBy(p, "binding", "kind")
+			// Preserve both copies of the helper relationship. Only the visit
+			// or its enclosing method can expose the substitution.
+			if !tc.sameHelper {
+				maps.Copy(b["helper_signature"], a["helper_signature"])
+				maps.Copy(binding["helper_signature"], a["helper_signature"])
+			}
+			rejectOutboundCopies(t, r, m, a["helper_call"], b["helper_call"], binding["helper_call"])
+		})
+	}
+}
+
+func TestJavaOutboundReceiptVisitControls(t *testing.T) {
+	const source = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.client.RestOperations;
+@RestController class Demo {
+ private final RestOperations client;
+ @GetMapping("/one") public void route() { a("x"); a("x"); }
+ private void a(String unused) { client.headForHeaders("one"); client.headForHeaders("two"); }
+}`
+	for _, tc := range []struct {
+		name, source                 string
+		uses, invocations, functions int
+	}{
+		{"two sinks per visit", source, 4, 1, 1},
+		{"distinct invocations", strings.Replace(source, `a("x"); }`, `}
+ @GetMapping("/two") public void other() { a("x"); }`, 1), 4, 2, 1},
+		{"no saved function for long name", strings.ReplaceAll(source, "a(", strings.Repeat("a", 120)+"("), 4, 1, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, m := javaHTTPBundle(t, tc.source, []string{"--entry", "Demo.java"})
+			if len(tableRows(r, "uses")) != tc.uses || len(tableRows(r, "invocation_contexts")) != tc.invocations ||
+				len(tableRows(r, "functions")) != tc.functions {
+				t.Fatal("unexpected visits or enclosing methods")
+			}
+			for _, u := range tableRows(r, "uses") {
+				_, linked := u["function_id"]
+				if linked != (tc.functions != 0) {
+					t.Fatal("unexpected function reference")
+				}
+			}
+			slices.Reverse(r["uses"].([]any))
+			slices.Reverse(r["findings"].([]any))
+			checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 0)
+			checkStandaloneJava(t, r, 0)
+		})
+	}
 }
 
 func TestJavaOutboundReceiptLines(t *testing.T) {

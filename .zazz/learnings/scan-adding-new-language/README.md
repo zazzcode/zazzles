@@ -175,6 +175,18 @@ receiver and method inside the call. Keep the original range in one
 report and change every copy in another. Test a direct value and a
 forwarded one in selection and both saved readers.
 
+Before Go, add an observation after a judged operation in the same
+handler. Compare the finalized invocation, earlier use and exact request
+bytes with the observation enabled and disabled on identical source. A
+Java observation added no questions of its own, yet one shared control
+changed the earlier request by 149 bytes.
+
+Check relationships across rows too. Call a helper twice and put two
+operations in its body. Keep all four visits after shuffling the report.
+Then duplicate one call location or swap in another helper's call and
+signature together. Both readers should catch a repeated visit or a
+conflict with the recorded enclosing function. Keep use IDs opaque.
+
 Change every copy of a reference together. In Java, changing both the
 call and its receiver from `client` to `remote` left a reference to the
 original `client` field. Checking the copies alone missed the error. The

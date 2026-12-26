@@ -110,6 +110,8 @@ func (f *invocation) recordOutbound(m *method, call *sitter.Node, args []argumen
 	}
 	context = append(context, f.handlerEvidence)
 	f.out.Uses = append(f.out.Uses, analysis.CandidateUse{
+		// Keep this observation's evidence out of the shared invocation controls.
+		Added:   true,
 		ID:      parse.SnapshotID("candidate", sink, observed.invocationID, key),
 		EntryID: f.ctx.EntryID, InvocationContextID: observed.invocationID, Kind: kind, Sink: sink,
 		Context: context, APIModel: api, Assessment: analysis.Assessment{Status: "not_run"},

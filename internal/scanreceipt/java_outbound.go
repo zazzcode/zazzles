@@ -178,3 +178,51 @@ func (t javaSequence) singleArgument(call, argument Site) bool {
 	word := t[1:2]
 	return ordinaryJavaLiteral(t[1].text) || word.name() != ""
 }
+
+// JavaVisits tracks one report. A caller may visit the same helper twice,
+// and a helper may contain several operations. Neither the order of the
+// records nor the opaque use IDs identify a visit.
+type JavaVisits map[javaVisit]bool
+
+type javaVisit struct {
+	invocation, file string
+	sink, caller     int
+}
+
+// RecordObservation joins each fixed Java operation to the method around
+// it, when recorded. The function reader already checks that the operation
+// lies inside that method. The observation reader checks the call itself.
+func RecordObservation[E any](visits *JavaVisits, invocation string, sink, function Site, context []E, site func(E) Site) string {
+	if !sink.java() || sink.Kind != "outbound_http_candidate" {
+		return ""
+	}
+	var handler, signature, caller Site
+	for _, row := range context {
+		s := site(row)
+		switch s.Kind {
+		case "invoked_callable":
+			handler = s
+		case "helper_signature":
+			signature = s
+		case "helper_call":
+			caller = s
+		}
+	}
+	method := handler
+	if caller.Kind != "" {
+		method = signature
+	}
+	if function.File != "" && (function.Start != method.Start || function.FirstLine != method.FirstLine ||
+		!function.contains(method) || method.LastLine > function.LastLine) {
+		return "Java method declaration disagrees with the function around the operation"
+	}
+	key := javaVisit{invocation, sink.File, sink.Start, caller.Start}
+	if *visits == nil {
+		*visits = make(JavaVisits)
+	}
+	if (*visits)[key] {
+		return "duplicate visit to a Java HTTP operation"
+	}
+	(*visits)[key] = true
+	return ""
+}

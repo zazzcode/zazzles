@@ -68,14 +68,16 @@ type findings struct {
 }
 
 type projectRun struct {
-	Project            projectReport `json:"project"`
-	Outcome            string        `json:"outcome"`
-	Reason             string        `json:"outcome_reason"`
-	Lock               *evidence     `json:"lock_evidence"`
-	Composer           *evidence     `json:"composer_manifest"`
-	Passes             []detector    `json:"passes"`
-	PythonDeclarations *evidence     `json:"python_declarations"`
-	Python             []pythonRun   `json:"python"`
+	Project            projectReport  `json:"project"`
+	Outcome            string         `json:"outcome"`
+	Reason             string         `json:"outcome_reason"`
+	Lock               *evidence      `json:"lock_evidence"`
+	Composer           *evidence      `json:"composer_manifest"`
+	Inventory          *evidence      `json:"inventory"`
+	Sources            []pythonSource `json:"sources"` // of the pass over the inventory
+	Passes             []detector     `json:"passes"`
+	PythonDeclarations *evidence      `json:"python_declarations"`
+	Python             []pythonRun    `json:"python"`
 }
 
 type detector struct {
@@ -126,7 +128,7 @@ type capture struct {
 	// then not recommendation evidence.
 	outdated, newer int
 	// noRegistryCopy holds the projects whose one-pass detector exited 128, extracting nothing,
-	// and whose saved lockfile has no registry copy; only they may pass with that exit.
+	// and whose saved lockfile or inventory has no registry copy; only they may pass with that exit.
 	noRegistryCopy map[string]bool
 }
 
@@ -201,14 +203,27 @@ func loadCapture(b Bundle) (*capture, error) {
 	return s, nil
 }
 
+// finished reports whether a detector that ended with this status read its whole input.
+func (s *capture) finished(id string, exit *int) bool {
+	return exit != nil && (*exit == 0 || *exit == 1 || *exit == 128 && s.noRegistryCopy[id])
+}
+
 // readEmptyLocks marks the projects whose one-pass detector exited 128 and whose pinned, saved
-// lockfile has no registry copy, as Audit records such a project audited (Audit 06 D-6). A lock
-// that cannot be read marks nothing, so the pass stays refused.
+// lockfile or inventory has no registry copy, as Audit records such a project audited (Audit 06
+// D-6). Evidence that cannot be read marks nothing, so the pass stays refused.
 func (s *capture) readEmptyLocks(root *os.Root) {
 	s.noRegistryCopy = map[string]bool{}
 	for id, p := range s.projects {
-		manager := nodeManagers[p.Project.Ecosystem]
-		if manager.onePass == "" || p.Lock == nil || !slices.ContainsFunc(p.Passes, func(d detector) bool { return d.Exit != nil && *d.Exit == 128 }) {
+		if !slices.ContainsFunc(p.Passes, func(d detector) bool { return d.Exit != nil && *d.Exit == 128 }) {
+			continue
+		}
+		if p.Inventory != nil {
+			if inventory, err := readMavenInventory(root, *p.Inventory); err == nil && inventory.empty() {
+				s.noRegistryCopy[id] = true
+			}
+			continue
+		}
+		if nodeManagers[p.Project.Ecosystem].onePass == "" || p.Lock == nil {
 			continue
 		}
 		data, err := readPinned(root, p.Lock.Path, p.Lock.SHA256, largeLimit)

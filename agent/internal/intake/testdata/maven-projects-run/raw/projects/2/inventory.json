@@ -1,0 +1,31 @@
+{
+  "schema": "zazzles.audit.inventory/v1",
+  "level": "resolved",
+  "modules": [
+    {
+      "path": ".",
+      "manifest": "shop/b/pom.xml",
+      "manifest_sha256": "b84d895cad2819a475a7a8fa4a2cd5a0809ae09ac3df0f2ad1b651d2da7f8792",
+      "name": "g:b",
+      "version": "1",
+      "packages": [
+        {
+          "name": "org.yaml:snakeyaml",
+          "version": "1.33",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "",
+          "to": "org.yaml:snakeyaml@1.33",
+          "requirement": "1.33",
+          "scope": "compile"
+        }
+      ]
+    }
+  ],
+  "limits": []
+}

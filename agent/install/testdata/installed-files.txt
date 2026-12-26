@@ -119,6 +119,7 @@
 .zazzles/specs/README.md
 .zazzles/specs/specs-index.md
 .zazzles/standards/README.md
+.zazzles/standards/coding-guidelines-python.md
 .zazzles/standards/document-queries.md
 .zazzles/standards/index.yaml
 .zazzles/standards/input-validation.md
@@ -130,3 +131,5 @@
 .zazzles/standards/writing-tests-php.md
 .zazzles/standards/writing-tests-python.md
 .zazzles/standards/writing-tests.md
+AGENTS.md
+CLAUDE.md

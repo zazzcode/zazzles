@@ -31,7 +31,18 @@ scan or repair. No preference and no standard switches it off.
 | Document database queries | [document-queries.md](document-queries.md) |
 | Text on a page | [text-output.md](text-output.md) |
 | Logs | [sensitive-data-logging.md](sensitive-data-logging.md) |
+| Coding guidelines | One file for each language: [Python](coding-guidelines-python.md) |
 | Tests | [writing-tests.md](writing-tests.md), with one more file each for [JavaScript and TypeScript](writing-tests-javascript.md), [Python](writing-tests-python.md) and [PHP](writing-tests-php.md) |
+
+## Let every coding agent read them
+
+Coding agents read `AGENTS.md` or `CLAUDE.md` in the root of the project. The
+installer adds a short section to them, with the heading
+"Zazzles: security work and standards". It sends every agent to this folder before a change to
+code, and to the remediation guide before an audit, a scan or a repair. All
+other text in these files is yours and stays as it is. If you edit the section,
+the installer keeps your text. To do without it, leave only its first and last
+line.
 
 ## Add a standard
 

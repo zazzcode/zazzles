@@ -41,7 +41,7 @@ func (d *CoverageDiagnostic) reconcileComposer(snapshot *committedSnapshot, save
 		d.Reasons = append(d.Reasons, "Composer deployment root, PHP runtime and extensions, artifact provenance and lock content-hash freshness are unverified")
 	}
 	for _, id := range slices.Sorted(maps.Keys(projects)) {
-		p, err := d.composerProjectDiagnostic(snapshot, inputs, id, projects[id], saved.projects[id], saved.reports[id])
+		p, err := d.composerProjectDiagnostic(snapshot, inputs, id, projects[id], saved)
 		if err != nil {
 			return err
 		}
@@ -51,7 +51,8 @@ func (d *CoverageDiagnostic) reconcileComposer(snapshot *committedSnapshot, save
 	return nil
 }
 
-func (d *CoverageDiagnostic) composerProjectDiagnostic(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, id string, expected bool, run *projectRun, report *projectReport) (diagnosticProject, error) {
+func (d *CoverageDiagnostic) composerProjectDiagnostic(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, id string, expected bool, saved *capture) (diagnosticProject, error) {
+	run, report := saved.projects[id], saved.reports[id]
 	dir := id[len("php:"):]
 	manifestName, lockName := path.Join(dir, composerManifest), path.Join(dir, composerLock)
 	if err := addDiagnosticInput(snapshot, inputs, id, manifestName, "manifest"); err != nil {
@@ -84,7 +85,7 @@ func (d *CoverageDiagnostic) composerProjectDiagnostic(snapshot *committedSnapsh
 	}
 	project.Passes = make([]diagnosticPass, 0, len(scopes))
 	for _, scope := range scopes {
-		project.Passes = append(project.Passes, composerPassDiagnostic(lockName, scope, d.CaptureMode, bound, run, report))
+		project.Passes = append(project.Passes, saved.passDiagnostic(id, lockName, scope, composerPass, bound))
 	}
 	if slices.ContainsFunc(project.Passes, func(pass diagnosticPass) bool { return pass.Status != "audited" }) {
 		if len(manifest.Reasons) == 0 {
@@ -114,8 +115,15 @@ func bindComposerSource(in *diagnosticInput, raw *evidence, role string) bool {
 	return true
 }
 
-func composerPassDiagnostic(source, scope, mode string, bound bool, run *projectRun, report *projectReport) diagnosticPass {
-	out := diagnosticPass{Source: source, Scope: scope, Status: "missing", Reason: "expected Composer pass is missing"}
+// passWords are the words in which a pass of one tool is described.
+type passWords struct{ tool, unbound string }
+
+var composerPass = passWords{"Composer", "Composer manifest and lock could not both be bound to the committed revision"}
+
+// passDiagnostic describes the one pass that a project has for a scope.
+func (s *capture) passDiagnostic(id, source, scope string, words passWords, bound bool) diagnosticPass {
+	run, report := s.projects[id], s.reports[id]
+	out := diagnosticPass{Source: source, Scope: scope, Status: "missing", Reason: "expected " + words.tool + " pass is missing"}
 	if run == nil || report == nil {
 		return out
 	}
@@ -126,20 +134,20 @@ func composerPassDiagnostic(source, scope, mode string, bound bool, run *project
 	pass := run.Passes[index]
 	out.Exit, out.ResponseSHA256, out.SourcesBound = pass.Exit, pass.Input.SHA256, bound
 	switch {
-	case mode != "run":
-		out.Status, out.Reason = "held", "capture does not record native Composer execution"
+	case s.manifest.Mode != "run":
+		out.Status, out.Reason = "held", "capture does not record native "+words.tool+" execution"
 	case pass.Reason != "":
 		out.Status, out.Reason = "failed", pass.Reason
 	case pass.Exit == nil:
-		out.Status, out.Reason = "failed", "Composer exit status is missing"
-	case *pass.Exit != 0 && *pass.Exit != 1:
-		out.Status, out.Reason = "failed", fmt.Sprintf("Composer audit exited with code %d", *pass.Exit)
+		out.Status, out.Reason = "failed", words.tool+" exit status is missing"
+	case !s.finished(id, pass.Exit):
+		out.Status, out.Reason = "failed", fmt.Sprintf("%s audit exited with code %d", words.tool, *pass.Exit)
 	case pass.Input.Scope != scope || !slices.Contains(run.Project.Inputs, pass.Input) || !slices.Contains(report.Inputs, pass.Input):
-		out.Status, out.Reason = "held", "Composer response evidence did not match the replayed project"
+		out.Status, out.Reason = "held", words.tool+" response evidence did not match the replayed project"
 	case !bound:
-		out.Status, out.Reason = "held", "Composer manifest and lock could not both be bound to the committed revision"
+		out.Status, out.Reason = "held", words.unbound
 	case run.Outcome != "audited" || report.Status != "audited":
-		out.Status, out.Reason = "observed", "Audit did not establish complete Composer coverage for the project"
+		out.Status, out.Reason = "observed", "Audit did not establish complete "+words.tool+" coverage for the project"
 	default:
 		out.Status, out.Reason = "audited", ""
 	}

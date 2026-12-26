@@ -1,0 +1,53 @@
+{
+  "schema": "zazzles.audit.inventory/v1",
+  "level": "resolved",
+  "modules": [
+    {
+      "path": ".",
+      "manifest": "shop/pom.xml",
+      "manifest_sha256": "68507a116cfbe29d50088f5f7930b9a7daf7bc2bdeefad15e8867d5b652934b3",
+      "name": "g:shop",
+      "version": "1",
+      "packages": [],
+      "edges": []
+    },
+    {
+      "path": "a",
+      "manifest": "shop/a/pom.xml",
+      "manifest_sha256": "92529802586494cfe454d280b8f762a636217744725aa088456466768f9b2e23",
+      "name": "g:a",
+      "version": "1",
+      "packages": [
+        {
+          "name": "org.yaml:snakeyaml",
+          "version": "1.33",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "",
+          "to": "org.yaml:snakeyaml@1.33",
+          "requirement": "1.33",
+          "scope": "compile"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "kind": "modules_not_read",
+      "subjects": [
+        "shop/pom.xml: dist/agg.xml"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "shop/dist/agg.xml",
+      "state": "absent"
+    }
+  ]
+}

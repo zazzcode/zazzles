@@ -170,6 +170,71 @@ that PHP satisfies the platform requirements or that the retrieved archives
 are authentic. The command inventories a committed Symfony recipe lock and
 leaves its review open. Both qualification flags remain false.
 
+### Diagnose Maven coverage
+
+`coverage` is the only way in for a Maven project. The signed workflow pins a committed
+lockfile, and a Maven project has none, so `inventory`, `inspect`, `init` and `check` do not
+take it. Make the run on the root of a checkout or a clone of the commit:
+
+```bash
+./bin/audit run --target "$CLONE" --out "$BUNDLE"
+remediate coverage "$CLONE" "$(git -C "$CLONE" rev-parse HEAD)" "$BUNDLE"
+```
+
+Audit records the revision only when `--target` is the root of a checkout or a clone whose Git
+directory it can read. A subdirectory of a clone, a clone in the reftable format and a copy made
+with `git archive` give a run without a revision, and `coverage` refuses it.
+
+| The answer holds | Meaning |
+|---|---|
+| `inputs` | The `pom.xml` of each module, and the `osv-scanner.toml` beside the root that OSV-Scanner used or the commit holds. Then each other path in the inventory's list `files`, which has every path of the target that Audit read or looked for, whatever it was for: a local parent, or a module that only a profile lists. One where the run found nothing is an input only when the commit holds something there. Last, each committed `pom.xml` that the run does not name: it is held, `reasons` names it, and planning is held |
+| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when its field `sources_bound` is true: the commit holds what the run found, as the table below says, for every Maven project of the repository |
+| `observations` | The packages that have advisories, with the advisory IDs. `dependencies.jsonl` is empty for Maven, so read these and `findings.json` |
+| `limits` | What Audit did not read or check for this project, for example a profile that was not active |
+| `recommendation_evidence` | Always `unsupported`. Audit has no recommendations for Maven yet |
+
+| The run found | The input is `bound`, or needs no row, when |
+|---|---|
+| A file, and read it (`read`) | The committed file has the digest that the run saved |
+| Nothing (`absent`) | The commit holds nothing at that path, and no link, file or submodule in place of one of its directories. A path that differs only in letter case or in its Unicode form counts as the same one, because it is the same on some disks. This does not find every such pair: not a letter that a disk takes for two others, such as `ß` and `ss`, nor some of the characters that have a second code point |
+| A place that it could not read, for example because of a link (`unreadable`) | Never |
+| A path that a run cannot save, such as one with a colon (`files_not_named`) | Never. It has no row; `reasons` gives the number |
+
+**The Maven projects of a repository are bound together or not at all.** Each `pom.xml` can make another one its
+module, and that changes its packages. So each of these sets `sources_bound` to false for every Maven project, also
+for one whose own files are all bound:
+
+- one held file, or one committed `pom.xml` that the run does not name;
+- one `pom.xml` that is not committed, or that is in a submodule that is checked out;
+- **one project that failed**, so that the run has no inventory for it, or one with a supplied inventory. In a repository that
+  nobody changed, this is the most likely case: a broken test `pom.xml` below `src/it/`, a parent that is not on
+  Maven Central, or a listed module without a file. The good projects still show their packages, but no
+  pass is `audited` until that `pom.xml` is repaired or removed in the commit and Audit has run again.
+
+The reason of each pass names the files and the projects that are the cause.
+
+These digests, and with them `sources_bound`, protect against damage and against a mix-up of runs and commits. They do not protect against somebody
+who writes a new bundle with new digests: nothing signs a bundle on this way.
+
+An inventory that was supplied to the run (its `level` is not `resolved`) is never bound: nothing
+connects it with the commit. The answer says so and still lists the packages.
+
+**Planning is held.** `recommendations_available` is false and `--require-recommendations`
+exits 2, also when the Maven project has no finding, and also for a Python or Composer project
+beside it. The row of the other project still shows its own evidence. A person or a coding
+agent can work on the findings by hand; the Agent does not plan, order or check that work.
+
+Audit resolved the versions itself. The build's own resolution, its profiles and settings, and
+repositories other than Maven Central are not verified.
+
+Two kinds of committed `pom.xml` are not listed as inputs when the run does not name them: one in a directory that the
+inventory skips, such as `build`, `dist` or `vendor`, and one below a directory named `target`, which is a copy that a
+build wrote. Audit starts no project from them either. For one below `target`, `reasons` names the file, and
+nothing is held for it. One that the run read or looked for, as a listed module or a parent, is compared as above.
+
+The limit is 1,024 Maven files. Past it, none is listed or bound: `reasons` names the limit,
+planning is held, and the projects and their packages stay in the answer.
+
 ## Choose and review a candidate
 
 Start with patch, minor, or major upgrades that preserve callers, including
@@ -325,7 +390,7 @@ The comparison cannot advance the signed journal or publish a change.
 
 The local run supports saved Audit evidence for the qualified npm and pnpm
 inventory, and Yarn projects on Yarn 1 or Yarn 4 without a zero-install
-layout; any other Yarn project is qualified and held. Python and Composer sources, container images, and deployed runtime
+layout; any other Yarn project is qualified and held. Python, Composer and Maven sources, container images, and deployed runtime
 coverage require independent qualification. Bun projects are not supported yet
 ([issue 398](https://github.com/zazzcode/zazzles/issues/398)). `inventory`, and every command
 that reads the committed tree again, such as `inspect`, refuses the whole repository when that

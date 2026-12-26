@@ -247,6 +247,7 @@ Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new pac
 | Package | Responsibility |
 | --- | --- |
 | `internal/yarnlock` | The one reader of Yarn 1 and Berry `yarn.lock` files, and the Yarn line of a project. It imports neither tool |
+| `internal/mavenlayout` | Which `pom.xml` files start no Maven project because a build wrote them, for Audit's discovery and the Agent's `coverage`. It imports only the standard library |
 | `internal/nodelocal` | The local packages a Node lockfile installs, which belong to its owner's project in Audit's discovery and the Agent's inventory, and the npm lockfile location rules Audit's npm parser shares. It imports neither tool |
 
 ### Dependency Audit

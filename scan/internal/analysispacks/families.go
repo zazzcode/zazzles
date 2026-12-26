@@ -141,7 +141,7 @@ func Families() []Family {
 		},
 		{
 			Name: "command", Label: "Command execution", Kinds: []string{"command_execution_candidate"}, QuestionNames: commandQuestionNames(),
-			Languages:      []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP},
+			Languages:      []lang.Language{lang.JavaScript, lang.TypeScript, lang.Python, lang.PHP, lang.Java},
 			Entries:        []string{"entry.http", "entry.graphql", "entry.grpc"},
 			RequiresAPI:    true,
 			PythonHTTPOnly: true,

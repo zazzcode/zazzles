@@ -3,6 +3,7 @@ package analysis
 import (
 	"errors"
 	"fmt"
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 	"path"
 	"reflect"
 	"slices"
@@ -126,6 +127,14 @@ func validateSavedControlIndices(u CandidateUse) error {
 		}
 	}
 	if f := u.Command; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		if !scanreceipt.CommandBinding(u.Sink.Span.File, f.Operation, f.ContractID, id, library) {
+			return errors.New("command: source, operation and API contract disagree")
+		}
+
 		for i, path := range f.Paths {
 			if !savedIndicesInRange(path.Controls, context) {
 				return fmt.Errorf("command.paths[%d].controls: evidence index out of bounds", i)
@@ -135,6 +144,9 @@ func validateSavedControlIndices(u CandidateUse) error {
 			if !savedIndicesInRange(operand.Context, context) {
 				return fmt.Errorf("command.operands[%d].context: evidence index out of bounds", i)
 			}
+		}
+		if f.ContractID == scanreceipt.JavaRuntimeVector && !validJavaCommandVector(u) {
+			return errors.New("command.operands: Java vector evidence disagrees with position")
 		}
 	}
 	if f := u.Upload; f != nil {
@@ -353,4 +365,22 @@ func validSavedPathIndices(parent reflect.Type, v reflect.Value, key string, cou
 		}
 	}
 	return true
+}
+
+func validJavaCommandVector(u CandidateUse) bool {
+	f := u.Command
+	v := scanreceipt.JavaCommandVector{
+		Sink: javaSite(u.Sink), ShellCommand: f.EffectiveShellMode == "enabled", Context: len(u.Context), Positions: len(f.Operands),
+		Paths: len(f.Paths), Dependencies: len(u.Dependencies),
+		Evidence: func(i int) (scanreceipt.Site, string) { e := u.Context[i]; return javaSite(e), e.Text },
+		Position: func(i int) scanreceipt.CommandPosition { return scanreceipt.CommandPosition(f.Operands[i]) },
+		Link: func(i int) scanreceipt.CommandLink {
+			p, d := f.Paths[i], u.Dependencies[i]
+			if len(d.Transfers) == 0 {
+				return scanreceipt.CommandLink{}
+			}
+			return scanreceipt.CommandLink{Dependency: p.Dependency, Operand: p.Operand, SinkSlot: d.SinkSlot, Transfer: javaSite(d.Transfers[len(d.Transfers)-1])}
+		},
+	}
+	return v.Valid()
 }

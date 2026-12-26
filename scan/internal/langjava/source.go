@@ -232,6 +232,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	}
 	s.resume(out, fileReads)
 	s.resume(out, statementsSQL)
+	s.resume(out, launches)
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

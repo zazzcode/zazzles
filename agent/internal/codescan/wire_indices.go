@@ -1,5 +1,7 @@
 package codescan
 
+import "github.com/zazzcode/zazzles/internal/scanreceipt"
+
 type savedControlEdge struct {
 	From evidence `json:"from"`
 	To   evidence `json:"to"`
@@ -13,8 +15,11 @@ type savedInputValue struct {
 }
 
 type savedControlOperand struct {
-	Dependencies []int `json:"dependencies"`
-	Context      []int `json:"context"`
+	Slot         string `json:"slot"`
+	Dependencies []int  `json:"dependencies"`
+	Context      []int  `json:"context"`
+	Constant     string `json:"constant"`
+	Dynamic      bool   `json:"dynamic"`
 }
 type savedPathGuard struct {
 	Kind    string `json:"kind"`
@@ -37,6 +42,7 @@ type savedPathFacts struct {
 	Extractor *savedPathExtractor   `json:"extractor"`
 }
 type savedCommandFacts struct {
+	EffectiveShellMode string `json:"effective_shell_mode"`
 	controlFacts
 	Operands []savedControlOperand `json:"operands"`
 }
@@ -158,8 +164,20 @@ func validateNativeUseIndices(u scanUse) error {
 			return referenceError("path extractor evidence index out of bounds")
 		}
 	}
-	if f := u.Command; f != nil && !validOperandIndices(f.Operands, dependencies, context) {
-		return referenceError("command operand dependency or evidence index out of bounds")
+	if f := u.Command; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		if !scanreceipt.CommandBinding(u.Sink.Span.File, f.Operation, f.Contract, id, library) {
+			return referenceError("command source, operation and API contract disagree")
+		}
+		if !validOperandIndices(f.Operands, dependencies, context) {
+			return referenceError("command operand dependency or evidence index out of bounds")
+		}
+		if f.Contract == scanreceipt.JavaRuntimeVector && !validJavaCommandVector(u) {
+			return referenceError("command.operands: Java vector evidence disagrees with position")
+		}
 	}
 	if f := u.Upload; f != nil {
 		for _, c := range f.TypeControls {
@@ -218,4 +236,22 @@ func validIndices(indices []int, limit int) bool {
 		}
 	}
 	return true
+}
+
+func validJavaCommandVector(u scanUse) bool {
+	f := u.Command
+	v := scanreceipt.JavaCommandVector{
+		Sink: javaSite(u.Sink), ShellCommand: f.EffectiveShellMode == "enabled", Context: len(u.Context), Positions: len(f.Operands),
+		Paths: len(f.Paths), Dependencies: len(u.Dependencies),
+		Evidence: func(i int) (scanreceipt.Site, string) { e := u.Context[i]; return javaSite(e), e.Text },
+		Position: func(i int) scanreceipt.CommandPosition { return scanreceipt.CommandPosition(f.Operands[i]) },
+		Link: func(i int) scanreceipt.CommandLink {
+			p, d := f.Paths[i], u.Dependencies[i]
+			if p.Dependency == nil || len(d.Transfers) == 0 {
+				return scanreceipt.CommandLink{}
+			}
+			return scanreceipt.CommandLink{Dependency: *p.Dependency, Operand: p.Operand, SinkSlot: d.SinkSlot, Transfer: javaSite(d.Transfers[len(d.Transfers)-1])}
+		},
+	}
+	return v.Valid()
 }

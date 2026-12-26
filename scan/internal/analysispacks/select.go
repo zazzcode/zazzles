@@ -51,6 +51,9 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		if family.Name == "sql" && language == lang.Java && contract.ID != SQLTextContract {
 			return nil, fmt.Errorf("Java supports only statement text")
 		}
+		if family.Name == "command" && (language == lang.Java) != (contract.ID == JavaRuntimeContract) {
+			return nil, fmt.Errorf("command contract and Java source language disagree")
+		}
 		if family.Name == "path" && (language == lang.Java) != (contract.ID == JavaReadStringContract) {
 			return nil, fmt.Errorf("path contract and Java source language disagree")
 		}

@@ -15,10 +15,10 @@ const maxExpansion = maxNodes
 const maxArguments = 16
 
 type argument struct {
-	node           *sitter.Node
-	prior          *priorCall
-	container, key string
-	dep            analysis.Dependency
+	node             *sitter.Node
+	prior, priorRead *priorCall
+	container, key   string
+	dep              analysis.Dependency
 }
 
 // Retain the input separately. A long call can hide it beyond the excerpt.
@@ -68,6 +68,40 @@ func (f *invocation) helperEvidence(m *method) ([]analysis.Evidence, bool) {
 	}, true
 }
 
+// Only the already bound formal parameters can be locals on the straight-line
+// prefix. Inherited and on-demand static members have no local declaration.
+func (f *invocation) staticBinding(m *method, call, operation *sitter.Node, qualified string) ([]analysis.Evidence, bool) {
+	c := m.class
+	s := c.src
+	receiver := call.ChildByFieldName("object")
+	if receiver == nil || call.ChildByFieldName("type_arguments") != nil ||
+		s.wildcardImport || s.unicodeEscape || c.node.ChildByFieldName("superclass") != nil || c.node.ChildByFieldName("interfaces") != nil {
+		return nil, false
+	}
+	raw := s.text(receiver)
+	simple := qualified[strings.LastIndexByte(qualified, '.')+1:]
+	if (raw != simple && raw != qualified) || m.resolve(raw) != qualified {
+		return nil, false
+	}
+	first, _, _ := strings.Cut(raw, ".")
+	if _, shadowed := f.values[first]; shadowed {
+		return nil, false
+	}
+	// The field index includes non-logger declarations and duplicate names.
+	if _, shadowed := f.members[first]; shadowed {
+		return nil, false
+	}
+	evidence := []analysis.Evidence{s.rangeEvidence("sink_binding", receiver, operation.ChildByFieldName("name"))}
+	if raw == simple {
+		imported, ok := s.importEvidence(simple)
+		if !ok {
+			return nil, false
+		}
+		evidence = append(evidence, imported)
+	}
+	return evidence, true
+}
+
 // Preserve earlier results under the file limit. Each extension spends
 // only the work remaining after the preceding traversal. A single ordered
 // queue keeps calls in their original positions across handlers and helpers.
@@ -77,6 +111,7 @@ const (
 	ordinaryCalls pass = iota
 	fileReads
 	statementsSQL
+	launches
 )
 
 type pendingCall struct {
@@ -89,13 +124,13 @@ type pendingCall struct {
 }
 
 func (s *source) resume(out *analysis.AnalysisReport, phase pass) {
-	// A file with only SQL work need not copy or reorder any suffix in the file-read pass.
-	if phase == fileReads && !slices.ContainsFunc(s.pending, func(p pendingCall) bool { return p.phase == fileReads }) {
+	// Skip unused phases without copying any recorded uses.
+	if !slices.ContainsFunc(s.pending, func(p pendingCall) bool { return p.phase == phase }) {
 		return
 	}
 	pending := s.pending
 	s.pending = nil
-	if len(pending) == 0 || s.remaining < 0 {
+	if s.remaining < 0 {
 		return
 	}
 	// Reinsert each continuation in traversal order. Copy at most the
@@ -142,13 +177,16 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 		}
 		call := children[0]
 		args, ok := src.arguments(call, f.values)
+		receiver := call.ChildByFieldName("object")
+		if receiver != nil && receiver.Kind() == "method_invocation" && src.text(call.ChildByFieldName("name")) == "exec" {
+			ok = false
+		}
 		if !ok {
 			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
 			continue
 		}
-		receiver := call.ChildByFieldName("object")
 		if receiver == nil || receiver.Kind() == "this" {
 			if f.via == nil && call.ChildByFieldName("type_arguments") == nil {
 				target := m.class.methods[src.text(call.ChildByFieldName("name"))]
@@ -193,7 +231,13 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 // Different parameters can read the same HTTP field. Track uncertainty by
 // field within this invocation, retaining each parameter's own source span.
 func (f *invocation) notePrior(call, input, method *sitter.Node, a argument) {
-	if a.key == "" || a.prior != nil {
+	f.noteCall(call, input, method, a, false)
+}
+
+// Keep a completed read for later launches. Prior read-only reports
+// retain their evidence about unclassified operations unchanged.
+func (f *invocation) noteCall(call, input, method *sitter.Node, a argument, read bool) {
+	if a.key == "" || a.prior != nil || (read && a.priorRead != nil) {
 		return
 	}
 	prior := &priorCall{call: call, input: input, method: method}
@@ -202,7 +246,11 @@ func (f *invocation) notePrior(call, input, method *sitter.Node, a argument) {
 			continue
 		}
 		if bound.key == a.key || (a.container == "headers" && strings.EqualFold(bound.key, a.key)) {
-			bound.prior = prior
+			if read {
+				bound.priorRead = prior
+			} else {
+				bound.prior = prior
+			}
 			f.values[name] = bound
 		}
 	}
@@ -288,10 +336,17 @@ func mixedArguments(args []argument) bool {
 	return false
 }
 
-// A nested expression used to end the prefix. Only a verified read or
-// statement with fully understood arguments can reopen its continuation.
+// Continue past nested expressions only after the operation and every
+// argument have been read. Each new form gets the remaining work budget.
 func (f *invocation) nestedCall(m *method, call *sitter.Node, rest []*sitter.Node, phase pass) bool {
 	s := m.class.src
+	if s.text(call.ChildByFieldName("name")) == "exec" && commandForm(call) {
+		if phase < launches {
+			s.pending = append(s.pending, pendingCall{phase: launches, frame: *f, method: m, statements: rest, at: len(f.out.Uses)})
+			return false
+		}
+		return f.recordCommand(m, call)
+	}
 	if s.text(call.ChildByFieldName("name")) == "readString" {
 		if phase < fileReads {
 			s.pending = append(s.pending, pendingCall{phase: fileReads, frame: *f, method: m, statements: rest, at: len(f.out.Uses)})
@@ -325,7 +380,7 @@ func (f *invocation) nestedCall(m *method, call *sitter.Node, rest []*sitter.Nod
 // A nil tail records only the call. Its ordinary arguments already
 // updated the earlier-call evidence in visit. Never replay those effects.
 func (f *invocation) statement(m *method, call *sitter.Node, tail []*sitter.Node, phase pass) bool {
-	if phase == statementsSQL {
+	if phase >= statementsSQL {
 		return f.recordSQLText(m, call, len(tail) > 0)
 	}
 	s := m.class.src

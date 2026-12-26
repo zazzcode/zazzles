@@ -1,6 +1,9 @@
 package analysispacks
 
-import "github.com/zazzcode/zazzles/scan/internal/analysis"
+import (
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
 
 // CommandProtocol is the command-execution question/envelope protocol.
 const CommandProtocol = "command-components-v5"
@@ -8,6 +11,7 @@ const CommandProtocol = "command-components-v5"
 // Operation-contract identifiers. Each is selected only after the parser
 // verified the actual import/require binding of the called process API.
 const (
+	JavaRuntimeContract    = scanreceipt.JavaRuntimeVector
 	NodeShellContract      = "node-child-process-shell-v1"
 	NodeArgvContract       = "node-child-process-argv-v1"
 	PythonOSContract       = "python-os-shell-v1"
@@ -17,13 +21,16 @@ const (
 	SymfonyProcessContract = "symfony-process-v1"
 )
 
-var commandContractIDs = []string{NodeShellContract, NodeArgvContract, PythonOSContract, PythonSubprocessID, PHPProgramContract, SymfonyProcessContract, PythonProcessContract}
+var commandContractIDs = []string{JavaRuntimeContract, NodeShellContract, NodeArgvContract, PythonOSContract, PythonSubprocessID, PHPProgramContract, SymfonyProcessContract, PythonProcessContract}
 
 // CommandContract returns a copy of the supported operation contract by verified ID.
-// Semantics follow the cited official documentation reviewed 2026-11-07; the
+// Semantics follow the cited official documentation. The
 // scanner host and moving documentation versions are not evidence of the target runtime.
 func CommandContract(id string) *analysis.APIModel {
 	switch id {
+	case JavaRuntimeContract:
+		return &analysis.APIModel{ID: id, Library: scanreceipt.JavaRuntimeLibrary, Reference: "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html#exec(java.lang.String%5B%5D)",
+			Semantics: "Runtime.exec(String[]) starts a process with the program in position zero and the remaining strings as arguments. The API accepts a vector. Under the POSIX assumption, selecting a literal shell with -c can give one later position a command role. Platform behavior and the selected program's handling of its arguments remain separate questions."}
 	case NodeShellContract:
 		return &analysis.APIModel{ID: id, Library: "child_process", Reference: "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback",
 			Semantics: "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform."}
@@ -94,6 +101,7 @@ func CommandChoices(name string) []map[string]string {
 }
 
 var commandOwners = map[string]string{
+	JavaRuntimeContract:    "internal/langjava/command.go",
 	NodeShellContract:      "internal/parse/command_node.go",
 	NodeArgvContract:       "internal/parse/command_node.go",
 	PythonOSContract:       "internal/parse/python_command.go",

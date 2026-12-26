@@ -57,6 +57,12 @@ func TestJavaOutboundSelection(t *testing.T) {
 			receiver.Span.EndByte = receiver.Span.StartByte + 1
 			v.Context[0], v.Outbound.Provenance.Binding[0] = receiver, receiver
 		}},
+		{"client name", func(v *analysis.CandidateUse) {
+			receiver := v.Context[0]
+			receiver.Text = "d.headForHeaders"
+			v.Sink.Text = strings.Replace(v.Sink.Text, "c.headForHeaders", "d.headForHeaders", 1)
+			v.Context[0], v.Outbound.Provenance.Binding[0] = receiver, receiver
+		}},
 		{"method spelling", func(v *analysis.CandidateUse) {
 			receiver := v.Context[0]
 			receiver.Text = "c.readForHeaders"
@@ -98,34 +104,47 @@ func TestJavaOutboundSelection(t *testing.T) {
 }
 
 func javaOutboundObservation(receiverText string, forwarded bool) analysis.CandidateUse {
-	const fieldText = "final RestOperations c;"
+	const field = "final org.springframework.web.client.RestOperations c;"
+	if forwarded {
+		return javaOutboundFixture(receiverText, field, "", "private void pass(String data)")
+	}
+	return javaOutboundFixture(receiverText, field, "", "")
+}
+
+func javaOutboundFixture(receiverText, fieldText, imported, signature string) analysis.CandidateUse {
 	const declaration = "void call()"
 	const literal = `"fixed"`
-	const signature = "void pass(String data)"
+	const helperCall = "this.pass(" + literal + ")"
+	forwarded := signature != ""
 	operand := literal
 	if forwarded {
 		operand = "data"
 	}
 	call := receiverText + "(/* " + receiverText + " */ " + operand + " )"
 	method := declaration + "{" + call + ";}"
-	source := fieldText + method
+	source := imported + fieldText + method
 	if forwarded {
-		method = declaration + "{pass(" + literal + ");}"
-		source = fieldText + method + signature + "{" + call + ";}"
+		method = declaration + "{" + helperCall + ";}"
+		source = imported + fieldText + method + signature + "{" + call + ";}"
 	}
 	at := func(kind, text string) analysis.Evidence {
 		start := strings.Index(source, text)
 		return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: "Reader.java", StartByte: start, EndByte: start + len(text), StartLine: 1, EndLine: 1}}
 	}
 	binding := []analysis.Evidence{at("sink_binding", receiverText), at("java_field", fieldText)}
+	if imported != "" {
+		binding = append(binding, at("java_import", imported))
+	}
 	origin := analysis.DestinationPath{Origin: "constant", Source: at("destination_literal", literal)}
 	operandEvidence := at("destination_operand", operand)
 	operandEvidence.Span.StartByte = strings.LastIndex(source, operand)
 	operandEvidence.Span.EndByte = operandEvidence.Span.StartByte + len(operand)
 	context := binding
 	if forwarded {
-		binding = append(binding, at("helper_call", "pass("+literal+")"), at("helper_signature", signature))
+		binding = append(binding, at("helper_call", helperCall), at("helper_signature", signature))
 		formal := at("parameter", "String data")
+		formal.Span.StartByte = strings.LastIndex(source, formal.Text)
+		formal.Span.EndByte = formal.Span.StartByte + len(formal.Text)
 		origin.Transfers = []analysis.Evidence{at("argument", literal), formal}
 		context = append(binding, formal)
 	}
@@ -165,5 +184,78 @@ func TestJavaOutboundSelectionReceiver(t *testing.T) {
 				t.Error("accepted a receiver inside a comment")
 			}
 		})
+	}
+}
+
+func TestJavaOutboundSelectionDeclaration(t *testing.T) {
+	const field = `@Tag("c") private final RestOperations other, c;`
+	const imported = "import org.springframework.web.client.RestOperations;"
+	const signature = `@Tag("pass") private void pass(/*String data*/ String data)`
+	fixture := func() analysis.CandidateUse {
+		return javaOutboundFixture("this.c.headForHeaders", field, imported, signature)
+	}
+	if _, err := Select(fixture()); err != nil {
+		t.Fatalf("rejected original declarations: %v", err)
+	}
+	for _, tc := range []struct {
+		name, old, replacement string
+		index                  int
+	}{
+		{"field name", ", c;", ", d;", 1},
+		{"field type", "RestOperations", "RestTransports", 1},
+		{"nonfinal field", "final ", "      ", 1},
+		{"static field", "private", "static ", 1},
+		{"foreign import", "org.", "com.", 2},
+		{"helper target", "this.pass", "this.send", 3},
+		{"helper qualifier", "this.pass", "that.pass", 3},
+		{"helper visibility", "private", "public ", 4},
+		{"helper name", "void pass", "void send", 4},
+		{"extra slot", "/*String data*/", "String extra,  ", 4},
+		{"formal type", "String data)", "Object data)", 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v := fixture()
+			changed := v.Context[tc.index]
+			if len(tc.old) != len(tc.replacement) || !strings.Contains(changed.Text, tc.old) {
+				t.Fatalf("invalid substitution in %q", changed.Text)
+			}
+			changed.Text = strings.Replace(changed.Text, tc.old, tc.replacement, 1)
+			v.Context[tc.index], v.Outbound.Provenance.Binding[tc.index] = changed, changed
+			if tc.name == "formal type" {
+				formal := v.Context[5]
+				formal.Text = "Object data"
+				v.Context[5], v.Outbound.Provenance.Origins[0].Transfers[1] = formal, formal
+			}
+			if _, err := Select(v); err == nil {
+				t.Fatal("accepted inconsistent declaration")
+			}
+		})
+	}
+	t.Run("formal in comment", func(t *testing.T) {
+		v := fixture()
+		formal := v.Context[5]
+		start := v.Context[4].Span.StartByte + strings.Index(signature, "/*String data*/") + 2
+		formal.Span.StartByte, formal.Span.EndByte = start, start+len(formal.Text)
+		v.Context[5], v.Outbound.Provenance.Origins[0].Transfers[1] = formal, formal
+		if _, err := Select(v); err == nil {
+			t.Fatal("accepted a formal inside a comment")
+		}
+	})
+}
+
+func TestJavaOutboundParameterScope(t *testing.T) {
+	const field = "final org.springframework.web.client.RestOperations data;"
+	const helper = "private void pass(String data)"
+	for _, tc := range []struct {
+		receiver string
+		valid    bool
+	}{
+		{"this.data.headForHeaders", true},
+		{"data.headForHeaders", false},
+	} {
+		u := javaOutboundFixture(tc.receiver, field, "", helper)
+		if _, err := Select(u); (err == nil) != tc.valid {
+			t.Errorf("%s with matching parameter, got %v", tc.receiver, err)
+		}
 	}
 }

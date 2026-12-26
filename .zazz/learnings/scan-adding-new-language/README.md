@@ -175,6 +175,15 @@ receiver and method inside the call. Keep the original range in one
 report and change every copy in another. Test a direct value and a
 forwarded one in selection and both saved readers.
 
+Change every copy of a reference together. In Java, changing both the
+call and its receiver from `client` to `remote` left a reference to the
+original `client` field. Checking the copies alone missed the error. The
+same problem let a forwarded value cite a parameter inside a comment.
+Before Go, compare the whole call to its declaration. Exercise a local
+that hides the receiver, two helpers with the same argument types and
+two identical spellings inside one signature. Check which declaration
+and which parameter slot the source reader actually selected.
+
 ### Check the effects of earlier calls
 
 Two parameters can read the same query field. Checking one parameter before using the other can

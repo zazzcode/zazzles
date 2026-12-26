@@ -133,3 +133,170 @@ func javaQuotedEnd(text string, start int) int {
 	}
 	return len(text)
 }
+
+func (t *javaSequence) path() bool {
+	if t.name() == "" {
+		return false
+	}
+	for t.take(".") {
+		if t.name() == "" {
+			return false
+		}
+	}
+	return true
+}
+
+// A simple type requires an import. The source reader accepts qualified
+// names only when the package and type form one contiguous source range.
+func (t *javaSequence) typeName(full string) (simple, ok bool) {
+	parts := strings.Split(full, ".")
+	if t.take(parts[len(parts)-1]) {
+		return true, true
+	}
+	if len(*t) == 0 {
+		return false, false
+	}
+	start := (*t)[0].start
+	for i, p := range parts {
+		if i > 0 && !t.take(".") || len(*t) == 0 {
+			return false, false
+		}
+		end := (*t)[0].end()
+		if !t.take(p) {
+			return false, false
+		}
+		if i == len(parts)-1 {
+			return false, end-start == len(full)
+		}
+	}
+	return false, false
+}
+
+// Consume one annotation including nested calls. Quoted parentheses
+// and comment text never take part in matching the closing delimiter.
+func (t *javaSequence) annotation() bool {
+	if !t.take("@") || !t.path() {
+		return false
+	}
+	if !t.take("(") {
+		return true
+	}
+	for depth := 1; depth > 0; {
+		if len(*t) == 0 {
+			return false
+		}
+		switch (*t)[0].text {
+		case "(":
+			depth++
+		case ")":
+			depth--
+		}
+		*t = (*t)[1:]
+	}
+	return true
+}
+
+type javaModifiers struct{ private, final, static bool }
+
+func (t *javaSequence) modifiers() javaModifiers {
+	var m javaModifiers
+	for len(*t) > 0 {
+		switch (*t)[0].text {
+		case "@":
+			if !t.annotation() {
+				*t = nil
+				return m
+			}
+			continue
+		case "private":
+			m.private = true
+		case "final":
+			m.final = true
+		case "static":
+			m.static = true
+		case "public", "protected", "synchronized", "strictfp", "transient", "volatile":
+		default:
+			return m
+		}
+		*t = (*t)[1:]
+	}
+	return m
+}
+
+// Leave the cursor at the start of the parameters. Return types may
+// themselves carry type arguments, array dimensions and annotations.
+func (t *javaSequence) instanceHelper(name string) bool {
+	m := t.modifiers()
+	if m.static || !m.private && !m.final || t.name() == "" {
+		return false
+	}
+	for len(*t) > 0 {
+		switch {
+		case t.take(name, "("):
+			return true
+		case t.take("."):
+			for len(*t) > 0 && (*t)[0].text == "@" {
+				if !t.annotation() {
+					return false
+				}
+			}
+			if t.name() == "" {
+				return false
+			}
+		case t.take("[", "]"):
+		case (*t)[0].text == "@":
+			if !t.annotation() {
+				return false
+			}
+		case t.genericArguments():
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+func (t *javaSequence) genericArguments() bool {
+	rest := *t
+	if !rest.take("<") {
+		return false
+	}
+	for depth := 1; depth > 0; {
+		if len(rest) == 0 {
+			return false
+		}
+		switch rest[0].text {
+		case "<":
+			depth++
+		case ">":
+			depth--
+		case ";", "=":
+			return false
+		case "@":
+			if !rest.annotation() {
+				return false
+			}
+			continue
+		}
+		rest = rest[1:]
+	}
+	*t = rest
+	return true
+}
+
+func (t *javaSequence) takeParameterModifiers() {
+	final := false
+	for len(*t) > 0 {
+		if !final && t.take("final") {
+			final = true
+			continue
+		}
+		if (*t)[0].text != "@" {
+			return
+		}
+		if !t.annotation() {
+			*t = nil
+			return
+		}
+	}
+}

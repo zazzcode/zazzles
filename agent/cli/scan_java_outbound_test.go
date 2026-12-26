@@ -17,7 +17,7 @@ import org.springframework.web.client.RestOperations;
  @GetMapping("/first") public void first() { pass("https://one.invalid/"); }
  @GetMapping("/second") public void second() { pass("https://two.invalid/"); }
  @GetMapping("/direct") public void direct() { client.headForHeaders("https://three.invalid/"); }
- private void pass(String data) { client.headForHeaders(/*data*/ data); }
+ private void pass(/*String data*/ String data) { client.headForHeaders(/*data*/ data); }
 }`
 	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
 	contexts := rowsBy(r, "invocation_contexts", "entry_id")
@@ -54,6 +54,18 @@ import org.springframework.web.client.RestOperations;
 	}
 	firstContext, secondContext := rowsBy(u, "context", "kind"), rowsBy(other, "context", "kind")
 	formal := tableRows(path, "transfers")[1]
+	t.Run("formal in comment", func(t *testing.T) {
+		span := formal["span"].(javaObject)
+		start := strings.Index(source, "/*String data*/") + 2
+		if formal["text"] != "String data" || span["start_byte"] != float64(start+len("String data*/ ")) {
+			t.Fatal("expected the parameter after the comment")
+		}
+		changed := maps.Clone(formal)
+		shifted := maps.Clone(span)
+		shifted["start_byte"], shifted["end_byte"] = start, start+len("String data")
+		changed["span"] = shifted
+		rejectOutboundCopies(t, r, m, changed, formal, firstContext["parameter"])
+	})
 	// Model-only rendering does not alter a source citation. Neither reader
 	// uses that optional rendering to interpret the observation.
 	t.Run("model rendering", func(t *testing.T) {
@@ -162,6 +174,9 @@ import org.springframework.web.client.RestOperations;
 		t.Fatal("missing helper at the destination")
 	}
 	reject(binding["helper_call"], "span", a["helper_call"]["span"])
+	t.Run("exchanged calls", func(t *testing.T) {
+		rejectOutboundCopies(t, r, m, a["helper_call"], b["helper_call"], binding["helper_call"])
+	})
 }
 
 func TestJavaOutboundReceiptLines(t *testing.T) {
@@ -267,22 +282,125 @@ import org.springframework.web.client.RestOperations;
 			}{
 				{"comment", comment, text, call},
 				{"prefix", 0, "client", call},
+				{"other receiver", 0, strings.Replace(text, "client", "remote", 1), strings.Replace(call, "client", "remote", 1)},
 				{"other method", 0, strings.Replace(text, "headForHeaders", "readForHeaders", 1), strings.Replace(call, "headForHeaders", "readForHeaders", 1)},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					defer func() { sink["text"] = call }()
 					sink["text"] = tc.call
-					for _, ref := range []javaObject{context, receiver} {
-						old := maps.Clone(ref)
-						defer func() { maps.Copy(ref, old) }()
-						loc := maps.Clone(span)
-						loc["start_byte"], loc["end_byte"] = start+tc.offset, start+tc.offset+len(tc.receiver)
-						ref["text"], ref["span"] = tc.receiver, loc
-					}
-					t.Run("pair", func(t *testing.T) { checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1) })
-					t.Run("standalone", func(t *testing.T) { checkStandaloneJava(t, r, 1) })
+					loc := maps.Clone(span)
+					loc["start_byte"], loc["end_byte"] = start+tc.offset, start+tc.offset+len(tc.receiver)
+					changed := maps.Clone(receiver)
+					changed["text"], changed["span"] = tc.receiver, loc
+					rejectOutboundCopies(t, r, m, changed, context, receiver)
 				})
 			}
+		})
+	}
+}
+
+// The copies can agree with each other and still contradict the cited source.
+func rejectOutboundCopies(t *testing.T, report, manifest, changed javaObject, copies ...javaObject) {
+	t.Helper()
+	for _, ref := range copies {
+		old := maps.Clone(ref)
+		defer maps.Copy(ref, old)
+		maps.Copy(ref, changed)
+	}
+	t.Run("pair", func(t *testing.T) { checkJavaPair(t, writeScanPair(t, scanJSON(t, report), manifest), 1) })
+	t.Run("standalone", func(t *testing.T) { checkStandaloneJava(t, report, 1) })
+}
+
+func TestJavaOutboundReceiptDeclarations(t *testing.T) {
+	const source = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.client.RestOperations;
+@RestController class Demo {
+ @Tag("client") private final RestOperations spare, /*client*/ client;
+ @GetMapping("/one") public void route() { this.pass("one"); }
+ @Tag("pass") private void pass(/*String data*/ String data) {
+   this.client.headForHeaders(data);
+ }
+}`
+	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
+	uses := tableRows(r, "uses")
+	if len(uses) != 1 {
+		t.Fatal("need the qualified forwarded observation")
+	}
+	u := uses[0]
+	p := u["outbound"].(javaObject)["destination_provenance"].(javaObject)
+	context, binding := rowsBy(u, "context", "kind"), rowsBy(p, "binding", "kind")
+	for _, tc := range []struct {
+		name, kind, old, replacement string
+	}{
+		{"field name", "java_field", "*/ client;", "*/ remote;"},
+		{"field type", "java_field", "RestOperations", "RestTransports"},
+		{"nonfinal field", "java_field", "final ", "      "},
+		{"static field", "java_field", "private", "static "},
+		{"foreign import", "java_import", "org.", "com."},
+		{"helper target", "helper_call", "this.pass", "this.send"},
+		{"helper qualifier", "helper_call", "this.pass", "that.pass"},
+		{"helper visibility", "helper_signature", "private", "public "},
+		{"helper name", "helper_signature", "void pass", "void send"},
+		{"extra slot", "helper_signature", "/*String data*/", "String extra,  "},
+		{"formal type", "helper_signature", "String data)", "Object data)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := maps.Clone(context[tc.kind])
+			text := changed["text"].(string)
+			if len(tc.old) != len(tc.replacement) || !strings.Contains(text, tc.old) {
+				t.Fatalf("invalid substitution in %q", text)
+			}
+			changed["text"] = strings.Replace(text, tc.old, tc.replacement, 1)
+			if tc.name == "formal type" {
+				formal := tableRows(tableRows(p, "origins")[0], "transfers")[1]
+				for _, ref := range []javaObject{formal, context["parameter"]} {
+					old := ref["text"]
+					defer func() { ref["text"] = old }()
+					ref["text"] = "Object data"
+				}
+			}
+			rejectOutboundCopies(t, r, m, changed, context[tc.kind], binding[tc.kind])
+		})
+	}
+}
+
+func TestJavaOutboundReceiptHelperLiteral(t *testing.T) {
+	const source = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+@RestController class Demo {
+ private final org.springframework.web.client.RestOperations spare, client;
+ @GetMapping("/one") public void route() { this.send("x", "y"); }
+ final void send(String first, String second) { this.client.headForHeaders("fixed"); }
+}`
+	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
+	uses := tableRows(r, "uses")
+	if len(uses) != 1 {
+		t.Fatal("need the helper's own literal")
+	}
+	u := uses[0]
+	p := u["outbound"].(javaObject)["destination_provenance"].(javaObject)
+	origin := tableRows(p, "origins")[0]
+	if origin["source"].(javaObject)["text"] != `"fixed"` || origin["transfers"] != nil || len(tableRows(p, "binding")) != 4 {
+		t.Fatal("unexpected origin or binding")
+	}
+	context, binding := rowsBy(u, "context", "kind"), rowsBy(p, "binding", "kind")
+	for _, tc := range []struct{ name, kind, text string }{
+		{"qualified field", "java_field", "private final com.springframework.web.client.RestOperations spare, client;"},
+		{"helper target", "helper_call", `this.pass("x", "y")`},
+		{"helper qualifier", "helper_call", `that.send("x", "y")`},
+		{"helper arity", "helper_call", `this.send("x"     )`},
+		{"unused parameter", "helper_signature", "final void send(String first, Object second)"},
+		{"missing caller input", "helper_call", `this.send(foo, "y")`},
+		{"duplicate parameter", "helper_signature", "final void send(String second,String second)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := maps.Clone(context[tc.kind])
+			if len(changed["text"].(string)) != len(tc.text) {
+				t.Fatal("substitution changed width")
+			}
+			changed["text"] = tc.text
+			rejectOutboundCopies(t, r, m, changed, context[tc.kind], binding[tc.kind])
 		})
 	}
 }

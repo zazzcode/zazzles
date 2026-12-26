@@ -33,7 +33,9 @@ import (
 var (
 	oracleFolder = flag.String("oracle", "", "a folder with cases/ and out/, as testdata/oracle/run-maven.sh writes it; needs -repository")
 	saveOracle   = flag.String("save", "", "with -oracle: save the folder as the set testdata/oracle/NAME.json.gz")
+	restate      = flag.Bool("restate", false, "write what the resolver states about every module of the saved sets anew, and log each change")
 	onlyCases    = flag.String("cases", "", "with -oracle: a regular expression for the names of the cases to compare")
+	skipCases    = flag.String("leave-out", "^$", "with -oracle: a regular expression for the names of the cases to leave out, such as those whose registry documents are no UTF-8 text and cannot be saved")
 )
 
 // oracleSet is a set of projects with the documents of their registry and Maven's answers.
@@ -56,8 +58,19 @@ type oracleCase struct {
 	// skipped after another one failed.
 	Failed []string `json:"failed,omitempty"`
 	// Stated holds, by the path of a module's file, how the resolver's answer differs from Maven's
-	// on purpose. The test asserts it, so no other difference hides behind it.
+	// on purpose: the exact kinds of what it says about itself. The test asserts it, so no other
+	// difference hides behind it.
 	Stated map[string]string `json:"stated,omitempty"`
+	// Members are the files of the modules that Maven built, failed for or skipped: the project as
+	// Maven saw it. A parent that is no module is found by its path only. A set that was saved
+	// without them takes every file for a member.
+	Members []string `json:"members,omitempty"`
+	// Invalid names the packages whose POM Maven called invalid in its run of the project, as
+	// group:artifact:version. Maven installs such a package without its dependencies.
+	Invalid []string `json:"invalid,omitempty"`
+	// Reads holds, for each module of Stated, the tree that the resolver gave when the set was
+	// saved. The test asserts it too, so a stated difference cannot become another one.
+	Reads map[string]mavenNode `json:"reads,omitempty"`
 }
 
 // mavenNode is a node of a tree: group:artifact:extension:classifier:version:scope, then its
@@ -98,6 +111,15 @@ func (n mavenNode) lines(indent string, into []string) []string {
 		into = child.lines(indent+"  ", into)
 	}
 	return into
+}
+
+// keeps reports whether the tree holds a package with dependencies below it.
+func (n mavenNode) keeps(name, version string) bool {
+	p := strings.Split(n.Label, ":")
+	if len(p) >= 5 && p[0]+":"+p[1] == name && p[4] == version && len(n.Children) > 0 {
+		return true
+	}
+	return slices.ContainsFunc(n.Children, func(child mavenNode) bool { return child.keeps(name, version) })
 }
 
 func (n mavenNode) count() int {
@@ -166,9 +188,21 @@ func (p printedTree) node(root bool) mavenNode {
 // outcome is how the resolver's answer for one module stands to Maven's.
 type outcome struct {
 	equal  bool
-	stated string // not equal, and the resolver says so: what it says
-	detail string // not equal, and nothing says so
+	stated string    // not equal, and the resolver says so: what it says
+	reads  mavenNode // with stated: the resolver's tree
+	detail string    // not equal, and nothing says so
 }
+
+// readsRefused is what is stated of a module that Maven refuses to build and the resolver reads.
+// The resolver does not judge whether Maven builds a project: it reads every file that is one XML
+// project.
+const readsRefused = "reads_what_maven_refuses"
+
+// keepsDropped is what is stated of a module in which Maven called the POM of a package invalid
+// and the resolver did not: the resolver judges a small set of Maven's rules for such a POM, so
+// the package keeps dependencies that Maven drops. The other direction is never stated: a package
+// that Maven keeps must not lose its dependencies.
+const keepsDropped = "keeps_what_maven_drops"
 
 // compareModule resolves one file of a case and compares the result with Maven's tree. want is
 // nil when Maven failed for the module. parsed holds the files of the case that were parsed for
@@ -177,7 +211,11 @@ func compareModule(registry Registry, c *oracleCase, parsed map[string]*pom, fil
 	files := c.bytes()
 	r := newReader(newSource(registry, Options{Files: files}))
 	r.source.fromFile = parsed
-	found, err := resolveWith(context.Background(), r, file, slices.Collect(maps.Keys(files)))
+	members := c.Members
+	if members == nil {
+		members = slices.Collect(maps.Keys(files))
+	}
+	found, err := resolveWith(context.Background(), r, file, members)
 	switch {
 	case err != nil && want == nil:
 		return outcome{equal: true}
@@ -185,18 +223,30 @@ func compareModule(registry Registry, c *oracleCase, parsed map[string]*pom, fil
 		return outcome{detail: "Maven builds it, the resolver fails: " + r.typed(context.Background(), file, err).Error()}
 	}
 	stated := statedDifference(found)
+	graph := found.graph()
+	if want != nil {
+		for _, n := range graph.Nodes {
+			if n.Invalid != "" && want.keeps(n.Name, n.Version) {
+				return outcome{detail: fmt.Sprintf("Maven keeps the dependencies of %s@%s, the resolver calls its POM invalid: %s", n.Name, n.Version, n.Invalid)}
+			}
+		}
+	}
+	for _, name := range c.Invalid {
+		if !slices.ContainsFunc(graph.Nodes, func(n Node) bool { return n.Name+":"+n.Version == name && n.Invalid != "" }) {
+			stated = strings.TrimSpace(stated + " " + keepsDropped)
+			break
+		}
+	}
 	switch got := treeOf(found); {
-	case want == nil && stated != "":
-		return outcome{stated: stated}
 	case want == nil:
-		return outcome{detail: "Maven fails, the resolver gives\n" + strings.Join(got.lines("  ", nil), "\n")}
+		return outcome{stated: strings.TrimSpace(readsRefused + " " + stated), reads: got}
 	case slices.Equal(got.lines("", nil), want.lines("", nil)):
 		if wrong := graphAgainst(found, *want); wrong != "" {
 			return outcome{detail: "the tree is Maven's, the graph is not: " + wrong}
 		}
 		return outcome{equal: true}
 	case stated != "":
-		return outcome{stated: stated}
+		return outcome{stated: stated, reads: got}
 	default:
 		return outcome{detail: "Maven has\n" + strings.Join(want.lines("  ", nil), "\n") + "\nthe resolver has\n" + strings.Join(got.lines("  ", nil), "\n")}
 	}
@@ -298,7 +348,8 @@ func TestMavenAgrees(t *testing.T) {
 	modules := 0
 	for _, path := range sets {
 		set := readOracleSet(t, path)
-		t.Run(strings.TrimSuffix(filepath.Base(path), ".json.gz"), func(t *testing.T) {
+		changed := false
+		agreed := t.Run(strings.TrimSuffix(filepath.Base(path), ".json.gz"), func(t *testing.T) {
 			for _, name := range slices.Sorted(maps.Keys(set.Cases)) {
 				c, parsed := set.Cases[name], map[string]*pom{}
 				for _, file := range moduleFiles(c) {
@@ -309,20 +360,49 @@ func TestMavenAgrees(t *testing.T) {
 							want = &tree
 						}
 						got := compareModule(set.Registry, c, parsed, file, want)
-						switch stated := c.Stated[file]; {
+						stated, reads := c.Stated[file], c.Reads[file]
+						switch {
 						case got.detail != "":
 							t.Error(got.detail)
+						case *restate:
+							if got.stated != stated || !slices.Equal(got.reads.lines("", nil), reads.lines("", nil)) {
+								t.Logf("restated: %q was %q", got.stated, stated)
+								changed = true
+							}
+							c.restate(file, got)
 						case got.stated != stated:
 							t.Errorf("the resolver says %q about itself, the set has %q", got.stated, stated)
+						case stated != "" && !slices.Equal(got.reads.lines("", nil), reads.lines("", nil)):
+							t.Errorf("the stated difference is another one: the resolver has\n%s\nthe set has\n%s",
+								strings.Join(got.reads.lines("  ", nil), "\n"), strings.Join(reads.lines("  ", nil), "\n"))
 						}
 					})
 				}
 			}
 		})
+		if *restate && changed && agreed {
+			writeOracleSet(t, path, set)
+		}
 	}
 	if modules < 1000 {
 		t.Errorf("the saved sets hold %d modules", modules)
 	}
+}
+
+// restate writes what the resolver says about a module into the case.
+func (c *oracleCase) restate(file string, got outcome) {
+	delete(c.Stated, file)
+	delete(c.Reads, file)
+	if got.stated == "" {
+		return
+	}
+	if c.Stated == nil {
+		c.Stated = map[string]string{}
+	}
+	if c.Reads == nil {
+		c.Reads = map[string]mavenNode{}
+	}
+	c.Stated[file], c.Reads[file] = got.stated, got.reads
 }
 
 // moduleFiles returns the files of a case that Maven gave an answer for: a tree or a failure.
@@ -362,10 +442,10 @@ func TestMavenFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	only := regexp.MustCompile(*onlyCases)
+	only, skip := regexp.MustCompile(*onlyCases), regexp.MustCompile(*skipCases)
 	counts := map[string]int{}
 	for _, entry := range names {
-		if !only.MatchString(entry.Name()) {
+		if !only.MatchString(entry.Name()) || skip.MatchString(entry.Name()) {
 			continue
 		}
 		c, parsed := readOracleCase(t, *oracleFolder, entry.Name()), map[string]*pom{}
@@ -383,7 +463,7 @@ func TestMavenFolder(t *testing.T) {
 				counts["equal nodes"] += want.count() - 1
 			case got.stated != "":
 				counts["stated: "+got.stated]++
-				c.Stated[file] = got.stated
+				c.restate(file, got)
 				t.Logf("%s/%s: stated: %s", entry.Name(), file, got.stated)
 			default:
 				counts["DIFFERENT"]++
@@ -435,16 +515,30 @@ func readOracleCase(t *testing.T, folder, name string) *oracleCase {
 		switch {
 		case built:
 			c.Trees[file] = tree.node(true)
-		case status[module] == "FAILURE", len(status) == 0 && len(c.Files)+len(c.Binary) == 1:
+		// Maven runs on the pom.xml of the case. When it writes no tree and names no module, it
+		// failed for that file before it knew the modules.
+		case status[module] == "FAILURE", len(status) == 0 && len(trees) == 0 && file == "pom.xml":
 			c.Failed = append(c.Failed, file)
+		case status[module] == "":
+			continue // Maven was not asked about it.
 		}
+		c.Members = append(c.Members, file)
 	}
+	slices.Sort(c.Members)
 	slices.Sort(c.Failed)
+	for _, m := range invalidPOM.FindAllStringSubmatch(string(log), -1) {
+		c.Invalid = append(c.Invalid, m[1]+":"+m[2])
+	}
+	slices.Sort(c.Invalid)
+	c.Invalid = slices.Compact(c.Invalid)
 	if len(trees) != len(c.Trees) {
 		t.Fatalf("%s: Maven wrote %d trees, %d belong to a file", name, len(trees), len(c.Trees))
 	}
 	return c
 }
+
+// invalidPOM finds the packages whose POM Maven calls invalid: "The POM for g:a:jar:1 is invalid".
+var invalidPOM = regexp.MustCompile(`The POM for ([^:\s]+:[^:\s]+):[^:\s]+:(?:[^:\s]+:)?([^:\s]+) is invalid`)
 
 // moduleStatus finds what Maven says of each module at the end of a run of several.
 var moduleStatus = regexp.MustCompile(`(?m)^\[INFO\] (\S+) \.+ (SUCCESS|FAILURE|SKIPPED)`)

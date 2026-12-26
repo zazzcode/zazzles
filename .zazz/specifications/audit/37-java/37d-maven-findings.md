@@ -200,8 +200,8 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | One that is a link or lies behind one, a directory with the name of a file, a file that cannot be read or has more than 64 MiB | The path where that is | `unreadable` |
 
   A parent's own parent counts too. The modules of a parent that is no member do not: they decide nothing for this
-  project. A place outside the target is not looked at. A path that no inventory can hold, such as one with a colon or
-  a backslash, is counted in `files_not_named`.
+  project. A place outside the target is not looked at. A path that no inventory can hold, such as one with a colon, is
+  counted in `files_not_named`.
 - **A link is not followed, and Audit says so.** A module that is a link fails the project as one without a file does,
   unless only a profile lists it. For that module and for a parent there is the limit `files_not_read`. When the
   project cannot be resolved, the reason names it.
@@ -243,7 +243,7 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
    their advisories are in `findings.json`. `TestMavenRunNotFound`.
 7. Each other row of the outcome table gives its status, its libraries and its reason, and the saved run of each
    replays to the same bytes. `TestMavenRunFailures`, one table: a declaration that was left out, a parent that is nowhere, the registry failing, the scanner failing, the
-   scanner leaving out one package, a project without packages, a `pom.xml` that Maven refuses (the project ends too
+   scanner leaving out one package, a project without packages, a `pom.xml` that cannot be read as a project (the project ends too
    early; a closing tag too many). The digest of a parent that is no module is saved and kept by a replay:
    `TestMavenRunSavesOtherFiles`.
 8. Each row of the discovery table gives its result. A target with a `pom.xml` and a `package-lock.json` in two
@@ -322,7 +322,8 @@ Decisions of the lead, 2026-12-25:
 Changes while building:
 
 - The scanner is checked before the resolution, so that a missing scanner costs no request.
-- A module whose path has a colon or a backslash fails the project, because a saved run cannot hold the path.
+- A module whose path a saved run cannot hold, such as one with a colon, fails the project. A backslash in a path to
+  a module or a parent is a slash, as for Maven.
 - A network error in a reason holds no address of the machine.
 
 Review pass 1:
@@ -384,3 +385,14 @@ From the review of the Agent slice (38f, pass 3):
   files that the resolver named as used and the list `passed`, which had no place for a module without a file. The
   resolver's `Graph.Passed` is no longer used.
 - A parent or a module that is a link is no longer treated as absent: `files_not_read`.
+
+From the resolver's third and fourth review (37b):
+
+- **Audit does not check whether Maven would build a file.** The resolver refuses a file of the project only when it
+  cannot be read as a project: it is no XML that can be parsed to its end, its root is not `project`, or something
+  stands outside the root. Before, it refused more, and among it files that Maven builds, such as real POMs with
+  `child.*` attributes on `<scm>`. A file that Maven refuses for another reason is read on.
+- A backslash in a path to a parent or a module is a slash, as for Maven. Such a place is named in `files` like any
+  other.
+- An edge of the resolver's graph says what was asked for before management. The inventory does not save it yet; no
+  reader of the inventory uses it.

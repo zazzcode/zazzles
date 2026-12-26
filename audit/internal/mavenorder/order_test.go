@@ -79,3 +79,19 @@ func TestConstraintsAreTheResolvers(t *testing.T) {
 		}
 	}
 }
+
+// One version in brackets is the version itself for Maven, and no range to look up.
+func TestOnlyVersionOfARange(t *testing.T) {
+	for text, want := range map[string]string{
+		"[1.0]": "1.0", "[1.0,1.0]": "1.0", "[ 1.0 ]": "1.0", "1.0": "", "[1.0,2.0]": "", "[1.0,)": "", "(,1.0]": "",
+		"[1.0],[2.0]": "", "[1.0,1.0.0]": "1.0",
+	} {
+		c, err := ParseConstraint(text)
+		if err != nil {
+			t.Fatalf("%s: %v", text, err)
+		}
+		if got, ok := c.Only(); got != want || ok != (want != "") {
+			t.Errorf("%s: %q %v", text, got, ok)
+		}
+	}
+}

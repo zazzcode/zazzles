@@ -60,7 +60,7 @@ func TestDiscover(t *testing.T) {
 		{"a listed module without a file", map[string]string{"pom.xml": listing("app", "gone"), "app/pom.xml": plain},
 			[]Project{failed(project(".", root, Member{"app", "app/pom.xml"}), "Module gone of pom.xml has no file.")}, []string{"gone"}},
 		{"a module whose path a saved run cannot hold", map[string]string{"pom.xml": listing("a:b"), "a:b/pom.xml": plain},
-			[]Project{failed(project(".", root), "Module a:b of pom.xml has a colon or a backslash in its path, which a saved run cannot hold.")}, nil},
+			[]Project{failed(project(".", root), "Module a:b of pom.xml has a path that a saved run cannot hold, such as one with a colon.")}, nil},
 		{"a module outside the root's directory", map[string]string{"parent/pom.xml": listing("../app"), "app/pom.xml": plain},
 			[]Project{failed(project("parent", Member{".", "parent/pom.xml"}), "Module ../app of parent/pom.xml is outside the directory of the project. "+notYet+".")}, nil},
 		{"a module outside the target", map[string]string{"pom.xml": listing("../app")},
@@ -148,8 +148,8 @@ func TestLooked(t *testing.T) {
 		{"links", map[string]string{"pom.xml": fmt.Sprintf(profiled, child("up"), "it")}, map[string]string{"up": "up", "it": "it/pom.xml"},
 			map[string]map[string]string{".": {"up": unreadable, "it/pom.xml": unreadable}}, []string{"pom.xml: it", "pom.xml: up"}},
 		{"parents in a circle", map[string]string{"pom.xml": alone("x.xml"), "x.xml": alone("pom.xml")}, nil, map[string]map[string]string{".": {"x.xml": read}}, nil},
-		{"paths that no inventory can hold", map[string]string{"pom.xml": alone(`..\b\base.xml`), "p/pom.xml": alone("../c:d")}, nil,
-			map[string]map[string]string{".": {`..\b\base.xml`: absent}, "p": {"c:d/pom.xml": absent}}, nil},
+		{"a path with backslashes, which Maven reads as slashes, and one that no inventory can hold", map[string]string{"pom.xml": alone(`b\base.xml`), "p/pom.xml": alone("../c:d")}, nil,
+			map[string]map[string]string{".": {"b/base.xml": absent}, "p": {"c:d/pom.xml": absent}}, nil},
 	} {
 		files := filesOf(c.files)
 		projects, _ := Discover(files, c.refused)

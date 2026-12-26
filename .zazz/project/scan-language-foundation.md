@@ -30,9 +30,22 @@ no analyzer got an input to follow. Every Java analyzer on `stage` recorded noth
 | BenchmarkJava-test | 0 → 3 | 0 → 0 | 0 → 0 | 0 → 8 |
 | VulnerableApp-test | 0 → 10 | 0 → 3 | 0 → 0 | 0 → 5 |
 
-There is still no Java record: the walk of a handler body stops at the first statement that it does not follow.
-In WebGoat-test 108 walks stop at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
-statements. BenchmarkJava-test needs servlets.
+There was still no Java record: the walk of a handler body stopped at the first statement that it did not follow.
+In WebGoat-test 108 walks stopped at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
+statements.
+
+**After step 3, first part** ([the value walk](../specifications/scan/java-value-walk.md), SQL text only):
+
+| Application | Java SQL records | `java_call_unread` gaps | `java_method_overridable` gaps |
+|---|---|---|---|
+| WebGoat-test | 0 → 20 | 0 → 543 | 0 → 17 |
+| BenchmarkJava-test | 0 → 0 | 0 → 0 | 0 → 0 |
+| VulnerableApp-test | 0 → 0 | 0 → 1 | 0 → 0 |
+
+Of the 20 records in WebGoat-test, 9 are at a call that executes or prepares a statement, 1 passes the statement
+to a method of another class, and 10 write the statement as text. The 543 gaps are the places where a request
+value goes into code that is not read; they are the measure for the next parts: the other analyzers on the new
+walk, and methods of other classes and superclasses. BenchmarkJava-test needs servlets.
 
 **Order of work.**
 

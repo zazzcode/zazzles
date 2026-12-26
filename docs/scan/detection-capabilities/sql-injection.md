@@ -9,14 +9,22 @@ Driver contracts cover Sequelize, Prisma raw queries, sql.js, better-sqlite3 and
 
 ## Java handlers
 
-For [supported Java HTTP handlers](sensitive-data-logging.md#java-handlers), a named query or header
-string can reach a call directly or through one same-class helper. Exactly one argument must contain
-recognizable SQL text. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,
+For [supported Java HTTP handlers](sensitive-data-logging.md#java-handlers), the reader follows a query or
+header string through the body of the handler: local variables, assignments, `+`, branches, `try` blocks,
+loops and methods of the same class, to a depth of three. Exactly one argument of the call must contain
+recognizable SQL text.
+
+Code that is not read does not end this. A call on the value that the reader does not know, such as
+`value.trim()` or a method of another class, keeps the value and leaves a gap `java_call_unread`; a method
+that a subclass could replace leaves `java_method_overridable`. The record lists these under its coverage,
+so it cannot be reported as protected. A value that leaves the method through another class, a superclass,
+a field or a collection is not followed, and neither is `StringBuilder.append`. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,
 the reader records `id` separately. In a statement built with `+`, the value is part of the text.
 The same value can occupy both positions.
 
 The reader establishes neither JDBC use nor execution. A call that prints a statement can also produce
-a record. Check the [statement analysis limits](../analysis/database-injection.md#sql-calls-with-no-driver-contract)
+a record. The reader can also follow a value to a call that it does not reach when the program runs, for
+example after a check that it does not understand. Check the [statement analysis limits](../analysis/database-injection.md#sql-calls-with-no-driver-contract)
 before interpreting a missing record.
 
 ## Recorded and decidable

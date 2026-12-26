@@ -130,48 +130,88 @@ func (f *invocation) sqlTextGap(call *sitter.Node, kind, detail string) bool {
 	return false
 }
 
+const sqlCallerLimit = "Java SQL caller evidence exceeds the excerpt limit."
+
 func (f *invocation) addSQLText(m *method, call *sitter.Node, args []javaSQLArgument, statement int) bool {
-	const kind = "sql_query_candidate"
-	src := m.class.src
-	src.remaining -= int(f.handler.node.ChildCount())
+	record := sqlRecord{
+		src: m.class.src, ctx: f.ctx, handler: f.handler, call: call, args: args, statement: statement,
+		scope: "Java HTTP handler and at most one same-class helper. SQL text and separate arguments have distinct roles.",
+	}
 	if f.via != nil {
-		src.remaining -= int(m.node.ChildCount())
+		record.path = []visit{{f.via, m}}
 	}
-	if src.remaining < 0 {
-		return false
+	use, ok := record.build()
+	if !ok {
+		return record.src.remaining >= 0 && f.sqlTextGap(call, "work_limit", sqlCallerLimit)
 	}
-	helper, ok := f.helperEvidence(m)
-	params := f.handler.node.ChildByFieldName("parameters")
-	if !ok || params.EndByte()-f.handler.node.StartByte() > maxExcerptBytes {
-		return f.sqlTextGap(call, "work_limit", "Java SQL caller evidence exceeds the excerpt limit.")
+	f.out.Uses = append(f.out.Uses, use)
+	return true
+}
+
+// Both walks describe a call with SQL text here, so that the same evidence
+// gives the same record.
+type sqlRecord struct {
+	src       *source
+	ctx       *analysis.InvocationContext
+	handler   *method
+	path      []visit
+	call      *sitter.Node
+	args      []javaSQLArgument
+	statement int
+	limits    []analysis.Gap
+	scope     string
+}
+
+// build fails when the work of the file is used up or when a signature or call
+// on the path does not fit an excerpt.
+func (r *sqlRecord) build() (analysis.CandidateUse, bool) {
+	const kind = "sql_query_candidate"
+	src, call := r.src, r.call
+	src.remaining -= int(r.handler.node.ChildCount())
+	for _, v := range r.path {
+		src.remaining -= int(v.method.node.ChildCount())
+	}
+	params := r.handler.node.ChildByFieldName("parameters")
+	if src.remaining < 0 || params.EndByte()-r.handler.node.StartByte() > maxExcerptBytes {
+		return analysis.CandidateUse{}, false
+	}
+	var path, callers []analysis.Evidence
+	for _, v := range r.path {
+		helper, ok := v.evidence()
+		if !ok {
+			return analysis.CandidateUse{}, false
+		}
+		path, callers = append(path, helper[0]), append(callers, helper...)
 	}
 	sink := src.evidence(kind, call)
-	binding := src.rangeEvidence("sink_binding", call.ChildByFieldName("object"), call.ChildByFieldName("name"))
+	name := call.ChildByFieldName("name")
+	receiver := call.ChildByFieldName("object")
+	if receiver == nil {
+		receiver = name
+	}
+	binding := src.rangeEvidence("sink_binding", receiver, name)
 	evidence := map[string][]analysis.Evidence{
 		"sink_binding":     {binding},
-		"invoked_callable": {src.rangeEvidence("invoked_callable", f.handler.node, params)},
-		"control_flow":     append([]analysis.Evidence{sink}, helper...),
+		"invoked_callable": {src.rangeEvidence("invoked_callable", r.handler.node, params)},
+		"control_flow":     append([]analysis.Evidence{sink}, callers...),
 	}
 	c := &analysis.Completeness{
 		ClaimKind: "injection",
 		Required:  []string{"input_source", "sink_binding", "invoked_callable", "control_flow"},
 		Evidence:  evidence,
-		Blockers:  []analysis.Gap{}, Coverage: []analysis.Gap{},
-		Scope: "Java HTTP handler and at most one same-class helper. SQL text and separate arguments have distinct roles.",
+		Blockers:  []analysis.Gap{}, Coverage: append([]analysis.Gap{}, r.limits...), Judged: r.limits,
+		Scope: r.scope,
 	}
 	use := analysis.CandidateUse{
-		Kind: kind, Sink: sink, EntryID: f.ctx.EntryID, InvocationContextID: f.ctx.ID,
+		Kind: kind, Sink: sink, EntryID: r.ctx.EntryID, InvocationContextID: r.ctx.ID,
 		APIModel:     analysispacks.SQLContract(analysispacks.SQLTextContract),
-		Context:      append([]analysis.Evidence{binding}, helper...),
-		Completeness: c, Assessment: analysis.Assessment{Status: "not_run"},
+		Context:      append([]analysis.Evidence{binding}, callers...),
+		Completeness: c, Assessment: analysis.Assessment{Status: "not_run"}, CallPath: path,
 	}
-	if f.via != nil {
-		use.CallPath = helper[:1:1]
-	}
-	use.ID = parse.SnapshotID("candidate", sink, f.ctx.ID, kind+analysis.CallPathKey(use.CallPath))
-	for i, a := range args {
+	use.ID = parse.SnapshotID("candidate", sink, r.ctx.ID, kind+analysis.CallPathKey(use.CallPath))
+	for i, a := range r.args {
 		role, slot := "bound_parameters", parse.SQLTextParametersSlot
-		if i == statement {
+		if i == r.statement {
 			role, slot = "query_text", parse.SQLTextSlot
 		}
 		evidence[role] = append(evidence[role], src.evidence(role, a.node))
@@ -181,15 +221,14 @@ func (f *invocation) addSQLText(m *method, call *sitter.Node, args []javaSQLArgu
 			evidence["input_source"] = append(evidence["input_source"], dep.Source)
 		}
 	}
-	query := evidence["query_text"][0]
-	if shape, ok := parse.SQLTextPlacementEvidence(args[statement].pieces, query.Span); ok {
+	query, text := evidence["query_text"][0], r.args[r.statement]
+	if shape, ok := parse.SQLTextPlacementEvidence(text.pieces, query.Span); ok {
 		evidence[parse.SQLTextPlacementKind] = []analysis.Evidence{shape}
-	} else if len(args[statement].deps) > 0 {
+	} else if len(text.deps) > 0 && text.pieces != nil {
 		gap := analysis.Gap{Kind: "work_limit", Detail: "SQL statement placement exceeds the evidence limit.", At: query.Span}
 		c.Coverage = append(c.Coverage, gap)
 		c.Judged = append(c.Judged, gap)
 	}
-	f.attachSQLSource(m, &use)
-	f.out.Uses = append(f.out.Uses, use)
-	return true
+	src.attachSQLSource(&use)
+	return use, true
 }

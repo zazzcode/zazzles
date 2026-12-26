@@ -241,6 +241,7 @@ func TestJavaPathEvidenceLimit(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := loggingReport(t, tc.imports+pathHandler+tc.body+"LOG.info(note); }}")
+			r.Gaps = withoutCallUnread(r.Gaps)
 			if len(r.Uses) != 1 || len(r.Gaps) != 1 || r.Gaps[0].Kind != "work_limit" {
 				t.Fatalf("uses %d gaps %v", len(r.Uses), r.Gaps)
 			}
@@ -248,6 +249,7 @@ func TestJavaPathEvidenceLimit(t *testing.T) {
 	}
 	wide := strings.Replace(pathHandler, "public void", padding+" public void", 1)
 	r := loggingReport(t, pathImports+wide+"Files.readString(Path.of(résumé)); LOG.info(note); }}")
+	r.Gaps = withoutCallUnread(r.Gaps)
 	if len(r.Uses) != 1 || len(r.Gaps) != 1 || r.Gaps[0].Kind != "work_limit" {
 		t.Fatal("missing handler evidence limit")
 	}

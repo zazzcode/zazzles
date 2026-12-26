@@ -19,6 +19,12 @@ func splitUnread(gaps []analysis.Gap) (rest, unread []analysis.Gap) {
 	return rest, unread
 }
 
+// The value walk marks calls that it does not read, also inside an operation
+// that another analyzer reads. TestJavaValueWalk checks those gaps.
+func withoutCallUnread(gaps []analysis.Gap) []analysis.Gap {
+	return slices.DeleteFunc(slices.Clone(gaps), func(g analysis.Gap) bool { return g.Kind == "java_call_unread" })
+}
+
 func TestJavaHandlerForms(t *testing.T) {
 	const spring = "org.springframework.web.bind.annotation."
 	const stereotype = "org.springframework.stereotype."
@@ -95,7 +101,7 @@ func TestJavaHandlerForms(t *testing.T) {
 		{name: "name not hidden in helper", src: client + class(field+`@GetMapping("/a") public void read(Client client, @RequestParam("x") String q) { relay(q); } private void relay(String s) { `+call+"; }"),
 			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"Client client"}, uses: []string{call}},
 		{name: "hidden type", src: "import java.nio.file.Files; import java.nio.file.Path; " + handler(`Tool Files, @RequestParam("x") String q`, "Files.readString(Path.of(q));"),
-			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"Tool Files"}, gaps: []string{"java_path_unresolved Files.readString(Path.of(q))"}},
+			entries: []string{"GET /a"}, inputs: []string{"q http.query x"}, unread: []string{"Tool Files"}, gaps: []string{"java_path_unresolved Files.readString(Path.of(q))", "java_call_unread Path.of(q)"}},
 		{name: "unread operand", src: class(decoder + `@GetMapping("/a") public void read(int n) { reader.fromXML(n); }`),
 			entries: []string{"GET /a"}, unread: []string{"int n"}, gaps: []string{"java_deserialization_unresolved reader.fromXML(n)"}},
 		{name: "operation after an unread call", src: client + class(field+`@GetMapping("/a") public void read(int n) { use(n); `+call+"; }"),

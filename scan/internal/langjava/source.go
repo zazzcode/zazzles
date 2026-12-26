@@ -110,7 +110,11 @@ func (s *source) importEvidence(name string) (analysis.Evidence, bool) {
 }
 
 func excerpt(raw []byte, start, end uint) string {
-	text := raw[start:min(end, start+maxExcerptBytes)]
+	return excerptOf(raw[start:end], maxExcerptBytes)
+}
+
+func excerptOf(raw []byte, limit int) string {
+	text := raw[:min(len(raw), limit)]
 	for !utf8.Valid(text) {
 		text = text[:len(text)-1]
 	}
@@ -215,6 +219,7 @@ func (s *source) resolve(name string) string {
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
 	s.root = root
+	uses, gaps := len(out.Uses), len(out.Gaps)
 	s.unicodeEscape = bytes.Contains(s.raw, []byte(`\u`))
 	byStart := make(map[int]analysis.Callable, len(defs))
 	for i := range defs {
@@ -228,6 +233,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		s.registrations.collect(s, root, byStart)
 	}
 	var unbound []*method
+	var followed []valueHandler
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
 			continue
@@ -278,6 +284,9 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 				members = indexFields(c)
 			}
 			m.analyze(out, ctx, members, h)
+			if len(ctx.Inputs) > 0 {
+				followed = append(followed, valueHandler{m, &ctx})
+			}
 		}
 	}
 	s.resume(out, fileReads)
@@ -288,6 +297,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	for _, m := range unbound {
 		m.unboundOperations(out)
 	}
+	s.followValues(out, followed, out.Uses[uses:], out.Gaps[gaps:])
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

@@ -66,7 +66,10 @@ without reading it against this contract).
 2. **Expressions.** One function evaluates every expression. A name gives its value. `+` on strings, a
    parenthesis, a cast, a conditional expression and an assignment give the join of their parts. A call that
    the walk does not know gives the join of its receiver and arguments, marked as not fully read, with one gap
-   `java_call_unread` at the call when that join holds an input. An expression kind that the function does
+   `java_call_unread` at the call when that join holds an input and the result is used: assigned, passed on
+   or returned. A result that is dropped, or used only in a condition, gives no gap. An object creation and
+   a field access that are not read give the same gap kind. A comparison and a logical operator carry no
+   input. An expression kind that the function does
    not know evaluates its children, joins them, and is marked the same way. No expression ends the walk.
 3. **Statements.** A local declaration and an assignment set the value of the name; a later assignment
    replaces it. A block, `if`/`else`, `switch`, `try` with resources, `catch` and `finally`, and the loops are
@@ -79,6 +82,7 @@ without reading it against this contract).
    be overridden (not private, final or static, in a class that is not final), add one gap
    `java_method_overridable` at the call. Two methods of one name, recursion past the depth, and the work limit
    of the file give a gap and the join of the arguments as the result.
+   A handler without an input is not walked.
 5. **Unread parameters and fields.** A handler parameter that is not read as request text
    ([Decision 4 there](java-handler-forms.md#decisions)) is a name with no input, as today. A field holds no
    input in this change.
@@ -89,10 +93,14 @@ without reading it against this contract).
    ([one rule, three languages, no driver named](../../standards/design-principles.md#desired-)). Text that only
    looks like SQL and goes to a page or a log is still a record of this family when the call takes statement
    text; a string that is never passed to a call is not.
+   A record whose statement text is partly unread, or differs between branches, carries a gap
+   `java_sql_text_unread` and that code under its coverage, so that it cannot be reported as protected.
 7. **Nothing lost, and one walk in the end.** Every record and gap that the Java reader writes today on the
    tests and the samples is still written, with the same ID where the evidence is the same. In this change
-   only SQL text moves. The straight-line walk stays for the analyzers that have not moved and is removed with
-   the last of them; until then both run and the work limit of a file covers both.
+   only SQL text is read by the new walk. The straight-line walk stays whole, also its SQL path, because
+   that path decides how far it goes for the other analyzers. The new walk runs after it, on the work that
+   is left of the file's limit, and adds only records that are not there yet. The straight-line walk is
+   removed when the last analyzer has moved.
 8. **Saved readers.** No new record shape and no reader change. A use keeps the kinds that
    `internal/scanreceipt` and both readers accept for Java SQL today. If a report of a sample is refused, find
    the rule and bring it to the lead before changing a reader.

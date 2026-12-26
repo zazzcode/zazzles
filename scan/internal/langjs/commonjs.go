@@ -8,8 +8,9 @@ import (
 
 // loadCall reads the two calls that load a module by name, require('path') and
 // import('path'). loader is "require" or "import", and "" for another call. ok says that
-// the call has one argument and that it is a literal; a comment is no argument. Whether
-// the file binds require itself is a question of the caller.
+// the call has one argument and that it is a literal; a comment is no argument. The callee
+// is the plain name: (require as any)('path') and new require('path') are other calls here.
+// Whether the file binds require itself is a question of the caller.
 func loadCall(call *sitter.Node, src []byte) (loader, path string, ok bool) {
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
 	if fn == nil || fn.Kind() != "import" && (fn.Kind() != "identifier" || fn.Utf8Text(src) != "require") {

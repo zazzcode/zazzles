@@ -137,6 +137,29 @@ func TestPageCallOfLanguageModule(t *testing.T) {
 	}
 }
 
+// TestPageCallOfALoadedObject: the object that a file of the project gives is no part of the
+// language, also when require stands in a cast or in parentheses, or behind new.
+func TestPageCallOfALoadedObject(t *testing.T) {
+	for _, tt := range []struct{ load, extensions string }{
+		{"require('./r')", "js ts"},
+		{"(require)('./r')", "js ts"},
+		{"new require('./r')", "js ts"},
+		{"(require as any)('./r')", "ts"},
+		{"require!('./r')", "ts"},
+	} {
+		for _, ext := range strings.Fields(tt.extensions) {
+			t.Run(tt.load+"/"+ext, func(t *testing.T) {
+				line := "const p = " + tt.load + "; res.locals.out = p.render('list', { q: req.query.q })"
+				got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "r." + ext: "module.exports = {}",
+					"app." + ext: strings.ReplaceAll(pageApp(line), "PACKAGE", "x")})
+				if len(got) != 1 || !strings.HasPrefix(got[0], "p.render('list', { q: req.query.q }) | web/list.mst") {
+					t.Errorf("%q, want one page call with web/list.mst", got)
+				}
+			})
+		}
+	}
+}
+
 // TestPageCallOfAProjectFunction: the function of the project that gets the name is shown.
 func TestPageCallOfAProjectFunction(t *testing.T) {
 	got, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",

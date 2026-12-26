@@ -21,8 +21,9 @@ var commentedCalls = []struct{ name, before, behind string }{
 
 const commentedServer = "const express = require('express')\nconst app = express()\n"
 
-// reportFacts gives what a report says, without places and ids: how often each kind,
-// status, route, source text and contract occurs at each field, and the length of each list.
+// reportFacts counts, for each field of a report, the values of the keys kind, status, path,
+// contract and framework, and the items of each list. Places, ids and source texts are not
+// in it; kindRoutes gives the source texts.
 func reportFacts(t *testing.T, r *analysis.AnalysisReport) map[string]int {
 	t.Helper()
 	text, err := json.Marshal(r)
@@ -84,9 +85,14 @@ func analyzeCommented(t *testing.T, ext string, files map[string]string, marks .
 	return r
 }
 
-// sameFacts reports what a comment changed.
-func sameFacts(t *testing.T, plain, commented map[string]int) {
+// sameReport reports what a comment changed: the records with their route and source
+// texts, and the facts.
+func sameReport(t *testing.T, without, with *analysis.AnalysisReport) {
 	t.Helper()
+	if got, want := kindRoutes(with), kindRoutes(without); !slices.Equal(got, want) {
+		t.Errorf("records %q, want %q", got, want)
+	}
+	plain, commented := reportFacts(t, without), reportFacts(t, with)
 	for _, fact := range slices.Sorted(maps.Keys(plain)) {
 		if commented[fact] != plain[fact] {
 			t.Errorf("%s: %d, want %d", fact, commented[fact], plain[fact])
@@ -123,7 +129,7 @@ func TestExportedHelperWithComment(t *testing.T) {
 			}
 			for _, place := range commentPlaces {
 				t.Run(tt.name+"/"+ext+"/"+place.name, func(t *testing.T) {
-					sameFacts(t, reportFacts(t, plain), reportFacts(t, analyzeCommented(t, ext, tt.files, "@", place.behind)))
+					sameReport(t, plain, analyzeCommented(t, ext, tt.files, "@", place.behind))
 				})
 			}
 		}
@@ -167,7 +173,7 @@ func TestModuleLoadWithComment(t *testing.T) {
 			}
 			for _, place := range commentedCalls {
 				t.Run(tt.name+"/"+ext+"/"+place.name, func(t *testing.T) {
-					sameFacts(t, reportFacts(t, plain), reportFacts(t, analyzeCommented(t, ext, tt.files, "‹", place.before, "›", place.behind)))
+					sameReport(t, plain, analyzeCommented(t, ext, tt.files, "‹", place.before, "›", place.behind))
 				})
 			}
 		}

@@ -26,9 +26,17 @@ func TestJavaTemplateSelection(t *testing.T) {
 	if err != nil || m.Contract.ID != id || len(m.Questions) != 3 {
 		t.Fatalf("missing template material: %v", err)
 	}
+	checkFailure := func(v analysis.CandidateUse) {
+		t.Helper()
+		Attach(&v)
+		if v.Components == nil || !strings.Contains(v.Components.Failure, id) {
+			t.Errorf("rejection must identify %q, got %+v", id, v.Components)
+		}
+	}
 	for _, file := range []string{"a.js", "a.ts", "a.py", "a.php"} {
 		v := makeUse()
 		v.Sink.Span.File = file
+		checkFailure(v)
 		if _, err := Select(v); err == nil {
 			t.Errorf("accepted template API for %s", file)
 		}
@@ -67,6 +75,9 @@ func TestJavaTemplateSelection(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			v := makeUse()
 			tc.change(&v)
+			if tc.name == "script context" {
+				checkFailure(v)
+			}
 			if _, err := Select(v); err == nil {
 				t.Fatal("accepted exchanged template facts")
 			}

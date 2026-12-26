@@ -53,11 +53,11 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		}
 		if family.Name == "code" {
 			if (language == lang.Java) != javaCodeContract(contract.ID) {
-				return nil, fmt.Errorf("script contract and Java source language disagree")
+				return nil, fmt.Errorf("code contract %q and Java source language disagree", contract.ID)
 			}
 			if language == lang.Java {
 				if !validJavaCode(use, contract.ID) {
-					return nil, fmt.Errorf("Java script source and code facts disagree")
+					return nil, fmt.Errorf("Java code facts disagree with contract %q", contract.ID)
 				}
 			}
 		}

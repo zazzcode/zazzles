@@ -40,7 +40,7 @@ func TestJavaHTTPReceipts(t *testing.T) {
 		{"javascript", []string{"--route", "/one"}, []string{"/one"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r, m := javaHTTPBundle(t, tc.args)
+			r, m := javaHTTPBundle(t, javaHTTPSource, tc.args)
 			entries := map[string]javaObject{}
 			for _, entry := range tableRows(r, "entries") {
 				http := entry["http"].(javaObject)
@@ -79,14 +79,14 @@ func TestJavaHTTPReceipts(t *testing.T) {
 	}
 }
 
-func javaHTTPBundle(t *testing.T, options []string) (javaObject, javaObject) {
+func javaHTTPBundle(t *testing.T, source string, options []string) (javaObject, javaObject) {
 	t.Helper()
 	root, out := t.TempDir(), t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".zazzles", "policies"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	for name, text := range map[string]string{
-		"Demo.java":                 javaHTTPSource,
+		"Demo.java":                 source,
 		sensitivefields.ProjectFile: "version: 1\ncredentials: [token]\n",
 		sensitivefields.File:        "version: 1\ncredentials: [color]\n",
 		"app.js":                    "const express=require('express'); const app=express(); app.get('/one',(req,res)=>res.send('ok'));",
@@ -251,7 +251,7 @@ func rejectJavaHTTPBindings(t *testing.T, r, m javaObject, entries map[string]ja
 }
 
 func TestJavaHTTPReaderMutations(t *testing.T) {
-	r, m := javaHTTPBundle(t, nil)
+	r, m := javaHTTPBundle(t, javaHTTPSource, nil)
 	var ctx javaObject
 	for _, v := range tableRows(r, "invocation_contexts") {
 		if len(tableRows(v, "inputs")) == 2 {

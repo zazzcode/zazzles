@@ -129,11 +129,15 @@ Specifications live in [`scan/`](scan/).
 | 78.23 | [Java HTTP context](scan/java-http-context.md) | Keep route, method, invocation and positional binding evidence together | 2026-12-25 | In work |
 | 78.24 | [Java logging](scan/java-logging.md) | Bind one message argument to the existing logging family | 2026-12-25 | In work |
 | 78.25 | [Project sensitive data fields](scan/sensitive-data-fields.md) | Prefer the new YAML name while retaining both older paths | 2026-12-25 | In work |
+| 78.26 | [Shared Java methods](scan/java-shared-methods.md) | Group Java logging operations by their enclosing method while keeping each route’s bindings | 2026-12-25 | In work |
 
 ### Planned
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
+| 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | Planned |
+| 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | Planned |
+| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
 | 125 | [Python reading repairs](scan/python-reading-repairs.md) | Methods of a project class, imports of everything, functions that a framework runs, and constants of another file are followed in Python | 2026-12-25 | In work |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |
@@ -169,6 +173,7 @@ Specifications live in [`scan/`](scan/).
 | 125 | [Python call and route context](scan/python-call-context.md) | Protect caller, definition, argument and import relationships | 2026-12-25 | In work |
 | 125.1 | [Python value collection](scan/python-value-layout.md) | Separate value collection, bindings and call facts while preserving the reader’s answers | 2026-12-25 | In work |
 | 127 | [JavaScript and Python reader files](scan/reader-file-layout.md) | Group JS and TS flow, registration facts, routes and their language tests by responsibility | 2026-12-25 | In work |
+| 133.1 | [Which invocation does the decision model see](scan/invocation-evidence.md) | An offline test of which call and which operation each SQL question identifies, in Python, JavaScript and TypeScript | 2026-12-25 | In review (PR #669). [Results](../evaluation/invocation-evidence.md) |
 
 ## 2. Dependency Audit (`audit/`)
 

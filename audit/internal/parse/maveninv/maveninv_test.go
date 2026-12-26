@@ -252,15 +252,19 @@ func TestFactsOf(t *testing.T) {
 		releases                []string
 		want                    Facts
 	}{
-		{"the first release of the clean end, and not the first fixed one", "5.2.7.RELEASE", "5.2.20.RELEASE",
+		{"the first release of a clean end, and not the first fixed one", "5.2.7.RELEASE", "5.2.20.RELEASE",
 			[]string{"<=5.3.40 || >=6.1.0 <6.1.14", later, "<5.2.20.RELEASE || >=6.2.19 <6.2.20 || >=7.0.8 <7.0.9"},
-			[]string{"5.2.20.RELEASE", "5.3.39", "6.1.14", "6.2.19", "7.0.8", "7.0.10", "7.0.9"}, Facts{Listed: true, Later: 2, Next: "7.0.9", Change: "major"}},
-		{"between two ranges", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.1.0", "7.0.8"}, Facts{Listed: true, Later: 1, Next: "7.0.8", Change: "major"}},
-		{"the newest release is affected again", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0", "7.0.7", "8.0-rc1"}, Facts{Listed: true, Later: 1, Newest: "7.0.7"}},
-		{"a gap of another advisory", "1.0", "1.2", []string{"<=1.4", "<1.2 || >=3.0 <3.1"}, []string{"1.2", "1.5", "2.0", "3.0", "3.1", "3.2"},
-			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.4"}, Next: "3.1", Change: "major"}},
+			[]string{"5.2.20.RELEASE", "5.3.39", "6.1.14", "6.2.19", "7.0.8", "7.0.10", "7.0.9"}, Facts{Listed: true, Later: 2, Next: "7.0.9", Line: "7", Change: "major"}},
+		{"between two ranges", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.1.0", "7.0.8"}, Facts{Listed: true, Later: 1, Next: "7.0.8", Line: "7", Change: "major"}},
+		{"the newest release is affected again", "5.3.0", "", []string{later}, []string{"5.3.39", "6.0.0", "6.1.0", "7.0.7", "8.0-rc1"}, Facts{Listed: true, Later: 1, Newest: "7.0.7"}},
+		{"the clean end of the line of the target", "1.0", "1.2", []string{"<=1.4", "<1.2 || >=3.0 <3.1"}, []string{"1.2", "1.5", "2.0", "3.0", "3.1", "3.2"},
+			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.4"}, Next: "1.5", Line: "1", Change: "minor"}},
+		{"the line of the target has none, and the next one begins with a gap", "1.0", "1.2", []string{"<=1.4 || >=1.6 <=1.7", "<1.2 || >=2.1 <2.3"},
+			[]string{"1.2", "1.5", "1.7", "2.0", "2.1", "2.3", "2.4", "3.0"}, Facts{Listed: true, LastAffected: 1, LastVersions: []string{"1.7"}, Next: "2.3", Line: "2", Change: "major"}},
+		{"a line with two digits follows one with one", "8.5", "9.0", []string{"<=9.4 || >=10.0 <10.2"}, []string{"10.0", "10.2", "11.0", "9.0", "9.4"},
+			Facts{Listed: true, Later: 1, Next: "10.2", Line: "10", Change: "major"}},
 		{"a last affected version", "1.0", "", []string{"<=1.2", "<=1.5", "<=1.2"}, []string{"1.2", "1.5", "1.6-rc1", "1.6"},
-			Facts{Listed: true, LastAffected: 3, LastVersions: []string{"1.2", "1.5"}, Next: "1.6", Change: "minor"}},
+			Facts{Listed: true, LastAffected: 3, LastVersions: []string{"1.2", "1.5"}, Next: "1.6", Line: "1", Change: "minor"}},
 		{"no end", "1.0", "", []string{">=0.0.0", ">=0.5 || >=2 <=3"}, []string{"1.0", "9.0"}, Facts{Listed: true, NoEnd: 2, Newest: "9.0"}},
 		{"a range that cannot be read", "1.0", "", []string{"", "<=1.2"}, []string{"1.3"}, Facts{Listed: true, Unread: 1, LastAffected: 1, LastVersions: []string{"1.2"}, Newest: "1.3"}},
 		{"two ranges hold the version, one with a fix", "1.0", "1.7", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6", "1.7", "1.8"}, Facts{Listed: true, Outside: 1, Clear: true}},
@@ -269,7 +273,7 @@ func TestFactsOf(t *testing.T) {
 		{"only another kind", "20.0", "", []string{"<32.0.0-android"}, []string{"20.0", "31.1-jre", "33.0.0-jre"}, Facts{Listed: true, Named: 1, OtherKind: true}},
 		{"another kind, and it is affected too", "20.0", "", []string{"<32.0.0-android"}, []string{"20.0", "31.1-jre"}, Facts{Listed: true, Named: 1}},
 		{"another kind below the one that may follow", "31.0-jre", "", []string{"<=31.0-jre"}, []string{"31.5-android", "32.0-jre"},
-			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"31.0-jre"}, Next: "32.0-jre", Change: "major"}},
+			Facts{Listed: true, LastAffected: 1, LastVersions: []string{"31.0-jre"}, Next: "32.0-jre", Line: "32", Change: "major"}},
 		{"no release list", "1.0", "", []string{"<=1.4"}, nil, Facts{LastAffected: 1, LastVersions: []string{"1.4"}}},
 	} {
 		l := model.Library{Name: "g:a", Version: c.installed, Fix: model.Fix{Target: c.target}}

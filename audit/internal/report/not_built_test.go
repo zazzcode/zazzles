@@ -64,7 +64,7 @@ func TestFixTargetNoteNeedsRecords(t *testing.T) {
 // themselves are tested in maveninv, and what a page may name in audit/cli.
 func TestFixReason(t *testing.T) {
 	const (
-		checked = " on, no stable release of the same kind on Maven Central is inside the range of a known advisory of this package. " +
+		checked = " line on Maven Central of the same kind is inside the range of a known advisory of this package. " +
 			"This was checked only against the advisories of the installed version, and only by the ranges that they state. Such a release can still be affected when an advisory gives a last affected version and no fix."
 		open  = "The target is the lowest release that clears the other advisories. Of the unresolved, "
 		noFix = "No advisory states a fix for the range that holds this version. Of the advisories, "
@@ -80,9 +80,9 @@ func TestFixReason(t *testing.T) {
 		want         string
 	}{
 		{"a later line", "5.3.30", []model.Advisory{advisory("<=5.3.39 || >=6.1.0 <6.1.9", ""), advisory("<=5.3.40 || >=6.0.0 <6.2.1", "")}, []string{"6.1.9", "6.2.1"},
-			open + "2 name a fixed version only for a later line. " + "From 6.2.1 (a major version)" + checked},
-		{"between two ranges", "", []model.Advisory{advisory("<=5.3.39 || >=5.5 <5.6", "")}, []string{"5.4", "5.5", "5.6"},
-			noFix + "1 names a fixed version only for a later line. " + "From 5.6" + checked},
+			open + "2 name a fixed version only for a later line. " + "From 6.2.1 (a major version) on, no stable release of the 6" + checked},
+		{"above a gap of the line", "", []model.Advisory{advisory("<=5.3.39 || >=5.5 <5.6", "")}, []string{"5.4", "5.5", "5.6"},
+			noFix + "1 names a fixed version only for a later line. " + "From 5.6 on, no stable release of the 5" + checked},
 		{"each other case", "5.3.30", []model.Advisory{advisory(">=0.0.0", ""), advisory("<=5.3.39", ""), advisory("<=5.3.30", ""), advisory("<5.2", ""), advisory("<5.4", ">=5.4")}, []string{"5.3.30"},
 			open + "1 gives no end of the affected versions; 2 give only a last affected version (5.3.30, 5.3.39); 1 has ranges that do not hold the target, but the whole record does not confirm that the target is clear; " +
 				"1 is cleared by no later stable release of the same kind. " + none},

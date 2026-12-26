@@ -64,11 +64,11 @@ Paths are under `audit/` unless they start with `docs/`.
   - For a package: `FactsOf` in `audit/internal/parse/maveninv`. It counts the open advisories by case and gives at most one later release.
   - For a project: `StateOf` in `audit/internal/digest`. It gives the status, whether a package was saved, and what kept packages from Audit.
     The reports and `audit query` word it, and the way out follows from it.
-- **At most one later release is named: the first one of the clean end of the list.** It is the lowest release of the saved list that may follow the
-  installed version, is above the target (above the installed version without one), and from which on every such release is outside every saved range of
-  every advisory of the package. When a range holds the newest such release, the page names none and says why.
-  - Why not the lowest release outside every range: it can lie in a gap between two affected ranges, as `spring-core` 6.0.0 does before 6.1.0 to 6.1.21.
-    Such a gap is usually a line that nobody examined any more.
+- **At most one later release is named: the lowest one that begins the clean end of its own major line.** It is in the saved list, may follow the installed
+  version and is above the target (above the installed version without one). From it on, every such release with the same major number is outside
+  every saved range of every advisory of the package. The lines are read from the lowest upward. When no line has a clean end, the page names no release and says why.
+  - Why not the lowest release outside every range: it can lie in a gap of its line, as `spring-core` 6.0.0 does before 6.1.0 to 6.1.21.
+  - Why not the clean end of the whole list: it skips lines that still get fixes. For `tomcat-embed-core` 8.5.50 it gave 11.0.25, where 9.0.121 begins the clean end of the 9 line.
   - Why every advisory: a release tested only against the unresolved ones could bring back what the target cleared.
   - Why no release with the fewest open: in the reviewed runs 57 packages have a named release and 31 have none. For those another version would not
     help: 15 have no later stable release, 6 have only releases of another kind outside, 6 have a range without an end, and for 4 every later release is affected.
@@ -148,8 +148,8 @@ Paths are under `audit/` unless they start with `docs/`.
 14. The reports of a run with only a Gradle project without an inventory name no option that does nothing, no lockfile and no plan.
     `TestUnreadGradleReports`.
 15. Over saved runs of every shape of ranges and releases, of projects that failed and of a page without `raw/`: for each release that a page names as a way on,
-    it and every higher release of the saved list that may follow the installed version are outside every range of every advisory of the package. It is above
-    the target, and no lower release above the target has that property. A page that names none has none. No text points to packages that were not saved, names an option that does nothing or has a limit without words.
+    it and every higher release of the saved list with the same major number that may follow the installed version are outside every range of every advisory of the
+    package. It is above the target, and no lower release above the target begins a clean end of its line. A page that names none has none. No text points to packages that were not saved, names an option that does nothing or has a limit without words.
     `TestJavaReportsKeepTheirProperties` in `audit/cli`; `TestStateOf` in `audit/internal/digest`.
 
 ## 6. Test strategy
@@ -228,5 +228,5 @@ Paths are under `audit/` unless they start with `docs/`.
   - Sand 7 and 8: the sentence on kinds stands only where the kind is the cause; the two files that also set a property are named.
   - Sand 9: the note that a fix is a fix target names only an ecosystem with a vulnerable package in the run. `TestFixTargetNoteNeedsRecords`.
   - Sand 10: `copy` and `why` give the plain `unknown_id` for a name that no saved Java inventory holds.
-- **2026-12-26, after pass 3: the named release leaves the gaps.** The first form of the rule named the lowest release outside every range. Now it is the first release of
-  the clean end. In the reviewed runs 31 of 57 named releases moved up, and none was lost.
+- **2026-12-26, after pass 3: the named release leaves the gaps.** The first form of the rule named the lowest release outside every range, and the second the first release of the
+  clean end of the whole list. The final form names the lowest release that begins the clean end of its own major line. Each form names a release for the same 57 packages of the reviewed runs.

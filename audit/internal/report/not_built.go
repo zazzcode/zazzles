@@ -92,7 +92,7 @@ func nextRelease(f maveninv.Facts, here string) string {
 	if f.Change == "major" {
 		next += " (a major version)"
 	}
-	return "From " + next + " on, no stable release of the same kind on Maven Central is inside the range of a known advisory of this package. " +
+	return "From " + next + " on, no stable release of the " + f.Line + " line on Maven Central of the same kind is inside the range of a known advisory of this package. " +
 		"This was checked only against the advisories of the installed version, and only by the ranges that they state. Such a release can still be affected when an advisory gives a last affected version and no fix."
 }
 

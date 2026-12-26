@@ -159,7 +159,7 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	text := mavenReports(t, out)["report.html"]
 	for row, want := range map[string]string{
 		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories.",
-		"org.apache.commons:commons-lang3 3.17.0 · ": "No advisory states a fix for the range that holds this version. Of the advisories, 1 gives only a last affected version (3.17.0). From 3.18.0 on, no stable release of the same kind on Maven Central is inside the range of a known advisory of this package.",
+		"org.apache.commons:commons-lang3 3.17.0 · ": "No advisory states a fix for the range that holds this version. Of the advisories, 1 gives only a last affected version (3.17.0). From 3.18.0 on, no stable release of the 3 line on Maven Central of the same kind is inside the range of a known advisory of this package.",
 	} {
 		if !strings.Contains(text, row+want) {
 			t.Errorf("no reason after %q", row)
@@ -404,7 +404,8 @@ var shapes = map[string]struct {
 }{
 	"shape:next":        {"5.2.7", [][]string{{"5.2.0 <5.2.20"}, {"0 <=5.3.40", "6.1.0 <6.1.14"}, {"0 <=5.3.39", "6.1.0 <=6.1.21", "6.2.0 <6.2.19"}, {"5.0 <5.2.9", "6.2.19 <6.2.21"}}, []string{"5.2.7", "5.2.20", "5.3.39", "6.1.14", "6.2.18", "6.2.19", "6.2.21", "6.2.20"}},
 	"shape:between":     {"1.0", [][]string{{"0 <=1.4", "2.0 <2.5"}}, []string{"1.0", "1.4", "1.5", "2.0", "2.5"}},
-	"shape:gap-end":     {"1.0", [][]string{{"0 <=1.4", "2.0 <2.5"}}, []string{"1.0", "1.4", "1.5", "2.0"}},
+	"shape:gap-end":     {"1.0", [][]string{{"0 <=1.4", "1.6 <1.8"}}, []string{"1.0", "1.4", "1.5", "1.6"}},
+	"shape:next-line":   {"1.0", [][]string{{"0 <=1.4", "1.6 <=1.7"}, {"0 <1.2", "2.1 <2.3"}}, []string{"1.0", "1.2", "1.5", "1.7", "2.0", "2.1", "2.3", "3.0"}},
 	"shape:two-ranges":  {"1.0", [][]string{{"0 <1.5", "0.5 <=1.6"}, {"0 <1.2"}}, []string{"1.0", "1.2", "1.5", "1.6", "1.7"}},
 	"shape:pre-release": {"1.0", [][]string{{"0 <=1.4"}}, []string{"1.0", "1.5-rc1", "2.0-M1", "2.0"}},
 	"shape:only-pre":    {"1.0", [][]string{{"0 <=1.4"}}, []string{"1.0", "1.5-rc1"}},
@@ -455,7 +456,10 @@ func runShapes(t *testing.T) string {
 	return out
 }
 
-var namedRelease = regexp.MustCompile(`From (\S+)(?: \(a major version\))? on, no `)
+var namedRelease = regexp.MustCompile(`From (\S+)(?: \(a major version\))? on, no stable release of the (\d+) line `)
+
+// majorOf is the first number of a version.
+func majorOf(version string) string { return regexp.MustCompile(`^\d*`).FindString(version) }
 
 // TestJavaReportsKeepTheirProperties walks runs and checks what holds for each, without the wording of one:
 // a release that a page names as a way on clears every known advisory, no text sends the reader to packages that
@@ -543,7 +547,7 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 					return inside || !understood
 				})
 			}
-			// A way on is a release from which on every release that may follow is clear.
+			// A way on is a release from which on every release of its major line that may follow is clear.
 			var later, ways []string
 			for _, r := range listed[l.Name] {
 				if model.MavenEligible(l.Version, r) && model.MavenCompare(r, here) > 0 {
@@ -551,7 +555,9 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 				}
 			}
 			for _, r := range later {
-				if !slices.ContainsFunc(later, func(above string) bool { return model.MavenCompare(above, r) >= 0 && !clear(above) }) {
+				if !slices.ContainsFunc(later, func(above string) bool {
+					return majorOf(above) == majorOf(r) && model.MavenCompare(above, r) >= 0 && !clear(above)
+				}) {
 					ways = append(ways, r)
 				}
 			}
@@ -579,7 +585,7 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 					t.Errorf("%s: %s %s names no release, and %s is one", name, l.Name, l.Version, ways[0])
 				case got == nil:
 					refused++
-				case !open || clear(here) || len(ways) == 0 || got[1] != ways[0]:
+				case !open || clear(here) || len(ways) == 0 || got[1] != ways[0] || got[2] != majorOf(got[1]):
 					t.Errorf("%s: %s %s names %s, want the lowest of %q", name, l.Name, l.Version, got[1], ways)
 				default:
 					named++

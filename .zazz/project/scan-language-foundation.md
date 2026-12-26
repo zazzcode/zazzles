@@ -93,6 +93,8 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Multipart writes](../specifications/scan/java-upload.md) | `scan-java-upload` | 24–36 | Follow a named file part independently of the original name, destination and serving policy. |
 | [Reflected HTML output](../specifications/scan/java-xss.md) | `scan-java-xss` | 24–36 | Verify the response writer and HTML type before assigning the output context. |
 | [Diagnostic response output](../specifications/scan/java-exposure.md) | `scan-java-exposure` | 22–34 | Require the diagnostic operation and the writer to belong to the same HTTP invocation. |
+| [GraphQL resolvers](../specifications/scan/java-graphql.md) | `scan-java-graphql` | 24–38 | Bind the controller, field coordinate and named argument. Verify logging independently of HTTP. |
+| [Unary gRPC methods](../specifications/scan/java-grpc.md) | `scan-java-grpc` | 24–38 | Join a service definition to a separate callback. Verify one request field and its logging path. |
 
 ### Entry and analyzer checks
 

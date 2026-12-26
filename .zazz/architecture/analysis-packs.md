@@ -96,7 +96,12 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Destination of outbound calls | Language adapters; shared provenance in `scan/internal/parse` | Observation descriptors (`outbound.go`) and the SSRF contracts (`ssrf.go`) |
 | Findings and exports | `scan/internal/report`, `scan/cli` | JSON carries the detailed selection provenance |
 
-A material item has one runtime owner. A family reuses selected shared language sections and does not create a second policy path.
+For every language, start with the [owner of the rule](README.md#where-a-rule-belongs).
+Keep the syntax, binding and source tests together in the language package. The family owns
+one decision for every language. A new spelling changes the binding. A new decision needs
+a fact that any reader can supply. Keep related helpers together. Near 500 lines, look for
+a responsibility a reader can understand and test separately. Keep a cohesive file intact
+when splitting would scatter a single change across small files.
 
 Catalog identities are `pack.<family>`, `claim.<family>`, `evidence.<family>`, `flow.<family>` or `flow.local`, `language.<language>` for SQL
 and `language.<family>.<language>` for the others, `entry.<kind>`, `source.<input>` and `api.<operation-contract-id>`. Each family projection
@@ -260,11 +265,15 @@ collects shadowing declarations once per class. Both readers check the receiver,
 input and last transfer against the [saved citations](../../internal/scanreceipt/java_code.go).
 
 For [Java fixed destinations](../../docs/scan/analysis/ssrf.md#java-fixed-destinations),
-the invocation reader retains ordered field arguments before it checks the client.
-Only the verified operation supplies the destination role. The observation selects
-`java-spring-head-observation-v1`. [Both readers](../../internal/scanreceipt/java_outbound.go)
-check the receiver and the direct or forwarded literal. Parameterless handlers spend
-only the expansion budget left after the other handlers.
+the [invocation walk](../../scan/internal/langjava/invocation.go) visits each operation.
+[Helper binding](../../scan/internal/langjava/helper.go) pairs each caller's arguments
+with the shared declaration. The [Java reader](../../scan/internal/langjava/outbound.go)
+checks the client and ordered arguments before assigning the destination role.
+`java-spring-head-observation-v1` records the operation without asking questions.
+[Scan](../../scan/internal/analysis/saved_operations.go) and
+[Agent](../../agent/internal/codescan/wire_operations.go) convert their own report types
+for [one check](../../internal/scanreceipt/java_outbound.go) of the receiver and literal.
+Parameterless handlers spend only the expansion budget left by the other handlers.
 
 The [Java decoder](../../docs/scan/analysis/deserialization.md#java-http-strings) shares the
 string and field binding. It selects `java-xstream-string-v1` and a single data path.

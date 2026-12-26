@@ -38,12 +38,8 @@ func (f *invocation) fieldCall(m *method, call *sitter.Node, args []argument) (f
 		return fieldInvocation{}, false
 	}
 	result := fieldInvocation{invocationID: f.ctx.ID, typ: member.typ, call: s.evidence("field_call", call), binding: binding}
-	var params []*sitter.Node
-	if f.via != nil {
-		if f.via.EndByte()-f.via.StartByte() > maxExcerptBytes || m.node.ChildByFieldName("parameters").EndByte()-m.node.StartByte() > maxExcerptBytes {
-			return fieldInvocation{}, false
-		}
-		params = codeChildren(m.node.ChildByFieldName("parameters"))
+	if f.via != nil && !f.helperFits(m) {
+		return fieldInvocation{}, false
 	}
 	for _, arg := range args {
 		if arg.response.declaration != nil {
@@ -52,15 +48,10 @@ func (f *invocation) fieldCall(m *method, call *sitter.Node, args []argument) (f
 		item := fieldArgument{expression: s.evidence("argument", arg.node), origin: arg.dep.Source}
 		origin := arg.node
 		if origin.Kind() == "identifier" && f.via != nil {
-			name := s.text(origin)
-			origin = f.values[name].node
+			bound := f.values[s.text(origin)]
+			origin = bound.node
 			item.actual = s.evidence("argument", origin)
-			for _, param := range params {
-				if s.text(param.ChildByFieldName("name")) == name {
-					item.formal = s.evidence("parameter", param)
-					break
-				}
-			}
+			item.formal = s.evidence("parameter", bound.formal)
 		}
 		if origin.Kind() == "string_literal" {
 			item.origin = s.evidence("string_literal", origin)

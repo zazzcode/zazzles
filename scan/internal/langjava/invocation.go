@@ -16,7 +16,7 @@ const maxArguments = 16
 
 type argument struct {
 	response         responseBinding
-	node             *sitter.Node
+	node, formal     *sitter.Node
 	prior, priorRead *priorCall
 	container, key   string
 	dep              analysis.Dependency
@@ -71,24 +71,6 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		values[name] = argument{response: responseBinding{declaration: response, typ: servletResponse}}
 	}
 	s.pending = append(s.pending, pendingCall{phase: phase, frame: frame, method: m, statements: codeChildren(m.body), at: len(out.Uses)})
-}
-
-// The transfer names alone do not show which actual filled each formal.
-// Keep both lists in full or let the operation report missing evidence.
-func (f *invocation) helperEvidence(m *method) ([]analysis.Evidence, bool) {
-	via := f.via
-	if via == nil {
-		return nil, true
-	}
-	params := m.node.ChildByFieldName("parameters")
-	if via.EndByte()-via.StartByte() > maxExcerptBytes || params.EndByte()-m.node.StartByte() > maxExcerptBytes {
-		return nil, false
-	}
-	src := m.class.src
-	return []analysis.Evidence{
-		src.evidence("helper_call", via),
-		src.rangeEvidence("helper_signature", m.node, params),
-	}, true
 }
 
 // Only the already bound formal parameters can be locals on the straight-line
@@ -272,26 +254,6 @@ func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argume
 	}
 }
 
-// Resolve a local call before considering its name as an operation.
-// A bound helper can contain its own verified operation or none at all.
-func (f *invocation) visitHelper(m *method, call *sitter.Node, args []argument, phase pass) bool {
-	if f.via != nil || call.ChildByFieldName("type_arguments") != nil {
-		return false
-	}
-	target := m.class.methods[m.class.src.text(call.ChildByFieldName("name"))]
-	if target == nil || target == m {
-		return false
-	}
-	bound := target.bind(args)
-	if bound == nil {
-		return false
-	}
-	child := *f
-	child.values, child.via = bound, call
-	child.visit(target, codeChildren(target.body), phase)
-	return true
-}
-
 // Keep the preceding call or its bounded witnesses in source order.
 // The operation determines the effect on its own path.
 func (s *source) priorEvidence(use *analysis.CandidateUse, prior *priorCall, kind, detail string) []analysis.Evidence {
@@ -339,85 +301,6 @@ func (f *invocation) noteCall(call, input, method *sitter.Node, a argument, read
 			f.values[name] = bound
 		}
 	}
-}
-
-func (s *source) arguments(call *sitter.Node, values map[string]argument) ([]argument, bool) {
-	var args []argument
-	for _, node := range parse.Children(call.ChildByFieldName("arguments")) {
-		var a argument
-		switch node.Kind() {
-		case "line_comment", "block_comment":
-			continue
-		case "string_literal":
-		case "identifier":
-			var known bool
-			a, known = values[s.text(node)]
-			if !known {
-				return nil, false
-			}
-		default:
-			return nil, false
-		}
-		if len(args) >= maxArguments {
-			return nil, false
-		}
-		a.node = node
-		args = append(args, a)
-	}
-	return args, true
-}
-
-// A name with any overload is absent from the method table. A private,
-// final or static method cannot select an override on a subclass.
-func (m *method) bind(args []argument) map[string]argument {
-	// Charge before reading the signature. An unsupported declaration may
-	// itself have many parameters and be called repeatedly.
-	m.class.src.remaining -= int(m.node.DescendantCount())
-	if m.class.src.remaining < 0 || len(args) == 0 || m.node.ChildByFieldName("type_parameters") != nil {
-		return nil
-	}
-	mods := modifiersOf(m.node)
-	fixed := false
-	if mods != nil {
-		for i := range mods.ChildCount() {
-			switch mods.Child(i).Kind() {
-			case "private", "final", "static":
-				fixed = true
-			}
-		}
-	}
-	if !fixed {
-		return nil
-	}
-	params := codeChildren(m.node.ChildByFieldName("parameters"))
-	if len(args) != len(params) {
-		return nil
-	}
-	src := m.class.src
-	bound := map[string]argument{}
-	for i, p := range params {
-		if p.Kind() != "formal_parameter" || p.ChildByFieldName("dimensions") != nil {
-			return nil
-		}
-		name := src.text(p.ChildByFieldName("name"))
-		if _, duplicate := bound[name]; duplicate || name == "" {
-			return nil
-		}
-		a := args[i]
-		if a.response.declaration != nil {
-			if m.responseType(p) != servletResponse {
-				return nil
-			}
-			a.response.actual, a.response.formal = a.node, p
-		} else if m.resolve(src.text(p.ChildByFieldName("type"))) != "java.lang.String" {
-			return nil
-		}
-		if a.key != "" {
-			a.dep.Transfers = []analysis.Evidence{src.evidence("argument", a.node), src.evidence("parameter", p)}
-		}
-		bound[name] = a
-	}
-	return bound
 }
 
 func mixedArguments(args []argument) bool {

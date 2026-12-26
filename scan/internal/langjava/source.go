@@ -46,6 +46,7 @@ type class struct {
 }
 
 type method struct {
+	helper                *helperDeclaration
 	checkedStatic, static bool
 	shadows               map[string]bool
 	class                 *class

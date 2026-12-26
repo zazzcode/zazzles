@@ -152,6 +152,22 @@ median allocations for that fixture fell from 46,833 to 11,119. Before Go,
 vary the number of declarations, uses and unrelated operations independently.
 Check that the last operation still produces the expected evidence or gap.
 
+A second measurement caught work hidden from the allocation check.
+With 128 unfamiliar field calls and one known call in a helper, the scanner
+looked up parameter lists 261 times. A long comment sequence before the list
+can make each lookup expensive. Retaining the declaration and pairing each
+formal with the incoming argument reduced the count to two, one per method.
+Before Go, count visits inside parser operations as well as allocations.
+Repeat with the declaration just beyond the excerpt limit. Check the gap
+and the work required to reach it.
+
+Check the directory map when changing a reader. For example, the Java
+invocation walk reached 528 lines when it also handled helper declarations,
+arguments and calls. Keeping these together in [helper.go](../../../scan/internal/langjava/helper.go)
+leaves the walk focused on ordering and work limits. Look for the same
+separation in each language. A helper with a single caller can stay beside
+that caller when it has no independent contract.
+
 ### Check the effects of earlier calls
 
 Two parameters can read the same query field. Checking one parameter before using the other can

@@ -139,17 +139,23 @@ mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json -Dout
 you want to audit this way, such as `--java-inventory api=/path/to/api/target/bom.json`. Do not use the
 file of `makeAggregateBom`: it mixes the versions of all modules.
 
-- **A flag holds for its own directory.** A root without a flag is still resolved from its `pom.xml` with all
-  its modules. What to do with the root depends on what it is:
+- **Three rules for a build of several modules.**
+  1. A directory with a flag is audited from its file. A file that names no package makes it `failed`.
+  2. A root without a flag is resolved from its `pom.xml` with all its modules, also those that have a flag.
+     Such a module is then reported twice: from its file, and as a module of the root. When Audit cannot
+     read one parent or one dependency of the root or of a module, the whole root is `failed` and the run
+     is not clean. With a missing parent no package of the root is reported, so a module without a flag is
+     not audited. With a missing dependency the packages that Audit could read are still reported.
+  3. Below a root with a flag, each module without a flag is a project of its own. Audit resolves it from
+     its own `pom.xml`.
 
-  | The root | What to do | What the run gives |
-  |---|---|---|
-  | Has packages of its own | Give it a flag too | The root and each module with a flag are audited from their files |
-  | Only lists modules, and Audit can find its parent | Give it no flag | A complete run. A module with a flag is reported twice: from its file, and as a module of the root |
-  | Only lists modules, and its parent is in a private repository | Nothing gives a clean run today | Without a flag the root is `failed`, because its parent is not on Maven Central. With a flag it is `failed`, because its file names no package. The modules with a flag are audited |
-
-- **A module without a flag** is audited only as a module of its root. When the root is `failed`, that module is
-  not audited.
+- **What follows for the root.**
+  - The root has packages of its own: give it a flag too.
+  - The root only lists modules, and Audit can resolve it with all its modules: give it no flag. The run is
+    complete.
+  - The root only lists modules, and Audit cannot resolve it, for example because a parent or a dependency
+    is in a private repository: no run of the whole root is clean. Run Audit once for each module, with the
+    module's directory as the target: `--target /path/to/root/api --java-inventory .=/path/to/api/target/bom.json`.
 - **What the file does not say.** It does not say which packages have the scope `provided`. Audit's own
   resolution names them in a limit; a run from the file cannot.
 - **What was tested.** Plugin 2.9.3 with `makeBom` on a small project of three modules. The files of the three

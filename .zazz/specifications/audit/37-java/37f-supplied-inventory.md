@@ -257,3 +257,9 @@ Tests are in `audit/cli` unless a package is named; the scanner is a stand-in, a
   that only lists modules: its file names no package, so the flag turns a complete run into a failed one. The
   guide now has a table by the kind of root, and the rules page ties "not clean" to the failed and unsupported
   cases.
+- **2026-12-26, bounded pass 5 on that text:** 3 pebbles, again in the text about a build of several modules. A
+  module without a flag below a root WITH a flag is a project of its own, not lost; "a complete run" was false when a
+  module needs a private package; "nothing gives a clean run" was false, because one run for each module is clean.
+  This was the third pass that found a wrong sentence there, so the approach changed: the table and the sentences are
+  replaced by the three rules that the product follows, each checked by the reviewer against the binary, and the
+  advice is derived from them.

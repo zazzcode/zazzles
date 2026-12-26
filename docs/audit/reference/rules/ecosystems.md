@@ -604,15 +604,20 @@ limits are those of Maven, because the packages come from the same registry.
 module that only such a `pom.xml` lists becomes a project of its own. A directory without such a file, or one
 named twice, ends the command before anything is audited.
 
-A flag holds for its own directory only. When a module has a flag and the root that lists it has none, the root
-is still resolved with all its modules, so that module is audited in both projects: once from the file and once
-as a module of the root. That run is complete, and it is clean when nothing is found.
+A flag holds for its own directory only. Three rules follow for a Maven build of several modules:
 
-A run is not clean in these cases. A directory whose file names no Maven package with a version is `failed`; a
-root that only lists modules has such a file. A root without a flag is `failed` when its parent is not on Maven
-Central. A Gradle root with a build file and no flag is `unsupported`. The projects with a flag are still
-audited. A module without a flag is audited only as a module of its root, so it is not audited when the root is
-`failed`. The guide has [what to do with each kind of root](../../guides/running.md#maven).
+1. A directory with a flag is audited from its file. A file that names no Maven package with a version makes it
+   `failed`; a root that only lists modules has such a file.
+2. A root without a flag is resolved with all its modules, also those that have a flag. Such a module is in both
+   projects: once from its file, and once as a module of the root. When Audit cannot read one parent or one
+   dependency of the root or of a module, the whole root is `failed` and the run is not clean. With a missing
+   parent no package of the root is reported, so a module without a flag is not audited. With a missing
+   dependency the packages that Audit could read are still reported. The projects with a flag are audited
+   either way.
+3. Below a root with a flag, each module without a flag is a project of its own, resolved from its own `pom.xml`.
+
+A Gradle directory without a flag is `unsupported`, whatever its root is. The guide has
+[what follows for the root](../../guides/running.md#maven).
 
 - **Packages.** Every component with a `pkg:maven/` package URL is one, also inside another component or inside
   the project. One limit counts the components without such a URL. Another counts the Maven packages whose URL

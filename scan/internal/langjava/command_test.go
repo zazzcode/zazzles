@@ -217,6 +217,55 @@ func TestJavaCommandPrior(t *testing.T) {
 	}
 }
 
+func TestJavaCommandPriorSpans(t *testing.T) {
+	pad := "/*" + strings.Repeat("x", maxExcerptBytes) + "*/"
+	for _, tc := range []struct {
+		name, earlier, items   string
+		calls, inputs, methods int
+	}{
+		{"repeated", "check(item);", "item,item,item", 1, 0, 0},
+		{"shared call", "check(item,résumé);", "item,résumé,item", 1, 0, 0},
+		{"distinct calls", "check(item);check(résumé);", "item,résumé,item", 2, 0, 0},
+		{"oversized repeated", "check(" + pad + "item);", "item,item,item", 0, 1, 1},
+		{"oversized shared", "check(" + pad + "item,résumé);", "item,résumé,item", 0, 2, 1},
+		{"oversized distinct", "check(" + pad + "item);check(" + pad + "résumé);", "item,résumé,item", 0, 2, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := commandImports + commandHandler + tc.earlier + "Runtime.getRuntime().exec(new String[]{" + tc.items + "});}}"
+			r := loggingReport(t, src)
+			if len(r.Uses) != 1 {
+				t.Fatal(r.Uses, r.Gaps)
+			}
+			u := r.Uses[0]
+			if len(u.Command.Paths) != 3 || len(u.Dependencies) != 3 {
+				t.Fatal(u.Command.Paths, u.Dependencies)
+			}
+			for i, path := range u.Command.Paths {
+				if path.Protection != "unknown" || path.Dependency != i || path.Reason == "" {
+					t.Fatal(path)
+				}
+			}
+			for role, evidence := range map[string][]analysis.Evidence{"Context": u.Context, "control_flow": u.Completeness.Evidence["control_flow"]} {
+				counts := map[string]int{}
+				seen := map[analysis.Span]bool{}
+				for _, e := range evidence {
+					if !strings.HasPrefix(e.Kind, "prior_") {
+						continue
+					}
+					if seen[e.Span] || src[e.Span.StartByte:e.Span.EndByte] != e.Text {
+						t.Errorf("%s duplicate or invalid witness %+v", role, e)
+					}
+					seen[e.Span] = true
+					counts[e.Kind]++
+				}
+				if counts["prior_call"] != tc.calls || counts["prior_input"] != tc.inputs || counts["prior_method"] != tc.methods {
+					t.Errorf("%s got %v", role, counts)
+				}
+			}
+		})
+	}
+}
+
 func TestJavaCommandReceiver(t *testing.T) {
 	const call = `Runtime.getRuntime().exec(new String[]{item});`
 	for _, tc := range []struct{ name, imports, handler, body string }{

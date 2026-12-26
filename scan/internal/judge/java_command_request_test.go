@@ -178,3 +178,26 @@ func TestJavaCommandReview(t *testing.T) {
 		})
 	}
 }
+
+func TestJavaCommandDecision(t *testing.T) {
+	for _, tc := range []struct {
+		name, vector string
+		answers      commandAnswers
+		want         string
+	}{
+		{"interpreter", `"/bin/sh", "-c", item`, rawShell, "confirmed_vulnerability"},
+		{"utility", `"/opt/tool", item`, commandAnswers{"shell_syntax_protection": "not_applicable", "executable_control": "not_applicable", "argument_control": "unsafe", "protection_coverage": "incomplete"}, "needs_evidence"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			uses := commandUsesOf(javaCommandReport(t, `Runtime.getRuntime().exec(new String[]{`+tc.vector+`});`))
+			if len(uses) != 1 {
+				t.Fatalf("command uses %d", len(uses))
+			}
+			a := analysis.Assessment{QuestionVersion: analysispacks.CommandProtocol, Answers: tc.answers}
+			applyCommandPolicy(uses[0], &a)
+			if a.FindingStatus != tc.want || (len(a.BlockingGaps) > 0) != (tc.want == "needs_evidence") {
+				t.Fatalf("want %s, got %+v", tc.want, a)
+			}
+		})
+	}
+}

@@ -145,6 +145,11 @@ func validateSavedControlIndices(u CandidateUse) error {
 				return fmt.Errorf("command.operands[%d].context: evidence index out of bounds", i)
 			}
 		}
+		if f.ContractID == scanreceipt.JavaRuntimeVector && !scanreceipt.JavaCommandOperands(javaSite(u.Sink), context, len(f.Operands),
+			func(i int) scanreceipt.Site { return javaSite(u.Context[i]) },
+			func(i int) []int { return f.Operands[i].Context }) {
+			return errors.New("command.operands: Java vector evidence disagrees with position")
+		}
 	}
 	if f := u.Upload; f != nil {
 		for i, control := range f.TypeControls {

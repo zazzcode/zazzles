@@ -171,6 +171,11 @@ func validateNativeUseIndices(u scanUse) error {
 		if !validOperandIndices(f.Operands, dependencies, context) {
 			return referenceError("command operand dependency or evidence index out of bounds")
 		}
+		if f.Contract == scanreceipt.JavaRuntimeVector && !scanreceipt.JavaCommandOperands(javaSite(u.Sink), context, len(f.Operands),
+			func(i int) scanreceipt.Site { return javaSite(u.Context[i]) },
+			func(i int) []int { return f.Operands[i].Context }) {
+			return referenceError("command.operands: Java vector evidence disagrees with position")
+		}
 	}
 	if f := u.Upload; f != nil {
 		for _, c := range f.TypeControls {

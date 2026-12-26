@@ -15,12 +15,18 @@ import (
 func TestJavaCommandReceipts(t *testing.T) {
 	const launch = `java.lang.Runtime.getRuntime().exec(new String[]{"/opt/tool", "fixed", label});`
 	source := strings.Replace(javaHTTPSource, "LOG.info(label);", launch, 1)
+	helper := strings.Replace(javaHTTPSource, "LOG.info(label);", `check(label); forward(label, "fixed");`, 1)
+	helper = strings.Replace(helper, "private Runnable", `private void forward(String item, String fixed) {
+		java.lang.Runtime.getRuntime().exec(new String[]{"/opt/tool", item, fixed});
+	}
+	private Runnable`, 1)
 	const original = "bounded Node child_process and Python os/subprocess analysis"
 	for _, tc := range []struct {
 		name, source, kind string
 		selected           bool
 	}{
 		{"selected", source, "http", true},
+		{"helper", helper, "http", true},
 		{"logging", javaHTTPSource, "http", false},
 		{"browser", source, "browser", false},
 	} {
@@ -50,7 +56,7 @@ func TestJavaCommandReceipts(t *testing.T) {
 				t.Fatal("wrong owner or contract")
 			}
 			operands := tableRows(command, "operands")
-			if len(operands) != 3 || operands[2]["slot"] != "argument:2" || operands[2]["dynamic"] != true {
+			if len(operands) != 3 || operands[2]["slot"] != "argument:2" || (operands[2]["dynamic"] == true) != (tc.name == "selected") {
 				t.Fatal(operands)
 			}
 			reject := javaHTTPReject(t, r, m, true)
@@ -60,7 +66,22 @@ func TestJavaCommandReceipts(t *testing.T) {
 			reject(api, "library", "other.Runtime")
 			reject(command, "contract_id", "node-child-process-argv-v1")
 			reject(use["sink"].(javaObject), "sha256", fmt.Sprintf("%064d", 0))
-			reject(operands[2], "dependencies", []any{1})
+			if tc.name == "selected" {
+				reject(operands[2], "dependencies", []any{1})
+			} else {
+				refs := operands[2]["context"].([]any)
+				context := tableRows(use, "context")
+				if len(refs) != 2 || context[int(refs[1].(float64))]["kind"] != "argument" ||
+					context[int(refs[0].(float64))-1]["kind"] != "prior_call" {
+					t.Fatal("missing fixed actual or interleaved prior call")
+				}
+				reject(operands[2], "context", []any{refs[1], refs[0]})
+				reject(operands[2], "context", []any{refs[0], refs[0]})
+				reject(operands[2], "context", []any{refs[0].(float64) - 1, refs[1]})
+			}
+			reject(operands[2], "context", []any{})
+			reject(command, "operands", []javaObject{operands[0], operands[2], operands[1]})
+			reject(operands[2], "context", operands[0]["context"])
 			reject(operands[2], "context", []any{len(tableRows(use, "context"))})
 			if !strings.Contains(coverage, "Java") || !strings.Contains(coverage, "Runtime.exec") || !strings.Contains(coverage, "String[]") || !strings.Contains(glossary["interpretation"].(string), "POSIX") {
 				t.Fatalf("missing Java single-array limits: %v", glossary)

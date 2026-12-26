@@ -229,14 +229,26 @@ func (f *invocation) commandPrior(use *analysis.CandidateUse, path *analysis.Com
 	at := parse.Span(s.file.Span.File, prior.call)
 	use.Gaps = append(use.Gaps, analysis.Gap{Kind: "java_command_prior_call", At: at, Detail: detail})
 	if at.EndByte-at.StartByte <= maxExcerptBytes {
-		use.Context = append(use.Context, s.evidence("prior_call", prior.call))
+		s.appendCommandWitness(use, "prior_call", prior.call)
 		return
 	}
-	use.Context = append(use.Context, s.evidence("prior_input", prior.input))
+	s.appendCommandWitness(use, "prior_input", prior.input)
 	if name := prior.method; name != nil && name.EndByte()-name.StartByte() <= maxExcerptBytes {
-		use.Context = append(use.Context, s.evidence("prior_method", name))
+		s.appendCommandWitness(use, "prior_method", name)
 	}
 	use.Gaps = append(use.Gaps, analysis.Gap{Kind: "work_limit", At: at, Detail: "The preceding Java call exceeds the excerpt limit."})
+}
+
+// Multiple operand paths can share a witness. Compare source positions before
+// extracting text so identical spellings at different calls stay distinct.
+func (s *source) appendCommandWitness(use *analysis.CandidateUse, kind string, node *sitter.Node) {
+	span := parse.Span(s.file.Span.File, node)
+	if slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool {
+		return e.Kind == kind && e.Span == span
+	}) {
+		return
+	}
+	use.Context = append(use.Context, s.evidence(kind, node))
 }
 
 func (f *invocation) finishCommand(use *analysis.CandidateUse, handler analysis.Evidence) {

@@ -9,9 +9,9 @@ import (
 // package Maven warns and installs the package without any of its dependencies. This file is the
 // one place that says "Maven calls the POM of this package invalid".
 //
-// It holds a small set of rules, and each one is proven against Maven in both directions by the
-// saved set "validity": Maven drops the dependencies where the rule holds, and keeps them where
-// it does not. Maven's other rules for a POM are not judged, so a package can keep dependencies
+// It holds a small set of rules, and each one is proven against Maven in both directions by
+// cases of the saved sets package-forms, package-forms-2 and invalid: Maven drops the
+// dependencies where the rule holds, and keeps them where it does not. Maven's other rules for a POM are not judged, so a package can keep dependencies
 // that Maven would drop. A rule is added here only with saved cases of Maven for both directions.
 //
 // A file of the project is never judged. Maven fails a build for many reasons; the resolver reads

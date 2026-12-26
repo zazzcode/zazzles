@@ -35,13 +35,16 @@ var (
 	saveOracle   = flag.String("save", "", "with -oracle: save the folder as the set testdata/oracle/NAME.json.gz")
 	restate      = flag.Bool("restate", false, "write what the resolver states about every module of the saved sets anew, and log each change")
 	onlyCases    = flag.String("cases", "", "with -oracle: a regular expression for the names of the cases to compare")
-	skipCases    = flag.String("leave-out", "^$", "with -oracle: a regular expression for the names of the cases to leave out, such as those whose registry documents are no UTF-8 text and cannot be saved")
+	skipCases    = flag.String("leave-out", "^$", "with -oracle: a regular expression for the names of the cases to leave out, such as the forms that the specification states as not read")
 )
 
 // oracleSet is a set of projects with the documents of their registry and Maven's answers.
 type oracleSet struct {
-	Registry SavedRegistry          `json:"registry"`
-	Cases    map[string]*oracleCase `json:"cases"`
+	Registry SavedRegistry `json:"registry"`
+	// RegistryBinary holds, in base64, the documents of the registry that are no UTF-8 text: a POM
+	// in UTF-16 or Latin-1. After a set is read they stand in Registry with the others.
+	RegistryBinary map[string]string      `json:"registry_binary,omitempty"`
+	Cases          map[string]*oracleCase `json:"cases"`
 }
 
 // oracleCase is one project. Maven's answer for a module is its tree, or nothing when Maven
@@ -425,6 +428,15 @@ func readOracleSet(t *testing.T, path string) *oracleSet {
 	if err := json.NewDecoder(unzipped).Decode(&set); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
+	for name, encoded := range set.RegistryBinary {
+		data, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil {
+			t.Fatalf("%s: %s: %v", path, name, err)
+		}
+		text := string(data)
+		set.Registry[name] = &text
+	}
+	set.RegistryBinary = nil
 	return &set
 }
 
@@ -580,7 +592,16 @@ func ownArtifact(text string) string {
 // writeOracleSet writes the same bytes for the same set.
 func writeOracleSet(t *testing.T, path string, set *oracleSet) {
 	t.Helper()
-	data, err := json.Marshal(set)
+	// JSON holds text. A document that is none is written apart, as its bytes.
+	written := oracleSet{Registry: SavedRegistry{}, RegistryBinary: map[string]string{}, Cases: set.Cases}
+	for name, text := range set.Registry {
+		if text != nil && !utf8.ValidString(*text) {
+			written.RegistryBinary[name] = base64.StdEncoding.EncodeToString([]byte(*text))
+		} else {
+			written.Registry[name] = text
+		}
+	}
+	data, err := json.Marshal(written)
 	if err != nil {
 		t.Fatal(err)
 	}

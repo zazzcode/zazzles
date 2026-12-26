@@ -23,8 +23,11 @@ const maxNodes = 250000
 type node struct {
 	requirement // after management; the name is the one after relocations; scope is the settled one
 
-	text      string                // the version text that the declaration or the management gives
-	wanted    string                // the version text of the declaration itself, before the file's management
+	text string // the version text that the declaration or the management gives
+	// wanted is the version text before the file's management: that of the declaration or, for a
+	// package that was relocated, the version that its relocation names. Maven's verbose tree
+	// prints it as "version managed from".
+	wanted    string
 	asked     mavenorder.Constraint // what the version has to satisfy
 	picked    mavenorder.Version    // the version that was taken for the constraint, which Maven compares
 	edgeScope string                // the scope that the declaration or the management gives
@@ -59,7 +62,6 @@ type relocation struct {
 	aliases   []artifact
 	hops      []string
 	text      string
-	wanted    string
 	managedBy *entry
 	// sameName says that only the version changed. Management would select the old version again.
 	sameName bool
@@ -114,7 +116,7 @@ func (c *collector) add(r requirement, under *exclusions, from relocation) error
 	if under.exclude(r.artifact.name) || !direct && !followedBelow(r) {
 		return nil
 	}
-	n := &node{requirement: r, wanted: cmp.Or(from.wanted, r.written, r.version)}
+	n := &node{requirement: r, wanted: cmp.Or(r.written, r.version)}
 	c.managed.apply(n, direct, from.sameName)
 	n.text, n.managedBy = cmp.Or(from.text, r.written, n.version), cmp.Or(n.managedBy, from.managedBy)
 	n.edgeScope, n.aliases, n.hops = n.scope, from.aliases, from.hops
@@ -179,7 +181,7 @@ func (c *collector) place(n *node, under *exclusions) (bool, error) {
 		return false, nil
 	}
 	if len(found.moved) > 0 {
-		to := relocation{text: n.text, wanted: n.wanted, managedBy: n.managedBy, sameName: asked == n.artifact.name, hops: slices.Clone(n.hops)}
+		to := relocation{text: n.text, managedBy: n.managedBy, sameName: asked == n.artifact.name, hops: slices.Clone(n.hops)}
 		steps := append(slices.Clone(found.moved), found.at)
 		for i, old := range found.moved {
 			to.aliases = append(to.aliases, n.artifact.renamed(old.name()))

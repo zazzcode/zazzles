@@ -49,11 +49,18 @@ func (s *pythonSet) certainFunction(m *pythonModule, name string) bool {
 	return target == nil || target.funcs[key] == nil || s.certain(m, name)
 }
 
+// maxImportPlaces limits the search behind one name, which each caller of a chain of modules
+// starts again. A name with more places counts as not certain, so the entry shows a gap.
+const maxImportPlaces = 64
+
 // leadsOnlyTo follows each import that can apply, and each place once. It stops at the first one
 // that ends elsewhere. An import of a package ends nowhere in the project: resolve decides it.
 func (s *pythonSet) leadsOnlyTo(want, at pythonPlace, seen map[pythonPlace]bool) bool {
 	if seen[at] {
 		return true
+	}
+	if len(seen) == maxImportPlaces {
+		return false
 	}
 	seen[at] = true
 	root, rest, _ := strings.Cut(at.name, ".")

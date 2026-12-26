@@ -173,13 +173,15 @@ in it is recorded under the function itself.
 
 What the function hands back can find an operation, and it proves nothing. An escape, a check, a fixed text or a template of it does not
 count as protection, and a comparison with its text rules out no branch. The arguments of the call stay in the result as a whole, because
-the other function can hand them back. They are not added to its single fields. The same holds for a function that a factory or a table
+the other function can hand them back. They are not added to its single fields. The form of the result is that of the last function: when it returns JSON and the other one HTML, there is no
+cross-site scripting record. A value that the function stores in the database does not count as protected on the page that shows it. The same holds for a function that a factory or a table
 hands over, for the target of a thread and for a handler of a path table.
 
 - A later import replaces an earlier one in the same block, in a block inside its own, and in the `try` when it stands in `finally`.
 - An import in a `with` replaces nothing before the `with`, because `with suppress(ImportError):` can skip it.
 - An import under `if TYPE_CHECKING:` never runs. It raises no doubt about another import after it. When it is the last one, it is followed, with the gap when the others lead to different code.
 - An import before an `if` with an `else` raises doubt also when both branches import the name again.
+- When the imports behind a name lead through more than 64 places, the rest is not searched and the entry has the gap.
 - An import of a package raises no doubt. When it is the last one, the name stands for the package.
 - An application, a router, or a view that is registered by its name is taken from the last import without a gap.
 

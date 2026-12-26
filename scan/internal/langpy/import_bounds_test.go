@@ -208,6 +208,20 @@ func TestPythonOpenCall(t *testing.T) {
 	if routes := set.routeEntries(); len(routes) != 1 || routes[0].route.Method != "GET" {
 		t.Errorf("application of two branches: %+v", routes)
 	}
+	// A long chain is not followed to its end: the name counts as not certain.
+	for _, tc := range []struct {
+		modules int
+		certain bool
+	}{{maxImportPlaces - 2, true}, {maxImportPlaces + 2, false}} {
+		files := map[string]string{"base.py": run, fmt.Sprintf("m%d.py", tc.modules): "from base import go\n"}
+		for i := range tc.modules {
+			files[fmt.Sprintf("m%d.py", i)] = fmt.Sprintf("try:\n    from m%d import go\nexcept ImportError:\n    from base import go\n", i+1)
+		}
+		chain := orderedPythonSet(t, files, false)
+		if got := chain.certain(chain.modules["m0.py"], "go"); got != tc.certain {
+			t.Errorf("chain of %d modules: certain %t", tc.modules, got)
+		}
+	}
 	// The readers of a proof enter a function too.
 	set = orderedPythonSet(t, map[string]string{"a.py": "def go(c):\n    return c\n", "b.py": "def go(c):\n    return c\n", "main.py": branches("go") + "def outer(c):\n    return go(c)\n"}, false)
 	m := set.modules["main.py"]

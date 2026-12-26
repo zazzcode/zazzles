@@ -63,6 +63,15 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 	return staticUnknown()
 }
 
+// member looks up a name in the module that a value stands for. Each reader of such a value asks
+// here, so that what it gets keeps the doubt about the module.
+func (f *pythonStatic) member(of *pythonStaticValue, name string) *pythonStaticValue {
+	h := *f
+	h.module = of.module
+	h.env = map[string]*pythonStaticValue{}
+	return f.through(h.lookup(name), of.open)
+}
+
 // through returns a value that was read through an import, or through a module. open is the name
 // when another import can apply. A function or a module keeps it. Of anything else, as a table,
 // the whole result depends on it.
@@ -136,17 +145,14 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 		obj := f.eval(n.ChildByFieldName("object"))
 		key := pyText(m, n.ChildByFieldName("attribute"))
 		if obj.module != nil && obj.fn == nil {
-			h := *f
-			h.module = obj.module
-			h.env = map[string]*pythonStaticValue{}
-			v := h.lookup(key)
+			v := f.member(obj, key)
 			if !v.known && v.fn == nil && v.module == nil && strings.HasSuffix(obj.module.file, "__init__.py") {
 				// pkg.sub after `import pkg.sub`: the submodule is an attribute of its package.
 				if sub := f.set.importModule(obj.module, "."+key); sub != nil {
-					v = &pythonStaticValue{module: sub, known: true}
+					v = f.through(&pythonStaticValue{module: sub, known: true}, obj.open)
 				}
 			}
-			return f.through(v, obj.open)
+			return v
 		}
 		return staticUnknown()
 	case "subscript":
@@ -555,21 +561,18 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 		sort.Strings(names)
 		out := &pythonStaticValue{known: true, tainted: new(bool), items: []*pythonStaticValue{}}
 		for _, name := range names {
-			h := *f
-			h.module = m
-			h.env = map[string]*pythonStaticValue{}
 			var v *pythonStaticValue
 			if m.imports[name].node != nil && m.funcs[name] == nil {
 				// An imported variable is not evaluated per enumeration (a registry that
 				// a function builds is costly); imported functions and modules still resolve.
 				target, key := f.set.resolve(m, name, 0)
 				if target != nil && (key == "" || target.funcs[key] != nil) {
-					v = h.lookup(name)
+					v = f.member(args[0], name)
 				} else {
 					v = staticUnknown()
 				}
 			} else {
-				v = h.lookup(name)
+				v = f.member(args[0], name)
 			}
 			if dyn := f.set.dynamicMembers[m.file][name]; dyn != nil {
 				v = dyn
@@ -599,10 +602,7 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 			if f.proof && !args[1].proofString {
 				return staticUnknown(), true
 			}
-			h := *f
-			h.module = args[0].module
-			h.env = map[string]*pythonStaticValue{}
-			return h.lookup(args[1].text), true
+			return f.member(args[0], args[1].text), true
 		}
 		return staticUnknown(), true
 	}

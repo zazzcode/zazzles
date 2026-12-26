@@ -93,6 +93,8 @@ type pythonFlow struct {
 	depth         int
 	work          *int
 	followed      *wsgiFollowed
+	// uncertain is set while a function runs that another import can replace.
+	uncertain bool
 	// late is set in the branches after the first elif of a chain. They have
 	// their own limit of helper calls, so that they take none from the code that
 	// follows the chain.

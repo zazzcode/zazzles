@@ -327,7 +327,10 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	if open := callable.open; open != nil {
 		last := *callable
 		last.open = nil
+		outside := f.uncertain
+		f.uncertain = true
 		v := f.boundHelper(call, &last, values, named...)
+		f.uncertain = outside
 		return openValue(withArguments(v, slices.Concat(values, named)), open, f.module.evidence("call_argument_dependency", call))
 	}
 	m, fn := callable.module, callable.fn

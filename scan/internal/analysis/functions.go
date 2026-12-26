@@ -14,6 +14,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 // EnclosingFunction is one row of the report's functions table
@@ -368,6 +370,7 @@ func ValidateFunctions(r *AnalysisReport) error {
 			return fmt.Errorf("%s.parent_id: a function with a name is part of no other one", at)
 		}
 	}
+	var visits scanreceipt.JavaVisits
 	holder := map[functionSink]string{}
 	for i, u := range r.Uses {
 		at := fmt.Sprintf("uses[%d].function_id", i)
@@ -377,6 +380,16 @@ func ValidateFunctions(r *AnalysisReport) error {
 			return fmt.Errorf("%s: two uses at one operation name different functions", at)
 		}
 		holder[key] = u.FunctionID
+		if u.Kind == "outbound_http_candidate" {
+			var function scanreceipt.Site
+			if n, exists := rows[u.FunctionID]; exists {
+				f := r.Functions[n]
+				function = citationSite(Evidence{Span: f.Span, SHA256: f.SHA256})
+			}
+			if problem := scanreceipt.RecordObservation(&visits, u.InvocationContextID, citationSite(u.Sink), function, u.Context, citationSite); problem != "" {
+				return fmt.Errorf("%s: %s", at, problem)
+			}
+		}
 		if u.FunctionID == "" {
 			continue
 		}

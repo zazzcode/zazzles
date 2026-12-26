@@ -39,7 +39,7 @@ pages say so.
 | Account Enumeration; Weak Password Recovery; Weak Password Hashing | `account` | JS/TS, PHP | `pack.account`: `account-components-v2`, one question set for each kind | [Account security](../../docs/scan/analysis/account-security.md) |
 | Insecure Configuration | `configuration` | JS/TS, PHP and deployment files | `pack.configuration`: `configuration-components-v7`; `configuration-listing-disclosure-v1` for directory listings | [Configuration](../../docs/scan/analysis/configuration.md) |
 | Input Validation | `input-validation` (registered as `validation`) | All | `pack.validation`: `validation-components-v2` | [Input validation](../../docs/scan/analysis/input-validation.md) |
-| Observation, not an analyzer: outbound calls | `outbound` | All | `pack.outbound`: no questions, `not_run` | [Destination origin](../../docs/scan/analysis/ssrf.md#destination-origin) |
+| Observation, not an analyzer: outbound calls | `outbound` | All plus Java | `pack.outbound`: no questions, `not_run` | [Destination origin](../../docs/scan/analysis/ssrf.md#destination-origin) |
 
 **How one record is judged.** A language adapter establishes the operation, its values and its controls. The catalog selects the pack's
 components for the verified language, entry, contract and claim. The judge asks the questions of the record's protocol. The family's
@@ -86,7 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
-| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments, script and template source, object decoding and servlet destinations |
+| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments, script and template source, object decoding, servlet destinations and fixed outbound calls |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
@@ -96,7 +96,12 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Destination of outbound calls | Language adapters; shared provenance in `scan/internal/parse` | Observation descriptors (`outbound.go`) and the SSRF contracts (`ssrf.go`) |
 | Findings and exports | `scan/internal/report`, `scan/cli` | JSON carries the detailed selection provenance |
 
-A material item has one runtime owner. A family reuses selected shared language sections and does not create a second policy path.
+For every language, start with the [owner of the rule](README.md#where-a-rule-belongs).
+Keep the syntax, binding and source tests together in the language package. The family owns
+one decision for every language. A new spelling changes the binding. A new decision needs
+a fact that any reader can supply. Keep related helpers together. Near 500 lines, look for
+a responsibility a reader can understand and test separately. Keep a cohesive file intact
+when splitting would scatter a single change across small files.
 
 Catalog identities are `pack.<family>`, `claim.<family>`, `evidence.<family>`, `flow.<family>` or `flow.local`, `language.<language>` for SQL
 and `language.<family>.<language>` for the others, `entry.<kind>`, `source.<input>` and `api.<operation-contract-id>`. Each family projection
@@ -258,6 +263,17 @@ uses `java-handlebars-inline-v1` with the template claim and engine context.
 Compilation alone cannot establish a browser output. The [field index](../../scan/internal/langjava/fields.go)
 collects shadowing declarations once per class. Both readers check the receiver,
 input and last transfer against the [saved citations](../../internal/scanreceipt/java_code.go).
+
+For [Java fixed destinations](../../docs/scan/analysis/ssrf.md#java-fixed-destinations),
+the [invocation walk](../../scan/internal/langjava/invocation.go) visits each operation.
+[Helper binding](../../scan/internal/langjava/helper.go) pairs each caller's arguments
+with the shared declaration. The [Java reader](../../scan/internal/langjava/outbound.go)
+checks the client and ordered arguments before assigning the destination role.
+`java-spring-head-observation-v1` records the operation without asking questions.
+[Scan](../../scan/internal/analysis/saved_operations.go) and
+[Agent](../../agent/internal/codescan/wire_operations.go) convert their own report types
+for [one check](../../internal/scanreceipt/java_outbound.go) of the receiver and literal.
+Parameterless handlers spend only the expansion budget left by the other handlers.
 
 The [Java decoder](../../docs/scan/analysis/deserialization.md#java-http-strings) shares the
 string and field binding. It selects `java-xstream-string-v1` and a single data path.

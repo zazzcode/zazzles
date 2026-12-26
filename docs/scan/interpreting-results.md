@@ -832,7 +832,9 @@ which is judged.
 - **The languages differ.** JavaScript and TypeScript record an observation for every origin of the
   address, also the environment or a constant. Python and PHP record one only when the address comes
   from stored data or from the response of another request. A call to an address from the environment
-  or a constant gives no record there.
+  or a constant gives no record there. Java records a [fixed string](analysis/ssrf.md#java-fixed-destinations)
+  on a bound client. Its destination evidence identifies the literal and, when a helper forwards
+  it, the caller's argument and the receiving parameter.
 - `outbound.destination_origin` names the origin of the address. In JavaScript and TypeScript,
   `outbound.destination_provenance` can add the source, the steps and the gaps, for example a setting
   and its default value.

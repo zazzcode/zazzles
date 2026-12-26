@@ -21,64 +21,84 @@ type TooNew struct {
 	Clears []string `json:"clears"`
 }
 
-// ClearsID reports whether the release clears an advisory. No release clears none.
-func (t *TooNew) ClearsID(id string) bool { return t != nil && slices.Contains(t.Clears, id) }
+// ClearsID reports whether the release clears an advisory.
+func (t TooNew) ClearsID(id string) bool { return slices.Contains(t.Clears, id) }
+
+// YoungClears reports whether a release that is too new clears an advisory.
+func (f Fix) YoungClears(id string) bool {
+	return slices.ContainsFunc(f.TooNew, func(t TooNew) bool { return t.ClearsID(id) })
+}
 
 // maxNamedAdvisories bounds the IDs that a text about a release names.
 const maxNamedAdvisories = 5
 
-// TooNewRow is one row of the list of fixes that are too new to install, "" when the library has none.
-func TooNewRow(l Library) string {
-	t := l.Fix.TooNew
-	if t == nil {
-		return ""
+// TooNewRows are the rows of the list of fixes that are too new to install.
+func TooNewRows(l Library) []string {
+	var rows []string
+	for _, t := range l.Fix.TooNew {
+		rows = append(rows, fmt.Sprintf("%s was published %s and can be installed from %s (%s%s; %s)", codeSpan(l.Name+" "+t.Target), codeSpan(t.Published), codeSpan(t.InstallableAt),
+			stepSize(t.Change, "%s; "), clearsText(l, t), besideText(l.Fix, t)))
 	}
-	return fmt.Sprintf("%s was published %s and can be installed from %s (%s; %s)", codeSpan(l.Name+" "+t.Target), codeSpan(t.Published), codeSpan(t.InstallableAt), clearsText(l), besideText(l.Fix))
+	return rows
 }
 
 // FixAgeText says beside a package what is known about the age of its fix, "" when there is nothing to say.
 func FixAgeText(l Library) string {
-	if t := l.Fix.TooNew; t != nil {
-		text := fmt.Sprintf("Too new to install: %s was published %s and can be installed from %s. It %s; %s.", codeSpan(t.Target), codeSpan(t.Published), codeSpan(t.InstallableAt), clearsText(l), besideText(l.Fix))
-		if l.Fix.AgeReason != "" {
-			text += " " + unknownAge
-		}
-		return text
+	var texts []string
+	for _, t := range l.Fix.TooNew {
+		texts = append(texts, fmt.Sprintf("Too new to install: %s%s was published %s and can be installed from %s. It %s; %s.", codeSpan(t.Target), stepSize(t.Change, " (%s)"),
+			codeSpan(t.Published), codeSpan(t.InstallableAt), clearsText(l, t), besideText(l.Fix, t)))
 	}
-	if l.Fix.AgeReason != "" {
-		return unknownAge
+	switch {
+	case l.Fix.AgeReason == "":
+	case l.Fix.Target != "":
+		texts = append(texts, unknownAge)
+	default:
+		texts = append(texts, unknownWithoutTarget)
 	}
-	return ""
+	return strings.Join(texts, " ")
 }
 
-const unknownAge = "The publish time of the target is not known, so the target can be younger than the minimum release age."
+const (
+	unknownAge           = "The publish time of the target is not known, so the target can be younger than the minimum release age."
+	unknownWithoutTarget = "The publish time of a release that clears a part of the advisories is not known. If it is younger than the minimum release age, an older release can be the fix target."
+)
 
-func clearsText(l Library) string {
+// stepSize writes the size of a step, "" when it is not known.
+func stepSize(change, format string) string {
+	if change == "" || change == "unknown" {
+		return ""
+	}
+	return fmt.Sprintf(format, change)
+}
+
+func clearsText(l Library, t TooNew) string {
 	noun := "advisories"
 	if len(l.Advisories) == 1 {
 		noun = "advisory"
 	}
-	return fmt.Sprintf("clears %d of %d %s", len(l.Fix.TooNew.Clears), len(l.Advisories), noun)
+	return fmt.Sprintf("clears %d of %d %s", len(t.Clears), len(l.Advisories), noun)
 }
 
-// besideText compares the release that is too new with the fix target.
-func besideText(f Fix) string {
+// besideText compares a release that is too new with the fix target.
+func besideText(f Fix, t TooNew) string {
 	if f.Target == "" {
 		return "no older release is a fix target"
 	}
+	target := "the fix target " + codeSpan(f.Target) + stepSize(f.Change, " (%s)")
 	var open []string
 	for _, id := range f.Unresolved {
-		if f.TooNew.ClearsID(id) {
+		if t.ClearsID(id) {
 			open = append(open, codeSpan(id))
 		}
 	}
 	if len(open) == 0 {
-		return "the fix target " + codeSpan(f.Target) + " clears the same"
+		return target + " clears the same"
 	}
 	if more := len(open) - maxNamedAdvisories; more > 0 {
 		open = append(open[:maxNamedAdvisories], fmt.Sprintf("%d more", more))
 	}
-	return "of these, the fix target " + codeSpan(f.Target) + " leaves open " + strings.Join(open, ", ")
+	return "of these, " + target + " leaves open " + strings.Join(open, ", ")
 }
 
 func codeSpan(s string) string { return "`" + strings.ReplaceAll(CleanText(s), "`", "'") + "`" }

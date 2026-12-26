@@ -135,11 +135,18 @@ func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySou
 		source.Manifest, source.Modules = packages.Modules[0].Manifest, len(packages.Modules)-1
 	}
 	source.Releases = map[string][]string{}
-	policy := b.inventoryAgePolicy(packages)
 	for _, r := range packages.Releases {
 		source.Releases[r.Name] = r.Versions
-		if maveninv.Unaged(r, policy) {
-			source.Unaged = append(source.Unaged, r.Name)
+	}
+	if policy := b.inventoryAgePolicy(packages); policy.Minutes > 0 {
+		source.MinReleaseAge = policy.Minutes
+		source.AgeState = func(name, version string) string {
+			for _, r := range packages.Releases {
+				if r.Name == name {
+					return maveninv.AgeState(r, version, policy)
+				}
+			}
+			return "unknown"
 		}
 	}
 	for _, l := range packages.Limits {

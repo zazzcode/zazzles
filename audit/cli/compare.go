@@ -18,6 +18,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
@@ -394,6 +395,12 @@ func loadManifestSide(dir string, q *queryBundle, f model.Findings, side *compar
 		}
 		sp := sideProject(p, findingsRef, &m.Projects[i])
 		readGraph(b, i, p, f.Scope, &sp)
+		if saved := m.Projects[i].Inventory; saved != nil {
+			// An inventory that cannot be read has failed the checks above, or its project.
+			if packages, err := inventory.Decode(b.Raw[saved.Path]); err == nil && packages.ReleasesAt != "" {
+				sp.ReleaseAge = model.FloorCondition(b.inventoryAgePolicy(packages).Minutes, strconv.Quote)
+			}
+		}
 		sp.PublisherClear = publisherClear(answers, p.Ecosystem)
 		side.Projects = append(side.Projects, sp)
 	}
@@ -417,7 +424,11 @@ func applyManifestOptions(side *compare.Side, m manifest) {
 	}
 	if m.Run != nil {
 		options := m.Run.EffectiveAdvisoryOptions()
-		side.AdvisorySources, side.MinReleaseAge = options.Sources, options.MinReleaseAge
+		side.AdvisorySources = options.Sources
+		// This is the floor of the recommendations. That of a project with an inventory is its own release-age policy.
+		if options.RemediationFacts != nil && *options.RemediationFacts {
+			side.MinReleaseAge = options.MinReleaseAge
+		}
 	}
 }
 

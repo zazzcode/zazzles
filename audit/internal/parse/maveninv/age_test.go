@@ -2,7 +2,9 @@ package maveninv
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -26,20 +28,25 @@ func TestAgedFix(t *testing.T) {
 		changed  string
 		times    map[string]string // of the releases 1.1 to 1.4
 		policy   facts.ReleaseAgePolicy
-		want     string // target, reason of its age, too new, number that it clears, unresolved
+		want     string // target, reason of its age, each too new with the number that it clears, unresolved
 	}{
-		{"the list is old", []string{"<1.2"}, old, nil, day, "1.2   0 0"},
-		{"the list is young, the release is not", []string{"<1.2"}, young, map[string]string{"1.2": old}, day, "1.2   0 0"},
-		{"a higher release is old enough", []string{"<1.2"}, young, map[string]string{"1.2": young, "1.3": old}, day, "1.3  1.2 1 0"},
-		{"two are too young", []string{"<1.2"}, young, map[string]string{"1.2": young, "1.3": young, "1.4": old}, day, "1.4  1.2 1 0"},
-		{"only a young one clears", []string{"<1.4"}, young, map[string]string{"1.4": young}, day, "  1.4 1 1"},
-		{"an older one clears a part", []string{"<1.2", "<1.4"}, young, map[string]string{"1.4": young, "1.2": old}, day, "1.2  1.4 2 1"},
-		{"the time is not known", []string{"<1.2"}, young, nil, day, "1.2 " + unknown + "  0 0"},
-		{"neither time is known", []string{"<1.2"}, "", nil, day, "1.2 " + unknown + "  0 0"},
-		{"the next one is not known", []string{"<1.2"}, young, map[string]string{"1.2": young}, day, "1.3 " + unknown + " 1.2 1 0"},
-		{"an advisory without a fix stays open", []string{"<1.4", "<=9"}, young, map[string]string{"1.4": young}, day, "  1.4 1 2"},
-		{"no release clears", []string{"<2"}, young, nil, day, "   0 1"},
-		{"no minimum", []string{"<1.2"}, young, map[string]string{"1.2": young}, facts.ReleaseAgePolicy{}, "1.2   0 0"},
+		{"the list is old", []string{"<1.2"}, old, nil, day, "1.2   0"},
+		{"the list is young, the release is not", []string{"<1.2"}, young, map[string]string{"1.2": old}, day, "1.2   0"},
+		{"a higher release is old enough", []string{"<1.2"}, young, map[string]string{"1.2": young, "1.3": old}, day, "1.3  1.2=1 0"},
+		{"two are too young", []string{"<1.2"}, young, map[string]string{"1.2": young, "1.3": young, "1.4": old}, day, "1.4  1.2=1 0"},
+		{"only a young one clears", []string{"<1.4"}, young, map[string]string{"1.4": young}, day, "  1.4=1 1"},
+		{"an older one clears a part", []string{"<1.2", "<1.4"}, young, map[string]string{"1.4": young, "1.2": old}, day, "1.2  1.4=2 1"},
+		{"the time is not known", []string{"<1.2"}, young, nil, day, "1.2 " + unknown + "  0"},
+		{"neither time is known", []string{"<1.2"}, "", nil, day, "1.2 " + unknown + "  0"},
+		{"the next one is not known", []string{"<1.2"}, young, map[string]string{"1.2": young}, day, "1.3 " + unknown + " 1.2=1 0"},
+		{"an advisory without a fix stays open", []string{"<1.4", "<=9"}, young, map[string]string{"1.4": young}, day, "  1.4=1 2"},
+		{"no release clears", []string{"<2"}, young, nil, day, "   1"},
+		// Without 1.3 and 1.4, which lie in a later range of the first advisory, 1.2 is the target.
+		{"a young one makes another advisory decide", []string{"<1.2 || >=1.3 <1.5", "<1.3"}, young, map[string]string{"1.2": old, "1.3": young, "1.4": young}, day, "1.2  1.3=1 1"},
+		{"each of two young ones clears another advisory", []string{"<1.2 || >=1.3 <1.5", "<1.3"}, young, map[string]string{"1.2": young, "1.3": young, "1.4": young}, day, "  1.2=1,1.3=1 2"},
+		{"no target, and what that rests on is old", []string{"<1.2 || >=1.3 <1.5", "<1.3"}, young, map[string]string{"1.2": old, "1.3": old}, day, "   2"},
+		{"no target, and what that rests on is not known", []string{"<1.2 || >=1.3 <1.5", "<1.3"}, young, map[string]string{"1.2": old}, day, " " + unknown + "  2"},
+		{"no minimum", []string{"<1.2"}, young, map[string]string{"1.2": young}, facts.ReleaseAgePolicy{}, "1.2   0"},
 	} {
 		l := model.Library{Name: "g:a", Version: "1.0"}
 		for n, affected := range c.affected {
@@ -49,15 +56,15 @@ func TestAgedFix(t *testing.T) {
 		for version, at := range c.times {
 			r.SetPublishTime(version, at)
 		}
-		fix := agedFix(l, r, c.policy)
-		target, clears := "", 0
-		if fix.TooNew != nil {
-			target, clears = fix.TooNew.Target, len(fix.TooNew.Clears)
-			if fix.TooNew.Published != young || fix.TooNew.InstallableAt != "2026-11-30T02:00:00Z" || fix.TooNew.Change != "minor" {
-				t.Errorf("%s: %+v", c.name, fix.TooNew)
+		fix, _ := agedFix(l, r, c.policy)
+		var passed []string
+		for _, n := range fix.TooNew {
+			passed = append(passed, fmt.Sprintf("%s=%d", n.Target, len(n.Clears)))
+			if n.Published != young || n.InstallableAt != "2026-11-30T02:00:00Z" || n.Change != "minor" {
+				t.Errorf("%s: %+v", c.name, n)
 			}
 		}
-		if got := fmt.Sprintf("%s %s %s %d %d", fix.Target, fix.AgeReason, target, clears, len(fix.Unresolved)); got != c.want {
+		if got := fmt.Sprintf("%s %s %s %d", fix.Target, fix.AgeReason, strings.Join(passed, ","), len(fix.Unresolved)); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
@@ -96,6 +103,79 @@ func TestReadTimesBound(t *testing.T) {
 		}
 		if fix := libraries[0].Fix; fix.Target != c.want || (fix.AgeReason == "") != (c.name == "the third is old") {
 			t.Errorf("%s: %+v", c.name, fix)
+		}
+	}
+}
+
+// The rule, on random ranges: releases that are too young do not change the answer among the others, the saved
+// times are enough to give it again, and each advisory that a young release alone clears has one that is named.
+func TestYoungReleasesChangeNothing(t *testing.T) {
+	random := rand.New(rand.NewPCG(37, 1))
+	conflicts := 0
+	for n := range 3000 {
+		l, all := model.Library{Name: "g:a", Version: "1.0"}, []string{"1.1", "1.2", "1.3", "1.4", "1.5", "1.6"}
+		for k := range 1 + random.IntN(3) {
+			end := 1 + random.IntN(6)
+			affected := fmt.Sprintf("<1.%d", end)
+			if start := end + 1 + random.IntN(3); start < 7 {
+				affected += fmt.Sprintf(" || >=1.%d <1.%d", start, start+1+random.IntN(2))
+			}
+			l.Advisories = append(l.Advisories, advisoryOf(fmt.Sprint("GHSA-", k), "1.0", affected))
+		}
+		times, admitted := map[string]string{}, []string{}
+		for _, v := range all {
+			if times[v] = young; random.IntN(2) == 0 {
+				times[v], admitted = old, append(admitted, v)
+			}
+		}
+		r := inventory.Releases{Name: "g:a", Versions: all, Changed: young}
+		for {
+			_, version := agedFix(l, r, day)
+			if version == "" {
+				break
+			}
+			r.SetPublishTime(version, times[version])
+		}
+		got, _ := agedFix(l, r, day)
+		want, _ := publishedFix(l, admitted)
+		if got.Target != want.Target || !slices.Equal(got.Unresolved, want.Unresolved) || got.AgeReason != "" {
+			t.Fatalf("%d: %+v\n got %+v\nwant %+v\ntimes %v", n, l.Advisories, got, want, times)
+		}
+		if first, _ := publishedFix(l, all); first.Target == "" && got.Target != "" {
+			conflicts++
+		}
+		for _, id := range got.Unresolved {
+			a := l.Advisories[slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return a.IDs[0] == id })]
+			alone := !slices.ContainsFunc(admitted, func(v string) bool { return clears(a, v) })
+			if alone && slices.ContainsFunc(all, func(v string) bool { return clears(a, v) }) && !got.YoungClears(id) {
+				t.Fatalf("%d: only a young release clears %s, and none is named: %+v", n, id, got)
+			}
+		}
+	}
+	if conflicts == 0 {
+		t.Error("no case in which a young release takes the target away")
+	}
+}
+
+// Two installed versions of one package share its times, the bound and the end of the questions.
+func TestReadTimesOfTwoVersions(t *testing.T) {
+	versions := []string{"1", "1.5"}
+	for n := range 30 {
+		versions = append(versions, fmt.Sprint(n+2))
+	}
+	record := `"vulnerabilities":[{"id":"GHSA-2222-2222-2222","affected":[{"package":{"ecosystem":"Maven","name":"g:a"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"%s"}]}]}]}]`
+	row := func(version, fixed string) string {
+		return `{"package":{"name":"g:a","version":"` + version + `","ecosystem":"Maven"},` + fmt.Sprintf(record, fixed) + `}`
+	}
+	raw := []byte(`{"results":[{"source":{"type":"sbom"},"packages":[` + row("1", "1.5") + "," + row("1.5", "9") + `]}]}`)
+	for name, c := range map[string]struct {
+		at    string
+		asked int
+	}{"the bound": {young, maxTimes}, "a time that is not known": {"", 1}} {
+		asked := 0
+		ReadTimes(raw, []inventory.Releases{{Name: "g:a", Versions: versions, Changed: young}}, day, func(string, string) string { asked++; return c.at })
+		if asked != c.asked {
+			t.Errorf("%s: asked %d times", name, asked)
 		}
 	}
 }

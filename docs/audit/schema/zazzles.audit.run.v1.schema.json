@@ -707,15 +707,18 @@
           }
         },
         "age_reason": {
-          "description": "release_age_unknown when Audit could not tell whether the target has the minimum release age.",
+          "description": "release_age_unknown when Audit could not tell whether the target, or without one a release that this depends on, has the minimum release age.",
           "type": "string",
           "enum": [
             "release_age_unknown"
           ]
         },
         "too_new": {
-          "description": "The release that would be the target if it had the minimum release age.",
-          "$ref": "#/$defs/TooNew"
+          "description": "The releases that were left out because they are younger than the minimum release age; each clears an advisory that none before it clears.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TooNew"
+          }
         }
       },
       "required": [
@@ -731,7 +734,7 @@
       "type": "object",
       "properties": {
         "target": {
-          "description": "The release, which would be the target if it had the minimum release age.",
+          "description": "The release.",
           "type": "string"
         },
         "change": {

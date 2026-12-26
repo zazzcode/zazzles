@@ -224,7 +224,7 @@ func TestPublishedFix(t *testing.T) {
 		for n, affected := range c.affected {
 			l.Advisories = append(l.Advisories, advisoryOf(fmt.Sprint("GHSA-", n), c.installed, affected))
 		}
-		fix := publishedFix(l, c.releases)
+		fix, _ := publishedFix(l, c.releases)
 		if fix.Target != c.want || fix.Available != (c.want != "") || (fix.Package != "") != fix.Available || len(fix.Unresolved) != c.unresolved || fix.Change != c.change {
 			t.Errorf("%s: %+v", c.name, fix)
 		}

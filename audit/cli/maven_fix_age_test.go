@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"reflect"
@@ -75,17 +77,17 @@ func youngProbe(t *testing.T, args ...string) (out string, asked []string) {
 	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
 	mavenScanner(t, probeScan(t), 1)
 	env, paths := publishTimes(t, mavenCentral(t, map[string]*string{
-		releaseList("org.yaml:snakeyaml"):                    releaseListText("1.33", "2.0", "2.1"),
+		releaseList("org.yaml:snakeyaml"):                    releaseListText("1.33", "2.0"),
 		releaseList("commons-io:commons-io"):                 releaseListText("2.11.0", "2.14.0"),
 		releaseList("commons-fileupload:commons-fileupload"): releaseListText("1.4", "1.5", "1.6.0"),
 		releaseList("com.mysql:mysql-connector-j"):           releaseListText("8.0.33", "8.2.0"),
-		releaseList("com.google.protobuf:protobuf-java"):     releaseListText("3.21.9", "3.25.5"),
+		releaseList("com.google.protobuf:protobuf-java"):     releaseListText("3.21.9", "3.25.5", "4.27.5"),
 	}), map[string]string{
-		"org.yaml:snakeyaml": youngRelease, "org.yaml:snakeyaml 2.0": youngRelease, "org.yaml:snakeyaml 2.1": oldRelease,
+		"org.yaml:snakeyaml": youngRelease, "org.yaml:snakeyaml 2.0": refused,
 		"commons-io:commons-io": youngRelease, "commons-io:commons-io 2.14.0": youngRelease,
 		"commons-fileupload:commons-fileupload": youngRelease, "commons-fileupload:commons-fileupload 1.6.0": youngRelease, "commons-fileupload:commons-fileupload 1.5": oldRelease,
 		"com.mysql:mysql-connector-j": youngRelease, "com.mysql:mysql-connector-j 8.2.0": notHeld,
-		"com.google.protobuf:protobuf-java": youngRelease, "com.google.protobuf:protobuf-java 3.25.5": refused,
+		"com.google.protobuf:protobuf-java": youngRelease, "com.google.protobuf:protobuf-java 3.25.5": youngRelease, "com.google.protobuf:protobuf-java 4.27.5": oldRelease,
 	})
 	expect(t, 0, env, append([]string{"run", "--target", target, "--out", out}, args...)...)
 	return out, *paths
@@ -104,21 +106,21 @@ func TestMavenFixTooYoung(t *testing.T) {
 	out, asked := youngProbe(t)
 	f := findings(t, out)
 	p := mavenProjectOf(t, f)
-	young := func(version, change string, clears ...string) *model.TooNew {
-		return &model.TooNew{Target: version, Change: change, Published: youngRelease, InstallableAt: youngUntil, Clears: clears}
+	young := func(version, change string, clears ...string) []model.TooNew {
+		return []model.TooNew{{Target: version, Change: change, Published: youngRelease, InstallableAt: youngUntil, Clears: clears}}
 	}
 	const unknown = model.ReleaseAgeUnknown
 	fixes := fixesOf(p)
 	for name, want := range map[string]model.Fix{
-		"org.yaml:snakeyaml":                    {Target: "2.1", TooNew: young("2.0", "major", "CVE-2022-1471")},
+		"org.yaml:snakeyaml":                    {Target: "2.0", AgeReason: unknown},
 		"commons-io:commons-io":                 {TooNew: young("2.14.0", "minor", "CVE-2024-47554"), Unresolved: []string{"CVE-2024-47554"}},
 		"commons-fileupload:commons-fileupload": {Target: "1.5", TooNew: young("1.6.0", "minor", "CVE-2023-24998", "CVE-2025-48976"), Unresolved: []string{"CVE-2025-48976"}},
 		"com.mysql:mysql-connector-j":           {Target: "8.2.0", AgeReason: unknown},
-		"com.google.protobuf:protobuf-java":     {Target: "3.25.5", AgeReason: unknown},
+		"com.google.protobuf:protobuf-java":     {Target: "4.27.5", TooNew: young("3.25.5", "minor", "CVE-2024-7254")},
 	} {
 		got := fixes[name]
 		if got.TooNew != nil {
-			slices.Sort(got.TooNew.Clears)
+			slices.Sort(got.TooNew[0].Clears)
 		}
 		if got.Target != want.Target || got.Available != (want.Target != "") || got.AgeReason != want.AgeReason || !reflect.DeepEqual(got.TooNew, want.TooNew) || !slices.Equal(got.Unresolved, want.Unresolved) {
 			t.Errorf("%s: %+v %+v", name, got, got.TooNew)
@@ -129,7 +131,7 @@ func TestMavenFixTooYoung(t *testing.T) {
 		t.Errorf("asked for %q", asked)
 	}
 	limits := projectLimits(f, p)
-	if want := "1 vulnerable package has no fix target: the release that clears its advisories is younger than the minimum release age"; !slices.Contains(limits, want) || targetCounts(limits) != len(p.Libraries) {
+	if want := "1 vulnerable package has no fix target, and a release that clears at least one of its advisories is younger than the minimum release age"; !slices.Contains(limits, want) || targetCounts(limits) != len(p.Libraries) {
 		t.Errorf("limits %q", limits)
 	}
 	if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
@@ -139,10 +141,10 @@ func TestMavenFixTooYoung(t *testing.T) {
 	for name, text := range reports {
 		for _, want := range []string{
 			"Fixes too new to install",
-			"commons-io:commons-io 2.14.0 was published " + youngRelease + " and can be installed from " + youngUntil + " (clears 1 of 1 advisory; no older release is a fix target)",
-			"org.yaml:snakeyaml 2.0 was published " + youngRelease + " and can be installed from " + youngUntil + " (clears 1 of 1 advisory; the fix target 2.1 clears the same)",
-			"(clears 2 of 2 advisories; of these, the fix target 1.5 leaves open CVE-2025-48976)",
-			"Fix targets of unknown age", "com.google.protobuf:protobuf-java 3.25.5; com.mysql:mysql-connector-j 8.2.0.",
+			"commons-io:commons-io 2.14.0 was published " + youngRelease + " and can be installed from " + youngUntil + " (minor; clears 1 of 1 advisory; no older release is a fix target)",
+			"com.google.protobuf:protobuf-java 3.25.5 was published " + youngRelease + " and can be installed from " + youngUntil + " (minor; clears 1 of 1 advisory; the fix target 4.27.5 (major) clears the same)",
+			"(minor; clears 2 of 2 advisories; of these, the fix target 1.5 (minor) leaves open CVE-2025-48976)",
+			"Fix targets of unknown age", "com.mysql:mysql-connector-j 8.2.0; org.yaml:snakeyaml 2.0.",
 		} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%s does not say %q", name, want)
@@ -155,8 +157,8 @@ func TestMavenFixTooYoung(t *testing.T) {
 	page := reports["report.html"]
 	for want, times := range map[string]int{
 		// In the table and in the list of packages without a fix.
-		"Too new to install: 2.14.0 was published " + youngRelease + " and can be installed from " + youngUntil + ". It clears 1 of 1 advisory; no older release is a fix target.": 2,
-		"Too new to install: 2.0 was published ": 1,
+		"Too new to install: 2.14.0 (minor) was published " + youngRelease + " and can be installed from " + youngUntil + ". It clears 1 of 1 advisory; no older release is a fix target.": 2,
+		"Too new to install: 3.25.5 (minor) was published ":                                                       1,
 		"The publish time of the target is not known, so the target can be younger than the minimum release age.": 2,
 	} {
 		if got := strings.Count(page, want); got != times {
@@ -183,7 +185,7 @@ func TestMavenFixAgeReplay(t *testing.T) {
 		t.Error("a later replay gives other fixes")
 	}
 	for _, name := range []string{digestName, "summary.md"} {
-		if a, b := ageLines(get(t, filepath.Join(out, name))), ageLines(get(t, filepath.Join(later, name))); len(a) != 2 || !slices.Equal(a, b) {
+		if a, b := ageLines(get(t, filepath.Join(out, name))), ageLines(get(t, filepath.Join(later, name))); len(a) != 3 || !slices.Equal(a, b) {
 			t.Errorf("%s: %q and %q", name, a, b)
 		}
 	}
@@ -191,7 +193,7 @@ func TestMavenFixAgeReplay(t *testing.T) {
 
 func ageLines(text []byte) []string {
 	return slices.DeleteFunc(strings.Split(string(text), "\n"), func(line string) bool {
-		return !strings.Contains(line, "Fixes too new") && !strings.Contains(line, "unknown age")
+		return !strings.Contains(line, "effective 1440 minutes (`zazzles-floor`)") && !strings.Contains(line, "Fixes too new") && !strings.Contains(line, "unknown age")
 	})
 }
 
@@ -225,16 +227,16 @@ func TestMavenMinReleaseAge(t *testing.T) {
 		// asked says that single releases were asked for, which a list older than the minimum makes needless.
 		asked bool
 	}{
-		{"0", "0s", "2.0", false},
-		{"1h", "1h0m0s", "2.0", false}, // published ten hours before the run
-		{"200h", "200h0m0s", "", true}, // 2.1 is four days old
+		{"0", "0s", "3.25.5", false},
+		{"1h", "1h0m0s", "3.25.5", false}, // published ten hours before the run
+		{"200h", "200h0m0s", "", true},    // 4.27.5 is four days old
 	} {
 		out, asked := youngProbe(t, "--min-release-age", c.flag)
 		f := findings(t, out)
 		if got := f.Run.Options.MinReleaseAge; got != c.saved || !slices.Contains(f.Run.Args, "--min-release-age="+c.saved) {
 			t.Errorf("%s: saved %q, %q", c.flag, got, f.Run.Args)
 		}
-		if got := fixesOf(mavenProjectOf(t, f))["org.yaml:snakeyaml"].Target; got != c.target || (len(asked) > 0) != c.asked {
+		if got := fixesOf(mavenProjectOf(t, f))["com.google.protobuf:protobuf-java"].Target; got != c.target || (len(asked) > 0) != c.asked {
 			t.Errorf("%s: target %q, asked %q", c.flag, got, asked)
 		}
 		if off := savedInventory(t, out).ReleasesAt == ""; off != (c.flag == "0") {
@@ -252,8 +254,154 @@ func TestGradleFixTooYoung(t *testing.T) {
 	env, _ := publishTimes(t, releaseLists(t, gradleReleases), map[string]string{name: youngRelease, name + " 2.14.0": youngRelease, name + " 2.15.0": oldRelease})
 	expect(t, 0, env, "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, gradleDocument(t)))
 	fix := fixesOf(findings(t, out).Projects[0])[name]
-	if fix.Target != "2.15.0" || fix.TooNew == nil || fix.TooNew.Target != "2.14.0" {
+	if fix.Target != "2.15.0" || len(fix.TooNew) != 1 || fix.TooNew[0].Target != "2.14.0" {
 		t.Errorf("%+v", fix)
 	}
 	sameRun(t, out, replayed(t, 0, out))
+}
+
+// oneProbe is a run of the probe with other releases and advisories of one package, whose list changed ten hours
+// before the run. An advisory is its ranges, such as "0 <1.34, 2.0 <2.1"; "0 <=1.33" ends in a last affected version.
+func oneProbe(t *testing.T, versions []string, times map[string]string, advisories []string, args ...string) (out string, asked []string) {
+	t.Helper()
+	const name = "org.yaml:snakeyaml"
+	var scan map[string]any
+	if err := json.Unmarshal(probeScan(t), &scan); err != nil {
+		t.Fatal(err)
+	}
+	var records []any
+	for n, advisory := range advisories {
+		var events []any
+		for _, part := range strings.Split(advisory, ", ") {
+			start, end, _ := strings.Cut(part, " <")
+			kind := "fixed"
+			if last, ok := strings.CutPrefix(end, "="); ok {
+				kind, end = "last_affected", last
+			}
+			events = append(events, map[string]any{"introduced": start}, map[string]any{kind: end})
+		}
+		records = append(records, map[string]any{"id": fmt.Sprintf("GHSA-%d222-2222-2222", n+2), "affected": []any{map[string]any{
+			"package": map[string]any{"ecosystem": "Maven", "name": name}, "ranges": []any{map[string]any{"type": "ECOSYSTEM", "events": events}}}}})
+	}
+	for _, row := range scan["results"].([]any)[0].(map[string]any)["packages"].([]any) {
+		if row := row.(map[string]any); row["package"].(map[string]any)["name"] == name {
+			row["vulnerabilities"], row["groups"] = records, []any{}
+		}
+	}
+	raw, err := json.Marshal(scan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := map[string]string{name: youngRelease}
+	for version, at := range times {
+		all[name+" "+version] = at
+	}
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, raw, 1)
+	env, paths := publishTimes(t, mavenCentral(t, map[string]*string{releaseList(name): releaseListText(versions...)}), all)
+	expect(t, 0, env, append([]string{"run", "--target", target, "--out", out}, args...)...)
+	sameRun(t, out, replayed(t, 0, out))
+	return out, *paths
+}
+
+func snakeyaml(t *testing.T, out string) model.Fix {
+	t.Helper()
+	return fixesOf(mavenProjectOf(t, findings(t, out)))["org.yaml:snakeyaml"]
+}
+
+// A release that is too young makes a second advisory decide, and no release clears both. The older one stays the target.
+func TestMavenYoungReleaseTakesNoTarget(t *testing.T) {
+	parallel(t)
+	out, asked := oneProbe(t, []string{"1.33", "1.34", "2.0"}, map[string]string{"1.34": oldRelease, "2.0": youngRelease}, []string{"0 <1.34, 2.0 <2.1", "0 <2.0"})
+	fix := snakeyaml(t, out)
+	if fix.Target != "1.34" || !slices.Equal(fix.Unresolved, []string{"GHSA-3222-2222-2222"}) || len(fix.TooNew) != 1 || fix.TooNew[0].Target != "2.0" || !slices.Equal(fix.TooNew[0].Clears, fix.Unresolved) {
+		t.Errorf("%+v", fix)
+	}
+	if len(asked) != 2 {
+		t.Errorf("asked for %q", asked)
+	}
+}
+
+// The page does not say of a release whose time it gives that its age is not known, and it says so of another one.
+func TestMavenNextReleaseAge(t *testing.T) {
+	parallel(t)
+	const notKnown, tooYoung = "Audit does not know its age", "It is younger than the minimum release age."
+	out, _ := oneProbe(t, []string{"1.33", "2.0"}, map[string]string{"2.0": youngRelease}, []string{"0 <2.0", "0 <=1.33"})
+	page := mavenReports(t, out)["report.html"]
+	for _, want := range []string{"Too new to install: 2.0 (major)", "line is 2.0 (a major version)", tooYoung} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page does not say %q", want)
+		}
+	}
+	if strings.Contains(page, notKnown) {
+		t.Error("the page says that the age of 2.0 is not known")
+	}
+	// Nothing rests on 3.0, so its time is not read.
+	out, _ = oneProbe(t, []string{"1.33", "1.34", "3.0"}, map[string]string{"1.34": oldRelease}, []string{"0 <1.34", "0 <=1.34"})
+	if page := mavenReports(t, out)["report.html"]; !strings.Contains(page, "line is 3.0 (a major version)") || !strings.Contains(page, notKnown) {
+		t.Error("the page does not say that the age of the later release is not known")
+	}
+}
+
+// The times were read for the minimum of the run, so an enrich step with another one, or without, changes no
+// target, and a comparison sees no other policy for the project.
+func TestMavenMinimumAfterEnrich(t *testing.T) {
+	parallel(t)
+	run := func() string {
+		out, _ := oneProbe(t, []string{"1.33", "2.0"}, map[string]string{"2.0": youngRelease}, []string{"0 <2.0"})
+		return out
+	}
+	before, after := run(), run()
+	want := snakeyaml(t, before)
+	rows := func(other string) string {
+		r := invoke(ownEnv(t, testEnv()), append(compareArgs(before, other), "--format", "jsonl")...)
+		if r.code != 0 {
+			t.Fatalf("exit %d: %s", r.code, r.stderr)
+		}
+		return r.stdout
+	}
+	for _, args := range [][]string{{"--offline"}, {"--offline", "--remediation-facts", "--min-release-age", "2h"}} {
+		env := testEnv()
+		env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+		expect(t, 0, env, append([]string{"enrich", "--out", after}, args...)...)
+		if got := snakeyaml(t, after); !reflect.DeepEqual(got, want) || len(got.TooNew) != 1 {
+			t.Errorf("%v: %+v", args, got)
+		}
+		again := replayed(t, 0, after)
+		if got := snakeyaml(t, again); !reflect.DeepEqual(got, want) {
+			t.Errorf("%v, replayed: %+v", args, got)
+		}
+		text := rows(after)
+		if strings.Contains(text, "release_age_policy_changed") || len(args) == 1 && strings.Contains(text, "min_release_age_changed") {
+			t.Errorf("%v: a changed minimum in\n%s", args, text)
+		}
+	}
+	other, _ := oneProbe(t, []string{"1.33", "2.0"}, map[string]string{"2.0": youngRelease}, []string{"0 <2.0"}, "--min-release-age", "48h")
+	if !strings.Contains(rows(other), "release_age_policy_changed") {
+		t.Error("a run with another minimum is not told apart")
+	}
+}
+
+// After the first read that fails, a run asks for no other release.
+func TestMavenFailedTimeEndsTheQuestions(t *testing.T) {
+	parallel(t)
+	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	mavenScanner(t, probeScan(t), 1)
+	env, asked := publishTimes(t, mavenCentral(t, nil), map[string]string{"org.yaml:snakeyaml": youngRelease, "commons-io:commons-io": youngRelease})
+	env.packageTransport = refuseFolders(asked, env.packageTransport)
+	expect(t, 0, env, "run", "--target", target, "--out", out)
+	fixes := fixesOf(mavenProjectOf(t, findings(t, out)))
+	if len(*asked) != 1 || fixes["org.yaml:snakeyaml"].AgeReason == "" || fixes["commons-io:commons-io"].AgeReason == "" {
+		t.Errorf("asked for %q: %+v", *asked, fixes)
+	}
+}
+
+func refuseFolders(asked *[]string, inner http.RoundTripper) http.RoundTripper {
+	return adviceTransport(func(r *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(r.URL.Path, "/") {
+			*asked = append(*asked, r.URL.Path)
+			return &http.Response{StatusCode: http.StatusForbidden, Body: http.NoBody}, nil
+		}
+		return inner.RoundTrip(r)
+	})
 }

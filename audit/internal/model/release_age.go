@@ -110,6 +110,12 @@ func ReleaseAgeCondition(p *ReleaseAgePolicy, applied *ReleaseAgeValue, code fun
 	return text + "; effective " + releaseAgeMinutes(p.Effective) + " (" + code(p.Effective.Source) + ")."
 }
 
+// FloorCondition is the release-age condition of a project whose files declare no minimum, so that Audit's
+// own floor applies alone.
+func FloorCondition(minutes int, code func(string) string) string {
+	return ReleaseAgeCondition(&ReleaseAgePolicy{Declared: ReleaseAgeValue{State: "none"}, Effective: ReleaseAgeValue{Minutes: &minutes, Source: "zazzles-floor"}}, nil, code)
+}
+
 func releaseAgeMinutes(v ReleaseAgeValue) string {
 	n := 0
 	if v.Minutes != nil {

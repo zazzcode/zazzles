@@ -63,18 +63,20 @@ const tooNewTerm = "Fixes too new to install"
 func fixAgeNotes(p model.Project) (tooNew, unknown string) {
 	var young, undated []string
 	for _, l := range p.Libraries {
-		if row := model.TooNewRow(l); row != "" {
-			young = append(young, row)
-		}
-		if l.Fix.AgeReason != "" {
+		young = append(young, model.TooNewRows(l)...)
+		switch {
+		case l.Fix.AgeReason == "":
+		case l.Fix.Target != "":
 			undated = append(undated, quoted(l.Name+" "+l.Fix.Target))
+		default:
+			undated = append(undated, "a release of "+quoted(l.Name)+", which has no fix target")
 		}
 	}
 	if len(young) > 0 {
 		tooNew = "each of these releases clears advisories, but it is younger than the minimum release age. " + noted(young) + "."
 	}
 	if len(undated) > 0 {
-		unknown = "Audit could not read when these releases were published, so each can be younger than the minimum release age. " + noted(undated) + "."
+		unknown = "the publish time of each of these is not known, because Audit could not read it or had already asked for ten releases of the package. So it can be younger than the minimum release age. " + noted(undated) + "."
 	}
 	return tooNew, unknown
 }

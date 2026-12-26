@@ -80,7 +80,7 @@ func Libraries(raw []byte, i inventory.Inventory, scope string, policy facts.Rel
 			unlisted = append(unlisted, model.CleanText(l.Name))
 			continue
 		}
-		l.Fix = agedFix(l, i.Releases[n], policy)
+		l.Fix, _ = agedFix(l, i.Releases[n], policy)
 		libraries = append(libraries, l)
 	}
 	if len(unlisted) > 0 {
@@ -111,7 +111,10 @@ func Affected(raw []byte) []string {
 // installed version and lies outside the ranges of the advisories that decide. An advisory decides
 // when it names a fixed version and some such release is outside its ranges. The others stay
 // unresolved. Without a deciding advisory, or a release that clears them all, there is no target.
-func publishedFix(l model.Library, releases []string) model.Fix {
+//
+// rests names the releases that the answer rests on: the target, or, without one, the lowest release that clears
+// each deciding advisory. Rule: without any of the other releases, the answer is the same.
+func publishedFix(l model.Library, releases []string) (fix model.Fix, rests []string) {
 	candidates := slices.DeleteFunc(slices.Clone(releases), func(r string) bool {
 		return !model.MavenEligible(l.Version, r) || model.MavenCompare(r, l.Version) <= 0
 	})
@@ -122,19 +125,28 @@ func publishedFix(l model.Library, releases []string) model.Fix {
 	n := slices.IndexFunc(candidates, func(r string) bool {
 		return !slices.ContainsFunc(deciding, func(a model.Advisory) bool { return !LeavesOut(a, r) })
 	})
-	fix := model.Fix{Source: "tool", Change: "unknown", Unresolved: []string{}}
-	if len(deciding) > 0 && n >= 0 {
+	fix = model.Fix{Source: "tool", Change: "unknown", Unresolved: []string{}}
+	switch {
+	case len(deciding) > 0 && n >= 0:
 		fix.Available, fix.Package, fix.Target = true, l.Name, candidates[n]
 		fix.Change = model.MavenVersions.Change(l.Version, fix.Target)
+		rests = []string{fix.Target}
+	default:
+		for _, a := range deciding {
+			rests = append(rests, candidates[slices.IndexFunc(candidates, func(r string) bool { return LeavesOut(a, r) })])
+		}
 	}
 	for _, a := range l.Advisories {
-		// Patched is empty when a range that holds the installed version ends in no fixed version.
-		if fix.Target == "" || a.Patched == "" || !LeavesOut(a, fix.Target) {
+		if fix.Target == "" || !clears(a, fix.Target) {
 			fix.Unresolved = append(fix.Unresolved, a.IDs[0])
 		}
 	}
-	return fix
+	return fix, rests
 }
+
+// clears reports whether a release clears an advisory of the installed version. Patched is empty when a
+// range that holds the installed version ends in no fixed version.
+func clears(a model.Advisory, version string) bool { return a.Patched != "" && LeavesOut(a, version) }
 
 // LeavesOut reports whether the ranges of the advisory could be read and none holds the version.
 func LeavesOut(a model.Advisory, version string) bool {
@@ -177,7 +189,7 @@ type Facts struct {
 
 // FactsOf reads the advisories of a package against its saved releases, which it finds by name.
 // Rule: Next is tested against every advisory of the installed version, so that it never brings back what the
-// target cleared. An advisory that the release above the minimum age clears is in no count. The run did not ask for the advisories of Next itself, so nothing here says that it has none.
+// target cleared. An advisory that a release that is too new clears is in no count. The run did not ask for the advisories of Next itself, so nothing here says that it has none.
 func FactsOf(l model.Library, releases map[string][]string) Facts {
 	here := cmp.Or(l.Fix.Target, l.Version)
 	outside := func(version string) bool {
@@ -185,7 +197,7 @@ func FactsOf(l model.Library, releases map[string][]string) Facts {
 	}
 	f := Facts{Clear: outside(here)}
 	for _, a := range l.Advisories {
-		if (l.Fix.Target == "" || slices.Contains(l.Fix.Unresolved, a.IDs[0])) && !l.Fix.TooNew.ClearsID(a.IDs[0]) {
+		if (l.Fix.Target == "" || slices.Contains(l.Fix.Unresolved, a.IDs[0])) && !l.Fix.YoungClears(a.IDs[0]) {
 			f.count(l.Version, here, a)
 		}
 	}

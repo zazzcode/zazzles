@@ -101,28 +101,38 @@ func (b *bundle) runInventory(i int, target string, env Env, stderr io.Writer, t
 	}
 }
 
+// folderTimeout bounds one read of the time of a release, with every retry and wait of the registry client.
+const folderTimeout = 30 * time.Second
+
 // readReleaseAges saves the times that tell whether a fix target has the minimum release age. A time that
-// cannot be read is not known: the findings are complete without it, so it does not fail the project.
+// cannot be read is not known: the findings are complete without it, so it does not fail the project. After the
+// first read that fails, the run asks for no other release, so that a registry that is down costs one timeout.
 func (b *bundle) readReleaseAges(ctx context.Context, packages *inventory.Inventory, scan []byte) {
 	if b.minReleaseAge <= 0 || len(packages.Releases) == 0 {
 		return
 	}
 	packages.ReleasesAt = b.Manifest.GeneratedAt
-	modified := func(path string) string {
+	modified := func(ctx context.Context, path string) string {
 		if path == "" {
 			return ""
 		}
 		at, known, err := b.mavenRegistry.Modified(ctx, path)
+		b.releaseTimesFailed = b.releaseTimesFailed || err != nil
 		if err != nil || !known {
 			return ""
 		}
 		return inventory.Time(at)
 	}
 	for n := range packages.Releases {
-		packages.Releases[n].Changed = modified(maven.ReleaseList(packages.Releases[n].Name))
+		packages.Releases[n].Changed = modified(ctx, maven.ReleaseList(packages.Releases[n].Name))
 	}
 	maveninv.ReadTimes(scan, packages.Releases, releaseAgePolicy(*packages, b.minReleaseAge), func(name, version string) string {
-		return modified(maven.ReleaseFolder(name, version))
+		if b.releaseTimesFailed {
+			return ""
+		}
+		limited, cancel := context.WithTimeout(ctx, folderTimeout)
+		defer cancel()
+		return modified(limited, maven.ReleaseFolder(name, version))
 	})
 }
 
@@ -194,7 +204,7 @@ func (b bundle) inventoryLibraries(p projectRun) ([]model.Library, []string, err
 		switch id := l.Name + "@" + l.Version; {
 		case l.Fix.Target != "":
 			targets = append(targets, id)
-		case l.Fix.TooNew != nil:
+		case len(l.Fix.TooNew) > 0:
 			tooNew = append(tooNew, id)
 		case maveninv.NamesFix(l):
 			notProvided = append(notProvided, id)

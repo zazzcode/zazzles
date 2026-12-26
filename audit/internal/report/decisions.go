@@ -61,7 +61,7 @@ func (s screen) Provided(p model.Project, l model.Library) string {
 // FixReason is why a package has no fix target, or why its target leaves advisories open.
 func (s screen) FixReason(p model.Project, l model.Library) string {
 	header := s.headers[projectKey{p.Dir, p.Ecosystem}]
-	return fixReason(p.Ecosystem, l, header.Releases, slices.Contains(header.Unaged, l.Name))
+	return fixReason(p.Ecosystem, l, header.Releases, header.AgeState)
 }
 
 // Unmarked reports whether packages can have a scope that the page does not mark, because the saved inventory

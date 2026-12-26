@@ -189,6 +189,8 @@ type bundle struct {
 	mavenRegistry *maven.HTTPRegistry
 	// minReleaseAge is the minimum release age of the run that is under way.
 	minReleaseAge time.Duration
+	// releaseTimesFailed is set when Maven Central did not answer for the time of a release.
+	releaseTimesFailed bool
 	// suppliedInventories are the files of --java-inventory by project directory. They are not saved.
 	suppliedInventories map[string]string
 	// vars is the environment a run or ingest reads declarations with; it is not saved.

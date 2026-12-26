@@ -68,6 +68,27 @@ cost grow quickly. With 256 comments and 256 calls, median allocations fell from
 [the change](https://github.com/zazzcode/zazzles/pull/664#issuecomment-8074091180).
 This measures parsing and discovery on one synthetic input. A helper still needs its own bindings.
 
+### Check the effects of earlier calls
+
+Two parameters can read the same query field. Checking one parameter before using the other can
+change which calls run. Keep each parameter’s source span, but compare the field and role within
+one invocation when deciding which earlier operations matter. Compare header names without regard
+to case. Preserve case for query keys. A different input makes a useful negative control.
+[The second file-read review](https://github.com/zazzcode/zazzles/pull/688#issuecomment-8080969837)
+caught a missed association even though the argument reached the correct operation.
+
+Place a known operation before and after a large batch of new work. One file-read trial lost the last
+log after 4,000 calls. Reserve work for the old traversal first. When the reader resumes, compare
+the ordered records across handlers as well as inside each helper. In a separate SQL rehearsal, two
+lists of deferred calls put operations in the wrong order. A single list retained their positions.
+Check an earlier call on the same input again after resuming.
+
+A node count can miss repeated work. Move a long comment from one side of a method name to the
+other and count how often the reader looks up the name. In [the third file-read review](https://github.com/zazzcode/zazzles/pull/688#issuecomment-8081240850),
+one lookup per read became one per earlier call. The 1,024-read check kept both gaps and the same
+charged node count. Measure allocations and request bytes separately. Compare original records
+before adding any evidence used only by the test.
+
 ### Keep the browser separate
 
 [Mixed project tests](../../../scan/internal/pipeline/web_ui_test.go) cover Java, Python and PHP with external
@@ -127,6 +148,9 @@ In priority order, these are proposals for the next language.
 4. **Prove one analyzer through the whole path.** Start with logging. Write its own contract and assign a dedicated
    implementer and an independent reviewer. Trace one input to the operation, offline request preview and saved
    report. Include an unrelated receiver and an ambiguous call. Enable another analyzer only with its own evidence.
+5. **Interleave two kinds of work.** Check the original record on each side of a repeated new call.
+   Compare the order, caller, input and uncertainty at the work limit. Test a new operation with the same
+   method name on an unrelated receiver. Check what a family filter leaves in the report and in its coverage text.
 
 For every step, repeat the [offline comparison](../../evaluation/runner-ownership.md#offline-controls) with one,
 two and default workers. The organization trial matched 61 fixture reports and 30 request previews totaling

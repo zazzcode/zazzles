@@ -82,6 +82,8 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Registration evidence](../specifications/scan/java-registration.md) | `scan-java-registration` | 10–22 | Use the shared collector. Show a handed method and a direct call side by side. No inferred route reach. |
 | [Path handling](../specifications/scan/java-path.md) | `scan-java-path` | 14–28 | Prove the nested path operand on a bounded call first. Verify an unrelated receiver and later logging. |
 | [SQL text](../specifications/scan/java-sql-text.md) | `scan-java-sql-text` | 14–30 | Verify the merged invocation and source contracts. Reject a swapped caller even with equal operation counts. |
+| [Command arguments](../specifications/scan/java-command.md) | `scan-java-command` | 18–28 | Reuse the integrated traversal. Verify the launch contract and every vector position, including the executable. |
+| [Redirect destination](../specifications/scan/java-redirect.md) | `scan-java-redirect` | 18–26 | Admit a response separately from the input. Compare destination transfers from two callers. |
 
 ### Entry and analyzer checks
 

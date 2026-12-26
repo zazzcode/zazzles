@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/langjava"
 	"github.com/zazzcode/zazzles/scan/internal/langjs"
 	"github.com/zazzcode/zazzles/scan/internal/langphp"
 	"github.com/zazzcode/zazzles/scan/internal/langpy"
@@ -12,7 +13,7 @@ import (
 )
 
 // Routes scans root and returns a syntactic route inventory. It keeps its own
-// walk, appends the JS/TS, Python and PHP parts in that order, then sorts
+// walk, appends the JS/TS, Python, PHP and Java parts in that order, then sorts
 // routes and gaps by file, byte offset and path or kind.
 func Routes(root string) (*analysis.RouteInventory, error) {
 	parsed, err := walk.Walk(root, walk.Options{})
@@ -26,7 +27,7 @@ func Routes(root string) (*analysis.RouteInventory, error) {
 		Routes:        []analysis.Route{},
 		Gaps:          []analysis.Gap{},
 	}
-	for _, part := range []func(parse.Inventory) ([]analysis.Route, []analysis.Gap, error){langjs.Routes, langpy.Routes, langphp.Routes} {
+	for _, part := range []func(parse.Inventory) ([]analysis.Route, []analysis.Gap, error){langjs.Routes, langpy.Routes, langphp.Routes, langjava.Routes} {
 		routes, gaps, err := part(inv)
 		if err != nil {
 			return nil, err

@@ -22,7 +22,9 @@ type sourceModule struct {
 	interpreterMutations map[string]bool
 	// names is the lazily built index of the names that the file binds; see constant.
 	names *parse.Bindings
-	top   *topNames // see topLevel
+	// source is what parse.AttachSQLTextSource reads of this file, built once.
+	source *sourceCache
+	top    *topNames // see topLevel
 	// claimBody is the function of a function entry while one record of it is assembled; see
 	// functionBody.
 	claimBody analysis.Span
@@ -91,7 +93,7 @@ type sourceModule struct {
 	written map[string]int
 	// stages caches stagesOf by the call of the registration.
 	stages map[stageKey][]routeValue
-	// origins is the lazily built index of assignments and calls; see package_origin.go.
+	// origins is the lazily built index of assignments and calls in origin_definitions.go.
 	origins *originIndex
 	// scopeIndex is the lazily built index of declared names; see scope_names.go.
 	scopeIndex *scopeNames
@@ -189,7 +191,7 @@ type moduleSet struct {
 	storeActive bool
 	// valueUses is the collection of value uses, when it is asked for (value_uses.go).
 	valueUses *jsValueUses
-	// functionRefs caches functionsOf by callee (package_origin.go).
+	// functionRefs caches functionsOf by callee (origin_resolution.go).
 	functionRefs map[calleeKey]calleeTargets
 	// fileOrder is the sorted list moduleFiles last gave.
 	fileOrder []string
@@ -264,7 +266,7 @@ func (s *moduleSet) load(file string) (*sourceModule, error) {
 	if len(recovered) == 0 && s.nextProjectFor(file) != nil && (strings.HasSuffix(file, ".ts") || strings.HasSuffix(file, ".tsx")) {
 		tree, awaited = reparseTypedAwaits(parser, tree, parseSource)
 	}
-	m := &sourceModule{awaitedCalls: awaited, recovered: recovered, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree,
+	m := &sourceModule{source: &sourceCache{}, awaitedCalls: awaited, recovered: recovered, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree,
 		funcs: map[string]*sitter.Node{}, exports: map[string]*sitter.Node{}, imports: map[string]importBinding{}, express: map[string]bool{}, receivers: map[string]bool{}, commandNames: map[string]importBinding{}, fsNames: map[string]importBinding{}}
 	s.modules[file] = m
 	top := tree.RootNode()

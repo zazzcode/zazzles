@@ -401,6 +401,6 @@ func (f *flow) pathCall(call, fn, args *sitter.Node) bool {
 	use := analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, f.module.file, call.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID,
 		Kind: "path_traversal_candidate", Sink: f.module.evidence("path_traversal_candidate", call), Dependencies: b.deps, Context: context, Gaps: gaps,
 		Path: b.facts, APIModel: analysispacks.PathContract(contract), Assessment: analysis.Assessment{Status: "not_run"}}
-	f.uses = append(f.uses, use)
+	f.addUse(use)
 	return true
 }

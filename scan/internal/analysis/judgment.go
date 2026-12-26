@@ -27,7 +27,7 @@ type Judgment struct {
 
 const (
 	JudgmentReusePolicy = "equivalent_completed_requests"
-	JudgmentWireVersion = "evidence-v8"
+	JudgmentWireVersion = "evidence-v9"
 )
 
 // JudgedFollowUpPercent is the follow-up share a judged run records: no share

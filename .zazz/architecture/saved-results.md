@@ -209,7 +209,7 @@ can compute it again.
   (`analysis.Location`), a row saves no ID (each reader derives `reg:v1:`), and `file_digests` holds the digests of the
   files that a location names and `files` does not list. They are the only part of `shared_code` that is not computed from
   saved fields: the collector `parse/registrations.go` reads the uses of values that each language collects
-  (`langjs`, `langpy`, `langphp` `RunWithRegistrations`, which production always runs), ties each line to entries and
+  (`RunWithRegistrations` in `langjs`, `langpy`, `langphp` and `langjava`), ties each line to entries and
   objects, applies the budgets of a definition and of a file, and `parse.SavedRegistrations` interns the rows. They travel on
   `AnalysisReport.Registered`, which is not serialized: `MergeEntries` merges the languages (`AddRegistered`, one row
   and one object for each ID), `parse.Assemble` then applies the scan's budget of untied rows once for the languages
@@ -220,6 +220,9 @@ can compute it again.
   reads it yet (07). The scanner's reader validates the rows and objects first (`validateSavedRegistrations`), then
   recomputes the rest of the list with the saved rows copied in. The members are in
   [registered functions](../../docs/scan/findings-schema.md#registered-functions).
+  For [Java](../../docs/scan/how-it-works/middleware-by-language.md#java), the handoff, method and receiver
+  binding come from one file. Only source facts survive release of the syntax tree. An untied line names no
+  entry. A candidate in memory alone is never evidence that a registration was saved.
 - Rule 5 (`SharedCodeRuleVersion = 5`, step 07) gives one card to each function that two or more entries reach, with
   every operation inside it. `relations` in `homes.go` groups the operations by the function of their block
   (`functionBlocks`) and joins the entries that reach them; two or more give the function its card. `sharedPlaces` then
@@ -260,7 +263,9 @@ linked. Every record keeps its ID and anchor. Of each list block a line of two o
 records have (`lineCommon`), and each record its other items; a later record leaves out a block that is one value and equal
 to the group's first record's, IDs aside (`recordEvidence`), with one "same as" line. A group counts once in the displayed and
 confirmed groups (`data-group-unit` for the filter). Each source excerpt is printed once per row (`excerptIndex`, keyed by
-file, byte range and text); every later use links to it. `homes_rebuild_test.go` rebuilds every record from the page, its
+file, byte range and text); every later use links to it. A `source_excerpt` without text names what the excerpts of a
+file leave out (`Evidence.NotShownLine`): the page prints that line as a note, SARIF gives it as the message of the related
+location, and an Agent packet does not list it as evidence (`useEvidence` in `packet_locations.go`). `homes_rebuild_test.go` rebuilds every record from the page, its
 blocks that are one value included, and compares it with the saved record. Text (`text.go`, `groups`) writes every record on
 its own lines and compares none with another; only the summary of a reason is written once in a problem and named by number.
 The same file rebuilds every record from the text. The listed places (`ListedPlaces`)
@@ -299,7 +304,7 @@ around its operation. `analysis/functions.go` holds the row type `EnclosingFunct
 entry of `function_entries.go`; no rule ties the two.
 
 - `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
-  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). Code outside any
+  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`, and `enclosing.go` of `langjava`). Code outside any
   callable gives none. A callable
   without a name ends the climb and has a row with its own range, labelled by its file and line as its function entry is
   (`analysis.UnnamedFunctionLabel`), so that two operations of one inline middleware stand on one card. One that the
@@ -318,7 +323,9 @@ entry of `function_entries.go`; no rule ties the two.
   body (`parse.Callable`) and which node kind is a decorator or attribute; the climb goes on past a callable whose name,
   decorator or computed key holds the operation.
 - Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
-  browser adapter, from the first use it added.
+  browser adapter, from the first use it added. Java closes one tree per file. It attaches functions to the uses just
+  recorded for that file and merges the rows once across the run. A Java logging operation belongs to the method
+  that contains the call. Each invocation retains its own input and argument evidence even on a shared card.
 - A row names the function around it (`FunctionSource.outer`): a callable without a name the one directly around it
   (`parent_id`), a returned one, also with a name, the one that returns it (`returned`). A function with a name is returned
   by one strict rule (`FunctionSource.returnsBound`), which keeps no list of the forms that bind a name again. `functionBlocks`

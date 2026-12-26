@@ -12,7 +12,7 @@ import (
 // it.
 func savedEvidence(u *analysis.CandidateUse) *rebuiltRecord {
 	rec := &rebuiltRecord{inputCount: len(u.Dependencies)}
-	text := func(head string, e analysis.Evidence) string { return head + "\x00" + e.Text }
+	text := func(head string, e analysis.Evidence) string { return head + "\x00" + printedText(e) }
 	if f := u.InputFacts; f != nil {
 		rec.facts, rec.factHead = true, f.Acquisition
 		if f.Framework != "" {
@@ -33,7 +33,9 @@ func savedEvidence(u *analysis.CandidateUse) *rebuiltRecord {
 		start, end int
 		text       string
 	}
-	at := func(e analysis.Evidence) place { return place{e.Span.File, e.Span.StartByte, e.Span.EndByte, e.Text} }
+	at := func(e analysis.Evidence) place {
+		return place{e.Span.File, e.Span.StartByte, e.Span.EndByte, printedText(e)}
+	}
 	shown := map[place]bool{at(u.Sink): true}
 	for _, d := range u.Dependencies {
 		in := []string{text(spanWords(d.Source.Span), d.Source)}

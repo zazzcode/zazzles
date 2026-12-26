@@ -349,7 +349,7 @@ Audit](../audit/README.md).
 
 ## How values are followed
 
-Values, tables of constants and stored values are followed as described in [following values,
+Values, methods of a project class, tables of constants and stored values are followed as described in [following values,
 Python](how-it-works/following-values.md#python). Flask and FastAPI routes that a loop or a factory function registers are in
 [entries](how-it-works/entries.md#python-generated-routes).
 

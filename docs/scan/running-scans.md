@@ -69,7 +69,7 @@ finding in the selected entries is judged.
 
 | Select | Effect |
 | --- | --- |
-| `--entry server.ts` | Entries registered in this file. The path is relative to the target root. Imported code is still read. This limits the work early |
+| `--entry server.ts` | Entries registered in this file. The path is relative to the target root. Imported code is still read. For a Java file, see [Java scan scope and coverage](#java-scan-scope-and-coverage) |
 | `--route '/orders/:id'` | Entries with exactly this HTTP path pattern, [as a report shows it](#route-paths). Several methods can share it |
 | `--entry-kind graphql` | `http`, `browser`, `graphql`, `grpc` or `function` entries |
 | `--entry-id "$id"` | One entry, by its ID in a report of the same source. An edit can change the ID |
@@ -89,8 +89,9 @@ work.
 ./bin/scan --analyze --entry-kind browser --json --output-dir "" /path/to/app
 ```
 
-With `--entry` on a server file, browser code in the target is still analyzed. Add `--entry-kind http` to
-leave it out.
+With `--entry` on a JS/TS server file, the JS/TS reader can still analyze browser code in the target.
+Add `--entry-kind http` to leave it out. A Java, Python or PHP file selection runs only its own reader.
+See [mixed web projects](#mixed-web-projects).
 
 <a id="route-to-string-use-analysis"></a>
 
@@ -111,14 +112,14 @@ discovery](analysis/node-inputs.md#opt-in-model-assisted-discovery)
 ./bin/scan --routes --json /path/to/app > routes.json
 ```
 
-`--list` prints the source files it recognizes and a count for each language. Go and Java files are
-listed and not analyzed. Folders such as `node_modules`, `vendor`, `dist` and `build` are left out.
+`--list` prints the source files it recognizes and a count for each language. It lists both Go and Java files.
+Folders such as `node_modules`, `vendor`, `dist` and `build` are left out.
 
 `--routes` prints `METHOD path file:line` for each route, then the gaps. It is a quick list and not
 the list of entries of a scan:
 
 - It covers Express-style registrations in JavaScript and TypeScript, Next.js route handlers and `pages/api`, Flask, Quart,
-  RESTX and FastAPI, PHP files and Symfony routes. Next.js pages and Server
+  RESTX and FastAPI, PHP files, Symfony routes and annotated Java handlers. Next.js pages and Server
   Actions, Hapi routes, Fastify `route({...})`, Django, Falcon,
   Bottle, Pyramid, aiohttp, WSGI, browser, GraphQL and gRPC entries appear only with `--analyze`.
 - An Express path has to be a text in the code that starts with `/`, `'*'`, or a list of such texts. A path
@@ -164,6 +165,53 @@ id=$(jq -er '[.entries[] | select(.graphql.type == "Query" and
 - At the end, scan the integrated revision for the whole original goal.
   [Batch verification](../agent/code-scan-evidence.md#batch-on-a-selected-repair) ·
   [Final verification](../agent/code-scan-evidence.md#final-on-the-integrated-tree)
+
+## Mixed web projects
+
+Scan the common project root to include both the backend and external browser scripts. For a single-page
+application (SPA) with `api/` and `ui/`, scanning just `api/` leaves the UI outside the scan. Use a browser
+filter on the common root to keep only browser entries after discovery.
+
+```bash
+./bin/scan --analyze --json --output-dir "" /path/to/project
+./bin/scan --analyze --entry-kind browser --json --output-dir "" /path/to/project
+```
+
+The same JavaScript and TypeScript reader handles scripts in an MVC project and in a separate UI module.
+Examples include Java static resources, Python static directories, Drupal theme scripts and Symfony assets.
+Selecting a Java, Python or PHP backend file with `--entry` omits the separate JS/TS runner. The Python reader
+can also [read supported inline scripts in templates](python-support.md#entries-and-request-values).
+
+Finding an external script does not establish that a template loads it or that its requests reach a particular
+server route. The layout examples cover external source files. They make no claim about Drupal library manifests,
+Twig rendering, Java view engines or links across separate repositories.
+
+## Java scan scope and coverage
+
+For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands save the findings and run manifest.
+
+```bash
+./bin/scan --analyze --entry A.java --run-manifest --output-dir "$HOME/zazzles-findings" /path/to/app
+./bin/scan --analyze --run-manifest --output-dir "$HOME/zazzles-findings" /path/to/app
+```
+
+- With `--entry A.java`, only Java runs and only `A.java` supplies [callables](detection-capabilities.md) and HTTP entries.
+  The manifest excludes `B.java` with `entry_not_selected`. With `--entry app.js`, both Java files get `runner_not_selected`.
+- The full scan lists `java` and `javascript` in `scope.applied.runners` in `scan-run.json`. Both Java files have
+  `java_source` evidence in `findings.json`, even if `B.java` declares only abstract methods. Go stays excluded
+  with `runner_unsupported`.
+- A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
+  Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
+  evidence stays and the Java definitions drop out.
+- The scan can also save [a Java method handed to another object](how-it-works/middleware-by-language.md#java)
+  in `shared_code.registrations`. A registration alone adds no route, check or judgment.
+- A selected Java HTTP entry gives the `java` coverage event state `partial`. Its row is `unknown` with reason
+  `partial_analysis`. With no selected Java entry, the event is `syntax_only` and the row is `unsupported` with reason
+  `syntax_only`. Both rows are incomplete. Neither event carries an entry, invocation or check ID.
+- A syntax error or syntax traversal limit leaves a gap and no definitions for that file. A file over 2 MiB
+  stops the Java run. Exhausting the helper budget leaves a gap and retains entries already discovered.
+- Older saved runs can still show `runner_unsupported` for Java with no Java runner. Validate the original pair
+  with `--validate-run` and read the coverage recorded at the time.
 
 <a id="explicit-route-validation-checks"></a>
 
@@ -407,7 +455,7 @@ Write a flag with one or two dashes. Usage forms and the family names are at the
 | `--checks` | `string` | JSON file declaring route/method/field security requirements for --analyze |
 | `--discover-routes` | — | opt-in model-assisted Node route proposals; unverified bindings remain provisional |
 | `--discovery-limit` | `int` | maximum additional model discovery requests with --discover-routes; transient failures are retried up to 3 times (default 3) |
-| `--entry` | `string` | relative JS/TS/Python/PHP registration file for --analyze |
+| `--entry` | `string` | relative JS/TS/Python/PHP/Java entry file for --analyze |
 | `--entry-id` | `string` | select an exact snapshot entry ID for --analyze |
 | `--entry-kind` | `string` | select http, browser, graphql, grpc or function entries for --analyze |
 | `--export-html` | `value` | render saved evidence JSON as HTML without API calls |
@@ -454,7 +502,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `deserialization` | JS/TS, Python, PHP | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
 | `exposure` | JS/TS, PHP | [Information exposure](detection-capabilities/information-exposure.md) |
 | `input-validation` | JS/TS, Python, PHP | [Standalone input validation](detection-capabilities/input-validation.md), a practice check |
-| `logging` | JS/TS, Python, PHP | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |
+| `logging` | JS/TS, Python, PHP, Java | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |
 | `mass-assignment` | JS/TS, PHP | [Mass assignment](detection-capabilities/mass-assignment.md) |
 | `nosql` | JS/TS | [NoSQL injection](detection-capabilities/nosql-injection.md) |
 | `outbound` | JS/TS, Python, PHP | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |

@@ -120,8 +120,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
-      "use_id": "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
+      "id": "finding:candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03",
+      "use_id": "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03",
       "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
       "invocation_context_id": "invocation:v1:88257c8fffb4ec16eb72bbfb2426e85413f3d7a92f589fd4e74bc28fa8ed30c8",
       "record_type": "finding",
@@ -154,7 +154,7 @@
       },
       "assessment_state": "completed",
       "grouped_use_ids": [
-        "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f"
+        "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4"
       ]
     },
     {
@@ -224,8 +224,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f",
-      "use_id": "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f",
+      "id": "finding:candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4",
+      "use_id": "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4",
       "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
       "invocation_context_id": "invocation:v1:5b0aa7b41da6a49b019cb8d9e33d9170a4179bc0da8781171d177eb2a75a6e06",
       "record_type": "finding",
@@ -234,7 +234,7 @@
       "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
       "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.query.user reaches a sensitive use with no validator call in the handler or applicable middleware",
       "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Assessment derived from equivalent entry context candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961; scanner policy was applied independently to this candidate.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Separate input data from SQL structure",
         "actions": [
@@ -257,7 +257,7 @@
         "reason": null
       },
       "assessment_state": "completed",
-      "grouped_into": "finding:candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961"
+      "grouped_into": "finding:candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03"
     },
     {
       "type_ids": [
@@ -1867,10 +1867,10 @@
       "type_ids": [
         "command-injection"
       ],
-      "id": "finding:candidate:v1:87f813dd40f8d0ac6b9ba904a40010471a82a5536987455c98635c30a076863e",
-      "use_id": "candidate:v1:87f813dd40f8d0ac6b9ba904a40010471a82a5536987455c98635c30a076863e",
-      "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "invocation_context_id": "invocation:v1:eff41bb9f438f2effb7df323e5e6102ccc369b48bc6b8c7f33d9900949dc93ac",
+      "id": "finding:candidate:v1:6b96c4e9217fe9555df572efba7847b40b24a6ecb466fb2b98e0981d88a8fc77",
+      "use_id": "candidate:v1:6b96c4e9217fe9555df572efba7847b40b24a6ecb466fb2b98e0981d88a8fc77",
+      "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
+      "invocation_context_id": "invocation:v1:80440de44e725eed1044697bba1aee8e6deb3e387e98cb26d145ff75eca45244",
       "record_type": "analysis",
       "status": "needs_evidence",
       "title": "Process execution needs review",
@@ -1905,23 +1905,23 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           }
         }
       ],
       "grouped_use_ids": [
-        "candidate:v1:9c0cb289197fb8d6b9fff9afc9a12517e8b29e9c2b9dda078167301f41a136a3"
+        "candidate:v1:d0e72a3bf03b56fe2e93e84cb61dda84af5ae1202bd724777efb27606335cd21"
       ]
     },
     {
       "type_ids": [
         "command-injection"
       ],
-      "id": "finding:candidate:v1:61979ad21ce476ad0224c1dfc4dc8da50c25fb27641aaa586b02fa4f10414a14",
-      "use_id": "candidate:v1:61979ad21ce476ad0224c1dfc4dc8da50c25fb27641aaa586b02fa4f10414a14",
-      "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "invocation_context_id": "invocation:v1:eff41bb9f438f2effb7df323e5e6102ccc369b48bc6b8c7f33d9900949dc93ac",
+      "id": "finding:candidate:v1:617aa419d77bf98b22a41c63377480d2fbae28fb2ef0a7245aac56cf968cfe21",
+      "use_id": "candidate:v1:617aa419d77bf98b22a41c63377480d2fbae28fb2ef0a7245aac56cf968cfe21",
+      "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
+      "invocation_context_id": "invocation:v1:80440de44e725eed1044697bba1aee8e6deb3e387e98cb26d145ff75eca45244",
       "record_type": "analysis",
       "status": "needs_evidence",
       "title": "Process execution needs review",
@@ -1957,8 +1957,8 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           }
         },
         {
@@ -1975,17 +1975,17 @@
         }
       ],
       "grouped_use_ids": [
-        "candidate:v1:9e1958460bc7b6f31ba7d6f10b18f695dc4e316d322ae418ba5d4c52da21df01"
+        "candidate:v1:8c369d62b55b5de10591fed03696a88cb67926fb3bd5a46e74ed7d266014a47c"
       ]
     },
     {
       "type_ids": [
         "command-injection"
       ],
-      "id": "finding:candidate:v1:9c0cb289197fb8d6b9fff9afc9a12517e8b29e9c2b9dda078167301f41a136a3",
-      "use_id": "candidate:v1:9c0cb289197fb8d6b9fff9afc9a12517e8b29e9c2b9dda078167301f41a136a3",
-      "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "invocation_context_id": "invocation:v1:d8d3ed39c315e93a428cfa1f14d8003d292e1e54f6da105aff84c302d20d81dc",
+      "id": "finding:candidate:v1:d0e72a3bf03b56fe2e93e84cb61dda84af5ae1202bd724777efb27606335cd21",
+      "use_id": "candidate:v1:d0e72a3bf03b56fe2e93e84cb61dda84af5ae1202bd724777efb27606335cd21",
+      "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+      "invocation_context_id": "invocation:v1:8c8bcd9dc495bb9a3655e5de8f9b609317e28cb426007e9f37b06745bb58d48f",
       "record_type": "analysis",
       "status": "needs_evidence",
       "title": "Process execution needs review",
@@ -2020,21 +2020,21 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           }
         }
       ],
-      "grouped_into": "finding:candidate:v1:87f813dd40f8d0ac6b9ba904a40010471a82a5536987455c98635c30a076863e"
+      "grouped_into": "finding:candidate:v1:6b96c4e9217fe9555df572efba7847b40b24a6ecb466fb2b98e0981d88a8fc77"
     },
     {
       "type_ids": [
         "command-injection"
       ],
-      "id": "finding:candidate:v1:9e1958460bc7b6f31ba7d6f10b18f695dc4e316d322ae418ba5d4c52da21df01",
-      "use_id": "candidate:v1:9e1958460bc7b6f31ba7d6f10b18f695dc4e316d322ae418ba5d4c52da21df01",
-      "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "invocation_context_id": "invocation:v1:d8d3ed39c315e93a428cfa1f14d8003d292e1e54f6da105aff84c302d20d81dc",
+      "id": "finding:candidate:v1:8c369d62b55b5de10591fed03696a88cb67926fb3bd5a46e74ed7d266014a47c",
+      "use_id": "candidate:v1:8c369d62b55b5de10591fed03696a88cb67926fb3bd5a46e74ed7d266014a47c",
+      "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+      "invocation_context_id": "invocation:v1:8c8bcd9dc495bb9a3655e5de8f9b609317e28cb426007e9f37b06745bb58d48f",
       "record_type": "analysis",
       "status": "needs_evidence",
       "title": "Process execution needs review",
@@ -2070,8 +2070,8 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           }
         },
         {
@@ -2087,14 +2087,14 @@
           }
         }
       ],
-      "grouped_into": "finding:candidate:v1:61979ad21ce476ad0224c1dfc4dc8da50c25fb27641aaa586b02fa4f10414a14"
+      "grouped_into": "finding:candidate:v1:617aa419d77bf98b22a41c63377480d2fbae28fb2ef0a7245aac56cf968cfe21"
     },
     {
       "type_ids": [
         "command-injection"
       ],
-      "id": "finding:candidate:v1:5fba22d942f96013166d9b6100a047f5f9f767dcc38570df3b9ed24e64b87bf8",
-      "use_id": "candidate:v1:5fba22d942f96013166d9b6100a047f5f9f767dcc38570df3b9ed24e64b87bf8",
+      "id": "finding:candidate:v1:501a0210d4fa621dac6a5d1d19c641faacb0738a9dfb7cd3183041f87fd0aefe",
+      "use_id": "candidate:v1:501a0210d4fa621dac6a5d1d19c641faacb0738a9dfb7cd3183041f87fd0aefe",
       "entry_id": "entry:v1:1ea2767376ca276ea4f13402159364b528818ca3fa35da54a06e79bc666f0ac1",
       "invocation_context_id": "invocation:v1:e44addf6e3999040d749a4f31561d288879e0c5a4e9439f7cf64a098e17e7c39",
       "record_type": "analysis",
@@ -2141,8 +2141,8 @@
       "type_ids": [
         "command-injection"
       ],
-      "id": "finding:candidate:v1:a9e780a8561200a551e1bad5c9af31d96fbff7bee2dc334c59962b1e90b8c40b",
-      "use_id": "candidate:v1:a9e780a8561200a551e1bad5c9af31d96fbff7bee2dc334c59962b1e90b8c40b",
+      "id": "finding:candidate:v1:4bff94b31de251035dee1f3ce1b1fa5e47a5ab798ad63d9bc9a52e16f4014825",
+      "use_id": "candidate:v1:4bff94b31de251035dee1f3ce1b1fa5e47a5ab798ad63d9bc9a52e16f4014825",
       "entry_id": "entry:v1:1ea2767376ca276ea4f13402159364b528818ca3fa35da54a06e79bc666f0ac1",
       "invocation_context_id": "invocation:v1:e44addf6e3999040d749a4f31561d288879e0c5a4e9439f7cf64a098e17e7c39",
       "record_type": "analysis",
@@ -3018,6 +3018,36 @@
       "framework": "express"
     },
     {
+      "id": "registration:v1:0a5ced226c15061cd2026b7f9ed3a119e3bfcd8bdd4a6ab039762e194d2251ca",
+      "entry_id": "entry:v1:5b3c3fd916e571ad95ecb2842faa3429279000f21858f447fae76dd0f3a93a5c",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/a\", export, before=[Guard])",
+        "span": {
+          "file": "app.py",
+          "start_line": 30,
+          "end_line": 30,
+          "start_byte": 586,
+          "end_byte": 625
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "framework": "unknown",
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 30,
+            "end_line": 30,
+            "start_byte": 586,
+            "end_byte": 625
+          }
+        }
+      ]
+    },
+    {
       "id": "registration:v1:0b36779754a7deb73b5641c387eb9af07d8de024d41ac8096fa28ef11e963b21",
       "entry_id": "entry:v1:3056d72f8ba4bf5e177c15569cd5f6b22688db2946574c2b766af1b19c7ed9eb",
       "origin": {
@@ -3042,36 +3072,6 @@
             "end_line": 33,
             "start_byte": 1349,
             "end_byte": 1461
-          }
-        }
-      ]
-    },
-    {
-      "id": "registration:v1:0d4c754d7d91d8bb3ee5f1ef19f51cf8a2d10d233c6214d948424f2b9ad446c6",
-      "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "origin": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/pay\", pay, before=[audit, limiter(\"pay\")])",
-        "span": {
-          "file": "app.py",
-          "start_line": 28,
-          "end_line": 28,
-          "start_byte": 436,
-          "end_byte": 490
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "framework": "unknown",
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 28,
-            "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
           }
         }
       ]
@@ -3102,6 +3102,36 @@
             "end_line": 12,
             "start_byte": 199,
             "end_byte": 236
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration:v1:152b73d0f182c2212da39a889c2d951200727069de8a0d01014c92e7e4160d09",
+      "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/pay\", pay, before=[audit, limiter(\"pay\")])",
+        "span": {
+          "file": "app.py",
+          "start_line": 28,
+          "end_line": 28,
+          "start_byte": 448,
+          "end_byte": 502
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "framework": "unknown",
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 28,
+            "end_line": 28,
+            "start_byte": 448,
+            "end_byte": 502
           }
         }
       ]
@@ -3324,36 +3354,6 @@
       ]
     },
     {
-      "id": "registration:v1:23a7b1878d3462f2615788cf32aca17b73e2979f5d6dc3fe01d8a7aff623ed67",
-      "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "origin": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/orders\", orders, before=[audit, limiter(\"orders\")])",
-        "span": {
-          "file": "app.py",
-          "start_line": 27,
-          "end_line": 27,
-          "start_byte": 372,
-          "end_byte": 435
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "framework": "unknown",
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 27,
-            "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
-          }
-        }
-      ]
-    },
-    {
       "declared_handler": {
         "name": "",
         "kind": "anonymous",
@@ -3556,19 +3556,19 @@
       "framework": "express"
     },
     {
-      "id": "registration:v1:4b584f152772da60b40a9add920826570858ca4cc8741189079029a2f643a17b",
-      "entry_id": "entry:v1:3577dcee4393c89d12db9c32ab33916ec9b8488a93f36c2a2860901d032c7bd8",
+      "id": "registration:v1:3b474ee7f42bc5f020932c3963710e4392a0a43593f9745937d0740d6df1dd29",
+      "entry_id": "entry:v1:6443701fc03acc549db802f451d8fc7cdd00e3c6d7b9670585c4593a0cb08d95",
       "origin": {
         "kind": "entry_registration",
-        "text": "bus.route(\"/e\", ping, before=[Guard.check])",
+        "text": "bus.route(\"/b\", ping, before=[Guard])",
         "span": {
           "file": "app.py",
-          "start_line": 34,
-          "end_line": 34,
-          "start_byte": 740,
-          "end_byte": 783
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 626,
+          "end_byte": 663
         },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       },
       "framework": "unknown",
       "gaps": [
@@ -3577,10 +3577,40 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 34,
-            "end_line": 34,
-            "start_byte": 740,
-            "end_byte": 783
+            "start_line": 31,
+            "end_line": 31,
+            "start_byte": 626,
+            "end_byte": 663
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration:v1:3c6ec01f71675b548efe0568a0976b597253865aadeb6d4e6e9d7bde61fca73d",
+      "entry_id": "entry:v1:2be1cef37904f87b36985acbec12c5e3362045449293625b132700af5758f496",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/d\", ping, before=[Guard.check])",
+        "span": {
+          "file": "app.py",
+          "start_line": 33,
+          "end_line": 33,
+          "start_byte": 708,
+          "end_byte": 751
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "framework": "unknown",
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 708,
+            "end_byte": 751
           }
         }
       ]
@@ -3854,36 +3884,6 @@
             "end_line": 18,
             "start_byte": 570,
             "end_byte": 656
-          }
-        }
-      ]
-    },
-    {
-      "id": "registration:v1:61fd9422b2e8cc533524de68b2b973645cf879a366d4d43d058e7551393e7a97",
-      "entry_id": "entry:v1:60a4c3e42f237b74327592bca0a5a097a79b2115bb7866dbdf0768f7d8eeed52",
-      "origin": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/d\", ping, before=[Guard.check])",
-        "span": {
-          "file": "app.py",
-          "start_line": 33,
-          "end_line": 33,
-          "start_byte": 696,
-          "end_byte": 739
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "framework": "unknown",
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 33,
-            "end_line": 33,
-            "start_byte": 696,
-            "end_byte": 739
           }
         }
       ]
@@ -4379,36 +4379,6 @@
       ]
     },
     {
-      "id": "registration:v1:92f32536c974ecd62e8424a6c6316ff380e4c9727b0b2c384d356eb0fb31e9ec",
-      "entry_id": "entry:v1:69b70363b8acccf5e162ccbfa7e2b083e334c19f6368c6a0b6f583ba17254f5a",
-      "origin": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/c\", ping, before=[Guard.check])",
-        "span": {
-          "file": "app.py",
-          "start_line": 32,
-          "end_line": 32,
-          "start_byte": 652,
-          "end_byte": 695
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "framework": "unknown",
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 32,
-            "end_line": 32,
-            "start_byte": 652,
-            "end_byte": 695
-          }
-        }
-      ]
-    },
-    {
       "id": "registration:v1:9aa3ff78a6f25e8d64e972e2049760ea742f6b913cf9ebcc766e4722db70a51b",
       "entry_id": "entry:v1:4a7cdf40ab06b2669dab9df3e385a5167c390672492a3816d2e8c9e338258211",
       "origin": {
@@ -4664,6 +4634,36 @@
             "end_line": 17,
             "start_byte": 708,
             "end_byte": 753
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration:v1:abb7e47a58b17ca414461dca685203af804cd117728cbcc8bf941527e7f2ca2f",
+      "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/orders\", orders, before=[audit, limiter(\"orders\")])",
+        "span": {
+          "file": "app.py",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 384,
+          "end_byte": 447
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "framework": "unknown",
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 27,
+            "end_line": 27,
+            "start_byte": 384,
+            "end_byte": 447
           }
         }
       ]
@@ -5025,36 +5025,6 @@
       "framework": "php"
     },
     {
-      "id": "registration:v1:e24469a40303f4751203b3c7e591eb9490062cfd8c4b9331a6a06b1679d21f17",
-      "entry_id": "entry:v1:70ae6410638630265500569f0db9124defce2bbe7fd1554a1b1c6fa6d7302f2f",
-      "origin": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/a\", export, before=[Guard])",
-        "span": {
-          "file": "app.py",
-          "start_line": 30,
-          "end_line": 30,
-          "start_byte": 574,
-          "end_byte": 613
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "framework": "unknown",
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 30,
-            "end_line": 30,
-            "start_byte": 574,
-            "end_byte": 613
-          }
-        }
-      ]
-    },
-    {
       "declared_handler": {
         "name": "session.open",
         "kind": "function",
@@ -5125,6 +5095,36 @@
         "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
       },
       "framework": "express"
+    },
+    {
+      "id": "registration:v1:e6740fd501ec116dac13d4a298ef390b59a49bc8aac7dc815b55a14206aecf64",
+      "entry_id": "entry:v1:69b9a09137eba2c803754af44b80b2f97930e19006f1dd6b298eefbb7f527a4d",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/e\", ping, before=[Guard.check])",
+        "span": {
+          "file": "app.py",
+          "start_line": 34,
+          "end_line": 34,
+          "start_byte": 752,
+          "end_byte": 795
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "framework": "unknown",
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 752,
+            "end_byte": 795
+          }
+        }
+      ]
     },
     {
       "declared_handler": {
@@ -5213,36 +5213,6 @@
       "framework": "express"
     },
     {
-      "id": "registration:v1:f1f6ab17f0edc3b07562d87be933d94ee9118e0ed309c7971438b4aff2dd431d",
-      "entry_id": "entry:v1:68071db706f9cac6b1bb9047a17c8a49486f8aefdfceefd9ee9cfa5693415d90",
-      "origin": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/b\", ping, before=[Guard])",
-        "span": {
-          "file": "app.py",
-          "start_line": 31,
-          "end_line": 31,
-          "start_byte": 614,
-          "end_byte": 651
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "framework": "unknown",
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 31,
-            "end_line": 31,
-            "start_byte": 614,
-            "end_byte": 651
-          }
-        }
-      ]
-    },
-    {
       "id": "registration:v1:f6c198ceb96be13b1b66c235400535c9e91985723e5b4815f9799da1b640d720",
       "entry_id": "entry:v1:34f9d8fc98cc6077ff9ee1f2c017ec0adc1401beaf6fae936be24314f787c0e5",
       "origin": {
@@ -5278,6 +5248,36 @@
             "end_line": 7,
             "start_byte": 192,
             "end_byte": 241
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration:v1:fed1710a12f4d2d8897931b8fee81182371b33d2f9dbbde84b39e1c64ce54a73",
+      "entry_id": "entry:v1:4630898cf673260c49ac58514efbbcae6f94d4f36d6c8e0220d3ab027fc922c0",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/c\", ping, before=[Guard.check])",
+        "span": {
+          "file": "app.py",
+          "start_line": 32,
+          "end_line": 32,
+          "start_byte": 664,
+          "end_byte": 707
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "framework": "unknown",
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 32,
+            "end_line": 32,
+            "start_byte": 664,
+            "end_byte": 707
           }
         }
       ]
@@ -5340,10 +5340,10 @@
       ]
     },
     {
-      "id": "dispatch:v1:0fd591c7727f70c31e8e296dd8be78223ff9d5e13309afabe116050893526835",
-      "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "registration_id": "registration:v1:23a7b1878d3462f2615788cf32aca17b73e2979f5d6dc3fe01d8a7aff623ed67",
-      "callable_id": "callable:v1:5186dd067e98757730162ff74e0ba8194248bcc8735e189ddc7fd068f0cd98ec",
+      "id": "dispatch:v1:01115be842c9b9534ecb142ef11b72766edd41bcf2eb809f82d7d51601bebb34",
+      "entry_id": "entry:v1:5b3c3fd916e571ad95ecb2842faa3429279000f21858f447fae76dd0f3a93a5c",
+      "registration_id": "registration:v1:0a5ced226c15061cd2026b7f9ed3a119e3bfcd8bdd4a6ab039762e194d2251ca",
+      "callable_id": "callable:v1:edfff06835f4e28bba97ba2685472d8c9f39bbbd2db00e7d479af616c48edff5",
       "mechanism": "decorator_registration",
       "resolution": "resolved",
       "stage": 0,
@@ -5353,10 +5353,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 27,
-            "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_line": 30,
+            "end_line": 30,
+            "start_byte": 586,
+            "end_byte": 625
           }
         }
       ]
@@ -5369,28 +5369,6 @@
       "mechanism": "direct_registration",
       "resolution": "resolved",
       "stage": 0
-    },
-    {
-      "id": "dispatch:v1:2cc5a18de215e17906da858541d60bd50161f690d08765858c949f4b5e2a1237",
-      "entry_id": "entry:v1:70ae6410638630265500569f0db9124defce2bbe7fd1554a1b1c6fa6d7302f2f",
-      "registration_id": "registration:v1:e24469a40303f4751203b3c7e591eb9490062cfd8c4b9331a6a06b1679d21f17",
-      "callable_id": "callable:v1:ca923971a3c31b04eeb5951be764cd0fc3b8e501dc991cef9b0140e5f2550863",
-      "mechanism": "decorator_registration",
-      "resolution": "resolved",
-      "stage": 0,
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 30,
-            "end_line": 30,
-            "start_byte": 574,
-            "end_byte": 613
-          }
-        }
-      ]
     },
     {
       "id": "dispatch:v1:37fbb6310514feae3d6bc0f9aed54fe42dc8e7dda4e092a965366b23f9ebcbae",
@@ -5410,6 +5388,28 @@
             "end_line": 12,
             "start_byte": 446,
             "end_byte": 505
+          }
+        }
+      ]
+    },
+    {
+      "id": "dispatch:v1:399eeb425dddb671b13ba7fff8f99d0a22f3a76cce1d826ff148ae1279033648",
+      "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
+      "registration_id": "registration:v1:abb7e47a58b17ca414461dca685203af804cd117728cbcc8bf941527e7f2ca2f",
+      "callable_id": "callable:v1:98f89ffe022bd56643b5e3ec4d69a7739891194f993bc75da8e772cd34156bf9",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 27,
+            "end_line": 27,
+            "start_byte": 384,
+            "end_byte": 447
           }
         }
       ]
@@ -5517,10 +5517,10 @@
       "stage": 0
     },
     {
-      "id": "dispatch:v1:607ceea16d4b3d21a98fcca2d2ca1e04db36fd8ffc6a956c4d3654417d63e322",
-      "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "registration_id": "registration:v1:0d4c754d7d91d8bb3ee5f1ef19f51cf8a2d10d233c6214d948424f2b9ad446c6",
-      "callable_id": "callable:v1:36630d2c8d97a6257b8f81885cdf29bb5d44f8a91970d00702ccfd0a90552668",
+      "id": "dispatch:v1:57c1f7eefb3e47a18310382dd84eaa17e299eaa67a64f3540c03b66056ef6c0b",
+      "entry_id": "entry:v1:6443701fc03acc549db802f451d8fc7cdd00e3c6d7b9670585c4593a0cb08d95",
+      "registration_id": "registration:v1:3b474ee7f42bc5f020932c3963710e4392a0a43593f9745937d0740d6df1dd29",
+      "callable_id": "callable:v1:11419aea40a7450a213d422fe11f1a568fca9f9b921830ee7c20dc55ea1aa627",
       "mechanism": "decorator_registration",
       "resolution": "resolved",
       "stage": 0,
@@ -5530,10 +5530,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 28,
-            "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_line": 31,
+            "end_line": 31,
+            "start_byte": 626,
+            "end_byte": 663
           }
         }
       ]
@@ -5546,6 +5546,28 @@
       "mechanism": "direct_registration",
       "resolution": "resolved",
       "stage": 0
+    },
+    {
+      "id": "dispatch:v1:647500a8a1f7f97f1d7018705b2ddfc32c4f8dac48f2746c43d39bb33812bd08",
+      "entry_id": "entry:v1:2be1cef37904f87b36985acbec12c5e3362045449293625b132700af5758f496",
+      "registration_id": "registration:v1:3c6ec01f71675b548efe0568a0976b597253865aadeb6d4e6e9d7bde61fca73d",
+      "callable_id": "callable:v1:11419aea40a7450a213d422fe11f1a568fca9f9b921830ee7c20dc55ea1aa627",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 708,
+            "end_byte": 751
+          }
+        }
+      ]
     },
     {
       "id": "dispatch:v1:66b8ce09382fa6ef3ae4ea49b2fc97ef1d3197c5a5f2243934dda8ba69cc9c75",
@@ -5641,10 +5663,10 @@
       ]
     },
     {
-      "id": "dispatch:v1:849e9f57791d9268c70298f5cc51ca539f925c7c9653da6f0571d4f93b9cc584",
-      "entry_id": "entry:v1:3577dcee4393c89d12db9c32ab33916ec9b8488a93f36c2a2860901d032c7bd8",
-      "registration_id": "registration:v1:4b584f152772da60b40a9add920826570858ca4cc8741189079029a2f643a17b",
-      "callable_id": "callable:v1:893dc8e86573cf885325d6a05cfb45125624914d9cf3b985638638947f17bb0d",
+      "id": "dispatch:v1:8318e8553271b98f79e82a20e10cf04090a34b429dfef8be057cbe8df5d39890",
+      "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+      "registration_id": "registration:v1:152b73d0f182c2212da39a889c2d951200727069de8a0d01014c92e7e4160d09",
+      "callable_id": "callable:v1:597bb6c9abe4b474a463357efdfeb58df3d768ea1adebb72065380a41c57b828",
       "mechanism": "decorator_registration",
       "resolution": "resolved",
       "stage": 0,
@@ -5654,10 +5676,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 34,
-            "end_line": 34,
-            "start_byte": 740,
-            "end_byte": 783
+            "start_line": 28,
+            "end_line": 28,
+            "start_byte": 448,
+            "end_byte": 502
           }
         }
       ]
@@ -5707,6 +5729,28 @@
       ]
     },
     {
+      "id": "dispatch:v1:94a2ba6da585522b00dd62171e56220b10af2995f1855e9c8adf6c896b9d53a0",
+      "entry_id": "entry:v1:4630898cf673260c49ac58514efbbcae6f94d4f36d6c8e0220d3ab027fc922c0",
+      "registration_id": "registration:v1:fed1710a12f4d2d8897931b8fee81182371b33d2f9dbbde84b39e1c64ce54a73",
+      "callable_id": "callable:v1:11419aea40a7450a213d422fe11f1a568fca9f9b921830ee7c20dc55ea1aa627",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 32,
+            "end_line": 32,
+            "start_byte": 664,
+            "end_byte": 707
+          }
+        }
+      ]
+    },
+    {
       "id": "dispatch:v1:9624cf643a880e162620f9ed017826ff7f710c8173c6fb7efe6dcff912b9a03e",
       "entry_id": "entry:v1:5961896cd9699f6666a9e59acf38df142ed8d4213a9a82ff40342df7d8d8a9be",
       "registration_id": "registration:v1:0ec433cd3d19c1584bfa58dd00564633f2be97ccde83ab91d1394eb5c16249d3",
@@ -5736,6 +5780,28 @@
       "mechanism": "direct_registration",
       "resolution": "resolved",
       "stage": 0
+    },
+    {
+      "id": "dispatch:v1:a954a66de8f6d5542d075d28e0fde41391956017254519ec7dc5d7cbe2147b5f",
+      "entry_id": "entry:v1:69b9a09137eba2c803754af44b80b2f97930e19006f1dd6b298eefbb7f527a4d",
+      "registration_id": "registration:v1:e6740fd501ec116dac13d4a298ef390b59a49bc8aac7dc815b55a14206aecf64",
+      "callable_id": "callable:v1:11419aea40a7450a213d422fe11f1a568fca9f9b921830ee7c20dc55ea1aa627",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 752,
+            "end_byte": 795
+          }
+        }
+      ]
     },
     {
       "id": "dispatch:v1:a9a9861686e835585ce8892e20c7aef64c46c6b0ca19f92afcab1a29d596ce80",
@@ -5939,28 +6005,6 @@
       ]
     },
     {
-      "id": "dispatch:v1:c9f4582c2333249b3acf64aed4682dc484712f1ed153d773065f2678949bdeac",
-      "entry_id": "entry:v1:68071db706f9cac6b1bb9047a17c8a49486f8aefdfceefd9ee9cfa5693415d90",
-      "registration_id": "registration:v1:f1f6ab17f0edc3b07562d87be933d94ee9118e0ed309c7971438b4aff2dd431d",
-      "callable_id": "callable:v1:893dc8e86573cf885325d6a05cfb45125624914d9cf3b985638638947f17bb0d",
-      "mechanism": "decorator_registration",
-      "resolution": "resolved",
-      "stage": 0,
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 31,
-            "end_line": 31,
-            "start_byte": 614,
-            "end_byte": 651
-          }
-        }
-      ]
-    },
-    {
       "id": "dispatch:v1:cb95056ec2e3a3b84ec444b83e167b5e01ecb93bbf4468cced1899be856039b5",
       "entry_id": "entry:v1:ffe783af2801cee6c6459fdd1369429b3f19d65b3dcc93eba82065d7bdf97d0b",
       "registration_id": "registration:v1:4ecfa9ca32892d14cc6254e6daa1ba12aef2110df7f72260fde3f0152f392533",
@@ -5970,28 +6014,6 @@
       "stage": 0
     },
     {
-      "id": "dispatch:v1:e2bb9d28a6ed844a59bb43804a59b9440b91988dd6af81f79104705895b8899d",
-      "entry_id": "entry:v1:69b70363b8acccf5e162ccbfa7e2b083e334c19f6368c6a0b6f583ba17254f5a",
-      "registration_id": "registration:v1:92f32536c974ecd62e8424a6c6316ff380e4c9727b0b2c384d356eb0fb31e9ec",
-      "callable_id": "callable:v1:893dc8e86573cf885325d6a05cfb45125624914d9cf3b985638638947f17bb0d",
-      "mechanism": "decorator_registration",
-      "resolution": "resolved",
-      "stage": 0,
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 32,
-            "end_line": 32,
-            "start_byte": 652,
-            "end_byte": 695
-          }
-        }
-      ]
-    },
-    {
       "id": "dispatch:v1:ebe4f888a0844921d6e0d2db414c19545aca1394b928a59c5be185cdacfd08eb",
       "entry_id": "entry:v1:e573004df318c0921e8b5e6126b8e5054ef6944cf951fbf4924daf27063ad935",
       "registration_id": "registration:v1:d3854b68d4a185e41ddc8444e7dd050941c5b11bd76ff6568d4a16398a76dc66",
@@ -5999,28 +6021,6 @@
       "mechanism": "server_file_mapping",
       "resolution": "resolved",
       "stage": 0
-    },
-    {
-      "id": "dispatch:v1:ee19017a051158eaab5fc6b9c47cd08617916520bc9207958baeab6c6df0cdcc",
-      "entry_id": "entry:v1:60a4c3e42f237b74327592bca0a5a097a79b2115bb7866dbdf0768f7d8eeed52",
-      "registration_id": "registration:v1:61fd9422b2e8cc533524de68b2b973645cf879a366d4d43d058e7551393e7a97",
-      "callable_id": "callable:v1:893dc8e86573cf885325d6a05cfb45125624914d9cf3b985638638947f17bb0d",
-      "mechanism": "decorator_registration",
-      "resolution": "resolved",
-      "stage": 0,
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 33,
-            "end_line": 33,
-            "start_byte": 696,
-            "end_byte": 739
-          }
-        }
-      ]
     },
     {
       "id": "dispatch:v1:ef295fbccc30edb8dadb2d2258aef443816f19882698607f191766aa98e9d48b",
@@ -6129,6 +6129,23 @@
           "end_byte": 1985
         },
         "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+      }
+    },
+    {
+      "id": "callable:v1:11419aea40a7450a213d422fe11f1a568fca9f9b921830ee7c20dc55ea1aa627",
+      "name": "ping",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def ping(req):\n    return \"pong\"",
+        "span": {
+          "file": "app.py",
+          "start_line": 23,
+          "end_line": 24,
+          "start_byte": 349,
+          "end_byte": 381
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       }
     },
     {
@@ -6276,23 +6293,6 @@
       }
     },
     {
-      "id": "callable:v1:36630d2c8d97a6257b8f81885cdf29bb5d44f8a91970d00702ccfd0a90552668",
-      "name": "pay",
-      "language": "python",
-      "definition": {
-        "kind": "invoked_callable",
-        "text": "def pay(req):\n    return archive([\"pay\"], req.form[\"name\"])",
-        "span": {
-          "file": "app.py",
-          "start_line": 15,
-          "end_line": 16,
-          "start_byte": 213,
-          "end_byte": 272
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      }
-    },
-    {
       "id": "callable:v1:4301d6fb638e393d3496d937e9abe90ac6475c6421644d4817f6d2d017522e14",
       "language": "typescript",
       "definition": {
@@ -6341,23 +6341,6 @@
       }
     },
     {
-      "id": "callable:v1:5186dd067e98757730162ff74e0ba8194248bcc8735e189ddc7fd068f0cd98ec",
-      "name": "orders",
-      "language": "python",
-      "definition": {
-        "kind": "invoked_callable",
-        "text": "def orders(req):\n    return archive(req.query[\"rows\"], req.query[\"name\"])",
-        "span": {
-          "file": "app.py",
-          "start_line": 11,
-          "end_line": 12,
-          "start_byte": 137,
-          "end_byte": 210
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      }
-    },
-    {
       "id": "callable:v1:560ca4db953d766eab5c285d84b2321749c007eb3922b294edfb3264beca619f",
       "language": "python",
       "definition": {
@@ -6371,6 +6354,23 @@
           "end_byte": 815
         },
         "sha256": "e10965f7f50ba14a88fb2891471d5da03e69aa3f5c12a4fa83e0d8140a0ba3fd"
+      }
+    },
+    {
+      "id": "callable:v1:597bb6c9abe4b474a463357efdfeb58df3d768ea1adebb72065380a41c57b828",
+      "name": "pay",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def pay(req):\n    return archive([\"pay\"], req.form[\"name\"])",
+        "span": {
+          "file": "app.py",
+          "start_line": 15,
+          "end_line": 16,
+          "start_byte": 213,
+          "end_byte": 272
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       }
     },
     {
@@ -6454,23 +6454,6 @@
       }
     },
     {
-      "id": "callable:v1:893dc8e86573cf885325d6a05cfb45125624914d9cf3b985638638947f17bb0d",
-      "name": "ping",
-      "language": "python",
-      "definition": {
-        "kind": "invoked_callable",
-        "text": "def ping(req):\n    return \"pong\"",
-        "span": {
-          "file": "app.py",
-          "start_line": 23,
-          "end_line": 24,
-          "start_byte": 337,
-          "end_byte": 369
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      }
-    },
-    {
       "id": "callable:v1:9704f98717188b0dd3383634c8bd643c6f6ea6809a8303d0a3bf0852afa7dcdf",
       "language": "php",
       "definition": {
@@ -6484,6 +6467,23 @@
           "end_byte": 269
         },
         "sha256": "103215de8cf56dd481bd9aa4f67a39b391ad27a9f8e4f30e78be92b4169e5a67"
+      }
+    },
+    {
+      "id": "callable:v1:98f89ffe022bd56643b5e3ec4d69a7739891194f993bc75da8e772cd34156bf9",
+      "name": "orders",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def orders(req):\n    return archive(req.query[\"rows\"], req.query[\"name\"])",
+        "span": {
+          "file": "app.py",
+          "start_line": 11,
+          "end_line": 12,
+          "start_byte": 137,
+          "end_byte": 210
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       }
     },
     {
@@ -6564,23 +6564,6 @@
           "end_byte": 1586
         },
         "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
-      }
-    },
-    {
-      "id": "callable:v1:ca923971a3c31b04eeb5951be764cd0fc3b8e501dc991cef9b0140e5f2550863",
-      "name": "export",
-      "language": "python",
-      "definition": {
-        "kind": "invoked_callable",
-        "text": "def export(req):\n    return Guard.export(req.query[\"name\"])",
-        "span": {
-          "file": "app.py",
-          "start_line": 19,
-          "end_line": 20,
-          "start_byte": 275,
-          "end_byte": 334
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
       }
     },
     {
@@ -6677,6 +6660,23 @@
           "end_byte": 241
         },
         "sha256": "96bf69dd72ddd5c98fe71ac0441496aded6bbda44c38bed3341d6069a2824db5"
+      }
+    },
+    {
+      "id": "callable:v1:edfff06835f4e28bba97ba2685472d8c9f39bbbd2db00e7d479af616c48edff5",
+      "name": "export",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def export(req):\n    return getattr(Guard, \"export\")(req.query[\"name\"])",
+        "span": {
+          "file": "app.py",
+          "start_line": 19,
+          "end_line": 20,
+          "start_byte": 275,
+          "end_byte": 346
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       }
     },
     {
@@ -7648,47 +7648,6 @@
       ]
     },
     {
-      "id": "invocation:v1:40c40601de9d167371fd18dd78b77e56c49b35780d9855e4ed1ef5f829f9d431",
-      "entry_id": "entry:v1:68071db706f9cac6b1bb9047a17c8a49486f8aefdfceefd9ee9cfa5693415d90",
-      "dispatch_binding_id": "dispatch:v1:c9f4582c2333249b3acf64aed4682dc484712f1ed153d773065f2678949bdeac",
-      "inputs": [
-        {
-          "role": "http.value",
-          "parameter": "req",
-          "origin": {
-            "kind": "external",
-            "evidence": [
-              {
-                "kind": "input_binding",
-                "text": "req",
-                "span": {
-                  "file": "app.py",
-                  "start_line": 23,
-                  "end_line": 23,
-                  "start_byte": 346,
-                  "end_byte": 349
-                },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-              }
-            ]
-          }
-        }
-      ],
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 31,
-            "end_line": 31,
-            "start_byte": 614,
-            "end_byte": 651
-          }
-        }
-      ]
-    },
-    {
       "id": "invocation:v1:49d958020dd1fffcef4ef29531840db613922f293b1d9d096947203f98bf92c4",
       "entry_id": "entry:v1:9264f4d46c27cb6370fac8b7acec9eeef7011e7d59099e2c89d2edf1a5f2f08c",
       "dispatch_binding_id": "dispatch:v1:54723305ceed14416774fcd1015d0fff80a874ac2e9d59837065b31ba2870184",
@@ -7977,9 +7936,9 @@
       ]
     },
     {
-      "id": "invocation:v1:6fd8511bd86cc654435fe7c5e55c0d22cf85cb8475adad431c255a3ef517c0d0",
-      "entry_id": "entry:v1:70ae6410638630265500569f0db9124defce2bbe7fd1554a1b1c6fa6d7302f2f",
-      "dispatch_binding_id": "dispatch:v1:2cc5a18de215e17906da858541d60bd50161f690d08765858c949f4b5e2a1237",
+      "id": "invocation:v1:616fb564a81c3c6afbf6115ee8da21f737e4b09ef6f31700b435730d54fe05e0",
+      "entry_id": "entry:v1:6443701fc03acc549db802f451d8fc7cdd00e3c6d7b9670585c4593a0cb08d95",
+      "dispatch_binding_id": "dispatch:v1:57c1f7eefb3e47a18310382dd84eaa17e299eaa67a64f3540c03b66056ef6c0b",
       "inputs": [
         {
           "role": "http.value",
@@ -7992,12 +7951,12 @@
                 "text": "req",
                 "span": {
                   "file": "app.py",
-                  "start_line": 19,
-                  "end_line": 19,
-                  "start_byte": 286,
-                  "end_byte": 289
+                  "start_line": 23,
+                  "end_line": 23,
+                  "start_byte": 358,
+                  "end_byte": 361
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               }
             ]
           }
@@ -8009,10 +7968,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 30,
-            "end_line": 30,
-            "start_byte": 574,
-            "end_byte": 613
+            "start_line": 31,
+            "end_line": 31,
+            "start_byte": 626,
+            "end_byte": 663
           }
         }
       ]
@@ -8392,6 +8351,47 @@
       ]
     },
     {
+      "id": "invocation:v1:80440de44e725eed1044697bba1aee8e6deb3e387e98cb26d145ff75eca45244",
+      "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
+      "dispatch_binding_id": "dispatch:v1:399eeb425dddb671b13ba7fff8f99d0a22f3a76cce1d826ff148ae1279033648",
+      "inputs": [
+        {
+          "role": "http.value",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 11,
+                  "end_line": 11,
+                  "start_byte": 148,
+                  "end_byte": 151
+                },
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+              }
+            ]
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 27,
+            "end_line": 27,
+            "start_byte": 384,
+            "end_byte": 447
+          }
+        }
+      ]
+    },
+    {
       "id": "invocation:v1:8199500f4876ee082758f7ddc540d235d416768343ca1c540916bdd49ceb8bff",
       "entry_id": "entry:v1:2f4f71926827fbe9c4a9b0f9e7d1876641e6d92e9a90a62523e8711083c95d9c",
       "dispatch_binding_id": "dispatch:v1:616f3e1b3a9a2c4a342a679a2a3ae5d9d5c757bfaa62a1ccdda2eef0469581bb",
@@ -8763,6 +8763,47 @@
       ]
     },
     {
+      "id": "invocation:v1:8c8bcd9dc495bb9a3655e5de8f9b609317e28cb426007e9f37b06745bb58d48f",
+      "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+      "dispatch_binding_id": "dispatch:v1:8318e8553271b98f79e82a20e10cf04090a34b429dfef8be057cbe8df5d39890",
+      "inputs": [
+        {
+          "role": "http.value",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 15,
+                  "end_line": 15,
+                  "start_byte": 221,
+                  "end_byte": 224
+                },
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+              }
+            ]
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 28,
+            "end_line": 28,
+            "start_byte": 448,
+            "end_byte": 502
+          }
+        }
+      ]
+    },
+    {
       "id": "invocation:v1:91aa066f430593c524ac58493b3f7e8b14fb91d0a52289e14037b45ddce9d3c7",
       "entry_id": "entry:v1:5961896cd9699f6666a9e59acf38df142ed8d4213a9a82ff40342df7d8d8a9be",
       "dispatch_binding_id": "dispatch:v1:9624cf643a880e162620f9ed017826ff7f710c8173c6fb7efe6dcff912b9a03e",
@@ -8817,6 +8858,47 @@
             "end_line": 12,
             "start_byte": 199,
             "end_byte": 236
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:9937b5709e811f305a9ccb1429992c70a3bf6c931bc8adf289dff0efe6c66b42",
+      "entry_id": "entry:v1:5b3c3fd916e571ad95ecb2842faa3429279000f21858f447fae76dd0f3a93a5c",
+      "dispatch_binding_id": "dispatch:v1:01115be842c9b9534ecb142ef11b72766edd41bcf2eb809f82d7d51601bebb34",
+      "inputs": [
+        {
+          "role": "http.value",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 19,
+                  "end_line": 19,
+                  "start_byte": 286,
+                  "end_byte": 289
+                },
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+              }
+            ]
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 30,
+            "end_line": 30,
+            "start_byte": 586,
+            "end_byte": 625
           }
         }
       ]
@@ -8995,6 +9077,47 @@
       ]
     },
     {
+      "id": "invocation:v1:ac51828d1aa9a276e9ec68d39fdb10a5cae367f3193e015bbab33570d2c4a0af",
+      "entry_id": "entry:v1:69b9a09137eba2c803754af44b80b2f97930e19006f1dd6b298eefbb7f527a4d",
+      "dispatch_binding_id": "dispatch:v1:a954a66de8f6d5542d075d28e0fde41391956017254519ec7dc5d7cbe2147b5f",
+      "inputs": [
+        {
+          "role": "http.value",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 23,
+                  "end_line": 23,
+                  "start_byte": 358,
+                  "end_byte": 361
+                },
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+              }
+            ]
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 752,
+            "end_byte": 795
+          }
+        }
+      ]
+    },
+    {
       "id": "invocation:v1:b69d4311f678ddd5b621a2b8e47b90fb5e3887b41e04de2e39279d4cf40b567a",
       "entry_id": "entry:v1:43bb7d56f6a082de63862030db1e7d780f531865989fcbb13aacb7471a1cd018",
       "dispatch_binding_id": "dispatch:v1:8bd4929749fe9133c82d8f9cad7a2089a8705b0bbd28e32a1a17bb5f41ddb090",
@@ -9119,9 +9242,9 @@
       ]
     },
     {
-      "id": "invocation:v1:bc9dd1e4f350021154c3e0d135369c8666132907e00e06d323edb8edf970d76e",
-      "entry_id": "entry:v1:60a4c3e42f237b74327592bca0a5a097a79b2115bb7866dbdf0768f7d8eeed52",
-      "dispatch_binding_id": "dispatch:v1:ee19017a051158eaab5fc6b9c47cd08617916520bc9207958baeab6c6df0cdcc",
+      "id": "invocation:v1:c2a81533e79e4e01181133c5569d63f68f0be491366c3b1b38ad2fc79efa0cb7",
+      "entry_id": "entry:v1:4630898cf673260c49ac58514efbbcae6f94d4f36d6c8e0220d3ab027fc922c0",
+      "dispatch_binding_id": "dispatch:v1:94a2ba6da585522b00dd62171e56220b10af2995f1855e9c8adf6c896b9d53a0",
       "inputs": [
         {
           "role": "http.value",
@@ -9136,10 +9259,10 @@
                   "file": "app.py",
                   "start_line": 23,
                   "end_line": 23,
-                  "start_byte": 346,
-                  "end_byte": 349
+                  "start_byte": 358,
+                  "end_byte": 361
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               }
             ]
           }
@@ -9151,10 +9274,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 33,
-            "end_line": 33,
-            "start_byte": 696,
-            "end_byte": 739
+            "start_line": 32,
+            "end_line": 32,
+            "start_byte": 664,
+            "end_byte": 707
           }
         }
       ]
@@ -9233,9 +9356,9 @@
       ]
     },
     {
-      "id": "invocation:v1:d0acd445d18d11f7c2abf4c24af6aec288fa350704fbf7e34446bb7bd2bf09c0",
-      "entry_id": "entry:v1:69b70363b8acccf5e162ccbfa7e2b083e334c19f6368c6a0b6f583ba17254f5a",
-      "dispatch_binding_id": "dispatch:v1:e2bb9d28a6ed844a59bb43804a59b9440b91988dd6af81f79104705895b8899d",
+      "id": "invocation:v1:d1817f16438c1fc87b8f2096af9daa7dd4aaa3909da3fa40b7de1147cc2f38d2",
+      "entry_id": "entry:v1:2be1cef37904f87b36985acbec12c5e3362045449293625b132700af5758f496",
+      "dispatch_binding_id": "dispatch:v1:647500a8a1f7f97f1d7018705b2ddfc32c4f8dac48f2746c43d39bb33812bd08",
       "inputs": [
         {
           "role": "http.value",
@@ -9250,10 +9373,10 @@
                   "file": "app.py",
                   "start_line": 23,
                   "end_line": 23,
-                  "start_byte": 346,
-                  "end_byte": 349
+                  "start_byte": 358,
+                  "end_byte": 361
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               }
             ]
           }
@@ -9265,92 +9388,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 32,
-            "end_line": 32,
-            "start_byte": 652,
-            "end_byte": 695
-          }
-        }
-      ]
-    },
-    {
-      "id": "invocation:v1:d4aecf1133e517bab0ad85c0f21778bc210e63bebe0712faffb544f60a854f7f",
-      "entry_id": "entry:v1:3577dcee4393c89d12db9c32ab33916ec9b8488a93f36c2a2860901d032c7bd8",
-      "dispatch_binding_id": "dispatch:v1:849e9f57791d9268c70298f5cc51ca539f925c7c9653da6f0571d4f93b9cc584",
-      "inputs": [
-        {
-          "role": "http.value",
-          "parameter": "req",
-          "origin": {
-            "kind": "external",
-            "evidence": [
-              {
-                "kind": "input_binding",
-                "text": "req",
-                "span": {
-                  "file": "app.py",
-                  "start_line": 23,
-                  "end_line": 23,
-                  "start_byte": 346,
-                  "end_byte": 349
-                },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-              }
-            ]
-          }
-        }
-      ],
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 34,
-            "end_line": 34,
-            "start_byte": 740,
-            "end_byte": 783
-          }
-        }
-      ]
-    },
-    {
-      "id": "invocation:v1:d8d3ed39c315e93a428cfa1f14d8003d292e1e54f6da105aff84c302d20d81dc",
-      "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "dispatch_binding_id": "dispatch:v1:607ceea16d4b3d21a98fcca2d2ca1e04db36fd8ffc6a956c4d3654417d63e322",
-      "inputs": [
-        {
-          "role": "http.value",
-          "parameter": "req",
-          "origin": {
-            "kind": "external",
-            "evidence": [
-              {
-                "kind": "input_binding",
-                "text": "req",
-                "span": {
-                  "file": "app.py",
-                  "start_line": 15,
-                  "end_line": 15,
-                  "start_byte": 221,
-                  "end_byte": 224
-                },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-              }
-            ]
-          }
-        }
-      ],
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 28,
-            "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 708,
+            "end_byte": 751
           }
         }
       ]
@@ -9503,47 +9544,6 @@
             "end_line": 8,
             "start_byte": 100,
             "end_byte": 295
-          }
-        }
-      ]
-    },
-    {
-      "id": "invocation:v1:eff41bb9f438f2effb7df323e5e6102ccc369b48bc6b8c7f33d9900949dc93ac",
-      "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "dispatch_binding_id": "dispatch:v1:0fd591c7727f70c31e8e296dd8be78223ff9d5e13309afabe116050893526835",
-      "inputs": [
-        {
-          "role": "http.value",
-          "parameter": "req",
-          "origin": {
-            "kind": "external",
-            "evidence": [
-              {
-                "kind": "input_binding",
-                "text": "req",
-                "span": {
-                  "file": "app.py",
-                  "start_line": 11,
-                  "end_line": 11,
-                  "start_byte": 148,
-                  "end_byte": 151
-                },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-              }
-            ]
-          }
-        }
-      ],
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 27,
-            "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
           }
         }
       ]
@@ -9949,10 +9949,10 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 408,
-              "end_byte": 434
+              "start_byte": 420,
+              "end_byte": 446
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_reference",
@@ -9961,10 +9961,10 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 466,
-              "end_byte": 489
+              "start_byte": 478,
+              "end_byte": 501
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           }
         ],
         "mentions": [
@@ -9978,7 +9978,7 @@
               "start_byte": 51,
               "end_byte": 90
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           }
         ]
       },
@@ -10079,6 +10079,42 @@
             "end_line": 13,
             "start_byte": 507,
             "end_byte": 570
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry:v1:2be1cef37904f87b36985acbec12c5e3362045449293625b132700af5758f496",
+      "kind": "http",
+      "name": "ALL /d",
+      "instance_id": "app.py:bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8:unknown",
+      "location": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/d\", ping, before=[Guard.check])",
+        "span": {
+          "file": "app.py",
+          "start_line": 33,
+          "end_line": 33,
+          "start_byte": 708,
+          "end_byte": 751
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "http": {
+        "framework": "unknown",
+        "method": "ALL",
+        "path": "/d"
+      },
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 708,
+            "end_byte": 751
           }
         }
       ]
@@ -10264,26 +10300,26 @@
       ]
     },
     {
-      "id": "entry:v1:3577dcee4393c89d12db9c32ab33916ec9b8488a93f36c2a2860901d032c7bd8",
+      "id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
       "kind": "http",
-      "name": "ALL /e",
-      "instance_id": "app.py:e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a:unknown",
+      "name": "ALL /orders",
+      "instance_id": "app.py:bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8:unknown",
       "location": {
         "kind": "entry_registration",
-        "text": "bus.route(\"/e\", ping, before=[Guard.check])",
+        "text": "bus.route(\"/orders\", orders, before=[audit, limiter(\"orders\")])",
         "span": {
           "file": "app.py",
-          "start_line": 34,
-          "end_line": 34,
-          "start_byte": 740,
-          "end_byte": 783
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 384,
+          "end_byte": 447
         },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       },
       "http": {
         "framework": "unknown",
         "method": "ALL",
-        "path": "/e"
+        "path": "/orders"
       },
       "gaps": [
         {
@@ -10291,10 +10327,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 34,
-            "end_line": 34,
-            "start_byte": 740,
-            "end_byte": 783
+            "start_line": 27,
+            "end_line": 27,
+            "start_byte": 384,
+            "end_byte": 447
           }
         }
       ]
@@ -10321,18 +10357,6 @@
         "mentions": [
           {
             "kind": "function_mention",
-            "text": "Guard.export(req.query[\"name\"])",
-            "span": {
-              "file": "app.py",
-              "start_line": 20,
-              "end_line": 20,
-              "start_byte": 303,
-              "end_byte": 334
-            },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-          },
-          {
-            "kind": "function_mention",
             "text": "from guard import Guard, audit, limiter",
             "span": {
               "file": "app.py",
@@ -10341,7 +10365,19 @@
               "start_byte": 51,
               "end_byte": 90
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+          },
+          {
+            "kind": "function_mention",
+            "text": "return getattr(Guard, \"export\")(req.query[\"name\"])",
+            "span": {
+              "file": "app.py",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 296,
+              "end_byte": 346
+            },
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -10350,10 +10386,10 @@
               "file": "app.py",
               "start_line": 30,
               "end_line": 30,
-              "start_byte": 574,
-              "end_byte": 613
+              "start_byte": 586,
+              "end_byte": 625
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -10362,10 +10398,10 @@
               "file": "app.py",
               "start_line": 31,
               "end_line": 31,
-              "start_byte": 614,
-              "end_byte": 651
+              "start_byte": 626,
+              "end_byte": 663
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -10374,10 +10410,10 @@
               "file": "app.py",
               "start_line": 32,
               "end_line": 32,
-              "start_byte": 652,
-              "end_byte": 695
+              "start_byte": 664,
+              "end_byte": 707
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -10386,10 +10422,10 @@
               "file": "app.py",
               "start_line": 33,
               "end_line": 33,
-              "start_byte": 696,
-              "end_byte": 739
+              "start_byte": 708,
+              "end_byte": 751
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -10398,10 +10434,10 @@
               "file": "app.py",
               "start_line": 34,
               "end_line": 34,
-              "start_byte": 740,
-              "end_byte": 783
+              "start_byte": 752,
+              "end_byte": 795
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           }
         ]
       },
@@ -10463,6 +10499,42 @@
             "end_line": 38,
             "start_byte": 1538,
             "end_byte": 1586
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry:v1:4630898cf673260c49ac58514efbbcae6f94d4f36d6c8e0220d3ab027fc922c0",
+      "kind": "http",
+      "name": "ALL /c",
+      "instance_id": "app.py:bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8:unknown",
+      "location": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/c\", ping, before=[Guard.check])",
+        "span": {
+          "file": "app.py",
+          "start_line": 32,
+          "end_line": 32,
+          "start_byte": 664,
+          "end_byte": 707
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "http": {
+        "framework": "unknown",
+        "method": "ALL",
+        "path": "/c"
+      },
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 32,
+            "end_line": 32,
+            "start_byte": 664,
+            "end_byte": 707
           }
         }
       ]
@@ -10818,26 +10890,26 @@
       }
     },
     {
-      "id": "entry:v1:60a4c3e42f237b74327592bca0a5a097a79b2115bb7866dbdf0768f7d8eeed52",
+      "id": "entry:v1:5b3c3fd916e571ad95ecb2842faa3429279000f21858f447fae76dd0f3a93a5c",
       "kind": "http",
-      "name": "ALL /d",
-      "instance_id": "app.py:e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a:unknown",
+      "name": "ALL /a",
+      "instance_id": "app.py:bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8:unknown",
       "location": {
         "kind": "entry_registration",
-        "text": "bus.route(\"/d\", ping, before=[Guard.check])",
+        "text": "bus.route(\"/a\", export, before=[Guard])",
         "span": {
           "file": "app.py",
-          "start_line": 33,
-          "end_line": 33,
-          "start_byte": 696,
-          "end_byte": 739
+          "start_line": 30,
+          "end_line": 30,
+          "start_byte": 586,
+          "end_byte": 625
         },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       },
       "http": {
         "framework": "unknown",
         "method": "ALL",
-        "path": "/d"
+        "path": "/a"
       },
       "gaps": [
         {
@@ -10845,10 +10917,46 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 33,
-            "end_line": 33,
-            "start_byte": 696,
-            "end_byte": 739
+            "start_line": 30,
+            "end_line": 30,
+            "start_byte": 586,
+            "end_byte": 625
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry:v1:6443701fc03acc549db802f451d8fc7cdd00e3c6d7b9670585c4593a0cb08d95",
+      "kind": "http",
+      "name": "ALL /b",
+      "instance_id": "app.py:bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8:unknown",
+      "location": {
+        "kind": "entry_registration",
+        "text": "bus.route(\"/b\", ping, before=[Guard])",
+        "span": {
+          "file": "app.py",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 626,
+          "end_byte": 663
+        },
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
+      },
+      "http": {
+        "framework": "unknown",
+        "method": "ALL",
+        "path": "/b"
+      },
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "app.py",
+            "start_line": 31,
+            "end_line": 31,
+            "start_byte": 626,
+            "end_byte": 663
           }
         }
       ]
@@ -10883,42 +10991,6 @@
             "end_line": 12,
             "start_byte": 304,
             "end_byte": 417
-          }
-        }
-      ]
-    },
-    {
-      "id": "entry:v1:68071db706f9cac6b1bb9047a17c8a49486f8aefdfceefd9ee9cfa5693415d90",
-      "kind": "http",
-      "name": "ALL /b",
-      "instance_id": "app.py:e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a:unknown",
-      "location": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/b\", ping, before=[Guard])",
-        "span": {
-          "file": "app.py",
-          "start_line": 31,
-          "end_line": 31,
-          "start_byte": 614,
-          "end_byte": 651
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "http": {
-        "framework": "unknown",
-        "method": "ALL",
-        "path": "/b"
-      },
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 31,
-            "end_line": 31,
-            "start_byte": 614,
-            "end_byte": 651
           }
         }
       ]
@@ -10984,26 +11056,26 @@
       ]
     },
     {
-      "id": "entry:v1:69b70363b8acccf5e162ccbfa7e2b083e334c19f6368c6a0b6f583ba17254f5a",
+      "id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
       "kind": "http",
-      "name": "ALL /c",
-      "instance_id": "app.py:e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a:unknown",
+      "name": "ALL /pay",
+      "instance_id": "app.py:bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8:unknown",
       "location": {
         "kind": "entry_registration",
-        "text": "bus.route(\"/c\", ping, before=[Guard.check])",
+        "text": "bus.route(\"/pay\", pay, before=[audit, limiter(\"pay\")])",
         "span": {
           "file": "app.py",
-          "start_line": 32,
-          "end_line": 32,
-          "start_byte": 652,
-          "end_byte": 695
+          "start_line": 28,
+          "end_line": 28,
+          "start_byte": 448,
+          "end_byte": 502
         },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       },
       "http": {
         "framework": "unknown",
         "method": "ALL",
-        "path": "/c"
+        "path": "/pay"
       },
       "gaps": [
         {
@@ -11011,35 +11083,35 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 32,
-            "end_line": 32,
-            "start_byte": 652,
-            "end_byte": 695
+            "start_line": 28,
+            "end_line": 28,
+            "start_byte": 448,
+            "end_byte": 502
           }
         }
       ]
     },
     {
-      "id": "entry:v1:70ae6410638630265500569f0db9124defce2bbe7fd1554a1b1c6fa6d7302f2f",
+      "id": "entry:v1:69b9a09137eba2c803754af44b80b2f97930e19006f1dd6b298eefbb7f527a4d",
       "kind": "http",
-      "name": "ALL /a",
-      "instance_id": "app.py:e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a:unknown",
+      "name": "ALL /e",
+      "instance_id": "app.py:bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8:unknown",
       "location": {
         "kind": "entry_registration",
-        "text": "bus.route(\"/a\", export, before=[Guard])",
+        "text": "bus.route(\"/e\", ping, before=[Guard.check])",
         "span": {
           "file": "app.py",
-          "start_line": 30,
-          "end_line": 30,
-          "start_byte": 574,
-          "end_byte": 613
+          "start_line": 34,
+          "end_line": 34,
+          "start_byte": 752,
+          "end_byte": 795
         },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+        "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
       },
       "http": {
         "framework": "unknown",
         "method": "ALL",
-        "path": "/a"
+        "path": "/e"
       },
       "gaps": [
         {
@@ -11047,10 +11119,10 @@
           "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
           "at": {
             "file": "app.py",
-            "start_line": 30,
-            "end_line": 30,
-            "start_byte": 574,
-            "end_byte": 613
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 752,
+            "end_byte": 795
           }
         }
       ]
@@ -11180,42 +11252,6 @@
             "end_line": 28,
             "start_byte": 1044,
             "end_byte": 1119
-          }
-        }
-      ]
-    },
-    {
-      "id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "kind": "http",
-      "name": "ALL /pay",
-      "instance_id": "app.py:e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a:unknown",
-      "location": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/pay\", pay, before=[audit, limiter(\"pay\")])",
-        "span": {
-          "file": "app.py",
-          "start_line": 28,
-          "end_line": 28,
-          "start_byte": 436,
-          "end_byte": 490
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "http": {
-        "framework": "unknown",
-        "method": "ALL",
-        "path": "/pay"
-      },
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 28,
-            "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
           }
         }
       ]
@@ -11636,10 +11672,10 @@
               "file": "app.py",
               "start_line": 32,
               "end_line": 32,
-              "start_byte": 682,
-              "end_byte": 693
+              "start_byte": 694,
+              "end_byte": 705
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -11648,10 +11684,10 @@
               "file": "app.py",
               "start_line": 33,
               "end_line": 33,
-              "start_byte": 726,
-              "end_byte": 737
+              "start_byte": 738,
+              "end_byte": 749
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -11660,10 +11696,10 @@
               "file": "app.py",
               "start_line": 34,
               "end_line": 34,
-              "start_byte": 770,
-              "end_byte": 781
+              "start_byte": 782,
+              "end_byte": 793
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -11675,19 +11711,19 @@
               "start_byte": 51,
               "end_byte": 90
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
-            "text": "return Guard.export(req.query[\"name\"])",
+            "text": "return getattr(Guard, \"export\")(req.query[\"name\"])",
             "span": {
               "file": "app.py",
               "start_line": 20,
               "end_line": 20,
               "start_byte": 296,
-              "end_byte": 334
+              "end_byte": 346
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -11696,10 +11732,10 @@
               "file": "app.py",
               "start_line": 30,
               "end_line": 30,
-              "start_byte": 574,
-              "end_byte": 613
+              "start_byte": 586,
+              "end_byte": 625
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "function_mention",
@@ -11708,10 +11744,10 @@
               "file": "app.py",
               "start_line": 31,
               "end_line": 31,
-              "start_byte": 614,
-              "end_byte": 651
+              "start_byte": 626,
+              "end_byte": 663
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           }
         ]
       },
@@ -11861,42 +11897,6 @@
         "framework": "php",
         "path": "/site/index.php"
       }
-    },
-    {
-      "id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "kind": "http",
-      "name": "ALL /orders",
-      "instance_id": "app.py:e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a:unknown",
-      "location": {
-        "kind": "entry_registration",
-        "text": "bus.route(\"/orders\", orders, before=[audit, limiter(\"orders\")])",
-        "span": {
-          "file": "app.py",
-          "start_line": 27,
-          "end_line": 27,
-          "start_byte": 372,
-          "end_byte": 435
-        },
-        "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
-      },
-      "http": {
-        "framework": "unknown",
-        "method": "ALL",
-        "path": "/orders"
-      },
-      "gaps": [
-        {
-          "kind": "framework_unknown",
-          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
-          "at": {
-            "file": "app.py",
-            "start_line": 27,
-            "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
-          }
-        }
-      ]
     },
     {
       "id": "entry:v1:fb193f96769d642fd8070ad9b18128d421deaeacb4f699b3353d054e4c308061",
@@ -12615,7 +12615,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
+      "id": "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03",
       "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
       "invocation_context_id": "invocation:v1:88257c8fffb4ec16eb72bbfb2426e85413f3d7a92f589fd4e74bc28fa8ed30c8",
       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
@@ -12762,13 +12762,74 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();\n\n// One middleware with two problems, one of them inside a callback.\nfunction audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}\napp.get(\"/orders\", audit, (req, res) =\u003e { res.end(\"orders\"); });\napp.get(\"/pay\", audit, (req, res) =\u003e { res.end(\"pay\"); });\n\n// The returned function is a function of its own, and its callback belongs to it.\nfunction limiter(name) {\n  return (req, res, next) =\u003e {\n    if (!req.query.client) return res.status(400).end();\n    exec(\"ratectl hit \" + req.query.client);\n    store.count(name).then((hits) =\u003e { exec(\"ratectl log \" + req.query.client); next(); });\n  };\n}\napp.get(\"/search\", limiter(\"search\"), (req, res) =\u003e { res.end(\"search\"); });\napp.get(\"/export\", limiter(\"export\"), (req, res) =\u003e { res.end(\"export\"); });\n\n// Two functions without a name in one setup function are two functions.\nfunction setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();\n\n// No function is around this callback.\nprocess.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();\napp.get(\"/login\", session.open, (req, res) =\u003e { res.end(\"login\"); });\napp.get(\"/logout\", session.open, (req, res) =\u003e { res.end(\"logout\"); });\n\n// Two handlers of routes in one setup function are functions of their own, not callbacks of it.\nfunction pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();\n",
+          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();",
           "span": {
             "file": "node/server.js",
             "start_line": 1,
-            "end_line": 57,
+            "end_line": 6,
             "start_byte": 0,
-            "end_byte": 2296
+            "end_byte": 198
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}\napp.get(\"/orders\", audit, (req, res) =\u003e { res.end(\"orders\"); });",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 9,
+            "end_line": 16,
+            "start_byte": 268,
+            "end_byte": 566
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 31,
+            "end_line": 35,
+            "start_byte": 1195,
+            "end_byte": 1474
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "process.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 38,
+            "end_line": 47,
+            "start_byte": 1516,
+            "end_byte": 1845
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 52,
+            "end_line": 56,
+            "start_byte": 2086,
+            "end_byte": 2295
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "model_text": "[not shown in full in this file: GET /pay, limiter, GET /search, GET /export, GET /login, GET /logout]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 49,
+            "end_line": 49,
+            "start_byte": 1916,
+            "end_byte": 1916
           },
           "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
         }
@@ -12809,7 +12870,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "697b10fcfcf4ecc7db72ba2d7bdf64f9d96b3ec47020a89c2bf944eedee96013",
+        "request_digest": "1d45f68beebf34069028fec78ebcec72bb1f5e49d50dda65294296bebe963826",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
@@ -14103,7 +14164,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f",
+      "id": "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4",
       "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
       "invocation_context_id": "invocation:v1:5b0aa7b41da6a49b019cb8d9e33d9170a4179bc0da8781171d177eb2a75a6e06",
       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
@@ -14250,13 +14311,86 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();\n\n// One middleware with two problems, one of them inside a callback.\nfunction audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}\napp.get(\"/orders\", audit, (req, res) =\u003e { res.end(\"orders\"); });\napp.get(\"/pay\", audit, (req, res) =\u003e { res.end(\"pay\"); });\n\n// The returned function is a function of its own, and its callback belongs to it.\nfunction limiter(name) {\n  return (req, res, next) =\u003e {\n    if (!req.query.client) return res.status(400).end();\n    exec(\"ratectl hit \" + req.query.client);\n    store.count(name).then((hits) =\u003e { exec(\"ratectl log \" + req.query.client); next(); });\n  };\n}\napp.get(\"/search\", limiter(\"search\"), (req, res) =\u003e { res.end(\"search\"); });\napp.get(\"/export\", limiter(\"export\"), (req, res) =\u003e { res.end(\"export\"); });\n\n// Two functions without a name in one setup function are two functions.\nfunction setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();\n\n// No function is around this callback.\nprocess.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();\napp.get(\"/login\", session.open, (req, res) =\u003e { res.end(\"login\"); });\napp.get(\"/logout\", session.open, (req, res) =\u003e { res.end(\"logout\"); });\n\n// Two handlers of routes in one setup function are functions of their own, not callbacks of it.\nfunction pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();\n",
+          "text": "const express = require(\"express\");\nconst { exec } = require(\"child_process\");\nconst { Pool } = require(\"pg\");\nconst store = require(\"keystore-client\");\nconst app = express();\nconst db = new Pool();",
           "span": {
             "file": "node/server.js",
             "start_line": 1,
-            "end_line": 57,
+            "end_line": 6,
             "start_byte": 0,
-            "end_byte": 2296
+            "end_byte": 198
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function audit(req, res, next) {\n  if (!req.query.user) return res.status(400).end();\n  db.query(\"SELECT id FROM users WHERE name = '\" + req.query.user + \"'\").then((rows) =\u003e {\n    exec(\"logger \" + req.query.user);\n    next();\n  });\n}",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 9,
+            "end_line": 15,
+            "start_byte": 268,
+            "end_byte": 501
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "app.get(\"/pay\", audit, (req, res) =\u003e { res.end(\"pay\"); });",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 17,
+            "end_line": 17,
+            "start_byte": 567,
+            "end_byte": 625
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function setup() {\n  app.use((req, res, next) =\u003e { if (!req.query.a) return res.status(400).end(); exec(\"logger a \" + req.query.a); next(); });\n  app.use((req, res, next) =\u003e { if (!req.query.b) return res.status(400).end(); exec(\"logger b \" + req.query.b); next(); });\n}\nsetup();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 31,
+            "end_line": 35,
+            "start_byte": 1195,
+            "end_byte": 1474
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "process.on(\"message\", (message) =\u003e { exec(\"logger \" + message.text); });\n\nclass Session {\n  open(req, res, next) {\n    if (!req.query.s) return res.status(400).end();\n    exec(\"sessionctl open \" + req.query.s);\n    store.touch().then(() =\u003e { exec(\"sessionctl log \" + req.query.s); next(); });\n  }\n}\nconst session = new Session();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 38,
+            "end_line": 47,
+            "start_byte": 1516,
+            "end_byte": 1845
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "function pages() {\n  app.get(\"/help\", (req, res) =\u003e { exec(\"logger h \" + req.query.h); res.end(\"help\"); });\n  app.get(\"/about\", (req, res) =\u003e { exec(\"logger i \" + req.query.i); res.end(\"about\"); });\n}\npages();",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 52,
+            "end_line": 56,
+            "start_byte": 2086,
+            "end_byte": 2295
+          },
+          "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
+        },
+        {
+          "model_text": "[not shown in full in this file: GET /orders, limiter, GET /search, GET /export, GET /login, GET /logout]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "node/server.js",
+            "start_line": 49,
+            "end_line": 49,
+            "start_byte": 1916,
+            "end_byte": 1916
           },
           "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
         }
@@ -14297,8 +14431,7 @@
         }
       ],
       "assessment": {
-        "deduplicated_from": "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961",
-        "request_digest": "697b10fcfcf4ecc7db72ba2d7bdf64f9d96b3ec47020a89c2bf944eedee96013",
+        "request_digest": "255e8d6cab2cb1f17db268ddc6b606e962cbebf8894f9d1e856d69295c79d1c7",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
@@ -14326,6 +14459,10 @@
           "injection_protection": "vulnerable",
           "operation": "runs_sql",
           "request_control": "statement_text"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
         },
         "status": "completed",
         "provider": "openai",
@@ -32260,10 +32397,10 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         "values": [
           {
@@ -32281,7 +32418,7 @@
                 "start_byte": 148,
                 "end_byte": 151
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             "transfers": [
               {
@@ -32294,7 +32431,7 @@
                   "start_byte": 192,
                   "end_byte": 195
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -32306,7 +32443,7 @@
                   "start_byte": 192,
                   "end_byte": 201
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -32318,7 +32455,7 @@
                   "start_byte": 192,
                   "end_byte": 201
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -32330,7 +32467,7 @@
                   "start_byte": 192,
                   "end_byte": 209
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -32342,7 +32479,7 @@
                   "start_byte": 192,
                   "end_byte": 209
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "argument_to_parameter",
@@ -32394,7 +32531,7 @@
               "start_byte": 137,
               "end_byte": 210
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "route_registration",
@@ -32403,10 +32540,10 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -32430,7 +32567,7 @@
               "start_byte": 165,
               "end_byte": 210
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -32454,7 +32591,7 @@
               "start_byte": 165,
               "end_byte": 210
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "sink_binding",
@@ -32513,8 +32650,8 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             }
           }
         ]
@@ -32650,7 +32787,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "call_binding",
@@ -32662,7 +32799,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "command_operands": [
@@ -32702,7 +32839,7 @@
                 "start_byte": 137,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "route_registration",
@@ -32711,10 +32848,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -32738,7 +32875,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -32762,7 +32899,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "dispatch_binding": [
@@ -32773,10 +32910,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "entry_registration": [
@@ -32787,10 +32924,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "execution_configuration": [
@@ -32844,7 +32981,7 @@
                 "start_byte": 148,
                 "end_byte": 151
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invocation_binding": [
@@ -32858,7 +32995,7 @@
                 "start_byte": 148,
                 "end_byte": 151
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invoked_callable": [
@@ -32872,7 +33009,7 @@
                 "start_byte": 137,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "invoked_callable",
@@ -32884,7 +33021,7 @@
                 "start_byte": 137,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "route_registration": [
@@ -32895,10 +33032,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "sink_binding": [
@@ -32938,16 +33075,16 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             }
           }
         ],
         "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
       },
-      "id": "candidate:v1:87f813dd40f8d0ac6b9ba904a40010471a82a5536987455c98635c30a076863e",
-      "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "invocation_context_id": "invocation:v1:eff41bb9f438f2effb7df323e5e6102ccc369b48bc6b8c7f33d9900949dc93ac",
+      "id": "candidate:v1:6b96c4e9217fe9555df572efba7847b40b24a6ecb466fb2b98e0981d88a8fc77",
+      "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
+      "invocation_context_id": "invocation:v1:80440de44e725eed1044697bba1aee8e6deb3e387e98cb26d145ff75eca45244",
       "function_id": "fn:v1:a7dda057d598ce5e1b1e4f4582362137b991b63ddabe6af8fa56bb450a4ab1ca",
       "kind": "command_execution_candidate",
       "sink": {
@@ -32975,7 +33112,7 @@
               "start_byte": 148,
               "end_byte": 151
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           "transfers": [
             {
@@ -32988,7 +33125,7 @@
                 "start_byte": 192,
                 "end_byte": 195
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -33000,7 +33137,7 @@
                 "start_byte": 192,
                 "end_byte": 201
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -33012,7 +33149,7 @@
                 "start_byte": 192,
                 "end_byte": 201
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -33024,7 +33161,7 @@
                 "start_byte": 192,
                 "end_byte": 209
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -33036,7 +33173,7 @@
                 "start_byte": 192,
                 "end_byte": 209
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "argument_to_parameter",
@@ -33088,7 +33225,7 @@
             "start_byte": 137,
             "end_byte": 210
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "route_registration",
@@ -33097,10 +33234,10 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -33124,7 +33261,7 @@
             "start_byte": 165,
             "end_byte": 210
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -33148,7 +33285,7 @@
             "start_byte": 165,
             "end_byte": 210
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "sink_binding",
@@ -33207,8 +33344,8 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           }
         }
       ],
@@ -33275,8 +33412,8 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             }
           }
         ],
@@ -33309,8 +33446,8 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               }
             },
             "answer": "cannot_tell",
@@ -33334,10 +33471,10 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         "values": [
           {
@@ -33355,7 +33492,7 @@
                 "start_byte": 148,
                 "end_byte": 151
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             "transfers": [
               {
@@ -33368,7 +33505,7 @@
                   "start_byte": 192,
                   "end_byte": 195
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -33380,7 +33517,7 @@
                   "start_byte": 192,
                   "end_byte": 201
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -33392,7 +33529,7 @@
                   "start_byte": 192,
                   "end_byte": 201
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -33404,7 +33541,7 @@
                   "start_byte": 192,
                   "end_byte": 209
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -33416,7 +33553,7 @@
                   "start_byte": 192,
                   "end_byte": 209
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "argument_to_parameter",
@@ -33468,7 +33605,7 @@
               "start_byte": 137,
               "end_byte": 210
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "route_registration",
@@ -33477,10 +33614,10 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -33504,7 +33641,7 @@
               "start_byte": 165,
               "end_byte": 210
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -33528,7 +33665,7 @@
               "start_byte": 165,
               "end_byte": 210
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "unresolved_pre_use_call",
@@ -33599,8 +33736,8 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             }
           },
           {
@@ -33747,7 +33884,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "call_binding",
@@ -33759,7 +33896,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "command_operands": [
@@ -33799,7 +33936,7 @@
                 "start_byte": 137,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "route_registration",
@@ -33808,10 +33945,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -33835,7 +33972,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -33859,7 +33996,7 @@
                 "start_byte": 165,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "unresolved_pre_use_call",
@@ -33882,10 +34019,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "entry_registration": [
@@ -33896,10 +34033,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "execution_configuration": [
@@ -33953,7 +34090,7 @@
                 "start_byte": 148,
                 "end_byte": 151
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invocation_binding": [
@@ -33967,7 +34104,7 @@
                 "start_byte": 148,
                 "end_byte": 151
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invoked_callable": [
@@ -33981,7 +34118,7 @@
                 "start_byte": 137,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "invoked_callable",
@@ -33993,7 +34130,7 @@
                 "start_byte": 137,
                 "end_byte": 210
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "route_registration": [
@@ -34004,10 +34141,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "sink_binding": [
@@ -34073,16 +34210,16 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             }
           }
         ],
         "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
       },
-      "id": "candidate:v1:61979ad21ce476ad0224c1dfc4dc8da50c25fb27641aaa586b02fa4f10414a14",
-      "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
-      "invocation_context_id": "invocation:v1:eff41bb9f438f2effb7df323e5e6102ccc369b48bc6b8c7f33d9900949dc93ac",
+      "id": "candidate:v1:617aa419d77bf98b22a41c63377480d2fbae28fb2ef0a7245aac56cf968cfe21",
+      "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
+      "invocation_context_id": "invocation:v1:80440de44e725eed1044697bba1aee8e6deb3e387e98cb26d145ff75eca45244",
       "function_id": "fn:v1:4ea770c0de718baf2e09ba760ab1439277dee1c8e7c62caa5f556be1485423ac",
       "kind": "command_execution_candidate",
       "sink": {
@@ -34110,7 +34247,7 @@
               "start_byte": 148,
               "end_byte": 151
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           "transfers": [
             {
@@ -34123,7 +34260,7 @@
                 "start_byte": 192,
                 "end_byte": 195
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -34135,7 +34272,7 @@
                 "start_byte": 192,
                 "end_byte": 201
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -34147,7 +34284,7 @@
                 "start_byte": 192,
                 "end_byte": 201
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -34159,7 +34296,7 @@
                 "start_byte": 192,
                 "end_byte": 209
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -34171,7 +34308,7 @@
                 "start_byte": 192,
                 "end_byte": 209
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "argument_to_parameter",
@@ -34223,7 +34360,7 @@
             "start_byte": 137,
             "end_byte": 210
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "route_registration",
@@ -34232,10 +34369,10 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -34259,7 +34396,7 @@
             "start_byte": 165,
             "end_byte": 210
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -34283,7 +34420,7 @@
             "start_byte": 165,
             "end_byte": 210
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "unresolved_pre_use_call",
@@ -34367,8 +34504,8 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 372,
-            "end_byte": 435
+            "start_byte": 384,
+            "end_byte": 447
           }
         },
         {
@@ -34446,8 +34583,8 @@
               "file": "app.py",
               "start_line": 27,
               "end_line": 27,
-              "start_byte": 372,
-              "end_byte": 435
+              "start_byte": 384,
+              "end_byte": 447
             }
           },
           {
@@ -34491,8 +34628,8 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 372,
-                "end_byte": 435
+                "start_byte": 384,
+                "end_byte": 447
               }
             },
             "answer": "cannot_tell",
@@ -34525,10 +34662,10 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         "values": [
           {
@@ -34546,7 +34683,7 @@
                 "start_byte": 221,
                 "end_byte": 224
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             "transfers": [
               {
@@ -34559,7 +34696,7 @@
                   "start_byte": 255,
                   "end_byte": 258
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -34571,7 +34708,7 @@
                   "start_byte": 255,
                   "end_byte": 263
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -34583,7 +34720,7 @@
                   "start_byte": 255,
                   "end_byte": 263
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -34595,7 +34732,7 @@
                   "start_byte": 255,
                   "end_byte": 271
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -34607,7 +34744,7 @@
                   "start_byte": 255,
                   "end_byte": 271
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "argument_to_parameter",
@@ -34659,7 +34796,7 @@
               "start_byte": 213,
               "end_byte": 272
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "route_registration",
@@ -34668,10 +34805,10 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -34695,7 +34832,7 @@
               "start_byte": 238,
               "end_byte": 272
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -34719,7 +34856,7 @@
               "start_byte": 238,
               "end_byte": 272
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "sink_binding",
@@ -34778,8 +34915,8 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             }
           }
         ]
@@ -34915,7 +35052,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "call_binding",
@@ -34927,7 +35064,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "command_operands": [
@@ -34967,7 +35104,7 @@
                 "start_byte": 213,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "route_registration",
@@ -34976,10 +35113,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -35003,7 +35140,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -35027,7 +35164,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "dispatch_binding": [
@@ -35038,10 +35175,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "entry_registration": [
@@ -35052,10 +35189,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "execution_configuration": [
@@ -35109,7 +35246,7 @@
                 "start_byte": 221,
                 "end_byte": 224
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invocation_binding": [
@@ -35123,7 +35260,7 @@
                 "start_byte": 221,
                 "end_byte": 224
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invoked_callable": [
@@ -35137,7 +35274,7 @@
                 "start_byte": 213,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "invoked_callable",
@@ -35149,7 +35286,7 @@
                 "start_byte": 213,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "route_registration": [
@@ -35160,10 +35297,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "sink_binding": [
@@ -35203,16 +35340,16 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             }
           }
         ],
         "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
       },
-      "id": "candidate:v1:9c0cb289197fb8d6b9fff9afc9a12517e8b29e9c2b9dda078167301f41a136a3",
-      "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "invocation_context_id": "invocation:v1:d8d3ed39c315e93a428cfa1f14d8003d292e1e54f6da105aff84c302d20d81dc",
+      "id": "candidate:v1:d0e72a3bf03b56fe2e93e84cb61dda84af5ae1202bd724777efb27606335cd21",
+      "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+      "invocation_context_id": "invocation:v1:8c8bcd9dc495bb9a3655e5de8f9b609317e28cb426007e9f37b06745bb58d48f",
       "function_id": "fn:v1:a7dda057d598ce5e1b1e4f4582362137b991b63ddabe6af8fa56bb450a4ab1ca",
       "kind": "command_execution_candidate",
       "sink": {
@@ -35240,7 +35377,7 @@
               "start_byte": 221,
               "end_byte": 224
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           "transfers": [
             {
@@ -35253,7 +35390,7 @@
                 "start_byte": 255,
                 "end_byte": 258
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -35265,7 +35402,7 @@
                 "start_byte": 255,
                 "end_byte": 263
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -35277,7 +35414,7 @@
                 "start_byte": 255,
                 "end_byte": 263
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -35289,7 +35426,7 @@
                 "start_byte": 255,
                 "end_byte": 271
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -35301,7 +35438,7 @@
                 "start_byte": 255,
                 "end_byte": 271
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "argument_to_parameter",
@@ -35353,7 +35490,7 @@
             "start_byte": 213,
             "end_byte": 272
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "route_registration",
@@ -35362,10 +35499,10 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -35389,7 +35526,7 @@
             "start_byte": 238,
             "end_byte": 272
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -35413,7 +35550,7 @@
             "start_byte": 238,
             "end_byte": 272
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "sink_binding",
@@ -35472,8 +35609,8 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           }
         }
       ],
@@ -35540,8 +35677,8 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             }
           }
         ],
@@ -35574,8 +35711,8 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               }
             },
             "answer": "cannot_tell",
@@ -35599,10 +35736,10 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         "values": [
           {
@@ -35620,7 +35757,7 @@
                 "start_byte": 221,
                 "end_byte": 224
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             "transfers": [
               {
@@ -35633,7 +35770,7 @@
                   "start_byte": 255,
                   "end_byte": 258
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -35645,7 +35782,7 @@
                   "start_byte": 255,
                   "end_byte": 263
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -35657,7 +35794,7 @@
                   "start_byte": 255,
                   "end_byte": 263
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -35669,7 +35806,7 @@
                   "start_byte": 255,
                   "end_byte": 271
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "field_projection",
@@ -35681,7 +35818,7 @@
                   "start_byte": 255,
                   "end_byte": 271
                 },
-                "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+                "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
               },
               {
                 "kind": "argument_to_parameter",
@@ -35733,7 +35870,7 @@
               "start_byte": 213,
               "end_byte": 272
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "route_registration",
@@ -35742,10 +35879,10 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -35769,7 +35906,7 @@
               "start_byte": 238,
               "end_byte": 272
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "helper_definition",
@@ -35793,7 +35930,7 @@
               "start_byte": 238,
               "end_byte": 272
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           {
             "kind": "unresolved_pre_use_call",
@@ -35864,8 +36001,8 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             }
           },
           {
@@ -36012,7 +36149,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "call_binding",
@@ -36024,7 +36161,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "command_operands": [
@@ -36064,7 +36201,7 @@
                 "start_byte": 213,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "route_registration",
@@ -36073,10 +36210,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -36100,7 +36237,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "helper_definition",
@@ -36124,7 +36261,7 @@
                 "start_byte": 238,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "unresolved_pre_use_call",
@@ -36147,10 +36284,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "entry_registration": [
@@ -36161,10 +36298,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "execution_configuration": [
@@ -36218,7 +36355,7 @@
                 "start_byte": 221,
                 "end_byte": 224
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invocation_binding": [
@@ -36232,7 +36369,7 @@
                 "start_byte": 221,
                 "end_byte": 224
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "invoked_callable": [
@@ -36246,7 +36383,7 @@
                 "start_byte": 213,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "invoked_callable",
@@ -36258,7 +36395,7 @@
                 "start_byte": 213,
                 "end_byte": 272
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "route_registration": [
@@ -36269,10 +36406,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "sink_binding": [
@@ -36338,16 +36475,16 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             }
           }
         ],
         "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
       },
-      "id": "candidate:v1:9e1958460bc7b6f31ba7d6f10b18f695dc4e316d322ae418ba5d4c52da21df01",
-      "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
-      "invocation_context_id": "invocation:v1:d8d3ed39c315e93a428cfa1f14d8003d292e1e54f6da105aff84c302d20d81dc",
+      "id": "candidate:v1:8c369d62b55b5de10591fed03696a88cb67926fb3bd5a46e74ed7d266014a47c",
+      "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+      "invocation_context_id": "invocation:v1:8c8bcd9dc495bb9a3655e5de8f9b609317e28cb426007e9f37b06745bb58d48f",
       "function_id": "fn:v1:4ea770c0de718baf2e09ba760ab1439277dee1c8e7c62caa5f556be1485423ac",
       "kind": "command_execution_candidate",
       "sink": {
@@ -36375,7 +36512,7 @@
               "start_byte": 221,
               "end_byte": 224
             },
-            "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+            "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
           },
           "transfers": [
             {
@@ -36388,7 +36525,7 @@
                 "start_byte": 255,
                 "end_byte": 258
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -36400,7 +36537,7 @@
                 "start_byte": 255,
                 "end_byte": 263
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -36412,7 +36549,7 @@
                 "start_byte": 255,
                 "end_byte": 263
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -36424,7 +36561,7 @@
                 "start_byte": 255,
                 "end_byte": 271
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "field_projection",
@@ -36436,7 +36573,7 @@
                 "start_byte": 255,
                 "end_byte": 271
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "argument_to_parameter",
@@ -36488,7 +36625,7 @@
             "start_byte": 213,
             "end_byte": 272
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "route_registration",
@@ -36497,10 +36634,10 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -36524,7 +36661,7 @@
             "start_byte": 238,
             "end_byte": 272
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "helper_definition",
@@ -36548,7 +36685,7 @@
             "start_byte": 238,
             "end_byte": 272
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "unresolved_pre_use_call",
@@ -36632,8 +36769,8 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 436,
-            "end_byte": 490
+            "start_byte": 448,
+            "end_byte": 502
           }
         },
         {
@@ -36711,8 +36848,8 @@
               "file": "app.py",
               "start_line": 28,
               "end_line": 28,
-              "start_byte": 436,
-              "end_byte": 490
+              "start_byte": 448,
+              "end_byte": 502
             }
           },
           {
@@ -36756,8 +36893,8 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 436,
-                "end_byte": 490
+                "start_byte": 448,
+                "end_byte": 502
               }
             },
             "answer": "cannot_tell",
@@ -36939,10 +37076,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 408,
-                "end_byte": 434
+                "start_byte": 420,
+                "end_byte": 446
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "function_reference",
@@ -36951,10 +37088,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 466,
-                "end_byte": 489
+                "start_byte": 478,
+                "end_byte": 501
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "dispatch_binding": [
@@ -37007,10 +37144,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 408,
-                "end_byte": 434
+                "start_byte": 420,
+                "end_byte": 446
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "function_reference",
@@ -37019,10 +37156,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 466,
-                "end_byte": 489
+                "start_byte": 478,
+                "end_byte": 501
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "input_source": [
@@ -37123,7 +37260,7 @@
         ],
         "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
       },
-      "id": "candidate:v1:5fba22d942f96013166d9b6100a047f5f9f767dcc38570df3b9ed24e64b87bf8",
+      "id": "candidate:v1:501a0210d4fa621dac6a5d1d19c641faacb0738a9dfb7cd3183041f87fd0aefe",
       "entry_id": "entry:v1:1ea2767376ca276ea4f13402159364b528818ca3fa35da54a06e79bc666f0ac1",
       "invocation_context_id": "invocation:v1:e44addf6e3999040d749a4f31561d288879e0c5a4e9439f7cf64a098e17e7c39",
       "function_id": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
@@ -37251,10 +37388,10 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 408,
-            "end_byte": 434
+            "start_byte": 420,
+            "end_byte": 446
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "function_reference",
@@ -37263,10 +37400,10 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 466,
-            "end_byte": 489
+            "start_byte": 478,
+            "end_byte": 501
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "sink_binding",
@@ -37601,10 +37738,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 408,
-                "end_byte": 434
+                "start_byte": 420,
+                "end_byte": 446
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "function_reference",
@@ -37613,10 +37750,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 466,
-                "end_byte": 489
+                "start_byte": 478,
+                "end_byte": 501
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "unresolved_pre_use_call",
@@ -37681,10 +37818,10 @@
                 "file": "app.py",
                 "start_line": 27,
                 "end_line": 27,
-                "start_byte": 408,
-                "end_byte": 434
+                "start_byte": 420,
+                "end_byte": 446
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             },
             {
               "kind": "function_reference",
@@ -37693,10 +37830,10 @@
                 "file": "app.py",
                 "start_line": 28,
                 "end_line": 28,
-                "start_byte": 466,
-                "end_byte": 489
+                "start_byte": 478,
+                "end_byte": 501
               },
-              "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+              "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
             }
           ],
           "input_source": [
@@ -37823,7 +37960,7 @@
         ],
         "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
       },
-      "id": "candidate:v1:a9e780a8561200a551e1bad5c9af31d96fbff7bee2dc334c59962b1e90b8c40b",
+      "id": "candidate:v1:4bff94b31de251035dee1f3ce1b1fa5e47a5ab798ad63d9bc9a52e16f4014825",
       "entry_id": "entry:v1:1ea2767376ca276ea4f13402159364b528818ca3fa35da54a06e79bc666f0ac1",
       "invocation_context_id": "invocation:v1:e44addf6e3999040d749a4f31561d288879e0c5a4e9439f7cf64a098e17e7c39",
       "function_id": "fn:v1:a62fcdd60ab052466fc952eb84efc7062a9c5306cee5162400d093947a4bf39d",
@@ -37951,10 +38088,10 @@
             "file": "app.py",
             "start_line": 27,
             "end_line": 27,
-            "start_byte": 408,
-            "end_byte": 434
+            "start_byte": 420,
+            "end_byte": 446
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "function_reference",
@@ -37963,10 +38100,10 @@
             "file": "app.py",
             "start_line": 28,
             "end_line": 28,
-            "start_byte": 466,
-            "end_byte": 489
+            "start_byte": 478,
+            "end_byte": 501
           },
-          "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+          "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
         },
         {
           "kind": "unresolved_pre_use_call",
@@ -40067,7 +40204,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "64c03a45d57b4f985d5fc388ab0270adb7fe9bf6821e86a0a7f571e82fb33dc0",
+        "request_digest": "ebfb9c4765ffb83debf6b987aa5798c11384802531511fd9f3291e78ff683e46",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -40607,7 +40744,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "397a3bd7815921a9883c3968085d65fa17a931b5d0b089ff6b649743d13a3488",
+        "request_digest": "64d9a3d291e7c4d877f96b8af04599006aee50d11c3bcc3d4c4bb11fab6c937a",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -46075,9 +46212,9 @@
         "start_line": 1,
         "end_line": 35,
         "start_byte": 0,
-        "end_byte": 784
+        "end_byte": 796
       },
-      "sha256": "e0f31f1e639e365a96e5b009c52d1495167d0885f0da2bc16a55f0a9bc89478a"
+      "sha256": "bcea8354942549b5e6ffaf68e72cc0a928f4f2a21a18ffd7397046b078eae8f8"
     },
     {
       "kind": "file",
@@ -46130,7 +46267,7 @@
     "Analyzer family selection: skipped [], only [sql,xss,command]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
     "6 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
     "4 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
-    "Judged 37 distinct candidate signatures across 38 total entry contexts (1 derived across equivalent entry contexts)."
+    "Judged 38 distinct candidate signatures across 38 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
     {
@@ -46191,7 +46328,7 @@
           {
             "entry_id": "entry:v1:156453d7ce827e8b10627835ec607d41b549f9a571a773fddc66f010a67fd330",
             "use_ids": [
-              "candidate:v1:b3b4c9664c57aabd108740f0d2a4feba59182ddfb2aa7f0d2c86978e76da5961"
+              "candidate:v1:5be958ac2eaa5a24b35489a194ca3f2e3fad2699326541e6e3b772e9e0a7ad03"
             ],
             "statuses": [
               "confirmed_vulnerability"
@@ -46201,7 +46338,7 @@
           {
             "entry_id": "entry:v1:a8577fabe0fc55b3d2fe68f93657c63e6cb0bdbbfe83ff28dc3be9c990c45f86",
             "use_ids": [
-              "candidate:v1:c06a88fdcd380c5a4414c2014586b0ff02735d1b3c4efb46a90aa038d5a5cb2f"
+              "candidate:v1:b7a8d968a20ba5360815a64a293897ff5936b5833762c0c0d3790825b600e6c4"
             ],
             "statuses": [
               "confirmed_vulnerability"
@@ -46246,9 +46383,9 @@
             "input_source_here": null
           },
           {
-            "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
+            "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
             "use_ids": [
-              "candidate:v1:9e1958460bc7b6f31ba7d6f10b18f695dc4e316d322ae418ba5d4c52da21df01"
+              "candidate:v1:617aa419d77bf98b22a41c63377480d2fbae28fb2ef0a7245aac56cf968cfe21"
             ],
             "statuses": [
               "needs_evidence"
@@ -46256,9 +46393,9 @@
             "input_source_here": null
           },
           {
-            "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
+            "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
             "use_ids": [
-              "candidate:v1:61979ad21ce476ad0224c1dfc4dc8da50c25fb27641aaa586b02fa4f10414a14"
+              "candidate:v1:8c369d62b55b5de10591fed03696a88cb67926fb3bd5a46e74ed7d266014a47c"
             ],
             "statuses": [
               "needs_evidence"
@@ -46342,7 +46479,7 @@
           {
             "entry_id": "entry:v1:1ea2767376ca276ea4f13402159364b528818ca3fa35da54a06e79bc666f0ac1",
             "use_ids": [
-              "candidate:v1:a9e780a8561200a551e1bad5c9af31d96fbff7bee2dc334c59962b1e90b8c40b"
+              "candidate:v1:4bff94b31de251035dee1f3ce1b1fa5e47a5ab798ad63d9bc9a52e16f4014825"
             ],
             "statuses": [
               "needs_evidence"
@@ -46387,9 +46524,9 @@
         },
         "entries": [
           {
-            "entry_id": "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
+            "entry_id": "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
             "use_ids": [
-              "candidate:v1:9c0cb289197fb8d6b9fff9afc9a12517e8b29e9c2b9dda078167301f41a136a3"
+              "candidate:v1:6b96c4e9217fe9555df572efba7847b40b24a6ecb466fb2b98e0981d88a8fc77"
             ],
             "statuses": [
               "needs_evidence"
@@ -46397,9 +46534,9 @@
             "input_source_here": null
           },
           {
-            "entry_id": "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
+            "entry_id": "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
             "use_ids": [
-              "candidate:v1:87f813dd40f8d0ac6b9ba904a40010471a82a5536987455c98635c30a076863e"
+              "candidate:v1:d0e72a3bf03b56fe2e93e84cb61dda84af5ae1202bd724777efb27606335cd21"
             ],
             "statuses": [
               "needs_evidence"
@@ -46859,7 +46996,7 @@
           {
             "entry_id": "entry:v1:1ea2767376ca276ea4f13402159364b528818ca3fa35da54a06e79bc666f0ac1",
             "use_ids": [
-              "candidate:v1:5fba22d942f96013166d9b6100a047f5f9f767dcc38570df3b9ed24e64b87bf8"
+              "candidate:v1:501a0210d4fa621dac6a5d1d19c641faacb0738a9dfb7cd3183041f87fd0aefe"
             ],
             "statuses": [
               "needs_evidence"
@@ -46933,14 +47070,14 @@
     "registrations": [
       {
         "site_kind": "value",
-        "site": "app.py:27-27@372-435",
+        "site": "app.py:27-27@384-447",
         "name": "audit",
         "result_handed": false,
         "definition": "guard.py:6-8@100-295",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783"
+          "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339"
         ],
         "placement": null,
         "limits": [],
@@ -46948,14 +47085,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:27-27@372-435",
+        "site": "app.py:27-27@384-447",
         "name": "limiter",
         "result_handed": true,
         "definition": "guard.py:12-21@366-703",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783"
+          "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339"
         ],
         "placement": null,
         "limits": [],
@@ -46963,14 +47100,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:28-28@436-490",
+        "site": "app.py:28-28@448-502",
         "name": "audit",
         "result_handed": false,
         "definition": "guard.py:6-8@100-295",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1"
+          "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773"
         ],
         "placement": null,
         "limits": [],
@@ -46978,14 +47115,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:28-28@436-490",
+        "site": "app.py:28-28@448-502",
         "name": "limiter",
         "result_handed": true,
         "definition": "guard.py:12-21@366-703",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1"
+          "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773"
         ],
         "placement": null,
         "limits": [],
@@ -46993,14 +47130,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:30-30@574-613",
+        "site": "app.py:30-30@586-625",
         "name": "Guard",
         "result_handed": false,
         "definition": "guard.py:24-31@706-1006",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:70ae6410638630265500569f0db9124defce2bbe7fd1554a1b1c6fa6d7302f2f"
+          "entry:v1:5b3c3fd916e571ad95ecb2842faa3429279000f21858f447fae76dd0f3a93a5c"
         ],
         "placement": null,
         "limits": [],
@@ -47008,14 +47145,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:31-31@614-651",
+        "site": "app.py:31-31@626-663",
         "name": "Guard",
         "result_handed": false,
         "definition": "guard.py:24-31@706-1006",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:68071db706f9cac6b1bb9047a17c8a49486f8aefdfceefd9ee9cfa5693415d90"
+          "entry:v1:6443701fc03acc549db802f451d8fc7cdd00e3c6d7b9670585c4593a0cb08d95"
         ],
         "placement": null,
         "limits": [],
@@ -47023,14 +47160,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:32-32@652-695",
+        "site": "app.py:32-32@664-707",
         "name": "Guard.check",
         "result_handed": false,
         "definition": "guard.py:25-26@723-815",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:69b70363b8acccf5e162ccbfa7e2b083e334c19f6368c6a0b6f583ba17254f5a"
+          "entry:v1:4630898cf673260c49ac58514efbbcae6f94d4f36d6c8e0220d3ab027fc922c0"
         ],
         "placement": null,
         "limits": [],
@@ -47038,14 +47175,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:33-33@696-739",
+        "site": "app.py:33-33@708-751",
         "name": "Guard.check",
         "result_handed": false,
         "definition": "guard.py:25-26@723-815",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:60a4c3e42f237b74327592bca0a5a097a79b2115bb7866dbdf0768f7d8eeed52"
+          "entry:v1:2be1cef37904f87b36985acbec12c5e3362045449293625b132700af5758f496"
         ],
         "placement": null,
         "limits": [],
@@ -47053,14 +47190,14 @@
       },
       {
         "site_kind": "value",
-        "site": "app.py:34-34@740-783",
+        "site": "app.py:34-34@752-795",
         "name": "Guard.check",
         "result_handed": false,
         "definition": "guard.py:25-26@723-815",
-        "object_id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "object_id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "object_tie": "none",
         "entry_ids": [
-          "entry:v1:3577dcee4393c89d12db9c32ab33916ec9b8488a93f36c2a2860901d032c7bd8"
+          "entry:v1:69b9a09137eba2c803754af44b80b2f97930e19006f1dd6b298eefbb7f527a4d"
         ],
         "placement": null,
         "limits": [],
@@ -47233,22 +47370,22 @@
     ],
     "objects": [
       {
-        "id": "obj:v1:30b3b94f3cb1cdd00d68418ebb8a9ffda82ea2108f074de561ec86ddb2fbfec3",
+        "id": "obj:v1:756f15a525f5d92845aac267a0a6d34b5474f2e1085a697d8373cfb20c658e43",
         "label": "bus",
         "binding": "app.py:8-8@118-134",
         "entry_ids": [
           "entry:v1:1ea2767376ca276ea4f13402159364b528818ca3fa35da54a06e79bc666f0ac1",
-          "entry:v1:3577dcee4393c89d12db9c32ab33916ec9b8488a93f36c2a2860901d032c7bd8",
+          "entry:v1:2be1cef37904f87b36985acbec12c5e3362045449293625b132700af5758f496",
+          "entry:v1:35145e1bf7699e079c26f14f7d51c9bc420f43759519791e6ce7fc4b2614e339",
           "entry:v1:3590ba63d87c0658c378a7ea2c3cef59cdf9019822145f662cc13b5038590c50",
+          "entry:v1:4630898cf673260c49ac58514efbbcae6f94d4f36d6c8e0220d3ab027fc922c0",
           "entry:v1:4a7cdf40ab06b2669dab9df3e385a5167c390672492a3816d2e8c9e338258211",
           "entry:v1:509f8de28a038cd2c9f7a2de1f032be75df33e1d751cee27e378209842a82f40",
-          "entry:v1:60a4c3e42f237b74327592bca0a5a097a79b2115bb7866dbdf0768f7d8eeed52",
-          "entry:v1:68071db706f9cac6b1bb9047a17c8a49486f8aefdfceefd9ee9cfa5693415d90",
-          "entry:v1:69b70363b8acccf5e162ccbfa7e2b083e334c19f6368c6a0b6f583ba17254f5a",
-          "entry:v1:70ae6410638630265500569f0db9124defce2bbe7fd1554a1b1c6fa6d7302f2f",
-          "entry:v1:8b92794a5551008bdf41293450bf446182b95b7aa328ed39bbd8271c86fb0fd1",
+          "entry:v1:5b3c3fd916e571ad95ecb2842faa3429279000f21858f447fae76dd0f3a93a5c",
+          "entry:v1:6443701fc03acc549db802f451d8fc7cdd00e3c6d7b9670585c4593a0cb08d95",
+          "entry:v1:69aff49fb8891dbe220ec4d575659aec701bf204bd229fadfa20d2aa0290b773",
+          "entry:v1:69b9a09137eba2c803754af44b80b2f97930e19006f1dd6b298eefbb7f527a4d",
           "entry:v1:d0d01864f522c65ca100b46d9b1508186823e5adbed975f02df5cd3cae73bd8f",
-          "entry:v1:eaf071b3e08d9c7a8c7587f11623ea4b87d0fceef2972b40ff55418c110de783",
           "entry:v1:fed70d3b61e4d534fdc590c8ae1d3827b7b1bd8fb6fca77c15b2b22653b9ba22"
         ],
         "entries_left_out": 0,

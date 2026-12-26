@@ -322,7 +322,7 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 	use := analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, f.module.file, call.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID,
 		Kind: "command_execution_candidate", Sink: f.module.evidence("command_execution_candidate", call), Dependencies: b.deps, Context: context, Gaps: gaps,
 		Command: b.facts, APIModel: analysispacks.CommandContract(spec.contract), Assessment: analysis.Assessment{Status: "not_run"}}
-	f.uses = append(f.uses, use)
+	f.addUse(use)
 	return true
 }
 

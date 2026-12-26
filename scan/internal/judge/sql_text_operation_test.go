@@ -1,6 +1,7 @@
 package judge
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -433,5 +434,139 @@ func TestSQLTextTemplateTagFinding(t *testing.T) {
 	tagged.Completeness.Evidence["template_tag_definition"] = []analysis.Evidence{{Kind: "template_tag_definition"}}
 	if a := answer(tagged); a.FindingStatus != "confirmed_vulnerability" {
 		t.Fatalf("tag in source: %s", a.FindingStatus)
+	}
+}
+
+// TestSQLTextOperationCallPath: the request names the calls through which the
+// values reach the operation, as places in the supplied source. The fields of a
+// request without a call path are checked in TestSQLTextOperationRequest.
+func TestSQLTextOperationCallPath(t *testing.T) {
+	c, err := New("gemini", "gemini-decision-1", "offline-no-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reached := func(use analysis.CandidateUse) ([]documentSpan, string, []string) {
+		_, order, input := sqlTextBuild(t, "openai", use)
+		var calls []documentSpan
+		var task string
+		json.Unmarshal(input["reached_through"], &calls)
+		json.Unmarshal(input["task"], &task)
+		return calls, task, order
+	}
+	ev := func(kind, file, text string, line, start int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: start, EndByte: start + len(text)}}
+	}
+	first, second := ev("helper_call", "app.js", "read(req.query.id)", 8, 290), ev("call_binding", "app.js", "run(value)", 9, 320)
+	use := sqlTextUse(false)
+	use.CallPath = []analysis.Evidence{first, second}
+	calls, task, order := reached(use)
+	if len(calls) != 2 || calls[0] != (documentSpan{"app.js", 8, "read(req.query.id)"}) || calls[1] != (documentSpan{"app.js", 9, "run(value)"}) {
+		t.Errorf("calls, outermost first: %+v", calls)
+	}
+	if !strings.HasSuffix(task, sqlTextPathTask) || strings.Join(order, ",") != "task,query_language,entry,call,reached_through,request_values,source" {
+		t.Errorf("task or field order: %v %q", order, task)
+	}
+	// A call outside every supplied excerpt is not named.
+	use.CallPath = []analysis.Evidence{ev("helper_call", "other.js", "read(x)", 3, 40), first}
+	if calls, _, _ := reached(use); len(calls) != 1 || calls[0].Text != "read(req.query.id)" {
+		t.Errorf("a call that the source does not show: %+v", calls)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "other.js", "read(x)", 3, 40)}
+	if calls, task, _ := reached(use); len(calls) != 0 || task != sqlTextTask {
+		t.Errorf("no call in the supplied source: %+v %q", calls, task)
+	}
+	// Two calls of one helper give different requests, and so does no call.
+	a, b := sqlTextUse(false), sqlTextUse(false)
+	a.CallPath, b.CallPath = []analysis.Evidence{first}, []analysis.Evidence{second}
+	pa, _ := c.payloadForm(a, true)
+	pb, _ := c.payloadForm(b, true)
+	none, _ := c.payloadForm(sqlTextUse(false), true)
+	if bytes.Equal(pa, pb) || bytes.Equal(pa, none) {
+		t.Error("two records with different call paths have the same request")
+	}
+	sa, _ := c.EquivalenceSignature(a)
+	sb, _ := c.EquivalenceSignature(b)
+	if sa == sb {
+		t.Error("two invocations share one answer")
+	}
+}
+
+// TestSQLTextOperationSourceOrder: with a call path the excerpts follow it, the
+// handler's file first and the operation's file last, whatever the file names.
+func TestSQLTextOperationSourceOrder(t *testing.T) {
+	ev := func(kind, file string, start int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Text: kind + " in " + file, Span: analysis.Span{File: file, StartLine: 1, EndLine: 1, StartByte: start, EndByte: start + 40}}
+	}
+	use := sqlTextUse(false)
+	use.Sink = ev("sql_query_candidate", "a_store.js", 10)
+	use.Sink.Span.EndByte = 20
+	use.Context = []analysis.Evidence{ev("source_excerpt", "a_store.js", 0), ev("helper_definition", "z_service.js", 0), ev("source_excerpt", "m_other.js", 0), ev("handler", "app.js", 0)}
+	files := func() string {
+		kept, err := sqlTextSource(use)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, e := range kept {
+			out = append(out, e.Span.File)
+		}
+		return strings.Join(out, " ")
+	}
+	if got := files(); got != "app.js a_store.js m_other.js z_service.js" {
+		t.Errorf("without a call path the order is unchanged: %s", got)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "z_service.js", 5)}
+	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
+		t.Errorf("along the call path: %s", got)
+	}
+	// Two calls deep, and the function called first is in the operation's file.
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "a_store.js", 5)}
+	if got := files(); got != "app.js m_other.js z_service.js a_store.js" {
+		t.Errorf("the operation's file holds a call of the path: %s", got)
+	}
+	use.CallPath = []analysis.Evidence{ev("helper_call", "app.js", 5), ev("helper_call", "a_store.js", 5), ev("helper_call", "z_service.js", 5)}
+	if got := files(); got != "app.js z_service.js m_other.js a_store.js" {
+		t.Errorf("the path leaves the operation's file and comes back: %s", got)
+	}
+	// The handler's file stays first when it also holds the operation.
+	use.Sink.Span.File = "app.js"
+	if got := files(); got != "app.js a_store.js z_service.js m_other.js" {
+		t.Errorf("the operation is in the handler's file: %s", got)
+	}
+}
+
+// TestSQLTextOperationValueAsRead: a request value is named as the source reads
+// it. A module that records the container of the values (request.args) and the
+// read of one key as the first step of the path gets the read named; a
+// conversion around it is not part of the name.
+func TestSQLTextOperationValueAsRead(t *testing.T) {
+	ev := func(kind, text string, start int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: "app.py", StartLine: 8, EndLine: 8, StartByte: start, EndByte: start + len(text)}}
+	}
+	key := ev("field_projection", "shelf", 120) // the key alone: not the source at its span
+	key.Span.EndByte = 145
+	keyed := func(after ...analysis.Evidence) analysis.Dependency {
+		return analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: append([]analysis.Evidence{ev("field_projection", "request.args.get('shelf')", 120), key}, after...)}
+	}
+	container := analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: []analysis.Evidence{
+		ev("field_projection", "request.args.get('shelf')", 120), key, ev("numeric_conversion", "int(request.args.get('shelf'))", 116), ev("argument_to_parameter", "value", 300)}}
+	if got := sqlTextValue(container); got != "request.args.get('shelf')" {
+		t.Errorf("the read of one key: %q", got)
+	}
+	// The first step that is not a read ends the name, also when a read follows it.
+	split := ev("string_transform", "request.args.get('shelf').split(',')", 120)
+	if got := sqlTextValue(keyed(split, ev("field_projection", split.Text+"[0]", 120))); got != "request.args.get('shelf')" {
+		t.Errorf("a transform after the read: %q", got)
+	}
+	if got := sqlTextValue(keyed(ev("a_kind_added_later", "request.args.get('shelf').x()", 120))); got != "request.args.get('shelf')" {
+		t.Errorf("a kind that is not known: %q", got)
+	}
+	whole := analysis.Dependency{Source: ev("input_source", "req.query.shelf", 163), Transfers: []analysis.Evidence{ev("call_argument_dependency", "Number(req.query.shelf)", 156)}}
+	if got := sqlTextValue(whole); got != "req.query.shelf" {
+		t.Errorf("a source that is the read already: %q", got)
+	}
+	later := analysis.Dependency{Source: ev("input_source", "request.args", 120), Transfers: []analysis.Evidence{ev("assignment", "q = request.args", 116), ev("field_projection", "request.args.get('x')", 120)}}
+	if got := sqlTextValue(later); got != "request.args" {
+		t.Errorf("a step elsewhere ends the name: %q", got)
 	}
 }

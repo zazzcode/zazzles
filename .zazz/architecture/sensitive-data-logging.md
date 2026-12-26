@@ -8,8 +8,15 @@ internal document owns data flow and boundaries. The contract is
 
 ## Data flow
 
-Logging sinks reuse the language adapters' route-handler flows. In JavaScript and TypeScript, `flow.call` asks
-`logSink` (in `log_sinks.go`) whether the callee is a verified logger method before considering
+Each language reader follows its own calls and supplies the common `log_sink_candidate` record.
+[Java handlers](../../docs/scan/detection-capabilities/sensitive-data-logging.md#java-handlers) use
+[invocation bindings](../../scan/internal/langjava/invocation.go) for named query and header strings.
+The [Java logging reader](../../scan/internal/langjava/logging.go) retains the logger binding, input,
+message argument and, for one helper, its call and signature. The log destination remains unresolved.
+
+### JavaScript and TypeScript
+
+`flow.call` asks `logSink` (in `log_sinks.go`) whether the callee is a verified logger method before considering
 query or HTTP kinds. Verification is binding-based, never name-based:
 
 - `console.<method>` requires that `console` is not shadowed by a parameter, local, or module binding.
@@ -84,8 +91,7 @@ Logger calls are excluded from `noteInputTouch`, so logging no longer makes vali
 
 ## Limits
 
-Only analyzed route-handler flows are inspected; module-level startup logs are outside routes and
-produce no records by construction. Logger formats other than morgan's URL-bearing ones, transports, levels and
+These handler traces leave out module-level startup logs. The following limits concern JavaScript and TypeScript. Logger formats other than morgan's URL-bearing ones, transports, levels and
 redaction configuration are not modeled, so destination exposure is not established offline.
 Shorthand object properties (`{ password }`) are not evaluated as dependencies yet, and checked-mode
 claim assembly does not use destructured request parameters.

@@ -26,6 +26,7 @@ type pythonImport struct {
 	node         *sitter.Node
 }
 type pythonModule struct {
+	scoped                map[string]*scopedBindings // by name; see bindingsIn
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient
 	commentsReady         bool
@@ -46,6 +47,8 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
+	// source is what parse.AttachSQLTextSource reads of this file, built once.
+	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
 	locals map[uintptr]*localNames
 	owners map[uintptr]*pythonOwner
@@ -55,14 +58,17 @@ type pythonModule struct {
 type pythonSet struct {
 	// defsIn keeps, while functionUses walks, what a name resolves to in a function
 	// (definitionIn). Nil outside that walk.
-	defsIn        map[defInKey]defInResult
-	acquisition   *analysis.InputRecorder
-	witnessPlans  map[string]*pythonWitnessPlan
-	summaries     map[string]*parse.ClosedCallable
-	inputs        map[string]map[analysis.Evidence]pythonInputSource
-	root          string
-	parser        *sitter.Parser
-	modules       map[string]*pythonModule
+	defsIn       map[defInKey]defInResult
+	acquisition  *analysis.InputRecorder
+	witnessPlans map[string]*pythonWitnessPlan
+	summaries    map[string]*parse.ClosedCallable
+	inputs       map[string]map[analysis.Evidence]pythonInputSource
+	root         string
+	parser       *sitter.Parser
+	modules      map[string]*pythonModule
+	// entries holds, by file, the top-level statements that are the handler of a
+	// route and nothing more.
+	entries       map[string][]parse.EntryStatement
 	files         []string
 	gaps          []analysis.Gap
 	text          *parse.TextSources
@@ -93,6 +99,8 @@ type pythonSet struct {
 	handlerNames map[string]map[string]bool // what each function gets, for page calls
 	handlers     map[string]bool            // the functions of the known entries, for the page calls
 	pageSetups   map[bool]*pageSetup
+	// methods are the calls that only followed_methods.go resolves; see there.
+	methods followedMethods
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }
@@ -138,7 +146,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 		if tree == nil {
 			continue
 		}
-		m := &pythonModule{file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree, imports: map[string]pythonImport{}, vars: map[string]*sitter.Node{}, funcs: map[string]*sitter.Node{}}
+		m := &pythonModule{source: &pySourceCache{}, file: file, src: src, hash: fmt.Sprintf("%x", sha256.Sum256(src)), tree: tree, imports: map[string]pythonImport{}, vars: map[string]*sitter.Node{}, funcs: map[string]*sitter.Node{}}
 		s.modules[file] = m
 		if tree.RootNode().HasError() {
 			s.gaps = append(s.gaps, analysis.Gap{Kind: "parse_error", Detail: "Python syntax errors; module omitted", At: parse.Span(file, tree.RootNode())})
@@ -474,6 +482,8 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		"Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
 	}}
 	out.LoggingPrivacyChecks = logging
+	s.entries = map[string][]parse.EntryStatement{}
+	s.noteEntries(routes)
 	for _, r := range routes {
 		if entry != "" && r.module.file != entry {
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
@@ -497,6 +507,8 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	if len(checks) > 0 {
 		s.attachChecks(out, checks)
 	}
+	s.assemblePythonInputs(out)
+	s.followMethods(out)
 	for _, file := range s.files {
 		if m := s.modules[file]; m != nil {
 			e := m.evidence("file", m.tree.RootNode())
@@ -513,7 +525,6 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	for _, r := range guidelines.ForPaths(s.files) {
 		out.AnalysisGuidelines = append(out.AnalysisGuidelines, analysis.GuidelinesRef{ID: r.ID, Version: r.Version, Languages: r.Languages})
 	}
-	s.assemblePythonInputs(out)
 	if err := parse.FinalizeEntries(out); err != nil {
 		return nil, err
 	}

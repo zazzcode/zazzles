@@ -174,7 +174,10 @@ func TestEarliestRunnerErrorWins(t *testing.T) {
 		defer close(phpDone)
 		return nil, phpErr
 	}
-	all := [runnerCount]bool{true, true, true}
+	st.runners[javaRunner] = func(parse.Inventory, string, []analysis.Check, parse.Options) (*analysis.AnalysisReport, error) {
+		return nil, errors.New("java failed")
+	}
+	all := [runnerCount]bool{true, true, true, true}
 	for _, workers := range []int{0, 2, 3} {
 		if _, err := st.run(parse.Inventory{}, "", nil, Options{Workers: workers}, all); !errors.Is(err, pyErr) {
 			t.Fatalf("workers %d: err = %v, want %v", workers, err, pyErr)

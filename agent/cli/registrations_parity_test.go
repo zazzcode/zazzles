@@ -30,7 +30,8 @@ var (
 // that several entries reach the function, not each operation in it. The registration tables
 // of packet v2 (07.8) add registrations_omitted to every packet v2; the capture with a
 // registered function gains their rows and loses, in v1 too, the note that middleware is
-// not listed.
+// not listed. Evidence wire version 9 rewrites the four captures with a JavaScript SQL text
+// record: their packets list the slices of source, and each such record has another ID.
 const registrationsParityFile = "testdata/registrations-parity/pins.json"
 
 // parityPin is one normalized answer: the exit code, the size and digest of the normalized

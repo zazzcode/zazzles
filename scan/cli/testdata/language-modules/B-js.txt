@@ -1,0 +1,54 @@
+== B2a
+/one app.js:4 app.js:5 inventory store.js:3 store.js:4 aisle - reach
+/one app.js:4 app.js:5 inventory store.js:3 store.js:6 aisle - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:4 section - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:6 - - absent
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function inventory(value, includeExtra) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+module.exports = { inventory };
+-- app.js --
+const express = require('express');
+const { inventory } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  inventory(req.query.section, false);
+  res.end();
+});
+== B2b
+/one app.js:4 app.js:5 inventory store.js:3 store.js:4 aisle - reach
+/one app.js:4 app.js:5 inventory store.js:3 store.js:6 aisle - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:4 section - reach
+/two app.js:8 app.js:9 inventory store.js:3 store.js:6 section - reach
+-- store.js --
+const mysql = require('mysql');
+const db = mysql.createPool({ host: 'localhost' });
+function inventory(value, includeExtra) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+module.exports = { inventory };
+-- app.js --
+const express = require('express');
+const { inventory } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req, res) => {
+  inventory(req.query.section, true);
+  res.end();
+});

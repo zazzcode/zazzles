@@ -1,0 +1,44 @@
+== A1a
+/one app.js:5 app.js:6 read store.js:3 store.js:4 name - reach
+/two app.js:10 app.js:11 read store.js:3 store.js:4 shelf app.js:11 reach
+-- app.js --
+const express = require('express')
+const { read } = require('./store')
+const app = express()
+
+app.get('/one', (req, res) => {
+  read(req.query.name)
+  res.end()
+})
+
+app.get('/two', (req, res) => {
+  read(Number(req.query.shelf))
+  res.end()
+})
+-- store.js --
+const { createPool } = require('mysql')
+const db = createPool({ host: 'localhost' })
+function read(value) {
+  return db.query("SELECT * FROM items WHERE name = '" + value + "'")
+}
+module.exports = { read }
+== A1b
+/one app.js:5 app.js:6 read store.js:3 store.js:4 name - reach
+/one app.js:5 app.js:7 read store.js:3 store.js:4 shelf app.js:7 reach
+-- app.js --
+const express = require('express')
+const { read } = require('./store')
+const app = express()
+
+app.get('/one', (req, res) => {
+  read(req.query.name)
+  read(Number(req.query.shelf))
+  res.end()
+})
+-- store.js --
+const { createPool } = require('mysql')
+const db = createPool({ host: 'localhost' })
+function read(value) {
+  return db.query("SELECT * FROM items WHERE name = '" + value + "'")
+}
+module.exports = { read }

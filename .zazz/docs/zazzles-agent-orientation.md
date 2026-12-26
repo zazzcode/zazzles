@@ -112,11 +112,12 @@ For general startup, worktree, spec, and PR tasks, see the
 | Task | Start here | Expand only for |
 | --- | --- | --- |
 | Configure/run a judge | [Credentials](../../docs/scan/decision-models.md#credentials-and-local-environment), [live scope](../../docs/scan/decision-models.md#scope-a-live-run) | API-specific diagnosis; never print secrets |
+| Change a Scan reader, runner, call binding or report assembly | [Where a change belongs](../architecture/README.md#changing-a-language-reader-or-analyzer), [package layout](../standards/code-structure.md#1-package-layout) and the assigned contract | [Pipeline](../architecture/README.md#pipeline) and [entry model](../architecture/common-entry-dispatch.md#the-records) |
 | Change, extend or add an analyzer, or bind a language | [Analyzer standard](../standards/analyzers.md), assigned contract, [analyzer table](../architecture/analysis-packs.md#current-implementation-status), matching [analysis guide](../../docs/scan/analysis/README.md) | [Component ownership](../architecture/analysis-packs.md#boundary-and-ownership); exact operand/flow/parser models required by its tests |
 | Change evidence or gates | [Claim completeness](../architecture/evidence-and-claims.md#claim-specific-completeness-and-outcomes), [calibration pairs](../../docs/scan/analysis/calibration.md#regression-pairs) | Relevant graph/trace/API sections |
 | Change a policy, status, question, answer meaning or repair strategy | [How a status is decided](../architecture/decisions.md#the-steps-and-their-code), [what must not break](../architecture/decisions.md#what-must-not-break) | [Requests and answers](../architecture/trace-judgment.md), [request standard](../standards/decision-model-requests.md) |
 | Change a saved field, a reader, the run manifest, HTML or SARIF | [Saved results](../architecture/saved-results.md), [the two readers](../architecture/saved-results.md#the-two-readers) | [Saved findings contract](../../docs/scan/findings-schema.md) |
-| Change entries/dispatch | [Entry model](../project/common-entry-dispatch.md), [graph design](../architecture/repository-graph.md) | Specific HTTP/browser/GraphQL/gRPC contract |
+| Change entries/dispatch | [Entry model](../architecture/common-entry-dispatch.md#the-records), [graph design](../architecture/repository-graph.md) | Specific HTTP/browser/GraphQL/gRPC contract |
 
 ## Documentation map
 

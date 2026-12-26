@@ -186,7 +186,7 @@ func (f *flow) recordPollution(sink *sitter.Node, writeIndex int, operands []pol
 	if guard.kind == "deny_list" && len(routes) > 0 {
 		u.Gaps = append(u.Gaps, f.gap("key_guard_incomplete", "Open prototype lookup: "+strings.Join(routes, ", "), sink))
 	}
-	f.uses = append(f.uses, u)
+	f.addUse(u)
 }
 
 func (f *flow) pollutionKeyCapacity(d analysis.Dependency, operand string) string {

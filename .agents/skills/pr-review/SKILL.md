@@ -31,6 +31,8 @@ This skill does not approve, merge, mark a PR ready, or replace human judgment.
 ## One Pass At A Time
 
 One run of this skill is one review pass over one head commit. Its two axes run side by side and belong to the same pass.
+In [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md#one-pass), a fresh independent subagent leads each pass.
+Self-review and a review missing either axis cannot satisfy that loop. Report a missing contract to its lead.
 The repo's PR process standard has the rules for review passes. If it differs from this list, it wins.
 
 - Do not start a pass on a PR while an earlier pass is open. An earlier pass is open until its findings are posted, fixed or

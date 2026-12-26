@@ -15,7 +15,11 @@ func relatedLocations(use analysis.CandidateUse) []any {
 			continue
 		}
 		seen[key] = true
-		loc := location(e.Span, e.Kind)
+		message := e.Kind
+		if line := e.NotShownLine(); line != "" {
+			message = line // it has no source to point at: the line says what is left out
+		}
+		loc := location(e.Span, message)
 		loc["id"] = len(out)
 		out = append(out, loc)
 	}

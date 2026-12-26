@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-15
+last_updated_at: 2026-12-26
 ---
 
 # Analyzers
@@ -10,19 +10,19 @@ must touch. How the analyzers work today and which ones exist is in
 [scan design](scan-design.md); rules for requests and questions are in
 [requests to the decision model](decision-model-requests.md). This standard links them and does not repeat them.
 
-File names below were read on `origin/stage` at `85ba6329`. Where the code has moved, follow the code and correct this page.
+Check the [family declarations](../../scan/internal/analysispacks/families.go) for enabled languages and
+[FamilyBody](../../scan/internal/guidelines/families.go) for the selection of Java and PHP logging guidance.
 
 ## What an analyzer is
 
-An **analyzer** is the capability to find and judge one weakness, such as mass assignment, in every supported language. It is
-not a Go package and not an engine. A language, a framework or a library is not an analyzer: its adapter supplies facts to the
-analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
+An **analyzer** finds and judges one weakness, such as mass assignment, in the languages with a binding for it.
+A language, framework or library adapter supplies facts to the analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
 that share a pack and a policy. `--only-family` accepts its CLI name from `FamilySlugForKind`: the family name, except
 `input-validation` for the family `validation`.
 
 | Part | What it does | Where |
 | --- | --- | --- |
-| Shared engine | Finds entries, follows values, records controls and gaps. No analyzer owns it | `scan/internal/parse`, `langjs`, `langpy`, `langphp`, `pipeline` |
+| Shared engine | Finds entries, follows values, records controls and gaps. No analyzer owns it | `scan/internal/parse`, `langjs`, `langpy`, `langphp`, `langjava`, `pipeline` |
 | Operation record and facts | One candidate kind and one fact type for all languages | Type: `scan/internal/analysis/<weakness>.go`, field on `CandidateUse` in `analysis.go`. Producer: a file in each language package |
 | Family | Name, kinds, question names, languages, entries, component IDs | `scan/internal/analysispacks/families.go` |
 | Analysis pack | Operation contracts, guidance, required evidence, claim, questions and choices | `analysispacks/<weakness>.go`, `descriptors.go`, `select.go`; embedded guidance in `scan/internal/guidelines/` |
@@ -183,32 +183,54 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 
 ## Bind another language
 
+Language support MUST distinguish recognized files, runnable entry modes and enabled families.
+A grammar test can show that a reader parses Java syntax. To claim analyzer support, the
+specification for each analyzer MUST identify the supported entries and the evidence for each
+binding. An independent reviewer MUST trace the producer through selection to the saved record
+and check that evidence
+([review passes](pr-process.md#review-passes-run-in-series)).
+
+- [ ] **Reuse.** Compare the existing readers first. Keep shared decisions in their current owner.
+  When two bindings repeat a rule, compare a shared implementation against both before changing it.
+  Measure repeated work and the effect on existing requests before claiming an optimization.
 - [ ] **Producer.** One file in the language package, on the shared kind and fact type, called from that package's analysis.
   A wanted operation that the engine cannot reach is an engine change, made first.
-- [ ] **Family.** Add the language to `Languages` in `families.go`. Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are
-  read.
+- [ ] **Family.** Add the language to `Languages` in `families.go`. Check `entryIDs` and enforce the language's entry restrictions
+  in `select.go`. Check both allowed entry kinds in the example below.
 - [ ] **Guidance.** Add the component that `languageID` names, in the [place for the family](#where-guidance-and-input-components-live).
   Without it the catalog is invalid and every scan fails.
 - [ ] **Input component.** Only when the [test](#where-guidance-and-input-components-live) shows that one is needed.
 - [ ] **Contracts.** One for the operation, not one for each library, unless the order of decisions ended at specific code.
-  Name it with the prefix `python-` or `php-`: `select.go` checks it for several families, and lists the
-  Symfony contracts by name. Some policies list
+  Use the language naming rule enforced by the family selector. For example, `select.go` checks `python-` for operand families
+  and `php-` for PHP API contracts, with named Symfony exceptions and shared IDs covered by `anyLanguage`. Some policies list
   accepted contracts by name (`judge/exposure.go`, `authorization.go`, `account.go`); add the new one there.
 - [ ] **Source language.** Extend `sourceLanguage` in `xss_selection.go` when the record can sit in a template or a configuration
   file.
 - [ ] **Requests of the others unchanged.** `TestExistingFamilyRequestsUnchanged`, `TestFamilyDigestIsolation` and the predecessor
   tests stay green without new goldens.
-- [ ] **Tests** in the language package, a new entry in `scan/cli/testdata/architecture-baseline.json`
+- [ ] **Tests** for each enabled binding in the language package, a new entry in
+  `scan/cli/testdata/architecture-baseline.json`
   (`go test ./scan/cli -run TestArchitectureBaseline -update-architecture-baseline`), and the paid check.
 - [ ] **Documents.** Analysis guide, coverage page and language support page. The class table in `docs/scan/detection-capabilities.md` is
   generated: put the languages of the class into `weaknessClasses` in `scan/internal/report/docs_lists_test.go`, then run
   `go test ./scan/internal/report -run TestGeneratedLists -update`. The `Coverage` text of the finding type in `scan/internal/report/finding_types.go`.
 
+### Desired ✅
+
+For an entry-bound family, test both HTTP and explicit function entries when setting
+`PythonHTTPOnly` or `PHPHTTPOnly`. The entry guards in `scan/internal/analysispacks/select.go` allow both.
+
+### Not desired ❌
+
+> Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are read.
+>
+> Earlier wording in `.zazz/standards/analyzers.md` at `23f6a3f3c`. This drops the function case.
+
 ### Where guidance and input components live
 
 | Families | Guidance |
 | --- | --- |
-| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. PHP logging has its own file, `logging_php.md`. `nosql` refuses every language except JavaScript and TypeScript there |
+| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. PHP and Java logging use `logging_php.md` and `logging_java.md` respectively. `nosql` refuses every language except JavaScript and TypeScript there |
 | `command`, `path`, `ssrf` | `guidelines/<family>_<language>.md`, embedded and chosen in `guidelines/command.go`, `path.go` and `ssrf.go`. The component is built in `analysispacks/command_descriptors.go`, `path_descriptors.go` and `ssrf.go` |
 | `pollution` | The text `PollutionGuidelines` in `guidelines/pollution.go`; the component in `analysispacks/pollution.go` |
 | `exposure`, `mass-assignment`, `authorization`, `account`, `configuration` | Text written in Go, in `applicationDescriptors` and `javascriptApplicationGuidance` of `descriptors.go`. There is no Python branch yet |

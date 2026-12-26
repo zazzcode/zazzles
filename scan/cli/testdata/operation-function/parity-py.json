@@ -116,6 +116,19 @@
    "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
   },
   {
+   "use": "candidate:v1:bee388519f9f53c1a099b128a11d60c9145eb870fb391a0adbd926e2d4f8feb2",
+   "entry": "entry:v1:9ac6dc99c7bf8157208a9e5d4f7e1a9fdd88feb31a87145467c3b3820ee50567",
+   "invocation": "invocation:v1:e0a6bb1a1473b0332065462b0a72dd6bcac906bdf4663ac00b8e347bef270de1",
+   "finding": "finding:candidate:v1:bee388519f9f53c1a099b128a11d60c9145eb870fb391a0adbd926e2d4f8feb2",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "grouped_into": "finding:candidate:v1:ae87ef095ff3114b262464bf3da7434aff4901d19b340feb184ebe0b0c15cab3",
+   "request_digest": "8cfd7e42dcd7ec93e75a5f61b26bb92837a40e790816fe3a064387ee26c3bb42",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
    "use": "candidate:v1:bfe55c72c81a589b097828d62f49e3e8325fd22fa8d3eb8446b2553c40e360d5",
    "entry": "entry:v1:599f6bbc5871396ce3d513cf13a910ba514a8ba8b5b612022a5eaeac3735f1b7",
    "invocation": "invocation:v1:bd17ff15a3011ce45dd274b50c15428fdabd88ce530db1224fae7ce579223f3c",
@@ -131,10 +144,11 @@
   "204055275e1d8d555aa02cc1d22eaddd59079504c38d967bfd89aea446d46b98",
   "4f4a4be949c6b21d1015cfd5c98de104db19b8ecd93ad21ccb719464cc1e1689",
   "57f306d07b78f2540973e89a48ed65ab03dd0b2219e4ad1cd4c242db4c04212e",
+  "8cfd7e42dcd7ec93e75a5f61b26bb92837a40e790816fe3a064387ee26c3bb42",
   "c4c6f1b046567adb2abbaf2511d8775f06cd06122132fa43013830972fcba855",
   "d3e159bb63455494c23895c064fc3680aa102ed0d94d71c3c577b7e0fb19d9f8"
  ],
- "html_sha256": "0ca5bc44b2076da25a663227c2888a4b95f977ef78347cdcf2c9db653f729636",
- "text_sha256": "1c926ac75c8c1a531cf84b224b019c18616869a955e1ffc754f35e0f140c5583",
- "sarif_sha256": "86fde86c4c5d2a17c8281d29735715f3f592597aef2c469f72b1621991099129"
+ "html_sha256": "42738b878d396eda1413c96cc8729a8cda542e98898d2702546954b0a9a8f5c3",
+ "text_sha256": "c97ff277bb4f910e237fc8be7826bfceca412e19ef60a835aa37dd2dc299ced6",
+ "sarif_sha256": "997e1b2ac6a25bb25b1fc5373c6cf14bd59b592dfcef7cf71bf86ceb9387014d"
 }

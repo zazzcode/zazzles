@@ -149,11 +149,13 @@ func (f *pythonFlow) sqlTextOperationElsewhere(n, fn, textArg *sitter.Node) bool
 }
 
 // sqlTextRecorded reports a SQL or NoSQL record for the call at span in the
-// entry that is being analyzed.
+// entry that is being analyzed, reached through the same calls: a helper that
+// the handler calls twice has a record for each call.
 func (f *pythonFlow) sqlTextRecorded(span analysis.Span) bool {
 	for _, old := range f.report.Uses {
 		if (old.Kind == "sql_query_candidate" || old.Kind == "nosql_query_candidate") && old.EntryID == f.invocation.EntryID &&
-			old.Sink.Span.File == span.File && old.Sink.Span.StartByte == span.StartByte && old.Sink.Span.EndByte == span.EndByte {
+			old.Sink.Span.File == span.File && old.Sink.Span.StartByte == span.StartByte && old.Sink.Span.EndByte == span.EndByte &&
+			analysis.SameCallPath(old.CallPath, f.path) {
 			return true
 		}
 	}
@@ -223,11 +225,7 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	binding := []analysis.Evidence{f.module.evidence("sink_binding", fn)}
 	u.Context = append(u.Context, binding...)
 	u.APIModel = analysispacks.SQLContract(analysispacks.SQLTextContract)
-	if excerpt, ok := parse.SQLTextExcerptEvidence(f.module.src, u.Sink.Span); ok {
-		u.Context = append(u.Context, excerpt)
-	}
-	u.Context = append(u.Context, f.sqlTextSourceExcerpts(u, all)...)
-	u.Context = append(u.Context, f.sqlTextDefinitions(u)...)
+	notWhole := f.sqlTextSource(u)
 	if named {
 		u.Gaps = append(u.Gaps, f.sqlNamedGap(fn))
 	}
@@ -242,6 +240,7 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 		u.Gaps = append(u.Gaps, f.gap(kind, "No complete business-policy enforcement established for "+d.container+"."+d.key, n))
 	}
 	c := &analysis.Completeness{ClaimKind: "injection", Required: []string{"input_source", "sink_binding", "invoked_callable", "control_flow"}, Evidence: map[string][]analysis.Evidence{"sink_binding": binding, "invoked_callable": {f.route.module.evidence("invoked_callable", f.route.fn)}, "control_flow": append([]analysis.Evidence{f.module.evidence("operation", n)}, f.context...)}, Blockers: []analysis.Gap{}, Coverage: append([]analysis.Gap{}, u.Gaps...), Scope: "Bounded Python source-to-operation flow; SQL statement text recognized without a driver contract; SQL text and bound parameters have separate roles."}
+	c.Coverage = append(c.Coverage, notWhole...)
 	for _, d := range all.deps {
 		if d.dep.Source.Kind == "input_source" {
 			c.Evidence["input_source"] = append(c.Evidence["input_source"], d.dep.Source)
@@ -364,40 +363,6 @@ func pyPathGoesOn(p, d analysis.Dependency) bool {
 		}
 	}
 	return true
-}
-
-// sqlTextSourceExcerpts returns a source excerpt for the source of every
-// dependency that no context evidence of the record covers, from the module that
-// holds it. The judge reads no file, so the source must travel with the record.
-func (f *pythonFlow) sqlTextSourceExcerpts(u *analysis.CandidateUse, all pythonValue) []analysis.Evidence {
-	covered := func(sp analysis.Span, extra []analysis.Evidence) bool {
-		for _, list := range [][]analysis.Evidence{u.Context, extra} {
-			for _, e := range list {
-				switch e.Kind {
-				case "handler", "invoked_callable", "helper_definition", "selected_callable", "validation_schema", "validation_control", "condition_helper", "referenced_definition", parse.SQLTextSourceExcerptKind:
-					if e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte {
-						return true
-					}
-				}
-			}
-		}
-		return false
-	}
-	var out []analysis.Evidence
-	for _, d := range all.deps {
-		sp := d.dep.Source.Span
-		if sp.File == "" || sp.EndByte == 0 || covered(sp, out) {
-			continue
-		}
-		mod := f.set.modules[sp.File]
-		if mod == nil {
-			continue
-		}
-		if e, ok := parse.SQLTextExcerptEvidence(mod.src, sp); ok {
-			out = append(out, e)
-		}
-	}
-	return out
 }
 
 func isPyLiteralNode(k string) bool {

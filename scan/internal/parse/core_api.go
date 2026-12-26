@@ -1,5 +1,5 @@
 // Package parse is the language core. It holds what at least two language
-// adapters (internal/langjs, internal/langpy, internal/langphp), Assemble or
+// adapters (internal/langjs, internal/langpy, internal/langphp, internal/langjava), Assemble or
 // internal/pipeline use: the walked Inventory and runner selection, entry
 // finalization, Assemble, the shared claim, completeness and guard engines,
 // spans, model source and text sources. It imports no language adapter and
@@ -9,7 +9,7 @@ package parse
 // Language core API.
 //
 // This file is the index of the identifiers the language adapters
-// (internal/langjs, internal/langpy, internal/langphp) use. Each is defined in
+// (internal/langjs, internal/langpy, internal/langphp, internal/langjava) use. Each is defined in
 // the file named in its group and documented there. They expose functions and
 // small value types over analysis records and Tree-sitter nodes; no adapter
 // reaches into another adapter's flow model.
@@ -40,12 +40,32 @@ package parse
 //   - TextSources.Get: returns a file's snapshot.
 //   - TextSources.Files: the files with snapshots, sorted.
 //
+// Arguments and returned functions (value_uses.go, operation_function.go):
+//   - HoldsUse: tests for a collected use inside an argument. Supply spans
+//     from the argument's file sorted by StartByte.
+//   - Returned: tests whether the enclosing callable returns this callable.
+//     The adapter supplies the language's ReturnGrammar.
+//
+// Source of a SQL text record (source_file.go, entry_route.go, sql_text_source.go, source_around.go, source_not_shown.go):
+//   - SourceFile (Root, Src, Bindings, Name, Reads, WritesOuter, Defines, Functions, Block,
+//     Entries, Comments, Hash): a parsed file with the adapter's answers about its syntax.
+//   - SourceFile.Indexed: the file with its statements read, so that each record does not read them again.
+//   - EntryRoute (Method, Path, Router): what the reader of an entry states about its requests.
+//   - EntryStatement (From, To, EntryRoute): the statement that is an entry and nothing more.
+//   - AttachSQLTextSource: attaches to a record a slice of each of its files and the names of the rest.
+//   - SQLTextNotShown: the start of the line of names; internal/judge explains it to the model.
+//   - SQLTextEvidenceKinds: the context kinds that internal/judge sends for a SQL text record.
+//   - RelevantClosure, SQLTextCovered and SQLTextNamesLimit are exported for the tests of
+//     the adapters and of internal/judge.
+//
 // Entries and checks (entry_context.go, check_context.go):
 //   - SnapshotID: the versioned, content-addressed ID of one snapshot record.
 //   - HTTPEntry: the snapshot HTTP entry for a route registration.
 //   - HTTPInput: binds an external request input to a handler parameter.
 //   - InputRole: an input binding role without its "http." prefix.
 //   - RegisterInvocation: appends an entry's registration, dispatch, callable and invocation context.
+//   - RegisterKnownInvocation: links an already indexed callable to a new
+//     registration without searching or appending the callable again.
 //   - FinalizeEntries: dedups callables, rekeys invocations, orders and validates entry records.
 //   - CheckContextMatches: whether a declared check applies to a use's invocation context.
 //   - EvidenceRoles: groups context evidence by kind.

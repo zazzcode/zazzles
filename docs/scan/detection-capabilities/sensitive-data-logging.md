@@ -110,9 +110,9 @@ do not count either.
 
 ## Add the names of your project
 
-Put the file `.zazzles/policies/pii-redacted-fields.yaml` into the folder that you scan. The remediation Agent masks the fields of the same
-file, and its installation writes it for you with the foundation list. Without the Agent, copy the
-[foundation list](../../../internal/sensitivefields/foundation.yaml) to this path and add your names:
+Put `.zazzles/policies/sensitive-data-fields.yaml` in the project you scan. The remediation Agent and Code Scan
+read the same YAML. The [installer](../../agent/installing.md) creates it. To start without the Agent, copy the
+[foundation list](../../../internal/sensitivefields/foundation.yaml) to that path. For example, a small project list can contain
 
 ```yaml
 version: 1
@@ -145,8 +145,10 @@ Zazzles.
 **The report says which list was used**, with its path, its number of entries and its SHA-256. A log record shows the entry that found the
 field. When Code Scan cannot use your file, the scan still runs with the foundation list, and the report says why.
 
-A project that has only the older file `.zazzles/policies/redacted-fields.yaml` is scanned with the foundation list and the names of that
-file together. When both files are there, only the new one counts.
+Without `sensitive-data-fields.yaml`, the scanner looks for `pii-redacted-fields.yaml` in the same directory.
+With neither file it combines the original `redacted-fields.yaml`, if present, with the foundation list.
+An invalid preferred list produces a warning and the foundation list applies. The scanner never merges two project lists.
+Keep `pii-redacted-fields.yaml` for older tools. Changes to one file do not update the other.
 
 The `Authorization`, `Proxy-Authorization` and `Cookie` headers and all cookies always count. No list changes that.
 
@@ -240,3 +242,34 @@ The configured-value form covers route-reachable JavaScript and TypeScript reads
 `process.env` and bound `config.get`, Python reads from `os.getenv` and `os.environ`, and PHP reads
 from `getenv` and `$_ENV`. Code Scan traces values in source and never reads the runtime environment
 to obtain their contents.
+
+## Java handlers
+
+Code Scan recognizes a top-level controller with explicit imports or qualified annotations. Use a literal GET or POST
+path, optionally with a literal controller prefix. The public method can take up to 16 explicitly named string query
+or header parameters. For example, this method in a controller passes the query field `token` into a helper.
+
+```java
+private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger("demo");
+
+@GetMapping("/blue")
+public void blue(@RequestParam("token") String label) {
+    record(label);
+}
+
+private void record(String message) {
+    LOG.info(message);
+}
+```
+
+The reader follows a direct reference into a single message argument on a final logger field initialized by a
+recognized factory. It can follow one call to a unique private, final or static helper in that class. It stops
+at branches, assignments and unsupported expressions. It skips wildcard annotation imports, dynamic paths,
+overloads, formatted messages and runtime dispatch. A candidate records where the message goes in the source.
+The enabled levels, log destinations and retention remain unknown.
+
+When two handlers pass values to a helper such as `record`, the shared code card names the method and groups
+its logging statements. Each statement lists the callers that reach it. Filtering to one handler keeps that
+handler's records. The reader needs a method name that fits the saved label limit to group statements by method.
+
+Java evaluation used inert examples and offline request previews. Model judgment quality on Java has not been measured.

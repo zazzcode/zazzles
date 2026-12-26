@@ -21,8 +21,8 @@ import (
 // record must equal what the record holds.
 
 var (
-	rbPre       = regexp.MustCompile(`(?s)<pre id="(review-excerpt-\d+)" tabindex="-1">(.*?)</pre>`)
-	rbExcerpt   = regexp.MustCompile(`(?s)<p class="(?:location|technical)">([^<]*)(?: · <a data-review-link href="#(review-excerpt-\d+)">shown above</a>)?</p>(?:<pre id="(review-excerpt-\d+)" tabindex="-1">.*?</pre>)?`)
+	rbPre       = regexp.MustCompile(`(?s)<(?:pre|p class="where") id="(review-excerpt-\d+)" tabindex="-1"(?: data-not-shown)?>(.*?)</(?:pre|p)>`)
+	rbExcerpt   = regexp.MustCompile(`(?s)<p class="(?:location|technical)">([^<]*)(?: · <a data-review-link href="#(review-excerpt-\d+)">shown above</a>)?</p>(?:<(?:pre|p class="where") id="(review-excerpt-\d+)" tabindex="-1"(?: data-not-shown)?>.*?</(?:pre|p)>)?`)
 	rbValue     = regexp.MustCompile(`<p>([^<]*) · initial type: <strong>([^<]*)</strong> · type at sink: <strong>([^<]*)</strong> · ([^<]*)</p>`)
 	rbPlain     = regexp.MustCompile(`<p>([^<]*)</p>`)
 	rbInput     = regexp.MustCompile(`<p class="technical">Input(?: \d+)?</p>`)

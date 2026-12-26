@@ -11,6 +11,7 @@ import (
 
 // automaticQueries reuses claim-scoped assembly without benchmark answer files.
 func (s *moduleSet) automaticQueries(report *analysis.AnalysisReport) {
+	s.sqlTextEntries(report.Entries)
 	entries := map[string]analysis.EntryPoint{}
 	for _, e := range report.Entries {
 		entries[e.HTTPRoute().ID] = e

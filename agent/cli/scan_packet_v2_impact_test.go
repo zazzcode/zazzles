@@ -420,12 +420,12 @@ func TestPacketV2ProtectionPerClaim(t *testing.T) {
 	for _, tc := range []struct{ status, saved, answer string }{
 		{"needs_evidence", "sufficient", "protects"}, {"not_applicable", "insufficient", "does_not_protect"},
 	} {
-		report := decodeSaved(t, functionCapture(t, "py", false))
+		report := registrationReport(t, "functions")
 		id := ""
 		for _, v := range report["uses"].([]any) {
 			use := v.(map[string]any)
 			a := use["assessment"].(map[string]any)
-			if gaps, _ := a["blocking_gaps"].([]any); a["status"] == "completed" && len(gaps) == 1 && gaps[0].(map[string]any)["kind"] == "function_origin_unread" {
+			if gaps, _ := a["blocking_gaps"].([]any); id == "" && a["status"] == "completed" && len(gaps) == 1 && gaps[0].(map[string]any)["kind"] == "function_origin_unread" {
 				id, a["protection"], a["finding_status"] = use["id"].(string), tc.saved, tc.status
 			}
 		}

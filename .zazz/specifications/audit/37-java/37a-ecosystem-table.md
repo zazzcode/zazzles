@@ -1,6 +1,6 @@
 # Audit 37a — One ecosystem table, and honest answers for an unknown ecosystem
 
-[Plan](README.md) · **Branch:** `audit-37a-ecosystem-table`, on `stage`. **Size:** about 38 counted files.
+[Plan](README.md) · **Branch:** `audit-37a-ecosystem-table`, on `stage`. **Size:** about 42 counted files.
 **Evaluator change:** none.
 
 ## 0. Capability
@@ -59,9 +59,14 @@ helpers read it.
 - **The version scheme** is one value with four functions: compare two versions, is this text a version, the
   minimum that a range text names, and the size of a change. For all six existing names it holds today's functions
   of `internal/model`: `CompareVersions`, `IsVersion`, `ExactMinimum` and `VersionChange`. Those are what the
-  readers above use today for Python and PHP too, because none of them takes an ecosystem. This slice keeps those
-  results and only makes each reader ask the table. `NodeFix` gets the scheme as an argument; its existing tests
-  change in the call and keep their expected values. That the scheme of Python and PHP is npm's is recorded in the
+  readers above use today for Python and PHP too, because they take no ecosystem; the one that does,
+  `namesFixedRelease`, keeps its own branches. This slice keeps those results and only makes each reader ask the
+  table. The readers of `internal/enrich` get the OSV name (`npm`, `PyPI`, `Packagist`), so the table is also
+  looked up by that name. `NodeFix` gets the scheme as an argument, beside the range matcher that its caller passes
+  today; its existing tests change in the call and keep their expected values. **The range matcher** (is this
+  version inside this range text) is not a cell: npm's lives in `internal/parse/npm`, which imports `model`. Its
+  two users, the caller of `NodeFix` and `affectedRange.contains`, choose it by ecosystem and refuse an ecosystem
+  they do not know. That the scheme of Python and PHP is npm's is recorded in the
   pull request as an observation; changing it is not in this lane.
 - A cell that is empty means that the capability is not there for the ecosystem.
 
@@ -78,12 +83,13 @@ helpers read it.
 | 7 | `feedName`, `osvName` in `internal/publisher/match.go`; `orderOf` in `internal/publisher/order.go` | npm's feed, names and order | Undecided |
 | 8 | `coversLock`, `cli/publisher_advisories.go` | Reported as covered | Not covered |
 | 9 | `Inventory`, `internal/sbom/cyclonedx.go` | Empty, without a gap or an error | An error, shown as unavailable |
-| 10 | `osvRangeCoverage` in `internal/enrich/osv.go`; `internal/enrich/fix.go`, `aliases.go` | npm's order; a bound that is not three numbers loses the fix | The order of the table's cell; with an empty cell, the state that a range which cannot be read gets today |
+| 10 | `osvRangeCoverage` in `internal/enrich/osv.go`; `internal/enrich/fix.go`; the default of `namesFixedRelease` in `aliases.go` | npm's order; a bound that is not three numbers loses the fix | The scheme of the table's cell; with an empty cell, the state that a range which cannot be read gets today. `namesFixedRelease` keeps its branches for PyPI and Packagist, which use Python's and Composer's order |
 | 11 | `describeEcosystemEdges`, `internal/facts/copies.go` | npm's pins and aliases | Explicit for npm |
 | 12 | `manifestName` in `internal/digest/header.go` | `package.json` | Empty. `ManifestPath` in `ids.go` has no ecosystem and turns an empty name into `package.json`: its callers stop passing an empty name for a project that is not a Node project |
 | 13 | `PackageURLType` used to compare or to group, in `internal/evidence/sources.go`, `cli/publisher_findings.go`, `internal/digest/publisher.go` | Two unknown ecosystems are equal | Where two are compared: `model.SameRegistry`, false when either is unknown. Where the type is a map key: an entry with an empty type is left out |
 | 14 | `affectedRange.contains`, `internal/report/patch.go` | npm's comparison | The ecosystem is passed in; with an empty cell, "not known", which the function can already return |
 | 15 | `NodeFix` and `intervalEnd` in `internal/model/ecosystems.go`; the covered check in `internal/enrich/nvd.go`; the comparison of fixes in `internal/evidence/disagreements.go` | npm's comparison, npm's test for a version, npm's reading of a minimum and of the size of a change | The scheme of the table; with an empty cell, the advisory is unresolved and the fixes are not compared |
+| 16 | `newProjectBuilder`, `internal/digest/project.go` | Fills an empty policy with npm's comparison, change size and version test | Leaves it empty and compares no version. No project of this lane reaches it: a project without copies gets no builder |
 
 **Not changed: places that say nothing.** Six places give no answer for an ecosystem they do not know, or word
 the absence with a reason of another case: `cli/freshness.go`, `cli/compare_capture.go`, `readGraph` in
@@ -114,7 +120,7 @@ and `VersionPolicy.NPM` itself.
 
 ## 5. Acceptance criteria
 
-1. For a made-up ecosystem name, each of the 15 rows gives the "After" state of the table.
+1. For a made-up ecosystem name, each of the 16 rows gives the "After" state of the table.
    `TestUnknownEcosystemIsRefused`, one table-driven case per row, in the package of each function.
 2. A target with only a `pom.xml`, and one with only a `go.mod`, give the same run record, findings file and
    reports as before this slice. `TestUnsupportedProjectsUnchanged` in `audit/cli`, with the expected status and
@@ -147,7 +153,7 @@ and `VersionPolicy.NPM` itself.
 npm's policy.
 
 1. The table and `TestEcosystemTableKeepsValues`. Helpers read the table. Run the whole Audit suite.
-2. The 15 defaults, one commit for each group of rows 1 to 6, 7 to 9, 10 to 15. Suite after each.
+2. The 16 defaults, one commit for each group of rows 1 to 6, 7 to 9, 10 to 16. Suite after each.
 3. Routing by ecosystem before tool, with `TestOSVScannerProjectIsNotPython`.
 4. The remaining closed lists.
 
@@ -161,7 +167,7 @@ npm's policy.
 ## 9. Definition of done
 
 - [ ] Criteria 1 to 7 pass, and the gates of the [plan](README.md#rules-for-the-implementing-session).
-- [ ] The pull request lists each of the 15 rows with its test.
+- [ ] The pull request lists each of the 16 rows with its test.
 - [ ] The review passes have ended with no finding that needs a change.
 
 ## 10. Implementation and review change log

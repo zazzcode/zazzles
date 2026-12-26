@@ -79,7 +79,7 @@ a supplied inventory, and any change to the Agent.
     }
   ],
   "limits": [
-    {"kind": "repositories_not_contacted", "subjects": ["https://repo.example.test/releases"]}
+    {"kind": "repositories_not_contacted", "subjects": ["pom.xml: https://repo.example.test/releases"]}
   ]
 }
 ```
@@ -116,12 +116,20 @@ a supplied inventory, and any change to the Agent.
 
   | Part | Rule |
   |---|---|
-  | Tool | `osv-scanner` |
+  | Tool | `osv-scanner`, or none where a project of another ecosystem may have none today |
   | Lockfile | None on the project, and no `lock_evidence` |
-  | `inventory` | Present, under the project's own folder of `raw/` |
-  | Passes | One, with the scope `all`, as the Yarn path records it, without a lockfile name |
+  | Inventory and passes | One of three states, below |
+  | Pass | The scope `all`, as the Yarn path records it, without a lockfile name |
   | Inputs | Equal to the passes, as for every project |
-  | Members | The project's `workspaces` equal the inventory's module paths, in the same order |
+  | Members | With an inventory: the project's `workspaces` equal its module paths, in the same order. Without one: `workspaces` is checked as for a Yarn project without declarations |
+
+  | State | Inventory | Passes | When |
+  |---|---|---|---|
+  | Not read | None | None | The project was excluded, or it failed before an inventory was written |
+  | Read, not scanned | Present | None | The scanner is missing or failed |
+  | Scanned | Present | One | Every other project |
+
+  The Yarn path allows the same: a Yarn project without passes and without declarations is valid today.
 
 - **The fixture** is a project with the outcome `audited`, one pass with a small scanner output, and the inventory.
 - **Normalization still refuses.** `audit ingest --raw` on the fixture passes validation and then ends with an
@@ -134,8 +142,8 @@ a supplied inventory, and any change to the Agent.
    bytes. `TestInventoryReferenceValidation` in `audit/cli`.
 2. The same test, one case each, refuses with the file named: no file, another digest, a file over the limit, an
    unknown field, an edge to a package that is not listed, modules out of order, a path that leaves the target, a
-   project that has both `lock_evidence` and `inventory`, a pass with a lockfile name, and module paths that differ
-   from the project's `workspaces`.
+   project that has both `lock_evidence` and `inventory`, a pass with a lockfile name, a pass without an inventory,
+   and module paths that differ from the project's `workspaces`. Each of the three states of section 4 is accepted.
 3. A saved run of each existing ecosystem with an `inventory` field is refused.
    `TestInventoryOnlyForInventoryEcosystems`.
 4. `git diff --stat <base> -- audit/testdata` lists only `audit/testdata/maven/`, and the golden, replay and

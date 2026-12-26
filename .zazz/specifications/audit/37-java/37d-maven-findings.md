@@ -1,7 +1,7 @@
 # Audit 37d — `audit run` audits a Maven project
 
 [Plan](README.md) · **Branch:** `audit-37d-maven-findings`, on `audit-37c-saved-inventory`.
-**Size:** about 48 counted files, plus fixtures. **Evaluator change:** none. No model is called.
+**Size:** about 50 counted files, plus fixtures. **Evaluator change:** none. No model is called.
 
 ## 0. Capability
 
@@ -59,7 +59,9 @@ Paths are under `audit/` unless they start with `docs/`.
 | Normalizer | `internal/parse/maveninv/` (new) | Join inventory and scanner output into libraries with direct, scope and paths |
 | Record | `cli/manifest.go`, `cli/ingest.go` | The Maven branch before the tool branch; replay from inventory and scanner output |
 | Limits | `internal/model/coverage_limits.go` | The Maven limits as texts |
-| Readers of versions | tests in `internal/enrich`, `internal/report`, `internal/model` | No code change: the readers that 37a made ask the table read Maven's ranges through the row of 37c. This slice adds their tests for Maven |
+| Readers of versions | `internal/report/patch.go`; tests in `internal/enrich`, `internal/report`, `internal/model` | The readers that 37a made ask the table read Maven's ranges through the row of 37c. Maven's range matcher of 37b is passed to `NodeFix` and chosen in `affectedRange.contains`. This slice adds the tests for Maven |
+| Advisory detail | `internal/enrich/fix.go` | The fix of a Maven library is not filled in from advisory detail |
+| Supplied evidence | `cli/ingest.go` | A Maven project in `audit ingest` without `--raw` |
 | Findings file | `internal/report/json.go` | A failed Maven project keeps its libraries; no lockfile is named |
 | SBOM | `internal/sbom/cyclonedx.go`, `cli/sbom.go` | Maven components with `pkg:maven/<group>/<artifact>@<version>` |
 | Guides | `docs/audit/README.md`, `guides/running.md`, `guides/results.md`, `guides/saved-audits.md`, `guides/sbom.md`, `guides/troubleshooting.md`, `install-tools.md`, `how-it-works.md`, `reference/records.md`, `reference/terms.md`, `docs/contributing.md` | What a Maven run reads, shows and cannot do |
@@ -84,7 +86,7 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | Case | Result |
   |---|---|
   | A `pom.xml` that no other lists | A project. Its root is the member `.` |
-  | A file that another lists, as a directory or as a file of any name | A member of that project, named by its directory |
+  | A file that another lists, as a directory or as a file of any name | A member of that project, named by its directory. It is among the files that the resolver gets |
   | A file that two roots list | A member of each |
   | A listed module in a directory that discovery skips otherwise | Read: the listing decides |
   | A listed module that has no file | The project is `failed`; the reason names the module. Maven fails such a build |
@@ -94,8 +96,9 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | A file that is a parent of others and lists no module | A project of its own, by the first rule |
   | A directory with a `pom.xml` and Gradle files | A `maven` project. No `jvm` project is reported for that directory |
 
-- **The resolver is called** once for each member, with every `pom.xml` of the target as its files and the
-  project's members as its members (37b, rule 3).
+- **The resolver is called** once for each member, with the POM files of the target as its files (every
+  `pom.xml`, and every file that one of them names as a module or as a parent's path) and the project's members
+  as its members (37b, rule 3).
 - **Members.** Every `pom.xml` of a project is a member, the root as `.`. A path starts at the member that declares
   its first step. A sibling module on a path is a step like any other package.
 - **Direct** means that a member of the project declares the package. **Development** is `dev` of the inventory
@@ -113,9 +116,19 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   its advisories, raised while another advisory's range still holds it, with the advisories that give no target
   listed as unresolved. The reader writes each advisory's affected ranges and fix in the text form that the Yarn
   reader writes. 37a made `NodeFix` and the other readers of versions ask the table for the scheme, and 37c put
-  Maven's scheme on the `maven` row; this slice changes none of them. Why one rule: a target that still lies inside another
+  Maven's scheme on the `maven` row. This slice passes Maven's range matcher where npm's is passed for Yarn. Why one rule: a target that still lies inside another
   advisory's range would look right.
-- **Outcome.** The classes are those of 37b, rule 2.
+- **Advisory detail does not set the fix of a Maven library.** The step that fills fixes from advisory detail takes
+  the lowest `fixed` of any entry, sets it as the library's target and takes the advisory off the unresolved list.
+  That can name a version inside another affected range, and it would undo the two rules above. The scanner's
+  output already holds the ranges that this step reads, so for Maven the reader's result stands. The step does
+  this for Yarn today; that is recorded in the pull request for the owner and not changed here.
+- **`audit ingest` with supplied evidence.** No flag supplies evidence for a Maven project in this lane. In an
+  `audit ingest` without `--raw`, a Maven project is `failed`, with the reason that a Maven project is audited by
+  `audit run`, as the Yarn path marks a project without supplied evidence. The other projects are read.
+- **Outcome.** The classes are those of 37b, rule 2. When members of one project end in different classes, the
+  project takes the first of this order: `Unreadable`, `Unresolvable`, libraries kept. The reason names the
+  members in the order of their paths.
 
   | Case | Status | Libraries | Reason |
   |---|---|---|---|
@@ -176,13 +189,14 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
    of another release line gives nothing; `last_affected` gives nothing. For a library with two advisories, where
    the target of the first lies inside the range of the second, the library's target is the fix of the second; an
    advisory without a target is listed as unresolved. An entry with `fixed` and one with `last_affected` that both
-   hold the version give no target. `TestMavenFixTarget`, one table. The same
+   hold the version give no target. `TestMavenFixTarget`, one table. On a whole run with advisory detail, the
+   target and the unresolved list of such a library are those of the reader. `TestMavenDetailKeepsTheFix`. The same
    rows, given to the range statement of `internal/report` and to the range coverage of `internal/enrich`, give the
    same answers. `TestMavenRangeReadersAgree`.
 6. With one declared package answered "not found": status `failed`, the reason names it, and the other libraries and
    their advisories are in `findings.json`. `TestMavenRunNotFound`.
-7. Each other row of the outcome table gives its status, its libraries and its reason. `TestMavenRunFailures`, one
-   table: a declaration that was left out, a parent that is nowhere, the registry failing, the scanner failing, the
+7. Each other row of the outcome table gives its status, its libraries and its reason, and the saved run of each
+   replays to the same bytes. `TestMavenRunFailures`, one table: a declaration that was left out, a parent that is nowhere, the registry failing, the scanner failing, the
    scanner leaving out one package, a project without packages.
 8. Each row of the discovery table gives its result. A target with a `pom.xml` and a `package-lock.json` in two
    directories reports both projects, each by its own rules. A target with only `build.gradle` reports `jvm`,
@@ -194,7 +208,9 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
 11. A module directory named `raw` does not make the Agent's copier or `CheckBundle` take a `pom.xml` for a file of
     the run. `TestMavenModuleNamedRaw`. An `osv-scanner.toml` beside the root gives its limit.
     `TestMavenScannerConfigIsALimit`.
-12. `audit tools` names OSV-Scanner as the tool of Maven, and a missing or older scanner gives the Yarn path's
+12. `audit ingest` without `--raw` on a target with a `pom.xml` and a Yarn project, with evidence supplied for
+    Yarn, reads the Yarn project and marks the Maven project `failed` with its reason. `TestMavenInIngest`. `audit
+    tools` names OSV-Scanner as the tool of Maven, and a missing or older scanner gives the Yarn path's
     message. `TestMavenTools`.
 13. The goldens of the existing ecosystems pass without `-update`. The new goldens are only under
     `audit/testdata/maven/`.
@@ -235,7 +251,7 @@ documents as the registry and the saved scanner output behind a stand-in tool, a
 
 - Criterion 15 differs from step 0 in packages, versions or scopes for any sample.
 - The scanner, given the inventory of two modules in one file, reports a package twice or drops one.
-- The saved run cannot hold a project without a lockfile without a change that 37c did not make.
+- The saved run cannot hold a Maven project in one of the three states of 37c without a change that 37c did not make.
 - A guide or a golden of an existing ecosystem would change.
 - The slice passes the warning of counted files: move discovery below it as the [plan](README.md#pull-requests)
   says, and say so in the run log.

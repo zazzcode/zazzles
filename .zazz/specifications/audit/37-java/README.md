@@ -15,7 +15,7 @@ packages, and OSV-Scanner found the same advisories on an inventory that Audit w
 | Today | After this lane | Who benefits |
 |---|---|---|
 | verademo: `jvm`, `unsupported ecosystem: jvm`, no findings | verademo: `maven`, `resolved`, 78 packages, 33 of them vulnerable, each with paths, scope and a fix target, in `report.html`, `summary.md`, `findings.json` and `sbom.cdx.json` | A team that owns a Maven application |
-| An ecosystem that the code does not know is treated as npm in at least 14 places | Each of those places refuses, or says that it did not evaluate | Every later ecosystem, and reviewers of this one |
+| An ecosystem that the code does not know is treated as npm or Python in 16 places | Each of those places refuses, or says that it did not evaluate | Every later ecosystem, and reviewers of this one |
 
 ## Work bundle
 
@@ -40,7 +40,7 @@ resolve without the owner's help. Everything later reads what this phase saves.
 
 | Slice and specification | Why we need this | Result after merge | Depends on | Proof |
 |---|---|---|---|---|
-| [37a · Ecosystem table and honest defaults](37a-ecosystem-table.md) | A new ecosystem gets npm's version rules, npm's advisory names and "covered" in 14 places. Compare read `5.3.9.RELEASE` as unreadable and `2.0-M1` as stable | An ecosystem that a place does not know is refused or reported as not evaluated. No output of an existing ecosystem changes | — | `TestUnknownEcosystemIsRefused`, and every golden file unchanged |
+| [37a · Ecosystem table and honest defaults](37a-ecosystem-table.md) | A new ecosystem gets npm's version rules, npm's advisory names and "covered" in 16 places. Compare read `5.3.9.RELEASE` as unreadable and `2.0-M1` as stable | An ecosystem that a place does not know is refused or reported as not evaluated. No output of an existing ecosystem changes | — | `TestUnknownEcosystemIsRefused`, and every golden file unchanged |
 | [37b · Maven resolver](37b-maven-resolver.md) | No code in Audit can say which versions a `pom.xml` installs | A package that resolves a `pom.xml` and its modules to a graph with scope, tested offline against real Maven's trees. No command uses it yet | — | `TestProbeEqualsMaven` |
 | [37c · Saved inventory](37c-saved-inventory.md) | A saved run can only name a lockfile of the target. A Maven project has none | `raw/run.json` can declare an inventory that Audit wrote, and both readers load and check it. Nothing writes one yet | 37a, 37b | `TestInventoryReferenceValidation` |
 | [37d · Maven findings](37d-maven-findings.md) | The three parts above are not connected to a run | `audit run` audits a Maven project: findings, paths, scope, fix targets, SBOM, replay | 37a, 37b, 37c | `TestMavenRun`, `TestMavenReplayIsByteEqual` |
@@ -94,7 +94,7 @@ owner assigns. This plan and its specifications are one documentation pull reque
 | 37a | `audit-37a-ecosystem-table` | `stage` | 42 | none | No file under `audit/testdata/` changes. `go test ./audit/... ./agent/...` passes | Unchanged for users |
 | 37b | `audit-37b-maven-resolver` | `audit-37a-ecosystem-table` | 20 | D-1, Maven's results for the cases | The probe and the cases equal Maven's results offline. `CGO_ENABLED=0 go build ./audit/...` passes | Unchanged for users. The binary is larger |
 | 37c | `audit-37c-saved-inventory` | `audit-37b-maven-resolver` | 12 | The table of 37a, the version scheme of 37b | Saved bundles of existing ecosystems keep their bytes | Unchanged for users |
-| 37d | `audit-37d-maven-findings` | `audit-37c-saved-inventory` | 48 | 37a, 37b, 37c | The probe's saved run validates and replays to the same bytes | Maven projects are audited |
+| 37d | `audit-37d-maven-findings` | `audit-37c-saved-inventory` | 50 | 37a, 37b, 37c | The probe's saved run validates and replays to the same bytes | Maven projects are audited |
 | 37e | `audit-37e-maven-presentation` | `audit-37d-maven-findings` | 22 | 37d | The documentation tests pass | Reports and guides name Maven |
 
 The estimates come from the places that [the research](#research-behind-the-estimates) found, not from a trial
@@ -128,8 +128,8 @@ Three read-only reviews of the code on 2026-12-25 gave the places that the speci
 determine is carried into the specifications as halt conditions:
 
 - whether each wrong default can be reached today with a real project;
-- whether `semver.Maven` orders every version of the samples as Maven does (the rows of 37b criterion 13 were
-  checked against the pinned version on 2026-12-25 and hold);
+- whether `semver.Maven` orders every version of the samples as Maven does (the order rows of 37b criterion 13
+  were checked against the pinned version on 2026-12-25 and hold);
 - how Maven applies a managed scope and managed exclusions to a package that another package brings in. Step 0 did
   not measure it, so the resolver reports both as a limit;
 - the exact number of counted files of each slice.
@@ -185,7 +185,8 @@ Every specification of this bundle links here and does not repeat these.
 - **Models.** As [models for each role](../../../standards/project-preferences.md#models-for-each-role) says. Every
   agent gets an explicit model, shown at the start of its description.
 - **Network.** 37b reads the Go module proxy once and records the registry documents of its cases from Maven
-  Central once. 37d's live check of the three samples reads Maven Central and OSV. No paid model call is part
+  Central once. If Maven's results for the cases are not there, 37b also pulls the Maven image and lets Maven, in
+  the container, download what the twelve cases need. 37d's live check of the three samples reads Maven Central and OSV. No paid model call is part
   of this lane. Every test runs without network.
 - **Stop and ask the owner** when a halt condition of a specification is met, when a golden file of an existing
   ecosystem would change, when a slice passes the cap of counted files, or when a decision D-1 to D-10 turns out

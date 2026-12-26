@@ -77,7 +77,7 @@ type Registry interface {
 }
 
 type Options struct {
-    Files   map[string][]byte // every pom.xml of the target, by target-relative path
+    Files   map[string][]byte // the POM files of the target, by target-relative path
     Members []string          // the files of this project: its root and the files it lists
 }
 
@@ -105,16 +105,27 @@ func Resolve(ctx context.Context, registry Registry, file string, opts Options) 
 
 ### Three rules instead of a list of cases
 
-**Rule 1. One reader of a POM, and it accounts for every declaration.** The same function reads a file of the
-target and a document of the registry: it merges the parents, applies the active profiles and the management,
-replaces the properties, and returns the requirements and **what it left out**, each with a reason: a value that
-still holds `${`, or no version after management. The number of declarations of the merged model equals the
-requirements plus what was left out. Why: the library's `Interpolate` drops such a declaration without an error.
+**Rule 1. One reader of a POM, and it accounts for every entry.** The same function reads a file of the target
+and a document of the registry: it merges the parents, applies the active profiles and the management, replaces
+the properties, and returns the requirements and **what it left out**. Four kinds of entry are counted: a
+dependency declaration, a management entry, a BOM import, and an exclusion of a declaration. Each entry has exactly
+one end:
 
-| Where the declaration was left out | Result |
+| End | When |
 |---|---|
-| In a file of the project, or a file it inherits from | Limit `declarations_not_read`. 37d makes the project `failed` with its libraries kept |
-| In a document of the registry, for a declaration that would be followed (scope `compile` or `runtime`, not optional) | Limit `registry_declarations_not_read`, with the package it belongs to |
+| A requirement, or an exclusion that is applied | It was read |
+| Merged | Another entry has the same key, as when a child repeats a declaration of its parent. Maven keeps one, and so does the reader |
+| Management in use | A management entry, or the entries of an import, that the reader holds for later declarations |
+| Left out, with a reason | A value still holds `${`; a declaration has no version after management; an import could not be read |
+
+Why: the library drops such a declaration, management entry or import without an error, skips an import whose
+reading failed, and never replaces properties in exclusions. The reader replaces them itself.
+
+| Where the entry was left out | Result |
+|---|---|
+| In a file of the project, or a file it inherits from, any kind | Limit `declarations_not_read`. 37d makes the project `failed` with its libraries kept |
+| In a document of the registry: a declaration that would be followed (scope `compile`, `runtime` or `system`, not optional), or an exclusion of one | Limit `registry_declarations_not_read`, with the package it belongs to |
+| In a document of the registry, any other entry | Nothing. It cannot change the graph, or it shows as one of the two above |
 
 **Rule 2. Two classes of failure, by where they come from.**
 
@@ -133,7 +144,10 @@ library error would be a list that the next library version breaks.
 
 **Rule 3. The project is what Maven builds together.**
 
-- **A parent in the target** is the file at the reference's `relativePath`, by default `../pom.xml`, when its
+- **The files** that the caller hands in are every `pom.xml` of the target and every file that one of them names
+  as a module or as a parent's path, whatever its name.
+- **A parent in the target** is the file at the reference's `relativePath`, by default `../pom.xml`; a path that
+  names a directory means the `pom.xml` in it. It is the parent when its
   `groupId` and `artifactId` equal the reference's. Its version is compared too, unless the reference's version
   holds `${`. Otherwise the parent is asked of the registry. Whether a `<modules>` element lists the file does not
   matter.
@@ -149,39 +163,44 @@ library error would be a list that the next library version breaks.
 
 - **One registry interface, two implementations.** Why: the tests answer from saved documents with the same code
   path as the network. Rejected: a fake HTTP server, which tests the transport and not the resolver.
-- **Profiles of every parent are activated before the child inherits from it.** An unreadable condition leaves its
-  profile off and is named.
+- **Profiles of every parent are activated before the child inherits from it.**
+- **A profile condition is evaluated only when the files answer it:** the Java level below, and properties. A
+  profile with a condition on the operating system or on a file, and one whose condition the library cannot read,
+  stays off and is named in `profile_conditions_not_read`, whatever its other conditions say. The library is given
+  no operating system. Why: the computer that builds the project is not the one that audits it.
 - **Relocation.** No package of the returned graph is one that its own document relocates. A requirement on it is
   replaced by one on the new coordinates, for the version that was selected, also when management or a range
-  selected it. The resolution is repeated until none is left, at most ten times. Only packages of the graph are
+  selected it. The resolution is repeated until none is left, at most ten times; an eleventh is `Unresolvable`.
+  Only packages of the graph are
   looked up, which answers [the proposal's question](../../../proposals/audit-java.md#gaps-and-risks) about the
   doubled documents.
 - **Scope is Maven's.** A declaration of the file keeps its scope. Any other package gets the widest scope that its
   parents hand down, where a parent hands down its own scope, narrowed to `runtime` when the edge is `runtime` and
   the parent is `compile`. Widest first: `compile`, `runtime`, `provided` and `system`, `test`.
-- **A `system` declaration of the file** is a node without dependencies. The registry is not asked for it. Why:
-  Maven takes the file that the declaration names.
+- **A `system` declaration,** in a file of the project or in a document of the registry, is a node without
+  dependencies. The registry is not asked for it. Why: Maven takes the file that the declaration names.
 - **Managed scope and managed exclusions are not applied.** Maven lets a management entry set the scope and the
   exclusions of a package that another package brings in. The library applies only the managed version. The limit
   `managed_not_applied` names each such entry for a package of the graph that the file does not declare. Why a
   limit and not a repair: a repair of exclusions would remove packages after the versions were chosen. The cases
   record what Maven does, for the decision after the lane.
 - **The Java level (D-3)** is the first of the properties `maven.compiler.release`, `maven.compiler.target` and
-  `java.version` of the merged model that gives a number. A level below 9 is given to the library in the old form:
+  `java.version` that gives a number. It is read from the model merged with the JDK profiles off; the profiles are
+  applied with it afterwards. A level below 9 is given to the library in the old form:
   `8` and `1.8` both become `1.8`. Not read: the configuration of the compiler plugin. Why: the library's model has
   no plugins, and a second reader of the file for one value is not worth it. Lost: a project that states its level
   only there gets the limit below.
 - **With no level,** profiles with a JDK condition stay off and `java_level_unknown` names them. A profile with
-  another condition is evaluated as with a level. With a level, `java_level` says which, when a JDK condition was
+  a property condition only is evaluated as with a level. With a level, `java_level` says which, when a JDK condition was
   evaluated with it.
 - **Limits** are a sorted list of kinds with their subjects. The kinds of this slice:
 
   | Kind | Subject |
   |---|---|
-  | `declarations_not_read` | The file, the declaration and the reason |
-  | `registry_declarations_not_read` | The package, the declaration and the reason |
+  | `declarations_not_read` | The file, the entry and the reason |
+  | `registry_declarations_not_read` | The package, the entry and the reason |
   | `repositories_not_contacted` | The file and the repository's address |
-  | `profiles_not_active` | The file and the profile, for a profile that was not active and whose model holds anything: properties, management, dependencies or repositories |
+  | `profiles_not_active` | The file and the profile, for a profile whose conditions were evaluated and not met, and whose model holds anything: properties, management, dependencies or repositories. A profile that another kind names is not named here |
   | `profile_conditions_not_read` | The file and the profile |
   | `java_level`, `java_level_unknown` | The file with the level and its property, or the file and the profile |
   | `managed_not_applied` | The file, the package, and `scope` or `exclusions` |
@@ -192,8 +211,12 @@ library error would be a list that the next library version breaks.
 - **The HTTP registry** retries as the advisory client does: four attempts on 408, 429 and 5xx, honouring
   `Retry-After`. It follows no redirect and uses no proxy. 404 is "not found"; every other end is an error.
 - **Maven's version scheme** is the value that 37a's table holds for an ecosystem: compare, is it a version, the
-  minimum of a range text, and the size of a change. Whether a version is stable is not part of it: its first
-  reader is the recommendations of a later phase. The size of a change is the first
+  minimum of a range text, and the size of a change. Only **compare** is the library's, `semver.Maven`. The other
+  three are small functions of this slice, because the library accepts any text as a version and gives no size for
+  a fourth number. A text is a version when it is not empty and holds no space, no `${` and none of `[`, `]`, `(`,
+  `)` and `,`. `maven_version.go` also holds **Maven's range matcher**: is this version inside this range text, for
+  the `>=a <b || …` text that Audit's readers write, built on compare. Whether a version is stable is not part of
+  the scheme: its first reader is the recommendations of a later phase. The size of a change is the first
   number, counted from the left, in which two versions differ: the first is major, the second minor, any later one
   or a qualifier alone is patch. A version that does not start with a number gives `unknown`.
 
@@ -209,7 +232,7 @@ and the fixture keeps Maven's beside it.
 | `revision` | A root, `lib` and `app`, all with the version `${revision}` from a property of the root; `app` needs `lib` | Equal |
 | `relative-parent` | A file whose parent is at `../parent/pom.xml` and is listed by no file | Equal |
 | `managed-relocation` | A declaration without a version; the management selects a version that its publisher relocated | Equal: the new coordinates only |
-| `system-scope` | A declaration with the scope `system` and a path | Equal |
+| `system-scope` | A member with a `system` declaration and a path, and a second member that needs the first | Equal, in both members |
 | `two-scopes` | A package that the file declares `provided` and that a `compile` path also reaches | Equal |
 | `range` | A declaration with a range | Equal |
 | `optional-exclusion` | A dependency with an optional dependency of its own, and a declaration with an exclusion | Equal |
@@ -227,8 +250,12 @@ and the fixture keeps Maven's beside it.
   `bom-module-app.json`, for the edges; and the files under `documents/probe/`, without the paths below
   `com/example/probe/`.
 - **The cases,** from `<container>/_test-findings/audit-37-cases/`: the `pom.xml` files and Maven's result for
-  each, a tree or the failure's text. Where the folder is missing, the session writes the files from the table and
-  runs Maven on them in a container, with the image and the script of
+  each. For a case that Maven builds, that is two files for each `pom.xml`: the tree, for packages, versions and
+  scopes, from `org.apache.maven.plugins:maven-dependency-plugin:3.11.0:tree -DoutputType=json`; and the module
+  inventory, for the edges, from `org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json
+  -DincludeTestScope=true`. A tree lists each package once, so it cannot prove edges. For a case that Maven does
+  not build, it is the failure's text. Where the folder is missing, the session writes the files from the table
+  and runs Maven on them in a container, with the image of
   [step 0](../../../evaluation/audit-java-step-0.md#to-repeat-it). That is the one place where this lane runs Maven.
 - **The registry documents** of a case are recorded once, by the resolver of this slice against Maven Central, and
   saved. From then on every test is offline.
@@ -254,8 +281,12 @@ and the fixture keeps Maven's beside it.
    `TestMemberIsLocal`.
 6. Offline, every "Equal" case gives Maven's result, and every "Stated" case gives the stated one. `TestCases`,
    one row for each case of the table, named as there.
-7. The accounting holds: for every POM that the probe and the cases read, the declarations of the merged model
-   equal the requirements plus what was left out. The test hooks the reader, not the result. `TestNothingDisappears`.
+7. The accounting holds: for every POM that the probe and the cases read, every entry has exactly one end. The
+   test hooks the reader, not the result. For `netty-common` 4.1.100.Final in the probe: 24 declarations, 17
+   requirements, 7 merged. `TestNothingDisappears`. With small files written in the test, each of these is left
+   out and named, and the rest resolves: a management entry with an unset property, a BOM import with an unset
+   property, and an exclusion written with a property that nothing sets. An exclusion written as
+   `${project.groupId}` is applied.
 8. Failures, with small registries written in the test, `TestFailureClasses`:
    - the registry returns an error for a document: `Unreadable`, no graph;
    - the file's parent is nowhere: `Unresolvable`, and its list names the parent's document;
@@ -264,13 +295,16 @@ and the fixture keeps Maven's beside it.
    - a range on a package that is not held: `Unresolvable`, and its list names the package's `maven-metadata.xml`;
    - a range that no version meets: `Unresolvable`;
    - two members with the same coordinates: `Unresolvable`;
-   - a bound is passed: `Unreadable`.
+   - a bound is passed: `Unreadable`;
+   - relocations that do not end after ten rounds: `Unresolvable`;
+   - a parent whose `relativePath` names a directory, and a parent in a file that is not named `pom.xml`: used.
 9. Two projects in one target: the limits of a file of the first name no file of the second, and a dependency of
    the first on the coordinates of a file of the second is asked of the registry. `TestLimitsBelongToTheProject`.
 10. The Java level, one table, `TestJavaLevel`: `maven.compiler.target`; `java.version` of `1.8`; a level `8`
     activates profiles with the conditions `1.8`, `(,1.8]` and `[1.5,1.9)`; an unreadable condition `[9` leaves its
     profile off, is named, and the resolution completes; with no level, a profile whose condition is that the
-    property `skip` is absent is active.
+    property `skip` is absent is active; a profile with a JDK condition that is met and a file condition stays off
+    and is named; a profile with a condition on the operating system stays off and is named.
 11. The scope rule, on graphs written by hand: a `runtime` edge below a `compile` parent gives `runtime`; a package
     below a `test` declaration only is `test`; a package reached by a `test` and a `compile` path is `compile`.
     `TestMavenScopeRule`, one table.
@@ -279,8 +313,10 @@ and the fixture keeps Maven's beside it.
 13. Maven's version scheme, `TestMavenVersionScheme`:
     - order: `1.0-alpha-1 < 1.0-beta-1 < 1.0-milestone-1 < 1.0-rc-1 < 1.0-SNAPSHOT < 1.0 < 1.0-sp-1`;
       `1.0-RC1 < 1.0`; `1 = 1.0 = 1.0.0`; `1.0-ga = 1.0`; `1.9 < 1.10`; `2.9.10 < 2.9.10.8`; `32.0-jre < 33.8.0-jre`;
-    - versions: each of the above is one, and so are `5.3.9.RELEASE`, `2.0.Final` and `20190722`; an empty text and
-      `[1.0,2.0)` are not;
+    - versions: each of the above is one, and so are `5.3.9.RELEASE`, `2.0.Final` and `20190722`; an empty text,
+      `[1.0,2.0)` and `${revision}` are not;
+    - matcher: `2.9.10.7` is inside `>=2.9.0 <2.9.10.8`, and `2.9.10.8` and `2.10.0` are not; `1.0` is inside
+      `<1.5.0 || >=2.0 <2.3`, and `1.7` is not;
     - minimum: the text `>=2.9.10.8` names `2.9.10.8`, and `>=5.3.9.RELEASE` names `5.3.9.RELEASE`;
     - change: `1.0` to `2.0` is major, `31.0-jre` to `31.1-jre` is minor, `2.9.10` to `2.9.10.8` is patch.
 14. `CGO_ENABLED=0 go build ./audit/...` passes, and the pull request states the size of the `audit` binary before
@@ -320,7 +356,7 @@ and the fixture keeps Maven's beside it.
 - An "Equal" case differs from Maven's result and the difference is not a defect of this slice's code. Stop: a rule
   of this page is wrong, and the owner decides.
 - Maven's result for a "Stated" case is not what the table says Maven does. Stop for the same reason.
-- `semver.Maven` disagrees with a row of criterion 13.
+- `semver.Maven` disagrees with an order row of criterion 13. The other rows test this slice's own functions.
 - The probe or a case cannot be made equal without code that names a package or a group.
 - A library call needs the network or gRPC at run time. The design assumes that only the build links them.
 - The fixtures of step 0 are missing, or Maven cannot be run in a container for the cases.

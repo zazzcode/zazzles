@@ -672,29 +672,38 @@ func TestEnclosingFileText(t *testing.T) {
 		const wire = "def wire(prefix, mode):\n    @app.get(prefix + '/v0')\n    def v0():\n        if mode == 'on':\n            %s\n        return 'x'\n"
 		const command, both = "os.system(request.args['c'])", "return '<p>' + request.args['q']\n        return '<p>' + str(escape(request.args['q']))"
 		for _, tt := range []struct {
-			name, change string
-			known        bool
+			name, change, other string // other is the text of a second file
+			known               bool
 		}{
-			{"kept", "announce(MODE)\n", true},
-			{"kept, with a local of that name elsewhere", "announce(MODE)\ndef other():\n    MODE = 'on'\n", true},
-			{"global", "def configure():\n    global MODE\n    MODE = read(MODE)\nconfigure()\n", false},
-			{"global, and another call", "def configure():\n    global MODE\n    MODE = 'on'\nconfigure()\nannounce(MODE)\n", false},
-			{"with", "with read(MODE) as MODE:\n    pass\n", false},
-			{"for", "for MODE in read(MODE):\n    pass\n", false},
-			{"an assignment expression", "if (MODE := read(MODE)):\n    pass\n", false},
-			{"match", "match read(MODE):\n    case MODE:\n        pass\n", false},
-			{"globals", "globals()['MODE'] = read(MODE)\n", false},
-			{"setattr", "setattr(sys.modules[__name__], 'MODE', read(MODE))\n", false},
-			{"a second assignment", "MODE = read(MODE)\n", false},
+			{"kept", "announce(MODE)\n", "", true},
+			{"kept, with a local of that name elsewhere", "announce(MODE)\ndef other():\n    MODE = 'on'\n", "", true},
+			{"global", "def configure():\n    global MODE\n    MODE = read(MODE)\nconfigure()\n", "", false},
+			{"global, and another call", "def configure():\n    global MODE\n    MODE = 'on'\nconfigure()\nannounce(MODE)\n", "", false},
+			{"with", "with read(MODE) as MODE:\n    pass\n", "", false},
+			{"for", "for MODE in read(MODE):\n    pass\n", "", false},
+			{"an assignment expression", "if (MODE := read(MODE)):\n    pass\n", "", false},
+			{"match", "match read(MODE):\n    case MODE:\n        pass\n", "", false},
+			{"globals", "globals()['MODE'] = read(MODE)\n", "", false},
+			{"setattr", "setattr(sys.modules[__name__], 'MODE', read(MODE))\n", "", false},
+			{"a second assignment", "MODE = read(MODE)\n", "", false},
+			{"another file, by an attribute", "import conf\nannounce(MODE)\n", "def go():\n    import app\n    app.MODE = 'on'\ngo()\n", false},
+			{"another file, by setattr", "import conf\nannounce(MODE)\n", "import app\nsetattr(app, 'MODE', 'on')\n", false},
+			{"another file that sets another name", "import conf\nannounce(MODE)\n", "import app\napp.LEVEL = 'on'\n", true},
 		} {
 			for kind, body := range map[string]string{"command_execution_candidate": command, "xss_candidate": both} {
-				r := pythonReport(t, map[string]string{"app.py": aroundFlask + "import sys\nfrom settings import announce, read\nMODE = 'off'\n" + tt.change + strings.Replace(wire, "%s", body, 1) + "wire('/a', MODE)\n"})
+				r := pythonReport(t, map[string]string{"app.py": aroundFlask + "import sys\nfrom settings import announce, read\nMODE = 'off'\n" + tt.change + strings.Replace(wire, "%s", body, 1) + "wire('/a', MODE)\n", "conf.py": tt.other})
 				weak := kindsOf(r)["command_execution_candidate"] > 0 || slices.ContainsFunc(usesOf(r, "xss_candidate", ""), func(u analysis.CandidateUse) bool { return u.XSS.Protection == "raw" })
 				if len(r.Entries) != 1 || weak == tt.known {
 					t.Errorf("%s, %s: %d entries, weak %v, want one with %v", tt.name, kind, len(r.Entries), weak, !tt.known)
 				}
 			}
 		}
+	})
+	t.Run("a list that a call gets", func(t *testing.T) {
+		// The call can change the list, so its paths are not known.
+		const wire = "def wire(paths):\n    for path in paths:\n        @app.get(path)\n        def v0():\n            return '<p>' + request.args['q']\nwire(PATHS)\n"
+		checkEntries(t, aroundFlask+"PATHS = ['/v0']\n"+wire, "GET /v0 xss=raw")
+		checkEntries(t, aroundFlask+"from settings import announce\nPATHS = ['/v0']\nannounce(PATHS)\n"+wire)
 	})
 	t.Run("a start of a path that a call gets", func(t *testing.T) {
 		checkEntries(t, aroundFlask+"from setup import announce\nPREFIX = '/api'\nannounce(PREFIX)\n@app.get(PREFIX + '/v0')\ndef v0():\n    return '<p>' + request.args['q']\n", "GET /api/v0 xss=raw")

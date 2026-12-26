@@ -77,6 +77,8 @@ type pythonSet struct {
 	text          *parse.TextSources
 	writes        map[string][]pythonWrite
 	staticInvalid map[string]bool
+	// setNames joins what the files set by an attribute or by a text; see keepsText.
+	setNames *pythonBindingIndex
 	// packageVersions caches the PyYAML pin read from each directory.
 	packageVersions map[string]pythonDirVersion
 	// tampered caches command-API shadowing and monkey-patch facts.

@@ -4,6 +4,10 @@
 [Capabilities](../../../proposals/audit-java-capabilities.md) · [Results of step 0](../../../evaluation/audit-java-step-0.md) ·
 [Research and learnings](../../../learnings/audit-java/README.md)
 
+**Revised on 2026-12-26** by the [planner implementation plan](planner-implementation-plan.md), with the
+[drafts of the Agent's Java texts](agent-java-texts-draft.md) and the [open questions](open-questions.md). Where that plan
+differs from this page, that plan is later. Neither is approved.
+
 **Drafted 2026-12-25.** A plan alone gives no permission to build. The owner starts the lane. This plan takes the
 place of the outline "Later phases" of the [phase 1 plan](../37-java/README.md#later-phases), in another order
 ([D-26](#shared-design-and-decisions)). It needs [phase 1](../37-java/README.md) (slices 37a to 37e) merged. Where

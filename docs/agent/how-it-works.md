@@ -187,11 +187,14 @@ with `git archive` give a run without a revision, and `coverage` refuses it.
 
 | The answer holds | Meaning |
 |---|---|
-| `inputs` | Each Maven file that the run read: the `pom.xml` of each module, and each local parent or BOM that is no module, whatever its name. It is `bound` when the committed file has the digest that the run saved, else `held` with the reason. A committed `pom.xml` that no Maven project of the run names is held too, `reasons` names it, and planning is held |
-| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when all these files are bound |
+| `inputs` | Each Maven file that the run read: the `pom.xml` of each module, and each local parent that is no module, whatever its name. Audit reads a BOM from the target only when it is a module. With them, each place where a file looked for its parent and took none, and the `osv-scanner.toml` that OSV-Scanner used. An input is `bound` when the committed file has the digest that the run saved, else `held` with the reason. A committed `pom.xml` that no Maven project of the run names is held too, `reasons` names it, and planning is held |
+| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when all these files are bound, the commit holds no file at a place where the run found none, and it holds no `osv-scanner.toml` beside the root that the run did not use |
 | `observations` | The packages that have advisories, with the advisory IDs. `dependencies.jsonl` is empty for Maven, so read these and `findings.json` |
 | `limits` | What Audit did not read or check for this project, for example a profile that was not active |
 | `recommendation_evidence` | Always `unsupported`. Audit has no recommendations for Maven yet |
+
+An inventory that was supplied to the run (its `level` is not `resolved`) is never bound: nothing
+connects it with the commit. The answer says so and still lists the packages.
 
 **Planning is held.** `recommendations_available` is false and `--require-recommendations`
 exits 2, also when the Maven project has no finding, and also for a Python or Composer project
@@ -201,9 +204,10 @@ agent can work on the findings by hand; the Agent does not plan, order or check 
 Audit resolved the versions itself. The build's own resolution, its profiles and settings, and
 repositories other than Maven Central are not verified.
 
-Two kinds of committed `pom.xml` are not listed: one in a directory that the inventory skips, such
+Two kinds of committed `pom.xml` are not listed as inputs: one in a directory that the inventory skips, such
 as `build`, `dist` or `vendor`, and one below a directory named `target`, which is a copy that a
-build wrote. Audit starts no project from them either. A file there that the run did read, as a
+build wrote. Audit starts no project from them either. For one below `target`, `reasons` names the file, and
+nothing is held for it. A file there that the run did read, as a
 listed module or a parent, is listed.
 
 The limit is 1,024 Maven files. Past it, none is listed or bound: `reasons` names the limit,

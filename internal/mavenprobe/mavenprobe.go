@@ -1,5 +1,5 @@
-// Package mavenprobe commits the Maven probe project for tests. Audit makes a run on that commit and
-// saves it; the remediation Agent reads the saved run against the same commit. Only tests import it.
+// Package mavenprobe commits two Maven projects for tests: the probe, and one whose parents are no modules. Audit makes
+// a run on each commit and saves it; the remediation Agent reads the saved run against the same commit. Only tests import it.
 package mavenprobe
 
 import (
@@ -26,6 +26,47 @@ func Repository(t testing.TB) (dir, revision string) {
 	dir = filepath.Join(t.TempDir(), "probe")
 	if err := os.CopyFS(dir, os.DirFS(project)); err != nil {
 		t.Fatal(err)
+	}
+	return dir, Commit(t, dir)
+}
+
+// Parents are the files of a project whose parents are no modules. The root takes its parent from
+// parent/base.xml. The parent of app and lib is RemoteParent, which only the registry has: app looks
+// for it at a place without a file, and lib at one with another project.
+var Parents = map[string]string{
+	"pom.xml": project(`<parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>parent/base.xml</relativePath></parent>` +
+		`<artifactId>root</artifactId><packaging>pom</packaging><modules><module>app</module><module>lib</module></modules>`),
+	"app/pom.xml": project(remote("../gone/pom.xml") + `<artifactId>app</artifactId>` +
+		`<dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.33</version></dependency></dependencies>`),
+	"lib/pom.xml":      project(remote("../other/base.xml") + `<artifactId>lib</artifactId>`),
+	"parent/base.xml":  project(`<groupId>g</groupId><artifactId>base</artifactId><version>1</version><packaging>pom</packaging>`),
+	"other/base.xml":   project(`<groupId>g</groupId><artifactId>other</artifactId><version>1</version><packaging>pom</packaging>`),
+	"osv-scanner.toml": "# no advisory is ignored\n",
+}
+
+// RemoteParent is the POM g:remote:1 of the registry.
+var RemoteParent = project(`<groupId>g</groupId><artifactId>remote</artifactId><version>1</version><packaging>pom</packaging>`)
+
+func project(body string) string {
+	return "<project><modelVersion>4.0.0</modelVersion>" + body + "</project>\n"
+}
+
+func remote(place string) string {
+	return `<parent><groupId>g</groupId><artifactId>remote</artifactId><version>1</version><relativePath>` + place + `</relativePath></parent>`
+}
+
+// ParentsRepository writes the files of Parents into a new directory and commits them.
+func ParentsRepository(t testing.TB) (dir, revision string) {
+	t.Helper()
+	dir = t.TempDir()
+	for name, text := range Parents {
+		name = filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return dir, Commit(t, dir)
 }

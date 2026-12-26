@@ -204,7 +204,8 @@ func reasonWith(doc intake.CoverageDiagnostic, text string) bool {
 // A Composer project can be planned. With a Maven project beside it the whole repository is held, and
 // the Composer project's own answer stays the same.
 func TestComposerBesideMaven(t *testing.T) {
-	// A pom.xml below target is a copy that a build wrote, for Audit and for the Agent.
+	// A pom.xml below target is a copy that a build wrote, for Audit and for the Agent. The answer names
+	// it and holds nothing.
 	alone := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(alone, "target", "classes"), 0700); err != nil {
 		t.Fatal(err)
@@ -212,7 +213,7 @@ func TestComposerBesideMaven(t *testing.T) {
 	put(t, filepath.Join(alone, "target", "classes", "pom.xml"), []byte("<project/>"))
 	revision, bundle := composerShop(t, alone, 0, nil)
 	before, answer, _ := coverageOf(t, 0, "--require-recommendations", alone, revision, bundle)
-	if !before.RecommendationsAvailable || strings.Contains(answer, "Maven") || strings.Contains(answer, "pom.xml") {
+	if !before.RecommendationsAvailable || strings.Count(answer, "pom.xml") != 2 || !reasonWith(before, "taken for a copy that a build wrote and starts no project: target/classes/pom.xml") {
 		t.Errorf("a repository without Maven: %s", answer)
 	}
 
@@ -261,10 +262,17 @@ func TestComposerBesideMavenThatTheRunMissed(t *testing.T) {
 	shopRow(t, doc)
 }
 
-func TestComposerBesideTooManyMavenFiles(t *testing.T) {
+// 1,024 Maven files are listed. One more, and none is; the Composer project keeps its row.
+func TestComposerBesideManyMavenFiles(t *testing.T) {
+	for _, files := range []int{1024, 1025} {
+		t.Run(fmt.Sprint(files), func(t *testing.T) { composerBesideMavenFiles(t, files, files > 1024) })
+	}
+}
+
+func composerBesideMavenFiles(t *testing.T, files int, over bool) {
 	repo := t.TempDir()
 	var modules strings.Builder
-	for i := range 1100 {
+	for i := range files - 1 {
 		name := fmt.Sprintf("m%04d", i)
 		if err := os.Mkdir(filepath.Join(repo, name), 0700); err != nil {
 			t.Fatal(err)
@@ -275,8 +283,8 @@ func TestComposerBesideTooManyMavenFiles(t *testing.T) {
 	put(t, filepath.Join(repo, "pom.xml"), []byte("<project><modules>"+modules.String()+"</modules></project>"))
 	revision, bundle := composerShop(t, repo, 3, nil)
 	doc, _, _ := coverageOf(t, 2, "--require-recommendations", repo, revision, bundle)
-	if len(doc.Projects) != 2 || doc.Projects[0].ID != "maven:." || !doc.Projects[0].Expected || len(doc.Inputs) != 2 ||
-		!reasonWith(doc, "1101 Maven files are over the limit of 1024") {
+	if len(doc.Projects) != 2 || doc.Projects[0].ID != "maven:." || !doc.Projects[0].Expected || len(doc.Inputs) != 2+map[bool]int{false: files}[over] ||
+		reasonWith(doc, fmt.Sprint(files, " Maven files are over the limit of 1024")) != over {
 		t.Errorf("projects %+v, reasons %q, %d inputs", doc.Projects, doc.Reasons, len(doc.Inputs))
 	}
 	shopRow(t, doc)

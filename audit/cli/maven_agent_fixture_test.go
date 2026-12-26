@@ -9,46 +9,73 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/internal/mavenprobe"
 )
 
-// agentMavenFixture is the saved run that the tests of the remediation Agent read. They cannot make
-// a Maven run without the network, because only this package can give one its registry.
-const agentMavenFixture = "../../agent/internal/intake/testdata/maven-probe-run"
+// agentFixtures holds the saved runs that the tests of the remediation Agent read. They cannot make a
+// Maven run without the network, because only this package can give one its registry.
+const agentFixtures = "../../agent/internal/intake/testdata"
 
 // TestMavenRunOnACommit audits the committed probe and compares the evidence with the saved run.
-// ZAZZLES_UPDATE_AGENT_MAVEN_FIXTURE=1 writes the saved run again.
 func TestMavenRunOnACommit(t *testing.T) {
 	parallel(t)
 	target, revision := mavenprobe.Repository(t)
 	if _, again := mavenprobe.Repository(t); again != revision {
 		t.Fatalf("the same files gave the commits %s and %s", revision, again)
 	}
-	out := filepath.Join(t.TempDir(), "out")
 	mavenScanner(t, probeScan(t), 1)
-	expect(t, 0, mavenCentral(t, nil), "run", "--target", target, "--out", out)
-	if got := runManifest(t, out).TargetRevision; got != revision {
-		t.Errorf("the run records the revision %q, want %s", got, revision)
+	i := runForTheAgent(t, "maven-probe-run", mavenCentral(t, nil), target, revision)
+	if len(i.Modules) != len(mavenprobe.Files) || i.Files != nil || i.Passed != nil {
+		t.Fatalf("inventory %+v", i)
 	}
-	modules := savedInventory(t, out).Modules
-	if len(modules) != len(mavenprobe.Files) {
-		t.Fatalf("modules %+v", modules)
-	}
-	for i, name := range mavenprobe.Files {
-		if m := modules[i]; m.Manifest != name || m.ManifestSHA256 != digest(get(t, filepath.Join(target, name))) {
+	for n, name := range mavenprobe.Files {
+		if m := i.Modules[n]; m.Manifest != name || m.ManifestSHA256 != digest(get(t, filepath.Join(target, name))) {
 			t.Errorf("%s: %s %s", name, m.Manifest, m.ManifestSHA256)
 		}
 	}
+}
+
+// TestMavenRunWithParentsOnACommit does the same for a project whose parents are no modules and whose
+// scan uses an osv-scanner.toml.
+func TestMavenRunWithParentsOnACommit(t *testing.T) {
+	parallel(t)
+	target, revision := mavenprobe.ParentsRepository(t)
+	setenv(t, "PATH", t.TempDir())
+	fakeAuditTool(t, fakeTool{tool: "osv-scanner", version: "2.7.1", help: osvYarnHelp, lock: "bom.cdx.json", requireConfig: true,
+		raw: []byte(`{"results":[{"source":{"type":"sbom"},"packages":[{"package":{"name":"org.yaml:snakeyaml","version":"1.33","ecosystem":"Maven"}}]}]}`)})
+	parent := mavenprobe.RemoteParent
+	i := runForTheAgent(t, "maven-parents-run", mavenCentral(t, map[string]*string{"g/remote/1/remote-1.pom": &parent}), target, revision)
+	of := func(name string) string { return digest([]byte(mavenprobe.Parents[name])) }
+	if want := []inventory.File{{Path: "parent/base.xml", SHA256: of("parent/base.xml")}}; len(i.Modules) != 3 || !slices.Equal(i.Files, want) {
+		t.Errorf("%d modules, files %+v", len(i.Modules), i.Files)
+	}
+	if want := []inventory.Passed{{Path: "gone/pom.xml", Reason: "no file is there"},
+		{Path: "other/base.xml", SHA256: of("other/base.xml"), Reason: "it is not the parent g:remote:1 that lib/pom.xml names"}}; !slices.Equal(i.Passed, want) {
+		t.Errorf("passed %+v", i.Passed)
+	}
+}
+
+// runForTheAgent audits a committed target and compares the evidence with a saved run.
+// ZAZZLES_UPDATE_AGENT_MAVEN_FIXTURE=1 writes the saved run again.
+func runForTheAgent(t *testing.T, fixture string, env Env, target, revision string) inventory.Inventory {
+	t.Helper()
+	fixture = filepath.Join(agentFixtures, fixture)
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 0, env, "run", "--target", target, "--out", out)
+	if got := runManifest(t, out).TargetRevision; got != revision {
+		t.Errorf("the run records the revision %q, want %s", got, revision)
+	}
 	files := agentEvidence(t, out)
 	if os.Getenv("ZAZZLES_UPDATE_AGENT_MAVEN_FIXTURE") == "1" {
-		if err := os.RemoveAll(agentMavenFixture); err != nil {
+		if err := os.RemoveAll(fixture); err != nil {
 			t.Fatal(err)
 		}
 		for name, data := range files {
-			put(t, filepath.Join(agentMavenFixture, name), data)
+			put(t, filepath.Join(fixture, name), data)
 		}
 	}
-	saved := agentEvidence(t, agentMavenFixture)
+	saved := agentEvidence(t, fixture)
 	if want, got := slices.Sorted(maps.Keys(files)), slices.Sorted(maps.Keys(saved)); !slices.Equal(got, want) {
 		t.Fatalf("the saved run holds %q, want %q", got, want)
 	}
@@ -57,6 +84,7 @@ func TestMavenRunOnACommit(t *testing.T) {
 			t.Errorf("%s of the saved run is not what Audit writes now; set ZAZZLES_UPDATE_AGENT_MAVEN_FIXTURE=1 and review the difference", name)
 		}
 	}
+	return savedInventory(t, out)
 }
 
 // agentEvidence reads the files of a run that the Agent reads: the evidence, not the reports that are

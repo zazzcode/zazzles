@@ -161,7 +161,7 @@ func (s *committedSnapshot) inventory(revision string) (string, []Project, error
 	}
 	if len(projects) == 0 {
 		hint := ""
-		if len(s.mavenFiles()) != 0 {
+		if starts, _ := s.mavenFiles(); len(starts) != 0 {
 			hint = ". Its Maven projects are read with `remediate coverage`"
 		}
 		return "", nil, fmt.Errorf("Git revision has no supported locked npm, pnpm or Yarn project%s", hint)

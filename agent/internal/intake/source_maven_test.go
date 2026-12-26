@@ -14,14 +14,23 @@ import (
 	"github.com/zazzcode/zazzles/internal/mavenprobe"
 )
 
-const mavenFixture = "testdata/maven-probe-run"
+const (
+	mavenFixture = "testdata/maven-probe-run"
+	// parentsFixture is a run of a project whose parents are no modules, with an osv-scanner.toml.
+	parentsFixture = "testdata/maven-parents-run"
+)
 
-// mavenBundle copies the saved run and records another revision in the copy.
+// mavenBundle copies the saved run of the probe and records another revision in the copy.
 func mavenBundle(t *testing.T, revision string) string {
 	t.Helper()
 	_, recorded := mavenprobe.Repository(t)
+	return runOfAnotherRevision(t, mavenFixture, recorded, revision)
+}
+
+func runOfAnotherRevision(t *testing.T, fixture, recorded, revision string) string {
+	t.Helper()
 	bundle := filepath.Join(t.TempDir(), "bundle")
-	if err := os.CopyFS(bundle, os.DirFS(mavenFixture)); err != nil {
+	if err := os.CopyFS(bundle, os.DirFS(fixture)); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{manifestPath, findingsPath} {
@@ -51,7 +60,35 @@ func mavenCoverage(t *testing.T, repository, revision, bundle string) (CoverageD
 	if got.RecommendationsAvailable || got.Qualified || got.Complete {
 		t.Errorf("available %v, qualified %v, complete %v", got.RecommendationsAvailable, got.Qualified, got.Complete)
 	}
+	paths := map[string]bool{}
+	for _, in := range got.Inputs {
+		if in.Path == "" || paths[in.Path] || in.Status != "bound" && len(in.Reasons) == 0 {
+			t.Errorf("an input without a path, listed twice or held without a reason: %+v", in)
+		}
+		paths[in.Path] = true
+	}
 	return got, got.Projects[0]
+}
+
+// edited writes files into a repository, removes those without a text, and commits the result.
+func edited(t *testing.T, repository string, files map[string]string) (revision string) {
+	t.Helper()
+	for name, text := range files {
+		name = filepath.Join(repository, name)
+		if text == "" {
+			if err := os.Remove(name); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return mavenprobe.Commit(t, repository)
 }
 
 func inputOf(t *testing.T, d CoverageDiagnostic, name string) diagnosticInput {
@@ -199,6 +236,9 @@ func TestMavenBinding(t *testing.T) {
 			named := slices.ContainsFunc(got.Reasons, func(r string) bool {
 				return strings.Contains(r, "in no Maven project of the run") && strings.Contains(r, "new/pom.xml")
 			})
+			if copied := slices.ContainsFunc(got.Reasons, func(r string) bool { return strings.HasSuffix(r, "starts no project: app/target/classes/pom.xml") }); copied != (tc.name == "a copy that a build wrote") {
+				t.Errorf("reasons %q", got.Reasons)
+			}
 			if named != (tc.orphan != "") || tc.orphan != "" && inputOf(t, got, tc.orphan).ProjectID != "" {
 				t.Errorf("reasons %q, inputs %+v", got.Reasons, got.Inputs)
 			}
@@ -307,6 +347,133 @@ func TestMavenBindsTheOtherFiles(t *testing.T) {
 				t.Errorf("a module is not bound: %+v", in)
 			}
 		})
+	}
+}
+
+// The real run of a project whose parents are no modules: every file that decided the packages, and
+// every place where a parent was looked for in vain, is compared with the commit.
+func TestMavenParents(t *testing.T) {
+	const absent, differs = "absent from the committed tree", "raw Audit source SHA-256 differs from the committed blob"
+	all := map[string]string{"pom.xml": "manifest", "app/pom.xml": "manifest", "lib/pom.xml": "manifest",
+		"parent/base.xml": "included_source", "other/base.xml": "passed_parent", "osv-scanner.toml": "scanner_config"}
+	for _, tc := range []struct {
+		name  string
+		files map[string]string // the change to the commit
+		held  string            // the one held input, or "" when all are bound
+		want  string
+	}{
+		{name: "the commit of the run"},
+		{name: "a directory where the run found no parent", files: map[string]string{"gone/README.md": "none\n"}},
+		{name: "a file where the run found no parent", files: map[string]string{"gone/pom.xml": mavenprobe.RemoteParent}, held: "gone/pom.xml", want: "the run found no file here when it looked for a parent, and the commit holds one"},
+		{name: "another file where the run passed one", files: map[string]string{"other/base.xml": mavenprobe.RemoteParent}, held: "other/base.xml", want: differs},
+		{name: "no file where the run passed one", files: map[string]string{"other/base.xml": ""}, held: "other/base.xml", want: absent},
+		{name: "another local parent", files: map[string]string{"parent/base.xml": mavenprobe.RemoteParent}, held: "parent/base.xml", want: differs},
+		{name: "no local parent", files: map[string]string{"parent/base.xml": ""}, held: "parent/base.xml", want: absent},
+		{name: "a scanner configuration that is not committed", files: map[string]string{"osv-scanner.toml": ""}, held: "osv-scanner.toml", want: absent},
+		{name: "another scanner configuration", files: map[string]string{"osv-scanner.toml": "# other\n"}, held: "osv-scanner.toml", want: differs},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repository, recorded := mavenprobe.ParentsRepository(t)
+			revision := recorded
+			if tc.files != nil {
+				revision = edited(t, repository, tc.files)
+			}
+			got, p := mavenCoverage(t, repository, revision, runOfAnotherRevision(t, parentsFixture, recorded, revision))
+			pass, bound := p.Passes[0], tc.held == ""
+			if pass.SourcesBound != bound || (pass.Status == "audited") != bound || !p.Expected {
+				t.Errorf("project %+v", p)
+			}
+			if want := []diagnosticRawSource{{"osv-scanner.toml", digest([]byte(mavenprobe.Parents["osv-scanner.toml"]))}}; !slices.Equal(pass.RawSources, want) {
+				t.Errorf("raw sources %+v", pass.RawSources)
+			}
+			for name, kind := range all {
+				if in := inputOf(t, got, name); in.ProjectID != "maven:." || in.Kind != kind || (in.Status == "bound") != (name != tc.held) {
+					t.Errorf("input %+v", in)
+				}
+			}
+			if !bound {
+				if in := inputOf(t, got, tc.held); in.Status != "held" || !strings.Contains(strings.Join(in.Reasons, "; "), tc.want) {
+					t.Errorf("input %+v", in)
+				}
+			}
+			if _, known := all[tc.held]; len(got.Inputs) != len(all)+map[bool]int{true: 1}[!bound && !known] {
+				t.Errorf("inputs %+v", got.Inputs)
+			}
+		})
+	}
+}
+
+// The commit has a scanner configuration that the run did not use: it was missing when Audit ran.
+func TestMavenScannerConfigThatTheRunMissed(t *testing.T) {
+	repository, _ := mavenprobe.Repository(t)
+	revision := edited(t, repository, map[string]string{"osv-scanner.toml": "# settings\n", "app/osv-scanner.toml": "# not read\n"})
+	got, p := mavenCoverage(t, repository, revision, mavenBundle(t, revision))
+	if pass := p.Passes[0]; pass.SourcesBound || pass.Status != "held" || len(pass.RawSources) != 0 {
+		t.Errorf("pass %+v", pass)
+	}
+	if in := inputOf(t, got, "osv-scanner.toml"); in.Status != "held" || in.ProjectID != "maven:." ||
+		!slices.Equal(in.Reasons, []string{"committed OSV-Scanner configuration was omitted from the raw Audit pass"}) {
+		t.Errorf("input %+v", in)
+	}
+	// OSV-Scanner reads only the one beside the root.
+	if in := inputOf(t, got, "app/osv-scanner.toml"); in.ProjectID != "" {
+		t.Errorf("input %+v", in)
+	}
+}
+
+// A Python project in the same directory owns the configuration too. The file has one row, and the Maven
+// pass holds it.
+func TestMavenScannerConfigBesidePython(t *testing.T) {
+	repository, _ := mavenprobe.Repository(t)
+	revision := edited(t, repository, map[string]string{"osv-scanner.toml": "# settings\n", "requirements.txt": "flask==3.0.0\n"})
+	got, err := ReadCoverage(repository, revision, mavenBundle(t, revision))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Projects) != 2 || got.Projects[0].ID != "maven:." || got.Projects[0].Passes[0].SourcesBound {
+		t.Errorf("projects %+v", got.Projects)
+	}
+	rows := slices.DeleteFunc(slices.Clone(got.Inputs), func(in diagnosticInput) bool { return in.Path != "osv-scanner.toml" })
+	if len(rows) != 1 || rows[0].ProjectID != "python:." || rows[0].Status != "held" ||
+		!slices.Contains(rows[0].Reasons, "committed OSV-Scanner configuration was omitted from the raw Audit pass") {
+		t.Errorf("rows %+v", rows)
+	}
+}
+
+// An inventory that Audit did not resolve itself says nothing about the commit, also when it names the
+// files of the project.
+func TestMavenSuppliedInventory(t *testing.T) {
+	const reason = "the inventory was supplied to the run, so nothing binds it to the commit"
+	for _, manifests := range []bool{false, true} {
+		repository, revision := mavenprobe.Repository(t)
+		copied := mavenBundle(t, revision)
+		sum := editedInventory(t, copied, func(inventory map[string]any) {
+			inventory["level"] = "built"
+			for _, m := range inventory["modules"].([]any) {
+				if m := m.(map[string]any); !manifests {
+					delete(m, "manifest")
+					delete(m, "manifest_sha256")
+				}
+			}
+		})
+		bundle := editedMavenRun(t, copied, 0, func(_, entry, _ map[string]any) {
+			entry["inventory"].(map[string]any)["sha256"] = sum
+		})
+		got, p := mavenCoverage(t, repository, revision, bundle)
+		if pass := p.Passes[0]; !p.Expected || len(p.Observations) != 10 || pass.SourcesBound || pass.Status != "held" || pass.Reason != reason {
+			t.Errorf("manifests %v: project %+v", manifests, p)
+		}
+		if len(got.Inputs) != len(mavenprobe.Files) {
+			t.Errorf("manifests %v: inputs %+v", manifests, got.Inputs)
+		}
+		for _, name := range mavenprobe.Files {
+			if in := inputOf(t, got, name); in.Status != "held" || in.ProjectID != "maven:." || !slices.Equal(in.Reasons, []string{reason}) {
+				t.Errorf("manifests %v: input %+v", manifests, in)
+			}
+		}
+		if slices.ContainsFunc(got.Reasons, func(r string) bool { return strings.Contains(r, "in no Maven project") }) {
+			t.Errorf("manifests %v: reasons %q", manifests, got.Reasons)
+		}
 	}
 }
 

@@ -27,8 +27,7 @@ what is there.
 
 **What a user of the Agent can do with a Maven project after this slice.** Run Audit on a checkout or a clone
 of the commit, then `remediate coverage`. The Agent checks that the bundle belongs to that commit, and that
-every Maven file of the repository that the run read is the committed one: each module, and each local parent
-or BOM. It names a file that differs, and lists the vulnerable packages with their advisories. A
+every Maven file of the repository that the run read is the committed one: each module, and each local parent. It names a file that differs, and lists the vulnerable packages with their advisories. A
 person or a coding agent can read that list, the report and `findings.json`, and work on the findings by hand.
 The Agent does not plan, order or check that work: it has no recommendations for Maven, its texts have no card
 for Maven, `audit compare` decides nothing for Maven versions yet, and the signed workflow (`inventory`,
@@ -61,9 +60,16 @@ for Maven, `audit compare` decides nothing for Maven versions yet, and the signe
 - **A `pom.xml` is bound by its bytes.** A module counts as bound only when the SHA-256 that the inventory
   holds for its `pom.xml` equals the SHA-256 of the committed blob at that path in the requested revision. A
   project counts as bound only when every module of its inventory is, and every file of the inventory's section
-  `files`: a local parent or an imported BOM that is no module.
+  `files`: a local parent that is no module. (A BOM is read from the target only as a module of the project.)
+- **What was not used is bound too.** For a place of the inventory's section `passed` without a digest, the commit
+  holds no file; for one with a digest, it holds that file. The `osv-scanner.toml` that the scanner used is the
+  committed one, and a committed one was used. The function that binds the sources of a Python pass does this.
+- **A supplied inventory is never bound.** Only the level `resolved` can be: nothing connects another one with the
+  commit.
 - **Nothing is left out without a word.** A committed `pom.xml` that no Maven project of the run names is
-  listed as an input that is held, and planning is held for the whole answer. A Maven project of the run whose files are not in the commit is listed as
+  listed as an input that is held, and planning is held for the whole answer. One below a directory named
+  `target` is named in the reasons and holds nothing. One in a directory that the diagnostic skips for every
+  ecosystem, such as `build` or `vendor`, is not named; the guide says so. A Maven project of the run whose files are not in the commit is listed as
   not expected.
 - **Nothing is executed.** The Agent reads the Git objects of the revision and the files of the bundle, and
   replays with the Audit it is built with, as today. It runs no Maven, no scanner and no script, and reads no
@@ -88,6 +94,16 @@ for Maven, `audit compare` decides nothing for Maven versions yet, and the signe
 | `docs/agent/how-it-works.md` | Modified | What `coverage` does for a Maven project, what it does not, and how the run must be made |
 | `docs/audit/guides/saved-audits.md` | Modified | One sentence: a run that the Agent shall read is made on a checkout or a clone, because an archive copy has no revision |
 | `agent/internal/intake/testdata/maven-probe-run/` | New fixture | The saved probe run, made on a commit |
+| `agent/internal/intake/testdata/maven-parents-run/` | New fixture | A saved run of a project whose parents are no modules, with an `osv-scanner.toml` |
+| `agent/internal/intake/source_composer.go` | Modified | The function that describes a pass serves both ecosystems |
+| `agent/internal/intake/source_python.go` | Modified | The function that binds the files of a pass serves both ecosystems |
+| `internal/mavenprobe/mavenprobe.go` | New | Commits the two projects of the fixtures, for tests only |
+| `internal/mavenlayout/mavenlayout.go` and its test | New | `BelowTarget`, asked by Audit and by the Agent |
+| `audit/internal/parse/mavenproject/discover.go`, `audit/internal/run/maven.go` | Modified | They ask `BelowTarget` there |
+| `audit/cli/safety_test.go` | Modified | `internal/mavenlayout` is on the list of packages that Audit may import |
+| `.zazz/architecture/README.md` | Modified | One row for `internal/mavenlayout` |
+| `docs/audit/reference/manifest.md` | Modified | What `files[]` holds |
+| This specification | New | |
 
 **Out of scope:** recommendations for Maven and their place in the Agent's answer; `maven` in the list of
 ecosystems whose recommendations are read; the rule for a project without runtime rows; the texts and the
@@ -154,7 +170,9 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
   that the diagnostic skips and outside a directory named `target`, where Audit's discovery starts no project
   either. Both ask one function, `BelowTarget` in `internal/mavenlayout`. For each Maven project of the run, the modules of its inventory give the files
   that the run read: the path of each `manifest` and its `manifest_sha256`. Its section `files` gives the
-  others, as inputs of the kind `included_source`. A file that the inventory names is bound when the committed blob has that digest; otherwise it is held with the reason that Composer inputs
+  others, as inputs of the kind `included_source`. A place of `passed` at which the run found a file, or the
+  commit holds one, is an input of the kind `passed_parent`. The `osv-scanner.toml` beside the root is one of the
+  kind `scanner_config`; the row that Python's part made for it is taken over, so that the file has one row. A file that the inventory names is bound when the committed blob has that digest; otherwise it is held with the reason that Composer inputs
   have, "raw Audit source SHA-256 differs from the committed blob". A committed `pom.xml` that no project names
   stays held with no project, `recommendations_available` is false, and the diagnostic's reasons say that a committed `pom.xml` is in no Maven
   project of the run. Why not the Agent's own discovery of Maven projects: it would repeat Audit's rules for
@@ -163,6 +181,9 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
 - **The inventory is read through its declared digest,** as Python's declarations are: the reference of the
   project in `raw/run.json` gives the path and the SHA-256. Of a module, `manifest`, `manifest_sha256` and
   whether it has a package are read; of `files`, the path and the digest. The replay has validated the whole file before.
+- **A supplied inventory** (a level other than `resolved`) gives no digest that counts. Its modules, and the
+  `pom.xml` of each directory that the run names when it names no manifest, are inputs that are held, with the
+  reason that the inventory was supplied. The pass is held with the same reason.
 - **Too many files.** Past 1,024 Maven files, the limit of diagnostic inputs, none is listed or bound. The
   projects and their observations stay in the answer, a reason names the limit, and planning is held. The rows
   of a Python or Composer project beside them stay as they are.
@@ -339,8 +360,20 @@ Maven project. No code of this slice exists.
 | The strict check exits 0 when the run names no project for a committed `pom.xml` | Planning is held. A `pom.xml` below `target` is no such file, by the function that Audit's discovery uses | `TestComposerBesideMavenThatTheRunMissed`, `TestComposerBesideMaven`, `TestMavenBinding` |
 | A local parent with another file name decides versions and appears nowhere | Audit saves such files in the inventory's `files` (37c), and the Agent binds them | `TestMavenBindsTheOtherFiles` |
 | A project without a package reads as a failed scan | Exit code 128 is accepted when the inventory holds no package, by the rule that Node has | `TestMavenCoverageWithoutPackages` |
-| More than 1,024 `pom.xml` files give no answer | The other projects keep their rows; a reason names the limit | `TestComposerBesideTooManyMavenFiles` |
+| More than 1,024 `pom.xml` files give no answer | The other projects keep their rows; a reason names the limit | `TestComposerBesideManyMavenFiles` |
 | The message for a run without a revision gives wrong advice | It names the condition and three causes, and so do the two guides | `TestMavenCoverageCommand` |
 | The sentence about Maven's resolution was in every answer | Removed | `TestMavenCoverageHoldsPlanning` |
 
 The fixture was made again, because the resolver and the wording of the limits changed in 37d.
+
+**Review pass 2, fixed on 2026-12-26.** The sections above say how it is now.
+
+| Finding | Change | Test |
+|---|---|---|
+| An uncommitted `osv-scanner.toml` hides an advisory, and the answer says bound | Audit saves the file (37d), and the Agent binds it by the function that Python has. A committed one that the run did not use holds too | `TestMavenParents`, `TestMavenScannerConfigThatTheRunMissed`, `TestMavenScannerConfigBesidePython` |
+| A committed local parent that the run did not use is not noticed | Audit saves the places where a parent was looked for (37c), and the Agent binds them | `TestMavenParents` |
+| An inventory without manifests, or of another level, gives untrue reasons, or is bound | It is never bound, and the reason says that it was supplied | `TestMavenSuppliedInventory` |
+| A `pom.xml` below `target` is left out without a word | One reason names it, without a hold | `TestMavenBinding`, `TestComposerBesideMaven` |
+| The guide promises a local BOM that is no module | Corrected here, in the guide and in the reference of the run manifest | None: text |
+| The scope table misses files | Completed | None: text |
+| The limit was tested at 1,101 files only, and `files` with an edited run only | Tests at 1,024 and 1,025; a second fixture from a real run | `TestComposerBesideManyMavenFiles`, `TestMavenRunWithParentsOnACommit`, `TestMavenParents` |

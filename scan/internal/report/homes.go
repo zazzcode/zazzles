@@ -651,7 +651,9 @@ func (b *reviewBuilder) newExcerptIndex() *excerptIndex {
 }
 
 // excerptKey identifies an excerpt by its file, byte range and text. The
-// text itself is part of the key, so no key needs a digest.
+// text itself is part of the key, so no key needs a digest. Of a line of names
+// (analysis.Evidence.NotShownLine) it is that line: two records can leave out other statements
+// at one place.
 type excerptKey struct {
 	file       string
 	start, end int
@@ -659,7 +661,15 @@ type excerptKey struct {
 }
 
 func keyOf(e analysis.Evidence) excerptKey {
-	return excerptKey{e.Span.File, e.Span.StartByte, e.Span.EndByte, e.Text}
+	return excerptKey{e.Span.File, e.Span.StartByte, e.Span.EndByte, printedText(e)}
+}
+
+// printedText is the text that the page prints of an excerpt.
+func printedText(e analysis.Evidence) string {
+	if line := e.NotShownLine(); line != "" {
+		return line
+	}
+	return e.Text
 }
 
 func (x *excerptIndex) use(e analysis.Evidence, head, class string) htmlExcerpt {
@@ -672,7 +682,7 @@ func (x *excerptIndex) use(e analysis.Evidence, head, class string) htmlExcerpt 
 	}
 	out := htmlExcerpt{Anchor: anchor, First: !seen, Head: head, Class: class}
 	if !seen {
-		out.Text = e.Text
+		out.Text, out.NotShown = printedText(e), e.NotShownLine() != ""
 	}
 	return out
 }
@@ -959,7 +969,7 @@ type blocksPresent struct{ assessment, resolved, xss, shared, technical bool }
 // excerptText is an excerpt item as printed: its head, its place and its
 // text.
 func excerptText(head string, e analysis.Evidence) string {
-	return fmt.Sprintf("%s\x00%s\x00%d\x00%d\x00%s", head, e.Span.File, e.Span.StartByte, e.Span.EndByte, e.Text)
+	return fmt.Sprintf("%s\x00%s\x00%d\x00%d\x00%s", head, e.Span.File, e.Span.StartByte, e.Span.EndByte, printedText(e))
 }
 
 // blocksOf reads the blocks of one record.
@@ -1853,10 +1863,11 @@ type htmlInput struct {
 }
 
 // htmlExcerpt is one use of an excerpt: its head line, and the text at its
-// first use in the card or row, or a link to that use.
+// first use in the card or row, or a link to that use. NotShown says that the text is
+// a line of names and no code.
 type htmlExcerpt struct {
 	Anchor, Head, Class, Text string
-	First                     bool
+	First, NotShown           bool
 }
 
 type htmlChip struct {

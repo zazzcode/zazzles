@@ -260,7 +260,9 @@ linked. Every record keeps its ID and anchor. Of each list block a line of two o
 records have (`lineCommon`), and each record its other items; a later record leaves out a block that is one value and equal
 to the group's first record's, IDs aside (`recordEvidence`), with one "same as" line. A group counts once in the displayed and
 confirmed groups (`data-group-unit` for the filter). Each source excerpt is printed once per row (`excerptIndex`, keyed by
-file, byte range and text); every later use links to it. `homes_rebuild_test.go` rebuilds every record from the page, its
+file, byte range and text); every later use links to it. A `source_excerpt` without text names what the excerpts of a
+file leave out (`Evidence.NotShownLine`): the page prints that line as a note, SARIF gives it as the message of the related
+location, and an Agent packet does not list it as evidence (`useEvidence` in `packet_locations.go`). `homes_rebuild_test.go` rebuilds every record from the page, its
 blocks that are one value included, and compares it with the saved record. Text (`text.go`, `groups`) writes every record on
 its own lines and compares none with another; only the summary of a reason is written once in a problem and named by number.
 The same file rebuilds every record from the text. The listed places (`ListedPlaces`)

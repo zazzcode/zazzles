@@ -141,7 +141,9 @@ No driver, package or method is named in scanner code or in the request, so a ne
   (`parse/sql_text.go`); it also produces the `statement_shape` reading of where each non-literal part lands. The
   language hooks turn syntax into `parse.SQLTextPiece` values after the contract paths run.
   JavaScript uses `langjs/sql_text_record.go` and `sql_text_pieces.go`. Python uses `langpy/sql_text.go`
-  and `sql_text_follow.go`. PHP reads pieces in `langphp/sql_text_pieces.go` and `sql_text_follow.go`,
+  and `sql_text_follow.go`. In both, `source_file.go` gives the syntax answers from which
+  `parse.AttachSQLTextSource` (`parse/sql_text_source.go`) slices the source that is sent.
+  PHP reads pieces in `langphp/sql_text_pieces.go` and `sql_text_follow.go`,
   tracks statements in `sql_text_record.go` and builds records and excerpts in `sql_text_emit.go`.
 - **Additive.** A record a contract makes keeps its record and request byte for byte and gains no second record. The
   JavaScript records made only because a method is named `query` take the new contract when their argument is

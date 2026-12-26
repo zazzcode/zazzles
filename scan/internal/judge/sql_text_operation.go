@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -44,6 +45,9 @@ const sqlTextStatementTask = " statement is the statement text as the scanner re
 // scanner does not know what the tag does with the substitutions.
 const sqlTextTemplateTask = " The call is a tagged template: the tag function receives the literal parts and the substituted values apart, and what reaches the database depends on that function. Decide from its definition in source when it is supplied, otherwise from what the source shows the tag to be."
 
+// sqlTextNotShownTask is added when an excerpt is the line of parse.SQLTextNotShown.
+const sqlTextNotShownTask = " " + parse.SQLTextNotShown + "names] in source is no code: it names the statements of that file, such as functions and routes, that this request leaves out or shows only in part; a name ×N stands for N of them, and … +N counts further ones."
+
 // sqlTextStatement is the scanner's reading of the statement text.
 type sqlTextStatement struct {
 	Text  string   `json:"text"`
@@ -78,7 +82,8 @@ func sqlTextContains(o, e analysis.Evidence) bool {
 
 // sqlTextDedupe drops an excerpt with the same span as an earlier one, and an
 // excerpt inside a larger one of the same file. Of two excerpts with the same
-// byte range the earlier is kept.
+// byte range the earlier is kept. An excerpt with no source text, which names what
+// is not shown, is in no other one.
 func sqlTextDedupe(in []analysis.Evidence) []analysis.Evidence {
 	var uniq []analysis.Evidence
 	seen := map[analysis.Span]bool{}
@@ -92,7 +97,7 @@ func sqlTextDedupe(in []analysis.Evidence) []analysis.Evidence {
 	for i, e := range uniq {
 		inside := false
 		for j, o := range uniq {
-			if i == j || !sqlTextContains(o, e) {
+			if i == j || e.Text == "" || !sqlTextContains(o, e) {
 				continue
 			}
 			same := o.Span.StartByte == e.Span.StartByte && o.Span.EndByte == e.Span.EndByte
@@ -112,8 +117,7 @@ func sqlTextDedupe(in []analysis.Evidence) []analysis.Evidence {
 func sqlTextSource(use analysis.CandidateUse) ([]analysis.Evidence, error) {
 	var source []analysis.Evidence
 	for _, e := range use.Context {
-		switch e.Kind {
-		case "handler", "invoked_callable", "helper_definition", "selected_callable", "validation_schema", "validation_control", "condition_helper", "referenced_definition", "source_excerpt":
+		if parse.SQLTextEvidenceKinds[e.Kind] {
 			source = append(source, e)
 		}
 	}
@@ -231,6 +235,9 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 		if e.Kind == "referenced_definition" && !strings.HasSuffix(task, documentDefinitionsTask) {
 			task += documentDefinitionsTask
 		}
+	}
+	if slices.ContainsFunc(kept, func(e analysis.Evidence) bool { return strings.HasPrefix(e.ModelText, parse.SQLTextNotShown) }) {
+		task += sqlTextNotShownTask
 	}
 	// The calls of the path, as places in the supplied source. A call that no
 	// excerpt holds is left out: the request names no code that it does not show.

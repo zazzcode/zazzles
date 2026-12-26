@@ -34,7 +34,11 @@ import (
 type sqlTextState struct {
 	mu    sync.Mutex
 	infos map[string]*sqlTextInfo
-	memo  map[string]sqlTextRead
+	// entries holds, by file, the statements of all entries, and routes the route of
+	// each entry by its ID.
+	entries map[string][]parse.EntryStatement
+	routes  map[string]parse.EntryRoute
+	memo    map[string]sqlTextRead
 }
 
 // sqlTextInfo is what the check assembly needs about a text record: the argument
@@ -468,39 +472,32 @@ func (s *moduleSet) sqlTextBinding(use analysis.CandidateUse) []analysis.Evidenc
 	return []analysis.Evidence{m.evidence("sink_binding", fn)}
 }
 
-// sqlTextEvidenceKinds are the context kinds the judge sends for a text record.
-var sqlTextEvidenceKinds = map[string]bool{"handler": true, "invoked_callable": true, "helper_definition": true, "selected_callable": true,
-	"validation_schema": true, "validation_control": true, "condition_helper": true, "referenced_definition": true, parse.SQLTextSourceExcerptKind: true}
-
-func sqlTextCovered(context []analysis.Evidence, sp analysis.Span) bool {
-	for _, e := range context {
-		if sqlTextEvidenceKinds[e.Kind] && e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte {
-			return true
+// sqlTextEntries keeps the route of each entry of a report and, by file, the
+// top-level statements that register the handler of one and do nothing more.
+func (s *moduleSet) sqlTextEntries(entries []analysis.EntryPoint) {
+	s.sqlText.mu.Lock()
+	defer s.sqlText.mu.Unlock()
+	s.sqlText.entries, s.sqlText.routes = map[string][]parse.EntryStatement{}, map[string]parse.EntryRoute{}
+	for _, e := range entries {
+		at := e.Location.Span
+		m := s.modules[at.File]
+		if m == nil || at.EndByte <= at.StartByte {
+			continue
+		}
+		call := m.entryCall(at.StartByte, at.EndByte)
+		route := m.literalRoute(e, call)
+		s.sqlText.routes[e.ID] = route
+		if statement := onlyCallOf(call); statement != nil {
+			s.sqlText.entries[at.File] = append(s.sqlText.entries[at.File], parse.EntryStatement{From: int(statement.StartByte()), To: int(statement.EndByte()), EntryRoute: route})
 		}
 	}
-	return false
 }
 
-// sqlTextExcerpts attaches the source the judge reads: the file of the call, and
-// the file of a dependency's source or transfer that no context evidence covers.
-func (s *moduleSet) sqlTextExcerpts(use *analysis.CandidateUse) {
-	add := func(sp analysis.Span) {
-		if m := s.modules[sp.File]; m != nil {
-			if ev, ok := parse.SQLTextExcerptEvidence(m.src, sp); ok {
-				use.Context = append(use.Context, ev)
-			}
-		}
-	}
-	// The judge reads no file: the sink must lie inside one excerpt of its own file,
-	// whatever other evidence also covers it.
-	add(use.Sink.Span)
-	for _, d := range use.Dependencies {
-		for _, e := range append([]analysis.Evidence{d.Source}, d.Transfers...) {
-			if e.Span.File != "" && e.Span.File != use.Sink.Span.File && !sqlTextCovered(use.Context, e.Span) {
-				add(e.Span)
-			}
-		}
-	}
+// sqlTextRoutes returns the route of an entry, and the entries of a file.
+func (s *moduleSet) sqlTextRoutes(entry, file string) (parse.EntryRoute, []parse.EntryStatement) {
+	s.sqlText.mu.Lock()
+	defer s.sqlText.mu.Unlock()
+	return s.sqlText.routes[entry], s.sqlText.entries[file]
 }
 
 // sqlTextFinish applies the text record's claim rules after the shared claim
@@ -568,32 +565,16 @@ func (s *moduleSet) sqlTextFinish(use *analysis.CandidateUse, info *sqlTextInfo)
 			c.Coverage = append(c.Coverage, g)
 		}
 	}
-	s.sqlTextExcerpts(use)
-	s.sqlTextDefinitions(use, info)
-}
-
-// sqlTextDefinitions attaches the definitions the text was read through when no
-// context evidence holds them: a referenced_definition for one in the sink's
-// file, a source excerpt of the file for another file.
-func (s *moduleSet) sqlTextDefinitions(use *analysis.CandidateUse, info *sqlTextInfo) {
-	for _, sp := range info.defs {
-		if sp.File == "" || sqlTextCovered(use.Context, sp) {
-			continue
-		}
-		m := s.modules[sp.File]
+	route, _ := s.sqlTextRoutes(use.EntryID, "")
+	c.Coverage = append(c.Coverage, parse.AttachSQLTextSource(use, info.defs, route, func(name string) (parse.SourceFile, bool) {
+		m := s.modules[name]
 		if m == nil {
-			continue
+			return parse.SourceFile{}, false
 		}
-		if sp.File == use.Sink.Span.File {
-			if node := parse.NodeAt(m.tree.RootNode(), sp.StartByte, sp.EndByte); node != nil {
-				use.Context = append(use.Context, m.evidence("referenced_definition", node))
-			}
-			continue
-		}
-		if ev, ok := parse.SQLTextExcerptEvidence(m.src, sp); ok {
-			use.Context = append(use.Context, ev)
-		}
-	}
+		file := m.sourceFile()
+		_, file.Entries = s.sqlTextRoutes("", name)
+		return file, true
+	})...)
 }
 
 // sqlTextPrepare runs before the shared evidence refinement. "Call receiving

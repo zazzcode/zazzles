@@ -1,38 +1,38 @@
 {
   "operation-function/capture-py inspect": {
     "exit": 0,
-    "stdout_bytes": 18848,
-    "stdout_sha256": "8babe26a15b94aec7b9952b60364feab37ae5fc6aad2ef9a4d1d5f4a4f924bc0",
+    "stdout_bytes": 20580,
+    "stdout_sha256": "f6eabd517133805eb71bc9b50c73539c93233e75ee3e55f9a1496b63b5c23b67",
     "stderr": ""
   },
   "operation-function/capture-py inspect evidence": {
     "exit": 0,
-    "stdout_bytes": 18848,
-    "stdout_sha256": "8babe26a15b94aec7b9952b60364feab37ae5fc6aad2ef9a4d1d5f4a4f924bc0",
+    "stdout_bytes": 20580,
+    "stdout_sha256": "f6eabd517133805eb71bc9b50c73539c93233e75ee3e55f9a1496b63b5c23b67",
     "stderr": ""
   },
   "operation-function/capture-py packet v1 entries": {
     "exit": 0,
-    "stdout_bytes": 117198,
-    "stdout_sha256": "274f123e0d18ebc5f18ef17ed56610446094fe4d85f7069438dc2abcde709fc1",
+    "stdout_bytes": 137308,
+    "stdout_sha256": "389a1a8d8eab0aa199c03c2b5212ae66728b6300aa2d8e19a5f275637eed589a",
     "stderr": ""
   },
   "operation-function/capture-py packet v1 work": {
     "exit": 0,
-    "stdout_bytes": 117047,
-    "stdout_sha256": "875d539b9a7d30edda36e24448e792757033d3d5c49e31f1bcceee6b04e87617",
+    "stdout_bytes": 137157,
+    "stdout_sha256": "ddfe9c14c8f5e0e7d2ef5ed01653d9eba744125e20999f5cf680a86606cb6596",
     "stderr": ""
   },
   "operation-function/capture-py packet v2 entries": {
     "exit": 0,
-    "stdout_bytes": 150866,
-    "stdout_sha256": "222afd390e5cbfc2a724d68c4b308c016fbb1002551484ddf9b6de3e6ac45cad",
+    "stdout_bytes": 186931,
+    "stdout_sha256": "1a613b46ec1f06edf0d010e3ffe37b754bc2b4455947d2886c46a2eec0d8065f",
     "stderr": ""
   },
   "operation-function/capture-py packet v2 work": {
     "exit": 0,
-    "stdout_bytes": 148986,
-    "stdout_sha256": "69fe6022306369d416fb1d2cbb5082a3fe23f267af301a76b3f3ea6f7a6d3405",
+    "stdout_bytes": 185051,
+    "stdout_sha256": "b2deaaea59e6275fc629a2c09d6b895b90d28e820209749197558ae6b168620d",
     "stderr": ""
   },
   "operation-function/capture-ts inspect": {

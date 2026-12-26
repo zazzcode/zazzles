@@ -14,7 +14,7 @@ can, the number that was left out. A gap is never counted as protection.
 | What | Limit |
 |---|---|
 | Functions that nobody calls | 2,000 in a scan, each looked at once; above it a `work_limit` gap gives the number left out |
-| Helpers on the way | Python: 3 levels and 24 calls for each route. PHP: 4 levels and 256 calls for each entry |
+| Helpers on the way | Python: 3 levels and 24 calls for each route, and 24 more for [methods](following-values.md#python-methods). PHP: 4 levels and 256 calls for each entry |
 | Values in Python and PHP | 64 ways for one value, and 2 MiB for a source file |
 | Routes in JavaScript | 128 for one call, 128 mounts for one router, 32 levels of mounts, 2,000 routes made by mounts |
 | GraphQL and gRPC | 10,000 records made from schemas in a scan |
@@ -59,7 +59,7 @@ nothing was found, not that the application is safe ([coverage boundaries](../de
   it fits, else its first line, and a `work_limit` gap names what is cut or not shown. 2,100 handlers in one `try` of one function gave
   563 MB of findings and 3.6 GB of memory when each record carried the `try` whole, and give 57 MB and 0.5 GB.
 
-**Python.** Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
+**Python.** Helper calls are followed to depth 3 and 24 calls per route, and [methods](following-values.md#python-methods) to depth 3 and 24 more calls. A source file can have 2 MiB, a value
 64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
 members, 8 factory levels and 10,000 steps per module.
 

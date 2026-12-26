@@ -59,3 +59,60 @@ For each row, specify supported entry forms, source spans, scope limits, control
 | Input validation | `validation` | Preserve field and declared check identity. Keep the public family name `input-validation`. |
 
 Track `outbound` separately as an observation with no judgment. Account creation is currently outside the judged catalog. Start with language-level call, parameter and entry evidence where the next specification needs it. Avoid a generic symbol index until the [existing lookup experiment](https://github.com/zazzcode/zazzles/pull/647) demonstrates a benefit.
+
+## Java after the first logging binding
+
+A route here means an HTTP handler, a GraphQL field resolver or a gRPC service method. A browser action remains
+a separate entry. The first Java binding supports [selected HTTP handlers](../specifications/scan/java-http-context.md).
+The table below plans additional work. It makes no new coverage claim.
+
+Review [the proposal for method grouping](https://github.com/zazzcode/zazzles/pull/681) with the existing
+[shared code rules](../architecture/saved-results.md#shared-code). Preserve the invocation that supplies each
+argument even when a single card names several operations. Keep the evidence that a framework received a
+function separate from proof of which callers reached an operation. Start with the following independent
+contracts. Each implementation has its own PR against updated `stage`. Estimates cover implementation and tests.
+Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implementation) if the file map grows.
+
+| Delivery in order | Branch | Estimated files | Prerequisite and independent check |
+|---|---|---:|---|
+| [Registration evidence](../specifications/scan/java-registration.md) | `scan-java-registration` | 10–22 | Use the shared collector. Show a handed method and a direct call side by side. No inferred route reach. |
+| [Path handling](../specifications/scan/java-path.md) | `scan-java-path` | 14–28 | Prove the nested path operand on a bounded call first. Verify an unrelated receiver and later logging. |
+| [SQL text](../specifications/scan/java-sql-text.md) | `scan-java-sql-text` | 14–30 | Verify the merged invocation and source contracts. Reject a swapped caller even with equal operation counts. |
+
+### Entry and analyzer checks
+
+For each change the lead owns runner integration, invocation dispatch, shared records, catalog selection and
+documentation. Give each analyzer its own implementation agent for reader-local code and tests, then a different
+independent reviewer on every pass. Work on disjoint files only. Integrate shared edits one at a time. Re-read
+[language binding](../standards/analyzers.md#bind-another-language), [general detection](../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
+and [saved results](../architecture/saved-results.md#the-two-readers). Keep a local append-only run log of pins,
+failed experiments, results, limits and restart steps. Keep the architecture baseline in
+`scan/cli/testdata/architecture-baseline.json` unchanged. If activation needs a new baseline, document the
+difference and get separate authorization for that update before enabling the change.
+
+1. Prove source ranges and the receiver, input and operation on inert code. Include fixed input, uncertain
+   resolution, UTF-8, comments, reversed caller order and two unrelated methods with the same name. Keep the
+   existing work limits and report gaps. Measure steps, allocations, time and request bytes on repeated calls.
+2. Verify explicit selection, full runs, single-route filtering and browser-only selection under one, two and
+   default workers. Check external JS and TS files in the backend tree and in a separate SPA module. A path
+   shared by a UI and backend proves no runtime link. Exercise the shared-method and registration controls.
+3. Test actual CLI bundles in both readers. Mutate the owner, source digest and affected field separately.
+   Require invalid reports to fail for the intended reason. Retain old exclusions and incomplete coverage.
+   Compare PHP, Python, JS, TS and unaffected Java reports, invocation IDs and offline request bytes, including
+   [compatible saved evidence](../evaluation/runner-ownership.md#archived-evidence).
+4. Run the named tests in each contract first. Then run `go test ./...`, targeted race tests, `go vet ./...`,
+   documentation, formatting and both PR size checks from the repository root. Use inert inputs and saved
+   evidence only. No application builds, package downloads or paid judgments. State what accuracy remains
+   unmeasured. Stop expansion on reader disagreement, lost caller identity or unexplained prior request changes.
+   Follow the review loop through green CI. The owner merges. Roll back each writer with its corresponding readers.
+
+### Protocol work
+
+Before enabling a second Java route kind, specify its registration, callable, dispatch, argument mapping,
+selection and coverage in one contract per protocol. Use the [common entry model](../architecture/common-entry-dispatch.md#the-records).
+For GraphQL, prove the resolver's parent type and field and identify the bound argument. Distinguish identical
+field names on different types. For gRPC, prove the service and method and trace a unary request field to its
+implementation. Keep an unbound method, ambiguous service, and streaming case as controls. Neither path may
+pretend to be HTTP. Extend the writer, both saved readers and family selectors together. Require each analyzer
+to demonstrate its binding on that protocol before enabling it. Repeat the shared helper, registration and mixed
+UI tests with each new route form.

@@ -5,7 +5,6 @@
    {"entry": "GET /guarded @ server.ts:30", "operation": "lib/tasks.ts:10", "kind": "command_execution_candidate", "limit": "returned: the route's handler is the function that guard('audit') returns; the scan records the operation under the unnamed returned function as its own entry"}
   ],
   "py": [
-   {"entry": "GET /vault @ app.py:24", "operation": "tools.py:10", "kind": "command_execution_candidate", "limit": "method of an instance: vault.store(...) calls Vault.store through the module-level instance vault; the scan records the operation under the function entry Vault.store"},
    {"entry": "GET /mapped @ app.py:38", "operation": "app.py:41", "kind": "command_execution_candidate", "limit": "callback: the lambda passed to map runs the command; the scan records the operation under the unnamed lambda as its own entry"},
    {"entry": "GET /panel @ app.py:45", "operation": "templates/panel.html:6", "kind": "xss_candidate", "limit": "template: render_template('panel.html') serves the inline script; the scan records the operation under the template's own entry"}
   ]
@@ -42,6 +41,7 @@
    {"entry": "GET /other @ app.py:18", "operation": "other.py:5", "kind": "command_execution_candidate", "function": "purge", "lines": "4-5"},
    {"entry": "GET /other @ app.py:18", "operation": "app.py:20", "kind": "input_validation_candidate", "function": "other_route", "lines": "19-21"},
    {"entry": "GET /vault @ app.py:24", "operation": "app.py:26", "kind": "input_validation_candidate", "function": "vault_route", "lines": "25-27"},
+   {"entry": "GET /vault @ app.py:24", "operation": "tools.py:10", "kind": "command_execution_candidate", "function": "Vault.store", "lines": "9-10"},
    {"entry": "GET /nested @ app.py:30", "operation": "app.py:33", "kind": "command_execution_candidate", "function": "run", "lines": "32-33"},
    {"entry": "GET /nested @ app.py:30", "operation": "app.py:34", "kind": "input_validation_candidate", "function": "nested_route", "lines": "31-35"},
    {"entry": "(no name) (app.py) @ app.py:41", "operation": "app.py:41", "kind": "command_execution_candidate", "function": "function (no name) (app.py:41)", "lines": "41-41"},

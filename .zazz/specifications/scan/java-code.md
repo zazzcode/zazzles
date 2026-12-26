@@ -5,8 +5,10 @@
 In a supported [HTTP handler](java-http-context.md), distinguish a request field used as script
 source from a fixed script, a data argument and [template source](java-template.md).
 The first binding uses an instance field with a declared interface. An engine parameter does
-not become a route input. Use the integrated traversal after [redirects](java-redirect.md).
-That implementation must pass its own gates first. The contract alone enables no coverage.
+not become a route input. The [redirect contract](java-redirect.md)
+is pending in [#694](https://github.com/zazzcode/zazzles/pull/694). Use the traversal from
+[the pending implementation in #709](https://github.com/zazzcode/zazzles/pull/709)
+after it passes its own gates. The contract alone enables no coverage.
 
 Read [code injection](../../../docs/scan/analysis/code-injection.md#verified-operations),
 [the binding checklist](../../standards/analyzers.md#bind-another-language),
@@ -15,6 +17,12 @@ Read [code injection](../../../docs/scan/analysis/code-injection.md#verified-ope
 and [the two readers](../../architecture/saved-results.md#the-two-readers).
 
 ## Decisions
+
+JS/TS distinguishes a global evaluator or imported VM from its data context. Python
+resolves the built-in evaluator and compiler. PHP recognizes language constructs such as
+`eval`. All three retain a path to the code operand. Java has no corresponding global
+evaluator here. The declaration of the receiver supplies the interface and the string
+argument supplies the script. A context object or binding name cannot replace that path.
 
 1. Find a call that passes a string as the sole argument to a method on a declared receiver.
    Preserve its input, argument and target before deciding the operation. Test the same rule on

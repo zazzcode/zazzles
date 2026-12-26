@@ -16,6 +16,12 @@ Read [unsafe deserialization](../../../docs/scan/analysis/deserialization.md#out
 
 ## Decisions
 
+JS/TS distinguishes js-yaml schemas and exact versions. Python distinguishes PyYAML
+loaders. PHP can cite an explicit class list on `unserialize`. Each separates the input
+path from what the operation permits. Java's string overload has no loader argument
+or inline class list. An XML string alone cannot stand in for type permissions configured
+elsewhere on the receiver.
+
 1. First trace the string representation into a decoder independently of its receiver name.
    Compare a typed object decoder, a plain-data parser and a made-up library. Exercise the
    same single-argument association on three receiver types, including an unrelated method

@@ -16,6 +16,13 @@ and [both readers](../../architecture/saved-results.md#the-two-readers).
 
 ## Decisions
 
+The JS/TS reader follows imported compilers such as Handlebars. Python distinguishes
+a Jinja template constructor from render data. PHP recognizes a Twig environment that
+creates a template. Each binds the source string independently of the later render
+context. In Java the field supplies the compiler type. A resource lookup on the same
+field has no inline source counterpart. Keep Python, PHP and JS/TS output links tied
+to their own invocations.
+
 1. Trace a supplied string to a template compiler before resolving the provider. Compare
    inline source, resource lookup and a value supplied only to rendering. Exercise the
    argument and receiver rule on Handlebars, a different compiler such as Mustache and an

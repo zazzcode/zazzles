@@ -173,6 +173,7 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | `registry_documents_not_read` | `<n>` packages have a POM that Maven cannot use; Maven installs such a package without its dependencies |
   | `registry_not_asked_for_own_name` | `<n>` modules of the project are required with a range, and only the project's own versions were looked at |
   | `registry_profiles_not_judged` | `<n>` profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages |
+  | `files_not_read` | `<n>` parents or modules that `pom.xml` files name were not read, because a link or no regular file is there; a parent was then looked for on Maven Central, and a module was left out |
   | `java_level_unknown` | `<n>` profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version` |
   | `java_level` | profiles that a JDK activates were evaluated for Java `<levels>` |
   | `relocated` | `<n>` packages were moved by their publisher; the inventory names the new coordinates |
@@ -188,13 +189,22 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   this slice from the scopes; the other kinds come from the resolver.
 
 - **Inputs of the project** are those of its passes, as for Yarn. The `pom.xml` files and their digests are in the
-  inventory's modules (37c), not on the project. A file of the target that a resolution read and that is no
-  member's own, such as a parent that is no module, is in the inventory's `files` with its digest. A place where a
-  file looked for its parent and took none is in `passed` (37c). A place without a file is written as each file
-  that its path can mean: the path itself and, when it does not end in `pom.xml`, the `pom.xml` below it. Why:
-  `../parent` names a directory, and a commit can hold only the file in it. A place that is a member's file, or
-  that is in `files`, is named there and not again. A backslash is a slash, as for Maven. A path that no inventory
-  can hold, such as one with a colon, is left out.
+  inventory's modules (37c), not on the project. Every other path of the target that Audit read or looked for
+  because of the project's files is in the inventory's `files`, with what was found there. This is written where
+  Audit reads, by `Discover` and the run, and not by the resolver:
+
+  | What a file names | Path in `files` | State |
+  |---|---|---|
+  | A parent or a module with a file there, also a parent that the resolution did not take | That file. A member's own file is not repeated | `read` |
+  | One with nothing there, also a module that only a profile lists | The path itself when it ends in `.xml`, and else its `pom.xml` | `absent` |
+  | One that is a link or lies behind one, a directory with the name of a file, a file that cannot be read or has more than 64 MiB | The path where that is | `unreadable` |
+
+  A parent's own parent counts too. The modules of a parent that is no member do not: they decide nothing for this
+  project. A place outside the target is not looked at. A path that no inventory can hold, such as one with a colon or
+  a backslash, is counted in `files_not_named`.
+- **A link is not followed, and Audit says so.** A module that is a link fails the project as one without a file does,
+  unless only a profile lists it. For that module and for a parent there is the limit `files_not_read`. When the
+  project cannot be resolved, the reason names it.
 - **`--offline`** keeps its meaning: it concerns advisory detail. A Maven run still needs Maven Central, and says so
   when it cannot reach it.
 - **The transport** of the registry client is the one that the run's environment hands to its other registry
@@ -353,7 +363,8 @@ Review pass 3, and the resolver's third review (37b, through 37c):
 
 - The resolver reads a `pom.xml` that starts with a byte order mark. Runs with the mark on the root and on a module
   give the findings of the run without it.
-- `Inventory.Passed` holds the places where a parent was looked for and not taken. All members of a project share
+- `Inventory.Passed` held the places where a parent was looked for and not taken; it is gone again, see below. All
+  members of a project share
   one parse of the documents (`maven.Options.Parsed`).
 - `registry_not_asked_for_own_name` is new. The text of `registry_documents_not_read` is true for a package that was
   lost too.
@@ -366,3 +377,10 @@ From the review of the Agent slice (38f, pass 2):
 - The run saves the `osv-scanner.toml` that the scanner used, in `sources` of the project. Before, it saved the limit
   only, so an uncommitted file could hide an advisory and nothing showed it. The Agent's copy of a saved run
   (`agent/internal/comparison/snapshot_manifest.go`) takes the file along, or `audit compare` on the copy fails.
+
+From the review of the Agent slice (38f, pass 3):
+
+- `Inventory.Files` is one list of every path that was read or looked for, written where Audit reads. It replaces the
+  files that the resolver named as used and the list `passed`, which had no place for a module without a file. The
+  resolver's `Graph.Passed` is no longer used.
+- A parent or a module that is a link is no longer treated as absent: `files_not_read`.

@@ -3,7 +3,7 @@
   "audit_version": "dev",
   "generated_at": "2026-11-29T12:00:00Z",
   "target": "001",
-  "target_revision": "2b7b7622ba53c82b0eed41e19d398d08bdda1543",
+  "target_revision": "93b401f07e7c78fb4564bcbe980697e9e6c28947",
   "mode": "run",
   "advisory_details": "offline",
   "scope": "all",
@@ -240,7 +240,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "ee67c41604ee0567ddd48165957a5b8f570ee1c4b077b0ce8e51752b2c26053d"
+    "sha256": "2bebefa4bbb3c888e85c6c0f27a3e3b263203de45ff094e36302a06fae06e0f7"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -287,7 +287,7 @@
       "outcome": "audited",
       "inventory": {
         "path": "raw/projects/1/inventory.json",
-        "sha256": "6f857118cadcc11dab444d91108d23f71edb9cc1269b7b3bff8305d0977f6fd4",
+        "sha256": "c41f1567ca5c82249ef14e5a49955a0725e4e2712b2a24370ac77226d1d62752",
         "scope": "inventory"
       },
       "sources": [

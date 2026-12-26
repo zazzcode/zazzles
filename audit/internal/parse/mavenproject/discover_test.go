@@ -1,10 +1,13 @@
 package mavenproject
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 )
 
 // listing is a POM file with these modules.
@@ -55,7 +58,7 @@ func TestDiscover(t *testing.T) {
 		{"a listed module in a directory named target", map[string]string{"pom.xml": listing("target/gen"), "target/gen/pom.xml": plain},
 			[]Project{project(".", root, Member{"target/gen", "target/gen/pom.xml"})}, nil},
 		{"a listed module without a file", map[string]string{"pom.xml": listing("app", "gone"), "app/pom.xml": plain},
-			[]Project{failed(project(".", root, Member{"app", "app/pom.xml"}), "Module gone of pom.xml has no file.")}, []string{"gone", "gone/pom.xml"}},
+			[]Project{failed(project(".", root, Member{"app", "app/pom.xml"}), "Module gone of pom.xml has no file.")}, []string{"gone"}},
 		{"a module whose path a saved run cannot hold", map[string]string{"pom.xml": listing("a:b"), "a:b/pom.xml": plain},
 			[]Project{failed(project(".", root), "Module a:b of pom.xml has a colon or a backslash in its path, which a saved run cannot hold.")}, nil},
 		{"a module outside the root's directory", map[string]string{"parent/pom.xml": listing("../app"), "app/pom.xml": plain},
@@ -87,13 +90,13 @@ func TestDiscover(t *testing.T) {
 		{"a copy below target", map[string]string{"pom.xml": plain, "target/classes/pom.xml": listing("../.."), "target/x/pom.xml": listing("y"), "target/x/y/pom.xml": plain},
 			[]Project{project(".", root)}, nil},
 		{"a module without a file that only a profile lists", map[string]string{"pom.xml": `<project><profiles><profile><modules><module>it</module><module>app</module></modules></profile></profiles></project>`, "app/pom.xml": plain},
-			[]Project{{File: "pom.xml", Dir: ".", Members: []Member{root, {"app", "app/pom.xml"}}, NotRead: []string{"pom.xml: it"}}}, []string{"it", "it/pom.xml"}},
+			[]Project{{File: "pom.xml", Dir: ".", Members: []Member{root, {"app", "app/pom.xml"}}, NotRead: []string{"pom.xml: it"}}}, []string{"it"}},
 		{"a module without a file that the main part lists too", map[string]string{"pom.xml": `<project><modules><module>it</module></modules><profiles><profile><modules><module>it</module></modules></profile></profiles></project>`},
-			[]Project{failed(project(".", root), "Module it of pom.xml has no file.")}, []string{"it", "it/pom.xml"}},
+			[]Project{failed(project(".", root), "Module it of pom.xml has no file.")}, []string{"it"}},
 		{"a file that is only a parent", map[string]string{"parent/pom.xml": plain, "app/pom.xml": `<project><parent><relativePath>../parent</relativePath></parent></project>`},
 			[]Project{project("app", Member{".", "app/pom.xml"}), project("parent", Member{".", "parent/pom.xml"})}, nil},
 		{"a parent's path in a file that is not there yet", map[string]string{"app/pom.xml": `<project><parent><relativePath>../base/base.xml</relativePath></parent></project>`},
-			[]Project{project("app", Member{".", "app/pom.xml"})}, []string{"base/base.xml", "base/base.xml/pom.xml"}},
+			[]Project{project("app", Member{".", "app/pom.xml"})}, []string{"base/base.xml"}},
 		{"a file of another name starts no project", map[string]string{"base.xml": listing("app"), "pom.xml": plain},
 			[]Project{project(".", root)}, nil},
 		{"a file that cannot be read", map[string]string{"pom.xml": `<project><modules>`},
@@ -101,7 +104,10 @@ func TestDiscover(t *testing.T) {
 		{"no file", nil, nil, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got, unread := Discover(filesOf(c.files))
+			got, unread := Discover(filesOf(c.files), nil)
+			for n := range got {
+				got[n].Looked = nil // TestLooked
+			}
 			if !reflect.DeepEqual(got, c.want) {
 				t.Errorf("projects\n%+v, want\n%+v", got, c.want)
 			}
@@ -109,5 +115,57 @@ func TestDiscover(t *testing.T) {
 				t.Errorf("unread %q, want %q", unread, c.unread)
 			}
 		})
+	}
+}
+
+// Each project names every path that was read or looked for because of its own files, with what was
+// there: for the modules of its members, and for the parents of these and of their parents.
+func TestLooked(t *testing.T) {
+	const (
+		read, absent, unreadable = inventory.Read, inventory.Absent, inventory.Unreadable
+		profiled                 = `<project>%s<profiles><profile><modules><module>%s</module></modules></profile></profiles></project>`
+	)
+	child := func(place string) string {
+		return `<parent><relativePath>` + place + `</relativePath></parent>`
+	}
+	alone := func(place string) string { return `<project>` + child(place) + `</project>` }
+	for _, c := range []struct {
+		name    string
+		files   map[string]string
+		refused map[string]string
+		want    map[string]map[string]string // by the directory of the project
+		links   []string                     // Refused of the first project
+	}{
+		{"no other file", map[string]string{"pom.xml": listing("a"), "a/pom.xml": alone("../pom.xml")}, nil, map[string]map[string]string{".": nil}, nil},
+		{"a module that only a profile lists", map[string]string{"pom.xml": fmt.Sprintf(profiled, "", "dist")}, nil, map[string]map[string]string{".": {"dist/pom.xml": absent}}, nil},
+		{"the same, named as a file", map[string]string{"pom.xml": fmt.Sprintf(profiled, "", "x/build.xml")}, nil, map[string]map[string]string{".": {"x/build.xml": absent}}, nil},
+		{"a parent's parent, and one that a module names", map[string]string{"pom.xml": alone("base/base.xml"), "base/base.xml": alone("../up"), "app/pom.xml": plain}, nil,
+			map[string]map[string]string{".": {"base/base.xml": read, "up/pom.xml": absent}, "app": nil}, nil},
+		{"the default place of a parent, inside and outside", map[string]string{"pom.xml": `<project><parent/></project>`, "a/b/pom.xml": `<project><parent/></project>`}, nil,
+			map[string]map[string]string{".": nil, "a/b": {"a/pom.xml": absent}}, nil},
+		{"the parent of another project", map[string]string{"a/pom.xml": alone("../b"), "b/pom.xml": fmt.Sprintf(profiled, "", "gone")}, nil,
+			map[string]map[string]string{"a": {"b/pom.xml": read}, "b": {"b/gone/pom.xml": absent}}, nil},
+		{"links", map[string]string{"pom.xml": fmt.Sprintf(profiled, child("up"), "it")}, map[string]string{"up": "up", "it": "it/pom.xml"},
+			map[string]map[string]string{".": {"up": unreadable, "it/pom.xml": unreadable}}, []string{"pom.xml: it", "pom.xml: up"}},
+		{"parents in a circle", map[string]string{"pom.xml": alone("x.xml"), "x.xml": alone("pom.xml")}, nil, map[string]map[string]string{".": {"x.xml": read}}, nil},
+		{"paths that no inventory can hold", map[string]string{"pom.xml": alone(`..\b\base.xml`), "p/pom.xml": alone("../c:d")}, nil,
+			map[string]map[string]string{".": {`..\b\base.xml`: absent}, "p": {"c:d/pom.xml": absent}}, nil},
+	} {
+		files := filesOf(c.files)
+		projects, _ := Discover(files, c.refused)
+		got := map[string]map[string]string{}
+		for _, p := range projects {
+			got[p.Dir] = p.Looked
+			if p.Failure != "" || p.NotRead != nil && c.refused != nil {
+				t.Errorf("%s: failure %q, not read %q", c.name, p.Failure, p.NotRead)
+			}
+		}
+		if !reflect.DeepEqual(got, c.want) || !slices.Equal(projects[0].Refused, c.links) {
+			t.Errorf("%s: %v, and not %v; refused %q", c.name, got, c.want, projects[0].Refused)
+		}
+	}
+	linked, _ := Discover(filesOf(map[string]string{"pom.xml": listing("a")}), map[string]string{"a": "a"})
+	if want := "Module a of pom.xml is a link, or something else that Audit does not read."; linked[0].Failure != want {
+		t.Errorf("%s", linked[0].Failure)
 	}
 }

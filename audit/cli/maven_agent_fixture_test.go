@@ -26,7 +26,7 @@ func TestMavenRunOnACommit(t *testing.T) {
 	}
 	mavenScanner(t, probeScan(t), 1)
 	i := runForTheAgent(t, "maven-probe-run", mavenCentral(t, nil), target, revision)
-	if len(i.Modules) != len(mavenprobe.Files) || i.Files != nil || i.Passed != nil {
+	if len(i.Modules) != len(mavenprobe.Files) || i.Files != nil {
 		t.Fatalf("inventory %+v", i)
 	}
 	for n, name := range mavenprobe.Files {
@@ -47,12 +47,10 @@ func TestMavenRunWithParentsOnACommit(t *testing.T) {
 	parent := mavenprobe.RemoteParent
 	i := runForTheAgent(t, "maven-parents-run", mavenCentral(t, map[string]*string{"g/remote/1/remote-1.pom": &parent}), target, revision)
 	of := func(name string) string { return digest([]byte(mavenprobe.Parents[name])) }
-	if want := []inventory.File{{Path: "parent/base.xml", SHA256: of("parent/base.xml")}}; len(i.Modules) != 3 || !slices.Equal(i.Files, want) {
-		t.Errorf("%d modules, files %+v", len(i.Modules), i.Files)
-	}
-	if want := []inventory.Passed{{Path: "gone/pom.xml", Reason: "no file is there"},
-		{Path: "other/base.xml", SHA256: of("other/base.xml"), Reason: "it is not the parent g:remote:1 that lib/pom.xml names"}}; !slices.Equal(i.Passed, want) {
-		t.Errorf("passed %+v", i.Passed)
+	if want := []inventory.File{{Path: "dist/pom.xml", State: inventory.Absent}, {Path: "gone/pom.xml", State: inventory.Absent},
+		{Path: "other/base.xml", State: inventory.Read, SHA256: of("other/base.xml")}, {Path: "parent/base.xml", State: inventory.Read, SHA256: of("parent/base.xml")},
+	}; len(i.Modules) != 3 || !slices.Equal(i.Files, want) || i.FilesNotNamed != 0 {
+		t.Errorf("%d modules, files %+v, %d not named", len(i.Modules), i.Files, i.FilesNotNamed)
 	}
 }
 

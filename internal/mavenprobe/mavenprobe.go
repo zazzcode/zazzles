@@ -32,10 +32,10 @@ func Repository(t testing.TB) (dir, revision string) {
 
 // Parents are the files of a project whose parents are no modules. The root takes its parent from
 // parent/base.xml. The parent of app and lib is RemoteParent, which only the registry has: app looks
-// for it at a place without a file, and lib at one with another project.
+// for it at a place without a file, and lib at one with another project. A profile of the root lists the module dist, which has no file.
 var Parents = map[string]string{
 	"pom.xml": project(`<parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>parent/base.xml</relativePath></parent>` +
-		`<artifactId>root</artifactId><packaging>pom</packaging><modules><module>app</module><module>lib</module></modules>`),
+		`<artifactId>root</artifactId><packaging>pom</packaging><modules><module>app</module><module>lib</module></modules><profiles><profile><id>release</id><modules><module>dist</module></modules></profile></profiles>`),
 	"app/pom.xml": project(remote("../gone/pom.xml") + `<artifactId>app</artifactId>` +
 		`<dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.33</version></dependency></dependencies>`),
 	"lib/pom.xml":      project(remote("../other/base.xml") + `<artifactId>lib</artifactId>`),
@@ -43,6 +43,10 @@ var Parents = map[string]string{
 	"other/base.xml":   project(`<groupId>g</groupId><artifactId>other</artifactId><version>1</version><packaging>pom</packaging>`),
 	"osv-scanner.toml": "# no advisory is ignored\n",
 }
+
+// DistModule is a file for the module dist that brings in a package.
+var DistModule = project(`<groupId>g</groupId><artifactId>dist</artifactId><version>1</version>` +
+	`<dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.30</version></dependency></dependencies>`)
 
 // RemoteParent is the POM g:remote:1 of the registry.
 var RemoteParent = project(`<groupId>g</groupId><artifactId>remote</artifactId><version>1</version><packaging>pom</packaging>`)

@@ -187,11 +187,21 @@ with `git archive` give a run without a revision, and `coverage` refuses it.
 
 | The answer holds | Meaning |
 |---|---|
-| `inputs` | Each Maven file that the run read: the `pom.xml` of each module, and each local parent that is no module, whatever its name. Audit reads a BOM from the target only when it is a module. With them, each place where a file looked for its parent and took none, and the `osv-scanner.toml` that OSV-Scanner used. An input is `bound` when the committed file has the digest that the run saved, else `held` with the reason. A committed `pom.xml` that no Maven project of the run names is held too, `reasons` names it, and planning is held |
-| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when all these files are bound, the commit holds no file at a place where the run found none, and it holds no `osv-scanner.toml` beside the root that the run did not use |
+| `inputs` | The `pom.xml` of each module, and the `osv-scanner.toml` beside the root that OSV-Scanner used or the commit holds. Then each other path in the inventory's list `files`, which has every path of the target that Audit read or looked for, whatever it was for: a local parent, or a module that only a profile lists. One where the run found nothing is an input only when the commit holds something there. Last, each committed `pom.xml` that the run does not name: it is held, `reasons` names it, and planning is held |
+| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when the commit holds what the run found, as the table below says |
 | `observations` | The packages that have advisories, with the advisory IDs. `dependencies.jsonl` is empty for Maven, so read these and `findings.json` |
 | `limits` | What Audit did not read or check for this project, for example a profile that was not active |
 | `recommendation_evidence` | Always `unsupported`. Audit has no recommendations for Maven yet |
+
+| The run found | The input is `bound`, or needs no row, when |
+|---|---|
+| A file, and read it (`read`) | The committed file has the digest that the run saved |
+| Nothing (`absent`) | The commit holds nothing at that path, and no link, file or submodule in place of one of its directories |
+| Something that Audit does not read, such as a link (`unreadable`) | Never |
+| A path that a run cannot save, such as one with a colon (`files_not_named`) | Never. It has no row; `reasons` gives the number |
+
+These digests protect against damage and against a mix-up of runs and commits. They do not protect against somebody
+who writes a new bundle with new digests: nothing signs a bundle on this way.
 
 An inventory that was supplied to the run (its `level` is not `resolved`) is never bound: nothing
 connects it with the commit. The answer says so and still lists the packages.
@@ -204,11 +214,10 @@ agent can work on the findings by hand; the Agent does not plan, order or check 
 Audit resolved the versions itself. The build's own resolution, its profiles and settings, and
 repositories other than Maven Central are not verified.
 
-Two kinds of committed `pom.xml` are not listed as inputs: one in a directory that the inventory skips, such
-as `build`, `dist` or `vendor`, and one below a directory named `target`, which is a copy that a
+Two kinds of committed `pom.xml` are not listed as inputs when the run does not name them: one in a directory that the
+inventory skips, such as `build`, `dist` or `vendor`, and one below a directory named `target`, which is a copy that a
 build wrote. Audit starts no project from them either. For one below `target`, `reasons` names the file, and
-nothing is held for it. A file there that the run did read, as a
-listed module or a parent, is listed.
+nothing is held for it. One that the run read or looked for, as a listed module or a parent, is compared as above.
 
 The limit is 1,024 Maven files. Past it, none is listed or bound: `reasons` names the limit,
 planning is held, and the projects and their packages stay in the answer.

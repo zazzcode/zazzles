@@ -5,7 +5,7 @@
     {
       "path": ".",
       "manifest": "pom.xml",
-      "manifest_sha256": "c933a4685daec9fff94af062788c33dc6505d6588a04ea55b178763706a8ca27",
+      "manifest_sha256": "bfa5290379ee96ae30bf9d4b548ca54c15ca835c87f0068c71f9562dbe048d42",
       "name": "g:root",
       "version": "1",
       "packages": [],
@@ -45,22 +45,32 @@
       "edges": []
     }
   ],
-  "limits": [],
-  "files": [
+  "limits": [
     {
-      "path": "parent/base.xml",
-      "sha256": "06be3405426e5cc0f9b3513e8a7d40abd841bf137b4fd6a3ae1904c0928144dc"
+      "kind": "modules_not_read",
+      "subjects": [
+        "pom.xml: dist"
+      ]
     }
   ],
-  "passed": [
+  "files": [
+    {
+      "path": "dist/pom.xml",
+      "state": "absent"
+    },
     {
       "path": "gone/pom.xml",
-      "reason": "no file is there"
+      "state": "absent"
     },
     {
       "path": "other/base.xml",
-      "sha256": "6a1fd293f4ecddef56942a18636435bf9a329128abff0c01d4544f1725cada1f",
-      "reason": "it is not the parent g:remote:1 that lib/pom.xml names"
+      "state": "read",
+      "sha256": "6a1fd293f4ecddef56942a18636435bf9a329128abff0c01d4544f1725cada1f"
+    },
+    {
+      "path": "parent/base.xml",
+      "state": "read",
+      "sha256": "06be3405426e5cc0f9b3513e8a7d40abd841bf137b4fd6a3ae1904c0928144dc"
     }
   ]
 }

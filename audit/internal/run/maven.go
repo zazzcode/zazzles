@@ -6,8 +6,11 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/mavenproject"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
@@ -50,16 +53,20 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 		}
 		files[file] = data
 	}
-	found, unread := mavenproject.Discover(files)
+	refused := map[string]string{}
+	found, unread := mavenproject.Discover(files, refused)
 	for added := true; added; {
 		added = false
-		for _, file := range unread {
-			if data, err := readPythonSource(target, file); err == nil {
+		for _, place := range unread {
+			switch file, data, state := lookForPom(target, place); state {
+			case inventory.Read:
 				files[file], added = data, true
+			case inventory.Unreadable:
+				refused[place], added = file, true
 			}
 		}
 		if added {
-			found, unread = mavenproject.Discover(files)
+			found, unread = mavenproject.Discover(files, refused)
 		}
 	}
 	for _, m := range found {
@@ -75,6 +82,42 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 		result.Maven[m.Dir] = MavenInput{Project: m, Files: files}
 	}
 	return projects
+}
+
+// lookForPom reads the file at a place that a POM file names: the place itself or, in a directory, its
+// pom.xml. It follows no link. Of something that it does not read, it returns the path.
+func lookForPom(target *os.Root, place string) (file string, data []byte, state string) {
+	at := ""
+	for part := range strings.SplitSeq(place, "/") {
+		at = path.Join(at, part)
+		info, err := target.Lstat(filepath.FromSlash(at))
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			return "", nil, inventory.Absent
+		case err != nil:
+			return at, nil, inventory.Unreadable
+		case info.IsDir():
+			continue
+		case at != place:
+			return at, nil, inventory.Unreadable // A link, or a file where a directory is named.
+		}
+		data, err := readPythonSource(target, place)
+		if err != nil {
+			return place, nil, inventory.Unreadable
+		}
+		return place, data, inventory.Read
+	}
+	file = path.Join(place, pomFile)
+	data, err := readPythonSource(target, file)
+	switch {
+	case errors.Is(err, fs.ErrNotExist) && strings.HasSuffix(place, ".xml"):
+		return place, nil, inventory.Unreadable // A directory with the name of a file.
+	case errors.Is(err, fs.ErrNotExist):
+		return "", nil, inventory.Absent
+	case err != nil:
+		return file, nil, inventory.Unreadable
+	}
+	return file, data, inventory.Read
 }
 
 // MavenConfig reads the osv-scanner.toml beside a project's pom.xml. It is nil when there is none.

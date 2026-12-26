@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 	"github.com/zazzcode/zazzles/internal/mavenlayout"
@@ -26,6 +27,11 @@ type Project struct {
 	// NotRead names the modules without a file that only a profile lists. Maven needs them only
 	// when a build activates the profile.
 	NotRead []string
+	// Refused names the parents and modules at whose place something is that was not read.
+	Refused []string
+	// Looked holds what was found at each path that was read, or looked for, for this project and that
+	// is no member's file: a state of the inventory's files.
+	Looked map[string]string
 }
 
 // Member is one file of a project.
@@ -34,13 +40,14 @@ type Member struct {
 	File string // relative to the target
 }
 
-// Discover returns the projects among these POM files, sorted by directory. unread names the paths
-// that a listing or a parent's path can mean and that are not among the files. The caller reads
-// those that are files and calls again with them, until there is none to add. A listed module whose
-// file is still unread then has no file: its project has failed, or, when only a profile lists the
-// module, names it in NotRead.
-func Discover(files map[string][]byte) (projects []Project, unread []string) {
+// Discover returns the projects among these POM files, sorted by directory. unread names the places
+// that a listing or a parent's path names and that are not known yet. The caller looks at each, adds
+// what is there to files or to refused, and calls again until there is nothing to add. At a place that
+// is still unread there is then no file. A project that lists such a module has failed, or, when only a
+// profile lists the module, names it in NotRead. refused holds the path of what was not read, by place.
+func Discover(files map[string][]byte, refused map[string]string) (projects []Project, unread []string) {
 	l := readListings(files)
+	l.refused = refused
 	rootless := map[string]bool{}
 	for file := range l.modules {
 		rootless[file] = true
@@ -60,7 +67,7 @@ func Discover(files map[string][]byte) (projects []Project, unread []string) {
 		}
 	}
 	slices.SortFunc(projects, func(a, b Project) int { return cmp.Compare(a.Dir, b.Dir) })
-	return projects, l.unread(files)
+	return projects, l.unread()
 }
 
 // module is one entry of a listing.
@@ -74,6 +81,8 @@ type module struct {
 
 // listings are the modules of every file that a project can hold.
 type listings struct {
+	files   map[string][]byte
+	refused map[string]string
 	links   map[string]maven.Links // of every file that can be read
 	modules map[string][]module    // of the files that start a project, and of those below them
 	listers map[string][]string    // the files that list a file, once for each time
@@ -81,7 +90,7 @@ type listings struct {
 }
 
 func readListings(files map[string][]byte) *listings {
-	l := &listings{links: map[string]maven.Links{}, modules: map[string][]module{}, listers: map[string][]string{}}
+	l := &listings{files: files, links: map[string]maven.Links{}, modules: map[string][]module{}, listers: map[string][]string{}}
 	var next []string
 	for _, file := range slices.Sorted(maps.Keys(files)) {
 		// A file that cannot be read lists nothing. Resolving it gives the reason.
@@ -167,7 +176,11 @@ func (l *listings) project(root string, files []string) Project {
 			case m.file != "" && !model.SafeRelative(relative):
 				problem = "has a colon or a backslash in its path, which a saved run cannot hold."
 			case m.file == "" && m.profile:
-				p.NotRead = append(p.NotRead, file+": "+m.text)
+				if l.refused[m.at] == "" { // Refused names the others.
+					p.NotRead = append(p.NotRead, file+": "+m.text)
+				}
+			case m.file == "" && l.refused[m.at] != "":
+				problem = "is a link, or something else that Audit does not read."
 			case m.file == "":
 				problem = "has no file."
 			case in[dir] == "":
@@ -184,6 +197,7 @@ func (l *listings) project(root string, files []string) Project {
 	if cycle := l.cycleIn(files); cycle != "" {
 		problems = append(problems, cycle)
 	}
+	p.Looked, p.Refused = l.looked(files)
 	p.Failure = strings.Join(firstOf(problems, "more modules cannot be read."), " ")
 	slices.SortFunc(p.Members[1:], func(a, b Member) int { return cmp.Compare(a.Path, b.Path) })
 	return p
@@ -240,36 +254,91 @@ func (l *listings) cycleAbove(file string, among map[string]bool) string {
 	}
 }
 
-// unread returns the paths that a file names and that are not among the files.
-func (l *listings) unread(files map[string][]byte) []string {
-	missing := map[string]bool{}
-	seen := map[string]bool{}
+// find says what is at a place that a file names: the path and the state of a file there. Where nothing
+// is, the path is the one that Maven would read. ok is false for a place outside the target.
+func (l *listings) find(at string) (file, state string, ok bool) {
+	for _, candidate := range candidates(at) {
+		if _, read := l.files[candidate]; read {
+			return candidate, inventory.Read, true
+		}
+	}
+	switch {
+	case outside(at):
+		return "", "", false
+	case l.refused[at] != "":
+		return l.refused[at], inventory.Unreadable, true
+	case strings.HasSuffix(at, ".xml"):
+		return at, inventory.Absent, true
+	}
+	return path.Join(at, pomFile), inventory.Absent, true
+}
+
+// parentOf returns what is at the place where a file looks for its parent. ok is false when there is no
+// such place in the target.
+func (l *listings) parentOf(file string) (found, state string, ok bool) {
+	if l.links[file].Parent == "" {
+		return "", "", false
+	}
+	return l.find(path.Join(path.Dir(file), l.links[file].Parent))
+}
+
+// looked returns what was found at every path that these files name, and that their parents name for
+// theirs, without the files themselves. refused names what was not read.
+func (l *listings) looked(members []string) (looked map[string]string, refused []string) {
+	looked = map[string]string{}
+	note := func(by, text, file, state string) {
+		if state == inventory.Unreadable && looked[file] == "" {
+			refused = append(refused, by+": "+text)
+		}
+		looked[file] = state
+	}
+	for _, member := range members {
+		for _, m := range l.modules[member] {
+			if file, state, ok := l.find(m.at); ok {
+				note(member, m.text, file, state)
+			}
+		}
+		seen := map[string]bool{}
+		for child := member; !seen[child]; {
+			seen[child] = true
+			file, state, ok := l.parentOf(child)
+			if !ok {
+				break
+			}
+			note(child, l.links[child].Parent, file, state)
+			if state == inventory.Read {
+				child = file
+			}
+		}
+	}
+	for _, member := range members {
+		delete(looked, member)
+	}
+	if len(looked) == 0 {
+		return nil, nil
+	}
+	return looked, refused
+}
+
+// unread returns the places at which no file is known, of every file that a project can need.
+func (l *listings) unread() []string {
+	missing, seen := map[string]bool{}, map[string]bool{}
 	var visit func(file string)
 	visit = func(file string) {
 		if seen[file] {
 			return
 		}
 		seen[file] = true
-		links := l.links[file]
-		named := slices.Clone(links.Modules)
-		if links.Parent != "" {
-			named = append(named, links.Parent)
+		for _, m := range l.modules[file] {
+			if _, state, _ := l.find(m.at); state == inventory.Absent {
+				missing[m.at] = true
+			}
 		}
-		for _, text := range named {
-			var found string
-			options := candidates(path.Join(path.Dir(file), text))
-			for _, candidate := range options {
-				if _, ok := files[candidate]; ok && found == "" {
-					found = candidate
-				}
-			}
-			if found != "" {
-				visit(found)
-				continue
-			}
-			for _, candidate := range options {
-				missing[candidate] = true
-			}
+		switch parent, state, _ := l.parentOf(file); state {
+		case inventory.Read:
+			visit(parent)
+		case inventory.Absent:
+			missing[path.Join(path.Dir(file), l.links[file].Parent)] = true
 		}
 	}
 	for file := range l.modules {

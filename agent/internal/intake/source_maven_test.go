@@ -329,7 +329,7 @@ func TestMavenBindsTheOtherFiles(t *testing.T) {
 			}
 			copied := mavenBundle(t, revision)
 			sum := editedInventory(t, copied, func(inventory map[string]any) {
-				inventory["files"] = []any{map[string]any{"path": name, "sha256": digest([]byte(parent))}}
+				inventory["files"] = []any{map[string]any{"path": name, "state": "read", "sha256": digest([]byte(parent))}}
 			})
 			bundle := editedMavenRun(t, copied, 0, func(_, entry, _ map[string]any) {
 				entry["inventory"].(map[string]any)["sha256"] = sum
@@ -351,11 +351,11 @@ func TestMavenBindsTheOtherFiles(t *testing.T) {
 }
 
 // The real run of a project whose parents are no modules: every file that decided the packages, and
-// every place where a parent was looked for in vain, is compared with the commit.
+// every place where a parent or a module was looked for in vain, is compared with the commit.
 func TestMavenParents(t *testing.T) {
 	const absent, differs = "absent from the committed tree", "raw Audit source SHA-256 differs from the committed blob"
 	all := map[string]string{"pom.xml": "manifest", "app/pom.xml": "manifest", "lib/pom.xml": "manifest",
-		"parent/base.xml": "included_source", "other/base.xml": "passed_parent", "osv-scanner.toml": "scanner_config"}
+		"parent/base.xml": "included_source", "other/base.xml": "included_source", "osv-scanner.toml": "scanner_config"}
 	for _, tc := range []struct {
 		name  string
 		files map[string]string // the change to the commit
@@ -364,7 +364,9 @@ func TestMavenParents(t *testing.T) {
 	}{
 		{name: "the commit of the run"},
 		{name: "a directory where the run found no parent", files: map[string]string{"gone/README.md": "none\n"}},
-		{name: "a file where the run found no parent", files: map[string]string{"gone/pom.xml": mavenprobe.RemoteParent}, held: "gone/pom.xml", want: "the run found no file here when it looked for a parent, and the commit holds one"},
+		{name: "a file where the run found no parent", files: map[string]string{"gone/pom.xml": mavenprobe.RemoteParent}, held: "gone/pom.xml", want: "the run found nothing here, and the commit holds something at gone/pom.xml"},
+		{name: "a module that the run did not find, in a skipped directory", files: map[string]string{"dist/pom.xml": mavenprobe.DistModule}, held: "dist/pom.xml", want: "the run found nothing here, and the commit holds something at dist/pom.xml"},
+		{name: "a file at the directory of that module", files: map[string]string{"dist": mavenprobe.DistModule}, held: "dist/pom.xml", want: "the commit holds something at dist"},
 		{name: "another file where the run passed one", files: map[string]string{"other/base.xml": mavenprobe.RemoteParent}, held: "other/base.xml", want: differs},
 		{name: "no file where the run passed one", files: map[string]string{"other/base.xml": ""}, held: "other/base.xml", want: absent},
 		{name: "another local parent", files: map[string]string{"parent/base.xml": mavenprobe.RemoteParent}, held: "parent/base.xml", want: differs},
@@ -396,10 +398,134 @@ func TestMavenParents(t *testing.T) {
 					t.Errorf("input %+v", in)
 				}
 			}
+			// The list of the run names the file, so nothing says that no project has it.
+			if slices.ContainsFunc(got.Reasons, func(r string) bool { return strings.Contains(r, "pom.xml") }) {
+				t.Errorf("reasons %q", got.Reasons)
+			}
 			if _, known := all[tc.held]; len(got.Inputs) != len(all)+map[bool]int{true: 1}[!bound && !known] {
 				t.Errorf("inputs %+v", got.Inputs)
 			}
 		})
+	}
+}
+
+// What the run found at a path decides, and not what the file was for. A path that Audit did not read
+// cannot be compared, whatever the commit holds there.
+func TestMavenStates(t *testing.T) {
+	const (
+		nothing = "the run found nothing here, and the commit holds something at "
+		unread  = "the run found something here that Audit does not read, such as a link, so nothing can be compared with the commit"
+	)
+	file := func(name, state string) any { return map[string]any{"path": name, "state": state} }
+	link := func(t *testing.T, repository, name, to string) string {
+		t.Helper()
+		if err := os.Symlink(to, filepath.Join(repository, name)); err != nil {
+			t.Fatal(err)
+		}
+		return mavenprobe.Commit(t, repository)
+	}
+	for _, tc := range []struct {
+		name     string
+		files    []any // the list of the run
+		notNamed int
+		commit   func(t *testing.T, repository string) (revision string)
+		held     string // the held input
+		want     string
+		bound    bool
+	}{
+		{name: "absent in both", files: []any{file("it/pom.xml", "absent")}, bound: true},
+		{name: "a module below target", files: []any{file("target/gen/pom.xml", "absent")}, held: "target/gen/pom.xml", want: nothing + "target/gen/pom.xml",
+			commit: func(t *testing.T, r string) string {
+				return edited(t, r, map[string]string{"target/gen/pom.xml": "<project/>"})
+			}},
+		{name: "a module with a file name of its own", files: []any{file("x/build.xml", "absent")}, held: "x/build.xml", want: nothing + "x/build.xml",
+			commit: func(t *testing.T, r string) string {
+				return edited(t, r, map[string]string{"x/build.xml": "<project/>"})
+			}},
+		{name: "a link to a directory", files: []any{file("it/pom.xml", "absent")}, held: "it/pom.xml", want: nothing + "it",
+			commit: func(t *testing.T, r string) string { return link(t, r, "it", "lib") }},
+		{name: "a directory with the name of the file", files: []any{file("up.xml", "absent")}, held: "up.xml", want: nothing + "up.xml",
+			commit: func(t *testing.T, r string) string {
+				return edited(t, r, map[string]string{"up.xml/base.xml": "<project/>"})
+			}},
+		{name: "a link that the run met", files: []any{file("it", "unreadable")}, held: "it", want: unread, commit: func(t *testing.T, r string) string { return link(t, r, "it", "lib") }},
+		{name: "a link that the commit does not have", files: []any{file("it", "unreadable")}, held: "it", want: unread},
+		{name: "a path that no saved run can hold", notNamed: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repository, revision := mavenprobe.Repository(t)
+			if tc.commit != nil {
+				revision = tc.commit(t, repository)
+			}
+			copied := mavenBundle(t, revision)
+			sum := editedInventory(t, copied, func(inventory map[string]any) {
+				if tc.files != nil {
+					inventory["files"] = tc.files
+				}
+				if tc.notNamed != 0 {
+					inventory["files_not_named"] = tc.notNamed
+				}
+			})
+			bundle := editedMavenRun(t, copied, 0, func(_, entry, _ map[string]any) {
+				entry["inventory"].(map[string]any)["sha256"] = sum
+			})
+			got, p := mavenCoverage(t, repository, revision, bundle)
+			if pass := p.Passes[0]; pass.SourcesBound != tc.bound || (pass.Status == "audited") != tc.bound {
+				t.Errorf("pass %+v", pass)
+			}
+			if tc.held != "" {
+				if in := inputOf(t, got, tc.held); in.Status != "held" || in.ProjectID != "maven:." || in.Reasons[len(in.Reasons)-1] != tc.want {
+					t.Errorf("input %+v", in)
+				}
+			}
+			if want := len(mavenprobe.Files) + map[bool]int{true: 1}[tc.held != ""]; len(got.Inputs) != want {
+				t.Errorf("inputs %+v", got.Inputs)
+			}
+			if named := slices.ContainsFunc(got.Reasons, func(r string) bool {
+				return strings.HasPrefix(r, "maven:.: 1 of the paths that the run read or looked for cannot be saved")
+			}); named != (tc.notNamed != 0) {
+				t.Errorf("reasons %q", got.Reasons)
+			}
+		})
+	}
+}
+
+// Nothing signs a run on this way. An inventory without one of its entries is refused as long as its
+// digest is the old one, and is believed when the digest was written again too. A state of another name
+// is refused always.
+func TestMavenEditedInventory(t *testing.T) {
+	repository, recorded := mavenprobe.ParentsRepository(t)
+	revision := edited(t, repository, map[string]string{"dist/pom.xml": mavenprobe.DistModule})
+	without := func(inventory map[string]any) { inventory["files"] = inventory["files"].([]any)[1:] }
+	copied := runOfAnotherRevision(t, parentsFixture, recorded, revision)
+	sum := editedInventory(t, copied, without)
+	if _, err := ReadCoverage(repository, revision, copied); err == nil || !strings.Contains(err.Error(), "inventory.json: SHA-256") {
+		t.Errorf("the old digest: %v", err)
+	}
+	digestOf := func(sum string) func(run, entry, project map[string]any) {
+		return func(_, entry, _ map[string]any) { entry["inventory"].(map[string]any)["sha256"] = sum }
+	}
+	if _, p := mavenCoverage(t, repository, revision, editedMavenRun(t, copied, 0, digestOf(sum))); !p.Passes[0].SourcesBound {
+		t.Errorf("a new digest: %+v", p.Passes)
+	}
+	for _, state := range []any{"", "used", nil} {
+		copied := runOfAnotherRevision(t, parentsFixture, recorded, revision)
+		sum := editedInventory(t, copied, func(inventory map[string]any) { inventory["files"].([]any)[0].(map[string]any)["state"] = state })
+		name := filepath.Join(copied, manifestPath)
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		old, err := os.ReadFile(filepath.Join(parentsFixture, "raw", "projects", "1", "inventory.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(strings.ReplaceAll(string(data), digest(old), sum)), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ReadCoverage(repository, revision, copied); err == nil {
+			t.Errorf("the state %v is accepted", state)
+		}
 	}
 }
 

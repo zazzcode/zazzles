@@ -13,13 +13,13 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 ## Run conditions
 
-- Scope `all`. Target revision `2b7b7622`.
+- Scope `all`. Target revision `93b401f0`.
 - Project `.` (maven): tool `osv-scanner 2.7.1`; copies not computed (no companion).
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
-- Limits: `repository discovery skipped 1 build, cache, metadata or output directories`; `. (maven): osv-scanner.toml beside pom.xml can suppress advisories`.
+- Limits: `repository discovery skipped 1 build, cache, metadata or output directories`; `. (maven): 1 module that only a profile lists has no file and was not read`; `. (maven): osv-scanner.toml beside pom.xml can suppress advisories`.
 - Other units, not used below: 0 affected package versions; 0 advisories; 0 advisory ID sets; 0 occurrences.
 
 ## Support ends within twelve months or is unknown

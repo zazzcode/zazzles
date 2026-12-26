@@ -56,6 +56,9 @@ var inventoryLimits = map[string][2]string{
 	"modules_not_read": {
 		"module that only a profile lists has no file and was not read",
 		"modules that only a profile lists have no file and were not read"},
+	"files_not_read": {
+		"parent or module that a `pom.xml` names was not read, because a link or no regular file is there; a parent was then looked for on Maven Central, and a module was left out",
+		"parents or modules that `pom.xml` files name were not read, because a link or no regular file is there; a parent was then looked for on Maven Central, and a module was left out"},
 	LimitFixesNotProvided: {
 		"vulnerable package has no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
 		"vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories"},

@@ -20,6 +20,7 @@ func TestInventoryLimit(t *testing.T) {
 		"relocated":                       "3 packages were moved by their publisher; the inventory names the new coordinates",
 		"provided":                        "3 packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production",
 		"modules_not_read":                "3 modules that only a profile lists have no file and were not read",
+		"files_not_read":                  "3 parents or modules that `pom.xml` files name were not read, because a link or no regular file is there; a parent was then looked for on Maven Central, and a module was left out",
 		"declarations_not_read":           "",
 		"fixes_not_provided":              "3 vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
 		"fixes_not_named":                 "3 vulnerable packages have no fix target: their advisories name no fixed version for the installed versions",
@@ -43,6 +44,7 @@ func TestInventoryLimit(t *testing.T) {
 		"registry_profiles_not_judged":    "1 profile in the POM of ",
 		"registry_not_asked_for_own_name": "1 module of the project is required ",
 		"modules_not_read":                "1 module that only a profile lists has ",
+		"files_not_read":                  "1 parent or module that a `pom.xml` names was not read, ",
 		"fixes_not_provided":              "1 vulnerable package has ",
 		"fixes_not_named":                 "1 vulnerable package has ",
 	} {

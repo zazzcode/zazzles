@@ -200,11 +200,12 @@ a file of its own that `__all__` lists.
 | A method of a class or of an object | `Store().run(word)`, `store.run(word)` | Follows it when nothing else can give the name |
 
 - When the `import *` can replace a function that the entry follows, both are followed, and the entry has the gap `import_uncertain`.
-- A route whose handler has another definition or import before the `import *` keeps that handler, and the entry has the gap when `a` gives another one.
+- A route keeps the handler that it has without the `import *`. When an `import *` can put other code in its place, the entry has the gap.
 - `__all__` counts as known when the file uses it once, for one list of plain texts. After anything else, such as `__all__ += [...]` or `__all__.append(...)`, a called name is followed with the gap.
   So is a file of a package that `__all__` does not list. A handler that only an `import *` gives has no such gap; its route has `framework_unknown`.
-- The same holds when the file of another `import *` that applies has a syntax error, because it could give the name.
+- The same holds when only an `import *` gives the name, and the file of another one that applies has a syntax error. That file could give the name.
 - The function keeps its record under its own name, `function index (views.py:3)`, beside the record of the route.
+- A class that answers requests only with a method for its package, such as `get_queryset` of a list view: the route stays without a handler, and an operation in the method is recorded under the method.
 - Not followed: a name that a function imports itself, the target of a thread, and a value such as a constant.
 
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),

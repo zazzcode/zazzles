@@ -519,15 +519,14 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	}
 	s.linkStorage(out)
 	parse.AssembleXSSClaims(out)
+	if err := s.starRoutes(out, general); err != nil {
+		return nil, err
+	}
 	if len(checks) > 0 {
 		s.attachChecks(out, checks)
 	}
 	s.assemblePythonInputs(out)
-	s.followMethods(out, false)
-	if err := s.starRoutes(out, general); err != nil {
-		return nil, err
-	}
-	s.followMethods(out, true)
+	s.followMethods(out)
 	s.doubtHandlers(out, routes)
 	s.doubtHandlers(out, general.routes)
 	doubtStored(out)

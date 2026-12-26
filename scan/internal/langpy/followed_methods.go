@@ -201,9 +201,9 @@ func (b *methodBudget) leaveOut(m *pythonModule, call *sitter.Node) {
 }
 
 // followMethods runs the noted calls, also those that they note themselves, and adds the
-// records that the entries do not have. Every other record of the report is finished. stars:
-// the calls through a star run too, after the others.
-func (s *pythonSet) followMethods(out *analysis.AnalysisReport, stars bool) {
+// records that the entries do not have. Every other record of the report is finished. The calls
+// through a star run after the others.
+func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	type path struct {
 		entry, kind   string
 		at            analysis.Span
@@ -233,7 +233,7 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport, stars bool) {
 	writes := maps.Clone(s.writes)
 	added, same := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts}, map[string]bool{}
 	for i := 0; ; i++ {
-		if i == len(s.methods.noted) && stars {
+		if i == len(s.methods.noted) {
 			s.methods.noted, s.methods.starred = append(s.methods.noted, s.methods.starred...), nil
 		}
 		if i == len(s.methods.noted) {
@@ -262,7 +262,6 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport, stars bool) {
 			leftOut(g)
 		}
 	}
-	s.methods.noted = nil
 	for _, c := range out.InvocationContexts {
 		for _, star := range []bool{false, true} {
 			if b := s.methods.budgets[budgetOf{c.ID, star}]; b != nil && b.cut != nil {
@@ -274,7 +273,7 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport, stars bool) {
 			}
 		}
 	}
-	if stars && len(s.methods.beyond) > 0 {
+	if len(s.methods.beyond) > 0 {
 		leftOut(analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("A name leads through more than %d places of an import *, and its function is not followed", maxImportPlaces), At: s.methods.beyond[0]})
 	}
 	s.writes = writes // what the methods store is not linked to a page

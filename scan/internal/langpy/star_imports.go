@@ -32,13 +32,12 @@ type pythonWays struct {
 
 // starFile is an import * of a file of the project.
 type starFile struct {
-	node  *sitter.Node
-	from  *pythonModule
-	types bool // it never runs
+	node *sitter.Node
+	from *pythonModule
 }
 
-// starsOf returns the stars of a module. Of several for one file in one block only the last
-// counts: it replaces what the others give.
+// starsOf returns the stars of a module that can run. Of several for one file in one block only
+// the last counts: it replaces what the others give.
 func (s *pythonSet) starsOf(m *pythonModule) []starFile {
 	if m.starFilesReady {
 		return m.starFiles
@@ -50,9 +49,9 @@ func (s *pythonSet) starsOf(m *pythonModule) []starFile {
 	seen := map[place]bool{}
 	for _, star := range slices.Backward(m.stars) {
 		from := s.importModule(m, star.module)
-		if at := (place{star.node.Parent().Id(), from}); from != nil && from != m && !seen[at] {
+		if at := (place{star.node.Parent().Id(), from}); from != nil && from != m && !seen[at] && !onlyForTypes(m, star.node) {
 			seen[at] = true
-			m.starFiles = append(m.starFiles, starFile{star.node, from, onlyForTypes(m, star.node)})
+			m.starFiles = append(m.starFiles, starFile{star.node, from})
 		}
 	}
 	m.starFilesReady = true
@@ -109,7 +108,8 @@ func (s *pythonSet) findWays(at pythonPlace) (ways []pythonWay, sure bool) {
 			all = append(all, statement{node: star.node, way: pythonWay{pythonPlace: pythonPlace{from, at.name}, star: true}, unsure: !sure})
 		}
 	}
-	if !named && len(own) > 0 {
+	// Beside an import of a package the definition of the file counts, as in resolve.
+	if (!named || all[0].way.module == nil) && len(own) > 0 {
 		all = append(all, statement{node: wholeStatement(own[len(own)-1]), way: pythonWay{pythonPlace: at, own: true}})
 	}
 	slices.SortStableFunc(all, func(a, b statement) int { return cmp.Compare(b.node.StartByte(), a.node.StartByte()) })
@@ -161,14 +161,13 @@ func (s *pythonSet) gives(m *pythonModule, name string, seen map[*pythonModule]b
 		}
 	}
 	for _, star := range s.starsOf(m) {
-		if !star.types {
-			if gives, sure := s.gives(star.from, name, seen); gives {
-				return true, known && sure
-			}
+		if gives, sure := s.gives(star.from, name, seen); gives {
+			return true, known && sure
 		}
 	}
-	// A package has a file as a name when __all__ lists it, or when some code has imported it.
-	return s.submodule(m, name) != nil, known && listed != nil
+	// A listed name is given, also when no statement here shows where it comes from. A file of
+	// a package is a name of it when some code has imported it.
+	return listed != nil || s.submodule(m, name) != nil, listed != nil
 }
 
 // exportedNames is the answer of exported.
@@ -261,11 +260,8 @@ func (s *pythonSet) starredAt(m *pythonModule, n *sitter.Node) starred {
 	}
 	name := pyText(m, n)
 	root, _, _ := strings.Cut(name, ".")
-	for scope := scopeAround(n); scope != nil; scope = scopeAround(scope) {
-		// The names of a class are not seen in its functions.
-		if scope.Kind() != "class_definition" && len(m.bindingsIn(scope, root)) > 0 {
-			return starred{}
-		}
+	if m.localName(n, root) {
+		return starred{}
 	}
 	at := pythonPlace{m, name}
 	found, ok := s.starredNames[at]
@@ -277,6 +273,34 @@ func (s *pythonSet) starredAt(m *pythonModule, n *sitter.Node) starred {
 		s.starredNames[at] = found
 	}
 	return found
+}
+
+// localName reports a name that a function around it binds. The names of a class are not seen in
+// its functions.
+func (m *pythonModule) localName(n *sitter.Node, name string) bool {
+	for scope := scopeAround(n); scope != nil; scope = scopeAround(scope) {
+		if scope.Kind() != "class_definition" && len(m.bindingsIn(scope, name)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// starReplaces reports that a name can stand for other code than for want, and that an import *
+// stands on one of the ways.
+func (s *pythonSet) starReplaces(want, at pythonPlace) bool {
+	return s.hasStars && s.viaStar(at, map[pythonPlace]bool{}) && !s.leadsOnlyTo(want, at, map[pythonPlace]bool{})
+}
+
+func (s *pythonSet) viaStar(at pythonPlace, seen map[pythonPlace]bool) bool {
+	if seen[at] || len(seen) == maxImportPlaces {
+		return false
+	}
+	seen[at] = true
+	ways, _ := s.ways(at)
+	return slices.ContainsFunc(ways, func(w pythonWay) bool {
+		return w.star || !w.own && w.module != nil && s.viaStar(w.pythonPlace, seen)
+	})
 }
 
 // throughStar follows the last import of a name from file to file.

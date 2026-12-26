@@ -119,6 +119,10 @@ func TestStarOfACalledFunction(t *testing.T) {
 		{"method with the name around the call", "from a import *\nclass View:\n    def go(self):\n        pass\n    @app.get('/r')\n    def get(self):\n        go(request.args['q'])\n", "/r a", nil},
 		{"class by name beside a star", "from c import Store\nfrom d import *\n" + methodRoute + "    Store().run(word)\n", "/r c", map[string]string{"c.py": store, "d.py": "x = 1\n"}},
 		{"class by name that the file wraps, beside a star", "from c import Store\nfrom d import *\nStore = wrap(Store)\n" + methodRoute + "    Store().run(word)\n", "", map[string]string{"c.py": store, "d.py": "x = 1\n"}},
+		{"star of a file with a package and its own fallback", "from b import go\nfrom c import *\n" + call, "/r? b; /r? c", map[string]string{"c.py": "try:\n    from package import go\nexcept ImportError:\n    " + strings.ReplaceAll(strings.TrimSpace(runs("go", "c")), "\n", "\n    ") + "\n"}},
+		{"listed name that no statement gives", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "__all__ = ['go']\nglobals()['go'] = other\n"}},
+		{"star for the types only, last", "from b import go\nfrom typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from a import *\n" + call, "/r b", nil},
+		{"class of a list that grows", "from c import *\n" + methodRoute + "    Store().run(word)\n", "", map[string]string{"c.py": store + "__all__ = ['x']\n__all__ += ['Store']\n"}},
 		{"class of a package, or else of a star", "try:\n    from package import Store\nexcept ImportError:\n    from c import *\n" + methodRoute + "    Store().run(word)\n", "", map[string]string{"c.py": store}},
 		{"file of an imported package beside a star", "import lib\nfrom d import *\n" + methodRoute + "    lib.c.go(word)\n", "", map[string]string{"lib/__init__.py": "from .c import other\n", "lib/c.py": runs("go", "c"), "d.py": "x = 1\n"}},
 		{"marked function of the file beside a star", "from d import *\n@mark\n" + strings.TrimPrefix(b, "import os\n") + call, "", map[string]string{"d.py": "x = 1\n"}},
@@ -291,6 +295,92 @@ def notes(request):
 				}
 			}
 		}
+	}
+}
+
+// A route has the limit of an uncertain import when an import * can put other code in the place
+// of its handler, however the registration names it.
+func TestStarThatCanReplaceAHandler(t *testing.T) {
+	const own, list, last = "def index(request):\n    os.system('o' + request.GET['a'])\n", "urlpatterns = [path('i', index)]\n", "from views import *\n"
+	in := func(text string) string {
+		return "    " + strings.ReplaceAll(strings.TrimSpace(text), "\n", "\n    ") + "\n"
+	}
+	for _, tt := range []struct {
+		name, app string
+		doubt     bool
+		files     map[string]string
+	}{
+		{"star last", own + last + list, true, nil},
+		{"star first", last + own + list, false, nil},
+		{"star, or else the function", "try:\n    from views import *\nexcept ImportError:\n" + in(own) + list, true, nil},
+		{"function in a branch after the star", last + "if fast:\n" + in(own) + list, true, nil},
+		{"two stars of which one leads back", own + "try:\n    from views import *\nexcept ImportError:\n    from again import *\n" + list, true, map[string]string{"again.py": "from urls import index\n"}},
+		{"star that leads back", own + last + list, false, map[string]string{"views.py": "from urls import index\n"}},
+		{"star without the name", own + last + list, false, map[string]string{"views.py": "x = 1\n"}},
+		{"name of a tuple", own + last + list, true, map[string]string{"views.py": "index, x = other, 1\n"}},
+		{"name of a loop", own + last + list, true, map[string]string{"views.py": "for index in others:\n    pass\n"}},
+		{"file of a package", own + last + list, true, map[string]string{"views/__init__.py": "__all__ = ['index']\n", "views/index.py": "x = 1\n"}},
+		{"table of rows", own + last + "rows = [('i', index)]\nurlpatterns = [path(p, h) for p, h in rows]\n", true, nil},
+		{"star in the file of the handler", "import own\nurlpatterns = [path('i', own.index)]\n", true, map[string]string{"own.py": "import os\n" + own + last}},
+		{"star in the file between", "from hub import index\n" + list, true, map[string]string{"own.py": "import os\n" + own, "hub.py": "from own import index\n" + last}},
+		{"star in the file between that is replaced", "from hub import index\n" + list, false, map[string]string{"own.py": "import os\n" + own, "hub.py": last + "from own import index\n"}},
+		{"function around the handler", own + "def mark(f):\n    return f\n" + last + "urlpatterns = [path('i', mark(index))]\n", true, map[string]string{"views.py": "def mark(f):\n    return f\n"}},
+		{"word after a dot", own + "import conf\ndef mode():\n    pass\n" + last + "urlpatterns = [path('i', index, {'k': conf.mode})]\n", false, map[string]string{"views.py": "def mode():\n    pass\n"}},
+		{"name of the function around", own + "def mode():\n    pass\n" + last + "def routes(mode):\n    return [path('i', index, {'k': mode})]\n", false, map[string]string{"views.py": "def mode():\n    pass\n"}},
+		{"handler in a function", "def make():\n" + in(own) + "    return [path('i', index)]\n" + last, false, map[string]string{"views.py": "def make():\n    pass\n"}},
+		{"two imports by name beside a star", "try:\n    from own import index\nexcept ImportError:\n    from again import index\nfrom views import *\n" + list, false, map[string]string{"own.py": "import os\n" + own, "again.py": "import os\n" + own, "views.py": "x = 1\n"}},
+		{"decorator", "from flask import Flask, request\napp = Flask(__name__)\n@app.get('/i')\ndef index():\n    os.system('o' + request.args['a'])\n" + last, false, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{"urls.py": "import os\nfrom django.urls import path\n" + tt.app}
+			if tt.files["views.py"] == "" && tt.files["views/__init__.py"] == "" {
+				files["views.py"] = runs("index", "i")
+			}
+			for name, text := range tt.files {
+				files[name] = text
+			}
+			_, r := starRecords(t, files)
+			routes := 0
+			for _, e := range r.Entries {
+				if e.HTTP != nil {
+					routes++
+					if slices.ContainsFunc(e.Gaps, uncertainImport) != tt.doubt {
+						t.Errorf("%s: gaps %v, want the limit %t", e.Name, e.Gaps, tt.doubt)
+					}
+				}
+			}
+			if routes == 0 {
+				t.Error("no route")
+			}
+		})
+	}
+}
+
+// A class can take a method that a table names from a package. That method keeps its entry.
+func TestStarOfAClassWithAMethodOfAPackage(t *testing.T) {
+	got, r := starRecords(t, map[string]string{"urls.py": "from django.urls import path\nfrom views import *\nurlpatterns = [path('i', Items.as_view({'get': 'list', 'post': 'create'}))]\n",
+		"views.py": "import os\nclass Items(Base):\n    def create(self, request):\n        os.system('c' + request.GET['a'])\n"})
+	var open []string
+	for _, e := range r.Entries {
+		if e.HTTP != nil && slices.ContainsFunc(e.Gaps, unhandled) {
+			open = append(open, e.HTTP.Method)
+		}
+	}
+	if got != "POST /i c" || !slices.Equal(open, []string{"GET"}) {
+		t.Errorf("records %q, open %v", got, open)
+	}
+}
+
+// A check of the user finds the operation of a route that a star gives.
+func TestStarOfAHandlerWithACheck(t *testing.T) {
+	root := pythonFixture(t, map[string]string{"urls.py": "from django.urls import path\nfrom views import *\nurlpatterns = [path('i', index)]\n",
+		"views.py": "import sqlite3\ndef index(request):\n    sqlite3.connect('x').execute('SELECT ' + request.GET['q'])\n"})
+	r, err := AnalyzeWithChecks(root, "", []analysis.Check{{ID: "c1", Kind: "sql_query", Selector: &analysis.EntrySelector{Kind: "http", Method: "ALL", Path: "/i"}, Fields: []string{"q"}, Validation: "a policy", Protection: "data only"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Check != nil }) || gapKind(r.Gaps, "python_check_unresolved") {
+		t.Errorf("the check found nothing: %v", r.Gaps)
 	}
 }
 

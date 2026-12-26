@@ -40,13 +40,18 @@ func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonR
 	used := s.functionRoots(out, g.classes, append(slices.Clone(known), g.routes...), entry)
 	for _, r := range g.unread {
 		if !used[r.route.ID] {
-			registration := r.site.evidence("entry_registration", r.decorator)
-			e := parse.HTTPEntry(r.route, registration, generalInstance(r.site))
-			e.Gaps = r.gaps
-			parse.RegisterInvocation(out, e, nil, "decorator_registration", nil, r.gaps)
+			r.registerUnread(out)
 		}
 	}
 	return g
+}
+
+// registerUnread adds the entry of a route whose handler is not read.
+func (r pythonRoute) registerUnread(out *analysis.AnalysisReport) {
+	registration := r.site.evidence("entry_registration", r.decorator)
+	e := parse.HTTPEntry(r.route, registration, generalInstance(r.site))
+	e.Gaps = r.gaps
+	parse.RegisterInvocation(out, e, nil, "decorator_registration", nil, r.gaps)
 }
 
 // handlerName is the name of the handler of a route that is known by its form, as the

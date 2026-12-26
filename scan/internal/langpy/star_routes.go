@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -34,12 +36,15 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 	for _, p := range g.unhandled {
 		s.contain("finding handlers through import *", p.module, func() {
 			at := parse.Span(p.module.file, p.node)
-			found[at] = slices.DeleteFunc(g.handlersIn(p.module, operandsOf(p.node)), func(h generalHandler) bool { return h.node == nil })
-			replaced[at] = len(found[at]) > 0
+			handlers := g.handlersIn(p.module, operandsOf(p.node))
+			if slices.ContainsFunc(handlers, func(h generalHandler) bool { return h.node != nil }) {
+				found[at], replaced[at] = handlers, true
+			}
 		})
 	}
 	// The entries that go make room in the limit of routes.
 	g.unread = slices.DeleteFunc(g.unread, func(r pythonRoute) bool { return replaced[r.route.Registration] })
+	unread := len(g.unread)
 	for _, p := range g.unhandled {
 		verbs := verbTexts(p.module, operandsOf(p.node))
 		if p.node.Kind() == "call" {
@@ -58,7 +63,7 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 	if g.full {
 		// At the limit an entry goes only when another one stands in its place.
 		for at := range replaced {
-			replaced[at] = slices.ContainsFunc(routes, func(r pythonRoute) bool { return r.route.Registration == at })
+			replaced[at] = slices.ContainsFunc(append(g.unread[unread:], routes...), func(r pythonRoute) bool { return r.route.Registration == at })
 		}
 	}
 	g.dropRead(out)
@@ -72,13 +77,15 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 	for _, r := range routes {
 		s.analyzeEntry(out, r)
 	}
+	for _, r := range g.unread[unread:] {
+		r.registerUnread(out) // a method of a class that stands in a package
+	}
 	if err := s.browserTemplates(out, files); err != nil {
 		return err
 	}
 	added := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts, Uses: out.Uses[uses:]}
 	s.linkStorage(added)
 	parse.AssembleXSSClaims(added)
-	s.assemblePythonInputs(added)
 	return nil
 }
 
@@ -104,9 +111,10 @@ func (g *generalReader) dropRead(out *analysis.AnalysisReport) {
 	})
 }
 
-// doubtHandlers gives an entry the limit of an uncertain import when a later import * can
-// replace the handler of its registration, or a function around it. The entry keeps the
-// handler that it has.
+// doubtHandlers gives an entry the limit of an uncertain import when an import * can put other
+// code in the place of its handler, or of a function that its registration names. The question
+// is that of a called function. A decorator registers the function that stands below it, so
+// nothing can replace that one.
 func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonRoute) {
 	if !s.hasStars {
 		return
@@ -114,15 +122,24 @@ func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonR
 	doubt := map[analysis.Span]analysis.Gap{}
 	for _, r := range routes {
 		m, at := r.registeredIn(), r.decorator
-		if at == nil || len(m.stars) == 0 || at.Kind() != "call" && at.Kind() != "tuple" {
+		if at == nil || at.Kind() != "call" && at.Kind() != "tuple" || at.Parent().Kind() == "decorator" {
 			continue
+		}
+		if name := topName(r.module, r.fn); name != "" {
+			if place := (pythonPlace{r.module, name}); s.starReplaces(place, place) {
+				doubt[r.route.Registration] = importGap(name, parse.Span(m.file, at))
+			}
 		}
 		for _, item := range operandsOf(at) {
 			pyWalk(item, func(n *sitter.Node) {
-				if d, ok := s.definition(m, n); ok && n.Kind() != "lambda" {
-					if found := s.starredAt(m, n); found.star && found.node != nil && found.node.Id() != d.node.Id() {
-						doubt[r.route.Registration] = importGap(pyText(m, n), parse.Span(m.file, n))
-					}
+				if p := n.Parent(); n.Kind() != "identifier" && n.Kind() != "attribute" || p.Kind() == "attribute" && p.ChildByFieldName("attribute").Id() == n.Id() {
+					return // mode in conf.mode is no name of the file
+				}
+				name := pyText(m, n)
+				root, _, _ := strings.Cut(name, ".")
+				if target, key := s.resolve(m, name, 0); target != nil && !m.localName(n, root) &&
+					s.starReplaces(pythonPlace{target, key}, pythonPlace{m, name}) {
+					doubt[r.route.Registration] = importGap(name, parse.Span(m.file, n))
 				}
 			})
 		}
@@ -132,6 +149,20 @@ func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonR
 			out.Entries[i].Gaps = pythonMergeGaps(out.Entries[i].Gaps, []analysis.Gap{gap})
 		}
 	}
+}
+
+// topName returns the name in the module of a function, or of the class around a method. A
+// function in a function has none.
+func topName(m *pythonModule, fn *sitter.Node) string {
+	if fn == nil {
+		return ""
+	}
+	for scope := scopeAround(fn); scope != nil; fn, scope = scope, scopeAround(scope) {
+		if scope.Kind() != "class_definition" {
+			return ""
+		}
+	}
+	return pyText(m, fn.ChildByFieldName("name"))
 }
 
 // operandsOf returns what a call or a row of a table hands over.

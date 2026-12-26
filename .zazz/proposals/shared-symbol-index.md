@@ -104,7 +104,7 @@ A complete choice, without steps 1a, 2 and 3. It obeys the same [one rule for ne
    shown for an unread call does not change, and the rows "import of everything" and "import of everything after the function" keep their answers.
 2. **Methods, about 160 to 220 lines.** `followedDefinition` also accepts a parameter with a declared type, a call on the class itself and a method of a project base. It refuses a method that a class below defines again (`overridden`), or that
    any project file replaces. (Decided otherwise on 2026-12-25: a replacement at run time is not looked for.) New following binds what comes after a bare `*` by keyword.
-3. **Star imports, about 70 to 80 lines.** `boundBy` and `definitionAround` look a name up in the project modules that are imported with a star. An entry is replaced as in 1c.
+3. **Star imports, about 70 to 80 lines.** `boundBy` and `definitionAround` look a name up in the project modules that are imported with a star. (In the contract, `definitionAround` stays as it is.) An entry is replaced as in 1c.
 4. **Constants, about 40 to 50 lines.** A name without a value in the file is looked up with `boundTo`, literal text is used, and a write from any project file refuses it.
 5. **The one rule, about 50 to 70 lines:** a report of its own in `langpy`, and the change in `parse`.
 

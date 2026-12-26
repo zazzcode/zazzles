@@ -95,11 +95,13 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 
 `from .views import *` gives a name. The [rules of the lookup](../../proposals/shared-symbol-index.md#rules-of-the-lookup), number 2, apply:
 
-- **When:** the file does not bind the name, or binds it before the star.
+- **When:** the file does not bind the name, or binds it before the star. A star that stands before the last binding of the file changes nothing and gives no gap, also when it is in another branch.
 - **Several stars, or a star and an import by name:** the rule for [two imports of one name](../../../docs/scan/how-it-works/following-values.md#python). A star counts as an import of the name only when its file gives the name. The last import is followed; when another one can apply and leads to different code, there is a gap.
   A handler that only a star gives is taken from the last import without a gap, and a class is entered only when its name has one import. This rule is in [684](https://github.com/zazzcode/zazzles/pull/684), so slice 2 starts after it is merged.
 - **Where the gap goes:** on the entry when only this slice made the entry. Otherwise on each record that this slice adds, and in the gaps of the report. An old entry keeps its gaps, so its line in the comparison stays the same.
 - **What a star gives:** the names in the literal `__all__` of its file. Without `__all__`, each name of the file that does not start with `_`. With an `__all__` that is built in another way, nothing is followed.
+- **A star of a package, or of a project file that cannot be read,** gives no name that we know. A definition of the file before it keeps today's record (S4). A name that a project star gives is followed: without a gap beside a package, as in 684, and with a gap beside a file that cannot be read.
+- **Limits:** slice 1 counts as the old path. The calls that only a star resolves have a limit of their own, 24 with depth 3, and run after all noted calls of slice 1. The search for a name visits each file once and stops after 64 places, as in 684. A name beyond that is not followed, and the report has a gap.
 - **What the file itself has before a star that gives the same name:**
   - A function, a class or an assigned value: when the star leads back to the same definition, there is one (case 5). When it gives another one, nothing new is followed, and today's record stays.
   - An import by name: the old path keeps what it follows, and the function of the star is followed in addition. This is for a called function: a route that has a handler today keeps its entry and gets no second one.
@@ -177,10 +179,10 @@ Slices 1 and 2 follow new code before the parity plan's 03a and 03b. The rules t
 
 1. **The cases** of each slice pass as tests, each "another way" included. Case S3 of the proposal, a method that is replaced at run time, no longer holds: the named method is entered. Names of samples do not enter fixtures.
 2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change.
-3. **Off and on,** for slices 1 and 2: with new following switched off by a test, each line of a report is still there when it is on, apart from the exception of slice 2. For slice 1, each case of `TestFollowedMethods` compares both reports.
+3. **Off and on,** for slices 1 and 2: with new following switched off by a test, each line of a report is still there when it is on, apart from the exception of slice 2. For slice 2 the switch turns off the star only, and one case has a star call before 24 method calls. For slice 1, each case of `TestFollowedMethods` compares both reports.
 4. **`TestCompareApplications`** against the `stage` commit from which the branch starts, on all sample applications that may be scanned, with capital, pygoat and dvpwa: for slice 1, no old record, entry or gap line is gone. For slice 2, only those of its exception, each listed with its replacement. For slice 4, each gone line is listed with the new one. The applications without Python run with
    `ZAZZLES_COMPARE_EQUAL=1`. The added records are counted, because each is one request more.
-5. **Hostile input:** a test with many classes, bases and calls reads at most 2,000 statements, and the lookup visits each class once for a method name.
+5. **Hostile input:** a test with many classes, bases and calls reads at most 2,000 statements, and the lookup visits each class once for a method name. For slice 2, a test with many files that import each other with stars shows that each file is visited once for a name.
 6. **Review:** two to four passes by an agent that did not write the change. Each writes programs of its own, with chains and calls on the result of a call: in step 0, passing tables and equal reports
    [did not prove a lookup](../../evaluation/shared-symbol-index.md#step-0b-the-trial-of-step-1a).
 7. **No paid request** in slices 1 and 2: old requests do not change. The paid check of slice 4 needs the owner's word, with the number of requests.
@@ -189,8 +191,10 @@ Slices 1 and 2 follow new code before the parity plan's 03a and 03b. The rules t
 
 The [design principles](../../standards/design-principles.md#before-you-build-five-questions) ask them.
 
+For slices 2 and 4, see also [the answers of the proposal](../../proposals/shared-symbol-index.md#the-five-questions).
+
 1. **Pattern:** a call whose target the source names, through a class, an object of it, or a declared type.
 2. **Rule and three cases:** one binding for each name on the way, or nothing. Cases 1, 3 and S1.
 3. **Every language:** JavaScript and PHP follow methods already. No adapter is needed: the forms are read in Python only.
 4. **Simplest version:** only the class itself, which is dvpwa. It would leave capital, whose methods issue 645 needs to enter. capital got no new record from slice 1: its SQL runs through an object of a package that has no operation today.
-5. **How it fails:** a call that is not resolved keeps today's gap on its record. A call beyond the limit is counted in the report. Where other code replaces the method at run time, the record shows the method that the source names, and it names the steps. A reader sees it there. No old record changes.
+5. **How it fails:** a call that is not resolved keeps today's gap on its record. When calls are left over, the report says so with one gap for the entry. Where other code replaces the method at run time, the record shows the method that the source names, and it names the steps. A reader sees it there. No old record changes.

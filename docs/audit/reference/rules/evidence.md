@@ -75,7 +75,8 @@ add the most important of these reasons for the clean projects, and how many mor
    `uv.lock`. It counts them as production packages, so their advisories are not in the result.
 2. A requirements file has no list of what its packages bring in. Audit checks only the listed ones.
 3. An `osv-scanner.toml` can tell OSV-Scanner to ignore packages or advisories.
-4. `yarn.lock` holds packages from a source that Audit does not read.
+4. `yarn.lock` holds packages from a source that Audit does not read, or a supplied Java inventory holds Maven
+   packages without a usable version.
 5. `package.json` declares packages that Audit does not find in `yarn.lock`.
 6. Requirements files were skipped because a lockfile is present.
 7. With `--scope prod`: Audit does not follow what a git or URL package in `yarn.lock` brings in. If

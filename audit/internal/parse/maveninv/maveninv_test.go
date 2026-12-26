@@ -82,6 +82,25 @@ func TestLibraries(t *testing.T) {
 	}
 }
 
+// A production package that only a test package brings in has its path in every scope that reports it. A
+// module with a path of production packages, or in which the package is for tests, adds no such path.
+func TestPathThroughDevelopment(t *testing.T) {
+	i := inventory.Inventory{Releases: []inventory.Releases{{Name: "g:d", Versions: []string{"2"}}}, Modules: []inventory.Module{
+		{Path: ".", Packages: []inventory.Package{packageOf("t", "test", true), packageOf("d", "compile", false)}, Edges: edges(">t", "t>d")},
+		{Path: "both", Packages: []inventory.Package{packageOf("c", "compile", true), packageOf("t", "test", true), packageOf("d", "compile", false)}, Edges: edges(">t", "t>d", ">c", "c>d")},
+		{Path: "tests", Packages: []inventory.Package{packageOf("d", "test", true)}, Edges: edges(">d")},
+	}}
+	for scope, want := range map[string]string{
+		"all":  "g:d prod direct=true 4 tests d, both c>d, . t>d, both t>d",
+		"prod": "g:d prod direct=false 2 both c>d, . t>d",
+	} {
+		libraries, err := Libraries(scan("t", "d!", "c"), i, scope)
+		if err != nil || len(libraries) != 1 || describe(libraries[0]) != want || libraries[0].DirectnessUnknown {
+			t.Errorf("%s: %+v %v", scope, libraries, err)
+		}
+	}
+}
+
 func TestLibrariesCoverage(t *testing.T) {
 	libraries, err := Libraries(scan("d!"), two(), "all")
 	var missing NotExamined

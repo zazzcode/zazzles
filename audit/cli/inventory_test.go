@@ -397,6 +397,7 @@ func TestToolsListInventoryEcosystems(t *testing.T) {
 		"osv-scanner (yarn) found tested audit flags: supported",
 		"composer found tested audit flags: supported",
 		"osv-scanner (maven) found tested audit flags: supported",
+		"osv-scanner (gradle) found tested audit flags: supported",
 	}
 	if !slices.Equal(rows, want) || lines[len(lines)-1] != "Versions shown are defaults. A project may pin a different version." || got.stderr != "" {
 		t.Errorf("stdout %s\nstderr %s", got.stdout, got.stderr)

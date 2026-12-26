@@ -23,7 +23,7 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	exit := exitOK
 	reported := map[string]bool{}
 	// OSV-Scanner is checked for each ecosystem, as a run checks it: for Python lockfiles and, with
-	// --all-packages required, for Yarn (D-3) and Maven.
+	// --all-packages required, for Yarn (D-3), Maven and Gradle.
 	listed := map[string]bool{}
 	for _, check := range auditTools() {
 		tool := check.tool
@@ -32,12 +32,12 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		}
 		listed[tool] = true
 		var checked run.CheckedTool
-		switch check.ecosystem {
-		case model.EcosystemYarn:
+		switch {
+		case check.ecosystem == model.EcosystemYarn:
 			checked = run.CheckYarnTool(env.Context, env.vars, "", neutral, defaultTimeout)
-		case model.EcosystemMaven:
-			checked = run.CheckMavenTool(env.Context, env.vars, "", neutral, defaultTimeout)
-		case "python":
+		case model.EcosystemOf(check.ecosystem).Inventory:
+			checked = run.CheckInventoryTool(env.Context, env.vars, check.ecosystem, "", neutral, defaultTimeout)
+		case check.ecosystem == "python":
 			checked = run.CheckPythonTool(env.Context, env.vars, check.tool, "", neutral, defaultTimeout)
 		default:
 			checked = run.CheckTool(env.Context, env.vars, check.tool, "", neutral, "", defaultTimeout)

@@ -165,7 +165,7 @@ project's `workspaces`, is rejected.
 A project whose ecosystem has no lockfile names an `inventory` instead of `lock_evidence`: an input
 for `raw/projects/<key>/inventory.json`, with the `scope` `inventory`
 ([`zazzles.audit.inventory.v1.schema.json`](../schema/zazzles.audit.inventory.v1.schema.json)). Only
-the ecosystem `maven` has one. `audit run` writes it, and `audit ingest --raw` rebuilds the findings from it
+the ecosystems `maven` and `gradle` have one. `audit run` writes it, and `audit ingest --raw` rebuilds the findings from it
 and the one pass.
 
 | Field of the file | Meaning |
@@ -174,7 +174,7 @@ and the one pass.
 | `modules[]` | The root with the `path` `.`, then every other module, sorted by `path`. Each has its `name` and `version`, and the `manifest` it was read from with its `manifest_sha256` |
 | `modules[].packages[]` | `name`, `version`, the build tool's own `scope`, `dev` for development only, `direct` when the module declares it, and `missing` for a document that the registry does not hold |
 | `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself. An empty `to` means that a package needs the module's own coordinates. At least one end is a package |
-| `limits[]` | What was not read or not applied: a `kind` and its `subjects` |
+| `limits[]` | What was not read or not applied: a `kind` and its `subjects`. For an inventory that the owner supplied, the kind `supplied` has two subjects: the name of the file and its SHA-256 |
 | `files[]` | The paths of the target that were read, or looked for, to find the packages, and that are no module's manifest, such as a parent: `path`, `state` and `sha256`, sorted by `path`. The state is `read` for a file that was read, `absent` where nothing was, and `unreadable` for something that was not read, such as a link or a file over a bound. `sha256` is there exactly for `read`. A BOM of the target is read only when it is a module. Absent when there is none |
 | `files_not_named` | How many such paths `files[]` cannot hold, for example because of a colon in the path. Absent when there is none |
 | `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. `audit run` asks for each package with an advisory |

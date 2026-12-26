@@ -1,4 +1,4 @@
-// Package maveninv joins an inventory that Audit wrote with OSV-Scanner's findings for it: scope,
+// Package maveninv joins an inventory of Maven packages with OSV-Scanner's findings for it: scope,
 // directness and paths come from the inventory, and every package of the inventory must be one that
 // OSV-Scanner examined.
 package maveninv
@@ -47,10 +47,12 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 			return nil, fmt.Errorf("OSV-Scanner reported a vulnerable package that the inventory does not list: %s", model.CleanText(row.Name))
 		}
 	}
-	var walks []*walk
-	for _, m := range i.Modules {
-		walks = append(walks, newWalk(m, scope))
+	walks := newWalks(i, scope)
+	whole := walks
+	if scope == "prod" {
+		whole = newWalks(i, "all")
 	}
+	unreached := slices.ContainsFunc(i.Limits, func(l inventory.Limit) bool { return l.Kind == inventory.PathsUnknown })
 	libraries := []model.Library{}
 	var unlisted []string
 	for _, p := range Packages(i, scope) {
@@ -61,12 +63,16 @@ func Libraries(raw []byte, i inventory.Inventory, scope string) ([]model.Library
 		l := model.Library{Name: p.Name, Version: p.Version, Scope: p.Scope, Direct: p.Direct, Advisories: examined[id]}
 		var paths []model.Path
 		total := 0
-		for _, w := range walks {
+		for n, w := range walks {
+			if w.count[id] == 0 && w.names[id] != "" {
+				w = whole[n] // Only a development package brings it in, so its path leads through that one.
+			}
 			paths = append(paths, w.paths(id)...)
 			total = min(total+w.count[id], maxCount)
 		}
 		l.SetPaths(paths)
 		l.PathCount = total
+		l.DirectnessUnknown = unreached && total == 0
 		n := slices.IndexFunc(i.Releases, func(r inventory.Releases) bool { return r.Name == l.Name })
 		if n < 0 {
 			unlisted = append(unlisted, model.CleanText(l.Name))
@@ -195,6 +201,14 @@ type walk struct {
 	before map[string][]string // the packages one step before, on a shortest route
 	length map[string]int      // the steps of the shortest route
 	count  map[string]int      // the number of shortest routes
+}
+
+func newWalks(i inventory.Inventory, scope string) []*walk {
+	var walks []*walk
+	for _, m := range i.Modules {
+		walks = append(walks, newWalk(m, scope))
+	}
+	return walks
 }
 
 func newWalk(m inventory.Module, scope string) *walk {

@@ -2,8 +2,8 @@
 
 # Dependency Audit
 
-Audit checks the dependency versions of npm, pnpm, Yarn, Python, Composer-based PHP and Maven
-projects against known advisories. It reports which projects it could check
+Audit checks the dependency versions of npm, pnpm, Yarn, Python, Composer-based PHP, Maven and
+Gradle projects against known advisories. It reports which projects it could check
 and can suggest upgrades. You review and apply any changes separately.
 
 **Already have results?** [Read the report](guides/results.md) or [query a saved run as an agent](agents/README.md).
@@ -30,7 +30,9 @@ for an action that a workflow pins to a commit SHA.
 
 For a **Maven** project, Audit reports the vulnerable packages, the paths to them and a version that
 fixes each, where there is one. It does not plan the upgrades yet
-([Maven rules](reference/rules/ecosystems.md#maven)). It does not check a Gradle project.
+([Maven rules](reference/rules/ecosystems.md#maven)). For a **Gradle** project it does the same, but
+only with an [inventory that you let the build write](guides/running.md#java-inventory-from-the-build);
+without one, the project is listed as `unsupported`.
 
 ## Explore sample reports
 

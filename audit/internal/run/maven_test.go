@@ -101,6 +101,54 @@ func TestMavenInputHoldsTheParent(t *testing.T) {
 	}
 }
 
+// With a supplied inventory a directory is a project of its own, and nothing that Audit would have
+// audited without the flag is lost.
+func TestSuppliedInventoryDiscovery(t *testing.T) {
+	gradle := map[string]string{"build.gradle": "", "app/build.gradle.kts": "", "settings.gradle": "", "web/package-lock.json": "{}", "web/package.json": "{}"}
+	modules := map[string]string{"pom.xml": pomOf("app", "lib"), "app/pom.xml": plainPom, "lib/pom.xml": pomOf("deep"), "lib/deep/pom.xml": plainPom}
+	for _, c := range []struct {
+		name     string
+		files    map[string]string
+		supplied []string
+		want     []string
+	}{
+		{"no flag", gradle, nil, []string{".:jvm:unsupported [.]", "app:jvm:unsupported [.]", "web:npm: [.]"}},
+		{"Gradle", gradle, []string{"."}, []string{".:gradle: [.]", "app:jvm:unsupported [.]", "web:npm: [.]"}},
+		{"Gradle in Kotlin", gradle, []string{"app"}, []string{".:jvm:unsupported [.]", "app:gradle: [.]", "web:npm: [.]"}},
+		{"no build file", gradle, []string{"web"}, []string{".:jvm:unsupported [.]", "app:jvm:unsupported [.]", "web:npm: [.]"}},
+		{"Maven beside Gradle", map[string]string{"pom.xml": plainPom, "build.gradle": ""}, []string{"."}, []string{".:maven: [.]"}},
+		{"a pom.xml that lists a module without a file", map[string]string{"pom.xml": pomOf("gone")}, []string{"."}, []string{".:maven: [.]"}},
+		{"a pom.xml below target", map[string]string{"target/x/pom.xml": plainPom}, []string{"target/x"}, []string{"target/x:maven: [.]"}},
+		// The modules that only the supplied project lists are resolved as projects of their own.
+		{"a root with modules", modules, []string{"."}, []string{".:maven: [.]", "app:maven: [.]", "lib:maven: [. deep]"}},
+		{"a root and a module", modules, []string{".", "lib"}, []string{".:maven: [.]", "app:maven: [.]", "lib:maven: [.]", "lib/deep:maven: [.]"}},
+		// A module stays a member of a project that Audit resolves, as one that two roots list does.
+		{"a module", modules, []string{"app"}, []string{".:maven: [. app lib lib/deep]", "app:maven: [.]"}},
+		{"a module file of another name", map[string]string{"pom.xml": pomOf("lib/build.xml"), "lib/build.xml": plainPom}, []string{"."},
+			[]string{".:maven: [.]", "lib:maven:failed [.]"}},
+	} {
+		root := t.TempDir()
+		writeTree(t, root, c.files)
+		var got []string
+		for _, p := range Detect(root, "", c.supplied...).Projects {
+			got = append(got, p.Dir+":"+p.Ecosystem+":"+p.Status+" ["+strings.Join(p.Workspaces, " ")+"]")
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// The parents of the other projects are still read from a file whose project has a supplied inventory.
+func TestSuppliedInventoryKeepsTheParent(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{"pom.xml": pomOf("app"), "app/pom.xml": "<project><parent/></project>"})
+	if input := Detect(root, "", ".").Maven["app"]; string(input.Files["pom.xml"]) != pomOf("app") || input.Project.File != "app/pom.xml" ||
+		!maps.Equal(input.Project.Looked, map[string]string{"pom.xml": "read"}) {
+		t.Errorf("%+v", input)
+	}
+}
+
 // Each form of a place that a file can name. Nothing is read through a link.
 func TestLookForPom(t *testing.T) {
 	root, outside := t.TempDir(), t.TempDir()

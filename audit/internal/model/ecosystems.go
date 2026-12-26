@@ -14,8 +14,14 @@ const (
 	EcosystemYarn = "yarn"
 )
 
-// EcosystemMaven is a project that a pom.xml describes. It has no lockfile: Audit writes an inventory.
-const EcosystemMaven = "maven"
+// The ecosystems of the JVM whose projects are audited. They have no lockfile that Audit reads: it
+// writes an inventory. A check that means either of them asks for the Inventory cell, not for a name.
+const (
+	EcosystemMaven = "maven" // a pom.xml describes the project
+	// EcosystemGradle is a project with a Gradle build file and an inventory that its build wrote.
+	// Without one the project is "jvm".
+	EcosystemGradle = "gradle"
+)
 
 // Ecosystem is what Audit knows about one ecosystem. An empty cell means that Audit cannot do that
 // for the ecosystem, and a reader then refuses or says that it did not evaluate.
@@ -38,6 +44,8 @@ type Ecosystem struct {
 	AuditCommand string
 	// Manifest is the file that declares the dependencies when no other one is known.
 	Manifest string
+	// OtherManifest is the file that takes its place in a project without it.
+	OtherManifest string
 	// Feed is GitHub's name of the ecosystem and Registry the name of its public registry.
 	Feed, Registry string
 	// KeepsFailed is set when a failed project keeps the libraries that were found.
@@ -76,6 +84,8 @@ var ecosystems = []Ecosystem{
 		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
 	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
 		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
+	{Name: EcosystemGradle, Display: "Gradle", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
+		Manifest: "build.gradle", OtherManifest: "build.gradle.kts", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
 	{Name: "bun", Manifest: "package.json"},
 	// Advisory records of Go modules are read, although no Go project is audited.
 	{Name: "go", Versions: semanticVersions},

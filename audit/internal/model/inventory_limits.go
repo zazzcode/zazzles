@@ -10,7 +10,33 @@ import (
 const (
 	limitDeclarationsNotRead = "declarations_not_read"
 	limitJavaLevel           = "java_level"
+	limitSupplied            = "supplied"
+	limitScopeNotSplit       = "scope_not_split"
+	limitScopeFromMark       = "scope_from_mark"
+	limitNoVersion           = "packages_without_version"
 )
+
+const scopeFromMark = "the packages that the build marked with `cdx:maven:package:test` in the supplied inventory are reported as development, and all others as production"
+
+// MaxSubjects bounds the subjects that a reader of a supplied document gives one limit. One more
+// subject then says how many there are beside them, as MoreSubjects writes it.
+const MaxSubjects = 1000
+
+// MoreSubjects is the last subject of a limit with more than MaxSubjects.
+func MoreSubjects(n int) string { return "and " + strconv.Itoa(n) + " more" }
+
+// countSubjects counts what the subjects stand for.
+func countSubjects(subjects []string) int {
+	if len(subjects) <= MaxSubjects {
+		return len(subjects)
+	}
+	if digits, ok := strings.CutPrefix(subjects[MaxSubjects], "and "); ok && len(subjects) == MaxSubjects+1 {
+		if n, err := strconv.Atoi(strings.TrimSuffix(digits, " more")); err == nil {
+			return MaxSubjects + n
+		}
+	}
+	return len(subjects)
+}
 
 // The limits of a Maven project that come from its fix targets and not from the inventory.
 const (
@@ -56,6 +82,15 @@ var inventoryLimits = map[string][2]string{
 	"modules_not_read": {
 		"module that only a profile lists has no file and was not read",
 		"modules that only a profile lists have no file and were not read"},
+	"components_not_maven": {
+		"component of the supplied inventory has no Maven package URL and was not audited",
+		"components of the supplied inventory have no Maven package URL and were not audited"},
+	limitNoVersion: {
+		"Maven package of the supplied inventory was not audited: its package URL does not name one version of a package",
+		"Maven packages of the supplied inventory were not audited: their package URLs do not name one version of a package"},
+	"paths_unknown": {
+		"package is not reached from the project through the packages of the supplied inventory; it has no path, and whether the project itself needs it is not known",
+		"packages are not reached from the project through the packages of the supplied inventory; they have no path, and whether the project itself needs them is not known"},
 	"files_not_read": {
 		"parent or module that a `pom.xml` names could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out",
 		"parents or modules that `pom.xml` files name could not be read, for example because of a link; a parent was then looked for among the project's modules and on Maven Central, and a module was left out"},
@@ -71,12 +106,24 @@ var inventoryLimits = map[string][2]string{
 }
 
 // InventoryLimit words one limit of an inventory. It is "" for the kind that fails the project: its
-// subjects are the reason. A kind without words is named, so that it is never lost.
+// subjects are the reason, and for a counted kind without a subject. A kind without words is named, so
+// that it is never lost.
 func InventoryLimit(kind string, subjects []string) string {
 	switch kind {
 	case limitDeclarationsNotRead:
 		return ""
-	case limitJavaLevel:
+	case limitScopeNotSplit:
+		return LimitSuppliedScope
+	case limitScopeFromMark:
+		return scopeFromMark
+	}
+	if len(subjects) == 0 {
+		return ""
+	}
+	switch {
+	case kind == limitSupplied && len(subjects) == 2:
+		return "the inventory `" + subjects[0] + "` was supplied by the owner, SHA-256 `" + subjects[1] + "`; Audit cannot tell whether it belongs to this revision"
+	case kind == limitJavaLevel:
 		return "profiles that a JDK activates were evaluated for Java " + strings.Join(javaLevels(subjects), ", ")
 	}
 	words, ok := inventoryLimits[kind]
@@ -87,7 +134,7 @@ func InventoryLimit(kind string, subjects []string) string {
 	if len(subjects) == 1 {
 		return "1 " + words[0]
 	}
-	return strconv.Itoa(len(subjects)) + " " + words[1]
+	return strconv.Itoa(countSubjects(subjects)) + " " + words[1]
 }
 
 // javaLevels returns each level once from subjects such as "app/pom.xml: 17 from java.version".

@@ -18,8 +18,8 @@ import (
 
 const (
 	pomFile = "pom.xml"
-	// mavenScan is the scanner's input. OSV-Scanner knows a CycloneDX document by the end of its name.
-	mavenScan = "bom.cdx.json"
+	// inventoryScan is the scanner's input. OSV-Scanner knows a CycloneDX document by the end of its name.
+	inventoryScan = "bom.cdx.json"
 )
 
 // MavenInput is what a run reads for a Maven project: its files, and every POM file of the target,
@@ -40,11 +40,20 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 	files := map[string][]byte{}
 	for _, rel := range order {
 		file := path.Join(rel, pomFile)
-		if dirs[rel].files[pomFile] == nil || mavenproject.BelowTarget(file) {
+		if dirs[rel].files[pomFile] == nil {
+			continue
+		}
+		if dirs[rel].supplied {
+			projects = append(projects, project(rel, model.EcosystemMaven, "Java"))
+		}
+		if mavenproject.BelowTarget(file) {
 			continue
 		}
 		data, err := readPythonSource(target, file)
 		if err != nil {
+			if dirs[rel].supplied {
+				continue // The file is not needed.
+			}
 			p := project(rel, model.EcosystemMaven, "Java")
 			fail(&p, "pom.xml is unreadable or nonregular")
 			projects = append(projects, p)
@@ -68,6 +77,12 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 			found, unread = mavenproject.Discover(files, refused)
 		}
 	}
+	found, lost := withoutSupplied(found, files, refused, dirs)
+	for _, m := range lost {
+		p := project(m.Dir, model.EcosystemMaven, "Java")
+		fail(&p, m.Failure)
+		projects = append(projects, p)
+	}
 	for _, m := range found {
 		p := project(m.Dir, model.EcosystemMaven, "Java")
 		p.Workspaces = nil
@@ -81,6 +96,43 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 		result.Maven[m.Dir] = MavenInput{Project: m, Files: files}
 	}
 	return projects
+}
+
+// withoutSupplied takes the projects with a supplied inventory out of those that Audit resolves. A
+// supplied inventory has one module, so the modules that only such a project lists are then projects
+// of their own. lost are the modules that cannot be one, with the reason.
+func withoutSupplied(found []mavenproject.Project, files map[string][]byte, refused map[string]string, dirs map[string]*directory) (rest, lost []mavenproject.Project) {
+	supplied := func(dir string) bool { return dirs[dir] != nil && dirs[dir].supplied }
+	var without []string
+	var modules []mavenproject.Member
+	for {
+		again := false
+		for _, m := range found {
+			if supplied(m.Dir) {
+				again = true
+				without = append(without, m.File)
+				modules = append(modules, m.Members[1:]...)
+			}
+		}
+		if !again {
+			break
+		}
+		found, _ = mavenproject.Discover(files, refused, without...)
+	}
+	covered := map[string]bool{}
+	for _, m := range found {
+		for _, member := range m.Members {
+			covered[member.File] = true
+		}
+	}
+	for _, m := range modules {
+		if dir := path.Dir(m.File); !covered[m.File] && !supplied(dir) {
+			covered[m.File] = true
+			lost = append(lost, mavenproject.Project{File: m.File, Dir: dir, Failure: "Only a project with a supplied inventory lists the module " +
+				m.File + ", and Audit starts no project from such a file. It is not audited."})
+		}
+	}
+	return found, lost
 }
 
 // lookForPom reads the file at a place that a POM file names: the place itself or, in a directory, its
@@ -119,8 +171,9 @@ func lookForPom(target *os.Root, place string) (file string, data []byte, state 
 	return file, data, inventory.Read
 }
 
-// MavenConfig reads the osv-scanner.toml beside a project's pom.xml. It is nil when there is none.
-func MavenConfig(dir string) ([]byte, error) {
+// InventoryConfig reads the osv-scanner.toml in the directory of a project with an inventory. It is
+// nil when there is none.
+func InventoryConfig(dir string) ([]byte, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, errors.New("project directory could not be opened")
@@ -136,20 +189,20 @@ func MavenConfig(dir string) ([]byte, error) {
 	return config, nil
 }
 
-// CheckMavenTool checks OSV-Scanner for a Maven project, as for a Yarn project.
-func CheckMavenTool(ctx context.Context, vars sysenv.Vars, target, dir string, timeout time.Duration) CheckedTool {
-	tool := CheckedTool{name: OSVScanner, dir: dir, timeout: timeout, ecosystem: model.EcosystemMaven, vars: vars}
+// CheckInventoryTool checks OSV-Scanner for a project with an inventory, as for a Yarn project.
+func CheckInventoryTool(ctx context.Context, vars sysenv.Vars, ecosystem, target, dir string, timeout time.Duration) CheckedTool {
+	tool := CheckedTool{name: OSVScanner, dir: dir, timeout: timeout, ecosystem: ecosystem, vars: vars}
 	return checkPythonTool(ctx, tool, target)
 }
 
-// AuditMaven runs OSV-Scanner on the CycloneDX document that Audit wrote from the inventory, in the
+// AuditInventory runs OSV-Scanner on the CycloneDX document that Audit wrote from the inventory, in the
 // scratch directory and with the environment of a Yarn run. config is the project's
 // osv-scanner.toml, or nil.
-func AuditMaven(ctx context.Context, tool CheckedTool, document, config []byte) Result {
-	if !tool.Supports() || tool.name != OSVScanner || tool.ecosystem != model.EcosystemMaven {
-		return Result{Exit: -1, Reason: "unsupported Maven audit invocation"}
+func AuditInventory(ctx context.Context, tool CheckedTool, document, config []byte) Result {
+	if !tool.Supports() || tool.name != OSVScanner || !model.EcosystemOf(tool.ecosystem).Inventory {
+		return Result{Exit: -1, Reason: "unsupported " + tool.kind() + " audit invocation"}
 	}
-	snapshot := PythonInput{Name: mavenScan, Snapshot: document, validated: true}
+	snapshot := PythonInput{Name: inventoryScan, Snapshot: document, validated: true}
 	if config != nil {
 		snapshot.Files = []PythonSource{{pythonConfig, config}}
 	}

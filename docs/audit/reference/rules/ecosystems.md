@@ -1,8 +1,8 @@
-# Python, PHP, Yarn and Maven rules
+# Python, PHP, Yarn, Maven and Gradle rules
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Python](#python) · [PHP](#php) · [Yarn](#yarn) · [Maven](#maven)
+[Python](#python) · [PHP](#php) · [Yarn](#yarn) · [Maven](#maven) · [Gradle](#gradle)
 
 ## Python
 
@@ -439,7 +439,7 @@ profile, are its members, named by their directory. A module that a profile list
 is named in the limits. Audit follows no link, and it reads no file over 64 MiB, without read permission or with a name that is too long.
 A limit counts the parents and modules that it could not read for such a reason, and the parent is then looked for among the project's modules and on Maven Central. A `pom.xml` or a parent file over 8 MiB that Audit does read makes the project `failed`; the reason names the file and the bound. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
 ignored. In a directory with a `pom.xml` and Gradle files, the Maven project is audited. A directory with
-Gradle files only is `unsupported`.
+Gradle files only is `unsupported` without a [supplied inventory](#inventory-that-the-build-wrote).
 
 The project is `failed` when a listed module has no file or is a link, when a module is outside the project's
 directory, when two listed files are in one directory, or when files list each other. The reason names
@@ -554,3 +554,65 @@ path names. For another, look for a newer release of the first package of the pa
 
 **Why.** An advisory can name a fixed version that was never published under that name. One without a fix for
 your release line would otherwise move the package to another major version, which can bring new advisories.
+
+## Gradle
+
+Audit runs neither Gradle nor any code of the project, and does not read its build files. It audits a
+Gradle project from an inventory that the build wrote. The [fix targets](#maven-fix-targets) and their
+limits are those of Maven, because the packages come from the same registry.
+
+### Inventory that the build wrote
+
+`audit run --java-inventory <dir>=<file>` audits the project in `<dir>` from a CycloneDX JSON file of version
+1.4 to 1.7. A directory with `build.gradle` or `build.gradle.kts` is then a `gradle` project. One with a
+`pom.xml` is a `maven` project, and its packages come from the file: its `pom.xml` is not resolved for them. A
+module that only such a `pom.xml` lists becomes a project of its own. A directory without such a file, or one
+named twice, ends the command before anything is audited.
+
+A flag holds for its own directory only. Three rules follow for a Maven build of several modules:
+
+1. A directory with a flag is audited from its file. A file that names no Maven package with a version makes it
+   `failed`; a root that only lists modules has such a file.
+2. A root without a flag is resolved with all its modules, also those that have a flag. Such a module is in both
+   projects: once from its file, and once as a module of the root. When Audit cannot read one parent or one
+   dependency of the root or of a module, the whole root is `failed` and the run is not clean. With a missing
+   parent no package of the root is reported, so a module without a flag is not audited. With a missing
+   dependency the packages that Audit could read are still reported. The projects with a flag are audited
+   either way.
+3. Below a root with a flag, each module without a flag is a project of its own, resolved from its own `pom.xml`.
+
+A Gradle directory without a flag is `unsupported`, whatever its root is. The guide has
+[what follows for the root](../../guides/running.md#maven).
+
+- **Packages.** Every component with a `pkg:maven/` package URL is one, also inside another component or inside
+  the project. One limit counts the components without such a URL. Another counts the Maven packages whose URL
+  names no usable version: they are **not audited**, and a clean result says so.
+- **What the file leaves out is not audited.** With the Gradle configuration of the
+  [guide](../../guides/running.md#gradle), that is each package that is only on a compile classpath, such as one
+  declared with `compileOnly`.
+- **Development** is a package that the build marked: its component has the property `cdx:maven:package:test`
+  with the value `true`. The Gradle plugin of CycloneDX writes it. Only the exact values `true` and `false` on a
+  Maven package are a mark, and a package with different values is production. When at least one Maven package
+  has a mark, all other packages are production, and a limit says where the split comes from. When none has one,
+  as in Maven's own file, all packages are production and a limit says so. An audit with `--scope dev` then finds
+  nothing and says what it did not check. The field `scope` of CycloneDX is not read.
+- **Paths.** They come from the dependencies of the file. A path can lead through a component that is no Maven
+  package, or the file can name no dependency of the project. A limit counts the packages that the project does
+  not reach. They have no path, and `directness_unknown` is set for them. In an audit with
+  `--scope prod`, a path leads through production packages where there is such a path, and else through the
+  development packages that bring the package in.
+- **Source.** Audit cannot tell whether the file belongs to the audited revision. A limit gives the name of the
+  file and its SHA-256, and the SBOM names it as the source of the packages. No package comes from a build file.
+  For a Maven project, discovery still reads the `pom.xml` to find modules and parents.
+- **Failures.** A file that is missing, [too large](../../guides/running.md#the-flag-and-its-limits), or no
+  CycloneDX JSON, or one without a Maven package that has a version, makes the project `failed` without packages.
+
+The run saves the packages and their dependencies, the name of the file and the names of up to 1,000 components of
+each kind that was left out. It does not save the file. A replay needs neither the file nor the target.
+
+**What we recommend.** [Write the inventory](../../guides/running.md#java-inventory-from-the-build) from a clean
+checkout of the revision that you audit, in the same job. Include only the classpaths of the application and
+its tests: Audit reports what the file lists, also the tools of the build.
+
+**Why.** Only the build knows what a Gradle script resolves to, and running it runs the project's code. That
+stays your decision, in an environment that you trust.

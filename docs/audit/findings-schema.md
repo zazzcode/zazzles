@@ -377,7 +377,7 @@ saved JSON when available. Both references use evidence `path`, `sha256`, and `s
 A failed Python project can still have findings from completed inputs. The run exits 3 when
 coverage is incomplete.
 
-Python library records set `directness_unknown` when the evidence gives no reliable direct
+Python and Java library records set `directness_unknown` when the evidence gives no reliable direct
 dependency status. pip-audit advisories can carry exact `fix_versions`. The library candidate
 uses PEP 440 and, for OSV-Scanner, checks known affected intervals.
 

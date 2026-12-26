@@ -132,7 +132,7 @@ func loadPythonDeclarations(data []byte) (pythonDeclarations, bool) {
 // advisory: the comparison of the sources and the last affected versions. It also knows Maven, for
 // which no release is evaluated or recommended yet.
 func rangePolicy(ecosystem string) facts.VersionPolicy {
-	if ecosystem == model.EcosystemMaven {
+	if model.VersionsOf(ecosystem) == model.MavenVersions {
 		return facts.VersionPolicy{Match: model.MavenMatchRange, Valid: model.MavenVersions.Valid, Compare: model.MavenVersions.Compare,
 			Stable: func(version string) bool { return !model.MavenPreRelease(version) }, ChangeSize: model.MavenVersions.Change}
 	}

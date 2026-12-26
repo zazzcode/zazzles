@@ -275,6 +275,27 @@ func (f *invocation) visitHelper(m *method, call *sitter.Node, args []argument, 
 	return true
 }
 
+// Keep the preceding call or its bounded witnesses in source order.
+// The operation determines the effect on its own path.
+func (s *source) priorEvidence(use *analysis.CandidateUse, prior *priorCall, kind, detail string) []analysis.Evidence {
+	at := parse.Span(s.file.Span.File, prior.call)
+	use.Gaps = append(use.Gaps, analysis.Gap{Kind: kind, At: at, Detail: detail})
+	var evidence []analysis.Evidence
+	if at.EndByte-at.StartByte <= maxExcerptBytes {
+		evidence = append(evidence, s.evidence("prior_call", prior.call))
+	} else {
+		// Show the exact operand and the method name when the complete call
+		// would be truncated. Mark the omitted context explicitly.
+		evidence = append(evidence, s.evidence("prior_input", prior.input))
+		if name := prior.method; name != nil && name.EndByte()-name.StartByte() <= maxExcerptBytes {
+			evidence = append(evidence, s.evidence("prior_method", name))
+		}
+		use.Gaps = append(use.Gaps, analysis.Gap{Kind: "work_limit", At: at, Detail: "The preceding Java call exceeds the excerpt limit."})
+	}
+	use.Context = append(use.Context, evidence...)
+	return evidence
+}
+
 // Different parameters can read the same HTTP field. Track uncertainty by
 // field within this invocation, retaining each parameter's own source span.
 func (f *invocation) notePrior(call, input, method *sitter.Node, a argument) {

@@ -3,14 +3,14 @@ package langjava
 import (
 	"crypto/sha256"
 	"fmt"
-	java "github.com/tree-sitter/tree-sitter-java/bindings/go"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	java "github.com/tree-sitter/tree-sitter-java/bindings/go"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 func TestJavaCodeSource(t *testing.T) {
@@ -342,6 +342,25 @@ func BenchmarkJavaCodeRepeated(b *testing.B) {
 					b.Fatalf("got %d uses, want %d", len(out.Uses), n)
 				}
 				b.ReportMetric(float64(maxExpansion-s.remaining), "nodes/op")
+			}
+		})
+	}
+}
+
+func TestJavaCodeInheritedReceiver(t *testing.T) {
+	const field = "final javax.script.ScriptEngine engine;"
+	const call = "engine.eval(input)"
+	for _, tc := range []struct{ name, base, relation, member string }{
+		{"base and own field", "class Base {}", "extends Base", field},
+		{"interface and own field", "interface Parent {}", "implements Parent", field},
+		{"inherited only", "class Base {" + field + "}", "extends Base", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := httpImports + tc.base + " @RestController class C " + tc.relation + " { " + tc.member +
+				` @GetMapping("/one") public void route(@RequestParam("q") String input) { ` + call + "; } }"
+			report := httpReport(t, src)
+			if len(report.InvocationContexts) != 1 || len(report.Uses) != 0 || len(report.Gaps) != 1 || report.Gaps[0].Kind != "java_code_unresolved" || report.Gaps[0].At != registrationSpan(t, src, call) {
+				t.Fatalf("expected an unresolved receiver at the call, got %d contexts, %d uses and %+v", len(report.InvocationContexts), len(report.Uses), report.Gaps)
 			}
 		})
 	}

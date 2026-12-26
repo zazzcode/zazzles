@@ -110,18 +110,6 @@ func (s *source) codePrior(use *analysis.CandidateUse, prior *priorCall) []analy
 	detail := "An earlier call received this HTTP field. Its effect on reaching " + use.Code.Operation + " is unresolved."
 	path := &use.Code.Paths[0]
 	path.Protection, path.Reason = "unknown", detail
-	at := parse.Span(s.file.Span.File, prior.call)
-	use.Gaps = []analysis.Gap{{Kind: kind, At: at, Detail: detail}}
-	var evidence []analysis.Evidence
-	if at.EndByte-at.StartByte <= maxExcerptBytes {
-		evidence = append(evidence, s.evidence("prior_call", prior.call))
-	} else {
-		evidence = append(evidence, s.evidence("prior_input", prior.input))
-		if name := prior.method; name != nil && name.EndByte()-name.StartByte() <= maxExcerptBytes {
-			evidence = append(evidence, s.evidence("prior_method", name))
-		}
-		use.Gaps = append(use.Gaps, analysis.Gap{Kind: "work_limit", At: at, Detail: "The preceding Java call exceeds the excerpt limit."})
-	}
-	use.Context = append(use.Context, evidence...)
+	evidence := s.priorEvidence(use, prior, kind, detail)
 	return append(evidence, use.Sink)
 }

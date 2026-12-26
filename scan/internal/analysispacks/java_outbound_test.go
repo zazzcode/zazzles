@@ -18,7 +18,7 @@ func TestJavaOutboundSelection(t *testing.T) {
 		field := at("java_field", 1, 15)
 		handler := at("invoked_callable", 16, 39)
 		return analysis.CandidateUse{Kind: "outbound_http_candidate", EntryKind: "http", InvocationContextID: "visit",
-			Sink: at("outbound_http_candidate", 40, 75), APIModel: OutboundContract(client),
+			CallableFacts: &analysis.Callable{Definition: at("java_method", 16, 80)}, Sink: at("outbound_http_candidate", 40, 75), APIModel: OutboundContract(client),
 			Assessment: analysis.Assessment{Status: "not_run"},
 			Context:    []analysis.Evidence{receiver, field, handler},
 			Outbound: &analysis.OutboundFacts{Operation: "RestOperations.headForHeaders", ContractID: id, DestinationOrigin: "constant",
@@ -63,6 +63,8 @@ func TestJavaOutboundSelection(t *testing.T) {
 		name   string
 		change func(*analysis.CandidateUse)
 	}{
+		{"dispatch", func(v *analysis.CandidateUse) { v.CallableFacts = nil }},
+		{"call outside handler", func(v *analysis.CandidateUse) { v.CallableFacts.Definition.Span.EndByte = 40 }},
 		{"offset", func(v *analysis.CandidateUse) { v.Outbound.Provenance.Origins[0].Source.Span.StartByte++ }},
 		{"decision", func(v *analysis.CandidateUse) { v.Assessment.QuestionVersion = "ssrf-components-v2" }},
 		{"status", func(v *analysis.CandidateUse) { v.Assessment.Status = "assessed" }},

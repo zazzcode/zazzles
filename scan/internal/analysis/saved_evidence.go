@@ -502,6 +502,9 @@ func (u CandidateUse) ValidateObservation() error {
 		Sink: javaSite(u.Sink), Kind: u.Kind, Invocation: u.InvocationContextID, Context: u.Context,
 		Status: a.Status, Decision: a.QuestionVersion != "" || a.RequestDigest != "" || len(a.Answers) != 0 || a.FindingStatus != "" || a.Protection != "",
 		Dependencies: len(u.Dependencies)}
+	if u.CallableFacts != nil {
+		o.Method = javaSite(u.CallableFacts.Definition)
+	}
 	if u.APIModel != nil {
 		o.API, o.Library = u.APIModel.ID, u.APIModel.Library
 	}

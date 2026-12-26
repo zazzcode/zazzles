@@ -5,8 +5,8 @@ const restClient = "org.springframework.web.client.RestOperations"
 
 // Observation holds the same destination evidence in either reader.
 // The operand and the literal may live in different methods.
-type Observation[E any] struct {
-	Sink                                                Site
+type Observation[E comparable] struct {
+	Sink, Method                                        Site
 	Kind, Invocation, API, Library, Operation, Contract string
 	Origin, Slot, Transport, PathOrigin, StorageKey     string
 	Dependencies, Paths, Origins, Gaps                  int
@@ -17,7 +17,7 @@ type Observation[E any] struct {
 }
 
 // CheckObservation verifies an unjudged, constant Java HTTP destination.
-func CheckObservation[E any](o Observation[E], site func(E) Site) string {
+func CheckObservation[E comparable](o Observation[E], site func(E) Site) string {
 	if !o.Sink.java() {
 		if o.API == fixedHead || o.Contract == fixedHead || o.Library == restClient {
 			return "Java client requires a Java source"
@@ -45,24 +45,27 @@ func CheckObservation[E any](o Observation[E], site func(E) Site) string {
 
 func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
 	extra := o.Context[len(o.Binding):]
-	if o.Literal.Kind != "destination_literal" || len(extra) != 1 && len(extra) != 3 {
+	if o.Literal.Kind != "destination_literal" || len(extra) != 1 && len(extra) != 3 && len(extra) != 4 {
 		return false
 	}
 	handler := site(extra[len(extra)-1])
-	if handler.Kind != "invoked_callable" || handler.File != o.Sink.File || handler.Digest != o.Sink.Digest {
+	if handler.Kind != "invoked_callable" || o.Method.Kind != "java_method" || o.Method.Start != handler.Start || !o.Method.contains(handler) {
 		return false
 	}
-	if len(extra) == 3 {
+	if len(extra) >= 3 {
 		call, signature := site(extra[0]), site(extra[1])
-		if call.Kind != "helper_call" || signature.Kind != "helper_signature" || call.File != o.Sink.File || signature.File != o.Sink.File ||
+		if call.Kind != "helper_call" || signature.Kind != "helper_signature" || !o.Method.contains(call) || call.File != o.Sink.File || signature.File != o.Sink.File ||
 			call.Digest != o.Sink.Digest || signature.Digest != o.Sink.Digest || handler.End > call.Start || signature.End > o.Sink.Start {
 			return false
 		}
-		if len(o.Transfers) == 2 {
+		if len(extra) == 4 {
+			if len(o.Transfers) != 2 || extra[2] != o.Transfers[1] {
+				return false
+			}
 			actual, formal := site(o.Transfers[0]), site(o.Transfers[1])
 			return actual.Kind == "argument" && formal.Kind == "parameter" && call.contains(actual) && signature.contains(formal) && sameLiteral(o.Literal, actual)
 		}
-	} else if handler.End > o.Sink.Start {
+	} else if !o.Method.contains(o.Sink) || handler.End > o.Sink.Start {
 		return false
 	}
 	// A helper may itself supply the literal directly.

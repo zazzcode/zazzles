@@ -86,6 +86,12 @@ func (f *invocation) recordOutbound(m *method, call *sitter.Node, args []argumen
 	}
 	helper, ok := f.helperEvidence(m)
 	arg := observed.args[0]
+	// Preserve all arguments for general call evidence. Forwarding a
+	// destination is narrower and requires one unambiguous formal.
+	if arg.formal.Kind != "" && len(f.values) != 1 {
+		gap()
+		return
+	}
 	if !ok || arg.origin.Kind != "string_literal" || strings.HasPrefix(arg.origin.Text, `"""`) || strings.ContainsAny(arg.origin.Text, `\{}`) {
 		gap()
 		return
@@ -105,6 +111,9 @@ func (f *invocation) recordOutbound(m *method, call *sitter.Node, args []argumen
 		origin.Transfers = []analysis.Evidence{arg.actual, arg.formal}
 	}
 	context := append(slices.Clone(observed.binding), helper...)
+	if arg.formal.Kind != "" {
+		context = append(context, arg.formal)
+	}
 	context = append(context, f.handlerEvidence)
 	f.out.Uses = append(f.out.Uses, analysis.CandidateUse{
 		ID:      parse.SnapshotID("candidate", sink, observed.invocationID, key),

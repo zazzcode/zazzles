@@ -17,8 +17,8 @@ func ObservationOnly(kind string) bool {
 	return f != nil && f.ObservationOnly
 }
 
-// JavaHeadObservation identifies only the fixed string overload.
-const JavaHeadObservation = "java-spring-head-observation-v1"
+// javaHeadObservation identifies only the fixed string overload.
+const javaHeadObservation = "java-spring-head-observation-v1"
 const springClient = "org.springframework.web.client.RestOperations"
 
 // OutboundContract returns the verified client and destination roles.
@@ -26,7 +26,7 @@ const springClient = "org.springframework.web.client.RestOperations"
 func OutboundContract(library string) *analysis.APIModel {
 	switch library {
 	case springClient:
-		return &analysis.APIModel{ID: JavaHeadObservation, Library: library,
+		return &analysis.APIModel{ID: javaHeadObservation, Library: library,
 			Reference: "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestOperations.html#headForHeaders(java.lang.String,java.lang.Object...)",
 			Semantics: "RestOperations.headForHeaders with one string takes the URI template in position zero. A literal is a fixed destination expression. The response headers are separate from the destination."}
 	case "requests", "httpx", "urllib":
@@ -43,7 +43,7 @@ func outboundRoots(u analysis.CandidateUse, language lang.Language) ([]string, e
 		if u.EntryKind != "http" || u.EntryFacts != nil && u.EntryFacts.Kind != "http" || !reflect.DeepEqual(u.APIModel, OutboundContract(springClient)) {
 			return nil, fmt.Errorf("Java outbound observation requires a fixed HTTP destination and verified receiver")
 		}
-		return []string{"api." + JavaHeadObservation}, nil
+		return []string{"api." + javaHeadObservation}, nil
 	}
 	if language == lang.PHP {
 		if u.APIModel == nil || (u.APIModel.ID != PHPURLOpenContract && u.APIModel.ID != SymfonyHTTPClientContract) ||
@@ -103,7 +103,7 @@ func outboundDescriptors() []Component {
 	contract.Material = encoded(analysis.APIModel{ID: "python-http-destination-v1", Semantics: OutboundContract("requests").Semantics})
 	php := makeItem("language.outbound.php", "language_guidance", "Only verified PHP stream URL, cURL URL settings, and typed Symfony HTTP client destination operands are in scope. A stored or remote-response destination is an observation with independent provenance.", []string{"php"})
 	java := makeItem("language.outbound.java", "language_guidance", "A literal supplies the URI template to the declared client. The HTTP handler may pass it to one helper. No execution, response or actual network destination is inferred.", []string{"java"})
-	api := makeItem("api."+JavaHeadObservation, "api_contract", encoded(OutboundContract(springClient)), []string{springClient})
+	api := makeItem("api."+javaHeadObservation, "api_contract", encoded(OutboundContract(springClient)), []string{springClient})
 	api.CompiledOwner = "internal/langjava/outbound.go"
 	api.Tests = []string{"TestJavaOutboundArguments", "TestJavaOutboundDestination", "TestJavaOutboundSelection"}
 	return append(items, js, py, php, contract, java, api)

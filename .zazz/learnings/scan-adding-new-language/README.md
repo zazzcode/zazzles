@@ -152,6 +152,11 @@ and with a separate request-controlled operation. Check route ownership and the
 absence of questions in the full pipeline. A parser test that always supplies a
 parameter can pass while a real entry shape never reaches the reader.
 
+A second test exchanged two handler citations while leaving both invocation IDs
+intact. Both readers accepted the exchange. For Go, resolve the dispatch first.
+Check that the cited signature and the direct call or forwarding call belong
+to that method. A matching file digest alone cannot distinguish its handlers.
+
 ## Recommended improvements before Go
 
 In priority order, these are proposals for the next language.

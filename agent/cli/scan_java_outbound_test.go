@@ -51,12 +51,17 @@ import org.springframework.web.client.RestOperations;
 	if first == nil || second == nil || first["assessment_state"] != "not_run" {
 		t.Fatal("missing independent observations")
 	}
+	firstContext, secondContext := rowsBy(u, "context", "kind"), rowsBy(other, "context", "kind")
+	formal := tableRows(path, "transfers")[1]
 	for _, tc := range []struct {
 		name  string
 		row   javaObject
 		key   string
 		value any
 	}{
+		{"handler alone", secondContext["invoked_callable"], "span", firstContext["invoked_callable"]["span"]},
+		{"earlier direct handler", rowsBy(direct, "context", "kind")["invoked_callable"], "span", secondContext["invoked_callable"]["span"]},
+		{"formal inside signature", formal, "span", firstContext["helper_signature"]["span"]},
 		{"owner", u, "invocation_context_id", other["invocation_context_id"]},
 		{"entry", u, "entry_id", other["entry_id"]},
 		{"source digest", literal, "sha256", strings.Repeat("a", 64)},

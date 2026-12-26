@@ -136,7 +136,7 @@ func TestJavaOutboundDestination(t *testing.T) {
 					t.Fatal(u.InvocationContextID)
 				}
 				ctx := r.InvocationContexts[index]
-				if u.Kind != "outbound_http_candidate" || u.EntryID != ctx.EntryID || u.InvocationContextID != ctx.ID || u.APIModel == nil || u.APIModel.ID != "java-spring-head-observation-v1" || u.Assessment.Status != "not_run" || len(u.Dependencies) != 0 || len(u.Gaps) != 0 || len(u.Context) != 6 || r.Uses[2*i].Kind != "log_sink_candidate" {
+				if u.Kind != "outbound_http_candidate" || u.EntryID != ctx.EntryID || u.InvocationContextID != ctx.ID || u.APIModel == nil || u.APIModel.ID != "java-spring-head-observation-v1" || u.Assessment.Status != "not_run" || len(u.Dependencies) != 0 || len(u.Gaps) != 0 || len(u.Context) != 7 || r.Uses[2*i].Kind != "log_sink_candidate" {
 					t.Fatal(u)
 				}
 				f := u.Outbound
@@ -153,7 +153,7 @@ func TestJavaOutboundDestination(t *testing.T) {
 				checkOutboundSpan(t, src, src, outboundImport, "java_import", u.Context[2])
 				checkOutboundSpan(t, src, src, calls[i], "helper_call", u.Context[3])
 				checkOutboundSpan(t, src, src, helper, "helper_signature", u.Context[4])
-				checkOutboundSpan(t, src, src, handlers[i], "invoked_callable", u.Context[5])
+				checkOutboundSpan(t, src, src, handlers[i], "invoked_callable", u.Context[6])
 				checkOutboundSpan(t, src, sink, "target", "destination_operand", p.Operand)
 				checkOutboundSpan(t, src, calls[i], lit[i], "destination_literal", p.Origins[0].Source)
 				transfers := p.Origins[0].Transfers
@@ -162,6 +162,9 @@ func TestJavaOutboundDestination(t *testing.T) {
 				}
 				checkOutboundSpan(t, src, calls[i], lit[i], "argument", transfers[0])
 				checkOutboundSpan(t, src, helper, "String target", "parameter", transfers[1])
+				if transfers[1] != u.Context[5] {
+					t.Fatal("wrong formal in helper binding")
+				}
 			}
 		}
 	}
@@ -358,6 +361,18 @@ func TestJavaOutboundBudget(t *testing.T) {
 		}
 		if idx != len(old.Uses) {
 			t.Fatalf("lost operation at %d", limit)
+		}
+	}
+}
+
+func TestJavaOutboundForwardingArity(t *testing.T) {
+	const sink = "client.headForHeaders(second)"
+	const relay = "private void relay(String first, String second) { " + sink + "; }"
+	for _, call := range []string{`relay("one", "two")`, `relay("two", "one")`} {
+		src := outboundPrefix + relay + outboundHandler + " { " + call + "; } }"
+		r := httpReport(t, src)
+		if len(r.Uses) != 0 || len(r.Gaps) != 1 || r.Gaps[0].Kind != "java_outbound_unresolved" || r.Gaps[0].At != registrationSpan(t, src, sink) {
+			t.Errorf("%s produced %d uses and %d gaps", call, len(r.Uses), len(r.Gaps))
 		}
 	}
 }

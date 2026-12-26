@@ -251,8 +251,9 @@ class, the method or a parameter, and other arguments of the mapping such as `co
 
 A `String` parameter with a query or header annotation is an input. A query parameter without a name in its
 annotation, as in `@RequestParam String token`, takes the name of the parameter; a header needs its name in the
-annotation. Every other parameter, such as a number, a request body or a model object, is not read: the handler
-stays an entry and the report has a gap `java_http_parameter_unread` at that parameter. A method with a PUT,
+annotation. The servlet response is read for a redirect. Every other parameter, such as a number, a request body
+or a model object, is not read: the handler stays an entry and the report has a gap `java_http_parameter_unread`
+at that parameter. A method with more than 16 parameters gives no entry. A method with a PUT,
 DELETE or PATCH mapping, a `RequestMapping` on the method, a path with a variable or in a constant, and a servlet
 give no entry. For example, this method in a controller passes the query field `token` into a helper.
 

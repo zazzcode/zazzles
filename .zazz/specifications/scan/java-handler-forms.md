@@ -46,16 +46,21 @@ A dropped class hides the reasons of its methods, so the method counts are lower
    that is recorded today. Not gained yet: path variables, request bodies, servlets.
 5. **How it fails.** An annotation that is ignored could change the path or the verb in a way that the reader does
    not see. The decisions below name the annotations that count, and the sample counts show the result.
+   One known case: an annotation of the project that itself carries a prefix mapping, beside the controller
+   mark, gives a path without that prefix. No entry of the samples has it.
 
 ## Decisions
 
 1. **Class.** A class is a controller when exactly one annotation resolves, by explicit import or full name, to
-   the role `Controller` or `RestController`. A `RequestMapping` of the same package gives the prefix, as today.
-   A class annotation whose simple name is none of these three is ignored, whatever its package and whether it
-   resolves or not. Two controller marks, two prefixes, or one of the three names from another package than
-   the mark still give no controller.
-2. **Method.** A method is a handler when exactly one of its annotations resolves to a verb mapping of the
-   controller's package. A method annotation whose simple name is no mapping name is ignored. Two verb
+   the role `Controller` or `RestController`, of any package. Spring's `Controller` is in another package than
+   its mappings, so the package of the mark decides nothing. A `RequestMapping` on the class gives the prefix,
+   as today. A `Controller` with an argument gives the prefix when the mark is of the package of the method's
+   mapping, as in Micronaut; otherwise the argument is a name and is ignored, as is the argument of a
+   `RestController`. A class annotation whose simple name is none of these three is ignored, whatever its
+   package and whether it resolves or not. Two controller marks or two prefixes still give no controller.
+2. **Method.** A method is a handler when exactly one of its annotations resolves, by explicit import or full
+   name, to a verb mapping. The package of that mapping is the package that the prefix of the class and the
+   request-field annotations of the parameters must have. A prefix of another package gives no handler. A method annotation whose simple name is no mapping name is ignored. Two verb
    mappings, also when one is of another package, still give no handler, and so does a method that carries
    `PutMapping`/`Put`, `DeleteMapping`/`Delete`, `PatchMapping`/`Patch` or `RequestMapping`, alone or beside
    a GET or POST mapping. The verbs stay `GetMapping`/`Get`
@@ -79,12 +84,16 @@ A dropped class hides the reasons of its methods, so the method counts are lower
      set of its own and not as an argument, so that a call on it is never taken as a call on a field of the
      same name.
    - **No gap is lost.** A handler with an unread parameter reports, once each, the unresolved operations
-     that it reports today, when its signature is rejected, unless the walk has recorded the operation.
+     that it reports today, when its signature is rejected, unless the walk has decided the call: recorded
+     it, followed it into a helper, or found that it holds no request value.
    A parameter list that the reader cannot walk at all (a receiver parameter, a duplicate name, more than the
    argument limit) gives no handler, as today.
 5. **Unchanged.** Top-level classes only, public concrete instance methods only, the limits on path length,
    helper expansion and work, the rule for an inherited class with a response parameter, entry and route
-   IDs, and every record of a handler that is an entry today.
+   IDs, and every record of a handler that is an entry today. One exception: handlers share the work limit
+   of their file. A handler that is newly an entry and has no unread parameter is walked in source order and
+   can use work that a later handler had before; a handler with an unread parameter is walked after the
+   others. No file of the samples reaches the limit.
 6. **Saved readers.** No new record shape. The entry, registration, dispatch, invocation and input records keep
    their kinds, so `internal/scanreceipt/java_http.go` and both readers need no change. If a reader refuses a
    report of one of the samples, that is a defect of this change: find the rule that the report breaks and bring
@@ -100,10 +109,10 @@ One pull request against `stage`, on `scan-java-handler-forms`, stacked on
 | Edit | `scan/internal/langjava/http.go`, `scan/internal/langjava/source.go`, `scan/internal/langjava/invocation.go`, `scan/internal/langjava/fields.go`, `scan/internal/langjava/helper.go` | Decisions 1 to 4; hidden names and kept gaps |
 | Add | `scan/internal/langjava/http_forms_test.go` | The cases of acceptance step 1 |
 | Edit | `scan/internal/langjava/*_test.go`, `agent/cli/*_test.go` where a test expects a dropped handler | Expect the entry and the gap instead; say in the pull request which tests changed and why |
-| Edit | `docs/scan/running-scans.md`, `docs/scan/detection-capabilities.md` | Which Java handlers are read |
+| Edit | `docs/scan/detection-capabilities/sensitive-data-logging.md` | Which Java handlers are read |
 | Edit | `.zazz/specifications/scan/java-http-context.md`, `.zazz/specifications/spec-index.md`, `.zazz/project/scan-language-foundation.md`, `.zazz/learnings/scan-adding-new-language/README.md` | Point to this specification; the sample counts after the change; the lesson |
 
-Out of scope: PUT, DELETE and PATCH, servlets (`@WebServlet`, `doGet`, `doPost`), `{name}` in a path and `@PathVariable`, `@RequestBody`,
+Out of scope: a class or mapping that cannot be read gives no entry and no gap, as today; PUT, DELETE and PATCH, servlets (`@WebServlet`, `doGet`, `doPost`), `{name}` in a path and `@PathVariable`, `@RequestBody`,
 `RequestMapping` on a method, a path in a constant, non-public handlers, nested classes, the application's own
 mapping annotation in VulnerableApp-test, and any change to how a handler body is walked.
 
@@ -113,6 +122,13 @@ mapping annotation in VulnerableApp-test, and any change to how a handler body i
    entries, inputs and gaps:
    - a class with a second annotation of another package, one that does not resolve, and one with arguments:
      the handlers of the class are entries;
+   - the real types of Spring: `org.springframework.stereotype.Controller` with mappings of
+     `org.springframework.web.bind.annotation`, with and without a name argument, and a `RestController` with
+     a name argument: entries, with the prefix of a class `RequestMapping` and no prefix from the name;
+     a Micronaut `Controller("/p")`: the prefix `/p`;
+   - a handler with an unread parameter and a redirect to a literal, a script call with a literal, and a call
+     to a helper in which the walk records the operation: no unresolved-operation gap;
+   - two handlers of which the first has an unread parameter: the second is walked first;
    - a method with a response annotation and a security annotation beside its mapping: one entry;
    - GET and POST, in the Spring and the Micronaut spelling, and in an invented package that is imported
      explicitly;
@@ -154,3 +170,7 @@ its records; do both readers accept the reports of the samples.
 ## Change log
 
 2026-12-26. Initial contract, after the first offline scan of the three Java samples.
+
+2026-12-26, after review pass 1 of [#755](https://github.com/zazzcode/zazzles/pull/755): the controller mark may be of
+another package than the mappings, as in Spring; a name argument of the mark is ignored; a call that the walk
+decided gets no unresolved-operation gap; the shared work limit is named as an exception.

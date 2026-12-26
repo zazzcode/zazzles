@@ -1,0 +1,215 @@
+# Audit 37h — The support state of a project's Java
+
+[Plan](README.md) · **Branch:** `audit-java-runtime-support`, on `stage`.
+**Size:** not estimated; the implementation plan splits it if it passes 50 counted files. **Evaluator change:** none. No
+model is called. **State:** specified, not built. The owner's direction of 2026-12-26 is recorded in section 4.
+
+## 0. Capability
+
+For a Maven or Gradle project, Audit says which Java the project uses, from which publisher (the vendor) where that can
+be found, and whether that Java still gets security fixes. A Java that is end of life appears in the runtime rows of the
+report, as an end-of-life Node.js, Python or PHP does today. The remediation Agent then raises it before the package
+upgrades that depend on it.
+
+**Why we need this.** Audit has support schedules for Node.js, Python and PHP and none for Java. A Java report on `stage`
+says nothing about a project that builds for Java 8 on a build that no longer gets fixes. The Java upgrade planner also
+needs the project's Java, because a migration can need a newer one (decision 17 of the
+[Java planner proposal](../../../proposals/audit-java-remediation-plan.md), which is on the branch of draft pull request
+#734 and not merged).
+
+**What differs from Node.js.** Node.js has one publisher and one end date for each line. Java has one upstream project,
+OpenJDK, and many vendors that build from it, each with its own end date for a line. Section 2 has what the sources say.
+
+## 1. Required reading
+
+- [Design principles](../../../standards/design-principles.md).
+- [Runtime lifecycle](../../../../docs/audit/reference/rules/lifecycle.md#runtime-lifecycle): the rows, the sources of
+  a declaration, the environments, "no guessed line" and "upstream schedules only". This specification adds Java to
+  those rules and changes none of them for the other runtimes.
+- [Runtime schedule boundary and provenance](../../../../docs/audit/reference/rules/runtime.md#runtime-schedule-boundary).
+- `audit/internal/freshness/runtime_snapshot.go` and `runtime-schedules.json`: the schedule document and its sources.
+- `audit/internal/lifecycle/`: `sources.go`, `containers.go`, `normalize.go`; `audit/internal/platform/discover*.go`: the
+  walk that already reads Dockerfiles, Compose files and workflows.
+- The remediation framework's [runtime card](../../../../agent/assets/remediate/references/runtimes.md). It is not
+  changed here.
+
+## 2. What the sources say
+
+Read on 2026-12-26. Each is a public page of the publisher.
+
+| Source | What it states | What it does not state |
+|---|---|---|
+| OpenJDK, JDK Updates project (`openjdk.org/projects/jdk-updates/`) | Active update releases: 27, 26, 25, 21, 17, 11. Retired: 24, 23, 22, 20, 19, 18, 16, 15, 14, 13. Its archive page: 10, 9 | No end date. Line 8 is not on it |
+| OpenJDK, JDK 8 Updates project (`openjdk.org/projects/jdk8u/`) | The project that develops updates to JDK 8 exists | No statement that it is active, and no end date, on the page itself |
+| Eclipse Adoptium, support page (`adoptium.net/support/`) | For each line of Temurin: first release, latest release, next release due, and "End of Availability". 25: at least September 2033. 21: at least September 2031. 17: at least January 2029. 11: at least January 2032. 8: at least December 2032, latest release November 2026, next due January 2027. 26: ended September 2026. Its rule: Temurin builds a long-term line as long as the upstream source is actively maintained | Other vendors |
+| Adoptium API (`api.adoptium.net/v3/info/available_releases`) | The long-term lines: 8, 11, 17, 21, 25 | Dates |
+| `endoflife.date` (Temurin, Corretto, Oracle JDK) | An end date for each line and vendor, as data | It is a third party. It is for comparison, never the source that a report cites |
+
+**Findings.**
+
+1. **The upstream list of active lines lags.** The OpenJDK page lists 26 as active. Temurin ended 26 in September 2026,
+   and the next feature release, 27, is out. So "listed as active upstream" is not "still gets fixes" for a line that is
+   not long-term.
+2. **Upstream gives no dates.** `ending`, the warning within a year of the end, cannot come from OpenJDK's pages.
+3. **Vendor dates are "at least".** Adoptium states the earliest end and can extend it.
+4. **Line 8 is not retired.** It is missing from the JDK Updates page because it has a project of its own. Temurin released
+   a build of it in November 2026 and plans it to at least December 2032. A reader who sees 9 and 10 archived can take
+   8 for archived too; the report must say plainly that 8 is maintained.
+5. **A vendor that no table has is ordinary.** The sample verademo installs Ubuntu's `openjdk-8-jdk` package.
+
+## 3. The five questions
+
+1. **Which pattern is this?** A project runs on a platform that has releases with an end of support. The pattern is
+   the one of the runtime lifecycle; Java is one more runtime.
+2. **Which rule finds it, and which three cases show that?** The line comes from a declaration; the status comes from
+   a saved schedule at the assessment time. Cases: a project that declares Java 8 in its `pom.xml` and nothing else; a
+   project whose Dockerfile names `eclipse-temurin:21-jre` while CI sets up Java 17 from another vendor; a Gradle
+   project with a toolchain block and a supplied inventory.
+3. **Does it hold for every language?** Yes: rows, statuses, environments, limits and the Agent's rule are the shared
+   ones. Java needs its own reader for three things, and nothing else: where a Java line is declared (section 4, D-2);
+   the vendor of a build (D-3), which the other runtimes do not have; and a status rule over two schedules (D-4).
+4. **What is the simplest version, and what would be lost with it?** Upstream OpenJDK alone, with no vendor. Lost: a
+   long-term line that the project's vendor has ended while upstream goes on, and every end date, so no `ending`.
+   Slice 1 (section 5) is that simplest version made honest: it reports the vendor as "not read".
+5. **How does it fail, and does somebody see it?** A line or a vendor that cannot be read is `unknown` with a limit
+   that names the file. A schedule older than 90 days has the existing limit `schedule_stale:java`. A registry that
+   does not answer leaves the vendor "not found", with where Audit looked. None of these is silent, and none passes for
+   "supported".
+
+## 4. Decisions
+
+**D-1. Java is a runtime in the shared lifecycle.** The runtime name is `java`. It gets rows in
+`findings.runtimes.summary` for every recognized Maven and Gradle project, with the existing statuses `supported`,
+`ending`, `eol` and `unknown`. *Why:* one rule for every language; the Agent's runtime card then applies unchanged.
+
+**D-2. Where the Java line is read.** Audit runs nothing to read it.
+
+| Source | Declaration | Environment |
+|---|---|---|
+| The build | `pom.xml`: `maven.compiler.release`, `maven.compiler.source` and `target`, the compiler plugin's configuration, `java.version` under a Spring Boot parent, as the resolver already reads the level. Gradle: `java.toolchain.languageVersion`, `sourceCompatibility`, `targetCompatibility`, when they are literals | `project` |
+| Version files | `.java-version`, `.sdkmanrc` (`java=`), `.tool-versions` (`java`), `.mvn/jvm.config` is not a version | `local` |
+| CI | A GitHub Actions `actions/setup-java` step: `java-version`, a finite matrix list, or `java-version-file`. An Azure Pipelines Maven or Gradle task: `jdkVersionOption` | `ci` |
+| An image | A Dockerfile stage, Compose service or workflow container whose image is a Java image (D-3) | `build`, `runtime`, `ci` |
+| A measured release | A `--runtime-evidence` record with what `java -version` printed | `observed:<environment>` |
+
+The compiler level is the level that the code is built for, not the Java that runs it. It governs a row only when the row
+has no exact release, as a floor does for Node.js. `1.8` is line 8. A value that is a property Audit cannot resolve, or a
+Gradle expression, states no line.
+
+**D-3. The vendor is read where the project names it, and asked for where it does not.** *Owner, 2026-12-26: Audit
+determines the vendor however it can, in Go, and may call internet sources.* In this order; the first that answers
+governs the row, and the row records which one it was:
+
+1. **The image name.** A table from repository to vendor and to where the line stands in the tag, for the images that
+   publishers document: such as `eclipse-temurin`, `amazoncorretto`, `azul/zulu-openjdk`, the Microsoft and Red Hat
+   OpenJDK images, `ibm-semeru-runtimes`, `sapmachine`. The table is data with a source for each row.
+2. **CI.** The `distribution` input of `actions/setup-java`.
+3. **A version file.** The vendor suffix of an SDKMAN identifier, such as `21.0.2-tem`.
+4. **A package that the image installs.** `openjdk-<n>-jdk` and its forms in a Dockerfile `RUN` line of `apt-get`,
+   `apk`, `dnf`, `yum` or `microdnf`: the vendor is the distribution's OpenJDK build, and the line is `<n>`.
+5. **The image's own record, from its registry.** For an image whose name is in no table: Audit asks the registry for
+   the image's configuration and reads the declared environment (`JAVA_VERSION`, `JAVA_HOME`, a vendor label). This is
+   the one new network request. It sends the public image reference only, is skipped with `--offline` and for a
+   registry that needs credentials, and its answer is saved in the bundle.
+6. **Nothing answered:** the vendor is "not found", and the row lists where Audit looked.
+
+A vendor that is named and has no schedule in the snapshot is reported by name with "no schedule known". No list has
+to be complete for the result to be right. *Why this order:* the files of the project are evidence that a replay has;
+a request is evidence only once it is saved.
+
+**D-4. The status rule.** The schedule snapshot gets Java in two parts: the upstream state of each line, and for each
+vendor that has a published roadmap, the end date of each line.
+
+| What is known | Status |
+|---|---|
+| The line is not long-term, and the snapshot has the release date of the next feature release | `eol` from six months after its own release, for every vendor. This is OpenJDK's release model, and it does not depend on the lagging list (finding 1) |
+| Upstream has retired or archived the line | `eol` |
+| A long-term line, the vendor is known and has a schedule | The vendor's date decides: `supported`, `ending` within a year of it, `eol` after it. The row says that the date is the vendor's and is "at least" where the vendor says so |
+| A long-term line that upstream maintains, the vendor not found or without a schedule | `supported`, with the reason `upstream_only`: OpenJDK maintains the line, and the end depends on the vendor. Never `ending` |
+| Line 8 | As any long-term line. Its upstream state comes from the JDK 8 Updates project, read from a source that states activity (halt condition 2) |
+| No line could be read | `unknown`, with the existing reasons |
+
+*Why upstream is the base:* the lifecycle rule "upstream schedules only" holds for every runtime, and it gives one fact
+for every vendor. *Why a vendor's date may override it:* for Java the vendor is the publisher of the build that runs,
+and upstream publishes no dates. This is the one place where Java departs from "upstream only"; the lifecycle page
+says so in its Java section.
+
+**D-5. The schedule's sources.** OpenJDK's two pages, the Adoptium support page, and the roadmap pages of the vendors in
+the image table, each committed as a transcription with its digest and retrieval date, as PHP's pages are. The
+generator (`runtime_snapshot_generate.go`) gets a Java case. A date that only `endoflife.date` has is not entered.
+The dates in section 2 are what was read on one day; the snapshot is built from the pages, not from this table.
+
+**D-6. The target.** The suggested line is the newest long-term line that the vendor of the row supports, or that
+upstream maintains when the vendor is not found; the fallback is the earliest such line with at least twelve months of
+support where a date is known. Audit does not check whether the project's packages run on it: that is the planner's
+part (the Java level of a step) and the Agent's trial. The row says so. *Why:* the existing target rule, without a
+claim that nothing here can support.
+
+**D-7. What is saved.** The declarations, the vendor with its source, any registry answer, and the schedule snapshot go
+into the bundle as the other runtimes' do. A replay asks nothing.
+
+**D-8. Every Java row links its source.** *Owner, 2026-12-26.* The row in `report.html`, `digest.md` and `findings.json`
+names the page that states the support of that line, and the date on which the snapshot read it: the vendor's roadmap
+where the vendor's date decides, and OpenJDK's page of update releases otherwise (the JDK 8 Updates page for line 8). A
+row whose vendor was not found links OpenJDK's page and says that no vendor's page was read. *Why:* a vendor can extend
+or end a line after the snapshot, and the reader must be able to check the state today with one click.
+
+**D-9. Not decided here, for the owner.** Whether a `supported` row with `upstream_only` should carry a warning in the
+digest's run conditions. Recommended: one line, "Java 8: the vendor was not found; OpenJDK maintains the line", because
+a reader should know that nobody checked the build that runs.
+
+## 5. Scope
+
+Three slices, each a pull request of its own, in this order. Each leaves Audit correct without the next.
+
+| Slice | What it adds | What it leaves |
+|---|---|---|
+| **1. The line and the upstream state** | `java` in the schedule snapshot from OpenJDK's pages and the release dates; D-2's `project`, `local` and `ci` sources; D-4 without vendors; the rows in the reports; `audit query runtime` | The vendor is "not read" in every row. No `ending` |
+| **2. The vendor from the project's files, and vendor schedules** | D-3, steps 1 to 4; the image table; the vendors' schedules in the snapshot; D-4 in full; the target of D-6 | No request to a registry |
+| **3. The image's record from its registry** | D-3, step 5, with its saved answer, `--offline`, and the limit for a registry that needs credentials | — |
+
+**In scope for all:** the user documentation in `docs/audit/` (the lifecycle and runtime rule pages, `java.md`, the
+findings schema page), the schemas and their mirrors, and the fixtures that the tests need.
+
+**Out of scope:** whether the installed build has the latest quarterly patch (it needs OpenJDK's advisories page and is
+a specification of its own); the Java that a package needs, and the row "raise Java first" of a plan (the planner);
+Kotlin, Scala and Android levels; an application server's Java; a paid support contract, which no file states; any
+text under `agent/assets/`.
+
+## 6. Acceptance criteria
+
+Each names the slice. Tests set the assessment time and the registry's answers; none reads the clock or the network.
+
+| # | Slice | Criterion | Evidence |
+|---:|---:|---|---|
+| 1 | 1 | A Maven project that states only `maven.compiler.release` 8 has one `java` row, environment `project`, line 8, status `supported`, reason `upstream_only`, vendor "not read" | A test on a project of its own, and the row in `findings.json` |
+| 2 | 1 | A project on a line that is not long-term and older than six months after the next feature release is `eol`, though the upstream page lists it as active | A test with line 26 and an assessment time in 2027 |
+| 3 | 1 | A line that upstream retired is `eol`; a line that the snapshot does not have is `unknown` | Two tests |
+| 4 | 1 | `1.8`, `8` and `8.0` give line 8; a property that cannot be resolved, a Gradle expression and `latest` state no line, each with its reason | A table test with other names than the samples use |
+| 5 | 1 | A workflow with `actions/setup-java` and a matrix of 17 and 21 gives a `ci` row with both lines, never a conflict | A test |
+| 6 | 1 | A replay of the bundle gives equal bytes with a later clock and no network | A replay test |
+| 7 | 1 | The runtime rows and reports of an npm, Python and PHP project do not change | The existing golden files, unchanged |
+| 8 | 2 | `eclipse-temurin:21-jre` gives vendor Temurin, line 21, from the image name; the same line from `amazoncorretto:21` gives another vendor and that vendor's date | A test for each, and one with a repository that the table does not have |
+| 9 | 2 | A Dockerfile that installs `openjdk-8-jdk` on a distribution image gives line 8 and the distribution's OpenJDK build as the vendor | A test, also with `apk add openjdk17` |
+| 10 | 2 | A long-term line that the row's vendor has ended is `eol` though upstream maintains it; within a year of the vendor's date it is `ending`; the row names the vendor's page as the source | A test with times before, near and after one date |
+| 11 | 2 | Two environments with two vendors give two rows, each with its own status | A test |
+| 12 | 2 | A vendor that is named and has no schedule is reported by name, status as for "vendor not found" | A test |
+| 13 | 3 | An image whose name is in no table gets its vendor and line from the saved registry answer; with `--offline` and for a registry that needs credentials the vendor is "not found" with the reason | Tests against a local registry stub |
+| 14 | 3 | Only the image reference is sent. No path, name or text of the project is in any request | A test that records the requests of the stub |
+| 15 | all | Every `java` row has the URL of the page that its status rests on and the date it was read; a row with a vendor's date links that vendor's page, and no row links a third party | A test over the rows of criteria 1, 8 and 10, and the link in `report.html` |
+| 16 | all | Each rule's test fails when the rule is taken out | The pull request shows it for criteria 2, 10 and 13 |
+| 17 | all | The verademo sample (`pom.xml` without a stated level under a Spring Boot 2.3 parent, a Dockerfile that installs `openjdk-8-jdk`, a pipeline with JDK 1.8) gives rows that a person can check against its files | The rows, saved under `<container>/_test-findings/` and quoted in the pull request |
+
+## 7. Halt conditions
+
+Stop and ask the owner when one of these is true.
+
+1. A third special case is needed to read a line or a vendor from one more ordinary form. Then accept only the forms
+   that are read, and report the rest as `unknown`.
+2. No page of OpenJDK states whether line 8 is maintained. Then line 8's upstream state is `unknown` in the snapshot,
+   and the row depends on the vendor alone.
+3. A vendor's roadmap cannot be transcribed to dates without a judgment, such as "paid support only" or two dates for
+   two kinds of customers. Then that vendor has no schedule in the snapshot, and the row names it.
+4. The registry request of slice 3 needs a credential, a token service that asks for more than the image reference, or
+   more than two requests for one image.
+5. The existing golden files of another ecosystem change.

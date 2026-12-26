@@ -28,6 +28,10 @@ const (
 // otherwise only development packages need counts as development, and a production audit leaves it out.
 const LimitSources = " locked packages come from git or a URL; their own dependencies are not followed"
 
+// inventoryRank is the rank of the first kind of inventoryLimits. The others follow in the order of the
+// table, before the kinds that only a lockfile has.
+const inventoryRank = 4
+
 // NotChecked words what a project's run limit leaves unchecked in an audit of the scope. rank
 // orders the reasons, the most important first. ok is false for a limit that is not about coverage.
 func NotChecked(limit, scope string) (rank int, text string, ok bool) {
@@ -56,19 +60,17 @@ func NotChecked(limit, scope string) (rank int, text string, ok bool) {
 	if text, ok = counted(LimitUnread, "locked package whose source Audit does not read", "locked packages whose source Audit does not read"); ok {
 		return 3, text, true
 	}
-	for _, words := range inventoryLimits[limitNoVersion] {
-		if text, ok = counted(" "+words, "Maven package that the supplied inventory does not name with one version", "Maven packages that the supplied inventory does not name with one version"); ok {
-			return 3, text, true
-		}
+	if place, text, ok := inventoryGap(limit); ok {
+		return inventoryRank + place, text, true
 	}
 	if text, ok = counted(LimitNotLocked, "entry of `package.json` that Audit does not find in `yarn.lock`", "entries of `package.json` that Audit does not find in `yarn.lock`"); ok {
-		return 4, text, true
+		return 100, text, true
 	}
 	if strings.HasPrefix(limit, LimitSkippedRequirements) {
-		return 5, "the requirements files beside a lockfile", true
+		return 101, "the requirements files beside a lockfile", true
 	}
 	if _, sources := counted(LimitSources, "", ""); sources && scope == "prod" {
-		return 6, "the packages that git or URL packages bring in, if Audit counts them as development packages", true
+		return 102, "the packages that git or URL packages bring in, if Audit counts them as development packages", true
 	}
 	return 0, "", false
 }

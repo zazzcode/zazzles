@@ -1,6 +1,12 @@
 package model
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -76,5 +82,105 @@ func TestInventoryLimit(t *testing.T) {
 	}
 	if got := InventoryLimit("components_not_maven", []string{"a", MoreSubjects(234)}); !strings.HasPrefix(got, "2 components ") {
 		t.Error(got)
+	}
+}
+
+// TestMavenLimitTexts reads the kinds from the one table. A kind is worded, and it is either a gap that
+// NotChecked names or it says why it leaves nothing unchecked.
+func TestMavenLimitTexts(t *testing.T) {
+	want := map[string]string{
+		"packages_without_version":        "2 Maven packages that the supplied inventory does not name with one version",
+		"registry_declarations_not_read":  "what 2 declarations in packages of Maven Central bring in, because Audit could not read them",
+		"profiles_not_active":             "what 2 profiles of `pom.xml` bring in, because they were not active",
+		"registry_profiles_not_judged":    "what 2 profiles in the POMs of dependencies bring in, because they depend on the build",
+		"java_level_unknown":              "what 2 profiles that a JDK activates bring in, because `pom.xml` states no Java level",
+		"profile_conditions_not_read":     "what 2 profiles bring in, because Audit could not read their conditions",
+		"modules_not_read":                "2 modules that only a profile lists, because they have no file",
+		"registry_not_asked_for_own_name": "whether Maven Central holds higher versions of 2 modules that the project requires with a range",
+		"repositories_not_contacted":      "2 repositories that `pom.xml` names",
+		"components_not_maven":            "2 components of the supplied inventory without a Maven package URL",
+		"supplied":                        "whether the supplied inventory belongs to this revision",
+	}
+	last, gaps := 0, 0
+	for _, l := range inventoryLimits {
+		text := InventoryLimit(l.kind, []string{"pom.xml: 17", "app/pom.xml: 21"})
+		one := InventoryLimit(l.kind, []string{"a"})
+		if text == "" != (l.kind == limitDeclarationsNotRead) || strings.Contains(text+one, "_") && l.kind != limitScopeFromMark {
+			t.Errorf("%s has no words of its own: %q, %q", l.kind, text, one)
+		}
+		if (l.gapOne == "") == (l.covered == "") {
+			t.Errorf("%s must have the words of its gap, or say why it has none", l.kind)
+		}
+		rank, got, ok := NotChecked(text, "all")
+		if got != want[l.kind] || ok != (want[l.kind] != "") {
+			t.Errorf("%s: %q, want %q", l.kind, got, want[l.kind])
+		}
+		if !ok {
+			continue
+		}
+		gaps++
+		if rank <= last {
+			t.Errorf("%s has the rank %d after %d", l.kind, rank, last)
+		}
+		last = rank
+		if l.one != "" {
+			if _, got, _ = NotChecked(one, "all"); got != l.gapOne || !strings.Contains(got, "1 ") {
+				t.Errorf("%s: %q", l.kind, got)
+			}
+		}
+	}
+	if gaps != len(want) {
+		t.Errorf("%d gaps, want %d", gaps, len(want))
+	}
+}
+
+// TestInventoryLimitKindsAreWorded finds the kinds in the code that writes them, so that a new kind
+// without words fails here and not in a report.
+func TestInventoryLimitKindsAreWorded(t *testing.T) {
+	kind := regexp.MustCompile(`^[a-z]+(_[a-z]+)*$`)
+	written := map[string]bool{}
+	for dir, all := range map[string]bool{"../parse/maven": true, "../parse/mavenproject": true, "../parse/cyclonedx": true, "../inventory": false, ".": false} {
+		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: %v", dir, err)
+		}
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") || dir == "." && file != "inventory_limits.go" {
+				continue
+			}
+			parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, d := range parsed.Decls {
+				group, ok := d.(*ast.GenDecl)
+				if !ok || group.Tok != token.CONST {
+					continue
+				}
+				for _, s := range group.Specs {
+					spec := s.(*ast.ValueSpec)
+					for n, name := range spec.Names {
+						// internal/inventory names its kinds without the word, and says it in the comment.
+						if n >= len(spec.Values) || !strings.HasPrefix(name.Name, "Limit") && (all || !strings.Contains(group.Doc.Text(), "the kind of limit")) {
+							continue
+						}
+						if value, ok := spec.Values[n].(*ast.BasicLit); ok && value.Kind == token.STRING {
+							if text, _ := strconv.Unquote(value.Value); kind.MatchString(text) {
+								written[text] = true
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	for _, l := range inventoryLimits {
+		if !written[l.kind] {
+			t.Errorf("no code writes the kind %s", l.kind)
+		}
+		delete(written, l.kind)
+	}
+	for text := range written {
+		t.Errorf("the kind %s has no row in inventoryLimits", text)
 	}
 }

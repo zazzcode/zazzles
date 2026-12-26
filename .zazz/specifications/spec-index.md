@@ -141,6 +141,9 @@ Specifications live in [`scan/`](scan/).
 | 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | In review |
 | 136 | [Java process arguments](scan/java-command.md) | Keep executable and argument positions in a single vector | 2026-12-26 | Planned |
 | 137 | [Java redirect destinations](scan/java-redirect.md) | Distinguish the response object from the request field that supplies the destination | 2026-12-26 | Planned |
+| 138 | [Java script source](scan/java-code.md) | Distinguish script source from a data argument | 2026-12-26 | Planned |
+| 139 | [Java template source](scan/java-template.md) | Separate inline compilation from resource lookup and render values | 2026-12-26 | Planned |
+| 140 | [Java object deserialization](scan/java-deserialization.md) | Verify the data operand and preserve unknown type permissions | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
 | 134 | [Python reading repairs](scan/python-reading-repairs.md) | Methods of a project class, imports of everything, functions that a framework runs, and constants of another file are followed in Python | 2026-12-25 | In work: slice 1 of 4 merged (PR #668) |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |

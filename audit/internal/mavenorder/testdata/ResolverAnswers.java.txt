@@ -1,0 +1,23 @@
+import org.eclipse.aether.util.version.GenericVersionScheme;
+import org.eclipse.aether.version.*;
+import java.nio.file.*;
+import java.util.*;
+public class V {
+  public static void main(String[] a) throws Exception {
+    GenericVersionScheme s = new GenericVersionScheme();
+    List<String> l = Files.readAllLines(Path.of("/work/v.txt"));
+    StringBuilder out = new StringBuilder();
+    for (String x : l) for (String y : l) out.append(x).append(' ').append(y).append(' ').append(Integer.signum(((Comparable<Version>)(Version)s.parseVersion(x)).compareTo((Version)s.parseVersion(y)))).append('\n');
+    Files.writeString(Path.of("/work/order.txt"), out.toString());
+    out = new StringBuilder();
+    for (String r : Files.readAllLines(Path.of("/work/r.txt"))) {
+      try {
+        VersionConstraint c = s.parseVersionConstraint(r);
+        out.append(r).append('\t').append(c.getRange() == null ? "soft" : "hard");
+        for (String x : l) if (c.containsVersion(s.parseVersion(x))) out.append('\t').append(x);
+        out.append('\n');
+      } catch (Exception e) { out.append(r).append("\terror\n"); }
+    }
+    Files.writeString(Path.of("/work/ranges.txt"), out.toString());
+  }
+}

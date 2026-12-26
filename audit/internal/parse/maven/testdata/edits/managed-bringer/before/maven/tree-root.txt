@@ -1,0 +1,20 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------------< t.c38.bringermanaged:app >----------------------
+[INFO] Building app 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- dependency:3.11.0:tree (default-cli) @ app ---
+[INFO] t.c38.bringermanaged:app:jar:1.0.0
+[INFO] \- org.apache.httpcomponents:fluent-hc:jar:4.5.13:compile
+[INFO]    +- org.apache.httpcomponents:httpclient:jar:4.3.6:compile
+[INFO]    |  +- org.apache.httpcomponents:httpcore:jar:4.3.3:compile
+[INFO]    |  \- commons-codec:commons-codec:jar:1.6:compile
+[INFO]    \- commons-logging:commons-logging:jar:1.2:compile
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.299 s
+[INFO] Finished at: 2026-12-26T03:12:55Z
+[INFO] ------------------------------------------------------------------------

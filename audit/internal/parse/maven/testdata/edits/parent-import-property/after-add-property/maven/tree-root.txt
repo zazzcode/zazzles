@@ -1,0 +1,18 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< t.c38.parentimport:app >-----------------------
+[INFO] Building app 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- dependency:3.11.0:tree (default-cli) @ app ---
+[INFO] t.c38.parentimport:app:jar:1.0.0
+[INFO] \- com.fasterxml.jackson.core:jackson-databind:jar:2.11.4:compile
+[INFO]    +- com.fasterxml.jackson.core:jackson-annotations:jar:2.11.4:compile
+[INFO]    \- com.fasterxml.jackson.core:jackson-core:jar:2.11.4:compile
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.369 s
+[INFO] Finished at: 2026-12-26T03:12:55Z
+[INFO] ------------------------------------------------------------------------

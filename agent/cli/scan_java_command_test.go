@@ -5,6 +5,7 @@ package cli_test
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -68,6 +69,10 @@ func TestJavaCommandReceipts(t *testing.T) {
 			reject(use["sink"].(javaObject), "sha256", fmt.Sprintf("%064d", 0))
 			if tc.name == "selected" {
 				reject(operands[2], "dependencies", []any{1})
+				reject(operands[0], "dependencies", []any{0})
+				reject(operands[2], "dependencies", []any{})
+				reject(operands[2], "dynamic", false)
+				reject(operands[0], "slot", "argument:1")
 			} else {
 				refs := operands[2]["context"].([]any)
 				context := tableRows(use, "context")
@@ -75,6 +80,8 @@ func TestJavaCommandReceipts(t *testing.T) {
 					context[int(refs[0].(float64))-1]["kind"] != "prior_call" {
 					t.Fatal("missing fixed actual or interleaved prior call")
 				}
+				reject(operands[2], "context", refs[:1])
+				reject(operands[2], "constant", "other")
 				reject(operands[2], "context", []any{refs[1], refs[0]})
 				reject(operands[2], "context", []any{refs[0], refs[0]})
 				reject(operands[2], "context", []any{refs[0].(float64) - 1, refs[1]})
@@ -116,4 +123,58 @@ window.addEventListener("click", () => { label.textContent = "Ready"; });`,
 		t.Fatalf("wrong selection: %v", entries)
 	}
 	return r, m
+}
+
+func TestJavaCommandDependencyOrder(t *testing.T) {
+	for _, tc := range []struct{ name, vector string }{
+		{"arguments", `"/opt/tool", label, option`},
+		{"repeated", `"/opt/tool", label, label`},
+		{"program", `label, "fixed", option`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			launch := `java.lang.Runtime.getRuntime().exec(new String[]{` + tc.vector + `});`
+			source := strings.Replace(javaHTTPSource, "String option){LOG.info(label);", "String option){"+launch, 1)
+			r, m := javaCommandBundle(t, source, "http")
+			use := rowsBy(r, "uses", "kind")["command_execution_candidate"]
+			command := use["command"].(javaObject)
+			operands, paths, deps := tableRows(command, "operands"), tableRows(command, "paths"), tableRows(use, "dependencies")
+			if len(paths) != 2 || len(deps) != 2 || len(operands) != 3 || operands[2]["slot"] != "argument:2" {
+				t.Fatal("wrong vector")
+			}
+			first := 1
+			if tc.name == "program" {
+				first = 0
+			}
+			reject := javaHTTPReject(t, r, m, true)
+			swapped := make([]javaObject, len(operands))
+			for i, o := range operands {
+				swapped[i] = maps.Clone(o)
+			}
+			swapped[first]["dependencies"], swapped[2]["dependencies"] = swapped[2]["dependencies"], swapped[first]["dependencies"]
+			reject(command, "operands", swapped)
+			reject(operands[first], "dependencies", []any{1})
+			reject(operands[2], "dependencies", []any{0, 1})
+			reject(paths[1], "dependency", 0)
+			reject(paths[1], "operand", operands[first]["slot"])
+			reject(deps[1], "sink_slot", operands[first]["slot"])
+			reject(deps[1], "transfers", deps[0]["transfers"])
+			reject(use, "dependencies", []javaObject{deps[1], deps[0]})
+		})
+	}
+}
+
+func TestJavaCommandSavedInterpreter(t *testing.T) {
+	for _, vector := range []string{`"/bin/sh", "-c", label`, `"/bin/sh", "-c", label, ""`} {
+		launch := `java.lang.Runtime.getRuntime().exec(new String[]{` + vector + `});`
+		r, m := javaCommandBundle(t, strings.Replace(javaHTTPSource, "LOG.info(label);", launch, 1), "http")
+		use := rowsBy(r, "uses", "kind")["command_execution_candidate"]
+		command := use["command"].(javaObject)
+		operands := tableRows(command, "operands")
+		if operands[2]["slot"] != "shell_command" {
+			t.Fatal(operands)
+		}
+		reject := javaHTTPReject(t, r, m, true)
+		reject(operands[2], "slot", "argument:2")
+		reject(command, "effective_shell_mode", "unknown")
+	}
 }

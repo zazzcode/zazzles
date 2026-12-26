@@ -94,3 +94,10 @@ operands in source order inside the launch. A fixed helper argument can supply t
 An earlier call can intervene between positions. Tests change the index without changing the
 number of operands, swap positions and repeat an index. When multiple positions cite the same
 earlier input, each path records uncertainty and the preview retains each distinct span once.
+
+A second review found that a fixed position could borrow a dynamic input and a helper could
+lose its second reference. The shared reader now walks the whole vector in source order.
+A fixed position retains its literal or both its formal and the caller's literal. Each dynamic
+position names exactly the next dependency and its matching path, sink slot and final transfer.
+The tests exchange two otherwise valid positions, repeat one input, change the interpreter
+slot and remove a helper reference. Both readers check both forms of the saved report.

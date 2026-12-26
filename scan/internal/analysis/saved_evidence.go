@@ -145,9 +145,7 @@ func validateSavedControlIndices(u CandidateUse) error {
 				return fmt.Errorf("command.operands[%d].context: evidence index out of bounds", i)
 			}
 		}
-		if f.ContractID == scanreceipt.JavaRuntimeVector && !scanreceipt.JavaCommandOperands(javaSite(u.Sink), context, len(f.Operands),
-			func(i int) scanreceipt.Site { return javaSite(u.Context[i]) },
-			func(i int) []int { return f.Operands[i].Context }) {
+		if f.ContractID == scanreceipt.JavaRuntimeVector && !validJavaCommandVector(u) {
 			return errors.New("command.operands: Java vector evidence disagrees with position")
 		}
 	}
@@ -367,4 +365,22 @@ func validSavedPathIndices(parent reflect.Type, v reflect.Value, key string, cou
 		}
 	}
 	return true
+}
+
+func validJavaCommandVector(u CandidateUse) bool {
+	f := u.Command
+	v := scanreceipt.JavaCommandVector{
+		Sink: javaSite(u.Sink), ShellCommand: f.EffectiveShellMode == "enabled", Context: len(u.Context), Positions: len(f.Operands),
+		Paths: len(f.Paths), Dependencies: len(u.Dependencies),
+		Evidence: func(i int) (scanreceipt.Site, string) { e := u.Context[i]; return javaSite(e), e.Text },
+		Position: func(i int) scanreceipt.CommandPosition { return scanreceipt.CommandPosition(f.Operands[i]) },
+		Link: func(i int) scanreceipt.CommandLink {
+			p, d := f.Paths[i], u.Dependencies[i]
+			if len(d.Transfers) == 0 {
+				return scanreceipt.CommandLink{}
+			}
+			return scanreceipt.CommandLink{Dependency: p.Dependency, Operand: p.Operand, SinkSlot: d.SinkSlot, Transfer: javaSite(d.Transfers[len(d.Transfers)-1])}
+		},
+	}
+	return v.Valid()
 }

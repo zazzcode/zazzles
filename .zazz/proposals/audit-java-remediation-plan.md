@@ -71,7 +71,7 @@ ecosystem's tools are used wherever they give a reliable result. Zazzles builds 
 | Make the changes, with the code changes that a new major line needs | The remediation Agent, in a trial, as for Node today | The framework exists; it reads a Maven run (#719) and holds planning until a plan exists |
 | Show that the application still works | The Agent's trial: the project's own build and tests with real Maven, a fresh Audit run, `audit compare`, the behaviour checks of the framework | The framework exists. `audit compare` for Maven is slice 39a |
 
-The same goal needs three more things for Java that are not part of this proposal. They are smaller, and each
+The same goal needs four more things for Java that are not part of this proposal. They are smaller, and each
 is a list that the Agent acts on, not a search:
 
 | Missing for Java | What it takes | Size |
@@ -79,6 +79,7 @@ is a list that the Agent acts on, not a search:
 | The Java version and its end of support, as a runtime finding | A Java schedule in the saved runtime snapshot. The resolver already reads the Java level of a project | Small |
 | The age of a package and whether it is still maintained | A reader of Maven Central's release times in the freshness code, beside the one for npm. The resolver already lists releases and times | Medium |
 | Support dates of frameworks, such as a Spring Boot line | A saved snapshot of support dates and a rule from a Maven coordinate to a product | Medium; the rule needs a design |
+| The age of a fix target: no target younger than 24 hours without a warning | A publish time for each release in the saved inventory, and the mark in the report and the digest ([a fix that is younger than 24 hours](#a-fix-that-is-younger-than-24-hours)) | Small; do it before the planner |
 
 The plan should take them in when they exist: a target on a line that loses support within a year is a reason
 to look at the next line, as the framework already says for other ecosystems.
@@ -231,7 +232,7 @@ built.
 | 14 | **Three bounds end a search:** trials, seconds, documents. A search that ends in the first part gives the steps so far; one that ends in the second gives the whole first part and no second. The plan says where it stopped | A plan cut short must not look complete | The most used was 166 trials, 1,713 documents, 116 s live, on a busy computer | Measured. The time bound is proposed: the product asks OSV in another way |
 | 15 | **Deciding is apart from observing.** Every answer that a search asked for is saved; a replay decides again from the record and resolves nothing | A saved run must give its own plan again, without network and without the checkout | 24 plans, twice, equal bytes | Measured |
 | 16 | **Privacy.** Maven Central gets POM and release-list requests for public coordinates. OSV gets names of packages that Maven Central holds. A module of the project at its own version is asked of neither. A project with a package that Maven Central does not hold gets no search | A name that Maven Central does not hold is no public name | The fourth reviewer's test of the request paths | Built |
-| 17 | **No release that is younger than the minimum age.** A target, a companion and every package that a step moves must be older than the floor, 24 hours unless the project sets more. The row carries the publish time of what it writes | The framework takes no release that is a few hours old, for every manager ([cooldown](../../agent/assets/remediate/references/cooldown.md)). Rule 12 tries the newest release first, so without this a plan can name a release of the last hour | The older plan pages had it as decision D-20, with the publish time from Maven Central. A property test over the corpus: no row and no moved package is younger than the floor | **Proposed.** It fell out of the first draft of this page. Audit holds young releases for the other ecosystems; reuse that rule |
+| 17 | **The minimum age of a release holds for Maven as for npm, pnpm and Yarn.** A release that is younger than the floor, 24 hours unless the project or the run sets more, is not a step's target by default. The plan takes an older release that clears, where one exists, and names the younger one with its publish time. A young release is never lost: it stands in the list "Fixes too new to install" with the time when it can be used, and the record says which advisories only it closes. The same holds for a step that brings in a new package that is too young | A release of the last hours can be harmful, and nobody has noticed yet. But the fix for a weakness that attackers already use can be that release, so the Agent must be able to offer it, marked ([the rule in full](#a-fix-that-is-younger-than-24-hours)) | Audit does this for npm, pnpm and Yarn ([release age](../../docs/audit/reference/rules/candidates.md#release-age)). The older plan pages had it for Maven as decision D-20. A property test over the corpus: no target and no moved package is younger than the floor, and every young release that clears is in the list | **Proposed for Maven.** It fell out of the first draft of this page. Rule 12 tries the newest release first, so without it a plan can name a release of the last hour |
 
 ### The fit rule, revised
 
@@ -653,8 +654,32 @@ hold. So Java needs texts of its own, and each one needs the owner's approval.
 The first status of Java in the list of package managers should be the one that Python and PHP have:
 supervised trials only. The work is done and the drafts are opened, and the result cannot be signed.
 
-The card also needs a line for the [minimum age of a release](../../agent/assets/remediate/references/cooldown.md):
-Maven has no setting for it, so the plan's rows carry the publish time and the Agent checks it.
+### A fix that is younger than 24 hours
+
+The framework has a full rule for this, and Java must follow it, not get one of its own
+([cooldown period](../../agent/assets/remediate/references/cooldown.md), in the framework since pull request
+#624 of 2026-12-24; Audit's part since #612):
+
+| The case | What the Agent opens |
+|---|---|
+| Only the young release fixes the weakness | After it checked the release: **one draft of its own,** with only this change and nothing on top. The title begins with `🚨 UNDER 24 HOURS OLD:` and the text begins with a red box: when it was published, when the cooldown period ends, the advisory, and why not to wait. The Agent does not merge it and does not accept the risk for the team |
+| An older release fixes it too, and the younger also closes a weakness that the older leaves open | **Two drafts from the same parent:** `✅ OPTION A`, the older release, the default; and `🚨 OPTION B, UNDER 24 HOURS OLD`, the younger one, with the red box. Both say "merge only one", and nothing is stacked on either |
+| An older release fixes it too, and the younger closes nothing more | The usual draft with the older release, with one line that names the younger one and its publish time |
+| The team asked for the young release | One draft with it, checked and kept apart, with the older release named in the box |
+
+**What Java lacks for this rule today:**
+
+| Missing | Where | Size |
+|---|---|---|
+| Audit reads no publish time for a Maven release. The fix target of a Java report is chosen from the list of versions alone, so **a report on `stage` can name a fix target that is an hour old, without a word** | The resolver has the function that reads the time of a release's POM from Maven Central; nothing calls it. The saved list of releases holds versions only | Small. It does not need the planner and should come before it |
+| The plan's record for Maven carries no publish time, no older release beside a young one, and no "only the younger closes this" | Rule 17 and the record, slice 38d | With the planner |
+| The cooldown card names no way for Maven. Maven has no setting for a minimum age (**verify**), so the card's general rule applies: the Agent chooses exact versions itself and looks up the publish time of every changed package after each step | The Maven card | A line of text, with the owner's approval |
+| The framework's strategy card does not point to the cooldown card; the dependency loop, the stack card and the skill's table do | `strategy.md` | One line, for every ecosystem, with the owner's approval |
+
+**Where this meets the stack.** A marked draft and an Option A or B have nothing stacked on them. So a step of
+a first part whose only target is young is not a link of the chain: it is taken out, the chain goes on with
+the later steps that hold without it ([improvement 2](#2-which-later-steps-still-hold-when-a-step-fails)),
+and the young release gets its own draft beside the stack.
 
 ### The second part and the first: an open choice
 
@@ -914,7 +939,9 @@ A test that only passes proves little. Each of these is set up on purpose:
 | A step that resolves only on another Java | The trial names the Java; the step stands behind a Java row |
 | A parent draft that changes after its child is open | The child is checked again on the new parent, with a new digest |
 | The first part merged, then a new run | The new plan holds what is left, and the migration with what it takes back |
-| A release that is younger than the minimum age | No row names it |
+| A fix that is younger than the minimum age, with an older release that also clears | The older one is the step's target; the younger is named with its publish time |
+| The same, and the younger closes an advisory that the older leaves open | The record names both and that advisory. The Agent opens two drafts, Option A and Option B, "merge only one" |
+| A fix that is younger than the minimum age, and no older release clears | No step takes it. It is in "Fixes too new to install". The Agent may open one marked draft with nothing on top |
 | A plan with a limit that says something is missing for this project | The Agent holds planning and names the limit |
 | A bundle that is not the one of the commit | The intake refuses it |
 

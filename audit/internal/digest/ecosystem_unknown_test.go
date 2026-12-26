@@ -1,6 +1,7 @@
 package digest
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -36,8 +37,13 @@ func TestUnknownEcosystemIsRefused(t *testing.T) {
 		row := func(ecosystem string) model.PublisherNotChecked {
 			return model.PublisherNotChecked{Ecosystem: ecosystem, Package: "left", Reason: "no_repository"}
 		}
-		if got := publisherOpen(model.PublisherAdvisories{NotChecked: []model.PublisherNotChecked{row("zz-unknown"), row("zz-other")}}); got != "" {
-			t.Errorf("packages of unknown registries were counted as one: %q", got)
+		// The same name in two unknown ecosystems is two packages, in the count and in the list.
+		unknown := &model.PublisherAdvisories{State: "partial", NotChecked: []model.PublisherNotChecked{row("zz-unknown"), row("zz-unknown"), row("zz-other")}}
+		if got := publisherOpen(*unknown); got != "2 public packages not checked" {
+			t.Errorf("open: %q", got)
+		}
+		if got := NewPublisherText(model.Findings{PublisherAdvisories: unknown}).Verdict; !strings.Contains(got, "not checked: 2 public packages not checked.") {
+			t.Errorf("verdict: %q", got)
 		}
 		if got := publisherOpen(model.PublisherAdvisories{NotChecked: []model.PublisherNotChecked{row("npm"), row("yarn"), row("python")}}); got != "2 public packages not checked" {
 			t.Errorf("open: %q", got)

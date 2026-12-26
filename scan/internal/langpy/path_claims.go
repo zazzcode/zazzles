@@ -110,7 +110,7 @@ func (f *pythonFlow) modeledPathGap(g analysis.Gap) (analysis.Evidence, bool) {
 	}
 	if node.Kind() == "identifier" {
 		name := pyText(m, node)
-		if decl := pyModuleVarDecl(m, name); decl != nil && !pythonReassigned(m, name) && f.pyConstantPath(m, m.vars[name], 0) {
+		if decl := f.fileBase(m, name); decl != nil {
 			return m.evidence("constant_base", decl), true
 		}
 		// The Flask application object itself is not a value dependency.

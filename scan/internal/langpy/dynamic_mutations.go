@@ -87,7 +87,11 @@ func (s *pythonSet) indexStaticMutations() {
 				target, key := s.resolve(m, name, 0)
 				if (target == nil || target.funcs[key] == nil) && name != "print" && name != "len" && name != "str" {
 					for _, arg := range pyArgs(n) {
-						if arg.Kind() == "identifier" && m.vars[pyText(m, arg)] != nil {
+						if arg.Kind() != "identifier" || m.vars[pyText(m, arg)] == nil {
+							continue
+						}
+						// A call can change an object that it gets, but no text.
+						if _, text := pyStaticString(m, m.vars[pyText(m, arg)]); !text {
 							mark(pyText(m, arg))
 						}
 					}

@@ -259,6 +259,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 
 	v := pyCombine(receiver, all)
+	v.file = ""
 	if v.binding == wsgiItemBinding {
 		// What an unknown call makes of the selected function is not that function.
 		v.binding, v.callable = "", nil
@@ -381,6 +382,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		h.env[k] = v
 	}
 	h.imports = map[string]pythonImport{}
+	h.openEnclosingNames(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
 	params := fn.ChildByFieldName("parameters")

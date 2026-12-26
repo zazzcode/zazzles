@@ -35,6 +35,13 @@ func pyCombine(a, b pythonValue) pythonValue {
 	}
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
+	a.taken = a.taken && b.taken
+	if a.unnamed == nil {
+		a.unnamed = b.unnamed
+	}
+	if a.file != b.file {
+		a.file = ""
+	}
 	a.guessed = a.guessed || b.guessed
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
@@ -75,7 +82,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	return a
 }
 func pyEmpty(v pythonValue) bool {
-	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil
+	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil && v.unnamed == nil
 }
 func pyMergeDeps(a, b []pythonDep) []pythonDep {
 	out := make([]pythonDep, 0, len(a)+len(b))
@@ -173,23 +180,18 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	m := f.module
 	switch n.Kind() {
 	case "identifier":
-		if v, ok := f.env[pyText(m, n)]; ok {
+		name := pyText(m, n)
+		v, ok := f.env[name]
+		if ok && !v.open() {
 			return pyTransfer(v, m.evidence("value_reference", n))
 		}
-		if text, ok := pyStaticString(m, m.vars[pyText(m, n)]); ok {
-			return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
+		if text, constant := pyStaticString(m, m.vars[name]); constant && !ok {
+			return pythonValue{literal: text, constant: true, file: name, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
 		}
-		if global := pyFirstLogger(m, m.vars[pyText(m, n)]); global != nil && global.Kind() == "call" {
-			if q := f.qualified(pyText(m, global.ChildByFieldName("function"))); q == "logging.getLogger" {
-				return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", global)}}
-			} else if q == "jinja2.Environment" || q == "jinja2.environment.Environment" || q == "jinja2.sandbox.SandboxedEnvironment" {
-				return pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", global)}}
-			}
-		}
-		if global := m.vars[pyText(m, n)]; global != nil && global.Kind() == "call" && pyPathObjectNames[f.qualified(pyText(m, global.ChildByFieldName("function")))] {
-			// A module-level Path(...) keeps its legacy unresolved-value record; the
-			// binding only lets a later read, write or / operator recognize the object.
-			return pythonValue{unknown: true, binding: "pathlib_path", gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		unnamed := f.noteOpen(n)
+		if object, ok := f.madeObject(n, name); ok {
+			object.unnamed = unnamed
+			return object
 		}
 		if f.qualified(pyText(m, n)) == "flask.request" {
 			return pythonValue{binding: "flask_request"}
@@ -201,7 +203,11 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if binding == "" && f.packageLogger(n, 0) {
 			binding = pyPackageLogger
 		}
-		return pythonValue{unknown: true, binding: binding, gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		unresolved := f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)
+		if f.importedAround(name) && f.hidesKnown(name) {
+			unnamed = &unresolved // the import is known, the value that it brings is not
+		}
+		return pythonValue{unknown: true, unnamed: unnamed, binding: binding, gaps: []analysis.Gap{unresolved}}
 	case "integer", "float", "true", "false", "none":
 		return pythonValue{literal: pyText(m, n), constant: true}
 	case "string":
@@ -250,7 +256,12 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if v, ok := f.decodeCall(n); ok {
 			return v
 		}
-		return f.call(n)
+		unnamed := f.noteOpen(n.ChildByFieldName("function"))
+		v := f.call(n)
+		if unnamed != nil {
+			v.unnamed = unnamed
+		}
+		return v
 	case "conditional_expression":
 		if n.NamedChildCount() == 3 {
 			f.eval(n.NamedChild(1))
@@ -426,7 +437,7 @@ func (f *pythonFlow) loopItems(left *sitter.Node, items pythonValue) {
 
 // plainConstant reports a literal that carries nothing but the place where it stands.
 func plainConstant(v pythonValue) bool {
-	return v.constant && len(v.deps) == 0 && len(v.gaps) == 0 && len(v.configuration) == 0 && v.fields == nil && v.binding == "" && !v.built && !v.rendered && !v.unknown && v.callable == nil
+	return v.constant && len(v.deps) == 0 && len(v.gaps) == 0 && len(v.configuration) == 0 && v.fields == nil && v.binding == "" && !v.built && !v.rendered && !v.unknown && v.callable == nil && v.unnamed == nil
 }
 
 func withEvidence(v pythonValue, more []analysis.Evidence) pythonValue {
@@ -565,7 +576,7 @@ func (f *pythonFlow) qualified(name string) string {
 
 func (f *pythonFlow) qualifiedRaw(name string) string {
 	root := strings.Split(name, ".")[0]
-	if value, shadow := f.env[root]; shadow {
+	if value, shadow := f.env[root]; shadow && !f.importedAround(root) {
 		if value.binding == "flask_request" {
 			return "flask.request" + strings.TrimPrefix(name, root)
 		}
@@ -582,4 +593,34 @@ func (f *pythonFlow) qualifiedRaw(name string) string {
 		return ""
 	}
 	return f.set.qualified(f.module, name)
+}
+
+// madeObject returns the logger, the Jinja environment or the path object that a name stands for,
+// by the expression that makes it.
+func (f *pythonFlow) madeObject(n *sitter.Node, name string) (pythonValue, bool) {
+	m := f.module
+	unresolved := []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)}
+	for _, made := range f.makers(name) {
+		if first := pyFirstLogger(m, made); first != nil && first.Kind() == "call" {
+			v := pythonValue{}
+			switch f.qualified(pyText(m, first.ChildByFieldName("function"))) {
+			case "logging.getLogger":
+				v = pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", first)}}
+			case "jinja2.Environment", "jinja2.environment.Environment", "jinja2.sandbox.SandboxedEnvironment":
+				v = pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", first)}}
+			}
+			if v.binding != "" {
+				if f.env[name].open() && made != f.env[name].made {
+					v.unknown, v.gaps = true, unresolved // it can be another object than the one of the file
+				}
+				return v, true
+			}
+		}
+		if made.Kind() == "call" && pyPathObjectNames[f.qualified(pyText(m, made.ChildByFieldName("function")))] {
+			// A Path(...) keeps its legacy unresolved-value record; the binding only lets a
+			// later read, write or / operator recognize the object.
+			return pythonValue{unknown: true, binding: "pathlib_path", gaps: unresolved}, true
+		}
+	}
+	return pythonValue{}, false
 }

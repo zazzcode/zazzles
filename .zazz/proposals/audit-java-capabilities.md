@@ -44,7 +44,7 @@ sometimes after a list is opened. **Ours** = new Go code with Java knowledge. Li
 | SBOM | Yes | Yes | Shared. Ours: the name check rejects `:` today | 40 | 2 |
 | Replay, ingest, `enrich`, `query`, `--fail-on`, SARIF, HTML, `summary.md` | Yes | Yes | Shared, after closed lists are opened | 150 | 1, 2 |
 | `audit tools` | Yes | Yes | Ours: one line | 20 | 2 |
-| Agent intake | Yes | Yes | Ours: recognise the Java inputs. Three closed lists in the Agent, and its rule for the lockfile digest | 250 | 10 |
+| Agent intake | Yes | Yes | Ours: recognise the Java inputs. Closed lists in the Agent, and its rule for the lockfile digest | 250 | 10 |
 
 In total about 8,600 lines of our own Go, without tests. The recommendations are the largest part, about 3,600
 lines. For comparison, the recommendation code of the existing ecosystems is more than 10,000 lines, and it is not
@@ -121,7 +121,7 @@ a JAR file. Both go through the shared cache and are saved with the run.
 | `audit/internal/report/`, `digest/` | Changed | Labels, the evidence level, the notes. No new layout |
 | `audit/internal/lifecycle/`, `support/`, `publisher/`, `platform/`, `usage/` | Changed | Steps 8 and 9 |
 | `audit/schema/`, `docs/audit/schema/` | Changed | The new values |
-| `agent/internal/intake/` | New and changed | `source_java.go`, the closed lists in `recommendations.go`, `coverage.go` and `source_diagnostic.go`, and the lockfile digest rule |
+| `agent/internal/intake/` | New and changed | `source_java.go`, and the closed lists, among them `recommendations.go`, `coverage.go`, `source_diagnostic.go` and `inventory.go`. The inventory skips a file that it does not list without a word, so a `pom.xml` beside a Node project passes unseen today. The specification of step 10 lists them all, with the lockfile digest rule |
 | `docs/audit/` | Changed | Java in how it works, the rules, tool setup and network activity |
 
 ### What is saved in the run

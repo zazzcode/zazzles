@@ -137,7 +137,8 @@ four through one property.
 
 ## The other tools
 
-Read from each project's own pages on 2026-12-25. Only `osv-scanner fix` was run.
+Read from each project's own pages on 2026-12-25. Trivy, Grype and Syft, OWASP Dependency-Check, cdxgen and
+`maven-lockfile` were read about, not run.
 
 | Tool | What we learned | Why it is not used |
 |---|---|---|
@@ -168,7 +169,6 @@ Read from each project's own pages on 2026-12-25. Only `osv-scanner fix` was run
   declares and with the one real Maven ran on.
 - **Equal counts on three samples** for detection do not prove that OSV-Scanner reads every inventory we will write.
 - **One Gradle project.** The init script's class names belong to version 3.6.1 of the plugin.
-- **The tools other than OSV-Scanner were read about, not run.**
 
 ## What we would do again, and what not
 

@@ -106,6 +106,9 @@ The final program looks up the POM of every requirement to see whether it is rel
 That doubles the documents. Looking up only the packages that win was not tried. Real Maven's times are from its
 saved logs. Its local repository grew to 562 MB; that size was seen in the session and is not saved.
 
+The trial binary links 11 Go modules, among them gRPC and protobuf, and is 19 MB. Audit's binary links 2 modules,
+none of the 11, and is 26 MB. Both lists are saved.
+
 ## OSV-Scanner's command line
 
 `osv-scanner scan source -L pom.xml`, version 2.7.1, with its own resolution.
@@ -118,6 +121,7 @@ saved logs. Its local repository grew to 562 MB; that size was seen in the sessi
 | probe, `lib/pom.xml` | 17 packages | 16. `slf4j-api` is missing |
 | probe, `app/pom.xml`, which depends on `lib` | 30 packages | Resolution fails, because `probe-lib` is not on Maven Central. The output holds 6 packages. The exit code was 1, as for a run that found advisories; it was seen in the session and is not saved |
 | A `pom.xml` that declares `mysql:mysql-connector-java:8.0.33` | `com.mysql:mysql-connector-j` 8.0.33 and `protobuf-java` | The old coordinates only |
+| A `pom.xml` that names a repository of its own | | It asks that host for every package, before Maven Central. Seen in the session with a local test server; not saved |
 
 ## Trials
 
@@ -158,7 +162,7 @@ version and package URL only), the inventory that the real build wrote, and the 
 | Question | Result |
 |---|---|
 | Does the Maven inventory carry Maven scope? | No. A component has `required` or `optional` only, and no property. `provided` cannot be told from `compile` |
-| Can test packages be found from two inventories, one with test scope and one without? | Not reliably. WebGoat: the 52 between them are exactly Maven's 52 test packages. BenchmarkJava: 1 between them, where Maven has 5. Four packages that the project declares as `test` are also reached by a `compile` path, and the file without test scope keeps them |
+| Can test packages be found from two inventories, one with test scope and one without? | Not reliably. WebGoat: the 52 between them are exactly Maven's 52 test packages. BenchmarkJava: 1 between them, where Maven has 5. The project declares `junit-jupiter-api` as `test`, and a `compile` path through `apacheds-server-jndi` also reaches it. The file without test scope keeps it and its three dependencies |
 | Does the Maven inventory hold the graph? | Yes, the same edges as the resolver in all five modules |
 | Is the aggregate inventory right for each module? | No. The probe's aggregate holds `commons-collections4` 4.4 and 4.1. Read from the `app` module, both are reachable, but `app` resolves 4.1 only |
 | Is `makeBom`, one inventory per module, right? | Yes. `lib` 17 components with 4.4, `app` 30 with 4.1, as Maven's trees |

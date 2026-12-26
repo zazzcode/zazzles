@@ -44,6 +44,9 @@ type pythonStatic struct {
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool
+	// guessed gets the first name that was read although another import of it can apply.
+	// nil: nobody asks.
+	guessed    *string
 	set        *pythonSet
 	module     *pythonModule
 	env        map[string]*pythonStaticValue

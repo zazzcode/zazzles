@@ -291,10 +291,11 @@ func TestPageFunctionsAreReadLast(t *testing.T) {
 }
 
 // TestValueNamedLikeAPage: a value can have the name of a page. The page that is shown later reaches it
-// by that name. What another call hands to a page of its own stays there. The function has no route.
+// by that name: user and name are a record each. What another call hands to a page of its own stays there. The function
+// has no route.
 func TestValueNamedLikeAPage(t *testing.T) {
 	for body, want := range map[string]string{
-		"v.put('user', {'name': a})\n    return v.show('profile')":                                    "v.show('profile') | web/profile.pt |",
+		"v.put('user', {'name': a})\n    return v.show('profile')":                                    "v.show('profile') | web/profile.pt |\nv.show('profile') | web/profile.pt |",
 		"v.put('user', a)\n    return v.show('profile')":                                              "v.show('profile') | web/profile.pt |",
 		"v.put('q', a)\n    return v.show('list')":                                                    "v.show('list') | web/list.pt |",
 		"if not a:\n        return v.show('error', {'message': b})\n    return v.show('list', q='x')": "v.show('error', {'message': b}) | web/error.pt |\nv.show('list', q='x') | web/list.pt |", // the second one stays in Review
@@ -309,40 +310,221 @@ func TestValueNamedLikeAPage(t *testing.T) {
 	}
 }
 
-// TestValueSetEarlier: a value that an earlier line set on the object of a page stays in Review, whatever
-// the lines after it do. One that the call itself hands over does not have the gap.
+// recordTexts are the records of page calls: sure, held, or the name of the one value that an earlier line gave. q@error stands
+// beside the text error. A star says that the code of the record does not go from the value to the page call.
+func recordTexts(uses []analysis.CandidateUse) string {
+	var out []string
+	for _, u := range uses {
+		name, _, earlier := analysis.EarlierValue(u)
+		given, code := "", ""
+		for _, e := range u.Context {
+			switch e.Kind {
+			case analysis.PageValueInside:
+				name += "@" + e.Text
+			case analysis.PageValueGiven:
+				given = e.Text
+			case analysis.PageValueCode:
+				code = e.Text
+			}
+		}
+		if earlier && (given == "" || !strings.HasPrefix(code, given) || !strings.HasSuffix(code, u.Sink.Text)) {
+			name += "*"
+		}
+		switch {
+		case earlier:
+			out = append(out, name)
+		case slices.ContainsFunc(u.Gaps, analysis.NothingToAsk):
+			out = append(out, "held")
+		default:
+			out = append(out, "sure")
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// TestValueSetEarlier: each value that an earlier line gave the object of a page has its own record. Where
+// the request cannot show what happens to it, it is held.
 func TestValueSetEarlier(t *testing.T) {
-	for body, want := range map[string]bool{
-		"return v.show('list', q=a)":                                                 false,
-		"v.put('n', 1)\n    return v.show('list', q=a)":                              false,
-		"v.put('other', a)\n    return v.show('list', q=a)":                          false,
-		"v.put('q', a)\n    return v.show('list')":                                   true,
-		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":  true,
-		"p = made_up.load('list')\n    return p.put('q', a)":                         false,
-		"p = made_up.load('list')\n    p.put('q', a)\n    return p.put('q', 'all')":  true,
-		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                       true,
-		"d = {}\n    d['q'] = 'all'\n    d['q'] = a\n    return v.show('list', d)":   true,
-		"d = {}\n    d['q'] = a\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
-		"d = {'q': a}\n    d['q'] = 'all'\n    return v.show('list', d)":             true,
-		"d = {'q': a}\n    del d['q']\n    return v.show('list', d)":                 true,
-		"d = flask.request.args\n    d['n'] = 'all'\n    return v.show('list', d)":   true,
-		"return made_up.load('list').put('q', a).put('q', 'all')":                    true,
-		"return made_up.load('list').put(q=a).put(q='all')":                          true,
-		"return made_up.load('list').put('q', a).put('n', 'all')":                    true,
-		"return made_up.load('list').put('q', 'all').put('q', a)":                    false,
-		"d = {'q': 'x', 'n': b}\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
-		"d = {'q': a}\n    d['other'] = 'all'\n    return v.show('list', d)":         true,
-		"d = {}\n    d['q'] = 'all'\n    d = {'q': a}\n    return v.show('list', d)": true,
+	for body, want := range map[string]string{
+		"return v.show('list', q=a)":                                                             "sure",
+		"v.put('n', 1)\n    return v.show('list', q=a)":                                          "sure",
+		"v.put('other', a)\n    return v.show('list', q=a)":                                      "sure",
+		"v.put('q', a)\n    return v.show('list')":                                               "q",
+		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":              "q n",
+		"p = made_up.load('list')\n    return p.put('q', a)":                                     "sure",
+		"p = made_up.load('list')\n    p.put('q', a)\n    return p.put('q', 'all')":              "held",
+		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                                   "held",
+		"d = {}\n    d['q'] = 'all'\n    d['q'] = a\n    return v.show('list', d)":               "held",
+		"d = {}\n    d['q'] = a\n    d['q'] = 'all'\n    return v.show('list', d)":               "held",
+		"d = {'q': a}\n    d['q'] = 'all'\n    return v.show('list', d)":                         "held",
+		"d = {'q': a}\n    del d['q']\n    return v.show('list', d)":                             "held",
+		"d = flask.request.args\n    d['n'] = 'all'\n    return v.show('list', d)":               "held",
+		"return made_up.load('list').put('q', a).put('q', 'all')":                                "held",
+		"return made_up.load('list').put(q=a).put(q='all')":                                      "held",
+		"return made_up.load('list').put('q', a).put('n', 'all')":                                "held",
+		"return made_up.load('list').put('q', 'all').put('q', a)":                                "sure",
+		"d = {'q': 'x', 'n': b}\n    d['q'] = 'all'\n    return v.show('list', d)":               "held",
+		"d = {'q': a}\n    d['other'] = 'all'\n    return v.show('list', d)":                     "held",
+		"d = {}\n    d['q'] = 'all'\n    d = {'q': a}\n    return v.show('list', d)":             "held",
+		"v.put('q', a)\n    v.put('n', b)\n    v.put('q', 'all')\n    return v.show('list')":     "q n",
+		"v.put(q=a)\n    v.put(q='all')\n    return v.show('list')":                              "q",
+		"v.q = a\n    return v.show('list')":                                                     "q",
+		"v.data.q = a\n    v.data.q = 'all'\n    return v.show('list')":                          "q",
+		"v.data['q'] = a\n    v.data = {}\n    return v.show('list')":                            "q",
+		"v.data = {'q': a}\n    return v.show('list')":                                           "held",
+		"v.put('user', {'q': a})\n    return v.show('list')":                                     "user held",
+		"v.log.q = a\n    return v.data.show('list')":                                            "",
+		"v.data.q = a\n    return v.data.show('list')":                                           "q",
+		"v.put('q', a)\n    prepare(v)\n    return v.show('list')":                               "held",
+		"v.put('q', a)\n    prepare(a)\n    return v.show('list')":                               "q",
+		"w = v\n    v.put('q', a)\n    w.put('q', 'all')\n    return v.show('list')":             "q",
+		"def fix():\n        v.clear()\n    v.put('q', a)\n    fix()\n    return v.show('list')": "q",
+		"v.put('q', a).put('q', 'all')\n    return v.show('list')":                               "q",
+		"v.put('q', a)\n    if b:\n        v.put('q', 'all')\n    return v.show('list')":         "q",
+		"v.put('q', a)\n    v = made_up.pages()\n    return v.show('list')":                      "",
+		"v.put('q', a)\n    v.vars = {'q': 'all'}\n    return v.show('list')":                    "q",
+		"v.put('q', a)\n    v.put('q', b)\n    return v.show('list')":                            "q q",
+		"v.put('q', a)\n    return v.show('list', q='all')":                                      "q",
+		"v.put('q', a)\n    with v:\n        pass\n    return v.show('list')":                    "held",
+		"v.put('q', a)\n    v.log(v.n)\n    return v.show('list')":                               "q",
+		"v.put('error', {'q': a})\n    return v.show('list')":                                    "q@error",
+		"v.put('q', a)\n    if not b:\n        return v\n    return v.show('list')":              "held",
+		"w = [v]\n    v.put('q', a)\n    w[0].put('q', 'all')\n    return v.show('list')":        "q",
+		"w = v.put('q', a)\n    w.put('q', 'all')\n    return v.show('list')":                    "q",
+		"with v as w:\n        w.put('q', 'all')\n    v.put('q', a)\n    return v.show('list')":  "q",
+		"prepare(v)\n    v.put('q', a)\n    return v.show('list')":                               "q",
+		"d = made_up.data()\n    d.q = a\n    return v.show('list', d)":                          "",
+		"v.data.q += a\n    return v.show('list')":                                               "q",
+		"v.put('q', a)\n    prepare(view=v)\n    return v.show('list')":                          "held",
+		"v.put('q', a)\n    w = v\n    return v.show('list')":                                    "held",
+		"load().view.put('q', a)\n    return load().view.show('list')":                           "held",
+		"load().put('q', a)\n    return load().show('list')":                                     "held",
+		"load().view.put('q', a)\n    return load(b).view.show('list')":                          "",
+		"d = {}\n    d['other'] = {'q': a}\n    return v.show('list', d)":                        "",
+		"prepare(view=v)\n    v.put('q', a)\n    return v.show('list')":                          "q",
+
+		// A line of a part that has ended before the page call cannot reach it.
+		"if b:\n        v.put('q', a)\n        return\n    return v.show('list')":                                                                                                "held",
+		"if b:\n        v.put('q', a)\n        raise b\n    return v.show('list')":                                                                                               "held",
+		"if b:\n        v.put('q', a)\n    else:\n        return v.show('list')":                                                                                                 "held",
+		"if b:\n        v.put('q', a)\n    elif a:\n        return v.show('list')":                                                                                               "held",
+		"match b:\n        case 1:\n            v.put('q', a)\n        case _:\n            return v.show('list')":                                                               "held",
+		"for x in b:\n        if x:\n            v.put('q', a)\n            break\n    return v.show('list')":                                                                    "q",
+		"while b:\n        if b.x:\n            v.put('q', a)\n        else:\n            return v.show('list')":                                                                 "q",
+		"for x in b:\n        if x:\n            v.put('q', a)\n            break\n        return b\n    return v.show('list')":                                                  "q",
+		"try:\n        v.put('q', a)\n    except E:\n        b()\n    else:\n        return v.show('list')":                                                                      "q",
+		"try:\n        v.put('q', a)\n        return b()\n    except E:\n        return v.show('list')":                                                                          "q",
+		"if b:\n        b()\n    elif v.put('q', a):\n        b()\n    else:\n        return v.show('list')":                                                                     "q",
+		"match b:\n        case 1 if v.put('q', a):\n            b()\n        case _:\n            return v.show('list')":                                                        "q",
+		"if b:\n        match b:\n            case 1 if v.put('q', a):\n                b()\n        return\n    return v.show('list')":                                          "held",
+		"for x in b:\n        v.put('q', a)\n        if x:\n            break\n        return ''\n    return v.show('list')":                                                     "q",
+		"while b:\n        v.put('q', a)\n        if a:\n            continue\n        return ''\n    return v.show('list')":                                                     "q",
+		"if b:\n        with b:\n            v.put('q', a)\n            return ''\n    return v.show('list')":                                                                    "q",
+		"if b:\n        for x in b:\n            v.put('q', a)\n        else:\n            b()\n        return ''\n    return v.show('list')":                                    "held",
+		"match b:\n        case 1:\n            v.put('q', a)\n            return ''\n    return v.show('list')":                                                                 "held",
+		"v.put('q', a)\n    match b:\n        case 1:\n            return ''\n    return v.show('list')":                                                                         "q",
+		"if b:\n        try:\n            b()\n        except E:\n            v.put('q', a)\n            return ''\n    return v.show('list')":                                   "held",
+		"if b:\n        try:\n            v.put('q', a)\n            return ''\n        finally:\n            b()\n    return v.show('list')":                                    "held",
+		"if b:\n        try:\n            v.put('q', a)\n            return ''\n        except* E:\n            b()\n    return v.show('list')":                                  "q",
+		"for x in b:\n        if x:\n            v.put('q', a)\n            return ''\n        return v.show('list')":                                                            "held",
+		"while b:\n        if b.x:\n            v.put('q', a)\n            return ''\n        return v.show('list')":                                                             "held",
+		"if b:\n        try:\n            v.put('q', a)\n        except E:\n            raise b\n        else:\n            raise a\n    return v.show('list')":                  "held",
+		"if b:\n        try:\n            v.put('q', a)\n        except E:\n            b()\n        else:\n            return ''\n        return ''\n    return v.show('list')": "held",
+		"if b:\n        try:\n            return b()\n        except E:\n            v.put('q', a)\n    return v.show('list')":                                                   "q",
+		"for y in b:\n        for x in y:\n            v.put('q', a)\n        else:\n            break\n        return ''\n    return v.show('list')":                            "q",
+		"for y in b:\n        while y:\n            v.put('q', a)\n        else:\n            continue\n        return ''\n    return v.show('list')":                            "q",
+		"if b:\n        v.put('q', a)\n        return v.show('error')\n    return v.show('list')":                                                                                "q held",
+		"with b:\n        if a:\n            v.put('q', a)\n            return ''\n        return v.show('list')":                                                                "held",
+		"with v.put('q', a):\n        return v.show('list')":                                                                                                                     "q",
+		// A function inside another one can run again. The next run has the object only when it comes from outside.
+		"def each(x):\n        if not x:\n            v.put('q', a)\n            return ''\n        return v.show('list')\n    return [each(x) for x in b]":                              "q",
+		"def each(x):\n        w = made_up.pages()\n        if not x:\n            w.put('q', a)\n            return ''\n        return w.show('list')\n    return [each(x) for x in b]": "held",
 	} {
-		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
+		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n} ${user}</p>", "web/error.pt": "<p>${q}</p>",
 			"app.py": "import flask\nimport made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
-		if len(uses) != 1 {
-			t.Errorf("%s: %d records", body, len(uses))
-			continue
+		if got := recordTexts(uses); got != want {
+			t.Errorf("%s: %s, want %s", body, got, want)
 		}
-		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
-			t.Errorf("%s: gap %v, want %v", body, got, want)
+	}
+}
+
+// TestValueSetEarlierForKnownRender: a call whose template the reader reads itself gets such a value too, beside the outputs of its page.
+func TestValueSetEarlierForKnownRender(t *testing.T) {
+	for body, want := range map[string]string{
+		"v.put('q', a)\n    return v.show('list.html', n=1)":                                   "q",
+		"v.put('q', a)\n    return v.show('list.html', n=a)":                                   "q",
+		"v.put('q', a)\n    return v.show('list.html', {'n': a})":                              "q",
+		"v.q = a\n    return v.show('list.html', n=made_up.find(a))":                           "q",
+		"v.put('q', a)\n    v.put('q', 'all')\n    return v.show('list.html', n=1)":            "q",
+		"page = 'list.html'\n    v.put('q', a)\n    return v.show(page, n=1)":                  "q",
+		"v.put('q', a)\n    return v.show(PAGES[b], n=1)":                                      "",
+		"v.put('q', a)\n    return v.show('list.html', q=a)":                                   "",
+		"v.put('q', a)\n    return v.show('list.html', q='all')":                               "q",
+		"v.put('q', a)\n    v = made_up.pages()\n    return v.show('list.html', n=1)":          "",
+		"v.show('list.html', q=a)\n    return v.show('list.html', n=1)":                        "",
+		"v.put('q', made_up.find(a))\n    return v.show('list.html', n=1)":                     "q",
+		"if b:\n        v.put('q', a)\n        return ''\n    return v.show('list.html', n=1)": "",
+		"w.put('q', a)\n    return v.show('list.html', n=1)":                                   "",
+		"v.q = a\n    v.view.show('list.html', n=1)\n    return v.view.show('list.html', n=1)": "q q",
+		"v.q = a\n    prepare(v.view)\n    return v.view.show('list.html', n=1)":               "",
+		"v.put('q', a)\n    prepare(v)\n    return v.show('list.html', n=1)":                   "",
+		"v.put('q', a)\n    return flask.render_template('list.html', n=1)":                    "",
+	} {
+		var uses []analysis.CandidateUse
+		for _, u := range pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>\n{{ n|safe }}\n", "templates/other.html": "<p>none</p>",
+			"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\nPAGES = {'l': 'list.html', 'o': 'other.html'}\n\n@app.route('/s')\ndef run():\n    a, b = flask.request.args.get('q'), made_up.b()\n    v, w = made_up.pages(), made_up.pages()\n    " + body + "\n"}) {
+			if _, _, earlier := analysis.EarlierValue(u); earlier {
+				if u.APIModel.ID != analysispacks.PageCallContract || u.XSS.ContentType != "unknown" {
+					t.Errorf("%s: the question depends on who shows the page", body)
+				}
+				uses = append(uses, u)
+			}
 		}
+		if got := recordTexts(uses); got != want {
+			t.Errorf("%s: %s, want %s", body, got, want)
+		}
+	}
+}
+
+// TestValueSetEarlierForGuessedPage: a page whose name comes from a function that another import can
+// replace still gives the value a question, and the record has the limit that keeps it from Protected.
+func TestValueSetEarlierForGuessedPage(t *testing.T) {
+	uses := pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>\n{{ n }}\n", "templates/other.html": "<p>none</p>",
+		"a.py": "def go():\n    return 'other.html'\n", "b.py": "def go():\n    return 'list.html'\n",
+		"app.py": "import flask\nimport made_up\ntry:\n    from a import go\nexcept ImportError:\n    from b import go\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a, v = flask.request.args.get('q'), made_up.pages()\n    v.put('q', a)\n    name = go()\n    return v.show(name, n=1)\n"})
+	if got := recordTexts(uses); got != "q" {
+		t.Fatalf("%s, want q", got)
+	}
+	if !slices.ContainsFunc(uses[0].Gaps, uncertainImport) {
+		t.Errorf("%+v, want the limit of the import", uses[0].Gaps)
+	}
+}
+
+// TestValueSetEarlierLeavesOtherRecords: the record of a value changes nothing on the way of the values that the call hands over.
+func TestValueSetEarlierLeavesOtherRecords(t *testing.T) {
+	for _, given := range []string{"pass", "v.put('q', a)", "v.put('q', a)\n    prepare(v)"} {
+		others := 0
+		for _, u := range pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>",
+			"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a, v = flask.request.args.get('q'), made_up.pages()\n    " + given + "\n    return v.show('list.html', {'other': a})\n"}) {
+			if _, _, earlier := analysis.EarlierValue(u); earlier {
+				continue
+			}
+			others++
+			if slices.ContainsFunc(u.Dependencies[0].Transfers, func(e analysis.Evidence) bool { return e.Kind == "call_argument_dependency" }) {
+				t.Errorf("%s: %+v", given, u.Dependencies[0].Transfers)
+			}
+		}
+		if others != 1 {
+			t.Errorf("%s: %d other records", given, others)
+		}
+	}
+}
+
+// TestValueSetEarlierInAnotherFunction: one object in two functions is not connected. Nobody can say which one runs first.
+func TestValueSetEarlierInAnotherFunction(t *testing.T) {
+	if got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>",
+		"app.py": "import made_up\nfrom flask import Flask, request\n\napp = Flask(__name__)\nkept = made_up.pages()\n\n@app.route('/one')\ndef one():\n    kept.put('q', request.args['q'])\n    return ''\n\n@app.route('/two')\ndef two():\n    return kept.show('list')\n"}); len(got) != 0 {
+		t.Errorf("%q", got)
 	}
 }
 
@@ -411,7 +593,7 @@ func TestHeldNextToAsked(t *testing.T) {
 	_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
 		"app.py": "import made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    v.put('n', b)\n    return v.show('list', q=a)\n"})
 	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
-	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+	if len(uses) != 2 || recordTexts(uses) != "sure n" || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
 		t.Errorf("%d records: %+v", len(uses), uses)
 	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
 	_, uses = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${rows}</p>",

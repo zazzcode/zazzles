@@ -81,8 +81,9 @@ A request that fails for good, or a judge that stops, also leaves the record una
 `applyPolicy` first looks at the contract (native MongoDB calls, SQL text with no driver contract), then at the kind. Every policy
 starts in Review. It stays there unless a rule for another status holds, and the last branch is always Review.
 
-Four gaps say that something around the dangerous call was not read: `framework_unknown`, `unresolved_wrapper`, `function_origin_unread`
-and `operation_from_name`, an operation of a package that is known by its name only. `judgeUnreadAround` takes them out of the
+Five gaps say that something around the dangerous call was not read: `framework_unknown`, `unresolved_wrapper`, `function_origin_unread`,
+`operation_from_name`, an operation of a package that is known by its name only, and `import_uncertain`, a called function that another
+import of its name can replace. The last one bars Protected only: a disclosure in a log that a scanner rule proves stands. `judgeUnreadAround` takes them out of the
 blockers, so the record is sent and an unsafe answer can be a Confirmed vulnerability. `applyPolicy` then turns Protected into Review.
 
 `operation_from_name` and `framework_unknown` can also mean that the dangerous call itself is known by a name or a form only.
@@ -116,7 +117,11 @@ unsafe output is established, and never Protected ([specification](../specificat
 `parse.AssembleXSSClaims`) keeps the record of the output and gives it the page. `pageOutput` recognizes it: it is asked both questions with its own contract. `not_this_operation` leaves its result as it is, or gives Review when the code sets no content type; an unsure answer gives Review.
 
 A record whose value is not certain to reach the page (`page_value_unresolved`, decided in `parse/page_maps.go` by counting the mentions of the map) or whose page has more settings than a request shows (`page_setup_cut`) is not asked: `analysis.NothingToAsk` keeps it in Review, because no answer about the output
-would say that the value arrives, or that nothing else decides it. A call that hands over certain and uncertain values gets one record for each kind (`parse.ByCertainty`).
+would say that the value arrives, or that nothing else decides it. The certain values of a call, each value that an earlier line gave, and the held ones have records of their own (`parse.PageRecords`).
+
+A value that an earlier line gave the object of the page, `view.set('q', q); view.show('list')`, has one record for one name of one line (`parse/page_values.go`). A line from which the program cannot get to the page call in one run of the function is held (`parse/page_reach.go`; every doubt is a way), except in a function inside another one that uses an object from outside, which can run again (`runsAgain` in `parse/page_values.go`). Its request has all code from that line to the page call and gets the
+question `resolve_page_value` (`page-value-v2`, `judge/page_value.go`): does the page still have this value? The question about the output is about this value too, and not about the least protected one of the page. `judgedOutput` takes an unsafe output only together with
+`arrives`. `replaced`, `not_this_page`, `cannot_tell` and no answer give Review with the gap `render_output_unresolved` and the reason. Nothing is closed or Protected by this question ([specification](../specifications/scan/page-values-set-earlier.md)).
 
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
 start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v4`). `applyDestinationStart` runs after the policy of the

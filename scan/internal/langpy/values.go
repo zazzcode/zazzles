@@ -36,6 +36,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
 	a.taken = a.taken && b.taken
+	a.guessed = a.guessed || b.guessed
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {
@@ -219,7 +220,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			v.built = true
 		}
 		v = pyTransfer(v, m.evidence("assignment", n))
-		f.setElement(n, left, v)
+		f.pageField(n, left, v)
 		if left != nil && left.Kind() == "identifier" {
 			f.env[pyText(m, left)] = f.keepLate(v)
 		} else if left != nil && n.Kind() == "assignment" && (left.Kind() == "pattern_list" || left.Kind() == "tuple_pattern") {

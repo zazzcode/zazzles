@@ -3,12 +3,10 @@ package langpy
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -23,18 +21,18 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}
 		locals := f.renderTemplate(n)
-		unread := f.unreadLocals(locals, nil)
+		handed := f.localValues(locals, nil)
 		f.templateUsed = nil
-		f.pageRest(n, unread, before)
+		f.pageRest(n, f.pageTexts(n.ChildByFieldName("arguments"))[0], handed, before)
 		return pythonValue{rendered: true}
 	}
 	if v, ok := f.constantLookup(n); ok {
 		return v
 	}
 	before := len(f.report.Uses)
-	if ok, rest, unread := f.renderNamed(n); ok {
+	if ok, rest, names, handed := f.renderNamed(n); ok {
 		f.noteMethod(n, nil, nil, true)
-		if made := len(f.report.Uses); f.pageRest(n, unread, before) && len(f.report.Uses) > made {
+		if f.pageRest(n, names, handed, before) {
 			rest = pyTransfer(rest, m.evidence("call_argument_dependency", n)) // an output of it gets the page
 		}
 		if len(rest.deps) > 0 {
@@ -251,7 +249,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 			if callable := f.staticCallable(n); callable != nil {
 				return pythonValue{callable: callable}
 			}
-			return f.helper(n, target, target.funcs[key], values, kwValues)
+			return f.helper(n, &pythonBoundCallable{module: target, fn: target.funcs[key], open: f.importOpen(n, fn)}, values, kwValues)
 		}
 	}
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
@@ -313,9 +311,9 @@ func (f *pythonFlow) builtin(name string) bool {
 	_, local := f.env[name]
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil
 }
-func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node, values, named []pythonValue) pythonValue {
-	v := f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values, named...)
-	if s := f.route.selecting; s != nil && s.same(&pythonBoundCallable{module: m, fn: fn}) {
+func (f *pythonFlow) helper(call *sitter.Node, callable *pythonBoundCallable, values, named []pythonValue) pythonValue {
+	v := f.boundHelper(call, callable, values, named...)
+	if s := f.route.selecting; s != nil && s.same(callable) {
 		if len(values) != 2 || !fromRequestPath(values[0]) || !fromRequestPath(values[1]) {
 			f.unfollowed("The selecting function is called with a value that is not from the request path", call)
 			return v
@@ -327,6 +325,12 @@ func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node,
 
 // boundHelper runs a project function. named are the values of its named arguments.
 func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue, named ...pythonValue) pythonValue {
+	if callable.open {
+		last := *callable
+		last.open = false
+		v := f.boundHelper(call, &last, values, named...)
+		return guessedValue(withArguments(v, slices.Concat(values, named)), f.module.evidence("call_argument_dependency", call))
+	}
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, callable.evidence...)
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
@@ -446,120 +450,6 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	}
 	return pyTransfer(h.returns, f.module.evidence("helper_return", call))
 }
-func (f *pythonFlow) outbound(q string) bool {
-	for _, p := range []string{"requests.", "httpx."} {
-		if strings.HasPrefix(q, p) {
-			switch strings.TrimPrefix(q, p) {
-			case "get", "post", "put", "patch", "delete", "head", "request":
-				return true
-			}
-		}
-	}
-	return q == "urllib.request.urlopen"
-}
-
-// pyNetworkClients are the network clients of the standard library whose names do not say
-// HTTP. Their meaning is fixed, so they are listed and not known by a name rule: the first
-// argument, or the keyword given here, is the host or the URL that they connect to.
-var pyNetworkClients = map[string]string{
-	"ftplib.FTP": "host", "ftplib.FTP_TLS": "host",
-	"smtplib.SMTP": "host", "smtplib.SMTP_SSL": "host", "smtplib.LMTP": "host",
-	"poplib.POP3": "host", "poplib.POP3_SSL": "host",
-	"imaplib.IMAP4": "host", "imaplib.IMAP4_SSL": "host",
-	"telnetlib.Telnet":          "host",
-	"socket.create_connection":  "address", // a (host, port) pair
-	"asyncio.open_connection":   "host",
-	"xmlrpc.client.ServerProxy": "uri", "xmlrpc.client.Server": "uri",
-	"urllib.robotparser.RobotFileParser": "url", // read() requests it
-}
-
-// networkClient records a network client of the standard library when a value from
-// outside selects its host or URL.
-func (f *pythonFlow) networkClient(n, fn *sitter.Node, q string, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
-	key, listed := pyNetworkClients[q]
-	if !listed || f.set.commandTampered(f.module, strings.Split(q, ".")[0]) {
-		return
-	}
-	var destination pythonValue
-	if len(values) > 0 {
-		destination = values[0]
-	}
-	if keyword, value := pythonKeywordValue(f.module, n, kwNodes, kwValues, key); keyword != nil {
-		destination = value
-	}
-	if fromOutside(destination) {
-		f.ssrf(n, q, fn, destination, analysispacks.PythonNetworkClientContract, nil)
-	}
-}
-func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
-	if name == "print" && f.builtin("print") {
-		return true
-	}
-	if v.binding == pyPackageLogger {
-		return pyPackageLogMethods[method]
-	}
-	if strings.HasPrefix(q, "logging.") || v.binding == "logger" {
-		switch method {
-		case "debug", "info", "warning", "warn", "error", "exception", "critical", "log":
-			return true
-		}
-		switch strings.TrimPrefix(q, "logging.") {
-		case "debug", "info", "warning", "error", "exception", "critical", "log":
-			return true
-		}
-	}
-	return false
-}
-func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
-	var claims []analysis.Gap
-	var entries []string
-	for _, d := range v.deps {
-		key := d.key
-		if pyWholePart(d) != "" {
-			key = "" // the whole part, every field of it
-		}
-		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)
-		if d.container == "session" {
-			class = "container"
-		}
-		if class == "" {
-			continue
-		}
-		entries = parse.AddFieldEntry(entries, entry)
-		kind, detail := "log_sensitive_field_hint", hint+" field hint: "+d.key
-		switch {
-		case d.protection == "non_content":
-			kind, detail = "log_non_content_only", "only a derived non-content fact is emitted"
-		case d.protection == "unknown":
-			kind, detail = "log_transform_unresolved", "unmodeled content transformation"
-		case class == "protocol_credential":
-			kind, detail = "log_protocol_credential", "HTTP credential content is emitted"
-		case class == "container":
-			kind, detail = "log_request_container", "whole request/session container may include sensitive data"
-		}
-		claims = append(claims, f.gap(kind, detail, n))
-		if d.dep.Source.Kind == "literal_sensitive_source" {
-			claims = append(claims, f.gap("log_literal_sensitivity_unresolved", "Email syntax alone does not establish that a constant address is private or identifies a person", n))
-		}
-	}
-	leftOut := slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "dependency_limit" })
-	if leftOut && len(claims) > 0 {
-		// The content itself can be on a path that was left out.
-		claims = append(claims, f.gap("log_transform_unresolved", "a path of the logged value was left out", n))
-	}
-	if len(claims) == 0 {
-		if leftOut {
-			// The sensitive field can be one that was left out.
-			f.keepGaps([]analysis.Gap{f.gap("dependency_limit", "A logged value can be set in more than 64 ways; a log record of it can be missing", n)})
-		}
-		return
-	}
-	u := f.addUse("log_sink_candidate", n, v)
-	u.SensitiveFieldEntries = entries
-	u.Context = append(u.Context, f.module.evidence("logger_binding", n.ChildByFieldName("function")))
-	u.Gaps = append(u.Gaps, claims...)
-	u.Gaps = append(u.Gaps, f.gap("log_destination_unresolved", "logger handlers/formatters/retention not modeled", n))
-}
 
 func (f *pythonFlow) callArguments(n *sitter.Node) ([]*sitter.Node, []pythonValue, pythonValue) {
 	nodes, values, all, _, _ := f.callArgumentsKW(n)
@@ -591,111 +481,4 @@ func (f *pythonFlow) callArgumentsKW(n *sitter.Node) ([]*sitter.Node, []pythonVa
 		}
 	}
 	return nodes, values, all, kwNodes, kwValues
-}
-
-// pythonRegexFlags maps re flag names to the classifier's flag letters.
-var pythonRegexFlags = map[string]string{"re.I": "i", "re.IGNORECASE": "i", "re.X": "x", "re.VERBOSE": "x", "re.A": "a", "re.ASCII": "a",
-	"re.S": "s", "re.DOTALL": "s", "re.M": "m", "re.MULTILINE": "m"}
-
-// regexMatch models re.match/fullmatch/search(<literal>, subject[, flags]):
-// the match object holds substrings of the subject, so it keeps the
-// subject's paths with a regex_match transfer.
-func (f *pythonFlow) regexMatch(n *sitter.Node, q string, nodes []*sitter.Node, values []pythonValue) (pythonValue, bool) {
-	if q != "re.match" && q != "re.fullmatch" && q != "re.search" {
-		return pythonValue{}, false
-	}
-	if len(nodes) < 2 || len(nodes) > 3 || nodes[0].Kind() != "string" || nodes[1].Kind() == "keyword_argument" {
-		return pythonValue{}, false
-	}
-	m := f.module
-	pattern, ok := analysispacks.PythonStringLiteral(pyText(m, nodes[0]))
-	if !ok {
-		return pythonValue{}, false
-	}
-	flags := ""
-	if len(nodes) == 3 {
-		text := pyText(m, nodes[2])
-		if nodes[2].Kind() == "keyword_argument" {
-			key := pyText(m, nodes[2].ChildByFieldName("name"))
-			if key != "flags" {
-				return pythonValue{}, false
-			}
-			text = pyText(m, nodes[2].ChildByFieldName("value"))
-		}
-		for _, part := range strings.Split(text, "|") {
-			letter, known := pythonRegexFlags[strings.TrimSpace(part)]
-			if !known {
-				return pythonValue{}, false
-			}
-			flags += letter
-		}
-	}
-	v := pyTransfer(values[1], m.evidence("regex_match", n))
-	v.literal, v.constant, v.fields, v.finite = "", false, nil, nil
-	v.regex = &pythonRegex{pattern: pattern, flags: flags, text: pyText(m, nodes[0]), call: m.evidence("regex_match", n)}
-	return v, true
-}
-
-// regexGroup models m.group(n) on a literal regex match object: group n of
-// the subject, recorded as a regex_capture transform on each path.
-func (f *pythonFlow) regexGroup(n, fn *sitter.Node, nodes []*sitter.Node) (pythonValue, bool) {
-	m := f.module
-	object := pyField(fn, "object")
-	if fn.Kind() != "attribute" || object == nil || object.Kind() != "identifier" || pyText(m, pyField(fn, "attribute")) != "group" || len(nodes) != 1 || nodes[0].Kind() != "integer" {
-		return pythonValue{}, false
-	}
-	match, ok := f.env[pyText(m, object)]
-	if !ok || match.regex == nil {
-		return pythonValue{}, false
-	}
-	group, err := strconv.Atoi(pyText(m, nodes[0]))
-	if err != nil || group < 1 {
-		return pythonValue{}, false
-	}
-	re := match.regex
-	sub, ok := analysispacks.CaptureSubPattern(re.pattern, group)
-	if !ok {
-		return pythonValue{}, false
-	}
-	class := analysispacks.ClassifyCapture(sub, analysispacks.FlavorPython, re.flags)
-	v := pyTransfer(match, m.evidence("regex_capture", n))
-	v.regex = nil
-	v.deps = append([]pythonDep{}, v.deps...)
-	for i := range v.deps {
-		d := &v.deps[i]
-		d.dep.Transforms = append(append([]analysis.ValueTransform{}, d.dep.Transforms...), analysis.ValueTransform{Kind: "regex_capture", At: parse.Span(m.file, n),
-			Flavor: analysispacks.FlavorPython, Pattern: re.pattern, Flags: re.flags, Group: group, SubPattern: sub, Class: class.Class, Alphabet: class.Alphabet,
-			Regex: re.text, Tests: []string{re.call.Text, pyText(m, object)}})
-	}
-	return v, true
-}
-
-// regexMatchTest reports a condition that only tests the presence of a
-// literal regex match object: the regex test itself.
-func (f *pythonFlow) regexMatchTest(text string) bool {
-	for name, v := range f.env {
-		if v.regex != nil && parse.MentionsAny(text, []string{name}) && parse.PresenceOnlyCondition(text, []string{name}) {
-			return true
-		}
-	}
-	return false
-}
-
-func (f *pythonFlow) recordLoggingPrivacy(n *sitter.Node, nodes []*sitter.Node, values []pythonValue, keyword bool) {
-	if !f.report.WantsLoggingOperation(parse.HTTPEntry(f.route.route, analysis.Evidence{}, ""), f.route.module.file) {
-		return
-	}
-	op := parse.LoggingOperation(n, nodes, f.module.evidence("logger_binding", n.ChildByFieldName("function")), f.module.evidence, func(i int) []analysis.LoggingInput {
-		var sources []analysis.LoggingInput
-		if i < len(values) {
-			for _, d := range values[i].deps {
-				if d.dep.Source.Kind == "input_source" && d.container != "" && d.key != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 {
-					sources = append(sources, parse.LoggingInput(d.key, d.dep))
-				}
-			}
-		}
-		return sources
-	})
-	op.Direct = op.Direct && f.depth == 0 && !keyword
-	f.report.RecordLoggingOperation(f.invocation.ID, op)
 }

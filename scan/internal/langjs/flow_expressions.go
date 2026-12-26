@@ -150,6 +150,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		if f.client != nil && f.clientAssignment(n, left, v) {
 			return v
 		}
+		f.pageField(n, left, v)
 		if left != nil && left.Kind() == "identifier" {
 			f.env[left.Utf8Text(src)] = v
 			if left.Utf8Text(src) == f.request {
@@ -177,6 +178,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		if f.client != nil && f.clientAssignment(n, left, v) {
 			return v
 		}
+		f.pageField(n, left, v)
 		if left != nil && left.Kind() == "identifier" {
 			if _, known := f.env[left.Utf8Text(src)]; known {
 				f.env[left.Utf8Text(src)] = v

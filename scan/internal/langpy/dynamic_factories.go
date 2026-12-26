@@ -259,7 +259,8 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 func (f *pythonFlow) staticCallable(call *sitter.Node) *pythonBoundCallable {
 	count := 0
 	routes := []pythonRoute{}
-	h := &pythonStatic{set: f.set, module: f.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &routes}
+	guessed := ""
+	h := &pythonStatic{guessed: &guessed, set: f.set, module: f.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &routes}
 	for k, v := range f.env {
 		if v.constant {
 			h.env[k] = staticText(v.literal)
@@ -274,7 +275,12 @@ func (f *pythonFlow) staticCallable(call *sitter.Node) *pythonBoundCallable {
 		if target != nil && target.funcs[key] != nil {
 			evidence = append(evidence, target.evidence("selection_definition", target.funcs[key]))
 		}
-		return &pythonBoundCallable{module: v.module, fn: v.fn, evidence: evidence}
+		out := &pythonBoundCallable{module: v.module, fn: v.fn, evidence: evidence}
+		if guessed != "" {
+			out.open = true
+			f.openGap(call, guessed)
+		}
+		return out
 	}
 	return nil
 }
@@ -296,7 +302,7 @@ func (f *pythonFlow) constantCondition(n *sitter.Node) (bool, bool) {
 		switch n.Kind() {
 		case "identifier":
 			v, ok := f.env[pyText(f.module, n)]
-			return ok && v.constant
+			return ok && v.constant && !v.guessed
 		case "string", "true", "false", "integer":
 			return true
 		case "comparison_operator", "boolean_operator", "not_operator":

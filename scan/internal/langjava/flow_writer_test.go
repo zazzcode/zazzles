@@ -136,7 +136,7 @@ func (w *genWriter) node(n *genNode) {
 
 func genSource(methods []*genMethod) (string, map[int]int) {
 	w := &genWriter{starts: map[int]int{}}
-	w.WriteString(httpImports + "@RestController class C {\n")
+	w.WriteString(httpImports + "@RestController class C {\n private String " + strings.Join(genNames, ", ") + ";\n")
 	for _, m := range methods {
 		if m.name == "" {
 			w.WriteString(` @GetMapping("/a") public void show(@RequestParam("a") String a, @RequestParam("b") String b) `)

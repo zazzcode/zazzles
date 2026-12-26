@@ -58,12 +58,6 @@ type flow struct {
 	returns *[]value
 }
 
-// A local is a declared name and what the name meant before.
-type local struct {
-	name   string
-	before *value
-}
-
 type visit struct {
 	call   *sitter.Node
 	method *method
@@ -146,7 +140,7 @@ func (s *source) followHandler(w *valueWalk) {
 		in := &w.ctx.Inputs[i]
 		f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}}
 	}
-	f.statement(w.handler.body)
+	f.scope(w.handler.body)
 }
 
 func (w *valueWalk) spend(n int) bool {
@@ -212,15 +206,6 @@ func (w *valueWalk) either(at *sitter.Node, a, b *value) *value {
 	return &v
 }
 
-func (f *flow) declare(name *sitter.Node, v value) {
-	f.bind(f.src.text(name), &v)
-}
-
-func (f *flow) bind(name string, v *value) {
-	f.locals = append(f.locals, local{name, f.env[name]})
-	f.env[name] = v
-}
-
 // A name that is not in scope is a field, which holds no input.
 func (f *flow) assign(at *sitter.Node, name string, v value) {
 	if f.env[name] == nil {
@@ -237,19 +222,6 @@ func (f *flow) assign(at *sitter.Node, name string, v value) {
 	}
 }
 
-// leaveScope gives each name declared since the mark the meaning that it had
-// before. A field with the same name is then not read as a local.
-func (f *flow) leaveScope(mark int) {
-	for _, l := range slices.Backward(f.locals[mark:]) {
-		if l.before == nil {
-			delete(f.env, l.name)
-		} else {
-			f.env[l.name] = l.before
-		}
-	}
-	f.locals = f.locals[:mark]
-}
-
 func (f *flow) statement(n *sitter.Node) {
 	if n == nil || f.ended || !f.spend(1) {
 		return
@@ -257,13 +229,9 @@ func (f *flow) statement(n *sitter.Node) {
 	if valueStatementHook != nil {
 		valueStatementHook(f.src, n)
 	}
-	mark := len(f.locals)
 	switch n.Kind() {
 	case "block":
-		for _, child := range codeChildren(n) {
-			f.statement(child)
-		}
-		f.leaveScope(mark)
+		f.scope(codeChildren(n)...)
 	case "expression_statement":
 		for _, child := range codeChildren(n) {
 			if child.Kind() == "switch_expression" {
@@ -308,17 +276,16 @@ func (f *flow) statement(n *sitter.Node) {
 	}
 }
 
-// Without an else, what follows a branch that ended runs only when the
-// condition is false, and keeps the pattern variables of that case.
 func (f *flow) branch(n *sitter.Node) {
-	other := n.ChildByFieldName("alternative")
+	body, other := n.ChildByFieldName("consequence"), n.ChildByFieldName("alternative")
 	yes, no := f.condition(n.ChildByFieldName("condition"))
-	yes.statement(n.ChildByFieldName("consequence"))
-	if other == nil && yes.ended {
+	yes.scope(body)
+	if other == nil && f.matched(no) && !f.completes(body) {
+		// What follows runs only when the condition is false.
 		f.env, f.locals, f.ended = no.env, no.locals, no.ended
 		return
 	}
-	no.statement(other)
+	no.scope(other)
 	f.merge(n, yes, no)
 }
 
@@ -336,7 +303,7 @@ func (f *flow) unreadStatement(n *sitter.Node) {
 	for _, child := range codeChildren(n) {
 		switch {
 		case child.Kind() == "block" || strings.HasSuffix(child.Kind(), "_statement"):
-			inner.statement(child)
+			inner.scope(child)
 		case n.Kind() != "labeled_statement":
 			inner.eval(child)
 		}
@@ -390,7 +357,7 @@ func (f *flow) try(n *sitter.Node) {
 		}
 		body.declare(r.ChildByFieldName("name"), body.step(body.eval(opened), "assignment", r))
 	}
-	body.statement(n.ChildByFieldName("body"))
+	body.scope(n.ChildByFieldName("body"))
 	branches := []*flow{body}
 	caught := maps.Clone(seen)
 	var final *sitter.Node
@@ -404,7 +371,7 @@ func (f *flow) try(n *sitter.Node) {
 					b.declare(p.ChildByFieldName("name"), value{})
 				}
 			}
-			b.statement(clause.ChildByFieldName("body"))
+			b.scope(clause.ChildByFieldName("body"))
 			branches = append(branches, b)
 		case "finally_clause":
 			final = clause
@@ -422,7 +389,7 @@ func (f *flow) try(n *sitter.Node) {
 	always.env = seen
 	f.merge(n, branches...)
 	for _, block := range codeChildren(final) {
-		always.statement(block)
+		always.scope(block)
 		if always.ended && f.returns != nil {
 			*f.returns = slices.Delete(*f.returns, before.returns, returned)
 		}
@@ -432,10 +399,10 @@ func (f *flow) try(n *sitter.Node) {
 			for name := range after.env {
 				after.env[name] = way.env[name]
 			}
-			after.statement(block)
+			after.scope(block)
 			way.env, way.ended = after.env, after.ended
 		}
-		f.statement(block)
+		f.scope(block)
 	}
 }
 

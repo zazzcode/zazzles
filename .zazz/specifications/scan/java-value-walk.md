@@ -72,7 +72,9 @@ without reading it against this contract).
    a loop body, a group of a `switch`, a `catch`. A name that a body brings in, by a declaration or by a
    pattern, ends with that body, and the name then has the binding that it had before. The one exception is
    a declaration in a `switch` group, which the later groups of that `switch` know; a pattern name is never
-   carried on. A call that
+   carried on. How far a pattern name reaches after its statement follows Java's rule of whether the
+   statement can complete. One stated limit: after a labelled loop the name is dropped, and the label leaves
+   `java_statement_unread`. A call that
    the walk does not know gives the join of its receiver and arguments, marked as not fully read, with one gap
    `java_call_unread` at the call when that join holds an input and the result is used: assigned, passed on
    or returned. A result that is dropped, or used only in a condition, gives no gap. An object creation and

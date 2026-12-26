@@ -143,7 +143,7 @@ func (f *flow) eval(n *sitter.Node) value {
 			f.discard(n)
 			return plainValue()
 		}
-		return f.union(n, f.eval(n.ChildByFieldName("operand")))
+		return f.number(n, f.eval(n.ChildByFieldName("operand")))
 	case "assignment_expression":
 		return f.assignment(n)
 	case "field_access":
@@ -196,17 +196,21 @@ func (f *flow) markedInside(object *sitter.Node, v value) bool {
 
 // match gives every name of a pattern the value that it is matched against.
 func (f *flow) match(pattern *sitter.Node, v value) {
+	bind := func(name *sitter.Node) {
+		held := f.step(v, "assignment", pattern)
+		f.bind(f.src.text(name), &held, true)
+	}
 	switch pattern.Kind() {
 	case "instanceof_expression":
 		if name := pattern.ChildByFieldName("name"); name != nil {
-			f.declare(name, f.step(v, "assignment", pattern))
+			bind(name)
 			return
 		}
 		pattern = pattern.ChildByFieldName("pattern")
 	case "type_pattern", "record_pattern_component":
 		for _, child := range codeChildren(pattern) {
 			if child.Kind() == "identifier" {
-				f.declare(child, f.step(v, "assignment", pattern))
+				bind(child)
 			}
 		}
 		return
@@ -223,18 +227,21 @@ func (f *flow) match(pattern *sitter.Node, v value) {
 }
 
 func (f *flow) update(n *sitter.Node) value {
-	var v value
-	for _, child := range codeChildren(n) {
-		held := f.eval(child)
-		v = f.union(n, held)
-		if len(v.inputs) == 0 && !slices.ContainsFunc(held.alternatives(), func(t heldText) bool { return t.open }) {
-			v.texts = plainValue().texts
-		}
-		if child.Kind() == "identifier" {
-			f.assign(n, f.src.text(child), f.step(v, "assignment", n))
-		}
+	child := codeChildren(n)[0]
+	v := f.number(n, f.eval(child))
+	if child.Kind() == "identifier" {
+		f.assign(n, f.src.text(child), f.step(v, "assignment", n))
 	}
 	return v
+}
+
+// number is the result of an operator other than the one that joins strings. It
+// keeps the inputs, and is as known as its parts.
+func (f *flow) number(n *sitter.Node, parts ...value) value {
+	if slices.ContainsFunc(parts, func(p value) bool { return !p.read() }) {
+		return f.union(n, parts...)
+	}
+	return plainValue()
 }
 
 // An escape or a text block leaves a hole whose quotes are not known.
@@ -267,7 +274,7 @@ func (f *flow) binary(n *sitter.Node) value {
 	if operator == "+" {
 		return f.concat(n, left, right)
 	}
-	return f.union(n, left, right)
+	return f.number(n, left, right)
 }
 
 func (f *flow) assignment(n *sitter.Node) value {
@@ -289,7 +296,7 @@ func (f *flow) assignment(n *sitter.Node) value {
 	case "+=":
 		v = f.concat(n, before, v)
 	default:
-		v = f.union(n, before, v)
+		v = f.number(n, before, v)
 	}
 	if name != "" {
 		f.assign(n, name, f.step(v, "assignment", n))
@@ -310,14 +317,14 @@ func (f *flow) lambda(n *sitter.Node) value {
 		for _, p := range codeChildren(params) {
 			if p.Kind() != "identifier" {
 				_, name := parameterParts(f.src, p)
-				inner.env[name] = &value{}
+				inner.bind(name, &value{}, false)
 				continue
 			}
 			inner.declare(p, value{})
 		}
 	}
 	if body := n.ChildByFieldName("body"); body.Kind() == "block" {
-		inner.statement(body)
+		inner.scope(body)
 	} else {
 		returns = append(returns, inner.eval(body))
 	}

@@ -47,6 +47,23 @@ to a method of another class, and 10 write the statement as text. The gaps are t
 value goes into code that is not read and the result is used; they are the measure for the next parts: the other analyzers on the new
 walk, and methods of other classes and superclasses. BenchmarkJava-test needs servlets.
 
+**First live check**, 2026-12-26, by the owner's word: one judged scan of WebGoat-test, SQL family only, with
+`gemini-decision-1`, built from `c89365d3a`. 20 requests, all completed, 17 seconds.
+
+| Result | Records |
+|---|---:|
+| Confirmed | 8 |
+| Not applicable: the call writes the statement as text, or passes it to another class | 11 |
+| Review | 1 |
+| Protected | 0 |
+
+The eight confirmed records are calls that execute or prepare a statement built from the request. The ten
+calls that write the statement as text were all judged to be no database operation. One execution,
+`SqlInjectionLesson8.java:142`, was held in Review; its statement is built by concatenation in the source.
+One call hands the statement to a method of another class that executes it, which the walk does not enter
+yet. This is one application whose lessons are weak on purpose: it shows that real weaknesses are found and
+confirmed, and says little about safe code.
+
 **Order of work.**
 
 1. Finish [#722](https://github.com/zazzcode/zazzles/pull/722) as groundwork for the client binding.

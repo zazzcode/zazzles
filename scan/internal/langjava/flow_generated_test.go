@@ -20,13 +20,13 @@ import (
 
 // The test writes random handler bodies, runs each one with every choice of its
 // conditions and exceptions, and compares what arrives at a call with the record
-// of the walk. ZAZZLES_WALK_PROGRAMS sets another number of programs and
-// ZAZZLES_WALK_SEED runs one seed.
+// of the walk. ZAZZLES_WALK_SEED sets the first seed and
+// ZAZZLES_WALK_PROGRAMS the number of programs.
 
 // genRecord is what the walk says about one argument of a call.
 type genRecord struct {
-	inputs  int
-	limited bool
+	inputs        int
+	limited, loop bool
 }
 
 func genRecords(uses []analysis.CandidateUse, starts map[int]int) map[string]genRecord {
@@ -42,6 +42,7 @@ func genRecords(uses []analysis.CandidateUse, starts map[int]int) map[string]gen
 		}
 		for i, arg := range args {
 			r := genRecord{limited: len(u.Completeness.Judged) > 0}
+			r.loop = slices.ContainsFunc(u.Completeness.Judged, func(g analysis.Gap) bool { return g.Kind == loopGap })
 			for _, d := range u.Dependencies {
 				if at := d.Transfers[len(d.Transfers)-1].Span; at.StartByte >= arg.Span.StartByte && at.EndByte <= arg.Span.EndByte {
 					r.inputs |= map[bool]int{true: genInputA, false: genInputB}[strings.HasSuffix(d.Source.Text, " a")]
@@ -55,24 +56,26 @@ func genRecords(uses []analysis.CandidateUse, starts map[int]int) map[string]gen
 
 // genProblem compares the runs with the records. An empty result means that they
 // agree.
-func genProblem(arrived map[string][2]int, complete bool, records map[string]genRecord, gaps []analysis.Gap) string {
-	cut := false
+func genProblem(arrived map[string][2]int, complete bool, records map[string]genRecord, gaps []analysis.Gap, starts map[int]int) string {
+	cut := map[string]bool{} // Calls that are too long for a record.
 	for _, g := range gaps {
 		if g.Kind == "java_value_walk_failed" {
 			return g.Detail
 		}
-		cut = cut || g.Kind == "work_limit" // Such as a call that is too long for a record.
+		if id := starts[g.At.StartByte]; g.Kind == "work_limit" && id != 0 {
+			cut[strconv.Itoa(id)] = true
+		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(arrived)) {
 		any, once := arrived[key][0], arrived[key][1]
 		r, recorded := records[key]
 		switch {
-		case !recorded && once != 0 && !cut:
+		case !recorded && once != 0 && !cut[genCall(key)]:
 			return fmt.Sprintf("%s: no record, and %b arrives in one round", key, once)
-		case recorded && once&^r.inputs != 0 && !r.limited:
+		case recorded && once&^r.inputs != 0:
 			return fmt.Sprintf("%s: %b arrives in one round and the record has %b", key, once, r.inputs)
-		case recorded && any&^r.inputs != 0 && !r.limited:
-			return fmt.Sprintf("%s: %b arrives, the record has %b and no limit", key, any, r.inputs)
+		case recorded && any&^r.inputs != 0 && !r.loop:
+			return fmt.Sprintf("%s: %b arrives, the record has %b and no loop gap", key, any, r.inputs)
 		}
 	}
 	if complete {
@@ -85,14 +88,31 @@ func genProblem(arrived map[string][2]int, complete bool, records map[string]gen
 	return ""
 }
 
+// genCall is the ID of the call in a key.
+func genCall(key string) string {
+	path, _, _ := strings.Cut(key, "]")
+	return path[strings.LastIndexAny(path, "[ ")+1:]
+}
+
+// genLooped finds a marked call in a loop or after one.
+func genLooped(n *genNode, looped *bool) bool {
+	if n == nil {
+		return false
+	}
+	*looped = *looped || n.kind == "while" || n.kind == "do" || n.kind == "for" || n.kind == "each"
+	return n.kind == "mark" && *looped || slices.ContainsFunc(n.parts, func(p *genNode) bool { return genLooped(p, looped) })
+}
+
 // genTally sums what one worker saw.
 type genTally struct {
 	records, limited, whole, failures int
+	reached, loops                    int // Programs with a record, and with a call in or after a loop.
 	shortest                          string
 }
 
 func (c *genTally) add(o genTally) {
 	c.records, c.limited, c.whole, c.failures = c.records+o.records, c.limited+o.limited, c.whole+o.whole, c.failures+o.failures
+	c.reached, c.loops = c.reached+o.reached, c.loops+o.loops
 	c.fail(o.shortest)
 }
 
@@ -113,11 +133,11 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 	}
 	arrived, complete := genArrivals(methods, seed)
 	if problem == "" {
-		problem = genProblem(arrived, complete, genRecords(out.Uses, starts), out.Gaps)
+		problem = genProblem(arrived, complete, genRecords(out.Uses, starts), out.Gaps, starts)
 	}
 	if problem != "" {
 		c.failures++
-		c.fail(fmt.Sprintf("seed %d (path, call, argument) %s\n%s", seed, problem, text))
+		c.fail(fmt.Sprintf("seed %d (path, call, argument) %s\nRun it again with ZAZZLES_WALK_SEED=%d ZAZZLES_WALK_PROGRAMS=1 go test ./scan/internal/langjava -run TestJavaValueWalkGenerated\n%s", seed, problem, seed, text))
 	}
 	for _, u := range out.Uses {
 		c.records++
@@ -127,6 +147,12 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 	}
 	if complete {
 		c.whole++
+	}
+	if len(out.Uses) > 0 {
+		c.reached++
+	}
+	if slices.ContainsFunc(methods, func(m *genMethod) bool { looped := false; return genLooped(m.body, &looped) }) {
+		c.loops++
 	}
 }
 
@@ -139,7 +165,7 @@ func TestJavaValueWalkGenerated(t *testing.T) {
 		programs = n
 	}
 	if n, err := strconv.ParseUint(os.Getenv("ZAZZLES_WALK_SEED"), 10, 64); err == nil {
-		first, programs = n, 1
+		first = n
 	}
 	var next atomic.Uint64
 	var mu sync.Mutex
@@ -166,7 +192,8 @@ func TestJavaValueWalkGenerated(t *testing.T) {
 	if all.failures > 0 {
 		t.Errorf("%d programs fail. The shortest is %s", all.failures, all.shortest)
 	}
-	t.Logf("%d programs, %d of them run in every way, %d records, %d with a limit", programs, all.whole, all.records, all.limited)
+	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit",
+		programs, first, all.whole, all.reached, all.loops, all.records, all.limited)
 	if programs >= 20000 && (all.records < 40000 || all.whole < 8000 || all.limited*3 > all.records*2) {
 		t.Error("the programs test too little")
 	}

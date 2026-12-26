@@ -85,6 +85,9 @@ func (f *genFrame) eval(n *genNode) (value int, how string) {
 			return 0, how
 		}
 		f.env[n.parts[0].slot] = v
+		if f.try > 0 && f.choose(2) == 1 {
+			return 0, "throw" // The walk lets an exception follow every assignment.
+		}
 		if n.kind == "= null" {
 			return f.choose(2), ""
 		}
@@ -135,8 +138,8 @@ func (f *genFrame) run(n *genNode) string {
 		return "throw"
 	}
 	how := f.effect(n)
-	if fail == 2 && how == "" {
-		return "throw"
+	if fail == 2 && (how == "" || how == "yield" || how == "return") {
+		return "throw" // Such as a call around an assignment.
 	}
 	return how
 }

@@ -150,6 +150,8 @@ func TestJavaSQLValueWalkForms(t *testing.T) {
 		{"catch around a loop", `String p = tag; try { while (tag != null) { p = p + tag; } p = "x"; } catch (Exception e) { db.run("SELECT * FROM t WHERE a = ?", p); }`, []string{separate}, []string{loopGap}},
 		{"head name set by a call", `for (String q = "SELECT * FROM t WHERE a = ?"; q != null; q = nextQuery()) { db.run(q, tag); }`, []string{separate}, []string{loopGap}},
 		{"head name set from a changed name", `String p = ""; String q = "x"; while (tag != null) { p = q; q = clé; } for (String s = "SELECT * FROM t WHERE a = ?"; s != null; s = p) { db.run(s, tag); }`, []string{separate}, []string{loopGap}},
+		{"head number", `for (int i = 9; i > 0; i -= 1) { db.run("SELECT * FROM t WHERE a = ?", tag); }`, []string{separate}, nil},
+		{"head number from an unread name", `for (int i = 9; i > 0; i = i * field) { db.run("SELECT * FROM t WHERE a = ?", tag); }`, []string{separate}, []string{loopGap}},
 		{"head name set to a literal", `for (String q = "SELECT * FROM t WHERE a = ?"; q != null; q = "SELECT * FROM u WHERE a = ?") { db.run(q, tag); }`, []string{separate}, nil},
 		{"finally after a break", `String q = "SELECT * FROM t WHERE a = ?"; switch (tag) { case "1": try { port.go(); break; } finally { q += clé; } } db.run(q, tag);`, []string{text, separate}, []string{unread}},
 		{"field after a pattern of its name", `Object o = clé; if (o instanceof String field) { } db.run("SELECT * FROM t WHERE a = " + field, tag);`, []string{separate}, []string{unread}},

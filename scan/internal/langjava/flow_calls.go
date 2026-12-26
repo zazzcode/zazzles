@@ -61,7 +61,7 @@ func (f *flow) enter(n *sitter.Node, target *method, nodes []*sitter.Node, args 
 		v := f.step(f.step(args[i], "argument", nodes[i]), "parameter", p)
 		inner.env[f.src.text(p.ChildByFieldName("name"))] = &v
 	}
-	inner.statement(target.body)
+	inner.scope(target.body)
 	var result value
 	if len(*inner.returns) > 0 {
 		result = f.join(n, *inner.returns...)

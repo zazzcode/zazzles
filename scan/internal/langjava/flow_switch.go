@@ -19,25 +19,24 @@ func (f *flow) choose(n *sitter.Node, kind exitKind, discard bool) value {
 	leave := &exit{kind: kind}
 	var ends []*flow
 	var above *flow
-	var declared []local // By the groups above. The names stay in scope.
+	var declared []binding // By the groups above, for the groups below.
 	complete := false
 	for _, group := range groups {
 		b := f.clone()
 		b.exits = append(slices.Clip(f.exits), leave)
-		for _, l := range declared {
-			b.bind(l.name, &value{}) // Not set on the way from the head of the switch.
-		}
 		if above != nil {
 			start := *b
 			b.merge(group, &start, above)
 		}
-		known := len(b.locals)
+		for _, d := range declared {
+			b.bind(d.name, d.value, false)
+		}
 		for _, pattern := range casePatterns(group) {
 			b.match(pattern, chosen)
 		}
 		b = f.guard(group, b)
-		own := len(b.locals)
 		rule := group.Kind() == "switch_rule"
+		var statements []*sitter.Node
 		for _, child := range codeChildren(group) {
 			switch {
 			case child.Kind() == "switch_label":
@@ -47,13 +46,23 @@ func (f *flow) choose(n *sitter.Node, kind exitKind, discard bool) value {
 					leave.yields = append(leave.yields, yielded{b.eval(given), b})
 				}
 			default:
-				b.statement(child)
+				statements = append(statements, child)
 			}
 		}
+		own, _ := b.scope(statements...)
 		if rule {
 			ends = append(ends, b)
-		} else {
-			above, declared = b, slices.Concat(b.locals[len(f.locals):known], b.locals[own:])
+			continue
+		}
+		above = b
+		for i, d := range declared {
+			declared[i].value = b.env[d.name]
+		}
+		declared = append(declared, own...)
+		if b.ended {
+			for i := range declared {
+				declared[i].value = &value{} // In scope below, and not set.
+			}
 		}
 	}
 	if above != nil {

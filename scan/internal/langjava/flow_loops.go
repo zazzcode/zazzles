@@ -51,29 +51,30 @@ func (f *flow) loop(n *sitter.Node) {
 	around, first := f.loops, len(f.out.Uses)
 	before := f.leaving()
 	f.loops = append(slices.Clip(around), open)
-	patterns := f.round(n, items, n.ChildrenByFieldName("update", cursor))
+	f.round(n, items, n.ChildrenByFieldName("update", cursor))
 	f.loops = around
-	defer func() {
-		// The names of the head end here. A pattern variable that the last
-		// test left behind stays.
-		var kept []*value
-		for _, l := range patterns {
-			kept = append(kept, f.env[l.name])
-		}
-		f.leaveScope(mark)
-		for i, l := range patterns {
-			f.bind(l.name, kept[i])
-		}
-	}()
 	// Without work left the rest of the round is not known.
-	if !open.changed && f.src.remaining >= 0 {
-		return
+	if open.changed || f.src.remaining < 0 {
+		for _, l := range f.locals[mark:] {
+			if l.pattern {
+				open.names[l.name] = true // Matched against a value of the last round.
+			}
+		}
+		f.unresolved(n, open.names, first, before)
 	}
-	for _, l := range patterns {
-		open.names[l.name] = true // Matched against a value of the last round.
+	// The names of the head end here. A pattern variable that the last test left
+	// belongs to the body around the loop.
+	_, patterns := f.leaveScope(mark)
+	for _, p := range patterns {
+		f.bind(p.name, p.value, true)
 	}
+}
+
+// unresolved marks the records of the calls in a loop and the values that come
+// out of it.
+func (f *flow) unresolved(n *sitter.Node, names map[string]bool, first int, before leaving) {
 	gap := f.place(loopGap, n, "Java loop changes a name from outside it. Its body is read once, so a later round can bring another value.")
-	f.markLoop(open.names, gap, before)
+	f.markLoop(names, gap, before)
 	for _, u := range f.out.Uses[first:] {
 		f.write(gap)
 		if !slices.Contains(u.Completeness.Judged, gap) {
@@ -117,9 +118,9 @@ func (f *flow) markLoop(names map[string]bool, gap analysis.Gap, before leaving)
 	}
 }
 
-// round walks a loop once and returns the pattern variables that Java keeps after
-// it: those of a test that is false, when no break skips the test.
-func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) (patterns []local) {
+// round walks a loop once. A pattern variable of a test that is false stays when
+// no break skips the test.
+func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) {
 	test := n.ChildByFieldName("condition")
 	body, done := f.clone(), f.clone()
 	switch n.Kind() {
@@ -130,7 +131,7 @@ func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) (patter
 	}
 	leave := &exit{kind: loopExit}
 	body.exits = append(slices.Clip(f.exits), leave)
-	body.statement(n.ChildByFieldName("body"))
+	body.scope(n.ChildByFieldName("body"))
 	again := *body
 	body.merge(n, append(leave.continues, &again)...)
 	if !body.ended {
@@ -145,11 +146,9 @@ func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) (patter
 	} else {
 		f.merge(n, append(leave.breaks, done, body)...)
 	}
-	if len(leave.breaks) == 0 {
-		patterns = done.locals[len(f.locals):]
-		for _, l := range patterns {
-			f.bind(l.name, done.env[l.name])
+	if f.matched(done) && !f.left(n, "break_statement") {
+		for _, l := range done.locals[len(f.locals):] {
+			f.bind(l.name, done.env[l.name], true)
 		}
 	}
-	return patterns
 }

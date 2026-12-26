@@ -15,6 +15,8 @@ const callPathDao = "import sqlite3\nfrom flask import request\ndb = sqlite3.con
 
 // A followed method has a record for each call path too, also when the input is the same and
 // when the earlier reading reached the operation through another call.
+// The two cases named "same dependencies, function and method" and "... method and function"
+// fail without the call path in the comparison of followMethods; the others are controls.
 func TestFollowedMethodCallPath(t *testing.T) {
 	const (
 		route = "from store import Dao, load\n@app.get('/one')\ndef one():\n"

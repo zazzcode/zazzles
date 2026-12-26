@@ -168,33 +168,25 @@ leaves the walk focused on ordering and work limits. Look for the same
 separation in each language. A helper with a single caller can stay beside
 that caller when it has no independent contract.
 
-Check the range of the invoked method as well as its arguments. A Java
-report could move the client citation into a comment before the real
-argument. The bytes and digest still matched. Before Go, repeat the
-receiver and method inside the call. Keep the original range in one
-report and change every copy in another. Test a direct value and a
-forwarded one in selection and both saved readers.
-
 Before Go, add an observation after a judged operation in the same
 handler. Compare the finalized invocation, earlier use and exact request
 bytes with the observation enabled and disabled on identical source. A
 Java observation added no questions of its own, yet one shared control
 changed the earlier request by 149 bytes.
 
-Check relationships across rows too. Call a helper twice and put two
-operations in its body. Keep all four visits after shuffling the report.
-Then duplicate one call location or swap in another helper's call and
-signature together. Both readers should catch a repeated visit or a
-conflict with the recorded enclosing function. Keep use IDs opaque.
+Call a helper twice and put two operations in its body. Both readers keep
+all four visits after the rows of the report are shuffled. Keep use IDs opaque.
 
-Change every copy of a reference together. In Java, changing both the
-call and its receiver from `client` to `remote` left a reference to the
-original `client` field. Checking the copies alone missed the error. The
-same problem let a forwarded value cite a parameter inside a comment.
-Before Go, compare the whole call to its declaration. Exercise a local
-that hides the receiver, two helpers with the same argument types and
-two identical spellings inside one signature. Check which declaration
-and which parameter slot the source reader actually selected.
+Decide before Go what a saved reader checks. For Java fixed destinations
+both readers first tried to prove from report excerpts that a call, its
+field and a helper signature agree. Eleven reviews each found one more
+report, edited in several places at once, that was still accepted. A
+reader now checks roles, files, digests, ranges and order, and a review
+changes one field at a time
+([what the readers check](../../architecture/saved-results.md#what-the-readers-check)).
+Which declaration and which parameter slot the source reader selected is
+tested in the source reader, on real code: a parameter or a local that
+hides the receiver, and the qualified field beside it.
 
 ### Check the effects of earlier calls
 
@@ -321,19 +313,6 @@ For Go, exercise each observation in a handler with no input, with an unused inp
 and with a separate request-controlled operation. Check route ownership and the
 absence of questions in the full pipeline. A parser test that always supplies a
 parameter can pass while a real entry shape never reaches the reader.
-
-A second test exchanged two handler citations while leaving both invocation IDs
-intact. Both readers accepted the exchange. For Go, resolve the dispatch first.
-Check that the cited signature and the direct call or forwarding call belong
-to that method. A matching file digest alone cannot distinguish its handlers.
-
-A forwarded operand could still name a different identifier from the enclosing
-call. Test changes that preserve byte width and the file digest. Compare every
-nested excerpt against its parent at the stated byte and line offsets. Include
-multiline calls, UTF-8 and two roles that cite one span. First identify any
-partial excerpts. A Java method definition carries the declaration text but
-spans the body too. The model rendering can omit comments and cannot stand in
-for the original source.
 
 ## Recommended improvements before Go
 

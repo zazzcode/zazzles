@@ -51,24 +51,6 @@ func TestJavaOutboundSelection(t *testing.T) {
 		name   string
 		change func(*analysis.CandidateUse)
 	}{
-		{"receiver prefix", func(v *analysis.CandidateUse) {
-			receiver := v.Context[0]
-			receiver.Text = "c"
-			receiver.Span.EndByte = receiver.Span.StartByte + 1
-			v.Context[0], v.Outbound.Provenance.Binding[0] = receiver, receiver
-		}},
-		{"client name", func(v *analysis.CandidateUse) {
-			receiver := v.Context[0]
-			receiver.Text = "d.headForHeaders"
-			v.Sink.Text = strings.Replace(v.Sink.Text, "c.headForHeaders", "d.headForHeaders", 1)
-			v.Context[0], v.Outbound.Provenance.Binding[0] = receiver, receiver
-		}},
-		{"method spelling", func(v *analysis.CandidateUse) {
-			receiver := v.Context[0]
-			receiver.Text = "c.readForHeaders"
-			v.Sink.Text = strings.Replace(v.Sink.Text, "headForHeaders", "readForHeaders", 1)
-			v.Context[0], v.Outbound.Provenance.Binding[0] = receiver, receiver
-		}},
 		{"dispatch", func(v *analysis.CandidateUse) { v.CallableFacts = nil }},
 		{"call outside handler", func(v *analysis.CandidateUse) { v.CallableFacts.Definition.Span.EndByte = v.Sink.Span.StartByte }},
 		{"offset", func(v *analysis.CandidateUse) { v.Outbound.Provenance.Origins[0].Source.Span.StartByte++ }},
@@ -159,103 +141,19 @@ func javaOutboundFixture(receiverText, fieldText, imported, signature string) an
 				Origins: []analysis.DestinationPath{origin}}}}
 }
 
-func TestJavaOutboundSelectionReceiver(t *testing.T) {
-	for _, tc := range []struct {
-		name, receiver string
-		forwarded      bool
-	}{
-		{"direct", "c.headForHeaders", false},
-		{"forwarded", "c . headForHeaders", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			u := javaOutboundObservation(tc.receiver, tc.forwarded)
-			if _, err := Select(u); err != nil {
-				t.Fatalf("rejected the original observation: %v", err)
-			}
-			receiver := u.Context[0]
-			offset := strings.LastIndex(u.Sink.Text, receiver.Text)
-			if offset <= len(receiver.Text) {
-				t.Fatal("missing repeated receiver in comment")
-			}
-			receiver.Span.StartByte += offset
-			receiver.Span.EndByte += offset
-			u.Context[0], u.Outbound.Provenance.Binding[0] = receiver, receiver
-			if _, err := Select(u); err == nil {
-				t.Error("accepted a receiver inside a comment")
-			}
-		})
-	}
-}
-
-func TestJavaOutboundSelectionDeclaration(t *testing.T) {
+// Both readers accept what the Java reader writes: a direct call, a spaced
+// receiver, a helper, an import and annotations beside the declarations.
+func TestJavaOutboundSelectionForms(t *testing.T) {
 	const field = `@Tag("c") private final RestOperations other, c;`
 	const imported = "import org.springframework.web.client.RestOperations;"
 	const signature = `@Tag("pass") private void pass(/*String data*/ String data)`
-	fixture := func() analysis.CandidateUse {
-		return javaOutboundFixture("this.c.headForHeaders", field, imported, signature)
-	}
-	if _, err := Select(fixture()); err != nil {
-		t.Fatalf("rejected original declarations: %v", err)
-	}
-	for _, tc := range []struct {
-		name, old, replacement string
-		index                  int
-	}{
-		{"field name", ", c;", ", d;", 1},
-		{"field type", "RestOperations", "RestTransports", 1},
-		{"nonfinal field", "final ", "      ", 1},
-		{"static field", "private", "static ", 1},
-		{"foreign import", "org.", "com.", 2},
-		{"helper target", "this.pass", "this.send", 3},
-		{"helper qualifier", "this.pass", "that.pass", 3},
-		{"helper visibility", "private", "public ", 4},
-		{"helper name", "void pass", "void send", 4},
-		{"extra slot", "/*String data*/", "String extra,  ", 4},
-		{"formal type", "String data)", "Object data)", 4},
+	for name, u := range map[string]analysis.CandidateUse{
+		"direct":       javaOutboundObservation("c.headForHeaders", false),
+		"forwarded":    javaOutboundObservation("c . headForHeaders", true),
+		"declarations": javaOutboundFixture("this.c.headForHeaders", field, imported, signature),
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			v := fixture()
-			changed := v.Context[tc.index]
-			if len(tc.old) != len(tc.replacement) || !strings.Contains(changed.Text, tc.old) {
-				t.Fatalf("invalid substitution in %q", changed.Text)
-			}
-			changed.Text = strings.Replace(changed.Text, tc.old, tc.replacement, 1)
-			v.Context[tc.index], v.Outbound.Provenance.Binding[tc.index] = changed, changed
-			if tc.name == "formal type" {
-				formal := v.Context[5]
-				formal.Text = "Object data"
-				v.Context[5], v.Outbound.Provenance.Origins[0].Transfers[1] = formal, formal
-			}
-			if _, err := Select(v); err == nil {
-				t.Fatal("accepted inconsistent declaration")
-			}
-		})
-	}
-	t.Run("formal in comment", func(t *testing.T) {
-		v := fixture()
-		formal := v.Context[5]
-		start := v.Context[4].Span.StartByte + strings.Index(signature, "/*String data*/") + 2
-		formal.Span.StartByte, formal.Span.EndByte = start, start+len(formal.Text)
-		v.Context[5], v.Outbound.Provenance.Origins[0].Transfers[1] = formal, formal
-		if _, err := Select(v); err == nil {
-			t.Fatal("accepted a formal inside a comment")
-		}
-	})
-}
-
-func TestJavaOutboundParameterScope(t *testing.T) {
-	const field = "final org.springframework.web.client.RestOperations data;"
-	const helper = "private void pass(String data)"
-	for _, tc := range []struct {
-		receiver string
-		valid    bool
-	}{
-		{"this.data.headForHeaders", true},
-		{"data.headForHeaders", false},
-	} {
-		u := javaOutboundFixture(tc.receiver, field, "", helper)
-		if _, err := Select(u); (err == nil) != tc.valid {
-			t.Errorf("%s with matching parameter, got %v", tc.receiver, err)
+		if _, err := Select(u); err != nil {
+			t.Errorf("%s: rejected the original observation: %v", name, err)
 		}
 	}
 }

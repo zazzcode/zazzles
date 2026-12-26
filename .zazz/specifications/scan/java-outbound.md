@@ -104,9 +104,15 @@ reader and local tests. The lead integrates the rest.
 3. `TestJavaOutboundEntries` checks file, full, route, family and browser selection,
    JS and TS, and one, two and default workers. Verify grouping retains both callers.
    In `TestJavaOutboundReceipts` pass original standalone and paired results through both
-   readers. Change the owner, origin, source digest, receiver, operand, API, status and
-   grouping independently, including a swap of two valid spans. Refresh pair digests.
-   Both readers reject each mismatch.
+   readers. Both accept every original, including multiline calls, comments beside the
+   receiver and declarations, two operations in one helper and shuffled rows. Change one
+   field of one record at a time: the owner, entry, origin, source digest, receiver, field,
+   operand, literal, transfers, helper call, helper signature, handler, API, library,
+   operation, contract, status, decision and grouping. Refresh pair digests. Both readers
+   reject each of these changes. This list is closed. The readers compare roles, files,
+   digests, ranges and order. They do not parse excerpt text, and a report in which
+   several records were changed together so that they still agree is
+   [outside this check](../../architecture/saved-results.md#what-the-readers-check).
 4. Run `go test -count=3 -run '^TestJavaOutbound' ./scan/internal/... ./agent/cli` and
    the common gates. Measure charged work, time, allocations and report bytes at 1, 32
    and 128 calls. Verify no decision request bytes. Compare prior records, previews
@@ -123,3 +129,8 @@ and green CI before the owner merges.
 ## Change log
 
 Initial contract. The request-derived case has a separate contract.
+
+2026-12-26, owner decision after eleven review passes on
+[#722](https://github.com/zazzcode/zazzles/pull/722): acceptance step 3 names a closed list of
+single-field changes in place of "each mismatch". The check of both readers is structural.
+The Java tokenizer and the declaration matcher for saved excerpts are removed.

@@ -55,18 +55,6 @@ import org.springframework.web.client.RestOperations;
 	}
 	firstContext, secondContext := rowsBy(u, "context", "kind"), rowsBy(other, "context", "kind")
 	formal := tableRows(path, "transfers")[1]
-	t.Run("formal in comment", func(t *testing.T) {
-		span := formal["span"].(javaObject)
-		start := strings.Index(source, "/*String data*/") + 2
-		if formal["text"] != "String data" || span["start_byte"] != float64(start+len("String data*/ ")) {
-			t.Fatal("expected the parameter after the comment")
-		}
-		changed := maps.Clone(formal)
-		shifted := maps.Clone(span)
-		shifted["start_byte"], shifted["end_byte"] = start, start+len("String data")
-		changed["span"] = shifted
-		rejectOutboundCopies(t, r, m, changed, formal, firstContext["parameter"])
-	})
 	// Model-only rendering does not alter a source citation. Neither reader
 	// uses that optional rendering to interpret the observation.
 	t.Run("model rendering", func(t *testing.T) {
@@ -75,38 +63,13 @@ import org.springframework.web.client.RestOperations;
 		checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 0)
 		checkStandaloneJava(t, r, 0)
 	})
-	t.Run("forwarded operand inside comment", func(t *testing.T) {
-		operand := p["operand"].(javaObject)
-		span := operand["span"].(javaObject)
-		start := strings.Index(source, "/*data*/ data") + len("/*data*/ ")
-		if operand["text"] != "data" || span["start_byte"] != float64(start) || span["end_byte"] != float64(start+len("data")) {
-			t.Fatalf("expected the identifier after the comment: %v", operand)
-		}
-		shifted := maps.Clone(span)
-		comment := start - len("data*/ ")
-		shifted["start_byte"], shifted["end_byte"] = comment, comment+len("data")
-		javaHTTPReject(t, r, m, true)(operand, "span", shifted)
-	})
-	t.Run("different forwarded name", func(t *testing.T) {
-		// The operand and call change together. The cited parameter stays data.
-		sink := u["sink"].(javaObject)
-		original := sink["text"]
-		defer func() { sink["text"] = original }()
-		sink["text"] = "client.headForHeaders(/*data*/ item)"
-		javaHTTPReject(t, r, m, true)(p["operand"].(javaObject), "text", "item")
-	})
 	for _, tc := range []struct {
 		name  string
 		row   javaObject
 		key   string
 		value any
 	}{
-		{"forwarded operand text", p["operand"].(javaObject), "text", "item"},
-		{"operand newline", p["operand"].(javaObject), "text", "da\na"},
-		{"outer call text", u["sink"].(javaObject), "text", "client.headForHeaders(/*data*/ item)"},
 		{"outer call role", u["sink"].(javaObject), "kind", "destination_operand"},
-		{"outer call width", u["sink"].(javaObject), "text", "client.headForHeaders(/*data*/ data, more)"},
-		{"handler text", firstContext["invoked_callable"], "text", strings.Replace(firstContext["invoked_callable"]["text"].(string), "first", "third", 1)},
 		{"forwarded literal text", literal, "text", origin(other)["source"].(javaObject)["text"]},
 		{"direct literal text", origin(direct)["source"].(javaObject), "text", `"https://other.invalid/"`},
 		{"formal text", formal, "text", "String else"},
@@ -176,58 +139,6 @@ func TestJavaOutboundReceiptCallIdentity(t *testing.T) {
 		t.Fatal("missing helper at the destination")
 	}
 	reject(binding["helper_call"], "span", a["helper_call"]["span"])
-	t.Run("exchanged calls", func(t *testing.T) {
-		rejectOutboundCopies(t, r, m, a["helper_call"], b["helper_call"], binding["helper_call"])
-	})
-}
-
-func TestJavaOutboundReceiptVisits(t *testing.T) {
-	for _, tc := range []struct {
-		name, source string
-		sameHelper   bool
-	}{
-		{"duplicate visit", strings.Replace(javaOutboundHelpers, `b("y")`, `a("y")`, 1), true},
-		{"wrong enclosing method", javaOutboundHelpers, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			r, m := javaHTTPBundle(t, tc.source, []string{"--entry", "Demo.java"})
-			uses := tableRows(r, "uses")
-			if len(uses) != 2 || uses[0]["id"] == uses[1]["id"] ||
-				uses[0]["invocation_context_id"] != uses[1]["invocation_context_id"] {
-				t.Fatal("expected two uses in one invocation")
-			}
-			// Use the earlier declaration so it also precedes the second sink.
-			first := uses[0]["sink"].(javaObject)["span"].(javaObject)
-			second := uses[1]["sink"].(javaObject)["span"].(javaObject)
-			if first["start_byte"].(float64) > second["start_byte"].(float64) {
-				slices.Reverse(uses)
-			}
-			a, b := rowsBy(uses[0], "context", "kind"), rowsBy(uses[1], "context", "kind")
-			sameSink := maps.Equal(first, second)
-			sameMethod := uses[0]["function_id"] == uses[1]["function_id"]
-			if a["helper_call"]["text"] == b["helper_call"]["text"] ||
-				sameMethod != tc.sameHelper || sameSink != tc.sameHelper {
-				t.Fatal("unexpected calls or enclosing methods")
-			}
-			functions := rowsBy(r, "functions", "id")
-			for i, use := range uses {
-				fn := functions[use["function_id"].(string)]["span"].(javaObject)
-				signature := rowsBy(use, "context", "kind")["helper_signature"]["span"].(javaObject)
-				if fn["start_byte"] != signature["start_byte"] {
-					t.Fatalf("use %d has the wrong signature", i)
-				}
-			}
-			p := uses[1]["outbound"].(javaObject)["destination_provenance"].(javaObject)
-			binding := rowsBy(p, "binding", "kind")
-			// Preserve both copies of the helper relationship. Only the visit
-			// or its enclosing method can expose the substitution.
-			if !tc.sameHelper {
-				maps.Copy(b["helper_signature"], a["helper_signature"])
-				maps.Copy(binding["helper_signature"], a["helper_signature"])
-			}
-			rejectOutboundCopies(t, r, m, a["helper_call"], b["helper_call"], binding["helper_call"])
-		})
-	}
 }
 
 func TestJavaOutboundReceiptVisitControls(t *testing.T) {
@@ -287,41 +198,11 @@ import org.springframework.web.client.RestOperations;
 	if len(uses) != 1 {
 		t.Fatal("missing multiline destination")
 	}
-	u := uses[0]
-	p := u["outbound"].(javaObject)["destination_provenance"].(javaObject)
-	operand := p["operand"].(javaObject)
-	span := operand["span"].(javaObject)
-
-	shifted := maps.Clone(span)
-	shifted["start_line"], shifted["end_line"] = 10, 10
-
-	javaHTTPReject(t, r, m, true)(operand, "span", shifted)
-
-	for _, tc := range []struct {
-		name          string
-		before, after string
-	}{
-		{"leading space", " ", ""},
-		{"leading newline", "\n ", ""},
-		{"trailing space", "", " "},
-		{"trailing newline", "", " \n"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			start := int(span["start_byte"].(float64)) - len(tc.before)
-			end := int(span["end_byte"].(float64)) + len(tc.after)
-			text := tc.before + "data" + tc.after
-			if source[start:end] != text {
-				t.Fatalf("unexpected source slice %q", source[start:end])
-			}
-			wider := maps.Clone(span)
-			wider["start_byte"], wider["end_byte"] = start, end
-			wider["start_line"] = strings.Count(source[:start], "\n") + 1
-			wider["end_line"] = strings.Count(source[:end], "\n") + 1
-			changed := maps.Clone(operand)
-			changed["span"], changed["text"] = wider, text
-			javaHTTPReject(t, r, m, true)(p, "operand", changed)
-		})
+	operand := uses[0]["outbound"].(javaObject)["destination_provenance"].(javaObject)["operand"].(javaObject)
+	if operand["text"] != "data" || operand["span"].(javaObject)["start_line"] != float64(11) {
+		t.Fatalf("unexpected operand: %v", operand)
 	}
+	acceptJavaOutbound(t, r, m)
 }
 
 func TestJavaOutboundReceiptReceiver(t *testing.T) {
@@ -363,41 +244,16 @@ import org.springframework.web.client.RestOperations;
 				span["start_byte"] != float64(start) || span["end_byte"] != float64(start+len(text)) || context["text"] != text || !maps.Equal(context["span"].(javaObject), span) {
 				t.Fatalf("expected the receiver at the start of %q and again inside a comment", call)
 			}
-			for _, tc := range []struct {
-				name     string
-				offset   int
-				receiver string
-				call     string
-			}{
-				{"comment", comment, text, call},
-				{"prefix", 0, "client", call},
-				{"other receiver", 0, strings.Replace(text, "client", "remote", 1), strings.Replace(call, "client", "remote", 1)},
-				{"other method", 0, strings.Replace(text, "headForHeaders", "readForHeaders", 1), strings.Replace(call, "headForHeaders", "readForHeaders", 1)},
-			} {
-				t.Run(tc.name, func(t *testing.T) {
-					defer func() { sink["text"] = call }()
-					sink["text"] = tc.call
-					loc := maps.Clone(span)
-					loc["start_byte"], loc["end_byte"] = start+tc.offset, start+tc.offset+len(tc.receiver)
-					changed := maps.Clone(receiver)
-					changed["text"], changed["span"] = tc.receiver, loc
-					rejectOutboundCopies(t, r, m, changed, context, receiver)
-				})
-			}
 		})
 	}
+	acceptJavaOutbound(t, r, m)
 }
 
-// The copies can agree with each other and still contradict the cited source.
-func rejectOutboundCopies(t *testing.T, report, manifest, changed javaObject, copies ...javaObject) {
+// Both readers accept what the Java reader wrote, as a pair and alone.
+func acceptJavaOutbound(t *testing.T, report, manifest javaObject) {
 	t.Helper()
-	for _, ref := range copies {
-		old := maps.Clone(ref)
-		defer maps.Copy(ref, old)
-		maps.Copy(ref, changed)
-	}
-	t.Run("pair", func(t *testing.T) { checkJavaPair(t, writeScanPair(t, scanJSON(t, report), manifest), 1) })
-	t.Run("standalone", func(t *testing.T) { checkStandaloneJava(t, report, 1) })
+	checkJavaPair(t, writeScanPair(t, scanJSON(t, report), manifest), 0)
+	checkStandaloneJava(t, report, 0)
 }
 
 func TestJavaOutboundReceiptDeclarations(t *testing.T) {
@@ -416,42 +272,7 @@ import org.springframework.web.client.RestOperations;
 	if len(uses) != 1 {
 		t.Fatal("need the qualified forwarded observation")
 	}
-	u := uses[0]
-	p := u["outbound"].(javaObject)["destination_provenance"].(javaObject)
-	context, binding := rowsBy(u, "context", "kind"), rowsBy(p, "binding", "kind")
-	for _, tc := range []struct {
-		name, kind, old, replacement string
-	}{
-		{"field name", "java_field", "*/ client;", "*/ remote;"},
-		{"field type", "java_field", "RestOperations", "RestTransports"},
-		{"nonfinal field", "java_field", "final ", "      "},
-		{"static field", "java_field", "private", "static "},
-		{"foreign import", "java_import", "org.", "com."},
-		{"helper target", "helper_call", "this.pass", "this.send"},
-		{"helper qualifier", "helper_call", "this.pass", "that.pass"},
-		{"helper visibility", "helper_signature", "private", "public "},
-		{"helper name", "helper_signature", "void pass", "void send"},
-		{"extra slot", "helper_signature", "/*String data*/", "String extra,  "},
-		{"formal type", "helper_signature", "String data)", "Object data)"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			changed := maps.Clone(context[tc.kind])
-			text := changed["text"].(string)
-			if len(tc.old) != len(tc.replacement) || !strings.Contains(text, tc.old) {
-				t.Fatalf("invalid substitution in %q", text)
-			}
-			changed["text"] = strings.Replace(text, tc.old, tc.replacement, 1)
-			if tc.name == "formal type" {
-				formal := tableRows(tableRows(p, "origins")[0], "transfers")[1]
-				for _, ref := range []javaObject{formal, context["parameter"]} {
-					old := ref["text"]
-					defer func() { ref["text"] = old }()
-					ref["text"] = "Object data"
-				}
-			}
-			rejectOutboundCopies(t, r, m, changed, context[tc.kind], binding[tc.kind])
-		})
-	}
+	acceptJavaOutbound(t, r, m)
 }
 
 func TestJavaOutboundReceiptHelperLiteral(t *testing.T) {
@@ -473,23 +294,5 @@ import org.springframework.web.bind.annotation.GetMapping;
 	if origin["source"].(javaObject)["text"] != `"fixed"` || origin["transfers"] != nil || len(tableRows(p, "binding")) != 4 {
 		t.Fatal("unexpected origin or binding")
 	}
-	context, binding := rowsBy(u, "context", "kind"), rowsBy(p, "binding", "kind")
-	for _, tc := range []struct{ name, kind, text string }{
-		{"qualified field", "java_field", "private final com.springframework.web.client.RestOperations spare, client;"},
-		{"helper target", "helper_call", `this.pass("x", "y")`},
-		{"helper qualifier", "helper_call", `that.send("x", "y")`},
-		{"helper arity", "helper_call", `this.send("x"     )`},
-		{"unused parameter", "helper_signature", "final void send(String first, Object second)"},
-		{"missing caller input", "helper_call", `this.send(foo, "y")`},
-		{"duplicate parameter", "helper_signature", "final void send(String second,String second)"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			changed := maps.Clone(context[tc.kind])
-			if len(changed["text"].(string)) != len(tc.text) {
-				t.Fatal("substitution changed width")
-			}
-			changed["text"] = tc.text
-			rejectOutboundCopies(t, r, m, changed, context[tc.kind], binding[tc.kind])
-		})
-	}
+	acceptJavaOutbound(t, r, m)
 }

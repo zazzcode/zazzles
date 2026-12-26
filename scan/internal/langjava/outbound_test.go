@@ -376,3 +376,23 @@ func TestJavaOutboundForwardingArity(t *testing.T) {
 		}
 	}
 }
+
+// A parameter or local with the field's name hides the client. Only the
+// qualified field is still the declared receiver.
+func TestJavaOutboundHiddenReceiver(t *testing.T) {
+	const call = `client.headForHeaders("a")`
+	for _, tc := range []struct {
+		name, helper, body string
+		uses               int
+	}{
+		{"helper parameter", "private void relay(String client) { " + call + "; }", `relay("b");`, 0},
+		{"qualified beside helper parameter", "private void relay(String client) { this." + call + "; }", `relay("b");`, 1},
+		{"local", "", "RestOperations client = null; " + call + ";", 0},
+	} {
+		src := outboundPrefix + tc.helper + outboundHandler + " { " + tc.body + " } }"
+		r := httpReport(t, src)
+		if len(r.Uses) != tc.uses {
+			t.Errorf("%s: %d uses, gaps %v", tc.name, len(r.Uses), r.Gaps)
+		}
+	}
+}

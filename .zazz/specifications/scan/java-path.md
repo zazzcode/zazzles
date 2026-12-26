@@ -25,7 +25,6 @@ Recheck the map against the integrated base before editing. Record any change of
 | Edit | `scan/internal/langjava/invocation.go`, `scan/internal/langjava/invocation_test.go` | Lead bounds expression handling and checks continuation. |
 | Edit | `scan/internal/langjava/source.go` | Record wildcard imports and Unicode escapes once per file. |
 | Edit | `scan/internal/langjava/logging.go`, `scan/internal/langjava/logging_test.go` | Share the class field index and bounded helper evidence with logging. |
-| Edit | `scan/internal/langjava/operation_function.go` | Describe partial coverage on supported reports. |
 | Edit | `scan/internal/analysispacks/families.go`, `scan/internal/analysispacks/select.go` | Restrict Java activation to the supported operation and HTTP dispatch. |
 | Edit | `scan/internal/analysispacks/families_test.go` | Pin the explicit Java family set. |
 | Edit | `scan/internal/analysispacks/path.go`, `scan/internal/analysispacks/path_descriptors.go` | Register the verified read contract, operand and assumptions. |
@@ -148,3 +147,16 @@ Repeated calls have more context because the earlier call remains visible.
 | 1 | 40 / 71 | 300 / 368 | 1,075 / 1,172 | 0 / 14,433 |
 | 32 | 1,280 / 2,272 | 900 / 1,990 | 3,966 / 7,174 | 0 / 509,627 |
 | 128 | 5,120 / 9,088 | 2,930 / 6,603 | 12,895 / 25,708 | 0 / 2,043,131 |
+
+### 2026-12-26 · Input identity and filtered coverage
+
+Within one invocation, different parameters can name the same HTTP input. For the earlier-call check
+compare the query key exactly or the header name without regard to case. Keep query and header roles
+separate. Retain the exact parameter and transfers that supplied the read. Keep one earlier witness per
+input, including an identifier used as a receiver. For a long call, preserve the input identifier,
+the method name when it fits, and a blocking excerpt-limit gap.
+
+`TestJavaPathPriorCall` exercises duplicate bindings, header case, distinct roles and long calls through
+the offline policy. `TestJavaPathCoverage` compares a read, a log and browser-only selection. The runner
+executes before the user filters a report, so leave its limitations unchanged. The report glossary alone
+adds the read description for a selected read. This removes `operation_function.go` from the change.

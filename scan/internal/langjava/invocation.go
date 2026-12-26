@@ -2,6 +2,7 @@ package langjava
 
 import (
 	"slices"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -14,9 +15,15 @@ const maxExpansion = maxNodes
 const maxArguments = 16
 
 type argument struct {
-	node, prior    *sitter.Node
+	node           *sitter.Node
+	prior          *priorCall
 	container, key string
 	dep            analysis.Dependency
+}
+
+// Retain the input separately. A long call can hide it beyond the excerpt.
+type priorCall struct {
+	call, input *sitter.Node
 }
 
 type invocation struct {
@@ -145,23 +152,27 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, extending bool)
 		}
 		// A helper inherits what happened before its call, never the call itself.
 		for _, a := range args {
-			f.notePrior(call, a)
+			f.notePrior(call, a.node, a)
 		}
 		if receiver != nil && receiver.Kind() == "identifier" {
-			f.notePrior(call, f.values[src.text(receiver)])
+			f.notePrior(call, receiver, f.values[src.text(receiver)])
 		}
 	}
 }
 
-// Two helper parameters can refer to the same input. Keep one witness per
-// input in this frame, even when the call used the other parameter.
-func (f *invocation) notePrior(call *sitter.Node, a argument) {
+// Different parameters can read the same HTTP field. Track uncertainty by
+// field within this invocation, retaining each parameter's own source span.
+func (f *invocation) notePrior(call, input *sitter.Node, a argument) {
 	if a.key == "" || a.prior != nil {
 		return
 	}
+	prior := &priorCall{call, input}
 	for name, bound := range f.values {
-		if bound.key != "" && bound.dep.Source.Span == a.dep.Source.Span {
-			bound.prior = call
+		if bound.container != a.container {
+			continue
+		}
+		if bound.key == a.key || (a.container == "headers" && strings.EqualFold(bound.key, a.key)) {
+			bound.prior = prior
 			f.values[name] = bound
 		}
 	}

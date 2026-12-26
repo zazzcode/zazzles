@@ -141,11 +141,12 @@ func TestJavaPathPriorCall(t *testing.T) {
 	const fixture = `import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 @RestController class Demo {
  @GetMapping("/download")
- public void download(@RequestParam("file") String file, @RequestParam("note") String note) throws java.io.IOException {
+ public void download(%s String file, %s String note) throws java.io.IOException {
   %s
  }
  private void load(String file, String alias) throws java.io.IOException {
@@ -157,83 +158,115 @@ import java.nio.file.Path;
  }
 }`
 	const read = "Files.readString(Path.of(file));"
-	const gap = "java_path_prior_call"
+	const query = `@RequestParam("file")`
+	const other = `@RequestParam("note")`
+	const header = `@RequestHeader("file")`
+	const helper = "load(file, note);"
+	const prior = "check(note)"
 	for _, tc := range []struct {
-		name, handler, helper, call string
+		name, first, second, handler, helper, want string
 	}{
-		{"direct", "check(file); " + read, "", "check(file)"},
-		{"before transfer", "check(file); load(file, note);", "", "check(file)"},
-		{"in helper", "load(file, note);", "check(file);", "check(file)"},
-		{"alias in helper", "load(file, file);", "check(alias);", "check(alias)"},
-		{"unrelated", "check(note); " + read, "", ""},
-		{"unrelated in helper", "load(file, note);", "check(alias);", ""},
+		{"direct", query, other, "check(file); " + read, "", "check(file)"},
+		{"before transfer", query, other, "check(file); " + helper, "", "check(file)"},
+		{"in helper", query, other, helper, "check(file);", "check(file)"},
+		{"alias in helper", query, other, "load(file, file);", "check(alias);", "check(alias)"},
+		{"unrelated", query, other, prior + "; " + read, "", ""},
+		{"unrelated in helper", query, other, helper, "check(alias);", ""},
+		{"same query", query, query, prior + "; " + read, "", prior},
+		{"same query in helper", query, query, helper, "check(alias);", "check(alias)"},
+		{"same header", header, `@RequestHeader("File")`, prior + "; " + read, "", prior},
+		{"distinct roles", query, header, prior + "; " + read, "", ""},
+		{"case-sensitive query", query, `@RequestParam("File")`, prior + "; " + read, "", ""},
+		{"receiver", query, query, "note.trim(); " + read, "", "note.trim()"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			source := fmt.Sprintf(fixture, tc.handler, tc.helper)
-			use := javaPathUse(t, source)
-			if len(use.Path.Paths) != 1 || use.Completeness == nil || len(use.Dependencies) != 1 ||
-				use.Dependencies[0].Source.Text != `@RequestParam("file") String file` {
-				t.Fatal("expected one path flow from the file parameter")
-			}
-			client := Client{provider: "openai", model: "fixture-model"}
-			trace, err := client.Preview(use)
-			if err != nil {
-				t.Fatal(err)
-			}
-			bundle, err := requestUse(trace.Request)
-			if err != nil {
-				t.Fatal(err)
-			}
-			index, err := indexWire(bundle)
-			if err != nil {
-				t.Fatal(err)
-			}
-			hasGap := func(g analysis.Gap) bool { return g.Kind == gap }
-			flow := use.Path.Paths[0]
-			if tc.call == "" {
-				a := analysis.Assessment{QuestionVersion: trace.QuestionVersion, Answers: honestRaw}
-				applyPathPolicy(use, &a)
-				if flow.Protection != "raw" || slices.ContainsFunc(use.Completeness.Blockers, hasGap) || a.FindingStatus != "confirmed_vulnerability" {
-					t.Errorf("unrelated call changed raw flow %s or policy %s", flow.Protection, a.FindingStatus)
-				}
-				return
-			}
-			if flow.Protection != "unknown" || !slices.ContainsFunc(use.Completeness.Blockers, hasGap) {
-				t.Errorf("protection %q, blockers %v, want unknown and %s", flow.Protection, use.Completeness.Blockers, gap)
-			}
-			if !slices.ContainsFunc(use.Completeness.Evidence["control_flow"], func(e analysis.Evidence) bool {
-				return e.Text == tc.call && e.Span.File == "Demo.java" && e.Span.EndByte <= use.Sink.Span.StartByte
-			}) {
-				t.Errorf("missing control flow evidence for %s", tc.call)
-			}
-			if !slices.ContainsFunc(slices.Collect(maps.Values(index.gaps)), func(item wireItem) bool {
-				return item.kind == gap
-			}) {
-				t.Errorf("preview omitted %s", gap)
-			}
-			var coverage []evidenceCoverage
-			raw, err := json.Marshal(bundle["evidence_coverage"])
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal(raw, &coverage); err != nil {
-				t.Fatal(err)
-			}
-			if !slices.ContainsFunc(coverage, func(row evidenceCoverage) bool {
-				return row.Role == "control_flow" && slices.ContainsFunc(row.Evidence, func(id string) bool {
-					return index.evidence[id].text == tc.call
-				})
-			}) {
-				t.Errorf("preview omitted %s", tc.call)
-			}
-			for _, answers := range []pathAnswers{honestRaw, optimisticAllowlist} {
-				a := analysis.Assessment{QuestionVersion: trace.QuestionVersion, Answers: answers}
-				applyPathPolicy(use, &a)
-				if a.FindingStatus != "needs_evidence" || !slices.ContainsFunc(a.BlockingGaps, hasGap) {
-					t.Errorf("%s gave %s with blockers %v", answers["path_traversal"], a.FindingStatus, a.BlockingGaps)
-				}
-			}
+			source := fmt.Sprintf(fixture, tc.first, tc.second, tc.handler, tc.helper)
+			checkJavaPathPrior(t, source, tc.first+" String file", tc.want, false)
 		})
+	}
+	padding := "/*" + strings.Repeat("x", 300) + "*/"
+	for _, tc := range []struct{ name, call string }{
+		{"wide argument", "check(" + padding + "note)"},
+		{"wide receiver", "note." + padding + "trim()"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf(fixture, query, query, tc.call+"; "+read, "")
+			checkJavaPathPrior(t, source, query+" String file", "note", true)
+		})
+	}
+}
+
+func checkJavaPathPrior(t *testing.T, source, declaration, want string, limited bool) {
+	t.Helper()
+	const gap = "java_path_prior_call"
+	use := javaPathUse(t, source)
+	if len(use.Path.Paths) != 1 || use.Completeness == nil || len(use.Dependencies) != 1 ||
+		use.Dependencies[0].Source.Text != declaration {
+		t.Fatal("expected one path flow from the file parameter")
+	}
+	client := Client{provider: "openai", model: "fixture-model"}
+	trace, err := client.Preview(use)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle, err := requestUse(trace.Request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index, err := indexWire(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hasGap := func(g analysis.Gap) bool { return g.Kind == gap }
+	flow := use.Path.Paths[0]
+	if want == "" {
+		a := analysis.Assessment{QuestionVersion: trace.QuestionVersion, Answers: honestRaw}
+		applyPathPolicy(use, &a)
+		if flow.Protection != "raw" || slices.ContainsFunc(use.Completeness.Blockers, hasGap) || a.FindingStatus != "confirmed_vulnerability" {
+			t.Errorf("unrelated call changed raw flow %s or policy %s", flow.Protection, a.FindingStatus)
+		}
+		return
+	}
+	if limited {
+		workLimit := func(g analysis.Gap) bool { return g.Kind == "work_limit" }
+		if !slices.ContainsFunc(use.Completeness.Blockers, workLimit) || !slices.ContainsFunc(slices.Collect(maps.Values(index.gaps)), func(item wireItem) bool { return item.kind == "work_limit" }) {
+			t.Error("wide preceding call lacks an excerpt limit in the record or request")
+		}
+	}
+	if flow.Protection != "unknown" || !slices.ContainsFunc(use.Completeness.Blockers, hasGap) {
+		t.Errorf("protection %q, blockers %v, want unknown and %s", flow.Protection, use.Completeness.Blockers, gap)
+	}
+	if !slices.ContainsFunc(use.Completeness.Evidence["control_flow"], func(e analysis.Evidence) bool {
+		return e.Text == want && e.Span.File == "Demo.java" && e.Span.EndByte <= use.Sink.Span.StartByte
+	}) {
+		t.Errorf("missing control flow evidence for %s", want)
+	}
+	if !slices.ContainsFunc(slices.Collect(maps.Values(index.gaps)), func(item wireItem) bool {
+		return item.kind == gap
+	}) {
+		t.Errorf("preview omitted %s", gap)
+	}
+	var coverage []evidenceCoverage
+	raw, err := json.Marshal(bundle["evidence_coverage"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &coverage); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(coverage, func(row evidenceCoverage) bool {
+		return row.Role == "control_flow" && slices.ContainsFunc(row.Evidence, func(id string) bool {
+			return index.evidence[id].text == want
+		})
+	}) {
+		t.Errorf("preview omitted %s", want)
+	}
+	for _, answers := range []pathAnswers{honestRaw, optimisticAllowlist} {
+		a := analysis.Assessment{QuestionVersion: trace.QuestionVersion, Answers: answers}
+		applyPathPolicy(use, &a)
+		if a.FindingStatus != "needs_evidence" || !slices.ContainsFunc(a.BlockingGaps, hasGap) {
+			t.Errorf("%s gave %s with blockers %v", answers["path_traversal"], a.FindingStatus, a.BlockingGaps)
+		}
 	}
 }
 

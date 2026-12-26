@@ -3,21 +3,26 @@ package pipeline
 import (
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/report"
 )
 
-func TestJavaPathSelection(t *testing.T) {
-	const server = "api/src/main/java/Pages.java"
-	const script = "api/src/main/resources/static/page.js"
-	const source = `import org.springframework.web.bind.annotation.RestController;
+const javaPathHeader = `import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import java.nio.file.Files;
 import java.nio.file.Path;
 @RestController class Pages {
- @GetMapping("/first")
+`
+const javaPathBrowser = `window.addEventListener("click", () => { document.title = "Ready"; });`
+
+func TestJavaPathSelection(t *testing.T) {
+	const server = "api/src/main/java/Pages.java"
+	const script = "api/src/main/resources/static/page.js"
+	const source = javaPathHeader + ` @GetMapping("/first")
  public void first(@RequestParam("file") String file) throws java.io.IOException {
   Files.readString(Path.of(file));
  }
@@ -29,12 +34,11 @@ import java.nio.file.Path;
   Files.readString(Path.of(file));
  }
 }`
-	const js = `window.addEventListener("click", () => { document.title = "Ready"; });`
 	const ts = `const button: HTMLElement = document.getElementById("save")!;
 window.addEventListener("click", () => { button.textContent = "Ready"; });`
 	files := map[string]string{
-		server: source, script: js, "api/src/main/resources/static/page.ts": ts,
-		"ui/src/page.js": js, "ui/src/page.ts": ts,
+		server: source, script: javaPathBrowser, "api/src/main/resources/static/page.ts": ts,
+		"ui/src/page.js": javaPathBrowser, "ui/src/page.ts": ts,
 	}
 	root := writeFixture(t, files)
 	// webScan compares reports and input snapshots for one, two and default workers.
@@ -93,6 +97,57 @@ window.addEventListener("click", () => { button.textContent = "Ready"; });`
 		t.Fatal(err)
 	}
 	browserRecords(t, frontend, ui)
+}
+
+func TestJavaPathCoverage(t *testing.T) {
+	const logging = "Java analysis is partial. It covers annotated HTTP handlers and selected logging calls, directly or through one same-class helper."
+	const script = "ui/page.js"
+	root := writeFixture(t, map[string]string{
+		"Pages.java": javaPathHeader + ` private final java.util.logging.Logger log = java.util.logging.Logger.getLogger("pages");
+ @GetMapping("/log")
+ public void record(@RequestParam("token") String message) { log.info(message); }
+ @GetMapping("/read")
+ public void read(@RequestParam("file") String file) throws java.io.IOException {
+  Files.readString(Path.of(file));
+ }
+}`,
+		script: javaPathBrowser,
+	})
+	for _, tc := range []struct {
+		name  string
+		scope analysis.EntrySelection
+		sink  string
+	}{
+		{"read", analysis.EntrySelection{Route: "/read"}, "Files.readString(Path.of(file))"},
+		{"browser", analysis.EntrySelection{Kind: "browser"}, ""},
+		{"logging", analysis.EntrySelection{Route: "/log"}, "log.info(message)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := webScan(t, root, "", script, true)
+			if err := r.FilterEntries(tc.scope); err != nil {
+				t.Fatal(err)
+			}
+			if tc.sink == "" && len(r.Uses) != 0 || tc.sink != "" && (len(r.Uses) != 1 || r.Uses[0].Sink.Text != tc.sink) {
+				t.Fatalf("unexpected selected uses %v", r.Uses)
+			}
+			report.Enrich(r)
+			if strings.Contains(strings.Join(r.Limitations, " "), "Files.readString") {
+				t.Error("read wording leaked into runner limitations")
+			}
+			if tc.name == "logging" && !slices.Contains(r.Limitations, logging) {
+				t.Error("missing original logging limitation")
+			}
+			if !slices.ContainsFunc(r.FindingTypes, func(f analysis.FindingType) bool { return f.ID == "path-traversal" }) {
+				t.Fatal("missing path traversal glossary entry")
+			}
+			for _, finding := range r.FindingTypes {
+				want := tc.name == "read" && finding.ID == "path-traversal"
+				if strings.Contains(finding.Coverage, "Files.readString") != want {
+					t.Errorf("%s coverage %q", finding.ID, finding.Coverage)
+				}
+			}
+		})
+	}
 }
 
 func javaPathIDs(t *testing.T, report *analysis.AnalysisReport, want map[string]string) map[string][5]string {

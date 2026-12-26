@@ -147,8 +147,10 @@ operations are outside this binding. A wildcard import or Unicode escape anywher
 even qualified reads. The same applies if the controller extends a class or implements an interface.
 The reader records `java_path_unresolved` when it reaches such a nested read and cannot verify its types.
 A branch or assignment ends the supported straight-line prefix. If an earlier call took the same input,
-the reader retains the call and records `java_path_prior_call`. The read needs evidence of what the
-call did before it can support a conclusion.
+the reader keeps one such call and records `java_path_prior_call`. Two parameters can refer to the
+same query field or header. Header names ignore case. A query field and a header are distinct even when
+their names match. A long call can leave only its input and method name, with an excerpt-limit gap.
+The read needs evidence of what the call did before it can support a conclusion.
 
 For PHP, [server-mapped file entries](../php-support.md) cover dynamic `include`/`require`
 (`php-include-v1`), `move_uploaded_file` (`php-upload-move-v1`) and filesystem read/write calls

@@ -43,9 +43,20 @@ A slice can be reverted alone only when no slice above it is on `stage`: slices 
 - `CandidateUse.CallPath` holds the calls on the way from the handler to the operation, outermost first. Each language package states it in its own way and `analysis.SameCallPath` compares two of them. It is the one meaning of a call path. It is not saved (see the owner decision below).
 - `langpy`: the flow keeps the open calls in `path` and `addUse` copies them to every record. `sqlTextRecorded` counts a record as this call's only when its call path is the same. The saved context cannot serve: it also keeps the calls that have returned.
 - `langjs`: the flow keeps the open calls in `path`, set where a function of the project is entered, and `addUse` gives them to every record when it is made. The text reading that `sqlTextTwin` and `sqlTextRecord` keep for a record is stored and read by the record's ID and call path. A callback that runs in a helper, such as that of `values.forEach`, keeps the path of the helper. A callback that is an entry of its own starts without one, although its context holds the calls around it (`TestSQLTextRecordInACallbackOfAHelper`, `TestCallPathOfACallbackEntryInsideAHelper`).
+- `langpy`, followed methods: `followMethods` adds only the records that an entry does not have. It compares the call path too. Without it, a method that reaches an operation which the handler also reaches through a function lost its record when both had the same dependencies (`TestFollowedMethodCallPath`).
 - **Limit for functions that the project does not call.** The search for such functions (`function_roots.go` in both packages) keeps one record for each entry and operation (`recordPicker.covered`). Two calls of a helper from a function entry still give one record, in Python, JavaScript and TypeScript. So does an operation that only this search reaches from a route.
-- **Growth.** One record for each call path means more records and questions. Existing limits hold them: calls are followed three functions deep, and an entry has 24 helper calls, in Python 96 more for the later branches of an `elif` chain. Past a limit the scan leaves a gap.
+- **Growth.** One record for each call path means more records and questions. Existing limits hold them: calls are followed three functions deep, and an entry has 24 helper calls, in Python 96 more for the later branches of an `elif` chain and 24 of its own for followed methods. Past a limit the scan leaves a gap.
 - No saved field, no request text and no golden changes. Reports of programs with two such calls gain or correct a record; that is the repair.
+
+**Who owns what** ([rule](../../standards/code-structure.md#1-package-layout)).
+
+| Part | Owner |
+| --- | --- |
+| Syntax: which calls are open | `scan/internal/langjs` and `scan/internal/langpy`. `addUse` of each flow sets `CandidateUse.CallPath`, and so does the HTML output record in `langpy/templates.go`. Records made elsewhere, such as those of input validation and configuration, have none. |
+| Type that crosses the boundary | `[]analysis.Evidence`: the span of each call, outermost first. It holds no syntax node and is not saved. |
+| Shared identity | `scan/internal/analysis`: `CallPathKey` and `SameCallPath`. In this slice only the two language packages read them, to keep the records of two calls apart. |
+
+`langphp` and `langjava` set no call path, so their records do not name their calls. In PHP, two calls of one helper give one SQL text record, with the input of the first call; a driver contract such as `php-mysqli-v1` records both. Java has no SQL records. Its log records are told apart by their transfers. A new reader sets `CallPath` and does not add a second identity.
 
 **Owner decision: save the call path.** A saved Python report still cannot tell which of two calls a record belongs to, so the 64-program comparison of the Language Modules drafts, which this stack does not hold, lists `2.ambiguous` for A1b. Saving `call_path` is a schema change that touches golden reports.
 
@@ -119,3 +130,4 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | 2026-12-25 | First pass on slice 1 after the rebase | A query in a callback inside a helper lost its text reading, and a helper called in such a callback got the input of the wrong call. Each JavaScript record now gets its path when it is made, as in Python. Slice table, limits and the order of a revert added. |
 | 2026-12-25 | First pass on slice 2 after the rebase | `request_values` could hold a conversion, a check or a joined text that is written after the read. The name now goes by what a step is, not by where it begins. The operation's file is last also when it holds a call of the path. |
 | 2026-12-25 | Second pass on slice 2 | `getlist` is no longer listed as a read. The scanner records it as one only for a container that it does not know by name, so the rule was not true for `request.args.getlist('ids')`. Such a value is named by its container. |
+| 2026-12-25 | Rework to the architecture rules on `stage` | Slice 1 names its owners and what PHP and Java do. Followed Python methods of `stage` keep a record per call path. |

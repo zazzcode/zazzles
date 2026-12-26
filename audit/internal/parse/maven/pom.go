@@ -288,6 +288,7 @@ func (r *reader) parent(ctx context.Context, child *pom) (*pom, error) {
 			}
 		}
 	}
+	r.nameCalled(ctx, named.artifact)
 	if asked.Hard() {
 		if named.version, err = r.highestParent(ctx, child, named.name(), asked); err != nil {
 			return nil, err

@@ -188,7 +188,7 @@ The rows and decisions above already say what the code does. This list says what
 - `run.CheckPythonTool` is new (routing), so that a check of these tools always names its ecosystem.
 - The empty ecosystem keeps npm's answer or is refused as section 4 lists. The first test strategy asked for a refusal
   in every row, which the invariant on existing results does not allow.
-- The slice has 71 counted files, not 42: the callers of a scheme and the tests of each package were not in the estimate.
+- The slice has 72 counted files, not 42: the callers of a scheme and the tests of each package were not in the estimate.
 
 **Review pass 1**
 

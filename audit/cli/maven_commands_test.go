@@ -207,6 +207,7 @@ func TestMavenRunOptions(t *testing.T) {
 	if _, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil {
 		t.Error(err)
 	}
+	namesMaven(t, out)
 	expect(t, 0, testEnv(), "report", "--out", out)
 	before := get(t, filepath.Join(out, "findings.json"))
 	expect(t, 0, testEnv(), "report", "--out", out)
@@ -214,4 +215,42 @@ func TestMavenRunOptions(t *testing.T) {
 		t.Error("audit report changed the findings")
 	}
 	expect(t, 0, testEnv(), compareArgs(out, out, "--format", "jsonl")...)
+}
+
+// namesMaven checks every project and package that the saved files name with an ecosystem. An empty
+// name would be read as npm.
+func namesMaven(t *testing.T, out string) {
+	t.Helper()
+	named := 0
+	var walk func(file string, value any)
+	walk = func(file string, value any) {
+		switch value := value.(type) {
+		case []any:
+			for _, v := range value {
+				walk(file, v)
+			}
+		case map[string]any:
+			ecosystem, has := value["ecosystem"].(string)
+			_, project := value["workspaces"]
+			if (has || project) && !strings.EqualFold(ecosystem, model.EcosystemMaven) {
+				t.Errorf("%s: the ecosystem %q of %v", file, ecosystem, value["dir"])
+			}
+			if has {
+				named++
+			}
+			for _, v := range value {
+				walk(file, v)
+			}
+		}
+	}
+	for _, name := range []string{"findings.json", "evidence.json", "raw/run.json", "raw/publisher-advisories.json"} {
+		var document any
+		if err := json.Unmarshal(get(t, filepath.Join(out, name)), &document); err != nil {
+			t.Fatal(err)
+		}
+		walk(name, document)
+	}
+	if named < 3 {
+		t.Errorf("only %d objects name an ecosystem", named)
+	}
 }

@@ -31,7 +31,7 @@ no analyzer got an input to follow. Every Java analyzer on `stage` recorded noth
 | VulnerableApp-test | 0 → 10 | 0 → 3 | 0 → 0 | 0 → 5 |
 
 There is still no Java record: the walk of a handler body stops at the first statement that it does not follow.
-In WebGoat-test 102 walks stop at a local variable declaration, 59 at an `if`, 8 at a `try` and 12 at other
+In WebGoat-test 108 walks stop at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
 statements. BenchmarkJava-test needs servlets.
 
 **Order of work.**

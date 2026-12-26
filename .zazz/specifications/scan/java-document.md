@@ -4,9 +4,11 @@
 
 Show how one named Java HTTP string becomes a document argument on a declared
 MongoDB collection. Keep the value, its conversion and the receiving call separate.
-Use the [Java invocation](java-http-context.md), [field binding](java-code.md)
-and [destination work queue](java-outbound.md). Integrate after the
-[request destinations](java-ssrf.md) implementation. This contract covers HTTP only.
+Use the [Java invocation](java-http-context.md). The [field binding](java-code.md)
+is pending in [#708](https://github.com/zazzcode/zazzles/pull/708).
+Integrate after the [fixed observations](java-outbound.md) and
+[request destinations](java-ssrf.md), both pending in [#714](https://github.com/zazzcode/zazzles/pull/714).
+This contract covers HTTP only.
 
 Read [general detection](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
 [the binding checklist](../../standards/analyzers.md#bind-another-language),

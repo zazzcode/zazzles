@@ -6,7 +6,7 @@ Tie an uploaded part and its stored name to the same Java HTTP invocation.
 Keep a fixed destination separate from a destination built from the original
 client filename. Show the exact write without assuming a served directory.
 Build after [Java document operations](java-document.md) using the existing
-[HTTP context](java-http-context.md), [shared methods](java-code.md) and
+[HTTP context](java-http-context.md), [shared methods](java-shared-methods.md) and
 [registration boundary](java-registration.md). HTTP is the only supported form.
 
 Read [general detection](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),

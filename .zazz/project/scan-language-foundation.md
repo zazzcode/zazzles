@@ -1,8 +1,70 @@
 # Adding languages to Code Scan
 
-For current work use [the architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer),
-[Java after logging](#java-after-the-first-logging-binding) and the [entry and analyzer checks](#entry-and-analyzer-checks).
+For current work use [the Java MVP order](#java-mvp-order-and-finish-line), [the architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer)
+and the [entry and analyzer checks](#entry-and-analyzer-checks). [Java after logging](#java-after-the-first-logging-binding) lists the analyzers
+and their contracts; the order in that table no longer applies.
 The original delivery sequence below records how the runners, Java reader and Python controls were introduced.
+
+## Java MVP: order and finish line
+
+Owner direction, 2026-12-26. This section takes precedence over the order of the tables below.
+
+**What a first scan of real code showed.** An offline scan without a decision model, built from
+[#722](https://github.com/zazzcode/zazzles/pull/722) at `754554117`, read the three sample applications that
+[evidence and ownership](#evidence-and-ownership) names:
+
+| Application | Java files | Handlers in the source | Java HTTP entries found | Java records |
+|---|---:|---|---:|---:|
+| WebGoat-test `06a8609b3` | 716 | about 350 Spring mapping annotations | 4 | 0 |
+| BenchmarkJava-test `86d670ff5` | 2,767 | 2,740 servlets with `@WebServlet` | 0 | 0 |
+| VulnerableApp-test `694994d26` | 232 | 197 mappings of its own annotation, about 45 of Spring | 0 | 0 |
+
+The reader lists the methods of every file, about 12,400. It took almost none of them as an HTTP handler, so
+no analyzer got an input to follow. Every Java analyzer on `stage` recorded nothing.
+
+**After step 2** ([handlers in their ordinary forms](../specifications/scan/java-handler-forms.md)):
+
+| Application | Java HTTP entries | Java inputs | Java records | Unread-parameter gaps |
+|---|---|---|---|---|
+| WebGoat-test | 4 → 259 | 0 → 191 | 0 → 0 | 0 → 215 |
+| BenchmarkJava-test | 0 → 3 | 0 → 0 | 0 → 0 | 0 → 8 |
+| VulnerableApp-test | 0 → 10 | 0 → 3 | 0 → 0 | 0 → 5 |
+
+There is still no Java record: the walk of a handler body stops at the first statement that it does not follow.
+In WebGoat-test 108 walks stop at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
+statements. BenchmarkJava-test needs servlets.
+
+**Order of work.**
+
+1. Finish [#722](https://github.com/zazzcode/zazzles/pull/722) as groundwork for the client binding.
+2. Widen entry and input recognition with the
+   [general rule first](../standards/design-principles.md#1-general-before-specific): mapping annotations in their ordinary
+   forms ([specification](../specifications/scan/java-handler-forms.md)). The annotation of VulnerableApp is its own and is out.
+3. Let the walk of a handler body go past a local variable declaration and into an `if` and a `try`, and follow a
+   call whose result is assigned or used in a chain. This helps every Java analyzer.
+4. Read servlet `doGet` and `doPost` with `getParameter`, then path variables and request bodies, in the order
+   of the counts on the samples.
+5. Measure the analyzers on `stage` on the samples and widen those that should have recorded something.
+   BenchmarkJava has an expected result for each test case.
+6. Publish further analyzers from the table below in the order in which the samples have code for them.
+   An analyzer that nothing in the samples would reach comes last.
+
+**Finish line.** The MVP is done when a stated share of the handlers and inputs of the three samples is read and the
+analyzers record what the samples contain. The owner sets the numbers after step 2 shows what can be reached.
+A count of analyzers is no finish line.
+
+**Rules for this work.**
+
+- Measure each change that reads Java on the three samples, offline, and give the counts before and after in the
+  pull request. Fixtures alone do not show that real code is read.
+- Both saved readers check structure only ([what the readers check](../architecture/saved-results.md#what-the-readers-check)).
+  An analyzer that parses the text of a report excerpt is changed before it is published.
+- [At most four review passes](../standards/pr-process.md#review-passes-run-in-series), and a change of approach when a
+  third pass finds one more form of the same problem. A review asks: does the scanner record the right thing on real
+  code, do both readers accept every report of the scanner, and do they reject each change on the closed list of the
+  specification?
+- Build each analyzer once, on its real parent, when it is its turn. Do not keep a stack of unpublished changes
+  in step with every change below it.
 
 ## Delivery order
 

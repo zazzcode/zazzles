@@ -15,6 +15,7 @@ type Bindings struct {
 	open      uint
 	functions [][2]uint
 	names     map[string][]Binding
+	declared  map[string][]*sitter.Node
 }
 
 // Binding is one such occurrence.
@@ -44,13 +45,14 @@ type BindingForms struct {
 	// function for sure, such as a parameter. It says nothing about the file.
 	Inner func(parent, field string) bool
 	// Declares reports a statement that names something without giving it a value, such as
-	// name: str in Python. Its name is no occurrence. A language without one leaves it nil.
+	// name: str in Python. Its name is no occurrence; Declared lists the statement. A language
+	// without one leaves it nil.
 	Declares func(n *sitter.Node) bool
 }
 
 // NewBindings walks a file once.
 func NewBindings(root *sitter.Node, src []byte, forms BindingForms) *Bindings {
-	b := &Bindings{names: map[string][]Binding{}}
+	b := &Bindings{names: map[string][]Binding{}, declared: map[string][]*sitter.Node{}}
 	cursor := root.Walk()
 	defer cursor.Close()
 	var walk func(parent *sitter.Node, holder, place string, scope Binding, inFunction bool)
@@ -68,7 +70,9 @@ func NewBindings(root *sitter.Node, src []byte, forms BindingForms) *Bindings {
 			if !through {
 				field = cursor.FieldName()
 			}
-			if forms.Names(kind, holder) && !forms.Reads(holder, field) && (forms.Declares == nil || !forms.Declares(parent)) {
+			if named := forms.Names(kind, holder) && !forms.Reads(holder, field); named && forms.Declares != nil && forms.Declares(parent) {
+				b.declared[n.Utf8Text(src)] = append(b.declared[n.Utf8Text(src)], parent)
+			} else if named {
 				scope.At, scope.Parent, scope.Field, scope.inner = n.StartByte(), parent, field, inFunction && forms.Inner(holder, field)
 				name := n.Utf8Text(src)
 				b.names[name] = append(b.names[name], scope)
@@ -127,3 +131,7 @@ func (b *Bindings) Opened(at uint) bool { return at < b.open }
 
 // All returns the bindings of a name anywhere in the file.
 func (b *Bindings) All(name string) []Binding { return b.names[name] }
+
+// Declared returns the statements anywhere in the file that name it without giving it a value
+// (BindingForms.Declares).
+func (b *Bindings) Declared(name string) []*sitter.Node { return b.declared[name] }

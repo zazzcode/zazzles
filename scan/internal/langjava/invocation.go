@@ -16,7 +16,7 @@ const maxArguments = 16
 
 type argument struct {
 	response         responseBinding
-	node             *sitter.Node
+	node, formal     *sitter.Node
 	prior, priorRead *priorCall
 	container, key   string
 	dep              analysis.Dependency
@@ -36,10 +36,13 @@ type invocation struct {
 	// Every formal has a binding, even when the actual is a fixed literal.
 	// A helper visit replaces both the bindings and their incoming call.
 	values map[string]argument
+	// Handler parameters without a binding. A helper has none of them.
+	hidden map[string]bool
 	via    *sitter.Node
 }
 
-func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, members classFields, response *sitter.Node) {
+func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, members classFields, h handler) {
+	response := h.response
 	values := map[string]argument{}
 	for _, in := range ctx.Inputs {
 		part := "query"
@@ -48,39 +51,29 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		}
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
-	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values}
+	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values, hidden: h.hidden}
 	s := m.class.src
 	params := m.node.ChildByFieldName("parameters")
 	if params.EndByte()-m.node.StartByte() <= maxExcerptBytes {
 		frame.handlerEvidence = s.rangeEvidence("invoked_callable", m.node, params)
 	}
-	if response == nil {
+	if response == nil && len(ctx.Inputs) != 0 && len(h.hidden) == 0 {
 		frame.visit(m, codeChildren(m.body), ordinaryCalls)
 		return
 	}
-	// The servlet response binds to a formal, never to an HTTP field.
-	// Defer newly recognized handlers so existing entries keep their work.
-	name := s.text(response.ChildByFieldName("name"))
-	values[name] = argument{response: responseBinding{declaration: response, typ: servletResponse}}
-	s.pending = append(s.pending, pendingCall{phase: responseHandlers, frame: frame, method: m, statements: codeChildren(m.body), at: len(out.Uses)})
-}
-
-// The transfer names alone do not show which actual filled each formal.
-// Keep both lists in full or let the operation report missing evidence.
-func (f *invocation) helperEvidence(m *method) ([]analysis.Evidence, bool) {
-	via := f.via
-	if via == nil {
-		return nil, true
+	phase := responseHandlers
+	if len(ctx.Inputs) == 0 {
+		// Only a fixed observation can originate in a handler with no
+		// request fields. Spend only work left by all earlier handlers.
+		phase = fixedHandlers
 	}
-	params := m.node.ChildByFieldName("parameters")
-	if via.EndByte()-via.StartByte() > maxExcerptBytes || params.EndByte()-m.node.StartByte() > maxExcerptBytes {
-		return nil, false
+	if response != nil {
+		// The servlet response binds to a formal, never to an HTTP field.
+		// Defer newly recognized handlers so existing entries keep their work.
+		name := s.text(response.ChildByFieldName("name"))
+		values[name] = argument{response: responseBinding{declaration: response, typ: servletResponse}}
 	}
-	src := m.class.src
-	return []analysis.Evidence{
-		src.evidence("helper_call", via),
-		src.rangeEvidence("helper_signature", m.node, params),
-	}, true
+	s.pending = append(s.pending, pendingCall{phase: phase, frame: frame, method: m, statements: codeChildren(m.body), at: len(out.Uses)})
 }
 
 // Only the already bound formal parameters can be locals on the straight-line
@@ -99,7 +92,7 @@ func (f *invocation) staticBinding(m *method, call, operation *sitter.Node, qual
 		return nil, false
 	}
 	first, _, _ := strings.Cut(raw, ".")
-	if _, shadowed := f.values[first]; shadowed {
+	if _, shadowed := f.values[first]; shadowed || f.hidden[first] {
 		return nil, false
 	}
 	// The field index includes non-logger declarations and duplicate names.
@@ -128,6 +121,7 @@ const (
 	statementsSQL
 	launches
 	responseHandlers
+	fixedHandlers
 )
 
 type pendingCall struct {
@@ -192,6 +186,12 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 			return
 		}
 		call := children[0]
+		if f.via == nil && len(f.hidden) > 0 {
+			if src.walked == nil {
+				src.walked = make(map[uint]bool)
+			}
+			src.walked[call.StartByte()] = true
+		}
 		args, ok := src.arguments(call, f.values)
 		receiver := call.ChildByFieldName("object")
 		if receiver != nil && receiver.Kind() == "method_invocation" && src.text(call.ChildByFieldName("name")) == "exec" {
@@ -199,7 +199,7 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 		}
 		if !ok {
 			f.recordOperation(m, call, nil, false)
-			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
+			if phase == fixedHandlers || !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
 			continue
@@ -243,6 +243,10 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 // candidate, but never establishes its receiver or operand. A response
 // call with a readable empty argument list also has a nil args slice.
 func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, responseCall bool) {
+	f.recordOutbound(m, call, args)
+	if len(f.ctx.Inputs) == 0 && len(f.hidden) == 0 {
+		return
+	}
 	switch m.class.src.text(call.ChildByFieldName("name")) {
 	case "fromXML":
 		f.recordDeserialization(m, call, args)
@@ -257,26 +261,6 @@ func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argume
 			f.recordRedirect(m, call, args)
 		}
 	}
-}
-
-// Resolve a local call before considering its name as an operation.
-// A bound helper can contain its own verified operation or none at all.
-func (f *invocation) visitHelper(m *method, call *sitter.Node, args []argument, phase pass) bool {
-	if f.via != nil || call.ChildByFieldName("type_arguments") != nil {
-		return false
-	}
-	target := m.class.methods[m.class.src.text(call.ChildByFieldName("name"))]
-	if target == nil || target == m {
-		return false
-	}
-	bound := target.bind(args)
-	if bound == nil {
-		return false
-	}
-	child := *f
-	child.values, child.via = bound, call
-	child.visit(target, codeChildren(target.body), phase)
-	return true
 }
 
 // Keep the preceding call or its bounded witnesses in source order.
@@ -326,85 +310,6 @@ func (f *invocation) noteCall(call, input, method *sitter.Node, a argument, read
 			f.values[name] = bound
 		}
 	}
-}
-
-func (s *source) arguments(call *sitter.Node, values map[string]argument) ([]argument, bool) {
-	var args []argument
-	for _, node := range parse.Children(call.ChildByFieldName("arguments")) {
-		var a argument
-		switch node.Kind() {
-		case "line_comment", "block_comment":
-			continue
-		case "string_literal":
-		case "identifier":
-			var known bool
-			a, known = values[s.text(node)]
-			if !known {
-				return nil, false
-			}
-		default:
-			return nil, false
-		}
-		if len(args) >= maxArguments {
-			return nil, false
-		}
-		a.node = node
-		args = append(args, a)
-	}
-	return args, true
-}
-
-// A name with any overload is absent from the method table. A private,
-// final or static method cannot select an override on a subclass.
-func (m *method) bind(args []argument) map[string]argument {
-	// Charge before reading the signature. An unsupported declaration may
-	// itself have many parameters and be called repeatedly.
-	m.class.src.remaining -= int(m.node.DescendantCount())
-	if m.class.src.remaining < 0 || len(args) == 0 || m.node.ChildByFieldName("type_parameters") != nil {
-		return nil
-	}
-	mods := modifiersOf(m.node)
-	fixed := false
-	if mods != nil {
-		for i := range mods.ChildCount() {
-			switch mods.Child(i).Kind() {
-			case "private", "final", "static":
-				fixed = true
-			}
-		}
-	}
-	if !fixed {
-		return nil
-	}
-	params := codeChildren(m.node.ChildByFieldName("parameters"))
-	if len(args) != len(params) {
-		return nil
-	}
-	src := m.class.src
-	bound := map[string]argument{}
-	for i, p := range params {
-		if p.Kind() != "formal_parameter" || p.ChildByFieldName("dimensions") != nil {
-			return nil
-		}
-		name := src.text(p.ChildByFieldName("name"))
-		if _, duplicate := bound[name]; duplicate || name == "" {
-			return nil
-		}
-		a := args[i]
-		if a.response.declaration != nil {
-			if m.responseType(p) != servletResponse {
-				return nil
-			}
-			a.response.actual, a.response.formal = a.node, p
-		} else if m.resolve(src.text(p.ChildByFieldName("type"))) != "java.lang.String" {
-			return nil
-		}
-		if a.key != "" {
-			a.dep.Transfers = []analysis.Evidence{src.evidence("argument", a.node), src.evidence("parameter", p)}
-		}
-		bound[name] = a
-	}
-	return bound
 }
 
 func mixedArguments(args []argument) bool {
@@ -470,7 +375,8 @@ func (f *invocation) statement(m *method, call *sitter.Node, tail []*sitter.Node
 
 // A mapped method can have a response type or signature we cannot bind.
 // Inspect only direct calls in its straight-line prefix. Keep the location,
-// without creating an HTTP invocation or inferring a destination.
+// without creating an HTTP invocation or inferring a destination. A kept
+// handler reports only the calls that its walk did not reach.
 func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 	s := m.class.src
 	for _, stmt := range codeChildren(m.body) {
@@ -482,15 +388,21 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 			return
 		}
 		call := children[0]
+		gap := analysis.Gap{At: parse.Span(s.file.Span.File, call)}
 		switch s.text(call.ChildByFieldName("name")) {
+		case "headForHeaders":
+			gap.Kind, gap.Detail = "java_outbound_unresolved", "Java HTTP signature cannot establish the client and its destination."
 		case "fromXML":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_deserialization_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the object decoder and its data."})
+			gap.Kind, gap.Detail = "java_deserialization_unresolved", "Java HTTP signature cannot establish the object decoder and its data."
 		case "compileInline":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_template_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish a template compiler and its input."})
+			gap.Kind, gap.Detail = "java_template_unresolved", "Java HTTP signature cannot establish a template compiler and its input."
 		case "eval":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_code_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the script receiver and its input."})
+			gap.Kind, gap.Detail = "java_code_unresolved", "Java HTTP signature cannot establish the script receiver and its input."
 		case "sendRedirect":
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_redirect_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the redirect receiver and its input."})
+			gap.Kind, gap.Detail = "java_redirect_unresolved", "Java HTTP signature cannot establish the redirect receiver and its input."
+		}
+		if gap.Kind != "" && !s.walked[call.StartByte()] {
+			out.Gaps = append(out.Gaps, gap)
 		}
 		if stmt.Kind() == "return_statement" {
 			return

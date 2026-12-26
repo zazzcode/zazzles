@@ -31,6 +31,8 @@ type Registry interface {
 	Document(ctx context.Context, path string) (data []byte, found bool, err error)
 }
 
+var errNotSaved = errors.New("the document was not saved")
+
 // SavedRegistry answers from documents that were read before. A nil text is a saved "not found".
 type SavedRegistry map[string]*string
 
@@ -53,7 +55,7 @@ func (s SavedRegistry) Document(_ context.Context, path string) ([]byte, bool, e
 	text, saved := s[path]
 	switch {
 	case !saved:
-		return nil, false, errors.New("the document was not saved")
+		return nil, false, errNotSaved
 	case text == nil:
 		return nil, false, nil
 	}
@@ -73,8 +75,9 @@ type HTTPRegistry struct {
 	now       func() time.Time
 	sleep     func(context.Context, time.Duration) error
 
-	mu   sync.Mutex
-	read map[string]*[]byte // nil for a document that Central does not hold
+	mu       sync.Mutex
+	read     map[string]*[]byte   // nil for a document that Central does not hold
+	modified map[string]time.Time // the Last-Modified time of those that have one
 }
 
 // NewHTTPRegistry creates the registry client. A nil transport is a direct connection without a
@@ -90,7 +93,7 @@ func NewHTTPRegistry(userAgent string, transport http.RoundTripper) *HTTPRegistr
 			Transport: transport, Timeout: requestTimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
-		userAgent: userAgent, now: time.Now, sleep: pause, read: map[string]*[]byte{},
+		userAgent: userAgent, now: time.Now, sleep: pause, read: map[string]*[]byte{}, modified: map[string]time.Time{},
 	}
 }
 
@@ -100,15 +103,18 @@ func (h *HTTPRegistry) Document(ctx context.Context, path string) ([]byte, bool,
 	known, ok := h.read[path]
 	h.mu.Unlock()
 	if !ok {
-		data, found, err := h.request(ctx, path)
-		if err != nil {
-			return nil, false, err
+		reply := h.request(ctx, path)
+		if reply.err != nil {
+			return nil, false, reply.err
 		}
-		if found {
-			known = &data
+		if reply.found {
+			known = &reply.data
 		}
 		h.mu.Lock()
 		h.read[path] = known
+		if !reply.modified.IsZero() {
+			h.modified[path] = reply.modified
+		}
 		h.mu.Unlock()
 	}
 	if known == nil {
@@ -118,14 +124,14 @@ func (h *HTTPRegistry) Document(ctx context.Context, path string) ([]byte, bool,
 }
 
 // request sends up to four requests for one document.
-func (h *HTTPRegistry) request(ctx context.Context, path string) ([]byte, bool, error) {
+func (h *HTTPRegistry) request(ctx context.Context, path string) reply {
 	for attempt := 0; ; attempt++ {
-		reply := h.send(ctx, path)
-		if !reply.retry || attempt == requestAttempts-1 {
-			return reply.data, reply.found, reply.err
+		result := h.send(ctx, path)
+		if !result.retry || attempt == requestAttempts-1 {
+			return result
 		}
-		if err := h.sleep(ctx, retryDelay(reply.retryAfter, h.now(), attempt)); err != nil {
-			return nil, false, err
+		if err := h.sleep(ctx, retryDelay(result.retryAfter, h.now(), attempt)); err != nil {
+			return reply{err: err}
 		}
 	}
 }
@@ -133,6 +139,7 @@ func (h *HTTPRegistry) request(ctx context.Context, path string) ([]byte, bool, 
 type reply struct {
 	data       []byte
 	found      bool
+	modified   time.Time // zero when the server gives none
 	err        error
 	retry      bool
 	retryAfter string
@@ -162,7 +169,8 @@ func (h *HTTPRegistry) send(ctx context.Context, path string) reply {
 	case len(data) > maxDocumentSize:
 		return reply{err: errTooLarge}
 	}
-	return reply{data: data, found: true}
+	modified, _ := http.ParseTime(response.Header.Get("Last-Modified")) // zero on an error
+	return reply{data: data, found: true, modified: modified}
 }
 
 // cause takes the URL and the addresses of this machine and its name server out of an error of the

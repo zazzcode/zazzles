@@ -3,15 +3,19 @@
 package inventory
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"io/fs"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // Schema marks the document.
@@ -19,6 +23,9 @@ const Schema = "zazzles.audit.inventory/v1"
 
 // MaxSize bounds the document.
 const MaxSize = 64 << 20
+
+// MaxReleases bounds the versions listed for one package name.
+const MaxReleases = 20000
 
 // The levels say where the packages come from.
 const (
@@ -34,6 +41,8 @@ type Inventory struct {
 	Level   string   `json:"level"`
 	Modules []Module `json:"modules"` // the root first, then sorted by path
 	Limits  []Limit  `json:"limits"`
+	// Releases is nil when no registry was asked. It is sorted by name.
+	Releases []Releases `json:"releases,omitzero"`
 }
 
 // Module is one member of the project. Path is relative to the project's directory and Manifest to
@@ -64,7 +73,8 @@ type Package struct {
 // ID is how an edge names the package.
 func (p Package) ID() string { return p.Name + "@" + p.Version }
 
-// Edge says that one package needs another. Its ends are package IDs, or "" for the module itself.
+// Edge says that one package needs another. Its ends are package IDs, or "" for the module itself: an
+// empty From is what the module needs, and an empty To a package that needs the module's own coordinates.
 type Edge struct {
 	From        string `json:"from"`
 	To          string `json:"to"`
@@ -90,11 +100,36 @@ func (i Inventory) Incomplete() bool {
 		})
 }
 
+// Releases are the versions that the registry listed for a package when Audit asked, in its order.
+type Releases struct {
+	Name     string   `json:"name"`
+	Versions []string `json:"versions"`
+}
+
 // ErrInvalid is in every error of Encode and Decode.
 var ErrInvalid = errors.New("the inventory is not valid")
 
+// invalid bounds every text that it quotes, because the document can hold a long one.
 func invalid(format string, args ...any) error {
+	for n, arg := range args {
+		switch a := arg.(type) {
+		case string:
+			args[n] = short(a, 80)
+		case error:
+			args[n] = short(a.Error(), 240)
+		}
+	}
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalid}, args...)...)
+}
+
+func short(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	for limit > 0 && !utf8.RuneStart(text[limit]) {
+		limit--
+	}
+	return text[:limit] + "…"
 }
 
 // Encode writes the document. The same inventory always gives the same bytes. It refuses what
@@ -105,7 +140,7 @@ func Encode(i Inventory) ([]byte, error) {
 	}
 	data, err := marshal(i)
 	if err != nil {
-		return nil, invalid("%w", err)
+		return nil, invalid("%v", err)
 	}
 	if len(data) > MaxSize {
 		return nil, errTooLarge()
@@ -118,20 +153,20 @@ func marshal(i Inventory) ([]byte, error) {
 	return append(data, '\n'), err
 }
 
-// Decode reads a document that Encode wrote. It refuses an unknown or repeated field, a list that
-// is absent, and everything that breaks a rule of the document.
+// Decode reads a document that Encode wrote. It refuses an unknown or repeated field, a required
+// field that is absent or null, and everything that breaks a rule of the document.
 func Decode(data []byte) (Inventory, error) {
 	if len(data) > MaxSize {
 		return Inventory{}, errTooLarge()
 	}
 	var i Inventory
 	if err := json.Unmarshal(data, &i, json.RejectUnknownMembers(true)); err != nil {
-		return Inventory{}, invalid("%w", err)
-	}
-	if err := i.checkLists(); err != nil {
-		return Inventory{}, err
+		return Inventory{}, invalid("%v", err)
 	}
 	if err := i.check(); err != nil {
+		return Inventory{}, err
+	}
+	if err := i.checkPresence(data); err != nil {
 		return Inventory{}, err
 	}
 	return i, nil
@@ -139,20 +174,20 @@ func Decode(data []byte) (Inventory, error) {
 
 func errTooLarge() error { return invalid("it is larger than %d MiB", MaxSize>>20) }
 
-// checkLists tells an absent list from an empty one. An absent list would read as "nothing found".
-func (i Inventory) checkLists() error {
-	if i.Limits == nil {
-		return invalid("limits are absent")
+// checkPresence refuses a required field that is absent or null, which decoding would read as an empty
+// text, false or an empty list. Such a document differs from what its inventory is written as.
+func (i Inventory) checkPresence(data []byte) error {
+	written, err := marshal(i)
+	if err != nil {
+		return invalid("%v", err)
 	}
-	for _, m := range i.Modules {
-		if m.Packages == nil || m.Edges == nil {
-			return invalid("module %q has no list of packages or of edges", m.Path)
-		}
+	read, again := jsontext.Value(data), jsontext.Value(written)
+	read = read.Clone()
+	if err := errors.Join(read.Canonicalize(), again.Canonicalize()); err != nil {
+		return invalid("%v", err)
 	}
-	for _, l := range i.Limits {
-		if l.Subjects == nil {
-			return invalid("limit %q has no subjects", l.Kind)
-		}
+	if !bytes.Equal(read, again) {
+		return invalid("a required field is absent, or a field is null or is an optional text without content")
 	}
 	return nil
 }
@@ -183,12 +218,26 @@ func (i Inventory) check() error {
 		if !limitKind.MatchString(l.Kind) {
 			return invalid("limit %q is not made of lower-case words joined by _", l.Kind)
 		}
+		if slices.ContainsFunc(l.Subjects, model.HasFilePath) {
+			return invalid("a subject of limit %q holds a path of the machine", l.Kind)
+		}
+	}
+	for n, r := range i.Releases {
+		if r.Name == "" || n > 0 && r.Name <= i.Releases[n-1].Name {
+			return invalid("the releases of %q are without a name, out of order or repeated", r.Name)
+		}
+		if len(r.Versions) > MaxReleases {
+			return invalid("the releases of %q are more than %d", r.Name, MaxReleases)
+		}
+		if slices.ContainsFunc(r.Versions, func(v string) bool { return v == "" || strings.ContainsFunc(v, unicode.IsSpace) }) {
+			return invalid("a release of %q is empty or holds a space", r.Name)
+		}
 	}
 	return nil
 }
 
 func (m Module) check() error {
-	if !inTarget(m.Path) {
+	if !model.SafeRelative(m.Path) {
 		return invalid("module path %q is not a clean path inside the target", m.Path)
 	}
 	if err := m.checkManifest(); err != nil {
@@ -202,9 +251,15 @@ func (m Module) check() error {
 		if n > 0 && order(m.Packages[n-1], p) >= 0 {
 			return invalid("package %s of module %q is out of order or repeated", p.ID(), m.Path)
 		}
+		if model.HasFilePath(p.Missing) {
+			return invalid("the missing document of package %s holds a path of the machine", p.ID())
+		}
 		ends[p.ID()] = true
 	}
 	for _, e := range m.Edges {
+		if e.From == "" && e.To == "" {
+			return invalid("an edge of module %q has two empty ends", m.Path)
+		}
 		if !ends[e.From] || !ends[e.To] {
 			return invalid("an edge of module %q from %q to %q names a package that is not listed", m.Path, e.From, e.To)
 		}
@@ -218,7 +273,7 @@ func (m Module) checkManifest() error {
 	if m.Manifest == "" && m.ManifestSHA256 == "" {
 		return nil
 	}
-	if !inTarget(m.Manifest) || m.Manifest == "." {
+	if !model.SafeRelative(m.Manifest) || m.Manifest == "." {
 		return invalid("manifest %q of module %q is not a clean path of a file inside the target", m.Manifest, m.Path)
 	}
 	if !sha256Text.MatchString(m.ManifestSHA256) {
@@ -226,10 +281,6 @@ func (m Module) checkManifest() error {
 	}
 	return nil
 }
-
-// inTarget reports whether a path is relative, clean and does not leave its directory. A backslash
-// would be a separator on Windows.
-func inTarget(path string) bool { return fs.ValidPath(path) && !strings.Contains(path, `\`) }
 
 func order(a, b Package) int {
 	return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Version, b.Version))

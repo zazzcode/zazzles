@@ -173,12 +173,14 @@ and the one pass.
 | `level` | Where the packages come from: `resolved`, `locked`, `built` or `shipped` |
 | `modules[]` | The root with the `path` `.`, then every other module, sorted by `path`. Each has its `name` and `version`, and the `manifest` it was read from with its `manifest_sha256` |
 | `modules[].packages[]` | `name`, `version`, the build tool's own `scope`, `dev` for development only, `direct` when the module declares it, and `missing` for a document that the registry does not hold |
-| `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself |
+| `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself. An empty `to` means that a package needs the module's own coordinates. At least one end is a package |
 | `limits[]` | What was not read or not applied: a `kind` and its `subjects` |
+| `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. `audit run` asks for each package with an advisory |
 
 A project with an inventory has at most one pass, with the scope `all`. A project that was read and
-not scanned has an inventory and no pass. One that was excluded, or failed before, has neither.
-Replay refuses a file that is missing, larger than 64 MiB, changed or of another shape, and one whose
+not scanned has an inventory and no pass. One that was excluded, or failed before, has neither. Without a
+pass, the `status` of the project says why.
+Replay and `audit query validate` refuse a file that is missing, larger than 64 MiB, changed or of another shape, and one whose
 modules differ from the project's `workspaces`.
 
 Composer projects retain the exact `composer.json` as `composer_manifest` with scope

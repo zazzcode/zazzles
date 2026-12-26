@@ -2,9 +2,13 @@ package inventory
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 const digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -113,6 +117,100 @@ func TestInventoryRoundTrip(t *testing.T) {
 	}
 }
 
+// An empty end of an edge is the module itself, and the releases keep the registry's order. Without
+// releases the document has no such section.
+func TestOptionalContentRoundTrip(t *testing.T) {
+	i := example()
+	i.Modules[1].Edges = append(i.Modules[1].Edges, Edge{From: "g:b@2", To: "", Requirement: "1.0.0", Scope: "compile"})
+	i.Releases = []Releases{{Name: "g:a", Versions: []string{"1", "10", "2"}}, {Name: "g:b", Versions: []string{}}}
+	data, err := Encode(i)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := read.Modules[1].Edges[2]; e.From != "g:b@2" || e.To != "" {
+		t.Errorf("the edge to the module: %+v", e)
+	}
+	if len(read.Releases) != 2 || !slices.Equal(read.Releases[0].Versions, []string{"1", "10", "2"}) {
+		t.Errorf("releases: %+v", read.Releases)
+	}
+	if again, err := Encode(read); err != nil || !bytes.Equal(again, data) {
+		t.Errorf("the second text differs: %v", err)
+	}
+	if none, err := Decode([]byte(document)); err != nil || none.Releases != nil {
+		t.Errorf("without the section: %+v, %v", none.Releases, err)
+	}
+}
+
+// Every field of the document, once absent and once null. Only the optional ones may be absent.
+func TestDecodeRefusesAbsentAndNull(t *testing.T) {
+	i := example()
+	i.Releases = []Releases{{Name: "g:a", Versions: []string{"1"}}}
+	i.Modules[1].Packages[1].Missing = "g:p:2"
+	data, err := Encode(i)
+	if err != nil {
+		t.Fatal(err)
+	}
+	optional := map[string]bool{"releases": true, "missing": true}
+	seen := map[string]bool{}
+	var document map[string]any
+	var walk func(v any, at string)
+	try := func(name string, legal bool) {
+		text, err := json.Marshal(document)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Decode(text); legal != (err == nil) || err != nil && !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	walk = func(v any, at string) {
+		switch v := v.(type) {
+		case []any:
+			for _, child := range v {
+				walk(child, at)
+			}
+		case map[string]any:
+			for _, key := range slices.Sorted(maps.Keys(v)) {
+				kept := v[key]
+				seen[at+"/"+key] = true
+				v[key] = nil
+				try(at+"/"+key+" null", false)
+				delete(v, key)
+				try(at+"/"+key+" absent", optional[key])
+				v[key] = kept
+				walk(kept, at+"/"+key)
+			}
+		}
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	walk(document, "")
+	// 5 of the document, 7 of a module, 6 of a package, 4 of an edge, 2 of a limit and 2 of the releases.
+	if len(seen) != 26 {
+		t.Errorf("%d fields were tried: %v", len(seen), slices.Sorted(maps.Keys(seen)))
+	}
+}
+
+// An error quotes the start of a long text only.
+func TestErrorsAreBounded(t *testing.T) {
+	long := strings.Repeat("ä", 1<<19)
+	for name, text := range map[string]string{
+		"a value":          strings.Replace(document, `"level": "resolved"`, `"level": "`+long+`"`, 1),
+		"a field's name":   strings.Replace(document, `"level":`, `"`+long+`": 1, "level":`, 1),
+		"an edge":          strings.Replace(document, `"to": "g:a@1"`, `"to": "`+long+`"`, 1),
+		"a package's name": strings.Replace(document, `"name": "g:b"`, `"name": "`+long+`"`, 1),
+	} {
+		if _, err := Decode([]byte(text)); !errors.Is(err, ErrInvalid) || len(err.Error()) > 500 || !utf8.ValidString(err.Error()) {
+			t.Errorf("%s: %.600v", name, err)
+		}
+	}
+}
+
 func TestLevels(t *testing.T) {
 	for _, level := range []string{"resolved", "locked", "built", "shipped"} {
 		i := example()
@@ -173,6 +271,20 @@ func TestRefusals(t *testing.T) {
 			i.Modules[0].Edges = []Edge{{To: "g:a@1"}}
 		}, "edge"},
 		{"limit kind", func(i *Inventory) { i.Limits[0].Kind = "Not contacted" }, "limit"},
+		{"module path with a colon", func(i *Inventory) { i.Modules[1].Path = "C:/app" }, "module path"},
+		{"manifest with a colon", func(i *Inventory) { i.Modules[1].Manifest = "C:/Users/me/pom.xml" }, "manifest"},
+		{"manifest with a NUL", func(i *Inventory) { i.Modules[1].Manifest = "app/\x00pom.xml" }, "manifest"},
+		{"limit subject with a path of the machine", func(i *Inventory) { i.Limits[0].Subjects[0] = "pom.xml: /home/me/repo" }, "path of the machine"},
+		{"missing with a path of the machine", func(i *Inventory) { i.Modules[1].Packages[1].Missing = `C:\Users\me\x.pom` }, "path of the machine"},
+		{"edge with two empty ends", func(i *Inventory) { i.Modules[1].Edges[1] = Edge{} }, "two empty ends"},
+		{"releases without a name", func(i *Inventory) { i.Releases = []Releases{{Versions: []string{"1"}}} }, "without a name"},
+		{"releases twice", func(i *Inventory) { i.Releases = []Releases{{Name: "g:a"}, {Name: "g:a"}} }, "repeated"},
+		{"releases not sorted", func(i *Inventory) { i.Releases = []Releases{{Name: "g:b"}, {Name: "g:a"}} }, "out of order"},
+		{"an empty release", func(i *Inventory) { i.Releases = []Releases{{Name: "g:a", Versions: []string{""}}} }, "empty or holds a space"},
+		{"a release with a space", func(i *Inventory) { i.Releases = []Releases{{Name: "g:a", Versions: []string{"1 2"}}} }, "empty or holds a space"},
+		{"too many releases", func(i *Inventory) {
+			i.Releases = []Releases{{Name: "g:a", Versions: slices.Repeat([]string{"1"}, MaxReleases+1)}}
+		}, "more than 20000"},
 		{"limit kind that ends with _", func(i *Inventory) { i.Limits[0].Kind = "not_" }, "limit"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

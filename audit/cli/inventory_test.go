@@ -124,60 +124,71 @@ func TestInventoryReferenceValidation(t *testing.T) {
 		change func(inventoryCopy)
 		// manifest is set when raw/run.json alone shows the problem. A query names that file.
 		manifest bool
+		reason   string
 	}{
 		{"no file", func(c inventoryCopy) {
 			if err := os.Remove(c.file(inventoryFile)); err != nil {
 				c.t.Fatal(err)
 			}
-		}, false},
+		}, false, "unreadable or symlinked evidence"},
 		{"another digest", func(c inventoryCopy) {
 			put(c.t, c.file(inventoryFile), append(get(c.t, c.file(inventoryFile)), ' '))
-		}, false},
+		}, false, "digest mismatch"},
 		{"over the limit", func(c inventoryCopy) {
 			if err := os.Truncate(c.file(inventoryFile), schema.InventoryLimit+1); err != nil {
 				c.t.Fatal(err)
 			}
-		}, false},
-		{"unknown field", func(c inventoryCopy) { c.text(`"level":`, `"source": "x", "level":`) }, false},
+		}, false, "within its size limit"},
+		{"unknown field", func(c inventoryCopy) { c.text(`"level":`, `"source": "x", "level":`) }, false, "unknown object member name"},
 		{"edge to a package that is not listed", func(c inventoryCopy) {
 			c.text(`"to": "org.example:zz-core@1.4.0"`, `"to": "org.example:zz-core@1.4.1"`)
-		}, false},
+		}, false, "names a package that is not listed"},
 		{"modules out of order", func(c inventoryCopy) {
 			c.text(`"path": "app"`, `"path": "zz-app"`)
 			c.entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "zz-app", "lib"} })
-		}, false},
-		{"path that leaves the target", func(c inventoryCopy) { c.text(`"manifest": "app/pom.xml"`, `"manifest": "../pom.xml"`) }, false},
-		{"modules differ from the workspaces", entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "app"} }), false},
-		{"modules in another order than the workspaces", entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "lib", "app"} }), false},
+		}, false, "is out of order or repeated"},
+		{"path that leaves the target", func(c inventoryCopy) { c.text(`"manifest": "app/pom.xml"`, `"manifest": "../pom.xml"`) }, false, "is not a clean path of a file inside the target"},
+		{"modules differ from the workspaces", entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "app"} }), false, "the modules differ"},
+		{"modules in another order than the workspaces", entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "lib", "app"} }), false, "the modules differ"},
 		{"lock evidence too", entry(func(e *projectRun) {
 			e.Lock = &model.Input{Path: "raw/projects/1/pom.xml", SHA256: strings.Repeat("0", 64), Scope: "lockfile"}
-		}), true},
-		{"a lockfile name on the project", entry(func(e *projectRun) { e.Project.Lockfile = &model.File{Path: "pom.xml"} }), true},
+		}), true, "has no lockfile"},
+		{"a lockfile name on the project", entry(func(e *projectRun) { e.Project.Lockfile = &model.File{Path: "pom.xml"} }), true, "has no lockfile"},
 		{"a pass with a lockfile name", entry(func(e *projectRun) {
 			e.Passes[0].Input.Path = "raw/projects/1/gradle.lockfile"
 			e.Project.Inputs[0] = e.Passes[0].Input
-		}), true},
-		{"a pass without an inventory", entry(func(e *projectRun) { e.Inventory = nil }), true},
+		}), true, "not the one pass of all scopes"},
+		{"a pass without an inventory", entry(func(e *projectRun) { e.Inventory = nil }), true, "a pass has no inventory"},
 		{"two passes", entry(func(e *projectRun) {
 			e.Passes = append(e.Passes, e.Passes[0])
 			e.Project.Inputs = append(e.Project.Inputs, e.Project.Inputs[0])
-		}), true},
+		}), true, "more than one pass"},
 		{"a pass of another scope", entry(func(e *projectRun) {
 			e.Passes[0].Scope, e.Passes[0].Input.Scope = "prod", "prod"
 			e.Project.Inputs[0] = e.Passes[0].Input
-		}), true},
-		{"inputs that differ from the passes", entry(func(e *projectRun) { e.Project.Inputs = []model.Input{} }), true},
-		{"another path of the inventory", entry(func(e *projectRun) { e.Inventory.Path = "raw/projects/2/inventory.json" }), true},
-		{"another role of the inventory", entry(func(e *projectRun) { e.Inventory.Scope = "lockfile" }), true},
-		{"another tool", entry(func(e *projectRun) { e.Project.Tool.Name = "npm" }), true},
-		{"a workspace outside the project", entry(func(e *projectRun) { notRead(e); e.Project.Workspaces = []string{".", "../out"} }), true},
+		}), true, "not the one pass of all scopes"},
+		{"inputs that differ from the passes", entry(func(e *projectRun) { e.Project.Inputs = []model.Input{} }), true, "the inputs differ from the passes"},
+		{"another path of the inventory", entry(func(e *projectRun) { e.Inventory.Path = "raw/projects/2/inventory.json" }), true, "another path, role or digest form"},
+		{"another role of the inventory", entry(func(e *projectRun) { e.Inventory.Scope = "lockfile" }), true, "another path, role or digest form"},
+		{"another tool", entry(func(e *projectRun) { e.Project.Tool.Name = "npm" }), true, "names no tool that reads an inventory"},
+		{"a workspace outside the project", entry(func(e *projectRun) { notRead(e); e.Project.Workspaces = []string{".", "../out"} }), true, "a workspace is not a path inside the project"},
+		{"read, not scanned, without a status", entry(func(e *projectRun) { notScanned(e); e.Project.Status, e.Project.Reason = "", "" }), true, "no status that says why"},
+		{"not read, without a status", entry(func(e *projectRun) { notRead(e); e.Project.Status, e.Project.Reason = "", "" }), true, "no status that says why"},
+		{"evidence of another ecosystem", entry(func(e *projectRun) {
+			e.YarnDeclarations = &model.Input{Path: "raw/projects/1/yarn-declarations.json", SHA256: strings.Repeat("0", 64), Scope: "declarations"}
+		}), true, "evidence of another ecosystem"},
+		{"a saved error output", entry(func(e *projectRun) {
+			e.Passes[0].Stderr = &model.Input{Path: "raw/projects/1/osv-scanner-all.stderr", SHA256: strings.Repeat("0", 64), Scope: "stderr"}
+		}), true, "saved error output"},
+		{"a supplied pass in a run", entry(func(e *projectRun) { e.Passes[0].Exit = externalExit }), true, "the pass was supplied"},
+		{"a path in the reason of the pass", entry(func(e *projectRun) { e.Passes[0].Reason = "cannot open /home/me/repo" }), true, "holds a path of the machine"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := copyInventoryBundle(t)
 			tc.change(c)
 			_, _, replayErr, queryErr := c.read()
-			if replayErr == nil || !strings.Contains(replayErr.Error(), inventoryFile) {
-				t.Errorf("replay reader: %v", replayErr)
+			if replayErr == nil || !strings.Contains(replayErr.Error(), inventoryFile) || !strings.Contains(replayErr.Error(), tc.reason) {
+				t.Errorf("replay reader: %v, want %q", replayErr, tc.reason)
 			}
 			named := inventoryFile
 			if tc.manifest {
@@ -250,6 +261,40 @@ func TestInventoryFixtureMatchesSchema(t *testing.T) {
 	c.text(`"dev":`, `"optional": true, "dev":`)
 	if _, err := schema.ValidateBundle(c.dir, recommendationEvaluator); err == nil || !strings.Contains(err.Error(), inventoryFile) {
 		t.Errorf("CheckBundle accepted an unknown field: %v", err)
+	}
+}
+
+// audit query validate refuses an inventory that fits its schema and was changed after the run, or that
+// breaks a rule which the schema cannot hold. The Agent runs this command before it reads a saved run.
+func TestQueryValidateChecksInventory(t *testing.T) {
+	parallel(t)
+	expect(t, 0, testEnv(), "query", "validate", "--bundle", inventoryBundle)
+	for _, tc := range []struct {
+		name, reason string
+		change       func(inventoryCopy)
+	}{
+		{"changed after the run", "does not match the digest", func(c inventoryCopy) {
+			data := strings.Replace(string(get(c.t, c.file(inventoryFile))), `"version": "3.1.0"`, `"version": "3.1.1"`, 1)
+			put(c.t, c.file(inventoryFile), []byte(strings.ReplaceAll(data, "zz-web@3.1.0", "zz-web@3.1.1")))
+		}},
+		{"an edge to a package that is not listed", "names a package that is not listed", func(c inventoryCopy) {
+			c.text(`"to": "org.example:zz-core@1.4.0"`, `"to": "org.example:zz-core@1.4.1"`)
+		}},
+		{"other modules than the workspaces", "the modules differ", func(c inventoryCopy) {
+			c.entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "app"} })
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := copyInventoryBundle(t)
+			tc.change(c)
+			got := expect(t, exitNotClean, testEnv(), "query", "validate", "--bundle", c.dir)
+			lines := strings.Split(got.stdout+got.stderr, "\n")
+			if !slices.ContainsFunc(lines, func(l string) bool {
+				return strings.Contains(l, inventoryFile) && strings.Contains(l, `"result":"invalid"`) && strings.Contains(l, tc.reason)
+			}) {
+				t.Errorf("%q", lines)
+			}
+		})
 	}
 }
 

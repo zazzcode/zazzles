@@ -16,7 +16,7 @@ const (
 // inventoryProblem says what is wrong with the evidence that run.json declares for a project whose
 // ecosystem has an inventory in place of a lockfile, or "" when nothing is. A project without an
 // inventory and without a pass was not read; one with an inventory and without a pass was read and
-// not scanned. For every other ecosystem, a declared inventory is the problem.
+// not scanned, and its status says why. For every other ecosystem, a declared inventory is the problem.
 func inventoryProblem(i int, entry projectRun, m manifest) string {
 	p := entry.Project
 	row := model.EcosystemOf(p.Ecosystem)
@@ -41,13 +41,21 @@ func inventoryProblem(i int, entry projectRun, m manifest) string {
 		return "the inputs differ from the passes"
 	case len(entry.Passes) > 0 && entry.Inventory == nil:
 		return "a pass has no inventory"
+	case len(entry.Passes) == 0 && p.Status == "":
+		return "a project without a pass has no status that says why"
 	case len(entry.Passes) > 1:
 		return "the project has more than one pass"
 	}
 	for n, pass := range entry.Passes {
-		if pass.Scope != "all" || !validEvidence(i, pass.Input, p.Tool.Name+"-all.json", "all") || p.Inputs[n] != pass.Input ||
-			pass.Stderr != nil || model.HasFilePath(pass.Reason) || pass.Exit == externalExit && m.Mode != "external" {
+		switch {
+		case pass.Scope != "all" || !validEvidence(i, pass.Input, p.Tool.Name+"-all.json", "all") || p.Inputs[n] != pass.Input:
 			return "the pass is not the one pass of all scopes that reads an inventory"
+		case pass.Stderr != nil:
+			return "the pass has a saved error output"
+		case model.HasFilePath(pass.Reason):
+			return "the reason of the pass holds a path of the machine"
+		case pass.Exit == externalExit && m.Mode != "external":
+			return "the pass was supplied and the run was not"
 		}
 	}
 	return ""

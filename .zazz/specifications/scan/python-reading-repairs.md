@@ -7,13 +7,13 @@ section [the three direct repairs](../../proposals/shared-symbol-index.md#the-sm
 
 ## Problem
 
-A route calls a method, and the method runs the SQL. Today the scanner does not enter the method, so the SQL has a record of its own function and none
-under the route. The request value is missing from it:
+This section describes the scanner before slice 1. A route calls a method, and the method runs the SQL. The scanner did not enter the method, so the SQL had a record of its own function and none
+under the route. The request value was missing from it:
 
 ```python
 async def students(request):
     data = await request.post()
-    await Student.create(conn, data['name'])      # the route: no SQL record
+    await Student.create(conn, data['name'])      # the route had no SQL record
 
 class Student(NamedTuple):
     @staticmethod
@@ -46,7 +46,7 @@ only adds records, entries and gaps. Links between records, such as one row that
 1. While the old path reads an entry, a call that only the new rules resolve is **noted** with a copy of the state at the call. Its value, gap and guards stay those of today.
 2. When every old record of the application is finished, the noted calls run, each into a report of its own.
 3. A record is added when the entry has no old record of the same kind at the same place with the same values. A route that calls `load(int(q))` and, in a method, `load(q)` shows both: the checked
-   value alone would make it look safe. This fits [670](https://github.com/zazzcode/zazzles/pull/670), which gives each way to an operation a record.
+   value alone would make it look safe.
    The arguments of a noted call keep the value and the records that they had before.
 4. In `parse`, the inputs, controls and IDs of an entry are taken from the old records only. A check inside the new method stays in the context of its own record.
 
@@ -56,13 +56,15 @@ New following has its own limit for each entry: 24 calls, with the depth of toda
 
 Each is one pull request on `stage`, and each is complete alone: with only some of them merged, the forms of the others are read as today.
 
-| Slice | Branch | Base | Est. counted files | Prerequisites | Boundary check |
+| Slice | State | Branch | Counted files | Prerequisites | Boundary check |
 |---|---|---|---:|---|---|
-| Contract | `python-reading-repairs` | `stage` | 5 | none | Links resolve |
-| 1. Methods, with the bare `*` | `python-class-methods` | `stage` | 12 | Contract | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
-| 2. Imports of everything | `python-star-imports` | `stage` | 8 | Slice 1, for the noted calls | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
-| 3. Functions that the framework runs | `python-framework-functions` | `stage` | to be estimated | A design of its own, approved by the owner | Set by that design |
-| 4. Constants | `python-file-constants` | `stage` | 7 | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
+| Contract | [666](https://github.com/zazzcode/zazzles/pull/666) | `python-reading-repairs` | 5 | none | Links resolve |
+| 1. Methods, with the bare `*` | Merged, [668](https://github.com/zazzcode/zazzles/pull/668) | `python-class-methods` | 25 (planned 12) | none | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
+| 2. Imports of everything | Not started | `python-star-imports` | 8, estimated | Slice 1, for the noted calls | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
+| 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
+| 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
+
+Slice 1 passed its plan because the added records changed saved results in `scan/cli/testdata` and `agent/cli/testdata`. The estimates of slices 2 and 4 hold the code and its tests only.
 
 The cases are the [acceptance cases of the proposal](../../proposals/shared-symbol-index.md#acceptance-cases). Where one of them expects a reason such as `overridden`, today's record is expected. S14 has no `limit`: a base at any level is found.
 
@@ -94,8 +96,10 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 `from .views import *` gives a name. The [rules of the lookup](../../proposals/shared-symbol-index.md#rules-of-the-lookup), number 2, apply:
 
 - **When:** the file does not bind the name, or binds it before the star.
+- **Several stars, or a star and an import by name:** the rule for [two imports of one name](../../../docs/scan/how-it-works/following-values.md#python). A star counts as an import of the name only when its file gives the name. The last import is followed; when another one can apply and leads to different code, the entry has a gap.
+  A handler of a route is taken from the last import without a gap, and a class is entered only when its name has one import. This rule is in [684](https://github.com/zazzcode/zazzles/pull/684), so slice 2 starts after it is merged.
 - **For what:** the handler of a route, a called function, and the class of slice 1. The code shown for an unread call (`calledDefinition`) does not look through a star, so old requests stay. The two share `boundTo`, so the star is an argument that `calledDefinition` leaves off.
-- **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. With 672, which reads the list of entries for each request, the new entries join that list only then.
+- **Order:** the routes found this way are read after every old record is finished. The functions that are read on their own are chosen with the old list of routes. When [672](https://github.com/zazzcode/zazzles/pull/672) is merged, which reads the list of entries for each request, the new entries join that list only then.
 - **Exception:** an entry without a handler, or its gap, is replaced by the entry with the handler. An entry that only this slice made takes its controls from all its records, because it has no old one.
 - **Case S16:** the function is followed, and `calledDefinition` gives nothing.
 
@@ -112,41 +116,34 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 - **Each changed line is listed and read.** No record moves to Protected unless the reading shows that the value cannot change at run time. Otherwise the slice stops.
 - **Paid check:** the [standard pass rule](detection-parity/contract.md#5-measurement-with-the-model) of the parity contract. The owner approves the number of requests first.
 
-## Files of slice 1
+## Files
 
-| File | Change |
-|---|---|
-| `scan/internal/langpy/followed_methods.go` | New. Noting a call, running it, adding records |
-| `scan/internal/langpy/followed_classes.go` | New. The method that a class has. A file of its own, because one file would pass 700 lines |
-| `scan/internal/langpy/calls.go`, `flow.go`, `modules.go` | One line to note a call, the bare `*` when parameters are bound, fields of the state, one line to run what was noted |
-| `scan/internal/langpy/unread_calls.go` | The search for the binding of a name becomes a function of its own. No answer changes |
-| `scan/internal/parse/entry_context.go`, `scan/internal/analysis/analysis.go` | The mark on an added record, which is not saved, and rule 4 above |
-| `scan/internal/langpy/followed_methods_test.go` | The cases |
-| `docs/scan/python-support.md`, `docs/scan/how-it-works/following-values.md`, `bounds-and-gaps.md` | Which forms are followed, and the limit |
-| `scan/cli/testdata`, `agent/cli` | Saved results that the added records change, and one test that used such a record |
+New code goes into a file of its own concern beside the reader that calls it, by the [file size rules](../../standards/code-structure.md#2-file-size-thresholds): about 400 lines, and never by adding to a file near 700. All paths are in `scan/internal`.
 
-The diff stays inside `scan/internal/langpy`, `scan/internal/parse`, `scan/internal/analysis`, `scan/cli/testdata`, `agent/cli` and `docs/scan`.
-Slice 2 changes `langpy/unread_calls.go`, `modules.go`, `general_entries.go`, `followed_methods.go` and `parse/entry_context.go`; slice 4 changes `langpy/values.go` and `unread_calls.go`; both with tests and `docs/scan`.
+| Slice | File | Change |
+|---|---|---|
+| 1, as merged | `langpy/followed_methods.go` | Notes a call, runs it, adds the records |
+| | `langpy/followed_classes.go` | Finds the method that a class has |
+| | `langpy/unread_calls.go` | `boundTo`, the one lookup of what the only binding of a name stands for |
+| | `langpy/calls.go`, `flow.go`, `modules.go`, `command.go` | The places that note a call and run what was noted; the bare `*` |
+| | `parse/entry_context.go`, `analysis/analysis.go` | The mark on an added record, which is not saved, and rule 4 above |
+| 2 | `langpy/star_imports.go`, new | Which file gives a name through a star, and the end of a search that comes back |
+| | `langpy/unread_calls.go`, `modules.go` | One call of it in `boundTo`, and the star kept with the imports of a file |
+| | `langpy/general_entries.go`, `parse/entry_context.go` | The routes that are read after the old records, and the entry that replaces one without a handler |
+| 4 | `langpy/file_constants.go`, new | Whether a name of another file has one literal text that nothing writes |
+| | `langpy/values.go` | One call of it. The file has 584 lines, so nothing else goes in |
+
+Each slice also changes its tests, and the pages of `docs/scan` that say what is followed. Saved results are generated again, never merged by hand.
 
 ## Overlap with open pull requests
 
-The state is that of 2026-12-25. Nothing in these pull requests or their branches is touched by this work.
+The state is that of 2026-12-25. Slice 1 is on `stage`. The branches of the other pull requests are not touched by this work.
 
-Pull requests 639, 640, 642 and 643 were closed. The stack 669 → 670 → 671 → 672 replaces them, without the language adapters of 627, 634 and 635, which the owner decided to drop.
-A trial merge of slice 1 with the top of the stack (`git merge-tree`) gave the conflicts.
-
-| Pull request | Shared files | What meets |
-|---|---|---|
-| [670](https://github.com/zazzcode/zazzles/pull/670), one SQL use for each call path | `analysis/analysis.go`, `langpy/flow.go`, `langpy/calls.go` | **Two conflicts:** both add a field to `CandidateUse` and to `pythonFlow`. Keep both. An added record must get its call path, and one call must not give two records |
-| [672](https://github.com/zazzcode/zazzles/pull/672), a slice of source for SQL text | `langpy/modules.go`, `agent/internal/codescan/wire_shape_test.go`, saved results | **One conflict** in the test. Generate the saved results again |
-
-**Proposal for the merge, for the owner to decide:**
-
-1. Slice 1 merges to `stage` first. Its base is `stage`, and it does not wait for the stack.
-2. The session of the stack then takes in `stage` at its lowest open branch and passes it upward. When a part of the stack is first, the slice takes in the new `stage`.
-3. The second one runs the [comparison](../../../docs/contributing.md#verification) against the new `stage`: nothing may be gone, and no call may have two records. Where the stack changes requests on purpose, a gone line counts as lost only when no new
-   line has the same entry, kind and place.
-4. Saved results are generated again after each merge, never merged by hand.
+- **The stack [670](https://github.com/zazzcode/zazzles/pull/670) → [671](https://github.com/zazzcode/zazzles/pull/671) → [672](https://github.com/zazzcode/zazzles/pull/672)** has two code conflicts with `stage` since slice 1: `analysis/analysis.go` and `langpy/flow.go`. Both sides add a field to `CandidateUse` and to `pythonFlow`: keep both.
+  - An added record of slice 1 must get its call path, and one call must not give two records.
+  - The [comparison](../../../docs/contributing.md#verification) against the new `stage` shows it. Where the stack changes requests on purpose, a gone line counts as lost only when no new line has the same entry, kind and place.
+- **[684](https://github.com/zazzcode/zazzles/pull/684)** changes how two imports of one name are read. Slice 2 uses its rule and starts after it.
+- **Slice 2 and 672 both change `langpy/modules.go` and `general_entries.go`.** The one that merges second takes in `stage` and runs the comparison.
 
 ## Out of scope
 
@@ -154,7 +151,8 @@ A trial merge of slice 1 with the top of the stack (`git merge-tree`) gave the c
   [parity 07](detection-parity/package-1-following-code/07-bindings-and-objects.md).
 - JavaScript, TypeScript and PHP. Their reports do not change.
 - The shared symbol index.
-- An import that stands in both branches of an `if`: [issue 655](https://github.com/zazzcode/zazzles/issues/655), a pull request of its own. It takes away a guess of the old path, so it cannot follow the one rule. [Issue 674](https://github.com/zazzcode/zazzles/issues/674), two imports of one package that count as one name, goes with it.
+- Two imports of one name ([issue 655](https://github.com/zazzcode/zazzles/issues/655)) and two imports of one package that count as one name ([issue 674](https://github.com/zazzcode/zazzles/issues/674)): [684](https://github.com/zazzcode/zazzles/pull/684), a pull request of its own. It lowers records that a guess of the old path had made safe, so it cannot follow the one rule.
+  A method of a class that has two imports is not entered; that the route has no gap for it is [issue 690](https://github.com/zazzcode/zazzles/issues/690).
 - A user's own check (`--checks`) on a record that only new following adds.
 
 ## Exception to the parity contract
@@ -182,5 +180,5 @@ The [design principles](../../standards/design-principles.md#before-you-build-fi
 1. **Pattern:** a call whose target the source names, through a class, an object of it, or a declared type.
 2. **Rule and three cases:** one binding for each name on the way, or nothing. Cases 1, 3 and S1.
 3. **Every language:** JavaScript and PHP follow methods already. No adapter is needed: the forms are read in Python only.
-4. **Simplest version:** only the class itself, which is dvpwa. It would leave capital, whose methods issue 645 needs to enter. capital gets no new record from slice 1: its SQL runs through an object of a package that has no operation today.
+4. **Simplest version:** only the class itself, which is dvpwa. It would leave capital, whose methods issue 645 needs to enter. capital got no new record from slice 1: its SQL runs through an object of a package that has no operation today.
 5. **How it fails:** a call that is not resolved keeps today's gap on its record. A call beyond the limit is counted in the report. Where other code replaces the method at run time, the record shows the method that the source names, and it names the steps. A reader sees it there. No old record changes.

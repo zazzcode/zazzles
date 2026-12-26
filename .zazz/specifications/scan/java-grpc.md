@@ -16,6 +16,7 @@ pending. Read the [protocol plan](../../project/scan-language-foundation.md#prot
 [common entry model](../../architecture/common-entry-dispatch.md#the-records),
 [general detection](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
 [analyzer checklist](../../standards/analyzers.md#bind-another-language),
+[request standard](../../standards/decision-model-requests.md),
 [Java logging](java-logging.md), [field-list rules](sensitive-data-fields.md)
 and [both saved readers](../../architecture/saved-results.md#the-two-readers).
 

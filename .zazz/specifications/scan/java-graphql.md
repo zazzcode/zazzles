@@ -15,6 +15,7 @@ Read the [common entry model](../../architecture/common-entry-dispatch.md#the-re
 [protocol plan](../../project/scan-language-foundation.md#protocol-work),
 [general detection](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
 [analyzer checklist](../../standards/analyzers.md#bind-another-language),
+[request standard](../../standards/decision-model-requests.md),
 [Java HTTP context](java-http-context.md), [Java logging](java-logging.md),
 [project field list](sensitive-data-fields.md) and
 [both saved readers](../../architecture/saved-results.md#the-two-readers).

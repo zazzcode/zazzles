@@ -357,7 +357,4 @@ func safeLibrary(l model.Library) bool {
 	return true
 }
 
-func relative(p string) bool {
-	return p != "" && !path.IsAbs(p) && path.Clean(p) == p && p != ".." && !strings.HasPrefix(p, "../") &&
-		!strings.ContainsAny(p, "\\:\x00")
-}
+func relative(p string) bool { return model.SafeRelative(p) }

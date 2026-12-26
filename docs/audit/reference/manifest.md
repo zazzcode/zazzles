@@ -162,6 +162,34 @@ saved; the project's limits count the keys. So the file holds no URL or path. Re
 this file, the lockfile and the pass; a changed file, or one whose members differ from the
 project's `workspaces`, is rejected.
 
+A project whose ecosystem has no lockfile names an `inventory` instead of `lock_evidence`: an input
+for `raw/projects/<key>/inventory.json`, with the `scope` `inventory`
+([`zazzles.audit.inventory.v1.schema.json`](../schema/zazzles.audit.inventory.v1.schema.json)). Only
+the ecosystem `maven` has one. The commands read such a saved file. No command writes one yet, and
+`audit ingest --raw` stops at a Maven project that still has to be read into findings.
+
+| Field of the file | Meaning |
+| --- | --- |
+| `level` | Where the packages come from: `resolved`, `locked`, `built` or `shipped` |
+| `modules[]` | The root with the `path` `.`, then every other module, sorted by `path`. Each has its `name` and `version`, and the `manifest` it was read from with its `manifest_sha256` |
+| `modules[].packages[]` | `name`, `version`, the build tool's own `scope`, `dev` for development only, `direct` when the module declares it, and `missing` for a document that the registry does not hold |
+| `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself. An empty `to` means that a package needs the module's own coordinates. At least one end is a package |
+| `limits[]` | What was not read or not applied: a `kind` and its `subjects` |
+| `files[]` | The paths of the target that were read, or looked for, to find the packages, and that are no module's manifest, such as a parent: `path`, `state` and `sha256`, sorted by `path`. The state is `read` for a file that was read, `absent` where nothing was, and `unreadable` for something that was not read, such as a link or a file over a bound. `sha256` is there exactly for `read`. A BOM of the target is read only when it is a module. Absent when there is none. No command writes it yet |
+| `files_not_named` | How many such paths `files[]` cannot hold, for example because of a colon in the path. Absent when there is none. No command writes it yet |
+| `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. No command writes it yet |
+
+The list lets a reader compare the saved run with a commit. The commit must hold every manifest and every
+file with the state `read` with the same digest, and nothing at a path with the state `absent`. With another
+file there, the packages can be others. A path with the state `unreadable`, and one that only
+`files_not_named` counts, cannot be compared, so such a run cannot be shown to match a commit.
+
+A project with an inventory has at most one pass, with the scope `all`. A project that was read and
+not scanned has an inventory and no pass. One that was excluded, or failed before, has neither. Without a
+pass, the `status` of the project says why.
+Replay and `audit query validate` refuse a file that is missing, larger than 64 MiB, changed or of another shape, and one whose
+modules differ from the project's `workspaces`.
+
 Composer projects retain the exact `composer.json` as `composer_manifest` with scope
 `manifest`, alongside `lock_evidence` for the exact `composer.lock`. Live Composer passes
 include a separate `stderr` reference and digest, even when stderr is empty. The stdout

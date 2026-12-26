@@ -65,9 +65,15 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 | `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
 | `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
+| Each saved `inventory.json` | [`zazzles.audit.inventory.v1.schema.json`](schema/zazzles.audit.inventory.v1.schema.json) |
 | Each saved `usage.json` | [`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json) |
 | `runtime_lifecycle` in `raw/run.json` | [`zazzles.audit.runtime-lifecycle.v1.schema.json`](schema/zazzles.audit.runtime-lifecycle.v1.schema.json) |
 | `--runtime-evidence` input | [`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json) |
+
+An inventory names the files of the target that decided it: the manifests with their digests, and in `files`
+every other path that was read or looked for, with what was found there. A path that no saved run can hold is
+not in the list; `files_not_named` counts those.
+[How a reader compares them with a commit](reference/manifest.md) is in the reference of the run manifest.
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,

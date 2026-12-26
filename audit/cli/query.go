@@ -390,14 +390,14 @@ func limited(lines []outLine, limit int) []outLine {
 func querySchema(o queryOptions) ([]outLine, error) {
 	names := map[string]string{
 		"findings": schema.Findings, "remediation": schema.Remediation, "run": schema.Run,
-		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage,
+		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage, "inventory": schema.Inventory,
 		"comparison": schema.Comparison, "comparison-objective": schema.ComparisonObjective, "comparison-context": schema.ComparisonContext,
 		"evidence": schema.Evidence, "comparison-evidence": schema.ComparisonEvidence, "runtime-evidence": schema.RuntimeObservation,
 	}
 	name, ok := names[o.args[0]]
 	if !ok {
 		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_schema"}, {"schema", o.args[0]},
-			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, comparison, comparison-objective, comparison-context, evidence, comparison-evidence, runtime-evidence"}}}
+			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, inventory, comparison, comparison-objective, comparison-context, evidence, comparison-evidence, runtime-evidence"}}}
 	}
 	data, err := schema.Raw(name)
 	if err != nil {

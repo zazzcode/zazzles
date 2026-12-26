@@ -220,6 +220,13 @@ func TestLifecycleLegacyBundles(t *testing.T) {
 			}
 			dest := filepath.Join(t.TempDir(), "replay")
 			got := invoke(ownEnv(t, env), append([]string{"ingest", "--raw", filepath.Join(bundle, "raw"), "--out", dest}, args...)...)
+			// Audit has no reader for a Maven project yet. The reader takes this exception away.
+			if filepath.Clean(saved) == filepath.Clean(inventoryBundle) {
+				if got.code != 3 || !strings.Contains(got.stderr, "Audit has no reader") {
+					t.Fatalf("replay: exit %d, %s", got.code, got.stderr)
+				}
+				return
+			}
 			if got.code == 2 || !fileExists(filepath.Join(dest, "findings.json")) {
 				t.Fatalf("replay: exit %d, %s", got.code, got.stderr)
 			}

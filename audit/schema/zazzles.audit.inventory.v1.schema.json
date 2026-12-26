@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.inventory.v1.schema.json",
+  "description": "raw/projects/<n>/inventory.json: the packages of each module of a project without a lockfile, the edges between them, and what could not be read. The reader also checks the order of modules, packages, files and releases, that every edge end is listed, that every path is relative and inside the target, that no entry of files is a module's manifest, that an entry of files has a sha256 exactly when its state is read, and that no limit subject and no missing document holds a local absolute path at the start of a word. It does not look for a file: address, or for a path in another text.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "File format identifier.",
+      "const": "zazzles.audit.inventory/v1"
+    },
+    "level": {
+      "description": "Where the packages come from: resolved, Audit resolved the manifests; locked, a lockfile names them; built, a build wrote them down; shipped, they were found in what is shipped.",
+      "type": "string",
+      "enum": [
+        "resolved",
+        "locked",
+        "built",
+        "shipped"
+      ]
+    },
+    "modules": {
+      "description": "The members of the project: the root first, then sorted by path, each once.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Module"
+      }
+    },
+    "limits": {
+      "description": "What was not read or not applied.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Limit"
+      }
+    },
+    "files": {
+      "description": "The paths of the target that were read, or looked for, to find the packages, and that are no module's manifest, such as a parent; sorted by path, each path once. Absent, never empty, when there is none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/File"
+      }
+    },
+    "files_not_named": {
+      "description": "How many such paths files cannot hold, for example because of a colon in the path; absent when there is none.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "releases": {
+      "description": "The versions that the registry listed when Audit asked, sorted by name, each name once; absent when nothing was asked.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Releases"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "level",
+    "modules",
+    "limits"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Module": {
+      "description": "Module is one member of the project. Its packages are resolved for it alone.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Directory of the module relative to the project, \".\" for the root.",
+          "type": "string"
+        },
+        "manifest": {
+          "description": "The file that the module was read from, relative to the target; absent for a level that has no such file.",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "SHA-256 of that file's exact bytes, in lowercase hex; absent without a manifest.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "name": {
+          "description": "Name of the module, for Maven groupId:artifactId.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Version of the module.",
+          "type": "string"
+        },
+        "packages": {
+          "description": "The packages of the module, sorted by name, then version, each once.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Package"
+          }
+        },
+        "edges": {
+          "description": "Who needs what within the module.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "name",
+        "version",
+        "packages",
+        "edges"
+      ],
+      "additionalProperties": false
+    },
+    "Package": {
+      "description": "Package is one package version in one module.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Name of the package, for Maven groupId:artifactId.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Selected version.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The build tool's own word for the scope, such as compile or provided.",
+          "type": "string"
+        },
+        "dev": {
+          "description": "Whether Audit counts the package as development only.",
+          "type": "boolean"
+        },
+        "direct": {
+          "description": "Whether the module declares the package itself.",
+          "type": "boolean"
+        },
+        "missing": {
+          "description": "The document that the registry does not hold: the package itself, or a parent or an imported BOM of it; absent when all were read.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "scope",
+        "dev",
+        "direct"
+      ],
+      "additionalProperties": false
+    },
+    "Edge": {
+      "description": "Edge says that one package needs another. Its two ends are never both empty.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "The package that needs the other, as name@version, or empty for the module itself.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The package that is needed, as name@version, or empty when a package needs the module's own coordinates.",
+          "type": "string"
+        },
+        "requirement": {
+          "description": "The version or range as it was declared.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The scope of the declaration.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "requirement",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "Limit": {
+      "description": "Limit is one kind of thing that was not read or not applied.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "The kind: lower-case words joined by an underscore, such as repositories_not_contacted.",
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)*$"
+        },
+        "subjects": {
+          "description": "What the limit concerns.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "subjects"
+      ],
+      "additionalProperties": false
+    },
+    "File": {
+      "description": "File is a path of the target, with what was found there.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The path of the file relative to the target.",
+          "type": "string"
+        },
+        "state": {
+          "description": "read: a file was there and was read. absent: nothing was there. unreadable: something was there that was not read, such as a link or a file over a bound.",
+          "enum": [
+            "read",
+            "absent",
+            "unreadable"
+          ]
+        },
+        "sha256": {
+          "description": "SHA-256 of the file's exact bytes, in lowercase hex; present exactly when the state is read.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "Releases": {
+      "description": "Releases are the versions of one package in the registry.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Name of the package, for Maven groupId:artifactId.",
+          "type": "string"
+        },
+        "versions": {
+          "description": "Its versions in the registry's order.",
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "string",
+            "pattern": "^\\S+$"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "versions"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

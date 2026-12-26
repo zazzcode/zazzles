@@ -425,6 +425,14 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 				return bundle{}, errors.New("invalid saved Yarn declarations")
 			}
 		}
+		if input := p.Inventory; input != nil {
+			if err := readEvidence(input.Path, input.SHA256, schema.InventoryLimit); err != nil {
+				return bundle{}, fmt.Errorf("%s: %w", input.Path, err)
+			}
+			if err := checkInventory(p, b.Raw[input.Path]); err != nil {
+				return bundle{}, fmt.Errorf("%s: %w", input.Path, err)
+			}
+		}
 		if input := p.CopyDeclarations; input != nil {
 			if err := readEvidence(input.Path, input.SHA256, copyFileLimit); err != nil {
 				return bundle{}, err
@@ -618,6 +626,9 @@ func (b bundle) validateManifest() error {
 	}
 	for i, entry := range m.Projects {
 		if !validDeclaration(i, entry, m) {
+			if problem := inventoryProblem(i, entry, m); problem != "" {
+				return fmt.Errorf("invalid run manifest: %s: %s", evidencePath(i, inventoryName), problem)
+			}
 			return invalid
 		}
 		if input := entry.PythonDeclarations; input != nil &&
@@ -665,6 +676,9 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 		}
 	} else if entry.Composer != nil {
 		return false
+	}
+	if entry.Inventory != nil || model.EcosystemOf(p.Ecosystem).Inventory {
+		return inventoryProblem(i, entry, m) == ""
 	}
 	// The ecosystem is checked before the tool: a Yarn project uses OSV-Scanner too (D-3).
 	yarnProject := p.Ecosystem == model.EcosystemYarn

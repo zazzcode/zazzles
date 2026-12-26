@@ -21,6 +21,8 @@ const (
 	CandidateInputs = "zazzles.audit.candidate-inputs.v1.schema.json"
 	Dependency      = "zazzles.audit.dependency.v1.schema.json"
 	Usage           = "zazzles.audit.usage.v1.schema.json"
+	// Inventory describes the inventory Audit wrote for a project without a lockfile.
+	Inventory = "zazzles.audit.inventory.v1.schema.json"
 	// Comparison, ComparisonObjective and ComparisonContext describe audit compare output, its
 	// objective, and the --comparison-context declaration and saved capture.
 	Comparison          = "zazzles.audit.comparison.v1.schema.json"
@@ -48,6 +50,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.candidate-inputs/v1":     CandidateInputs,
 	"zazzles.audit.dependency/v1":           Dependency,
 	"zazzles.audit.usage/v1":                Usage,
+	"zazzles.audit.inventory/v1":            Inventory,
 	"zazzles.audit.comparison/v1":           Comparison,
 	"zazzles.audit.comparison-objective/v1": ComparisonObjective,
 	"zazzles.audit.comparison-context/v1":   ComparisonContext,
@@ -148,6 +151,9 @@ type runShape struct {
 		Path string `json:"path"`
 	} `json:"dependencies"`
 	Projects []struct {
+		Inventory *struct {
+			Path string `json:"path"`
+		} `json:"inventory"`
 		UsageEvidence *struct {
 			Path string `json:"path"`
 		} `json:"usage_evidence"`

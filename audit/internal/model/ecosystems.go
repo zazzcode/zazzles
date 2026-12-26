@@ -14,10 +14,15 @@ const (
 	EcosystemYarn = "yarn"
 )
 
+// EcosystemMaven is a project that a pom.xml describes. It has no lockfile: Audit writes an inventory.
+const EcosystemMaven = "maven"
+
 // Ecosystem is what Audit knows about one ecosystem. An empty cell means that Audit cannot do that
 // for the ecosystem, and a reader then refuses or says that it did not evaluate.
 type Ecosystem struct {
 	Name string
+	// Display is the name for a reader, where it is not Name.
+	Display string
 	// GraphName is the name in lockfile graph nodes and registry lookups, where it is another one.
 	// No project carries it.
 	GraphName string
@@ -25,6 +30,8 @@ type Ecosystem struct {
 	OSV, PackageURL string
 	// Lockfile is the one lockfile that is read. Python has several, which run.PythonLock lists.
 	Lockfile string
+	// Inventory is set when the evidence of a project is an inventory that Audit wrote, not a lockfile.
+	Inventory bool
 	// Tools are the audit tools. A Python project's inputs decide which of its two runs.
 	Tools []string
 	// AuditCommand is how a report names the tool, where that is not the tool's own name.
@@ -64,6 +71,8 @@ var ecosystems = []Ecosystem{
 		Manifest: "package.json", Feed: "npm", Registry: "npm registry", KeepsFailed: true, Versions: semanticVersions},
 	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
 		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
+	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
+		Manifest: "pom.xml", Versions: MavenVersions},
 	{Name: "bun", Manifest: "package.json"},
 	// Advisory records of Go modules are read, although no Go project is audited.
 	{Name: "go", Versions: semanticVersions},

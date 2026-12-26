@@ -226,6 +226,22 @@ func TestSnapshotCopiesYarnDeclarations(t *testing.T) {
 	}
 }
 
+// A Maven project's bundle references its inventory, which Audit reads in place of a lockfile. The
+// snapshot copies it.
+func TestSnapshotCopiesInventory(t *testing.T) {
+	const name = "raw/projects/1/inventory.json"
+	bundle := filepath.Join(auditTestData, "maven", "inventory-bundle")
+	want := mustRead(t, filepath.Join(bundle, filepath.FromSlash(name)))
+	dir := t.TempDir()
+	s, err := captureBundle(bundle, dir)
+	if err != nil || s.digests[name] != sum(want) {
+		t.Fatalf("snapshot of %s: digest %q, want %q, %v", name, s.digests[name], sum(want), err)
+	}
+	if !bytes.Equal(mustRead(t, filepath.Join(dir, filepath.FromSlash(name))), want) {
+		t.Error("the copied inventory differs")
+	}
+}
+
 // A manager whose detector saves one pass for every scope (intake's one-pass rule, today Yarn's
 // OSV-Scanner pass with scope all) proves both scopes with that one successful pass; npm and
 // pnpm still need an all and a prod pass, and a failed or missing all pass still holds.

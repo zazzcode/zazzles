@@ -1,7 +1,7 @@
 # Audit 37c — A saved run can name an inventory that Audit wrote
 
 [Plan](README.md) · **Branch:** `audit-37c-saved-inventory`, on `audit-37b-maven-resolver`.
-**Size:** about 14 counted files, plus two schema mirrors and one fixture bundle. **Evaluator change:** none.
+**Size:** 30 counted files, plus two schema mirrors and one fixture bundle. The first estimate was 14. **Evaluator change:** none.
 
 ## 0. Capability
 
@@ -37,7 +37,9 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
 - A project has a lockfile or an inventory, never both.
 - A declared inventory that is missing, larger than its limit, of another digest or of another shape stops the
   reader with the file named. It is never skipped.
-- The inventory holds no path of the machine and no path outside the target.
+- Every `path` and `manifest` of the inventory is relative and inside the target. The reader refuses a limit subject
+  or a `missing` with a local absolute path, as `model.HasFilePath` finds one. It does not find a `file:` address, and
+  it does not look at the other texts; keeping those free of paths of the machine is the writer's part (37d).
 - The shape is closed: an unknown field is refused, in the Go reader and in the schema.
 
 ## 3. Scope
@@ -52,7 +54,10 @@ Agent, which copies only declared files, would carry a run that cannot be rebuil
 | `audit/internal/schema/schema.go`, `bundle.go`, tests | Modified | `runShape` and `CheckBundle` know the field and the file |
 | `audit/schema/zazzles.audit.run.v1.schema.json` and its mirror in `docs/audit/schema/` | Modified | `$defs/projectRun` gets `inventory` |
 | `audit/schema/zazzles.audit.inventory.v1.schema.json`, its mirror, `audit/schema/embed.go` | New | The schema of the document |
-| `docs/audit/reference/manifest.md` | Modified | The field and the file |
+| `audit/cli/query_release.go`, `query.go` | Modified | `audit query validate` checks the file; `audit query schema inventory` prints its schema |
+| `audit/internal/model/clean.go`, `audit/cli/output.go`, `audit/internal/report/json.go` | Modified | One rule for a path inside the target |
+| `audit/cli/tools.go` | Modified | `audit tools` leaves the `maven` row out until 37d |
+| `docs/audit/reference/manifest.md`, `query.md`, `findings-schema.md` | Modified | The field, the file and what `validate` checks |
 | `agent/internal/comparison/snapshot_manifest.go`, test | Modified | The Agent's own run type gets `inventory`, and `projectEvidence` copies it, with the limit it has for a lockfile |
 | `audit/testdata/maven/inventory-bundle/` | New fixture | A saved run written by hand: one Maven project, a root and two modules, one inventory |
 
@@ -104,13 +109,43 @@ a supplied inventory, and any other change to the Agent.
   no rule of Maven or Gradle, and the report can still say `provided`. The writer applies D-4.
 - **An optional `missing` on a package** names the document that the registry does not hold: the package itself,
   or a parent or an imported BOM of it.
-- **`from` is empty for the module itself.** Every other end of an edge is `name@version` of a package of the same
-  module.
+- **An empty end of an edge is the module itself.** An empty `from` is what the module needs. An empty `to` means
+  that a package needs the module's own coordinates, as a package that depends on an older release of the project
+  does. Every other end is `name@version` of a package of the same module. Both ends empty is refused.
+- **An optional `files`** lists every path of the target that was read, or looked for, to find the packages, and that
+  is no module's own manifest: a parent, or a module that only a profile lists and that has no file.
+  `"files": [{"path": "parent/base.xml", "state": "read", "sha256": "9f2c…"}, {"path": "it/pom.xml", "state": "absent"}]`
+
+  | State | Meaning | `sha256` |
+  |---|---|---|
+  | `read` | A file was there and was read, also when it was not used afterwards | Present |
+  | `absent` | Nothing was there | Absent |
+  | `unreadable` | Something was there that was not read: a link, a directory with the name of the file, a file over a bound | Absent |
+
+  It is sorted by path, each path once, the path relative to the target and to a file. It is absent when there is
+  none, never `null` and never empty. A path that is a module's manifest is refused. Why one list: with another file
+  at one of these paths the packages can be others, so a reader that binds a run to a commit has to compare each of
+  them. It can do so by the state alone, without knowing what the file was for; a path with the state `unreadable`
+  cannot be compared, so a run that has one cannot be shown to match a commit. Rejected: a list for each kind of
+  file. Three reviews of the Agent slice each found one more kind that no list had. Nothing writes it in this slice.
+- **An optional `files_not_named`** counts the paths that `files` cannot hold, because the rule for every path of a
+  run refuses a colon and a backslash. It is absent when there is none. Why: a reader then knows that the list is
+  not whole. Nothing writes it in this slice.
+- **An optional `releases`** holds the versions that Maven Central listed for a package when Audit asked:
+  `"releases": [{"name": "org.yaml:snakeyaml", "versions": ["1.33", "2.0"]}]`. It is sorted by name, each name once,
+  with the versions in the registry's order, each a text without spaces, at most 20,000 for one name. It is absent
+  when nothing was asked, and `null` is refused. Why: a fix target can then be checked against what the registry
+  holds, and a replay stays offline. Nothing writes it in this slice.
 - **Limits are a kind and its subjects.** The reader checks the form of a kind (lower-case words joined by `_`), not
   a list of kinds. Why: the kinds belong to the slice that writes them; 37d owns the Maven kinds and their texts.
 - **Checks of the reader:** the root first, then modules sorted by path, each once; packages sorted by name, then
-  version, each once; every edge end exists; `path` and `manifest` are relative, clean and inside the target; at
-  most 64 MiB, the limit of a lockfile today.
+  version, each once; files sorted by path, each once, none of them a module's manifest, and a `sha256` exactly when the state is
+  `read`; every edge end exists; `path` and `manifest` are relative,
+  clean and inside the target, by the rule for every other path of a run; no subject of a limit and no `missing`
+  holds a local absolute path that `model.HasFilePath` finds, which a `file:` address is not; at most 64 MiB, the limit of a lockfile today. A required field that is absent or `null` is refused, not read as an empty
+  text or false. An error quotes at most the start of a value.
+- **`audit query validate` applies the same checks**, and the digest, because the Agent runs it before it reads a
+  saved run.
 - **One addition to the Agent.** Its snapshot copier lists the files of a project by name, so a file it does not
   know is missing from the copy, and `audit compare` on that copy fails. Without the addition, the Agent's
   `discover`, `compare` and `relations` would fail after 37d on a repository with a Node project and a `pom.xml`.
@@ -137,7 +172,8 @@ a supplied inventory, and any other change to the Agent.
   | Read, not scanned | Present | None | The scanner is missing or failed |
   | Scanned | Present | One | Every other project |
 
-  The Yarn path allows the same: a Yarn project without passes and without declarations is valid today.
+  A project without a pass has a `status` that is not empty.
+  The Yarn path allows the same states: a Yarn project without passes and without declarations is valid today.
 
 - **The fixture** is a project with the outcome `audited`, one pass with a small scanner output, and the inventory.
 - **Normalization still refuses.** `audit ingest --raw` on the fixture passes validation and then ends with an
@@ -202,4 +238,52 @@ a supplied inventory, and any other change to the Agent.
 
 ## 10. Implementation and review change log
 
-No changes recorded.
+The decisions above already say what the code does. This list says what changed from the first text, and why.
+
+**Implementation**
+
+- `TestLifecycleLegacyBundles` replays every saved run under `audit/testdata`. It expects the refusal of the new
+  fixture until 37d adds the reader.
+- `audit tools` leaves out a row whose evidence is an inventory. Its check of OSV-Scanner for Maven comes in 37d, and
+  without this the command would print a refused line.
+- `docs/audit/findings-schema.md` got one row, because its table lists every saved file with its schema.
+- For a fault that `raw/run.json` alone shows, the query reader names that file. It gives one text for every fault of
+  the manifest. The replay reader names the inventory.
+- The refusal "no reader" covers only a project without a recorded status. One that was excluded or failed needs none.
+
+**Review pass 1**
+
+- `audit query validate` checks the digest of an inventory and the rules that its schema cannot hold.
+- `Decode` refuses a required field that is absent or `null`, and an optional text that is present and empty.
+- One function, `model.SafeRelative`, decides what a path inside a target is, for `audit/cli`, the reports and the
+  inventory. Limit subjects and `missing` are checked with `model.HasFilePath`.
+- The meaning of an empty `to` is written down. An edge with two empty ends is refused.
+- A project without a pass needs a status.
+- Errors quote at most 80 bytes of a value.
+
+**From the review of 37d**
+
+- The optional section `releases`.
+
+**Review pass 2**
+
+- The specification and the schema claim only the checks for paths of the machine that the code makes. The rule of
+  `model.HasFilePath` stays, because the saved runs of every ecosystem use it.
+- `audit query schema` knows the kind `inventory`, and the guide of `audit query validate` names the file.
+- A package without a version has a test row, and each refusal row pins its message.
+
+**From the review of the Agent slice**
+
+- The optional section `files`.
+- `files` is one list of every path that was read or looked for, with a state, and `files_not_named` counts those
+  that it cannot hold. An optional section `passed`, for the places where a parent was looked for and not taken, was
+  added and is gone again: a missing module was a third case, and the list has room for every case.
+- A BOM is read from the target only as a module. The texts that named an imported BOM among the files were wrong.
+- **The identifier stays `zazzles.audit.inventory/v1`** although the shape of `files` changed twice during this lane.
+  Nothing of it was merged or released, so no saved run outside this lane has the older shapes. A bundle that an
+  earlier build of this lane wrote, with `files` entries without `state` or with a list `passed`, is refused by the
+  reader; run Audit again for it.
+- **Review pass 4, limited to the change since the ready mark:** no fault in the reader or the format; 3 pebbles in
+  text. The schema's description named the removed list `passed` and left out the two rules that the reader checks
+  beyond the schema for `files`; it is corrected, with its mirror. The sentence above about the identifier is new.
+  The pull request text is written again.

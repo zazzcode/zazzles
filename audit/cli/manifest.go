@@ -100,6 +100,9 @@ type projectRun struct {
 	// YarnDeclarations is a Yarn project's raw/projects/<n>/yarn-declarations.json: its members'
 	// declarations, root resolutions and registry setting, read by replay instead of the target.
 	YarnDeclarations *model.Input `json:"yarn_declarations,omitempty"`
+	// Inventory is raw/projects/<n>/inventory.json, which Audit wrote for a project whose ecosystem
+	// has no lockfile. Replay reads it instead of the target.
+	Inventory *model.Input `json:"inventory,omitempty"`
 	// ManifestDrift lists the manifest declarations the saved lock has no root or importer
 	// entry for; written only when there is one.
 	ManifestDrift []manifestDrift `json:"manifest_drift,omitempty"`

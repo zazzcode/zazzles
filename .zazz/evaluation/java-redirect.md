@@ -70,3 +70,10 @@ helper can contain a verified operation or no redirect at all.
 Both saved readers project native evidence into the same check for the API,
 destination, final transfer and completeness citation. The request tests check
 the envelope and questions, evidence and supplied answers separately.
+
+A second review found that the project type might own a nested member.
+Strip the compilation unit's package only at a segment boundary. The first
+remaining identifier can name a local type, even when more identifiers follow.
+Test one and two levels of nesting, a conflicting interface, partial package and
+type names, both declaration orders, explicit imports and qualified parameters.
+An unresolved operation keeps its gap.

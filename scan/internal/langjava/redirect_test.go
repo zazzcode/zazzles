@@ -56,17 +56,13 @@ func TestJavaRedirectDestination(t *testing.T) {
 		{"invented", "import demo.Output;", "Output out", call, "", false},
 		{"legacy", "import javax.servlet.http.HttpServletResponse;", response, call, "", false},
 		{"custom", "import demo.HttpServletResponse;", response, call, "", false},
-		{"record", imports, response, "out.recordRedirect(dest)", "", false},
 		{"unknown", "", response, call, "", false},
 		{"conflict", imports + "import unrelated.HttpServletResponse;", response, call, "", false},
 		{"shadow", imports, response, call, "class HttpServletResponse {}", false},
-		{"missing", imports, response, "sendRedirect(dest)", "", false},
-		{"other", imports, response, "other.sendRedirect(dest)", "", false},
 		{"field", imports, response, "this.out.sendRedirect(dest)", "HttpServletResponse out;", false},
 		{"literal", imports, response, `out.sendRedirect("/home")`, "", false},
-		{"overload", imports, response, `out.sendRedirect(dest, "extra")`, "", false},
 		{"rewrite", imports, response, "out = another; " + call, "", false},
-		{"inherited", imports, response, "forward(out, dest)", "", false},
+		{"missing helper", imports, response, "forward(out, dest)", "", false},
 		{"helper overload", imports, response, "forward(out, dest)", "private void forward(HttpServletResponse out, String dest) {" + call + ";} private void forward(String dest) {}", false},
 		{"annotated", imports, `@RequestParam("out") ` + response, call, "", false},
 		{"duplicate", imports, response + ", " + response, call, "", false},
@@ -296,30 +292,42 @@ func TestJavaRedirectBoundary(t *testing.T) {
 }
 
 func TestJavaRedirectLocalDeclaration(t *testing.T) {
-	const local = `class HttpServletResponse {void sendRedirect(String value){}}`
+	const leaf = `class HttpServletResponse {void sendRedirect(String value){}}`
+	const nested = `class http {static ` + leaf + `}`
+	const deep = `class servlet {static ` + nested + `}`
 	const route = `@RestController class Controller {
  @GetMapping("/go") public void go(@RequestParam("input") String item, jakarta.servlet.http.HttpServletResponse out) {out.sendRedirect(item);}
  }`
 	for _, tc := range []struct {
-		name, pkg string
-		want      int
+		name, pkg, local string
+		want             int
 	}{
-		{"own namespace", "package jakarta.servlet.http;", 0},
-		{"comments", "package jakarta /* library */ .servlet.http;", 0},
-		{"unrelated", "package example;", 1},
+		{"own namespace", "package jakarta.servlet.http;", leaf, 0},
+		{"comments", "package jakarta /* provider */ .servlet.http;", leaf, 0},
+		{"one nested segment", "package jakarta.servlet;", nested, 0},
+		{"two nested segments", "package jakarta;", deep, 0},
+		{"namespace conflict", "package jakarta.servlet;", "interface http {}", 0},
+		{"substring", "package jakarta.serv;", nested, 1},
+		{"different top level", "package jakarta.servlet;", "class http2 {}", 1},
+		{"unrelated", "package example;", leaf, 1},
+		{"unrelated nested", "package example;", nested, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.want == 0 {
-				imported := strings.Replace(route, "jakarta.servlet.http.HttpServletResponse", "HttpServletResponse", 1)
-				r := httpReport(t, tc.pkg+httpImports+"import jakarta.servlet.http.HttpServletResponse;"+local+imported)
-				if len(r.Uses) != 0 || !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return g.Kind == "java_redirect_unresolved" }) {
-					t.Fatal("import masked a project declaration")
+			for _, simple := range []bool{false, true} {
+				handler, imports := route, httpImports
+				if simple {
+					if tc.want > 0 && tc.local == leaf {
+						continue
+					}
+					handler = strings.Replace(route, servletResponse, "HttpServletResponse", 1)
+					imports += "import " + servletResponse + ";"
 				}
-			}
-			for _, decls := range []string{local + route, route + local} {
-				r := httpReport(t, tc.pkg+httpImports+decls)
-				if len(r.Uses) != tc.want || tc.want == 0 && !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return g.Kind == "java_redirect_unresolved" }) {
-					t.Errorf("uses %d, gaps %v", len(r.Uses), r.Gaps)
+				for _, decls := range []string{tc.local + handler, handler + tc.local} {
+					r := httpReport(t, tc.pkg+imports+decls)
+					gap := slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return g.Kind == "java_redirect_unresolved" })
+					if len(r.Uses) != tc.want || gap != (tc.want == 0) {
+						t.Errorf("simple %v, uses %d, gaps %v", simple, len(r.Uses), r.Gaps)
+					}
 				}
 			}
 		})

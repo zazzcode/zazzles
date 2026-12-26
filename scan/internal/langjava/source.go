@@ -176,14 +176,20 @@ func packageIdentifier(name *strings.Builder, s *source, n *sitter.Node) {
 	}
 }
 
-// Only declarations in this compilation unit can contradict a qualified
-// library type here. A same-named declaration in another package cannot.
+// The first segment after this unit's package can be a project type.
+// If so, the suffix could name a nested member of that type. Neither
+// a qualified reference nor an explicit import proves the library API.
 func (s *source) declaresType(qualified string) bool {
-	dot := strings.LastIndexByte(qualified, '.')
-	if dot < 0 || qualified[:dot] != s.packageName {
-		return false
+	rest := qualified
+	if s.packageName != "" {
+		after, ok := strings.CutPrefix(qualified, s.packageName)
+		if !ok || len(after) < 2 || after[0] != '.' {
+			return false
+		}
+		rest = after[1:]
 	}
-	binding, found := s.imports[qualified[dot+1:]]
+	first, _, _ := strings.Cut(rest, ".")
+	binding, found := s.imports[first]
 	return found && binding.node == nil
 }
 

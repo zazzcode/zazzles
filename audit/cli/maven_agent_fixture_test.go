@@ -54,6 +54,20 @@ func TestMavenRunWithParentsOnACommit(t *testing.T) {
 	}
 }
 
+// TestMavenRunWithProjectsOnACommit does the same for two projects, where a module that has no file could
+// make the second a part of the first.
+func TestMavenRunWithProjectsOnACommit(t *testing.T) {
+	parallel(t)
+	target, revision := mavenprobe.ProjectsRepository(t)
+	setenv(t, "PATH", t.TempDir())
+	fakeAuditTool(t, fakeTool{tool: "osv-scanner", version: "2.7.1", help: osvYarnHelp, lock: "bom.cdx.json", requireConfig: true,
+		raw: []byte(`{"results":[{"source":{"type":"sbom"},"packages":[{"package":{"name":"org.yaml:snakeyaml","version":"1.33","ecosystem":"Maven"}}]}]}`)})
+	i := runForTheAgent(t, "maven-projects-run", mavenCentral(t, nil), target, revision)
+	if want := []inventory.File{{Path: "shop/dist/agg.xml", State: inventory.Absent}}; len(i.Modules) != 2 || !slices.Equal(i.Files, want) {
+		t.Errorf("%d modules, files %+v", len(i.Modules), i.Files)
+	}
+}
+
 // runForTheAgent audits a committed target and compares the evidence with a saved run.
 // ZAZZLES_UPDATE_AGENT_MAVEN_FIXTURE=1 writes the saved run again.
 func runForTheAgent(t *testing.T, fixture string, env Env, target, revision string) inventory.Inventory {

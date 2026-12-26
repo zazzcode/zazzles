@@ -2,7 +2,7 @@
 
 [Plan](README.md) · **Branch:** `audit-38f-agent-reads-maven`, on `stage` with
 [37d](../37-java/37d-maven-findings.md) merged. It is a sibling of the stack 38a to 38e and needs nothing of it.
-**Size:** 27 counted files, 10 of them specification pages of the lane, plus two fixture bundles. The first estimate was 9; the change log says what grew. **Evaluator change:** none. No model is called.
+**Size:** 28 counted files, 10 of them specification pages of the lane, plus three fixture bundles. The first estimate was 9; the change log says what grew. **Evaluator change:** none. No model is called.
 
 ## 0. Capability
 
@@ -98,9 +98,11 @@ for Maven, `audit compare` decides nothing for Maven versions yet, and the signe
 | `docs/audit/guides/saved-audits.md` | Modified | One sentence: a run that the Agent shall read is made on a checkout or a clone, because an archive copy has no revision |
 | `agent/internal/intake/testdata/maven-probe-run/` | New fixture | The saved probe run, made on a commit |
 | `agent/internal/intake/testdata/maven-parents-run/` | New fixture | A saved run of a project whose parents are no modules, with a module that has no file and an `osv-scanner.toml` |
+| `agent/internal/intake/testdata/maven-projects-run/` | New fixture | A saved run of two projects, of which a commit can make one |
+| `agent/internal/intake/samepath.go` | New | Whether the commit holds something at a path, also in another case or Unicode form |
 | `agent/internal/intake/source_composer.go` | Modified | The function that describes a pass serves both ecosystems |
 | `agent/internal/intake/source_python.go` | Modified | The function that binds the files of a pass serves both ecosystems |
-| `internal/mavenprobe/mavenprobe.go` | New | Commits the two projects of the fixtures, for tests only |
+| `internal/mavenprobe/mavenprobe.go` | New | Commits the repositories of the fixtures, for tests only |
 | `internal/mavenlayout/mavenlayout.go` and its test | New | `BelowTarget`, asked by Audit and by the Agent |
 | `audit/internal/parse/mavenproject/discover.go`, `audit/internal/run/maven.go` | Modified | They ask `BelowTarget` there |
 | `audit/cli/safety_test.go` | Modified | `internal/mavenlayout` is on the list of packages that Audit may import |
@@ -177,16 +179,24 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
   | State | Bound when | Else the reason |
   |---|---|---|
   | `read` | The committed blob has the digest | As for a Composer input |
-  | `absent` | The commit has nothing at the path, and no directory of it is a link, a file or a submodule. The path is then no input: there is nothing to show | "the run found nothing here, and the commit holds something at `<path>`" |
-  | `unreadable`, or any other word | Never | "the run found something here that Audit does not read, such as a link, so nothing can be compared with the commit" |
+  | `absent` | The commit has nothing at the path, and no directory of it is a link, a file or a submodule. Paths are compared without letter case and Unicode form, because a disk can do so. The path is then no input: there is nothing to show | "the run found nothing here, and the commit holds something at `<path>`", or "holds `<path>`, which some disks can take for the same path or for a directory of it" |
+  | `unreadable`, or any other word | Never | "the run could not read this place, for example because of a link, so nothing can be compared with the commit" |
 
-  With `files_not_named` above zero the pass is not bound, and a reason of the answer gives the number. The `osv-scanner.toml` beside the root is one of the
+  With `files_not_named` above zero nothing is bound, and a reason of the answer gives the number. The `osv-scanner.toml` beside the root is one of the
   kind `scanner_config`; the row that Python's part made for it is taken over, so that the file has one row. A file that the inventory names is bound when the committed blob has that digest; otherwise it is held with the reason that Composer inputs
   have, "raw Audit source SHA-256 differs from the committed blob". A committed `pom.xml` that no project names, in its modules or its list,
   stays held with no project, `recommendations_available` is false, and the diagnostic's reasons say that a committed `pom.xml` is in no Maven
   project of the run. Why not the Agent's own discovery of Maven projects: it would repeat Audit's rules for
   modules, and the two could disagree without a sign. The files of the commit and the files of the run are
   compared instead.
+- **All Maven projects are bound together or not at all.** A project's own list does not show which project it
+  belongs to: another `pom.xml` can list its file as a module, and then it has other packages and another scanner configuration. A pass has bound
+  sources only when every Maven input of the answer is bound, no committed `pom.xml` is outside every project, and no
+  project has `files_not_named`. This is enough. A project starts at a `pom.xml` that no file lists, and Audit and the Agent
+  have the same rule for the files that can start one. When every start of the commit is in the run, and every file and
+  every absent place of the run is as in the commit, then the same files list the same modules, so the projects are
+  the same. It costs that one held file unbinds every Maven project of the repository. Planning is held for Maven
+  in any case. The reason of each pass names the files.
 - **The inventory is read through its declared digest,** as Python's declarations are: the reference of the
   project in `raw/run.json` gives the path and the SHA-256. Of a module, `manifest`, `manifest_sha256` and
   whether it has a package are read; of `files`, the path, the state and the digest; and `files_not_named`. The replay has validated the whole file before.
@@ -203,7 +213,7 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
 - **The pass.** A Maven project has one pass, with the scope `all`, also in a run with the scope `prod`: the
   scanner runs once and Audit sorts the packages. The pass is `audited` under the rules that a Composer pass
   has: the capture is a run, the pass has no reason, its exit code is 0 or 1, its input is among the project's
-  inputs, and every file of the inventory is bound. The exit code 128 counts too when the inventory holds no
+  inputs, and the sources are bound. The exit code 128 counts too when the inventory holds no
   package, as in a parent project: OSV-Scanner found nothing to read, and Audit takes that as clean. Node's
   passes have the same exception. Otherwise it is `failed` or `held` with the reason.
 - **Observations** are the libraries of the replayed findings that have advisories, by the code that exists.
@@ -245,7 +255,7 @@ A test of the Agent cannot make a Maven run: the registry of an offline run is g
   `manifest_sha256` is the digest of the committed file.
 - With `ZAZZLES_UPDATE_AGENT_MAVEN_FIXTURE=1` the same test writes the bundle to
   `agent/internal/intake/testdata/maven-probe-run/`. `TestMavenRunWithParentsOnACommit` writes a second one,
-  `maven-parents-run/`, the same way. These two are the goldens that this slice adds. Without the
+  `maven-parents-run/`, the same way, and `TestMavenRunWithProjectsOnACommit` a third, `maven-projects-run/`. These three are the goldens that this slice adds. Without the
   variable the test compares the files it would write with the saved ones.
 - The tests of the Agent build the same repository from the same files with the same fixed values, check that
   its commit is the revision of the fixture, and run on it.
@@ -267,8 +277,8 @@ repository that the test builds for it: a root and the modules `app` and `lib`.
    - one byte of `app/pom.xml` changed: that input is held with the reason that the digest differs, the pass
      is `held` and not bound, and the evidence has `capture_or_inputs_incomplete`;
    - `lib/pom.xml` removed from the commit: that input is held as absent from the committed tree;
-   - a fourth `pom.xml` committed in a new directory: it is an input that is held, with no project, and the
-     reasons of the diagnostic name it;
+   - a fourth `pom.xml` committed in a new directory: it is an input that is held, with no project, the
+     reasons of the diagnostic name it, and the pass is not bound;
    - all three files removed: the project is listed as not expected.
 5. A saved run whose Maven project failed before an inventory was written, made by editing a copy of the
    fixture: the project is listed with its outcome and reason, it has no pass, and the committed `pom.xml` of
@@ -407,3 +417,16 @@ share (`internal/mavenlayout`, two files, with the two callers in Audit, the imp
 test package that commits the two projects, the shared functions of Composer and Python, a second fixture, and a
 sentence in Audit's guide. The specifications of the lane 38 came with the branch. The slice stays one, because each part is needed for the answer
 "bound" to be true.
+
+**Review pass 4, fixed on 2026-12-26.**
+
+| Finding | Change | Test |
+|---|---|---|
+| A project is bound although the commit makes it a module of another one | All Maven projects of a repository are bound together or not at all | `TestMavenProjectsAreBoundTogether` |
+| On a disk that ignores case, an absent path is bound although the commit has it in another case or Unicode form | Paths are compared in a folded form. The standard library does not normalize Unicode, and a module for it is no part of this slice, so characters outside ASCII are compared as one sign when a path has a letter with its accent apart. A path can then be held for a file with another name. Not covered: letters that a disk takes for two others, such as "ß" for "ss" | `TestCommittedPathOnOtherDisks`, `TestMavenStates` |
+| Three changes of the binding that no test noticed | A path with a line break, a file two levels above an absent path, and a submodule | `TestMavenStates` |
+| `files_not_read` and the Agent's reason for `unreadable` named causes that can be wrong | Both say that the place could not be read (37d) | `TestMavenStates` |
+| A committed directory `osv-scanner.toml` has two rows | One | `TestMavenScannerConfigThatTheRunMissed` |
+| The guide does not name `sources_bound` | It does | None: text |
+
+The binding needed a third fixture, with two projects, and one more file.

@@ -14,12 +14,13 @@ import (
 
 const pomFile = "pom.xml"
 
-var mavenPass = passWords{"OSV-Scanner", "what the run read for the project, or found missing, could not all be matched with the committed revision"}
+var mavenPass = passWords{tool: "OSV-Scanner"}
 
 // The reasons that hold every file of a project, whatever the commit has.
 const (
 	noInventory       = "the run holds no inventory for the project"
 	suppliedInventory = "the inventory was supplied to the run, so nothing binds it to the commit"
+	tooManyFiles      = "there are too many Maven files to compare with the commit"
 )
 
 // mavenInventory is what the Agent reads of the inventory that Audit saved: where its packages come
@@ -78,20 +79,6 @@ func (i mavenInventory) empty() bool {
 func (s *committedSnapshot) holds(name string) bool {
 	object := s.objects[name]
 	return object.id != "" && object.kind != "tree"
-}
-
-// at returns the path at which the commit holds something for a name: the name itself, or the link, file
-// or submodule that a directory of it is. It is "" when the commit holds nothing there.
-func (s *committedSnapshot) at(name string) string {
-	if s.objects[name].id != "" {
-		return name
-	}
-	for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
-		if s.holds(dir) {
-			return dir
-		}
-	}
-	return ""
 }
 
 // mavenFiles lists the committed pom.xml files from which Audit's discovery starts, and those that it
@@ -161,7 +148,7 @@ func (s *capture) mavenSources(root *os.Root, snapshot *committedSnapshot, id st
 			sources.others = append(sources.others, f)
 		}
 	}
-	if config := path.Join(report.Dir, scannerConfig); len(run.Sources) != 0 || snapshot.holds(config) {
+	if config := path.Join(report.Dir, scannerConfig); len(run.Sources) != 0 || snapshot.objects[config].id != "" {
 		sources.config = config
 	}
 	return sources, nil
@@ -169,7 +156,12 @@ func (s *capture) mavenSources(root *os.Root, snapshot *committedSnapshot, id st
 
 // reconcileMaven lists the Maven projects of the run and binds the files that each was resolved from.
 // Which files belong to a project is what the run says, one list of paths with what was there; the Agent
-// does not find it out again. It looks for a pom.xml itself only to name those that no list has. held
+// does not find it out again. It looks for a pom.xml itself only to name those that no list has.
+//
+// Which files form a project is decided by every pom.xml of the target: one that lists another makes it a
+// module. The list of a project does not show that. So the projects are bound together or not at all: when
+// each file of each project is as the commit has it, and the commit has no other start of a project, the
+// commit forms the same projects. held
 // reports that a committed pom.xml is in no project of the run, or that there are too many files.
 func (d *CoverageDiagnostic) reconcileMaven(snapshot *committedSnapshot, saved *capture) (held bool, err error) {
 	root, err := os.OpenRoot(bundleBase(saved.bundle.Directory))
@@ -218,7 +210,21 @@ func (d *CoverageDiagnostic) reconcileMaven(snapshot *committedSnapshot, saved *
 	} else if err := addMavenInputs(snapshot, inputs, projects, outside); err != nil {
 		return false, err
 	}
-	for _, sources := range projects {
+	raws := make([][]diagnosticRawSource, len(projects))
+	matched := !tooMany
+	for i, sources := range projects {
+		if !sources.pass || tooMany {
+			continue
+		}
+		d.takeInput(inputs, sources.config)
+		raw, same, err := bindPassSources(snapshot, inputs, saved.reports[sources.id], saved.projects[sources.id].Sources)
+		if err != nil {
+			return false, err
+		}
+		raws[i], matched = raw, matched && same
+	}
+	bound := !tooMany && bindMaven(snapshot, inputs, projects, raws) && matched
+	for i, sources := range projects {
 		report := saved.reports[sources.id]
 		project, err := diagnosticsForProject(report)
 		if err != nil {
@@ -226,26 +232,47 @@ func (d *CoverageDiagnostic) reconcileMaven(snapshot *committedSnapshot, saved *
 		}
 		project.Expected = slices.ContainsFunc(sources.modules, func(m mavenFile) bool { return snapshot.holds(m.Path) })
 		if sources.pass {
-			words, bound := mavenPass, false
-			if sources.held != "" {
+			words := mavenPass
+			switch {
+			case sources.held != "":
 				words.unbound = sources.held
-			}
-			var raw []diagnosticRawSource
-			if !tooMany {
-				d.takeInput(inputs, sources.config)
-				if raw, bound, err = bindPassSources(snapshot, inputs, report, saved.projects[sources.id].Sources); err != nil {
-					return false, err
-				}
-				bound = sources.bind(snapshot, inputs, raw) && bound
+			case tooMany:
+				words.unbound = tooManyFiles
+			default:
+				words.unbound = unboundMaven(sources.id, projects, inputs)
 			}
 			pass := saved.passDiagnostic(sources.id, path.Join(report.Dir, pomFile), "all", words, bound)
-			pass.RawSources = raw
+			pass.RawSources = raws[i]
 			project.Passes = append(project.Passes, pass)
 		}
 		d.Projects = append(d.Projects, project)
 	}
 	d.Inputs = append(d.Inputs, orderedDiagnosticInputs(inputs)...)
 	return tooMany || len(outside) != 0, nil
+}
+
+// unboundMaven says what keeps a project from being bound, its own files first.
+func unboundMaven(id string, projects []mavenSources, inputs map[string]*diagnosticInput) string {
+	var own, others []string
+	add := func(project, name string) {
+		if project == id {
+			own = append(own, name)
+		} else {
+			others = append(others, name)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(inputs)) {
+		if in := inputs[name]; in.Status != "bound" {
+			add(in.ProjectID, name)
+		}
+	}
+	for _, p := range projects {
+		if p.notNamed > 0 {
+			add(p.id, "a path of "+p.id+" that could not be saved")
+		}
+	}
+	return "every pom.xml of the repository can decide which files form a project, and not all that the run read, or found missing, could be matched with the committed revision: " +
+		firstNames(slices.Concat(own, others))
 }
 
 // firstNames joins the first names of a list and counts the others.
@@ -306,48 +333,63 @@ func addMavenInputs(snapshot *committedSnapshot, inputs map[string]*diagnosticIn
 	return nil
 }
 
-// bind compares each file with the committed one, and reports whether all are as the run found them. raw are the
-// files that the scanner read, which bindPassSources has compared.
-func (p mavenSources) bind(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, raw []diagnosticRawSource) bool {
-	for _, file := range raw {
+// bindMaven compares each file with the committed one, and reports whether all are as the run found them. raws
+// are the files that the scanner read, which bindPassSources has compared. Two projects can name one file.
+// A match takes away that one of them has no inventory. A difference comes last, so that it stays.
+func bindMaven(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, projects []mavenSources, raws [][]diagnosticRawSource) bool {
+	bind := func(in *diagnosticInput) { in.Status, in.Reasons = "bound", nil }
+	for _, file := range slices.Concat(raws...) {
 		if in := inputs[file.Path]; in.SHA256 == file.SHA256 {
-			in.Status, in.Reasons = "bound", nil
+			bind(in)
 		}
 	}
-	if p.held != "" {
-		return false
-	}
-	bound := len(p.modules) != 0 && p.notNamed == 0
-	for _, file := range slices.Concat(p.modules, p.others) {
-		in := inputs[file.Path]
-		if file.matches(snapshot, in) {
-			// Another project can name the same file and have no inventory. The bytes are proved here.
-			in.Status, in.Reasons = "bound", nil
+	bound := true
+	differ := map[string][]string{} // the reasons by path
+	for _, p := range projects {
+		if p.held != "" || len(p.modules) == 0 || p.notNamed != 0 {
+			bound = false
+		}
+		if p.held != "" {
 			continue
 		}
-		bound = false
+		for _, file := range slices.Concat(p.modules, p.others) {
+			if reason, ok := file.compare(snapshot, inputs[file.Path]); ok {
+				bind(inputs[file.Path])
+			} else {
+				differ[file.Path] = append(differ[file.Path], reason)
+			}
+		}
+	}
+	for name, reasons := range differ {
+		for _, reason := range reasons {
+			holdDiagnosticInput(inputs[name], reason)
+		}
+	}
+	for _, in := range inputs {
+		bound = bound && in.Status == "bound"
 	}
 	return bound
 }
 
-// matches compares what the run found at a path with the commit, and holds the input when they differ.
-func (f mavenFile) matches(snapshot *committedSnapshot, in *diagnosticInput) bool {
+// compare compares what the run found at a path with the commit, and gives the reason when they differ.
+func (f mavenFile) compare(snapshot *committedSnapshot, in *diagnosticInput) (reason string, same bool) {
 	switch {
 	case !relativePath(f.Path):
-		holdDiagnosticInput(in, "the path cannot be compared with the commit")
-		return false
+		return "the path cannot be compared with the commit", false
 	case f.State == stateAbsent:
-		holdDiagnosticInput(in, "the run found nothing here, and the commit holds something at "+snapshot.at(f.Path))
-		return false
+		at := snapshot.at(f.Path)
+		if at == f.Path || strings.HasPrefix(f.Path, at+"/") {
+			return "the run found nothing here, and the commit holds something at " + at, false
+		}
+		return "the run found nothing here, and the commit holds " + at + ", which some disks can take for the same path or for a directory of it", false
 	case f.State != stateRead:
-		holdDiagnosticInput(in, "the run found something here that Audit does not read, such as a link, so nothing can be compared with the commit")
-		return false
+		return "the run could not read this place, for example because of a link, so nothing can be compared with the commit", false
 	case in.SHA256 == "": // The input says already that the commit has no such file.
-		return false
+		return "", false
 	case f.SHA256 == "":
-		holdDiagnosticInput(in, "the run holds no digest of the file")
+		return "the run holds no digest of the file", false
 	case f.SHA256 != in.SHA256:
-		holdDiagnosticInput(in, "raw Audit source SHA-256 differs from the committed blob")
+		return "raw Audit source SHA-256 differs from the committed blob", false
 	}
-	return f.SHA256 == in.SHA256
+	return "", true
 }

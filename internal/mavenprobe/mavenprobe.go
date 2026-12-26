@@ -1,4 +1,4 @@
-// Package mavenprobe commits two Maven projects for tests: the probe, and one whose parents are no modules. Audit makes
+// Package mavenprobe commits Maven repositories for tests: the probe, one whose parents are no modules, and one with two projects. Audit makes
 // a run on each commit and saves it; the remediation Agent reads the saved run against the same commit. Only tests import it.
 package mavenprobe
 
@@ -60,10 +60,35 @@ func remote(place string) string {
 }
 
 // ParentsRepository writes the files of Parents into a new directory and commits them.
-func ParentsRepository(t testing.TB) (dir, revision string) {
+func ParentsRepository(t testing.TB) (dir, revision string) { return repository(t, Parents) }
+
+// Projects are the files of two projects, shop and shop/b, each with its scanner configuration. No file
+// lists shop/b. The commit can make it a module of shop in three ways: another shop/pom.xml, a file for
+// the module dist/agg.xml that only a profile lists, and a pom.xml above both.
+var Projects = map[string]string{
+	"shop/pom.xml": project(`<groupId>g</groupId><artifactId>shop</artifactId><version>1</version><packaging>pom</packaging><modules><module>a</module></modules>` +
+		`<profiles><profile><id>all</id><modules><module>dist/agg.xml</module></modules></profile></profiles>`),
+	"shop/a/pom.xml":          project(`<groupId>g</groupId><artifactId>a</artifactId><version>1</version>` + snakeyaml),
+	"shop/b/pom.xml":          project(`<groupId>g</groupId><artifactId>b</artifactId><version>1</version>` + snakeyaml),
+	"shop/osv-scanner.toml":   "# no advisory is ignored\n",
+	"shop/b/osv-scanner.toml": "# none here\n",
+}
+
+const snakeyaml = `<dependencies><dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.33</version></dependency></dependencies>`
+
+// Lister returns a POM that lists these modules.
+func Lister(modules ...string) string {
+	return project(`<groupId>g</groupId><artifactId>lister</artifactId><version>1</version><packaging>pom</packaging><modules><module>` +
+		strings.Join(modules, "</module><module>") + `</module></modules>`)
+}
+
+// ProjectsRepository writes the files of Projects into a new directory and commits them.
+func ProjectsRepository(t testing.TB) (dir, revision string) { return repository(t, Projects) }
+
+func repository(t testing.TB, files map[string]string) (dir, revision string) {
 	t.Helper()
 	dir = t.TempDir()
-	for name, text := range Parents {
+	for name, text := range files {
 		name = filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
 			t.Fatal(err)

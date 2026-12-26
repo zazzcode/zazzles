@@ -18,6 +18,8 @@ const (
 	mavenFixture = "testdata/maven-probe-run"
 	// parentsFixture is a run of a project whose parents are no modules, with an osv-scanner.toml.
 	parentsFixture = "testdata/maven-parents-run"
+	// projectsFixture is a run of two projects.
+	projectsFixture = "testdata/maven-projects-run"
 )
 
 // mavenBundle copies the saved run of the probe and records another revision in the copy.
@@ -50,12 +52,18 @@ func runOfAnotherRevision(t *testing.T, fixture, recorded, revision string) stri
 
 func mavenCoverage(t *testing.T, repository, revision, bundle string) (CoverageDiagnostic, diagnosticProject) {
 	t.Helper()
+	got := mavenAnswer(t, repository, revision, bundle)
+	if len(got.Projects) != 1 || got.Projects[0].ID != "maven:." {
+		t.Fatalf("projects %+v", got.Projects)
+	}
+	return got, got.Projects[0]
+}
+
+func mavenAnswer(t *testing.T, repository, revision, bundle string) CoverageDiagnostic {
+	t.Helper()
 	got, err := ReadCoverage(repository, revision, bundle)
 	if err != nil {
 		t.Fatal(err)
-	}
-	if len(got.Projects) != 1 || got.Projects[0].ID != "maven:." {
-		t.Fatalf("projects %+v", got.Projects)
 	}
 	if got.RecommendationsAvailable || got.Qualified || got.Complete {
 		t.Errorf("available %v, qualified %v, complete %v", got.RecommendationsAvailable, got.Qualified, got.Complete)
@@ -67,7 +75,7 @@ func mavenCoverage(t *testing.T, repository, revision, bundle string) (CoverageD
 		}
 		paths[in.Path] = true
 	}
-	return got, got.Projects[0]
+	return got
 }
 
 // edited writes files into a repository, removes those without a text, and commits the result.
@@ -195,7 +203,7 @@ func TestMavenBinding(t *testing.T) {
 			write(t, name, append(data, '\n'))
 		}},
 		{name: "a removed file", expected: true, held: map[string]string{"lib/pom.xml": "absent from the committed tree"}, edit: remove("lib/pom.xml")},
-		{name: "a file that the run did not read", expected: true, passBound: true, held: map[string]string{"new/pom.xml": "no Maven project of the run names"}, orphan: "new/pom.xml",
+		{name: "a file that the run did not read", expected: true, held: map[string]string{"new/pom.xml": "no Maven project of the run names"}, orphan: "new/pom.xml",
 			edit: func(t *testing.T, dir string) { write(t, filepath.Join(dir, "new/pom.xml"), []byte("<project/>")) }},
 		{name: "a skipped directory", expected: true, passBound: true,
 			edit: func(t *testing.T, dir string) { write(t, filepath.Join(dir, "build/pom.xml"), []byte("<project/>")) }},
@@ -414,7 +422,8 @@ func TestMavenParents(t *testing.T) {
 func TestMavenStates(t *testing.T) {
 	const (
 		nothing = "the run found nothing here, and the commit holds something at "
-		unread  = "the run found something here that Audit does not read, such as a link, so nothing can be compared with the commit"
+		disks   = ", which some disks can take for the same path or for a directory of it"
+		unread  = "the run could not read this place, for example because of a link, so nothing can be compared with the commit"
 	)
 	file := func(name, state string) any { return map[string]any{"path": name, "state": state} }
 	link := func(t *testing.T, repository, name, to string) string {
@@ -451,6 +460,17 @@ func TestMavenStates(t *testing.T) {
 		{name: "a link that the run met", files: []any{file("it", "unreadable")}, held: "it", want: unread, commit: func(t *testing.T, r string) string { return link(t, r, "it", "lib") }},
 		{name: "a link that the commit does not have", files: []any{file("it", "unreadable")}, held: "it", want: unread},
 		{name: "a path that no saved run can hold", notNamed: 1},
+		{name: "a path with a line break", files: []any{file("it\n/pom.xml", "absent")}, held: "it\n/pom.xml", want: "the path cannot be compared with the commit"},
+		{name: "a file in place of a directory two levels up", files: []any{file("dist/p/pom.xml", "absent")}, held: "dist/p/pom.xml", want: nothing + "dist",
+			commit: func(t *testing.T, r string) string { return edited(t, r, map[string]string{"dist": "text"}) }},
+		{name: "a submodule", files: []any{file("sub/pom.xml", "absent")}, held: "sub/pom.xml", want: nothing + "sub",
+			commit: func(t *testing.T, r string) string { return withSubmodule(t, r, "sub") }},
+		{name: "a directory in another case", files: []any{file("Dist/it/pom.xml", "absent")}, held: "Dist/it/pom.xml", want: "the run found nothing here, and the commit holds dist/it/pom.xml" + disks,
+			commit: func(t *testing.T, r string) string {
+				return edited(t, r, map[string]string{"dist/it/pom.xml": "<project/>"})
+			}},
+		{name: "a link in another case", files: []any{file("It/pom.xml", "absent")}, held: "It/pom.xml", want: "the run found nothing here, and the commit holds it" + disks,
+			commit: func(t *testing.T, r string) string { return link(t, r, "it", "lib") }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repository, revision := mavenprobe.Repository(t)
@@ -485,6 +505,111 @@ func TestMavenStates(t *testing.T) {
 				return strings.HasPrefix(r, "maven:.: 1 of the paths that the run read or looked for cannot be saved")
 			}); named != (tc.notNamed != 0) {
 				t.Errorf("reasons %q", got.Reasons)
+			}
+		})
+	}
+}
+
+func withSubmodule(t *testing.T, repository, name string) (revision string) {
+	t.Helper()
+	inner := filepath.Join(repository, name)
+	if err := os.Mkdir(inner, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(inner, "README.md"), []byte("a repository of its own\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	mavenprobe.Commit(t, inner)
+	return mavenprobe.Commit(t, repository)
+}
+
+// A disk can ignore letter case and the Unicode form of a name, and a commit does not. The names are read
+// from the committed tree, so the test needs no such disk.
+func TestCommittedPathOnOtherDisks(t *testing.T) {
+	const composed, apart = "caf\u00e9", "cafe\u0301"
+	for _, tc := range []struct{ committed, name, want string }{
+		{"dist/it/pom.xml", "Dist/it/pom.xml", "dist/it/pom.xml"},
+		{"par/base.xml", "Par/base.xml", "par/base.xml"},
+		{composed + "/base.xml", apart + "/base.xml", composed + "/base.xml"},
+		{apart + "/base.xml", composed + "/base.xml", apart + "/base.xml"},
+		{"CAF\u00c9/base.xml", apart + "/base.xml", "CAF\u00c9/base.xml"},
+		{composed, apart + "/x/base.xml", composed}, // a file in place of a directory
+		{"\ud55c/pom.xml", "\u1112\u1161\u11ab/pom.xml", "\ud55c/pom.xml"},
+		{"dist/it/README.md", "Dist/it/pom.xml", ""},
+		{"cafe/base.xml", composed + "/base.xml", ""},
+		{"caf\u00e8/base.xml", composed + "/base.xml", ""},
+		{"distit/pom.xml", "dist/it/pom.xml", ""},
+	} {
+		snapshot := &committedSnapshot{objects: map[string]gitTreeObject{}}
+		for dir := path.Dir(tc.committed); dir != "."; dir = path.Dir(dir) {
+			snapshot.objects[dir] = gitTreeObject{kind: "tree", id: "1"}
+		}
+		snapshot.objects[tc.committed] = gitTreeObject{kind: "blob", id: "2"}
+		if got := snapshot.at(tc.name); got != tc.want {
+			t.Errorf("%+q beside %+q: %+q, want %+q", tc.name, tc.committed, got, tc.want)
+		}
+	}
+}
+
+// Every pom.xml of a commit can make another one a module. So the two projects of the run are bound only
+// when all of its files are, and each says what holds it.
+func TestMavenProjectsAreBoundTogether(t *testing.T) {
+	const listsBoth = "shop/pom.xml"
+	for _, tc := range []struct {
+		name   string
+		files  map[string]string              // the change to the commit
+		edit   func(inventory map[string]any) // the change to the inventory of shop
+		held   string                         // the held input, or ""
+		causes string                         // the end of the reason of both passes
+	}{
+		{name: "the commit of the run"},
+		{name: "the project lists the other one", files: map[string]string{listsBoth: mavenprobe.Lister("a", "b")}, held: listsBoth, causes: listsBoth},
+		{name: "a file above both", files: map[string]string{"pom.xml": mavenprobe.Lister("shop", "shop/b")}, held: "pom.xml", causes: "pom.xml"},
+		{name: "a module that the run did not find lists it", files: map[string]string{"shop/dist/agg.xml": mavenprobe.Lister("../a", "../b")}, held: "shop/dist/agg.xml", causes: "shop/dist/agg.xml"},
+		{name: "another scanner configuration", files: map[string]string{"shop/b/osv-scanner.toml": "# other\n"}, held: "shop/b/osv-scanner.toml", causes: "shop/b/osv-scanner.toml"},
+		{name: "a path that cannot be saved", causes: "a path of maven:shop that could not be saved", edit: func(inventory map[string]any) { inventory["files_not_named"] = 1 }},
+		{name: "the projects do not agree on a file", held: "shop/b/pom.xml", causes: "shop/b/pom.xml", edit: func(inventory map[string]any) {
+			inventory["files"] = []any{map[string]any{"path": "shop/b/pom.xml", "state": "read", "sha256": digest(nil)}}
+		}},
+		{name: "a supplied inventory", causes: "shop/a/pom.xml, shop/pom.xml", edit: func(inventory map[string]any) { inventory["level"] = "built" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repository, recorded := mavenprobe.ProjectsRepository(t)
+			revision := recorded
+			if tc.files != nil {
+				revision = edited(t, repository, tc.files)
+			}
+			bundle := runOfAnotherRevision(t, projectsFixture, recorded, revision)
+			if tc.edit != nil {
+				sum := editedInventory(t, bundle, tc.edit)
+				bundle = editedMavenRun(t, bundle, 0, func(_, entry, _ map[string]any) {
+					entry["inventory"].(map[string]any)["sha256"] = sum
+				})
+			}
+			got := mavenAnswer(t, repository, revision, bundle)
+			if len(got.Projects) != 2 {
+				t.Fatalf("projects %+v", got.Projects)
+			}
+			bound := tc.causes == ""
+			for _, p := range got.Projects {
+				pass := p.Passes[0]
+				if pass.SourcesBound != bound || (pass.Status == "audited") != bound {
+					t.Errorf("project %+v", p)
+				}
+				if tc.name == "a supplied inventory" && p.ID == "maven:shop" {
+					if pass.Reason != suppliedInventory {
+						t.Errorf("reason %q", pass.Reason)
+					}
+				} else if !bound && !strings.HasSuffix(pass.Reason, "with the committed revision: "+tc.causes) {
+					t.Errorf("%s: reason %q", p.ID, pass.Reason)
+				}
+			}
+			if tc.held != "" {
+				for _, in := range got.Inputs {
+					if (in.Status == "held") != (in.Path == tc.held) {
+						t.Errorf("input %+v", in)
+					}
+				}
 			}
 		})
 	}
@@ -544,6 +669,13 @@ func TestMavenScannerConfigThatTheRunMissed(t *testing.T) {
 	// OSV-Scanner reads only the one beside the root.
 	if in := inputOf(t, got, "app/osv-scanner.toml"); in.ProjectID != "" {
 		t.Errorf("input %+v", in)
+	}
+	// A directory with that name is one row too, and Audit does not use it.
+	repository, _ = mavenprobe.Repository(t)
+	revision = edited(t, repository, map[string]string{"osv-scanner.toml/README.md": "text\n"})
+	got, p = mavenCoverage(t, repository, revision, mavenBundle(t, revision))
+	if in := inputOf(t, got, "osv-scanner.toml"); p.Passes[0].SourcesBound || in.Status != "held" || in.ProjectID != "maven:." || in.Kind != "scanner_config" {
+		t.Errorf("pass %+v, input %+v", p.Passes[0], in)
 	}
 }
 

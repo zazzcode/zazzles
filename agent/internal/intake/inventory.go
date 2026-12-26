@@ -85,6 +85,7 @@ type committedSnapshot struct {
 	read    func(limit int, args ...string) ([]byte, error)
 	objects map[string]gitTreeObject
 	blobs   map[string]committedBlob
+	folded  map[string][]string // the paths of objects by their folded form, made by the first use
 	size    int
 }
 

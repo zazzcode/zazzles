@@ -188,7 +188,7 @@ with `git archive` give a run without a revision, and `coverage` refuses it.
 | The answer holds | Meaning |
 |---|---|
 | `inputs` | The `pom.xml` of each module, and the `osv-scanner.toml` beside the root that OSV-Scanner used or the commit holds. Then each other path in the inventory's list `files`, which has every path of the target that Audit read or looked for, whatever it was for: a local parent, or a module that only a profile lists. One where the run found nothing is an input only when the commit holds something there. Last, each committed `pom.xml` that the run does not name: it is held, `reasons` names it, and planning is held |
-| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when the commit holds what the run found, as the table below says |
+| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when its field `sources_bound` is true: the commit holds what the run found, as the table below says, for every Maven project of the repository |
 | `observations` | The packages that have advisories, with the advisory IDs. `dependencies.jsonl` is empty for Maven, so read these and `findings.json` |
 | `limits` | What Audit did not read or check for this project, for example a profile that was not active |
 | `recommendation_evidence` | Always `unsupported`. Audit has no recommendations for Maven yet |
@@ -196,11 +196,16 @@ with `git archive` give a run without a revision, and `coverage` refuses it.
 | The run found | The input is `bound`, or needs no row, when |
 |---|---|
 | A file, and read it (`read`) | The committed file has the digest that the run saved |
-| Nothing (`absent`) | The commit holds nothing at that path, and no link, file or submodule in place of one of its directories |
-| Something that Audit does not read, such as a link (`unreadable`) | Never |
+| Nothing (`absent`) | The commit holds nothing at that path, and no link, file or submodule in place of one of its directories. A path that differs only in letter case or in its Unicode form counts as the same one, because it is the same on some disks |
+| A place that it could not read, for example because of a link (`unreadable`) | Never |
 | A path that a run cannot save, such as one with a colon (`files_not_named`) | Never. It has no row; `reasons` gives the number |
 
-These digests protect against damage and against a mix-up of runs and commits. They do not protect against somebody
+**The Maven projects of a repository are bound together or not at all.** Each `pom.xml` can make another one its
+module, and that changes its packages. So one held file, or one committed `pom.xml` that the run does not name, sets
+`sources_bound` to false for every Maven project, also for one whose own files are all bound. The reason of
+each pass names the files. Also a `pom.xml` that is not committed, one in a submodule and a supplied inventory do this.
+
+These digests, and with them `sources_bound`, protect against damage and against a mix-up of runs and commits. They do not protect against somebody
 who writes a new bundle with new digests: nothing signs a bundle on this way.
 
 An inventory that was supplied to the run (its `level` is not `resolved`) is never bound: nothing

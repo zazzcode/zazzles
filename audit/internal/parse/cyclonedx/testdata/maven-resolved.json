@@ -1,0 +1,1365 @@
+{
+  "schema": "zazzles.audit.inventory/v1",
+  "level": "resolved",
+  "modules": [
+    {
+      "path": ".",
+      "manifest": "app/pom.xml",
+      "manifest_sha256": "98afa8d9e29d06d0c4f986a174f59fb7b0dda2aff4d6901399979b19424a9439",
+      "name": "com.veracode:verademo",
+      "version": "0.0.1-SNAPSHOT",
+      "packages": [
+        {
+          "name": "ch.qos.logback:logback-classic",
+          "version": "1.2.3",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "ch.qos.logback:logback-core",
+          "version": "1.2.3",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "classworlds:classworlds",
+          "version": "1.1-alpha-2",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "com.fasterxml.jackson.core:jackson-annotations",
+          "version": "2.11.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "com.fasterxml.jackson.core:jackson-core",
+          "version": "2.11.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "version": "2.11.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8",
+          "version": "2.11.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310",
+          "version": "2.11.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "com.fasterxml.jackson.module:jackson-module-parameter-names",
+          "version": "2.11.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "com.veracode.annotation:VeracodeAnnotations",
+          "version": "1.2.1",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "commons-codec:commons-codec",
+          "version": "1.14",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "commons-fileupload:commons-fileupload",
+          "version": "1.3.2",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "commons-httpclient:commons-httpclient",
+          "version": "3.1",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "commons-io:commons-io",
+          "version": "2.4",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "commons-logging:commons-logging",
+          "version": "1.0.4",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "jakarta.annotation:jakarta.annotation-api",
+          "version": "1.3.5",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "javax.activation:activation",
+          "version": "1.1",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "javax.activation:javax.activation-api",
+          "version": "1.2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "javax.mail:mail",
+          "version": "1.4.7",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "javax.servlet:jstl",
+          "version": "1.2",
+          "scope": "provided",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "javax.xml.bind:jaxb-api",
+          "version": "2.3.1",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "junit:junit",
+          "version": "4.13",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "log4j:log4j",
+          "version": "1.2.17",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "mysql:mysql-connector-java",
+          "version": "5.1.48",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.apache.commons:commons-collections4",
+          "version": "4.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.apache.felix:org.osgi.core",
+          "version": "1.2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.logging.log4j:log4j-api",
+          "version": "2.13.3",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.logging.log4j:log4j-to-slf4j",
+          "version": "2.13.3",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven.wagon:wagon-provider-api",
+          "version": "1.0-alpha-5",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-archiver",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-artifact",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-artifact-manager",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-model",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-plugin-api",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-profile",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-project",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.maven:maven-repository-metadata",
+          "version": "2.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.santuario:xmlsec",
+          "version": "1.5.1",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.sling:maven-sling-plugin",
+          "version": "2.0.4-incubator",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.apache.sling:org.apache.sling.api",
+          "version": "2.0.2-incubator",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.sling:org.apache.sling.commons.json",
+          "version": "2.0.4-incubator",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.sling:org.apache.sling.commons.osgi",
+          "version": "2.0.2-incubator",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.tomcat.embed:tomcat-embed-core",
+          "version": "9.0.36",
+          "scope": "provided",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.tomcat.embed:tomcat-embed-el",
+          "version": "9.0.36",
+          "scope": "provided",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.tomcat.embed:tomcat-embed-jasper",
+          "version": "9.0.36",
+          "scope": "provided",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.apache.tomcat.embed:tomcat-embed-websocket",
+          "version": "9.0.36",
+          "scope": "provided",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.apache.tomcat:tomcat-annotations-api",
+          "version": "9.0.36",
+          "scope": "provided",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.codehaus.plexus:plexus-archiver",
+          "version": "1.0-alpha-3",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.codehaus.plexus:plexus-container-default",
+          "version": "1.0-alpha-8",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.codehaus.plexus:plexus-utils",
+          "version": "1.0.4",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.eclipse.jdt:ecj",
+          "version": "3.18.0",
+          "scope": "provided",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.glassfish:jakarta.el",
+          "version": "3.0.3",
+          "scope": "provided",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.hamcrest:hamcrest",
+          "version": "2.2",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.hamcrest:hamcrest-core",
+          "version": "2.2",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.keycloak:keycloak-saml-core",
+          "version": "1.8.1.Final",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.mindrot:jbcrypt",
+          "version": "0.3m",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.owasp.encoder:encoder",
+          "version": "1.2.2",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.owasp.encoder:encoder-jsp",
+          "version": "1.2.2",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.slf4j:jul-to-slf4j",
+          "version": "1.7.30",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.slf4j:slf4j-api",
+          "version": "1.7.30",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.slf4j:slf4j-log4j12",
+          "version": "1.7.7",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.springframework.boot:spring-boot",
+          "version": "2.3.1.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-autoconfigure",
+          "version": "2.3.1.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-devtools",
+          "version": "2.3.1.RELEASE",
+          "scope": "runtime",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter",
+          "version": "2.3.1.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-json",
+          "version": "2.3.1.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-logging",
+          "version": "2.3.1.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-tomcat",
+          "version": "2.3.1.RELEASE",
+          "scope": "provided",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.springframework.boot:spring-boot-starter-web",
+          "version": "2.3.1.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.springframework:spring-aop",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework:spring-beans",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework:spring-context",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework:spring-core",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework:spring-expression",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework:spring-jcl",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework:spring-web",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.springframework:spring-webmvc",
+          "version": "5.2.7.RELEASE",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.yaml:snakeyaml",
+          "version": "1.26",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "",
+          "to": "com.veracode.annotation:VeracodeAnnotations@1.2.1",
+          "requirement": "[1.0.4,)",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "commons-fileupload:commons-fileupload@1.3.2",
+          "requirement": "1.3.2",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "commons-io:commons-io@2.4",
+          "requirement": "2.4",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "javax.mail:mail@1.4.7",
+          "requirement": "1.4.7",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "javax.servlet:jstl@1.2",
+          "requirement": "1.2",
+          "scope": "provided"
+        },
+        {
+          "from": "",
+          "to": "javax.xml.bind:jaxb-api@2.3.1",
+          "requirement": "2.3.1",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "mysql:mysql-connector-java@5.1.48",
+          "requirement": "5.1.48",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.apache.commons:commons-collections4@4.0",
+          "requirement": "4.0",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "requirement": "2.0.4-incubator",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.apache.tomcat.embed:tomcat-embed-jasper@9.0.36",
+          "requirement": "9.0.36",
+          "scope": "provided"
+        },
+        {
+          "from": "",
+          "to": "org.keycloak:keycloak-saml-core@1.8.1.Final",
+          "requirement": "1.8.1.Final",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.mindrot:jbcrypt@0.3m",
+          "requirement": "0.3m",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.owasp.encoder:encoder-jsp@1.2.2",
+          "requirement": "1.2.2",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.owasp.encoder:encoder@1.2.2",
+          "requirement": "1.2.2",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.slf4j:slf4j-log4j12@1.7.7",
+          "requirement": "1.7.7",
+          "scope": "compile"
+        },
+        {
+          "from": "",
+          "to": "org.springframework.boot:spring-boot-devtools@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "runtime"
+        },
+        {
+          "from": "",
+          "to": "org.springframework.boot:spring-boot-starter-tomcat@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "provided"
+        },
+        {
+          "from": "",
+          "to": "org.springframework.boot:spring-boot-starter-web@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "ch.qos.logback:logback-classic@1.2.3",
+          "to": "ch.qos.logback:logback-core@1.2.3",
+          "requirement": "1.2.3",
+          "scope": "compile"
+        },
+        {
+          "from": "ch.qos.logback:logback-classic@1.2.3",
+          "to": "org.slf4j:slf4j-api@1.7.30",
+          "requirement": "1.7.30",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.core:jackson-databind@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-annotations@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.core:jackson-databind@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-core@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-core@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-databind@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-annotations@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-core@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-databind@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.module:jackson-module-parameter-names@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-core@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "com.fasterxml.jackson.module:jackson-module-parameter-names@2.11.0",
+          "to": "com.fasterxml.jackson.core:jackson-databind@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "commons-fileupload:commons-fileupload@1.3.2",
+          "to": "commons-io:commons-io@2.4",
+          "requirement": "2.2",
+          "scope": "compile"
+        },
+        {
+          "from": "commons-httpclient:commons-httpclient@3.1",
+          "to": "commons-codec:commons-codec@1.14",
+          "requirement": "1.14",
+          "scope": "compile"
+        },
+        {
+          "from": "commons-httpclient:commons-httpclient@3.1",
+          "to": "commons-logging:commons-logging@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "javax.mail:mail@1.4.7",
+          "to": "javax.activation:activation@1.1",
+          "requirement": "1.1",
+          "scope": "compile"
+        },
+        {
+          "from": "javax.xml.bind:jaxb-api@2.3.1",
+          "to": "javax.activation:javax.activation-api@1.2.0",
+          "requirement": "1.2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "junit:junit@4.13",
+          "to": "org.hamcrest:hamcrest-core@2.2",
+          "requirement": "2.2",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.logging.log4j:log4j-to-slf4j@2.13.3",
+          "to": "org.apache.logging.log4j:log4j-api@2.13.3",
+          "requirement": "2.13.3",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.logging.log4j:log4j-to-slf4j@2.13.3",
+          "to": "org.slf4j:slf4j-api@1.7.30",
+          "requirement": "1.7.30",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven.wagon:wagon-provider-api@1.0-alpha-5",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-archiver@2.0",
+          "to": "org.apache.maven:maven-artifact@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-archiver@2.0",
+          "to": "org.apache.maven:maven-project@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-archiver@2.0",
+          "to": "org.codehaus.plexus:plexus-archiver@1.0-alpha-3",
+          "requirement": "1.0-alpha-3",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-artifact-manager@2.0",
+          "to": "org.apache.maven.wagon:wagon-provider-api@1.0-alpha-5",
+          "requirement": "1.0-alpha-5",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-artifact-manager@2.0",
+          "to": "org.apache.maven:maven-artifact@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-artifact-manager@2.0",
+          "to": "org.apache.maven:maven-repository-metadata@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-artifact-manager@2.0",
+          "to": "org.codehaus.plexus:plexus-container-default@1.0-alpha-8",
+          "requirement": "1.0-alpha-8",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-artifact-manager@2.0",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-artifact@2.0",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-model@2.0",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-profile@2.0",
+          "to": "org.apache.maven:maven-model@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-profile@2.0",
+          "to": "org.codehaus.plexus:plexus-container-default@1.0-alpha-8",
+          "requirement": "1.0-alpha-8",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-profile@2.0",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-project@2.0",
+          "to": "org.apache.maven:maven-artifact-manager@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-project@2.0",
+          "to": "org.apache.maven:maven-artifact@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-project@2.0",
+          "to": "org.apache.maven:maven-model@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-project@2.0",
+          "to": "org.apache.maven:maven-profile@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-project@2.0",
+          "to": "org.codehaus.plexus:plexus-container-default@1.0-alpha-8",
+          "requirement": "1.0-alpha-8",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-project@2.0",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.maven:maven-repository-metadata@2.0",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.santuario:xmlsec@1.5.1",
+          "to": "commons-logging:commons-logging@1.0.4",
+          "requirement": "1.1.1",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "commons-httpclient:commons-httpclient@3.1",
+          "requirement": "3.1",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "commons-io:commons-io@2.4",
+          "requirement": "1.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "commons-logging:commons-logging@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "org.apache.felix:org.osgi.core@1.2.0",
+          "requirement": "1.2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "org.apache.maven:maven-archiver@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "org.apache.maven:maven-plugin-api@2.0",
+          "requirement": "2.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "org.apache.sling:org.apache.sling.commons.json@2.0.4-incubator",
+          "requirement": "2.0.4-incubator",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:maven-sling-plugin@2.0.4-incubator",
+          "to": "org.apache.sling:org.apache.sling.commons.osgi@2.0.2-incubator",
+          "requirement": "2.0.2-incubator",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.sling:org.apache.sling.commons.osgi@2.0.2-incubator",
+          "to": "org.apache.sling:org.apache.sling.api@2.0.2-incubator",
+          "requirement": "2.0.2-incubator",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.tomcat.embed:tomcat-embed-core@9.0.36",
+          "to": "org.apache.tomcat:tomcat-annotations-api@9.0.36",
+          "requirement": "9.0.36",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.tomcat.embed:tomcat-embed-jasper@9.0.36",
+          "to": "org.apache.tomcat.embed:tomcat-embed-core@9.0.36",
+          "requirement": "9.0.36",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.tomcat.embed:tomcat-embed-jasper@9.0.36",
+          "to": "org.apache.tomcat.embed:tomcat-embed-el@9.0.36",
+          "requirement": "9.0.36",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.tomcat.embed:tomcat-embed-jasper@9.0.36",
+          "to": "org.eclipse.jdt:ecj@3.18.0",
+          "requirement": "3.18.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.apache.tomcat.embed:tomcat-embed-websocket@9.0.36",
+          "to": "org.apache.tomcat.embed:tomcat-embed-core@9.0.36",
+          "requirement": "9.0.36",
+          "scope": "compile"
+        },
+        {
+          "from": "org.codehaus.plexus:plexus-archiver@1.0-alpha-3",
+          "to": "classworlds:classworlds@1.1-alpha-2",
+          "requirement": "1.1-alpha-2",
+          "scope": "compile"
+        },
+        {
+          "from": "org.codehaus.plexus:plexus-archiver@1.0-alpha-3",
+          "to": "org.codehaus.plexus:plexus-container-default@1.0-alpha-8",
+          "requirement": "1.0-alpha-8",
+          "scope": "compile"
+        },
+        {
+          "from": "org.codehaus.plexus:plexus-archiver@1.0-alpha-3",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.codehaus.plexus:plexus-container-default@1.0-alpha-8",
+          "to": "classworlds:classworlds@1.1-alpha-2",
+          "requirement": "1.1-alpha-2",
+          "scope": "compile"
+        },
+        {
+          "from": "org.codehaus.plexus:plexus-container-default@1.0-alpha-8",
+          "to": "junit:junit@4.13",
+          "requirement": "4.13",
+          "scope": "compile"
+        },
+        {
+          "from": "org.codehaus.plexus:plexus-container-default@1.0-alpha-8",
+          "to": "org.codehaus.plexus:plexus-utils@1.0.4",
+          "requirement": "1.0.4",
+          "scope": "compile"
+        },
+        {
+          "from": "org.hamcrest:hamcrest-core@2.2",
+          "to": "org.hamcrest:hamcrest@2.2",
+          "requirement": "2.2",
+          "scope": "compile"
+        },
+        {
+          "from": "org.keycloak:keycloak-saml-core@1.8.1.Final",
+          "to": "org.apache.santuario:xmlsec@1.5.1",
+          "requirement": "1.5.1",
+          "scope": "compile"
+        },
+        {
+          "from": "org.owasp.encoder:encoder-jsp@1.2.2",
+          "to": "org.owasp.encoder:encoder@1.2.2",
+          "requirement": "1.2.2",
+          "scope": "compile"
+        },
+        {
+          "from": "org.slf4j:jul-to-slf4j@1.7.30",
+          "to": "org.slf4j:slf4j-api@1.7.30",
+          "requirement": "1.7.30",
+          "scope": "compile"
+        },
+        {
+          "from": "org.slf4j:slf4j-log4j12@1.7.7",
+          "to": "log4j:log4j@1.2.17",
+          "requirement": "1.2.17",
+          "scope": "compile"
+        },
+        {
+          "from": "org.slf4j:slf4j-log4j12@1.7.7",
+          "to": "org.slf4j:slf4j-api@1.7.30",
+          "requirement": "1.7.30",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-autoconfigure@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-devtools@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot-autoconfigure@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-devtools@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-json@2.3.1.RELEASE",
+          "to": "com.fasterxml.jackson.core:jackson-databind@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-json@2.3.1.RELEASE",
+          "to": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-json@2.3.1.RELEASE",
+          "to": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-json@2.3.1.RELEASE",
+          "to": "com.fasterxml.jackson.module:jackson-module-parameter-names@2.11.0",
+          "requirement": "2.11.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-json@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-json@2.3.1.RELEASE",
+          "to": "org.springframework:spring-web@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-logging@2.3.1.RELEASE",
+          "to": "ch.qos.logback:logback-classic@1.2.3",
+          "requirement": "1.2.3",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-logging@2.3.1.RELEASE",
+          "to": "org.apache.logging.log4j:log4j-to-slf4j@2.13.3",
+          "requirement": "2.13.3",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-logging@2.3.1.RELEASE",
+          "to": "org.slf4j:jul-to-slf4j@1.7.30",
+          "requirement": "1.7.30",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-tomcat@2.3.1.RELEASE",
+          "to": "jakarta.annotation:jakarta.annotation-api@1.3.5",
+          "requirement": "1.3.5",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-tomcat@2.3.1.RELEASE",
+          "to": "org.apache.tomcat.embed:tomcat-embed-core@9.0.36",
+          "requirement": "9.0.36",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-tomcat@2.3.1.RELEASE",
+          "to": "org.apache.tomcat.embed:tomcat-embed-websocket@9.0.36",
+          "requirement": "9.0.36",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-tomcat@2.3.1.RELEASE",
+          "to": "org.glassfish:jakarta.el@3.0.3",
+          "requirement": "3.0.3",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-web@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot-starter-json@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-web@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot-starter-tomcat@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-web@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-web@2.3.1.RELEASE",
+          "to": "org.springframework:spring-web@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter-web@2.3.1.RELEASE",
+          "to": "org.springframework:spring-webmvc@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "to": "jakarta.annotation:jakarta.annotation-api@1.3.5",
+          "requirement": "1.3.5",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot-autoconfigure@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot-starter-logging@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "to": "org.springframework.boot:spring-boot@2.3.1.RELEASE",
+          "requirement": "2.3.1.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot-starter@2.3.1.RELEASE",
+          "to": "org.yaml:snakeyaml@1.26",
+          "requirement": "1.26",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot@2.3.1.RELEASE",
+          "to": "org.springframework:spring-context@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework.boot:spring-boot@2.3.1.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-aop@5.2.7.RELEASE",
+          "to": "org.springframework:spring-beans@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-aop@5.2.7.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-beans@5.2.7.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-context@5.2.7.RELEASE",
+          "to": "org.springframework:spring-aop@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-context@5.2.7.RELEASE",
+          "to": "org.springframework:spring-beans@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-context@5.2.7.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-context@5.2.7.RELEASE",
+          "to": "org.springframework:spring-expression@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-core@5.2.7.RELEASE",
+          "to": "org.springframework:spring-jcl@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-expression@5.2.7.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-web@5.2.7.RELEASE",
+          "to": "org.springframework:spring-beans@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-web@5.2.7.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-webmvc@5.2.7.RELEASE",
+          "to": "org.springframework:spring-aop@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-webmvc@5.2.7.RELEASE",
+          "to": "org.springframework:spring-beans@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-webmvc@5.2.7.RELEASE",
+          "to": "org.springframework:spring-context@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-webmvc@5.2.7.RELEASE",
+          "to": "org.springframework:spring-core@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-webmvc@5.2.7.RELEASE",
+          "to": "org.springframework:spring-expression@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        },
+        {
+          "from": "org.springframework:spring-webmvc@5.2.7.RELEASE",
+          "to": "org.springframework:spring-web@5.2.7.RELEASE",
+          "requirement": "5.2.7.RELEASE",
+          "scope": "compile"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "kind": "provided",
+      "subjects": [
+        "javax.servlet:jstl@1.2",
+        "org.apache.tomcat.embed:tomcat-embed-core@9.0.36",
+        "org.apache.tomcat.embed:tomcat-embed-el@9.0.36",
+        "org.apache.tomcat.embed:tomcat-embed-jasper@9.0.36",
+        "org.apache.tomcat.embed:tomcat-embed-websocket@9.0.36",
+        "org.apache.tomcat:tomcat-annotations-api@9.0.36",
+        "org.eclipse.jdt:ecj@3.18.0",
+        "org.glassfish:jakarta.el@3.0.3",
+        "org.springframework.boot:spring-boot-starter-tomcat@2.3.1.RELEASE"
+      ]
+    }
+  ]
+}

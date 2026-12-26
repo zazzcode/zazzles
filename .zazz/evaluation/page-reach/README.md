@@ -12,10 +12,10 @@ python3 .zazz/evaluation/page-reach/programs.py compare $D        # fails when a
 | Part | What it does |
 | --- | --- |
 | `programs.py` | Writes every program with one compound statement and up to two lines in each block, alone, in a loop and with jumps to an outer place. It adds random programs that are nested up to five deep (`write <folder> <count> <seed>`) |
-| `run.js`, `run.php`, `run.py` | Run each program on all its ways: every condition is once true and once false, and every line can fail. They note whether the value arrives |
+| `run.js`, `run.php`, `run.py` | Run each program on all its ways: every condition is once true and once false, and the line with the value and any other call can fail. They note whether the value arrives |
 | `reachtest` in `scan/internal/parse` | Asks `Reaches` about each program |
 
-**For a new language:** write its form of each line and statement in `programs.py`, a runner, and a `TestPageReach`. First list from the grammar every node that can hold a statement or end an error. Python's `with` was missed because the runner had only one that lets errors through.
+**For a new language:** write its form of each line and statement in `programs.py`, a runner, and a `TestPageReach`. First list, from the grammar and not from memory, every node that can hold a statement or end an error. Python's `with` was missed because the runner had only one that lets errors through.
 
 **What it does not write:** two values or two page calls, `goto`, three arms in a row, a `try` with `except`, `else` and `finally` together, functions inside a function, syntax that only TypeScript has. The tests `TestValueSetEarlier` of each language have rows for most of them.
 A way with more than nine decisions is cut off, so "does not arrive" is not proven for a program that has one. "Arrives" is always proven.

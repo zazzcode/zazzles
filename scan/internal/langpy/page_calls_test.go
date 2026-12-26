@@ -448,6 +448,35 @@ func TestValueSetEarlier(t *testing.T) {
 	}
 }
 
+// TestValueSetEarlierForKnownRender: a call whose template the reader reads itself gets such a value too, beside the outputs of its page.
+func TestValueSetEarlierForKnownRender(t *testing.T) {
+	for body, want := range map[string]string{
+		"v.put('q', a)\n    return v.show('list.html', n=1)":                                   "q",
+		"v.put('q', a)\n    return v.show('list.html', n=a)":                                   "q",
+		"v.put('q', a)\n    return v.show('list.html', {'n': a})":                              "q",
+		"v.q = a\n    return v.show('list.html', n=made_up.find(a))":                           "q",
+		"v.put('q', a)\n    v.put('q', 'all')\n    return v.show('list.html', n=1)":            "q",
+		"v.put('q', made_up.find(a))\n    return v.show('list.html', n=1)":                     "",
+		"if b:\n        v.put('q', a)\n        return ''\n    return v.show('list.html', n=1)": "",
+		"w.put('q', a)\n    return v.show('list.html', n=1)":                                   "",
+		"v.q = a\n    v.view.show('list.html', n=1)\n    return v.view.show('list.html', n=1)": "q q",
+		"v.q = a\n    prepare(v.view)\n    return v.view.show('list.html', n=1)":               "",
+		"v.put('q', a)\n    prepare(v)\n    return v.show('list.html', n=1)":                   "",
+		"v.put('q', a)\n    return flask.render_template('list.html', n=1)":                    "",
+	} {
+		var uses []analysis.CandidateUse
+		for _, u := range pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>\n{{ n|safe }}\n",
+			"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a, b = flask.request.args.get('q'), made_up.b()\n    v, w = made_up.pages(), made_up.pages()\n    " + body + "\n"}) {
+			if _, _, earlier := analysis.EarlierValue(u); earlier {
+				uses = append(uses, u)
+			}
+		}
+		if got := recordTexts(uses); got != want {
+			t.Errorf("%s: %s, want %s", body, got, want)
+		}
+	}
+}
+
 // TestValueSetEarlierInAnotherFunction: one object in two functions is not connected. Nobody can say which one runs first.
 func TestValueSetEarlierInAnotherFunction(t *testing.T) {
 	if got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>",

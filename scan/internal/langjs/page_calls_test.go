@@ -689,6 +689,8 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 		"res.locals.q = req.query.q; res.render('list');":                                                          "q",
 		"res.locals.q = req.query.q; res.locals.q = 'all'; res.render('list');":                                    "q",
 		"res.locals.q = req.query.q; res.render('list', { n: req.query.n });":                                      "q",
+		"const q = req.query.q; res.locals.q = q; res.render('list', { n: q });":                                   "q",
+		"const q = req.query.q; res.locals.q = 'no ' + q; res.render('list', { n: other.find(q) });":               "q",
 		"res.locals.q = clean(req.query.q); res.render('list');":                                                   "",
 		"res.locals.q = req.query.q; res.status(200).render('list');":                                              "q",
 		"res.locals.q += req.query.q; res.render('list');":                                                         "q",

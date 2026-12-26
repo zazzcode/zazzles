@@ -163,6 +163,34 @@ Paid requests go to `gemini-decision-1` only. Each run is announced with the num
 - What stays wrong: a function of the handler or the class that replaces the value, now and then; `ctx.session` taken for data of the page; a value made safe before it is given, when the output is judged wrongly.
 - Sample applications without a model: 6,733 records, none lost. Two records with the gap became four that are asked about, and 13 have the new wording of the gap. Every other request has the same bytes. Juice Shop (381 records) and VCX-nestjs (50) are among
   them as larger TypeScript applications. No line of either gives a page a value in this form, so they show that nothing broke and not that the change helps.
-- Paid requests: 1,794. 492 for the design, 326 for the first version, 883 for the second, 93 for the branches.
+- Paid requests: 1,877. 492 for the design, 326 for the first version, 883 for the second, 93 for the branches, 83 for sealed set C.
 
-Sealed set C is not opened yet. It is measured with the final build, after the reviews.
+**Sealed set C: the goals are missed.** It was opened once on 2026-12-25, after review pass 10 found nothing to change, and judged with commit `c5d211718` and with `stage` (`282e13725`) beside it. All four digests matched. 46 paid requests.
+
+| | Goal | This change | `stage` |
+| --- | --- | --- | --- |
+| Weak places Confirmed | at least 60 % | 13 of 39 (33 %) | 7 of 39 (18 %) |
+| Safe places Confirmed | at most 10 % | 10 of 63 (16 %) | 7 of 63 (11 %) |
+| Weak places Protected | 0 | 0 | 0 |
+| The same with the unchanged scorer of set A | | 15 of 39, 18 of 63 | 7 of 39, 7 of 63 |
+
+**The question works, and it is asked too seldom.** Of the 39 weak places, 9 got a question about their own value, and 7 of these are Confirmed. Why the other 26 are not:
+
+| Weak places | Reason | Example |
+| --- | --- | --- |
+| 14 | The value is put into an array, dictionary or object of the function, and the page call gets that. Left out on purpose (section 0, rule 14 of page calls): held, nothing is asked | `$data['ref'] = $ref; render('show.twig', $data)` |
+| 5 | The object of the page is written in a way that is not read | `const { state } = ctx; state.q = q`, `Object.assign(res.locals, { q })`, `reply.locals = { q }`, `$this->viewBuilder()->setVar('q', $q)` |
+| 3 | The page object is returned and not shown by a call | `$view = view('search'); $view->with('q', $q); return $view` |
+| 2 | Asked. The page writes the value once raw and once made safe, and the answers contradict each other | `h($search)` and `$search` in one page |
+| 1 | The name is a variable | `$smarty->assign($field, $_GET[$field])` |
+| 1 | A defect of this change, repaired below | `res.locals.notice = 'no ' + to; res.render('list', { rows: find(to) })` |
+
+- **Of the 10 safe places, 7 are Confirmed on `stage` too.** They come from a finding about a whole call. The three new ones are wrong answers of the model: a value from a fixed list, a Pug `=` taken for raw output, and `setVars($data, false)`, which replaces all values.
+- **The known programs promised too much.** They contain the forms that the design is about. In applications of an author who does not know the design, the most frequent form is the one that this change holds back.
+
+**Repaired after set C was opened.** Looking for the reason of the last row showed two defects in every program of that kind, not only in set C. The numbers above are those before the repair, and only a new sealed set can give new ones:
+
+- A value of an earlier line got no record when an output of the page had the same input, as in `res.locals.q = q; res.render('list', { n: q })`. The rule that one input gets one record is now in one place for all languages (`PageValue.Skipped`), and it does not count for a value that an earlier line gave.
+- Python: when the scanner reads the page itself, as for `v.put('q', q); return v.show('a.html', n=1)`, the values of earlier lines were left out. They are recorded now.
+
+The opened set gives 14 of 39 and 10 of 63 with the repair (37 paid requests). That only shows that the repair works.

@@ -444,6 +444,8 @@ func TestValueSetEarlier(t *testing.T) {
 		"$v->put('q', $a); prepare([$v]); $v->show('list.tpl');":                                                "held",
 		"$v->put('q', $a); $w = $v; $v->show('list.tpl');":                                                      "held",
 
+		"if ($b) { $n = $a; include 'web/part.php'; } $v->put('q', $a); $v->show('part.php');": "q",
+
 		// A line of a part that has ended before the page call cannot reach it.
 		"if ($b) { $v->put('q', $a); return; } $v->show('list.tpl');":                                                         "held",
 		"if ($b) { $v->put('q', $a); exit; } $v->show('list.tpl');":                                                           "held",
@@ -484,7 +486,7 @@ func TestValueSetEarlier(t *testing.T) {
 		"array_map(function ($x) use ($a) { if (!$x) { $this->v->put('q', $a); return; } $this->v->show('list.tpl'); }, $b);":                 "q",
 		"array_map(function ($x) use ($a) { $w = new Made\\Up\\Pages(); if (!$x) { $w->put('q', $a); return; } $w->show('list.tpl'); }, $b);": "held",
 	} {
-		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n} {$user}</p>", "web/error.tpl": "<p>{$q}</p>",
+		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n} {$user}</p>", "web/part.php": "<p><?= $n ?> <?= $q ?></p>", "web/error.tpl": "<p>{$q}</p>",
 			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})
 		if got := recordTexts(uses); got != want {
 			t.Errorf("%s: %s, want %s", body, got, want)

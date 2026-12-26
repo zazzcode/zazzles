@@ -305,15 +305,18 @@ func (f *pythonFlow) pageReturn(expr *sitter.Node, v pythonValue, start int) {
 }
 
 // pageRest records the values that a render which the reader knows hands to a page, and that no
-// output which it read names: an included part can write them. It reports that it found the page.
+// output which it read names: an included part can write them. The values that earlier lines gave its object are
+// recorded too. It reports that it found the page.
 func (f *pythonFlow) pageRest(n *sitter.Node, unread []pageHanded, start int) bool {
-	if f.report == nil || len(unread) == 0 {
+	_, on, since := f.pageObject(n.ChildByFieldName("function"))
+	if f.report == nil || len(unread) == 0 && !f.set.pageSets.Any(on, since, n.StartByte()) {
 		return false
 	}
 	in := parse.PageSearch{From: f.module.file, Top: f.set.pageFinder().Application(f.module.file)}
 	for _, name := range f.pageTexts(n.ChildByFieldName("arguments"))[0] {
 		if page, folder, ok := f.set.pages.Page(in, name); ok {
-			f.recordPage(pagePlace{at: n, known: true}, parse.CalledPage{Search: in, Page: page, Folder: folder}, unread, start)
+			unread = append(unread, f.set.pageSets.Before(on, since, n.StartByte(), page.Span.File)...)
+			f.recordPage(pagePlace{at: n, known: true, on: on}, parse.CalledPage{Search: in, Page: page, Folder: folder}, unread, start)
 			return true
 		}
 	}
@@ -362,9 +365,7 @@ func (f *pythonFlow) recordValues(p pagePlace, r parse.PageRecord[pythonValue], 
 		}
 		v := h.Value
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d pythonDep) bool {
-			// Of a render that the reader knows, only a request value itself is recorded. The
-			// result of a call that was not read, such as a query, is another value.
-			return recorded.Has(d.dep) || p.known && slices.ContainsFunc(d.dep.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
+			return h.Skipped(d.dep, recorded, p.known, f.module.file)
 		})
 		all = pyCombine(all, v)
 	}

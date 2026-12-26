@@ -272,9 +272,7 @@ func (f *phpFlow) recordValues(p pagePlace, r parse.PageRecord[phpValue], shown 
 		}
 		v := h.Value
 		v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d phpDep) bool {
-			// Of a render that the reader knows, only a request value itself is recorded. The
-			// result of a call that was not read, such as a query, is another value.
-			return recorded.Has(d.dep) || p.known && slices.ContainsFunc(d.dep.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
+			return h.Skipped(d.dep, recorded, p.known, f.module.file)
 		})
 		all = phpCombine(all, v)
 	}

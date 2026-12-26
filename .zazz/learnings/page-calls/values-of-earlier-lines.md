@@ -4,7 +4,7 @@
 
 `view.set('q', q); view.show('list')`: whether the page still has `q` depends on the code in between and on the library. The scanner does not decide it. It makes one record for one name that one line gives, and asks a closed question.
 
-**In short.** Give the model the whole code, and pointers into it that are true as plain text. Do not give it a selection and call that complete.
+**In short.** Give the model the whole code, and pointers into it that are true as plain text. Do not give it a selection and call that complete. The question works, but on applications of another author only 9 of 39 weak places got it ([sealed set C](#the-third-sealed-set-the-question-works-and-is-asked-too-seldom)).
 
 ## Asking about one name is what works
 
@@ -83,6 +83,23 @@ Two functions in each of three languages, each with a page in six branches (6 pr
   A handler inside `module.exports = (app) => { … }` gets its object as a parameter and keeps the rule.
   The price: a function that runs only once, such as a PHP route `function () use ($view) { … }` inside another function, is asked about its ended branches too. 12 branches with two values each give 156 records there and 35 elsewhere.
 
+## The third sealed set: the question works and is asked too seldom
+
+Ten applications of an author who did not know the scanner, 39 weak and 63 safe places, opened once after the last review. The goals were 60 % and 10 %.
+
+| | `stage` | This change |
+| --- | --- | --- |
+| Weak places Confirmed | 7 of 39 (18 %) | 13 of 39 (33 %) |
+| Safe places Confirmed | 7 of 63 (11 %) | 10 of 63 (16 %) |
+| Weak places with a question about their own value | | 9, of which 7 Confirmed |
+
+- **We measured the answer and not the coverage.** All known programs had the form `view.set('q', q); view.show('list')`, because the design is about it. 54 of 54 said that the question is good. Nothing said how often code has this form.
+- **The most frequent form is the one we hold back.** 14 of 26 misses fill an array or a dictionary first: `$data['ref'] = $ref; render('show.twig', $data)`. For this scanner that is another case, because the page call gets the data and not the object. For the author it was the same thing. The facts that the question needs
+  (all code from the line to the call, who else gets the object) are the same.
+- **Count forms before you build.** Free scans of a few foreign applications would have shown the 14 on the first day. Ask of each weak place "is it asked about at all?" before the first paid request.
+- **A sealed set also finds defects that ten reviews did not.** `res.locals.q = q; res.render('list', { n: q })` lost its finding, because one input gets one record. The reviews looked at the new code. The loss was in an older rule that the new record passes through, and three copies of it had drifted apart.
+- **A review finds what a rule does wrong, and not what the rule is not asked about.** Ten passes made `Reaches` right for 458,370 of 458,370 values. It moved nothing on set C.
+
 ## What it does not do
 
 - It is not sure of a value that a function of the project replaces. `defaults()` with `ctx.state.q = 'all'` inside was answered wrongly in versions 2 to 5.
@@ -91,4 +108,4 @@ Two functions in each of three languages, each with a page in six branches (6 pr
 
 ## Cost
 
-1,794 paid requests: 492 for the design, 326 for the first version, 883 for versions 2 to 5, 93 for the branches.
+1,877 paid requests: 492 for the design, 326 for the first version, 883 for versions 2 to 5, 93 for the branches, 83 for sealed set C.

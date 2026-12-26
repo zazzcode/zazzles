@@ -190,16 +190,19 @@ returns JSON and the other one HTML, there is no cross-site scripting record.
 - An application, a router, or a view that is registered by its name is taken from the last import without a gap.
 
 **Imports of everything.** `from a import *` counts as one more import of each name that `a` gives, and the rules above hold for it. `a` gives the names in
-its `__all__`. Without `__all__`, it gives each name that does not start with `_`, also those that it has from an `import *` itself.
+its `__all__`. Without `__all__`, it gives each name that does not start with `_`, also those that it has from an `import *` itself. A package also gives
+a file of its own that `__all__` lists.
 
 | With an `import *` | Example | What the scan does |
 |---|---|---|
-| The handler of a route | `path('i', index)` | Reads the handler. A route that has a handler in its own file keeps it |
+| The handler of a route | `path('i', index)` | Reads the handler |
 | A function that a route calls | `go(word)`, `lib.go(word)` | Follows it, 24 calls for each entry with a depth of 3. Then the report has the gap `work_limit` |
 | A method of a class or of an object | `Store().run(word)`, `store.run(word)` | Follows it when nothing else can give the name |
 
 - When the `import *` can replace a function that the entry follows, both are followed, and the entry has the gap `import_uncertain`.
-- With an `__all__` that is built while the program runs (`__all__ += [...]`), the name is followed with the gap.
+- A route whose handler has another definition or import before the `import *` keeps that handler, and the entry has the gap when `a` gives another one.
+- `__all__` counts as known when the file uses it once, for one list of plain texts. After anything else, such as `__all__ += [...]` or `__all__.append(...)`, a called name is followed with the gap.
+  So is a file of a package that `__all__` does not list. A handler that only an `import *` gives has no such gap; its route has `framework_unknown`.
 - The same holds when the file of another `import *` that applies has a syntax error, because it could give the name.
 - The function keeps its record under its own name, `function index (views.py:3)`, beside the record of the route.
 - Not followed: a name that a function imports itself, the target of a thread, and a value such as a constant.

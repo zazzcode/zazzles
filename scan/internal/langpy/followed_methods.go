@@ -184,7 +184,7 @@ func (f *pythonFlow) starredFunction(call, fn *sitter.Node) *methodTarget {
 	if found.full {
 		f.set.methods.beyond = append(f.set.methods.beyond, parse.Span(f.module.file, call))
 	}
-	if found.node == nil || found.node.Kind() != "function_definition" || f.set.staticInvalid[found.module.file+":"+functionName(found.pythonDefinition)] {
+	if !found.star || found.node == nil || found.node.Kind() != "function_definition" || f.set.staticInvalid[found.module.file+":"+functionName(found.pythonDefinition)] {
 		return nil
 	}
 	if m, key := f.set.resolve(f.module, pyText(f.module, fn), 0); m != nil && m.funcs[key] != nil && m.funcs[key].Id() == found.node.Id() {
@@ -373,7 +373,7 @@ func (s *pythonSet) boundOnce(m *pythonModule, n *sitter.Node) (pythonDefinition
 	return s.boundTo(m, n, false)
 }
 
-// starredOnce finds a name that an import * gives too.
+// starredOnce finds a name in a file with an import * too, when only one statement can give it.
 func (s *pythonSet) starredOnce(m *pythonModule, n *sitter.Node) (pythonDefinition, bool) {
 	if d, ok := s.boundOnce(m, n); ok {
 		return d, true

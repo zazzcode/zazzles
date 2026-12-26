@@ -15,7 +15,7 @@ import (
 // starRecords scans a project and returns the commands that its routes run: the path, the mark
 // in the command, and ? when the entry has the limit of an uncertain import. It also checks the
 // one rule: what the scan gives without following a star is still there, apart from an entry
-// without a handler. Its place has one with a handler then.
+// without a handler. Its path has one with a handler then.
 func starRecords(t *testing.T, files map[string]string) (string, *analysis.AnalysisReport) {
 	t.Helper()
 	root := pythonFixture(t, files)
@@ -29,12 +29,14 @@ func starRecords(t *testing.T, files map[string]string) (string, *analysis.Analy
 		return r
 	}
 	before, after := scan(true), scan(false)
-	uncertain, routes, handled := map[string]bool{}, map[string]string{}, map[analysis.Span]bool{}
+	uncertain, routes, handled := map[string]bool{}, map[string]string{}, map[string]bool{}
 	for _, e := range after.Entries {
 		uncertain[e.ID] = slices.ContainsFunc(e.Gaps, uncertainImport)
 		if e.HTTP != nil {
 			routes[e.ID] = strings.TrimPrefix(strings.TrimPrefix(e.HTTP.Method+" ", "ALL "), "GET ") + e.HTTP.Path
-			handled[e.Location.Span] = !slices.ContainsFunc(e.Gaps, unhandled)
+			if !slices.ContainsFunc(e.Gaps, unhandled) {
+				handled[strings.Trim(e.HTTP.Path, "/")] = true
+			}
 		}
 	}
 	now := map[string]int{}
@@ -59,7 +61,7 @@ func starRecords(t *testing.T, files map[string]string) (string, *analysis.Analy
 		}
 	}
 	for _, e := range before.Entries {
-		if !uncertain[e.ID] && !(slices.ContainsFunc(e.Gaps, unhandled) && handled[e.Location.Span]) {
+		if !uncertain[e.ID] && !(slices.ContainsFunc(e.Gaps, unhandled) && handled[strings.Trim(e.HTTP.Path, "/")]) {
 			add(e, -1)
 		}
 	}
@@ -102,6 +104,25 @@ func TestStarOfACalledFunction(t *testing.T) {
 		{"empty list of names", "from c import *\n" + call, "", map[string]string{"c.py": runs("go", "c") + "__all__ = []\n"}},
 		{"list that grows", "from c import *\n" + call, "/r? c", map[string]string{"c.py": runs("go", "c") + "__all__ = ['other']\n__all__ += ['go']\n"}},
 		{"list from another file", "from c import *\n" + call, "/r? c", map[string]string{"c.py": "import names\n" + runs("go", "c") + "__all__ = names.all\n"}},
+		{"list that a method changes", "from c import *\n" + call, "/r? c", map[string]string{"c.py": runs("go", "c") + "__all__ = []\n__all__.append('go')\n"}},
+		{"list that an index changes", "from c import *\n" + call, "/r? c", map[string]string{"c.py": runs("go", "c") + "__all__ = ['x']\n__all__[0] = 'go'\n"}},
+		{"list with an escape in a text", "from c import *\n" + call, "/r? c", map[string]string{"c.py": runs("go", "c") + "__all__ = ['g\\x6f']\n"}},
+		{"list that is imported", "from c import *\n" + call, "/r? c", map[string]string{"c.py": "from names import __all__\n" + runs("go", "c")}},
+		{"list in a branch", "from c import *\n" + call, "/r? c", map[string]string{"c.py": runs("go", "c") + "if fast:\n    __all__ = ['x']\n"}},
+		{"list that a method changes replaces the import by name", "from b import go\nfrom a import *\n" + call, "/r? a; /r? b", map[string]string{"a.py": a + "__all__ = []\n__all__.append('go')\n"}},
+		{"listed file of a package", "from lib import *\n" + methodRoute + "    c.go(word)\n", "/r c", map[string]string{"lib/__init__.py": "__all__ = ['c']\n", "lib/c.py": runs("go", "c")}},
+		{"file of a package that is not listed", "from lib import *\n" + methodRoute + "    c.go(word)\n", "/r? c", map[string]string{"lib/__init__.py": "from .c import other\n", "lib/c.py": runs("go", "c")}},
+		{"file of a package replaces the import by name", "from other import c\nfrom lib import *\n" + methodRoute + "    c.go(word)\n", "/r? b; /r? c", map[string]string{"other/__init__.py": "", "other/c.py": b, "lib/__init__.py": "__all__ = ['c']\n", "lib/c.py": runs("go", "c")}},
+		{"function with the name of its file", "from lib import *\n" + call, "/r c", map[string]string{"lib/__init__.py": "from .go import *\n", "lib/go.py": runs("go", "c")}},
+		{"import for the types only behind a star", "from a import *\nfrom c import *\n" + call, "/r a", map[string]string{"c.py": "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from b import go\n"}},
+		{"star for the types only behind a star", "from a import *\nfrom c import *\n" + call, "/r a", map[string]string{"c.py": "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from b import *\n"}},
+		{"method with the name around the call", "from a import *\nclass View:\n    def go(self):\n        pass\n    @app.get('/r')\n    def get(self):\n        go(request.args['q'])\n", "/r a", nil},
+		{"class by name beside a star", "from c import Store\nfrom d import *\n" + methodRoute + "    Store().run(word)\n", "/r c", map[string]string{"c.py": store, "d.py": "x = 1\n"}},
+		{"class by name that the file wraps, beside a star", "from c import Store\nfrom d import *\nStore = wrap(Store)\n" + methodRoute + "    Store().run(word)\n", "", map[string]string{"c.py": store, "d.py": "x = 1\n"}},
+		{"class of a package, or else of a star", "try:\n    from package import Store\nexcept ImportError:\n    from c import *\n" + methodRoute + "    Store().run(word)\n", "", map[string]string{"c.py": store}},
+		{"file of an imported package beside a star", "import lib\nfrom d import *\n" + methodRoute + "    lib.c.go(word)\n", "", map[string]string{"lib/__init__.py": "from .c import other\n", "lib/c.py": runs("go", "c"), "d.py": "x = 1\n"}},
+		{"marked function of the file beside a star", "from d import *\n@mark\n" + strings.TrimPrefix(b, "import os\n") + call, "", map[string]string{"d.py": "x = 1\n"}},
+		{"class by name that a star replaces", "from c import Store\nfrom d import *\n" + methodRoute + "    Store().run(word)\n", "/r d", map[string]string{"c.py": store, "d.py": strings.Replace(store, "'c'", "'d'", 1)}},
 		{"name with a line before it", "from c import *\n" + strings.Replace(call, "go(", "_go(", 1), "", map[string]string{"c.py": runs("_go", "c")}},
 		{"listed name with a line before it", "from c import *\n" + strings.Replace(call, "go(", "_go(", 1), "/r c", map[string]string{"c.py": runs("_go", "c") + "__all__ = ['_go']\n"}},
 
@@ -180,8 +201,15 @@ func TestStarOfAHandler(t *testing.T) {
 		{"calls without a known form", "/i i; POST /l l", 2, map[string]string{"app.py": table + "app.add_get('/i', index)\napp.add_post('/l', login)\n", "views.py": views}},
 		{"beside a handler of the file", "/i i", 2, map[string]string{"app.py": table + "app.add_get('/o', own)\napp.add_get('/i', index)\n", "views.py": views}},
 		{"two methods", "/i i; POST /i i", 2, map[string]string{"app.py": table + "app.add_get('/i', index)\napp.add_post('/i', index)\n", "views.py": views}},
+		{"handler after the star", "/i o", 1, map[string]string{"app.py": "from web import Application\nfrom views import *\n" + runs("index", "o") + "app = Application()\napp.add_get('/i', index)\n", "views.py": views}},
+		{"handler by name that a star replaces", "/i? o", 1, map[string]string{"app.py": "from web import Application\nfrom own import index\nfrom views import *\napp = Application()\napp.add_get('/i', index)\n", "own.py": runs("index", "o"), "views.py": views}},
+		{"handler of a known framework that a star replaces", "/i? o; POST /i? o", 2, map[string]string{"urls.py": "import os\nfrom django.urls import path\ndef index(request):\n    os.system('o' + request.GET['a'])\nfrom views import *\nurlpatterns = [path('i', index)]\n", "views.py": views}},
+		{"handler by name that a star gives too", "/i o", 1, map[string]string{"app.py": "from web import Application\nfrom own import index\nfrom views import *\napp = Application()\napp.add_get('/i', index)\n", "own.py": runs("index", "o"), "views.py": "from own import index\n"}},
+		{"handler in a file of an imported package beside a star", "", 1, map[string]string{"urls.py": "from django.urls import path\nimport lib\nfrom d import *\nurlpatterns = [path('i', lib.c.index)]\n", "lib/__init__.py": "from .c import other\n", "lib/c.py": views, "d.py": "x = 1\n"}},
+		{"one handler twice on a path", "/i i", 1, map[string]string{"urls.py": "from django.urls import path\nfrom views import *\nurlpatterns = [path('i', index), path('i/', index)]\n", "views.py": views}},
+		{"file of a package", "/i i; /l l", 2, map[string]string{"urls.py": fmt.Sprintf(urls, "from views import *", "main.index", "main.login"), "views/__init__.py": "__all__ = ['main']\n", "views/main.py": views}},
 		{"row of a list", "/i i", 1, map[string]string{"app.py": table + "routes = [('/i', index)]\n", "views.py": views}},
-		{"handler that the file has too", "/i o", 1, map[string]string{"app.py": "from web import Application\n" + runs("index", "o") + "from views import *\napp = Application()\napp.add_get('/i', index)\n", "views.py": views}},
+		{"handler that a star replaces", "/i? o", 1, map[string]string{"app.py": "from web import Application\n" + runs("index", "o") + "from views import *\napp = Application()\napp.add_get('/i', index)\n", "views.py": views}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got, r := starRecords(t, tt.files)
@@ -327,7 +355,7 @@ func TestStarOnHostileInput(t *testing.T) {
 		all += fmt.Sprintf("from m%d import *\n", i)
 	}
 	for i := range 60 {
-		web[fmt.Sprintf("m%d.py", i)] = all
+		web[fmt.Sprintf("m%d.py", i)] = strings.Repeat(all, 10)
 		web["app.py"] += fmt.Sprintf("    f%d(word)\n", i)
 	}
 	web["m59.py"] += runs("f1", "a")
@@ -337,5 +365,37 @@ func TestStarOnHostileInput(t *testing.T) {
 	}
 	if took := time.Since(start); took > 20*time.Second {
 		t.Errorf("files that import each other took %s", took)
+	}
+}
+
+// The entries without a handler make room for those with one. A path whose handler has no room
+// keeps its entry.
+func TestStarHandlersAtTheLimitOfRoutes(t *testing.T) {
+	const paths = maxGeneralRoutes - 100
+	for _, tt := range []struct {
+		name, item, view   string
+		handled, unhandled int
+	}{
+		{"functions", "f%d", "def f%d(request):\n    pass\n", paths, 0},
+		{"classes", "f%d.as_view()", "class f%d(Base):\n    def get(self, request):\n        pass\n    def post(self, request):\n        pass\n", maxGeneralRoutes, paths - (maxGeneralRoutes+1)/2},
+	} {
+		rows, views := "", ""
+		for i := range paths {
+			rows += fmt.Sprintf("    path('p%d', "+tt.item+"),\n", i, i)
+			views += fmt.Sprintf(tt.view, i)
+		}
+		r, err := Analyze(pythonFixture(t, map[string]string{"urls.py": "from django.urls import path\nfrom views import *\nurlpatterns = [\n" + rows + "]\n", "views.py": views}), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		open := 0
+		for _, e := range r.Entries {
+			if slices.ContainsFunc(e.Gaps, unhandled) {
+				open++
+			}
+		}
+		if open != tt.unhandled || len(r.Entries)-open != tt.handled || gapKind(r.Gaps, "work_limit") != (tt.unhandled > 0) {
+			t.Errorf("%s: %d entries with a handler and %d without, want %d and %d", tt.name, len(r.Entries)-open, open, tt.handled, tt.unhandled)
+		}
 	}
 }

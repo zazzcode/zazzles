@@ -38,6 +38,9 @@ type pythonModule struct {
 	tree                  *sitter.Tree
 	imports               map[string]pythonImport
 	stars                 []pythonImport // each import *, without a name
+	starFiles             []starFile     // the files of stars, by starsOf
+	starFilesReady        bool
+	exports               *exportedNames // by exported
 	vars, funcs           map[string]*sitter.Node
 	// mounts is the lazily built list of possible blueprint/router mount calls;
 	// see mountCalls.
@@ -107,6 +110,7 @@ type pythonSet struct {
 	methods followedMethods
 	// hasStars reports an import * in the project. starredNames keeps what starredAt found.
 	hasStars     bool
+	waysOf       map[pythonPlace]pythonWays // by ways
 	starredNames map[pythonPlace]starred
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
@@ -524,6 +528,8 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		return nil, err
 	}
 	s.followMethods(out, true)
+	s.doubtHandlers(out, routes)
+	s.doubtHandlers(out, general.routes)
 	doubtStored(out)
 	analysis.KeepUnreadAround(out)
 	for _, file := range s.files {

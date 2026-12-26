@@ -16,8 +16,9 @@ func (g *generalReader) find(m *pythonModule, n *sitter.Node) (pythonDefinition,
 	if ok || !g.stars {
 		return d, ok
 	}
-	d = g.set.starredAt(m, n).pythonDefinition
-	return d, d.node != nil && (d.node.Kind() == "function_definition" || d.node.Kind() == "class_definition" || d.node.Kind() == "lambda")
+	found := g.set.starredAt(m, n)
+	d = found.pythonDefinition
+	return d, found.star && d.node != nil && (d.node.Kind() == "function_definition" || d.node.Kind() == "class_definition" || d.node.Kind() == "lambda")
 }
 
 // starRoutes reads the registrations again that have no handler, now through import *. Every
@@ -29,16 +30,22 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 	}
 	g.stars, g.further = true, nil
 	before, gaps := len(g.routes), len(s.gaps)
+	found, replaced := map[analysis.Span][]generalHandler{}, map[analysis.Span]bool{}
 	for _, p := range g.unhandled {
 		s.contain("finding handlers through import *", p.module, func() {
-			verbs, items := methodsOfCall(p.module, p.node), callOperands(p.node)
-			if p.node.Kind() == "tuple" {
-				items = tupleItems(p.node)
-				verbs = verbTexts(p.module, items)
-			}
-			handlers := slices.DeleteFunc(g.handlersIn(p.module, items), func(h generalHandler) bool { return h.node == nil })
-			g.add(p.module, p.node, p.paths, verbs, handlers)
+			at := parse.Span(p.module.file, p.node)
+			found[at] = slices.DeleteFunc(g.handlersIn(p.module, operandsOf(p.node)), func(h generalHandler) bool { return h.node == nil })
+			replaced[at] = len(found[at]) > 0
 		})
+	}
+	// The entries that go make room in the limit of routes.
+	g.unread = slices.DeleteFunc(g.unread, func(r pythonRoute) bool { return replaced[r.route.Registration] })
+	for _, p := range g.unhandled {
+		verbs := verbTexts(p.module, operandsOf(p.node))
+		if p.node.Kind() == "call" {
+			verbs = methodsOfCall(p.module, p.node)
+		}
+		g.add(p.module, p.node, p.paths, verbs, found[parse.Span(p.module.file, p.node)])
 	}
 	defer func() {
 		for _, gap := range s.gaps[gaps:] {
@@ -48,14 +55,13 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 		}
 	}()
 	routes := append(slices.Clone(g.routes[before:]), g.further...)
-	if len(routes) == 0 {
-		return nil
+	if g.full {
+		// At the limit an entry goes only when another one stands in its place.
+		for at := range replaced {
+			replaced[at] = slices.ContainsFunc(routes, func(r pythonRoute) bool { return r.route.Registration == at })
+		}
 	}
 	g.dropRead(out)
-	replaced := map[analysis.Span]bool{}
-	for _, r := range routes {
-		replaced[r.route.Registration] = true
-	}
 	dropUnhandled(out, replaced)
 	s.noteEntries(routes) // as generalEntries does
 	files := map[string]bool{}
@@ -96,6 +102,44 @@ func (g *generalReader) dropRead(out *analysis.AnalysisReport) {
 	out.Gaps = slices.DeleteFunc(out.Gaps, func(gap analysis.Gap) bool {
 		return (gap.Kind == "python_registration_unresolved" || gap.Kind == "dynamic_path") && g.read["now:"+fmt.Sprintf("%s:%d", gap.At.File, gap.At.StartByte)]
 	})
+}
+
+// doubtHandlers gives an entry the limit of an uncertain import when a later import * can
+// replace the handler of its registration, or a function around it. The entry keeps the
+// handler that it has.
+func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonRoute) {
+	if !s.hasStars {
+		return
+	}
+	doubt := map[analysis.Span]analysis.Gap{}
+	for _, r := range routes {
+		m, at := r.registeredIn(), r.decorator
+		if at == nil || len(m.stars) == 0 || at.Kind() != "call" && at.Kind() != "tuple" {
+			continue
+		}
+		for _, item := range operandsOf(at) {
+			pyWalk(item, func(n *sitter.Node) {
+				if d, ok := s.definition(m, n); ok && n.Kind() != "lambda" {
+					if found := s.starredAt(m, n); found.star && found.node != nil && found.node.Id() != d.node.Id() {
+						doubt[r.route.Registration] = importGap(pyText(m, n), parse.Span(m.file, n))
+					}
+				}
+			})
+		}
+	}
+	for i := range out.Entries {
+		if gap, ok := doubt[out.Entries[i].Location.Span]; ok {
+			out.Entries[i].Gaps = pythonMergeGaps(out.Entries[i].Gaps, []analysis.Gap{gap})
+		}
+	}
+}
+
+// operandsOf returns what a call or a row of a table hands over.
+func operandsOf(n *sitter.Node) []*sitter.Node {
+	if n.Kind() == "tuple" {
+		return tupleItems(n)
+	}
+	return callOperands(n)
 }
 
 func tupleItems(n *sitter.Node) []*sitter.Node {

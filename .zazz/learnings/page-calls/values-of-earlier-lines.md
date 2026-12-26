@@ -64,7 +64,7 @@ Two functions in each of three languages, each with a page in six branches (6 pr
   a `try` that had ended before a `break`, and `if (x) { break; }` before a `return`. The first and the last one held a value that arrives.
 - **Now it goes the other way.** One pass from the end of the function to its start marks each part from which the program can still get to the page call. For each part it knows where the program goes on: behind it, after `break`, after `continue`,
   and after an error. Every doubt is a way: a condition can have any value, each line of a `try` can fail, and a jump to a label or an unknown statement with lines in it can lead anywhere.
-- **So a gap costs a question and hides nothing.** With any one kind of statement taken out of a table, no value that arrives is held. Only `break`, `continue` and `goto` must be there, because without them the line seems to go on.
+- **So a gap costs a question and hides nothing.** With any one kind of statement taken out of a table, no value that arrives is held. Only `break`, `continue` and `goto` must be there, because without them the program seems to go on with the next line.
 - **Checked with programs that really run.** 7,500 random programs in each language, with branches, loops, `switch` or `match`, `try`, `break`, `continue` and `return` inside each other. Each one ran on all its ways, up to a limit, and the result
   was compared with the scanner. In JavaScript they also have labels.
 
@@ -72,10 +72,11 @@ Two functions in each of three languages, each with a page in six branches (6 pr
   | --- | --- | --- | --- |
   | A run brings the value to the page: asked | 2,989 | 2,415 | 2,031 |
   | A run brings the value to the page: held | 0 | 0 | 0 |
-  | Both lines run, but no run brings the value to the page: held | 391 | 390 | 560 |
-  | Both lines run, but no run brings the value to the page: asked | 115 | 61 | 93 |
+  | Both lines run, but no run brings the value to the page: held | 391 | 390 | 561 |
+  | Both lines run, but no run brings the value to the page: asked | 115 | 61 | 92 |
 
-  On 5,000 other programs in each language the version before held 9 values that arrive, and this one none. The programs test the ways through a function, not the reading of values: 2 % of the values that arrive have no record at all in JavaScript, 8 % in PHP
+  On 5,000 other programs in each language the version before held 9 values that arrive, and this one none. The reviewer wrote a second generator with more forms and ran 112,000 programs. It found one form that ours did not have,
+  a `break` in the `else` of a Python loop. After the repair, 111,500 of these programs, 24,000 of them new, had 58,482 values that arrive, and none was held. The programs test the ways through a function, not the reading of values: 2 % of the values that arrive have no record at all in JavaScript, 8 % in PHP
   and 30 % in Python, there mostly because nothing uses the result of the page call ([issue 665](https://github.com/zazzcode/zazzles/issues/665)).
 - **The walk is about one run of a function.** `rows.forEach((row) => { if (!row.ok) { view.set('q', q); return; } view.show('list'); })` shows the value in the next run. So the walk decides nothing in a function inside another one when the object comes from outside.
   A handler inside `module.exports = (app) => { … }` gets its object as a parameter and keeps the rule.

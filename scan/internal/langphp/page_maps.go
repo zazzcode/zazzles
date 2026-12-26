@@ -30,11 +30,16 @@ func (f *phpFlow) mapCode() parse.MapCode {
 			return call, len(phpArgs(call)) > 0
 		},
 		Object: f.phpPath,
-		Steps:  phpSteps,
+		Step: func(n *sitter.Node) parse.Step {
+			if phpExitCall(f.module, n) {
+				return parse.Leaves // die("x")
+			}
+			return phpSteps[n.Kind()]
+		},
 	}
 }
 
-// phpSteps are the statements of PHP that parse.MapCode.Steps asks for.
+// phpSteps are the statements of PHP that parse.MapCode.Step asks for.
 var phpSteps = map[string]parse.Step{
 	"compound_statement": parse.Block, "colon_block": parse.Block, "expression_statement": parse.Block, "catch_clause": parse.Block,
 	"if_statement": parse.Branch,

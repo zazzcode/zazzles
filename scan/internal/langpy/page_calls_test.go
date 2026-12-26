@@ -431,6 +431,9 @@ func TestValueSetEarlier(t *testing.T) {
 		"if b:\n        try:\n            v.put('q', a)\n        except E:\n            raise b\n        else:\n            raise a\n    return v.show('list')":                  "held",
 		"if b:\n        try:\n            v.put('q', a)\n        except E:\n            b()\n        else:\n            return ''\n        return ''\n    return v.show('list')": "held",
 		"if b:\n        try:\n            return b()\n        except E:\n            v.put('q', a)\n    return v.show('list')":                                                   "q",
+		"for y in b:\n        for x in y:\n            v.put('q', a)\n        else:\n            break\n        return ''\n    return v.show('list')":                            "q",
+		"for y in b:\n        while y:\n            v.put('q', a)\n        else:\n            continue\n        return ''\n    return v.show('list')":                            "q",
+		"if b:\n        v.put('q', a)\n        return v.show('error')\n    return v.show('list')":                                                                                "q held",
 		// A function inside another one can run again. The next run has the object only when it comes from outside.
 		"def each(x):\n        if not x:\n            v.put('q', a)\n            return ''\n        return v.show('list')\n    return [each(x) for x in b]":                              "q",
 		"def each(x):\n        w = made_up.pages()\n        if not x:\n            w.put('q', a)\n            return ''\n        return w.show('list')\n    return [each(x) for x in b]": "held",

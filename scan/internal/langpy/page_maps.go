@@ -32,11 +32,11 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 			return nil, false
 		},
 		Object: func(n *sitter.Node) []string { return pyPath(m, n) },
-		Steps:  pySteps,
+		Step:   func(n *sitter.Node) parse.Step { return pySteps[n.Kind()] },
 	}
 }
 
-// pySteps are the statements of Python that parse.MapCode.Steps asks for.
+// pySteps are the statements of Python that parse.MapCode.Step asks for.
 var pySteps = map[string]parse.Step{
 	"block": parse.Block, "with_statement": parse.Block, "match_statement": parse.Block, "except_clause": parse.Block,
 	"if_statement": parse.Branch,

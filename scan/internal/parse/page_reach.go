@@ -10,21 +10,22 @@ import (
 // has ended cannot reach the page call of a later one. Asked about such a line, the model often answered that its value arrives, so
 // this is decided here.
 //
-// For one page call, reachable goes through the function from its end to its start and notes for each part whether the program can
+// For one page call, reaches goes through the function from its end to its start and notes for each part whether the program can
 // still get to the call from there. It is about one run of the function (runsAgain has the others). Each doubt is a way to the call,
 // and the model is asked: a condition can have any value, every line of a try can fail, a jump to a label can lead anywhere, and so can
-// each statement with lines in it that MapCode.Steps does not name.
+// each statement with lines in it that MapCode.Step does not know.
 
-// Step says how the program goes through a node.
+// Step says how the program goes through a node. A language whose syntax tree has another shape than the one named here, or whose
+// switch does not go on with the next case, needs a Step of its own. Compare a new language with programs that really run.
 type Step int
 
 const (
 	Block   Step = iota + 1 // its lines, one after the other
-	Branch                  // an if: a condition and its lines, then the Arms
-	Arm                     // runs instead of the ones before it: elif, else, a case of match
-	Loop                    // can run again, or not at all
-	Switch                  // each case can run after the one before it
-	Try                     // the first part can fail at each line, and then another part runs
+	Branch                  // an if: a condition, one node with its lines, then the Arms
+	Arm                     // runs instead of the ones before it: elif, else, a case of match. The last node in it is what runs, any other is a condition
+	Loop                    // can run again, or not at all. An Arm in it runs when the loop ends without a break
+	Switch                  // the last node in it has the cases, and each can run after the one before it
+	Try                     // the first part can fail at each line, and then another part runs. The Finally is the last one
 	Finally                 // runs after all other parts of a Try, whatever happened there
 	Leaves                  // return, throw
 	Breaks                  // goes on behind the Loop or Switch around it
@@ -80,7 +81,7 @@ func (c MapCode) part(n *sitter.Node) *part {
 		return nil // it runs at another time
 	}
 	children := slices.DeleteFunc(Children(n), func(child *sitter.Node) bool { return child.IsExtra() }) // comments
-	p := &part{step: c.Steps[n.Kind()], stretch: stretchOf(n)}
+	p := &part{step: c.Step(n), stretch: stretchOf(n)}
 	if p.step != 0 && p.step < Leaves && len(children) == 0 {
 		return nil // broken code
 	}
@@ -91,27 +92,24 @@ func (c MapCode) part(n *sitter.Node) *part {
 			p.step = Branch // the cases of match
 		}
 	case Branch, Arm:
-		last, lines := children[0], 0 // what runs, after the condition
-		var arms []*part
-		for _, child := range children {
-			if c.Steps[child.Kind()] == Arm {
-				arms = append(arms, c.part(child))
+		var before, arms []*part
+		body := c.block(n, nil) // what runs, after the condition
+		for i, child := range children {
+			one := c.block(child, []*sitter.Node{child})
+			if len(one.parts) == 1 && one.parts[0].step == Arm {
+				arms = append(arms, one.parts[0])
 				continue
 			}
-			if lines > 0 && c.part(last) != nil {
-				p.step = 0 // lines where the condition should be: an else that is no Arm
-			}
-			last, lines = child, lines+1
+			before, body, p.other = append(before, body.parts...), one, i == 0
 		}
-		if p.step == 0 {
-			break
+		switch {
+		case len(before) > 0: // lines where the condition should be, as with an else that is no Arm
+			p.step, p.parts = 0, append(append(before, body.parts...), arms...)
+		case p.step == Arm:
+			p.parts = []*part{body}
+		default:
+			p.parts = append([]*part{{step: Arm, stretch: stretch{p.stretch.start, body.end}, parts: []*part{body}, jumps: body.jumps}}, arms...)
 		}
-		body := c.block(last, []*sitter.Node{last})
-		if p.step == Arm {
-			p.parts, p.other = []*part{body}, lines == 1
-			break
-		}
-		p.parts = append([]*part{{step: Arm, stretch: stretch{p.stretch.start, body.end}, parts: []*part{body}, jumps: body.jumps}}, arms...)
 	case Switch:
 		for _, child := range Children(children[len(children)-1]) {
 			one := c.block(child, Children(child))
@@ -120,10 +118,12 @@ func (c MapCode) part(n *sitter.Node) *part {
 			}
 			p.parts = append(p.parts, one)
 		}
-	}
-	if p.step == 0 || p.step == Loop || p.step == Try {
+	case 0, Loop, Try:
 		if p.parts = c.block(n, children).parts; len(p.parts) == 0 {
 			return nil
+		}
+		if p.step == Try && slices.ContainsFunc(children, func(child *sitter.Node) bool { return c.Step(child) == 0 }) {
+			p.step = 0 // nobody knows when this part runs
 		}
 	}
 	for _, one := range p.parts {
@@ -171,10 +171,14 @@ func (r *reach) from(p *part, w ways) bool {
 		p.start = r.arms(p, w)
 	case Loop:
 		p.own = w.next || p.jumps || inside
-		p.start = p.own
-		for _, one := range p.parts {
-			r.from(one, ways{next: p.own, breaks: w.next, again: p.own, fails: w.fails})
+		for i := len(p.parts) - 1; i >= 0; i-- {
+			if one := p.parts[i]; one.step == Arm { // the else of a loop, in Python
+				p.own = r.from(one, w) || p.own
+			} else {
+				r.from(one, ways{next: p.own, breaks: w.next, again: p.own, fails: w.fails})
+			}
 		}
+		p.start = p.own
 	case Switch:
 		next := w.next
 		p.own = next || inside

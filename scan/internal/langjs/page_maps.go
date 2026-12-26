@@ -33,11 +33,11 @@ func (f *flow) mapCode() parse.MapCode {
 			return nil, false
 		},
 		Object: func(n *sitter.Node) []string { return jsPath(n, src) },
-		Steps:  jsSteps,
+		Step:   func(n *sitter.Node) parse.Step { return jsSteps[n.Kind()] },
 	}
 }
 
-// jsSteps are the statements of JavaScript that parse.MapCode.Steps asks for.
+// jsSteps are the statements of JavaScript that parse.MapCode.Step asks for.
 var jsSteps = map[string]parse.Step{
 	"labeled_statement": parse.Block, "statement_block": parse.Block, "catch_clause": parse.Block,
 	"if_statement":  parse.Branch,

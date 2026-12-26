@@ -36,7 +36,7 @@ import (
 //   - give a call that shows a page the values of Before too, and those of Elements for a map or an array
 //     that was filled line by line, so that such a finding is in Review and not lost;
 //   - write a MapCode (page_maps.go): what a variable, a function, a map, and an object with its fields look
-//     like in the language, which statements end a branch (Steps), and nothing about what another line does. Pass what a call hands over through Settle, and hold all of it when Last
+//     like in the language, how the program goes through a statement (Step), and nothing about what another line does. Pass what a call hands over through Settle, and hold all of it when Last
 //     says that something can follow. Both count mentions, so they need no list of functions or methods;
 //   - split the values with PageRecords. Those that are not certain get a record of their own with the gap
 //     analysis.PageValueGap: it stays in Review, and nothing is asked about it. One for each value of an earlier

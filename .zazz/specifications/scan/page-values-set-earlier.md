@@ -95,6 +95,9 @@ such as `const w = keep(v)` and a function that clears a module variable. The re
 The owner decided to replace it with a full analysis of how a function runs. It starts from the page call and marks from where the program can still get there, so a form that was forgotten costs a question and hides nothing
 ([how it works and how it was checked](../../learnings/page-calls/values-of-earlier-lines.md#a-branch-that-has-ended)).
 
+**Changed after review pass 7, 2026-12-25.** The review compared 112,000 random programs with real runs and called the approach sound. It found one value that arrives and was held: a `break` in the `else` of a Python loop leaves the loop around it. Repaired, and with it:
+a `catch` or `finally` that is missing in the table of a language now costs a question too, a function with two page calls has a test, and `die('x')` of PHP ends a branch as `exit` does.
+
 ## 2. Goals and pass rules, fixed before the build
 
 **Goals** on sealed set C: at least 60 % of the weak places Confirmed, at most 10 % of the safe ones, none that is weak Protected. The set was written on 2026-12-25 by an author (Claude Opus) who did not see the scanner, and nobody

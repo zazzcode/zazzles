@@ -76,7 +76,7 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 			t.Errorf("%q:\n got %+v\nwant %+v", name, got, want)
 		}
 	}
-	tools := map[string]string{"npm": "npm: npm audit", "pnpm": "pnpm: pnpm audit", "yarn": "osv-scanner: ", "python": "pip-audit osv-scanner: ", "php": "composer: composer audit"}
+	tools := map[string]string{"npm": "npm: npm audit", "pnpm": "pnpm: pnpm audit", "yarn": "osv-scanner: ", "python": "pip-audit osv-scanner: ", "php": "composer: composer audit", "maven": "osv-scanner: "}
 	for _, row := range Ecosystems() {
 		if got, want := strings.Join(row.Tools, " ")+": "+row.AuditCommand, cmp.Or(tools[row.Name], ": "); got != want {
 			t.Errorf("%s: tools and command %q, want %q", row.Name, got, want)

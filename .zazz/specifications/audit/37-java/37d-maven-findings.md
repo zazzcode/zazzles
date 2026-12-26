@@ -40,8 +40,8 @@ packages with Maven package URLs.
   for a package of the inventory. Audit adds no finding of its own.
 - A project is `audited` only when every module resolved, every package was found, and the scanner reported on every
   package of the inventory.
-- A fix target is a version that an advisory's own range gives. Where no range holds the installed version, there is
-  none, and the report says so.
+- A fix target is a release that Maven Central holds and that clears the fixed versions which the advisories' own
+  ranges give. Where there is none, the library has no target, and the report says so.
 - A rebuilt run equals the first one byte for byte.
 - No output of npm, pnpm, Yarn, Python or PHP changes.
 

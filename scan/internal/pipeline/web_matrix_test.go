@@ -99,9 +99,12 @@ func matrixScan(t *testing.T, root, entry string, all, want map[string]string, r
 			if len(r.Entries) != 2 || len(r.Callables) != 2 || len(r.Registrations) != 2 || len(r.DispatchBindings) != 2 || len(r.InvocationContexts) != 2 {
 				t.Fatal("browser filter retained backend")
 			}
-			for _, e := range r.Entries {
-				if e.Browser == nil || (want[e.Location.Span.File] != "javascript" && want[e.Location.Span.File] != "typescript") {
-					t.Fatal(e)
+			for file, language := range want {
+				if language != "javascript" && language != "typescript" {
+					continue
+				}
+				if !bytes.Equal(records[file], matrixRecord(t, r, file, language, route)) {
+					t.Fatalf("browser filter changed %s", file)
 				}
 			}
 		}

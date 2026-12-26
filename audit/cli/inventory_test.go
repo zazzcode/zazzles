@@ -85,6 +85,36 @@ func notScanned(e *projectRun) {
 	e.Outcome, e.OutcomeReason = "failed", "stopped"
 }
 
+// withSources declares saved files that the pass used, each with the same path.
+func withSources(file string, names ...string) func(*projectRun) {
+	return func(e *projectRun) {
+		for _, name := range names {
+			e.Sources = append(e.Sources, pythonSource{name, model.Input{Path: file, SHA256: strings.Repeat("0", 64), Scope: "source"}})
+		}
+	}
+}
+
+// Both readers hold the saved configuration of the scanner, and refuse one that was changed.
+func TestInventoryScannerConfig(t *testing.T) {
+	parallel(t)
+	const file = "raw/projects/1/source-1"
+	c := copyInventoryBundle(t)
+	put(t, c.file(file), []byte("# none\n"))
+	c.entry(func(e *projectRun) {
+		withSources(file, scannerConfig)(e)
+		e.Sources[0].Raw.SHA256 = digest([]byte("# none\n"))
+	})
+	replay, query, replayErr, queryErr := c.read()
+	if replayErr != nil || queryErr != nil || string(replay.Raw[file]) != "# none\n" || string(query.Raw[file]) != "# none\n" {
+		t.Fatalf("replay reader: %v, query reader: %v", replayErr, queryErr)
+	}
+	put(t, c.file(file), []byte("# other\n"))
+	_, _, replayErr, queryErr = c.read()
+	if replayErr == nil || !strings.Contains(replayErr.Error(), "digest mismatch") || queryErr == nil || !strings.Contains(queryErr.Error(), file) {
+		t.Errorf("a changed file: replay reader: %v, query reader: %v", replayErr, queryErr)
+	}
+}
+
 func TestInventoryReferenceValidation(t *testing.T) {
 	parallel(t)
 	t.Run("the fixture", func(t *testing.T) {
@@ -181,6 +211,13 @@ func TestInventoryReferenceValidation(t *testing.T) {
 			e.Passes[0].Stderr = &model.Input{Path: "raw/projects/1/osv-scanner-all.stderr", SHA256: strings.Repeat("0", 64), Scope: "stderr"}
 		}), true, "saved error output"},
 		{"a supplied pass in a run", entry(func(e *projectRun) { e.Passes[0].Exit = externalExit }), true, "the pass was supplied"},
+		{"a source with another name", entry(withSources("raw/projects/1/source-1", "settings.xml")), true, "not the one osv-scanner.toml"},
+		{"a source with another path", entry(withSources("raw/projects/1/config", scannerConfig)), true, "not the one osv-scanner.toml"},
+		{"two sources", entry(withSources("raw/projects/1/source-1", scannerConfig, scannerConfig)), true, "not the one osv-scanner.toml"},
+		{"a source without a pass", entry(func(e *projectRun) {
+			notScanned(e)
+			withSources("raw/projects/1/source-1", scannerConfig)(e)
+		}), true, "not the one osv-scanner.toml"},
 		{"a path in the reason of the pass", entry(func(e *projectRun) { e.Passes[0].Reason = "cannot open /home/me/repo" }), true, "holds a path of the machine"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -230,7 +267,11 @@ func TestInventoryOnlyForInventoryEcosystems(t *testing.T) {
 			if err := (bundle{Manifest: saved}).validateManifest(); err != nil {
 				t.Fatalf("without an inventory: %v", err)
 			}
-			saved.Projects[0].Inventory = reference
+			withSources("raw/projects/1/source-1", scannerConfig)(&saved.Projects[0])
+			if err := (bundle{Manifest: saved}).validateManifest(); err == nil {
+				t.Error("a source of the pass over an inventory is accepted")
+			}
+			saved.Projects[0].Sources, saved.Projects[0].Inventory = nil, reference
 			if err := (bundle{Manifest: saved}).validateManifest(); err == nil || !strings.Contains(err.Error(), inventoryFile) {
 				t.Errorf("with an inventory: %v", err)
 			}
@@ -271,10 +312,11 @@ func TestQueryValidateChecksInventory(t *testing.T) {
 	expect(t, 0, testEnv(), "query", "validate", "--bundle", inventoryBundle)
 	base, other := `{"path": "parent/base.xml", "sha256": "`+strings.Repeat("a", 64)+`"}`, `{"path": "bom.xml", "sha256": "`+strings.Repeat("b", 64)+`"}`
 	with := copyInventoryBundle(t)
-	with.text(`"limits": [`, `"files": [`+other+", "+base+`], "limits": [`)
+	passed := `"passed": [{"path": "base/pom.xml", "sha256": "` + strings.Repeat("c", 64) + `", "reason": "it is another project"}, {"path": "up/pom.xml", "reason": "no file is there"}], `
+	with.text(`"limits": [`, `"files": [`+other+", "+base+`], `+passed+`"limits": [`)
 	expect(t, 0, testEnv(), "query", "validate", "--bundle", with.dir)
 	if _, _, replayErr, queryErr := with.read(); replayErr != nil || queryErr != nil {
-		t.Errorf("with files of the target: replay reader: %v, query reader: %v", replayErr, queryErr)
+		t.Errorf("with files of the target and passed places: replay reader: %v, query reader: %v", replayErr, queryErr)
 	}
 	for _, tc := range []struct {
 		name, reason string
@@ -289,6 +331,9 @@ func TestQueryValidateChecksInventory(t *testing.T) {
 		}},
 		{"files out of order", "is out of order or repeated", func(c inventoryCopy) {
 			c.text(`"limits": [`, `"files": [`+base+", "+other+`], "limits": [`)
+		}},
+		{"a passed place that was used", "is also a file that was used", func(c inventoryCopy) {
+			c.text(`"limits": [`, `"files": [`+base+`], "passed": [{"path": "parent/base.xml", "reason": "no file is there"}], "limits": [`)
 		}},
 		{"other modules than the workspaces", "the modules differ", func(c inventoryCopy) {
 			c.entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "app"} })

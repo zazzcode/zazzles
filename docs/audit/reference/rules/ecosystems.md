@@ -463,7 +463,9 @@ versions of one package; both are reported.
   level that the project states. A limit counts the others. Another limit counts the profiles in the
   POMs of dependencies that depend on the computer that builds, its Java version or a property.
 - **A package with a POM that Maven cannot use** is listed without its dependencies, as Maven installs
-  it, and a limit counts these packages.
+  it. A limit counts these packages, also one that was read and then lost to another version.
+- **A module that another one requires with a range.** Audit looks at the project's own versions only and
+  never asks Maven Central for a name of the project. A limit counts these modules.
 - **Missing packages.** When a declaration cannot be read, or Maven Central does not hold a package,
   the project is `failed` and the reason names them. The other packages and their advisories are kept.
 - **No inventory.** When a parent or a BOM is nowhere, or Maven Central cannot be read, the project is
@@ -471,7 +473,7 @@ versions of one package; both are reported.
 
 Audit compares OSV-Scanner's output with the packages, as for [Yarn](#yarn-cross-check): a package that
 OSV-Scanner leaves out fails the project and keeps the records found. An `osv-scanner.toml` beside the
-root `pom.xml` is used by OSV-Scanner and named in the limits.
+root `pom.xml` is used by OSV-Scanner, saved with the run and named in the limits.
 
 **What we recommend.** Read the limits first. Where a build uses a profile or a private repository,
 compare with the output of `mvn dependency:tree`.

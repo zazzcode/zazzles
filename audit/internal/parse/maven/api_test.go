@@ -1,12 +1,18 @@
 package maven
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"maps"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 func managementOf(list ...string) string {
@@ -152,7 +158,7 @@ func TestPinUnderInheritedManagementKeepsScopeAndExclusion(t *testing.T) {
 		files[name] = []byte(text)
 	}
 	members := slices.Sorted(maps.Keys(files))
-	r := newReader(newSource(set.Registry, files))
+	r := newReader(newSource(set.Registry, Options{Files: files}))
 	found, err := resolveWith(context.Background(), r, "app/pom.xml", members)
 	if err != nil {
 		t.Fatal(err)
@@ -210,7 +216,7 @@ func TestGraphNamesTheFilesItRead(t *testing.T) {
 
 	registry := registryOf(map[string]string{"g/b/1/b-1.pom": pomText("g:b:1", "")})
 	files := map[string][]byte{
-		"pom.xml": []byte(`<project><parent><groupId>t</groupId><artifactId>base</artifactId><version>1</version>` +
+		"pom.xml": []byte(`<project><modelVersion>4.0.0</modelVersion><parent><groupId>t</groupId><artifactId>base</artifactId><version>1</version>` +
 			`<relativePath>parent/base.xml</relativePath></parent><artifactId>app</artifactId>` +
 			dependencies(needs("t:lib:1"), unversioned("g:b")) + `</project>`),
 		"parent/base.xml": []byte(pomText("t:base:1", `<packaging>pom</packaging>`+managementOf(importOf("t:bom:1")))),
@@ -232,5 +238,168 @@ func TestGraphNamesTheFilesItRead(t *testing.T) {
 	found, err := Explain(context.Background(), registry, "pom.xml", options)
 	if err != nil || !slices.Equal(found.Graph.Files, graph.Files) {
 		t.Errorf("the explanation: %v %q", err, found.Graph.Files)
+	}
+}
+
+// Maven passes over a byte order mark and reads UTF-16. The mark stays when a value is changed, and
+// a UTF-16 file is read and not changed.
+func TestMarksAndUTF16(t *testing.T) {
+	registry := registryOf(map[string]string{"g/b/1/b-1.pom": pomText("g:b:1", ""), "g/b/2/b-2.pom": pomText("g:b:2", "")})
+	text := pomText("t:t:1", dependencies(needs("g:b:1")))
+	wide := []byte{0xFF, 0xFE}
+	for _, unit := range utf16.Encode([]rune(`<?xml version="1.0" encoding="UTF-16"?>` + text)) {
+		wide = append(wide, byte(unit), byte(unit>>8))
+	}
+	for name, data := range map[string][]byte{"a mark": append([]byte{0xEF, 0xBB, 0xBF}, text...), "UTF-16": wide} {
+		options := Options{Files: map[string][]byte{"pom.xml": data}, Members: []string{"pom.xml"}}
+		found, err := Explain(context.Background(), registry, "pom.xml", options)
+		if err != nil || len(found.Graph.Nodes) != 1 || found.Origins[0].Raise == nil && name != "UTF-16" {
+			t.Fatalf("%s: %v %+v", name, err, found.Graph.Nodes)
+		}
+		if name == "UTF-16" {
+			// No value is offered that Apply would refuse.
+			_, err := Apply(options.Files, Value{File: "pom.xml", Section: SectionDependencies, Name: "g:b", Text: "1"}, "2")
+			var refused *NotApplied
+			if !errors.As(err, &refused) || !strings.Contains(refused.Reason, "UTF-16") || found.Origins[0].Raise != nil || !strings.Contains(found.Origins[0].Reason, "UTF-16") {
+				t.Errorf("%s: %v %+v", name, err, found.Origins[0])
+			}
+			continue
+		}
+		changed, err := Apply(options.Files, *found.Origins[0].Raise, "2")
+		if err != nil || !bytes.Equal(changed["pom.xml"], bytes.Replace(data, []byte("<version>1</version><scope>"), []byte("<version>2</version><scope>"), 1)) {
+			t.Errorf("%s: %v\n%s", name, err, changed["pom.xml"])
+		}
+	}
+	for text, want := range map[string]string{
+		pomText("t:t:1", "") + "<dependencies/>": "the element <dependencies> stands after the end of the project",
+		pomText("t:t:1", "") + " more":           "text stands outside the project",
+		"<html/>":                                "its root element is <html> and not <project>",
+		"  ":                                     "it holds no element",
+	} {
+		_, _, err := Resolve(context.Background(), registry, "pom.xml", one(text))
+		var unresolvable *Unresolvable
+		if !errors.As(err, &unresolvable) || !strings.Contains(unresolvable.Reason, want) {
+			t.Errorf("%q: %v", text, err)
+		}
+	}
+}
+
+// caseOf returns the files of a saved project and the registry of its set.
+func caseOf(t *testing.T, set, name string) (map[string][]byte, *oracleSet) {
+	t.Helper()
+	saved := readOracleSet(t, filepath.Join("testdata", "oracle", set+".json.gz"))
+	found := saved.Cases[name]
+	if found == nil {
+		t.Fatalf("the set %s holds no project %s", set, name)
+	}
+	return found.bytes(), saved
+}
+
+// sameBelow reports whether a file resolves to what Maven printed below the root of another
+// project: the same dependencies at the same places.
+func sameBelow(t *testing.T, saved *oracleSet, files map[string][]byte, maven string) {
+	t.Helper()
+	r := newReader(newSource(saved.Registry, Options{Files: files}))
+	found, err := resolveWith(context.Background(), r, "pom.xml", []string{"pom.xml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, got := saved.Cases[maven].Trees["pom.xml"].lines("", nil), treeOf(found).lines("", nil)
+	if len(want) < 2 || !slices.Equal(got[1:], want[1:]) {
+		t.Errorf("Maven has for %s\n%s\nthe resolver has\n%s", maven, strings.Join(want, "\n"), strings.Join(got, "\n"))
+	}
+}
+
+// A value names the file of its entry. Maven's trees for the changed projects are the expected
+// values: a managed version reaches a package with a classifier only with that classifier; an
+// entry that sets a scope and no version takes the version; of two declarations of one package
+// each is raised by its type.
+func TestValueNamesTheFileOfItsEntry(t *testing.T) {
+	t.Run("a pin for a classifier", func(t *testing.T) {
+		files, saved := caseOf(t, "pins", "clspin-before")
+		found, err := Explain(context.Background(), saved.Registry, "pom.xml", Options{Files: files, Members: []string{"pom.xml"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := found.Origins[slices.IndexFunc(found.Origins, func(o Origin) bool { return o.Package == "nz:cl" })]
+		if len(o.Pins) != 1 || o.Pins[0].Classifier != "linux" || o.Pins[0].Type != "" {
+			t.Fatalf("pins %+v", o.Pins)
+		}
+		with, err := Apply(files, o.Pins[0], "2")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sameBelow(t, saved, with, "clspin2")
+		bare := o.Pins[0]
+		bare.Classifier = ""
+		without, err := Apply(files, bare, "2")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sameBelow(t, saved, without, "clspin")
+	})
+	t.Run("an entry without a version takes it", func(t *testing.T) {
+		files, saved := caseOf(t, "pins", "entry-before")
+		found, err := Explain(context.Background(), saved.Registry, "pom.xml", Options{Files: files, Members: []string{"pom.xml"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := found.Origins[slices.IndexFunc(found.Origins, func(o Origin) bool { return o.Package == "x.t:leaf" })]
+		if len(o.Pins) != 1 || o.Pins[0].Section != SectionManagement {
+			t.Fatalf("pins %+v", o.Pins)
+		}
+		changed, err := Apply(files, o.Pins[0], "2.0")
+		if err != nil || bytes.Count(changed["pom.xml"], []byte("<artifactId>leaf</artifactId>")) != 1 {
+			t.Fatalf("%v\n%s", err, changed["pom.xml"])
+		}
+		sameBelow(t, saved, changed, "entry-after")
+	})
+	t.Run("two declarations of one package", func(t *testing.T) {
+		files, saved := caseOf(t, "pins", "files-before")
+		value := Value{File: "pom.xml", Section: SectionDependencies, Name: "x.t:leaf", Type: "test-jar", Text: "1.0"}
+		changed, err := Apply(files, value, "2.0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sameBelow(t, saved, changed, "files-after")
+		value.Type = ""
+		if plain, err := Apply(files, value, "3.0"); err != nil || !bytes.Contains(plain["pom.xml"], []byte("<version>3.0</version></dependency><dependency>")) {
+			t.Errorf("the plain JAR: %v\n%s", err, plain["pom.xml"])
+		}
+	})
+}
+
+// A graph names every place of the target that decided it, used or not. Maven's trees for the
+// three projects are in the set named: the parent at the place is used, is absent, or is another
+// project, and then the parent comes from the registry.
+func TestGraphNamesThePlacesItPassed(t *testing.T) {
+	for name, want := range map[string]struct {
+		files  []string
+		passed string
+		there  bool
+	}{
+		"parent-used":   {[]string{"parent/base.xml", "pom.xml"}, "", false},
+		"parent-absent": {[]string{"pom.xml"}, "parent/base.xml: no file is there", false},
+		"parent-other":  {[]string{"pom.xml"}, "parent/base.xml: it is not the parent xp.t:par:1.0 that pom.xml names", true},
+	} {
+		files, saved := caseOf(t, "named", name)
+		graph, _, err := Resolve(context.Background(), saved.Registry, "pom.xml", Options{Files: files, Members: []string{"pom.xml"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(graph.Files, want.files) {
+			t.Errorf("%s: files %q", name, graph.Files)
+		}
+		got := ""
+		for _, place := range graph.Passed {
+			got += place.Path + ": " + place.Reason
+			digest := sha256.Sum256(files[place.Path])
+			if want.there != (place.SHA256 == hex.EncodeToString(digest[:])) || !want.there && place.SHA256 != "" {
+				t.Errorf("%s: digest %q", name, place.SHA256)
+			}
+		}
+		if got != want.passed {
+			t.Errorf("%s: passed %q", name, got)
+		}
 	}
 }

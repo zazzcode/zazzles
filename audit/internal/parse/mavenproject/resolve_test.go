@@ -227,7 +227,11 @@ type registryFunc func(path string) ([]byte, bool, error)
 func (f registryFunc) Document(_ context.Context, path string) ([]byte, bool, error) { return f(path) }
 
 func pom(artifact, body string) string {
-	return `<project><groupId>g</groupId><artifactId>` + artifact + `</artifactId><version>1</version>` + body + `</project>`
+	packaging := ""
+	if strings.Contains(body, "<modules>") {
+		packaging = `<packaging>pom</packaging>` // Maven refuses a project that lists modules with another one.
+	}
+	return `<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>` + artifact + `</artifactId><version>1</version>` + packaging + body + `</project>`
 }
 
 func needing(dependencies ...string) string {
@@ -332,7 +336,7 @@ func TestOtherFilesOfTheTarget(t *testing.T) {
 	inherits := `<parent><groupId>g</groupId><artifactId>base</artifactId><version>1</version><relativePath>../build/base.xml</relativePath></parent>`
 	files := filesOf(map[string]string{
 		"pom.xml":        pom("r", strings.TrimSuffix(strings.TrimPrefix(listing("a", "b"), `<project>`), `</project>`)),
-		"a/pom.xml":      `<project>` + inherits + `<artifactId>ma</artifactId>` + needing("x") + `</project>`,
+		"a/pom.xml":      `<project><modelVersion>4.0.0</modelVersion>` + inherits + `<artifactId>ma</artifactId>` + needing("x") + `</project>`,
 		"b/pom.xml":      pom("mb", needing("ma"+v1)),
 		"build/base.xml": base,
 	})
@@ -353,6 +357,58 @@ func TestOtherFilesOfTheTarget(t *testing.T) {
 	files["a/pom.xml"] = []byte(pom("ma", needing("x"+v1)))
 	if i, outcome := Resolve(context.Background(), registry, files, projects[0]); outcome.Class != Resolved || i.Files != nil {
 		t.Errorf("without the parent: %+v %+v", outcome, i.Files)
+	}
+}
+
+// The parent of each module comes from the registry, because its place in the target holds no file or
+// another project. The inventory names each place that a commit can hold a file at, once, unless the
+// project uses the file there.
+func TestPassedPlaces(t *testing.T) {
+	registry := registryFunc(func(path string) ([]byte, bool, error) {
+		artifact := strings.Split(path, "/")[1]
+		if artifact == "par" {
+			return []byte(pom(artifact, `<packaging>pom</packaging>`)), true, nil
+		}
+		return []byte(pom(artifact, "")), true, nil
+	})
+	child := func(artifact, place string) string {
+		return `<project><modelVersion>4.0.0</modelVersion><parent><groupId>g</groupId><artifactId>par</artifactId><version>1</version>` + place + `</parent><artifactId>` + artifact + `</artifactId></project>`
+	}
+	at := func(place string) string { return `<relativePath>` + place + `</relativePath>` }
+	other := pom("other", `<packaging>pom</packaging>`)
+	digest := sha256.Sum256([]byte(other))
+	files := filesOf(map[string]string{
+		"x/pom.xml":     pom("r", strings.TrimSuffix(strings.TrimPrefix(listing("a", "b", "c", "d", "e", "f", "g", "h", "i"), `<project>`), `</project>`)),
+		"x/a/pom.xml":   child("ma", ""), // ../pom.xml is the root of the project, and it is another parent
+		"x/b/pom.xml":   child("mb", at("../up/pom.xml")),
+		"x/c/pom.xml":   child("mc", at("../up")),
+		"x/d/pom.xml":   child("md", at("../../other/pom.xml")),
+		"x/e/pom.xml":   child("me", at("../..")),
+		"x/f/pom.xml":   child("mf", at("../../../outside/pom.xml")),
+		"x/g/pom.xml":   child("mg", at("C:/build/pom.xml")),
+		"x/h/pom.xml":   child("mh", at(`..\win\pom.xml`)),
+		"x/i/pom.xml":   child("mi", at(`..\..\..\outside\pom.xml`)),
+		"other/pom.xml": other,
+	})
+	projects, _ := Discover(files)
+	at0 := slices.IndexFunc(projects, func(p Project) bool { return p.Dir == "x" })
+	i, outcome := Resolve(context.Background(), registry, files, projects[at0])
+	if outcome.Class != Resolved {
+		t.Fatal(outcome)
+	}
+	const none = "no file is there"
+	want := []inventory.Passed{
+		{Path: "other/pom.xml", SHA256: hex.EncodeToString(digest[:]), Reason: "it is not the parent g:par:1 that x/d/pom.xml names"},
+		{Path: "pom.xml", Reason: none},
+		{Path: "x/up", Reason: none},
+		{Path: "x/up/pom.xml", Reason: none},
+		{Path: "x/win/pom.xml", Reason: none},
+	}
+	if !slices.Equal(i.Passed, want) || i.Files != nil {
+		t.Errorf("passed %+v, files %+v", i.Passed, i.Files)
+	}
+	if _, err := inventory.Encode(i); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -387,8 +443,8 @@ func TestLimitsAreJoined(t *testing.T) {
 	const repository = `<repositories><repository><url>https://repo.example.test/</url></repository></repositories>`
 	files := filesOf(map[string]string{
 		"pom.xml":   pom("r", repository+strings.TrimSuffix(strings.TrimPrefix(listing("a", "b"), `<project>`), `</project>`)),
-		"a/pom.xml": `<project><parent><groupId>g</groupId><artifactId>r</artifactId><version>1</version></parent><artifactId>ma</artifactId>` + needing("x"+v1+`<scope>provided</scope>`) + `</project>`,
-		"b/pom.xml": pom("mb", needing("x"+v1+`<scope>provided</scope>`, "y"+v1+`<scope>system</scope>`, "z"+v1+`<scope>test</scope>`)),
+		"a/pom.xml": `<project><modelVersion>4.0.0</modelVersion><parent><groupId>g</groupId><artifactId>r</artifactId><version>1</version></parent><artifactId>ma</artifactId>` + needing("x"+v1+`<scope>provided</scope>`) + `</project>`,
+		"b/pom.xml": pom("mb", needing("x"+v1+`<scope>provided</scope>`, "y"+v1+`<scope>system</scope><systemPath>${basedir}/lib/y.jar</systemPath>`, "z"+v1+`<scope>test</scope>`)),
 	})
 	projects, _ := Discover(files)
 	i, outcome := Resolve(context.Background(), registry, files, projects[0])

@@ -251,7 +251,7 @@ func TestApplyRefuses(t *testing.T) {
 		{"another text", editable, with(func(v *Value) { v.Text = "3" }), "2", `it writes "1" and not "3"`},
 		{"no such name", editable, with(func(v *Value) { v.Name = "z" }), "2", "does not hold it"},
 		{"a property twice", editable, with(func(v *Value) { v.Name = "twice" }), "3", "2 times"},
-		{"two entries with one name", editable, with(func(v *Value) { v.Section, v.Name = "dependencies", "g:pair" }), "2", "2 times"},
+		{"an entry of the name with another classifier", editable, with(func(v *Value) { v.Section, v.Name, v.Classifier = "dependencies", "g:pair", "x" }), "2", "does not hold it"},
 		{"an entry without a version", editable, with(func(v *Value) { v.Section, v.Name = "dependencies", "g:managed" }), "2", "no version"},
 		{"a text with a comment", editable, with(func(v *Value) { v.Name = "noted" }), "2", "comment"},
 		{"no such profile", editable, with(func(v *Value) { v.Profile = "q" }), "2", "0 profiles"},
@@ -266,9 +266,9 @@ func TestApplyRefuses(t *testing.T) {
 		{"an added name that is markup", editable, with(func(v *Value) { v.Name, v.Text = "a/><b", "" }), "2", ""},
 		{"an added name that another one is read for", editable, with(func(v *Value) { v.Name, v.Text = "n ", "" }), "2", "does not hold it"},
 		{"two profiles with one id", `<project><profiles><profile><id>p</id></profile><profile><id>p</id></profile></profiles></project>`, with(func(v *Value) { v.Profile = "p" }), "2", "2 profiles"},
-		{"not XML", "version: 1", property, "2", "not one project"},
+		{"not XML", "version: 1", property, "2", "it holds no element"},
 		{"XML that is cut off", editable[:len(editable)-5], property, "2", "cannot be changed"},
-		{"another document", "<settings/>", property, "2", "not one project"},
+		{"another document", "<settings/>", property, "2", "its root element is <settings> and not <project>"},
 		{"elements with a prefix", `<m:project xmlns:m="x"/>`, with(func(v *Value) { v.Text = "" }), "2", "prefix"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

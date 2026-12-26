@@ -176,11 +176,21 @@ and the one pass.
 | `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself. An empty `to` means that a package needs the module's own coordinates. At least one end is a package |
 | `limits[]` | What was not read or not applied: a `kind` and its `subjects` |
 | `files[]` | The files of the target that were read and are no module's manifest, such as a parent or an imported BOM: `path` and `sha256`, sorted by `path`. Absent when there is none. |
+| `passed[]` | The places of the target where a file looked for its parent and took none: `path`, the `sha256` of the file that is there, and the `reason`. `sha256` is absent when no file is there. Sorted by `path`; none of them is in `files` or a manifest. Absent when there is none. |
 | `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. `audit run` asks for each package with an advisory |
+
+The digests let a reader compare the saved run with a commit. The commit must hold every manifest and
+every file of `files[]` with the same digest. For `passed[]` it must hold what the run found: no file at a
+place without a digest, and the same file at a place with one. Otherwise the parent, and with it the
+packages, can be another.
 
 A project with an inventory has at most one pass, with the scope `all`. A project that was read and
 not scanned has an inventory and no pass. One that was excluded, or failed before, has neither. Without a
 pass, the `status` of the project says why.
+When OSV-Scanner used an `osv-scanner.toml` beside the root manifest, the project holds it in `sources` as
+one entry: the `source` `osv-scanner.toml` and its saved copy as `raw`, in the form of the `sources` of a
+Python input. Without `sources`, the pass used none. The file can hide advisories, so a
+reader that compares the run with a commit compares it too.
 Replay and `audit query validate` refuse a file that is missing, larger than 64 MiB, changed or of another shape, and one whose
 modules differ from the project's `workspaces`.
 

@@ -117,7 +117,6 @@ func TestPathsOfManyRoutes(t *testing.T) {
 	}
 }
 
-// The target of each row is what the advisories ask for; the release is what the registry holds.
 // advisoryOf has the ranges and the fix that the OSV-Scanner reader gives: no fix when a range that
 // holds the installed version ends in no fixed version.
 func advisoryOf(id, installed, affected string) model.Advisory {

@@ -62,10 +62,14 @@ func toolIDs(f model.Findings) func(ecosystem, name string, ids []string) []stri
 	type key struct{ registry, name, id string }
 	known := map[key][]string{}
 	for _, p := range f.Projects {
+		registry := model.PackageURLType(p.Ecosystem)
+		if registry == "" {
+			continue
+		}
 		for _, l := range p.Libraries {
 			for _, a := range l.Advisories {
 				for _, id := range a.IDs {
-					if at := (key{model.PackageURLType(p.Ecosystem), l.Name, id}); known[at] == nil {
+					if at := (key{registry, l.Name, id}); known[at] == nil {
 						known[at] = a.IDs
 					}
 				}
@@ -270,7 +274,7 @@ func parentFix(l model.Library) bool {
 // recordStatements reads the publishers' advisories of a package from the records alone.
 func recordStatements(f model.Findings, ecosystem, name string) (stated []publisher.Stated) {
 	for _, p := range f.Projects {
-		if model.PackageURLType(p.Ecosystem) != model.PackageURLType(ecosystem) {
+		if !model.SameRegistry(p.Ecosystem, ecosystem) {
 			continue
 		}
 		for _, l := range p.Libraries {

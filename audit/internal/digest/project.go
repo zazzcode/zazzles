@@ -109,17 +109,28 @@ func newProjectBuilder(in Input, index int, p model.Project, copies *facts.Proje
 	if index < len(in.Projects) {
 		b.policy, b.graph = in.Projects[index].Policy, in.Projects[index].Graph
 	}
-	if b.policy.Compare == nil {
-		b.policy.Compare = model.CompareVersions
-	}
-	if b.policy.ChangeSize == nil {
-		b.policy.ChangeSize = model.VersionChange
-	}
-	if b.policy.Valid == nil {
-		b.policy.Valid = model.IsVersion
+	if versions := model.VersionsOf(p.Ecosystem); versions != nil {
+		if b.policy.Compare == nil {
+			b.policy.Compare = versions.Compare
+		}
+		if b.policy.ChangeSize == nil {
+			b.policy.ChangeSize = versions.Change
+		}
+		if b.policy.Valid == nil {
+			b.policy.Valid = versions.Valid
+		}
 	}
 	b.kevKnown = kevFetched(in.Findings)
 	return b
+}
+
+// changeSize describes a change of version, or is "unknown" for an ecosystem whose versions Audit
+// cannot order.
+func (b *projectBuilder) changeSize(from, to string) string {
+	if b.policy.ChangeSize == nil {
+		return "unknown"
+	}
+	return b.policy.ChangeSize(from, to)
 }
 
 func (b *projectBuilder) dir() string { return b.project.Dir }
@@ -242,7 +253,7 @@ func sectionOf(ecosystem, kind string) string {
 
 // subjectFor returns the subject of a root edge, creating it on first use.
 func (b *projectBuilder) subjectFor(e rootEdge) *subject {
-	manifest := ManifestPath(b.dir(), e.manifest)
+	manifest := ManifestPath(b.eco(), b.dir(), e.manifest)
 	id := DependencyID(b.eco(), manifest, e.name)
 	if s := b.subjects[id]; s != nil {
 		if kindRank(e.kind) < kindRank(s.kind) {

@@ -50,7 +50,7 @@ func packagistAffected(affected []model.OSVAffected, version string) bool {
 		}
 		for _, rr := range a.Ranges {
 			if rr.Type == "SEMVER" || rr.Type == "ECOSYSTEM" {
-				covered, _ := osvRangeCoverage(rr, version)
+				covered, _ := osvRangeCoverage(model.VersionsOf("Packagist"), rr, version)
 				if covered {
 					return true
 				}

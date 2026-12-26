@@ -65,7 +65,8 @@ var ecosystems = []Ecosystem{
 	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
 		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
 	{Name: "bun", Manifest: "package.json"},
-	{Name: "go"},
+	// Advisory records of Go modules are read, although no Go project is audited.
+	{Name: "go", Versions: semanticVersions},
 	{Name: "rust"},
 	{Name: "ruby"},
 	{Name: "jvm"},
@@ -103,7 +104,7 @@ func NPMPackages(ecosystem string) bool { return NodeEcosystem(ProjectEcosystem(
 // names it. It is nil for an ecosystem whose versions Audit cannot order.
 func VersionsOf(name string) *VersionScheme {
 	name = ProjectEcosystem(name)
-	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return e.Name == name || strings.EqualFold(e.OSV, name) }); i >= 0 {
+	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return strings.EqualFold(e.Name, name) || strings.EqualFold(e.OSV, name) }); i >= 0 {
 		return ecosystems[i].Versions
 	}
 	return nil
@@ -191,16 +192,22 @@ func PerVersionPatched(a Advisory) bool { return a.Source == "osv-scanner" }
 // is only a lower bound, so the target is checked against those advisories' affected ranges:
 // while one holds the target, the target is raised to the exclusive end of the interval that
 // holds it. An advisory whose interval holding the target has no exclusive end ("<=X", open, or
-// not understood as an interval) is unresolved.
-func NodeFix(l Library, match RangeMatcher) Fix {
+// not understood as an interval) is unresolved. Without a matcher or a version scheme every advisory is.
+func NodeFix(l Library, match RangeMatcher, versions *VersionScheme) Fix {
 	fix := Fix{Source: "tool", Change: "unknown", Unresolved: []string{}}
+	if match == nil || versions == nil {
+		for _, advisory := range l.Advisories {
+			fix.Unresolved = append(fix.Unresolved, advisory.IDs[0])
+		}
+		return fix
+	}
 	intervals := 0
 	for _, advisory := range l.Advisories {
-		candidate := ExactMinimum(advisory.Patched)
+		candidate := versions.Minimum(advisory.Patched)
 		switch {
 		case candidate == "":
 			fix.Unresolved = append(fix.Unresolved, advisory.IDs[0])
-		case CompareVersions(candidate, fix.Target) > 0:
+		case versions.Compare(candidate, fix.Target) > 0:
 			fix.Target = candidate
 		}
 		intervals += strings.Count(advisory.Affected, "||") + 1
@@ -212,10 +219,10 @@ func NodeFix(l Library, match RangeMatcher) Fix {
 	for range intervals {
 		raised := false
 		for _, advisory := range l.Advisories {
-			if !checkedAgainstAffected(advisory) {
+			if !checkedAgainstAffected(advisory, versions) {
 				continue
 			}
-			if end := intervalEnd(fix.Target, advisory.Affected, match); end != "" && CompareVersions(end, fix.Target) > 0 {
+			if end := intervalEnd(fix.Target, advisory.Affected, match, versions); end != "" && versions.Compare(end, fix.Target) > 0 {
 				fix.Target, raised = end, true
 			}
 		}
@@ -224,7 +231,7 @@ func NodeFix(l Library, match RangeMatcher) Fix {
 		}
 	}
 	for _, advisory := range l.Advisories {
-		if !checkedAgainstAffected(advisory) {
+		if !checkedAgainstAffected(advisory, versions) {
 			continue
 		}
 		if affected, understood := match(fix.Target, advisory.Affected); affected && understood {
@@ -233,17 +240,17 @@ func NodeFix(l Library, match RangeMatcher) Fix {
 	}
 	fix.Package = l.Name
 	fix.Available = true
-	fix.Change = VersionChange(l.Version, fix.Target)
+	fix.Change = versions.Change(l.Version, fix.Target)
 	return fix
 }
 
-func checkedAgainstAffected(a Advisory) bool {
-	return PerVersionPatched(a) && ExactMinimum(a.Patched) != "" && a.Affected != ""
+func checkedAgainstAffected(a Advisory, versions *VersionScheme) bool {
+	return PerVersionPatched(a) && versions.Minimum(a.Patched) != "" && a.Affected != ""
 }
 
 // intervalEnd returns the exclusive end X of a "<X" bound in the interval of affected that holds
 // version, the highest when several do, or "" when none holds it or one that does has no such end.
-func intervalEnd(version, affected string, match RangeMatcher) string {
+func intervalEnd(version, affected string, match RangeMatcher, versions *VersionScheme) string {
 	end := ""
 	for part := range strings.SplitSeq(affected, "||") {
 		if holds, understood := match(version, part); !holds || !understood {
@@ -251,14 +258,14 @@ func intervalEnd(version, affected string, match RangeMatcher) string {
 		}
 		bound := ""
 		for _, field := range strings.Fields(part) {
-			if rest, ok := strings.CutPrefix(field, "<"); ok && !strings.HasPrefix(rest, "=") && IsVersion(rest) {
+			if rest, ok := strings.CutPrefix(field, "<"); ok && !strings.HasPrefix(rest, "=") && versions.Valid(rest) {
 				bound = rest
 			}
 		}
 		if bound == "" {
 			return ""
 		}
-		if end == "" || CompareVersions(bound, end) > 0 {
+		if end == "" || versions.Compare(bound, end) > 0 {
 			end = bound
 		}
 	}

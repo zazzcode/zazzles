@@ -102,6 +102,10 @@ func TestUnknownEcosystemIsRefused(t *testing.T) {
 	if SameRegistry("", "") || !SameRegistry("npm", "yarn") || SameRegistry("npm", "php") || !NPMPackages("") || !NPMPackages("pnpm") || NPMPackages("php") {
 		t.Error("a known ecosystem has another registry than before")
 	}
+	l := Library{Name: "left", Version: "1.0.0", Advisories: []Advisory{{IDs: []string{"GHSA-1"}, Affected: "<2.0.0", Patched: ">=2.0.0"}}}
+	if fix := NodeFix(l, rangeMatch, VersionsOf("zz-unknown")); fix.Available || fix.Target != "" || fix.Change != "unknown" || len(fix.Unresolved) != 1 {
+		t.Errorf("a fix was chosen: %+v", fix)
+	}
 }
 
 // rangeMatch holds the ranges "<X", "<=X" and ">=A <B" closely enough for the NodeFix cases.
@@ -160,7 +164,7 @@ func TestNodeFix(t *testing.T) {
 		{"nothing patched", "1.0.5", []Advisory{advisory("A", "<9.0.0", "")}, "", []string{"A"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			fix := NodeFix(Library{Name: "left", Version: tc.version, Advisories: tc.advisories}, rangeMatch)
+			fix := NodeFix(Library{Name: "left", Version: tc.version, Advisories: tc.advisories}, rangeMatch, VersionsOf("yarn"))
 			if fix.Target != tc.target || fix.Available != (tc.target != "") || !slices.Equal(fix.Unresolved, tc.unresolved) {
 				t.Fatalf("fix %+v, want target %q unresolved %v", fix, tc.target, tc.unresolved)
 			}
@@ -215,7 +219,7 @@ func TestNodeFixPNPMUnchanged(t *testing.T) {
 		l := Library{Name: "left", Version: tc.version, Advisories: tc.advisories}
 		want := pnpmFixFor(l)
 		for name, match := range map[string]RangeMatcher{"ranges": rangeMatch, "always": always} {
-			if got := NodeFix(l, match); fmt.Sprintf("%+v", got) != fmt.Sprintf("%+v", want) {
+			if got := NodeFix(l, match, VersionsOf("yarn")); fmt.Sprintf("%+v", got) != fmt.Sprintf("%+v", want) {
 				t.Errorf("%s/%s: NodeFix %+v, old pnpm fix %+v", tc.name, name, got, want)
 			}
 		}

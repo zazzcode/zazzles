@@ -39,4 +39,21 @@ func TestUnknownEcosystemIsRefused(t *testing.T) {
 			t.Errorf("candidates %s %v", got.Status, got.Reasons)
 		}
 	})
+	t.Run("pins and aliases", func(t *testing.T) {
+		pinned := func(ecosystem, declared string) bool {
+			pin := describeEcosystemEdges([]Edge{{Range: declared}}, "1.0.0", ecosystem, nil)[0].Pin
+			return pin != nil && *pin
+		}
+		if pinned("zz-unknown", "1.0.0") || pinned("zz-unknown", "npm:right@1.0.0") {
+			t.Error("an unknown ecosystem got npm's pins")
+		}
+		for _, ecosystem := range []string{"", "npm", "pnpm", "yarn", "python", "composer"} {
+			if !pinned(ecosystem, "1.0.0") {
+				t.Errorf("%q lost its pin", ecosystem)
+			}
+		}
+		if !pinned("npm", "npm:right@1.0.0") {
+			t.Error("npm lost its alias")
+		}
+	})
 }

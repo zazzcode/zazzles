@@ -225,6 +225,8 @@ func publisherOpen(c model.PublisherAdvisories) string {
 		switch {
 		case n.Package == "":
 			projects[name{n.Ecosystem, n.Project}] = true
+		case at.ecosystem == "":
+			// Packages of unknown registries cannot be told apart.
 		case n.Reason == "not_public":
 			private[at] = true
 		default:
@@ -255,17 +257,17 @@ func publisherGaps(rows []model.PublisherNotChecked) []PublisherGap {
 	for _, reason := range publisherReasons {
 		gap := PublisherGap{Reason: reason.text}
 		// One name in two registries is two packages.
-		registries, listed := map[string]string{}, map[string]bool{}
+		ecosystems, listed := map[string]string{}, map[string]bool{}
 		for _, n := range rows {
 			if publisherReason(n) != reason.code {
 				continue
 			}
-			name, registry := n.Package, model.PackageURLType(n.Ecosystem)
+			name := n.Package
 			if name == "" {
 				name = n.Project + " (" + n.Ecosystem + ")"
-			} else if first, seen := registries[name]; !seen {
-				registries[name] = registry
-			} else if first != registry {
+			} else if first, seen := ecosystems[name]; !seen {
+				ecosystems[name] = n.Ecosystem
+			} else if first != n.Ecosystem && !model.SameRegistry(first, n.Ecosystem) {
 				name += " (" + n.Ecosystem + ")"
 			}
 			if !listed[name] {

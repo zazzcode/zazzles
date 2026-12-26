@@ -186,10 +186,11 @@ func DependencyID(ecosystem, manifestPath, name string) string {
 	return "dep:" + manifestPath + ":" + NormalizeName(ecosystem, name)
 }
 
-// ManifestPath joins the project directory with a route's project-relative manifest.
-func ManifestPath(dir, manifest string) string {
+// ManifestPath joins the project directory with a route's project-relative manifest. A route without
+// one has the default manifest of the ecosystem; without a default the path is the directory.
+func ManifestPath(ecosystem, dir, manifest string) string {
 	if manifest == "" {
-		manifest = "package.json"
+		manifest = manifestName(ecosystem)
 	}
 	return path.Join(dir, manifest)
 }

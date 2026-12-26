@@ -421,7 +421,7 @@ func TestDependencyIDNormalization(t *testing.T) {
 	if DependencyID("python", "requirements.txt", "zz") == DependencyID("python", "requirements-dev.txt", "zz") {
 		t.Fatal("two requirement files in one directory share an ID")
 	}
-	if ManifestPath("services/api", "package.json") != "services/api/package.json" || ManifestPath(".", "package.json") != "package.json" {
+	if ManifestPath("npm", "services/api", "package.json") != "services/api/package.json" || ManifestPath("npm", ".", "package.json") != "package.json" {
 		t.Fatal("manifest path is not joined with the project directory")
 	}
 }

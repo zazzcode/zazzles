@@ -58,8 +58,8 @@ type ProjectInput struct {
 	// Locked holds the lockfile's resolved and integrity per location, when the lockfile
 	// records them.
 	Locked map[string]LockEntry
-	// Policy orders and matches versions of the project's ecosystem; a zero policy compares
-	// versions as semver.
+	// Policy orders and matches versions of the project's ecosystem. A zero policy gets the version
+	// scheme of the ecosystem, and compares nothing for an ecosystem without one.
 	Policy facts.VersionPolicy
 	// Usage is the project's captured usage scan; nil when it was not assessed.
 	Usage *usage.Result

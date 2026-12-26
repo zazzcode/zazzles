@@ -116,7 +116,10 @@ func newHeader(in Input) Header {
 		p := f.Projects[i]
 		ph := ProjectHeader{index: i, Dir: p.Dir, Ecosystem: p.Ecosystem, Tool: p.Tool.Name,
 			Selection: h.Selection.For(p.Dir, p.Ecosystem), outcome: newProjectOutcome(in, p),
-			Manifest: path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
+			ByScope: map[string]int{}, Table: map[string]map[string]int{}}
+		if name := manifestName(p.Ecosystem); name != "" {
+			ph.Manifest = path.Join(p.Dir, name)
+		}
 		if v := p.Tool.Version; v != "" && v != "unknown" {
 			ph.Tool += " " + v
 		}
@@ -148,14 +151,9 @@ func newHeader(in Input) Header {
 	return h
 }
 
+// manifestName is the default manifest of an ecosystem, or "" for one without.
 func manifestName(ecosystem string) string {
-	switch ecosystem {
-	case "python":
-		return "requirements.txt"
-	case "composer", "php":
-		return "composer.json"
-	}
-	return "package.json"
+	return model.EcosystemOf(model.ProjectEcosystem(ecosystem)).Manifest
 }
 
 // SourceState is one advisory source and the statuses its lookups ended in.

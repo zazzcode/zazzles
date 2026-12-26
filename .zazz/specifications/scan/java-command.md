@@ -56,6 +56,7 @@ the remaining edits. Confirm the integrated traversal and collector before start
 | Edit | `scan/internal/guidelines/command.go`, `scan/internal/guidelines/command_test.go` | Load Java guidance for this family. |
 | Add | `scan/internal/guidelines/command_java.md` | Identify vector semantics and uncertainty. |
 | Add | `scan/internal/pipeline/java_command_test.go`, `scan/internal/judge/java_command_request_test.go`, `agent/cli/scan_java_command_test.go` | Exercise mixed selection, previews and both readers. |
+| Edit | `scan/internal/report/finding_types.go`, `scan/internal/report/findings.go` | Describe the Java launch only in a report that retains one. |
 | Edit | `docs/scan/detection-capabilities.md`, `docs/scan/running-scans.md` | Regenerate and inspect both tables. |
 | Edit | `docs/scan/analysis/command-injection.md`, `docs/scan/detection-capabilities/command-injection.md`, `docs/scan/detection-capabilities/argument-injection.md` | Describe only verified coverage. |
 | Edit | `.zazz/architecture/analysis-packs.md`, `.zazz/specifications/scan/java-command.md`, `.zazz/specifications/spec-index.md` | Record the binding, decision and checks. |
@@ -74,7 +75,10 @@ the remaining edits. Confirm the integrated traversal and collector before start
 3. In `TestJavaCommandSelection` check the language and entry in both directions. Verify mixed browser and
    server inputs, browser-only and logging-only controls. In `TestJavaCommandReceipts` change the owner,
    source digest and operand index separately. Both readers must accept the original and reject the mutations.
-4. Run `go test -count=3 -run '^TestJavaCommand' ./scan/internal/... ./agent/cli` and the common checks.
+4. Check the report glossary in `TestJavaCommandReceipts`. A selected Java launch must name the
+   single-array form and its limits. A logging-only or browser-only selection must keep its old wording.
+   Compare the glossary and report digests of the existing languages with the unmodified base.
+5. Run `go test -count=3 -run '^TestJavaCommand' ./scan/internal/... ./agent/cli` and the common checks.
    Record steps, allocations, elapsed time and preview bytes at 1, 32 and 128 calls. Test exhaustion with a
    known operation before and after. Stop for a lost earlier result, an unbounded walk or a reader mismatch.
 
@@ -88,7 +92,6 @@ Then verify the request and saved bundle before documenting the binding. The lea
 local run log and integration. No open design choice blocks the inert tests. Revert the reader,
 selection and guidance together.
 
-
 Record failed trials and evidence before integration. Use inert source and no paid calls. Verify generated tables
 with `go test ./scan/internal/report -run TestGeneratedLists` after regeneration. A fresh reviewer checks
 both axes on every pass. Merge belongs to the owner.
@@ -99,3 +102,5 @@ both axes on every pass. Merge belongs to the owner.
 ## Implementation and review change log
 
 Initial proposal. No Java command coverage is enabled by this specification.
+
+The first review added a report glossary check after selection. The two generated tables do not control that text.

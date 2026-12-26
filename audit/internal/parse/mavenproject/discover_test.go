@@ -165,7 +165,7 @@ func TestLooked(t *testing.T) {
 		}
 	}
 	linked, _ := Discover(filesOf(map[string]string{"pom.xml": listing("a")}), map[string]string{"a": "a"})
-	if want := "Module a of pom.xml is a link, or something else that Audit does not read."; linked[0].Failure != want {
+	if want := "Module a of pom.xml could not be read, for example because it is a link."; linked[0].Failure != want {
 		t.Errorf("%s", linked[0].Failure)
 	}
 }

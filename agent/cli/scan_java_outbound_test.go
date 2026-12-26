@@ -67,6 +67,12 @@ import org.springframework.web.client.RestOperations;
 		key   string
 		value any
 	}{
+		{"forwarded operand text", p["operand"].(javaObject), "text", "item"},
+		{"operand newline", p["operand"].(javaObject), "text", "da\na"},
+		{"outer call text", u["sink"].(javaObject), "text", "client.headForHeaders(item)"},
+		{"outer call role", u["sink"].(javaObject), "kind", "destination_operand"},
+		{"outer call width", u["sink"].(javaObject), "text", "client.headForHeaders(data, more)"},
+		{"handler text", firstContext["invoked_callable"], "text", strings.Replace(firstContext["invoked_callable"]["text"].(string), "first", "third", 1)},
 		{"forwarded literal text", literal, "text", origin(other)["source"].(javaObject)["text"]},
 		{"direct literal text", origin(direct)["source"].(javaObject), "text", `"https://other.invalid/"`},
 		{"formal text", formal, "text", "String else"},
@@ -135,4 +141,36 @@ import org.springframework.web.client.RestOperations;
 		t.Fatal("missing helper at the destination")
 	}
 	reject(binding["helper_call"], "span", a["helper_call"]["span"])
+}
+
+func TestJavaOutboundReceiptLines(t *testing.T) {
+	const source = `import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.client.RestOperations;
+@RestController class Demo {
+ private final RestOperations client;
+ @GetMapping("/one")
+ public void route() { pass(
+   "café"); }
+ private void pass(
+ String data) { client. /* 出 */ headForHeaders(
+ data); }
+}`
+	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
+	uses := tableRows(r, "uses")
+	if len(uses) != 1 {
+		t.Fatal("missing multiline destination")
+	}
+	u := uses[0]
+	p := u["outbound"].(javaObject)["destination_provenance"].(javaObject)
+	operand := p["operand"].(javaObject)
+	span := operand["span"].(javaObject)
+
+	shifted := javaObject{}
+	for k, v := range span {
+		shifted[k] = v
+	}
+	shifted["start_line"], shifted["end_line"] = 10, 10
+
+	javaHTTPReject(t, r, m, true)(operand, "span", shifted)
 }

@@ -157,6 +157,14 @@ intact. Both readers accepted the exchange. For Go, resolve the dispatch first.
 Check that the cited signature and the direct call or forwarding call belong
 to that method. A matching file digest alone cannot distinguish its handlers.
 
+A forwarded operand could still name a different identifier from the enclosing
+call. Test changes that preserve byte width and the file digest. Compare every
+nested excerpt against its parent at the stated byte and line offsets. Include
+multiline calls, UTF-8 and two roles that cite one span. First identify any
+partial excerpts. A Java method definition carries the declaration text but
+spans the body too. The model rendering can omit comments and cannot stand in
+for the original source.
+
 ## Recommended improvements before Go
 
 In priority order, these are proposals for the next language.

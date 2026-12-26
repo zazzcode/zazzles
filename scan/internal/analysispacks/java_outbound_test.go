@@ -11,20 +11,30 @@ func TestJavaOutboundSelection(t *testing.T) {
 	const client = "org.springframework.web.client.RestOperations"
 	const id = "java-spring-head-observation-v1"
 	valid := func() analysis.CandidateUse {
-		at := func(kind string, start, end int) analysis.Evidence {
-			return analysis.Evidence{Kind: kind, Span: analysis.Span{File: "Reader.java", StartByte: start, EndByte: end}}
+		const fieldText = "final RestOperations c;"
+		const declaration = "void call()"
+		const receiverText = "c.headForHeaders"
+		const operand = `"fixed"`
+		const call = receiverText + "(" + operand + ")"
+		const method = declaration + "{" + call + ";}"
+		const source = fieldText + method
+		at := func(kind, text string) analysis.Evidence {
+			start := strings.Index(source, text)
+			return analysis.Evidence{Kind: kind, Text: text, Span: analysis.Span{File: "Reader.java", StartByte: start, EndByte: start + len(text), StartLine: 1, EndLine: 1}}
 		}
-		receiver := at("sink_binding", 40, 63)
-		field := at("java_field", 1, 15)
-		handler := at("invoked_callable", 16, 39)
+		receiver := at("sink_binding", receiverText)
+		field := at("java_field", fieldText)
+		handler := at("invoked_callable", declaration)
+		def := at("java_method", method)
+		def.Text = declaration
 		return analysis.CandidateUse{Kind: "outbound_http_candidate", EntryKind: "http", InvocationContextID: "visit",
-			CallableFacts: &analysis.Callable{Definition: at("java_method", 16, 80)}, Sink: at("outbound_http_candidate", 40, 75), APIModel: OutboundContract(client),
+			CallableFacts: &analysis.Callable{Definition: def}, Sink: at("outbound_http_candidate", call), APIModel: OutboundContract(client),
 			Assessment: analysis.Assessment{Status: "not_run"},
 			Context:    []analysis.Evidence{receiver, field, handler},
 			Outbound: &analysis.OutboundFacts{Operation: "RestOperations.headForHeaders", ContractID: id, DestinationOrigin: "constant",
-				Provenance: &analysis.DestinationProvenance{Operand: at("destination_operand", 65, 74),
+				Provenance: &analysis.DestinationProvenance{Operand: at("destination_operand", operand),
 					Binding: []analysis.Evidence{receiver, field},
-					Origins: []analysis.DestinationPath{{Origin: "constant", Source: at("destination_literal", 65, 74)}}}}}
+					Origins: []analysis.DestinationPath{{Origin: "constant", Source: at("destination_literal", operand)}}}}}
 	}
 	u := valid()
 	if u.APIModel == nil || u.APIModel.ID != id || u.APIModel.Library != client || !strings.Contains(u.APIModel.Semantics, "headForHeaders") {
@@ -64,11 +74,11 @@ func TestJavaOutboundSelection(t *testing.T) {
 		change func(*analysis.CandidateUse)
 	}{
 		{"dispatch", func(v *analysis.CandidateUse) { v.CallableFacts = nil }},
-		{"call outside handler", func(v *analysis.CandidateUse) { v.CallableFacts.Definition.Span.EndByte = 40 }},
+		{"call outside handler", func(v *analysis.CandidateUse) { v.CallableFacts.Definition.Span.EndByte = v.Sink.Span.StartByte }},
 		{"offset", func(v *analysis.CandidateUse) { v.Outbound.Provenance.Origins[0].Source.Span.StartByte++ }},
 		{"decision", func(v *analysis.CandidateUse) { v.Assessment.QuestionVersion = "ssrf-components-v2" }},
 		{"status", func(v *analysis.CandidateUse) { v.Assessment.Status = "assessed" }},
-		{"handler", func(v *analysis.CandidateUse) { v.Context[2].Span.EndByte = 65 }},
+		{"handler", func(v *analysis.CandidateUse) { v.Context[2].Span.EndByte = v.Sink.Span.EndByte }},
 		{"transfers", func(v *analysis.CandidateUse) {
 			v.Outbound.Provenance.Origins[0].Transfers = []analysis.Evidence{v.Context[2]}
 		}},

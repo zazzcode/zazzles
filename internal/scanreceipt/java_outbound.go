@@ -1,5 +1,7 @@
 package scanreceipt
 
+import "strings"
+
 const fixedHead = "java-spring-head-observation-v1"
 const restClient = "org.springframework.web.client.RestOperations"
 
@@ -34,10 +36,10 @@ func CheckObservation[E any](o Observation[E], site func(E) Site) string {
 		o.Origins != 1 || o.PathOrigin != "constant" || o.StorageKey != "" || o.Gaps != 0 {
 		return "Java observation requires a single fixed destination"
 	}
-	if o.Operand.Kind != "destination_operand" || !o.Sink.contains(o.Operand) {
+	if o.Sink.Kind != o.Kind || o.Operand.Kind != "destination_operand" || !o.Sink.contains(o.Operand) {
 		return "Java destination and receiver citations disagree"
 	}
-	if !o.fixedLiteral(site) {
+	if !o.fixedLiteral(site) || !o.consistentSource(site) {
 		return "Java destination and literal citations disagree"
 	}
 	return ""
@@ -91,4 +93,66 @@ func (o Observation[E]) fixedLiteral(site func(E) Site) bool {
 func sameLiteral(literal, argument Site) bool {
 	literal.Kind = argument.Kind
 	return literal == argument
+}
+
+// After the role checks, a fixed observation has a bounded set of complete
+// excerpts from one source. The dispatch definition is the one exception.
+// Its span covers the method but its text ends before the body.
+func (o Observation[E]) consistentSource(site func(E) Site) bool {
+	handler := site(o.Context[len(o.Context)-1])
+	method := o.Method
+	if handler.FirstLine != method.FirstLine || method.LastLine < handler.LastLine ||
+		len(method.Text) > method.End-method.Start || !strings.HasPrefix(method.Text, handler.Text) {
+		return false
+	}
+	// Compare the part actually recorded, including whitespace and comments
+	// between the parameter list and the body.
+	method.End = method.Start + len(method.Text)
+	method.LastLine = method.FirstLine + strings.Count(method.Text, "\n")
+	if method.LastLine > o.Method.LastLine {
+		return false
+	}
+	excerpts := []Site{method, o.Sink, o.Operand, o.Literal}
+	for _, rows := range [][]E{o.Context, o.Transfers} {
+		for _, row := range rows {
+			excerpts = append(excerpts, site(row))
+		}
+	}
+	// Every binding is already identical to the corresponding context site.
+	return consistentExcerpts(excerpts)
+}
+
+// Syntax nodes are disjoint or nested. Check their original byte slices,
+// including equal spans cited under different roles. A digest without the
+// source file cannot independently authenticate disjoint text.
+func consistentExcerpts(sites []Site) bool {
+	for i, s := range sites {
+		if s.Start < 0 || s.End <= s.Start || len(s.Text) != s.End-s.Start ||
+			s.FirstLine <= 0 || s.LastLine < s.FirstLine || s.LastLine-s.FirstLine != strings.Count(s.Text, "\n") {
+			return false
+		}
+		for _, prev := range sites[:i] {
+			if prev.File != s.File || prev.Digest != s.Digest {
+				return false
+			}
+			a, b := prev, s
+			if a.Start > b.Start || a.Start == b.Start && a.End < b.End {
+				a, b = b, a
+			}
+			if a.End <= b.Start {
+				if a.LastLine > b.FirstLine || a.End == b.Start && a.LastLine != b.FirstLine {
+					return false
+				}
+				continue
+			}
+			if b.End > a.End {
+				return false
+			}
+			offset := b.Start - a.Start
+			if a.Text[offset:b.End-a.Start] != b.Text || b.FirstLine-a.FirstLine != strings.Count(a.Text[:offset], "\n") {
+				return false
+			}
+		}
+	}
+	return true
 }

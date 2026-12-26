@@ -1,0 +1,68 @@
+package maven
+
+import (
+	"fmt"
+
+	"deps.dev/util/maven"
+)
+
+// kind is what an entry of a POM is.
+type kind string
+
+const (
+	declaration kind = "declaration"
+	management  kind = "management entry"
+	bomImport   kind = "import"
+	exclusion   kind = "exclusion"
+)
+
+// end is what became of an entry. Every entry of a POM that is read gets exactly one.
+type end string
+
+const (
+	applied end = "applied" // a requirement, or an exclusion of one
+	merged  end = "merged"  // another entry with the same key takes its place
+	inUse   end = "in use"  // management that later declarations and the resolver read
+	leftOut end = "left out"
+)
+
+// entry is one declaration, management entry, import or exclusion.
+type entry struct {
+	kind       kind
+	dependency maven.Dependency // an exclusion uses the group and the artifact only
+	exclusions []*entry
+	of         *entry // the declaration of an exclusion
+	origin     *pom
+
+	ends   []end // a test checks that this is exactly one
+	reason string
+	// followed is set for what is left out when it would have changed the graph of a project that
+	// needs this POM: Maven does not follow test, provided and optional dependencies of others.
+	followed bool
+}
+
+func newEntry(k kind, d maven.Dependency, origin *pom) *entry {
+	e := &entry{kind: k, dependency: d, origin: origin}
+	for _, x := range d.Exclusions {
+		e.exclusions = append(e.exclusions, &entry{kind: exclusion, origin: origin, of: e,
+			dependency: maven.Dependency{GroupID: x.GroupID, ArtifactID: x.ArtifactID}})
+	}
+	e.dependency.Exclusions = nil
+	return e
+}
+
+// settle gives the entry and its exclusions their end.
+func (e *entry) settle(as end) {
+	e.ends = append(e.ends, as)
+	for _, x := range e.exclusions {
+		x.settle(as)
+	}
+}
+
+func (e *entry) String() string {
+	text := fmt.Sprintf("%s %s", e.kind, e.dependency.Name())
+	if e.of != nil {
+		text += " of " + e.of.dependency.Name()
+	}
+	return text
+}

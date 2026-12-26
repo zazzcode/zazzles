@@ -1,0 +1,20 @@
+{
+  "groupId": "t.cases.scopes",
+  "artifactId": "q",
+  "version": "1.0.0",
+  "type": "jar",
+  "scope": "",
+  "classifier": "",
+  "optional": "false",
+  "children": [
+    {
+      "groupId": "org.slf4j",
+      "artifactId": "slf4j-api",
+      "version": "2.0.9",
+      "type": "jar",
+      "scope": "runtime",
+      "classifier": "",
+      "optional": "false"
+    }
+    ]
+}

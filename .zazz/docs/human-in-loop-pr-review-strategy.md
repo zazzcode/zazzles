@@ -225,8 +225,9 @@ status codes, inconsistent error shapes, unsafe SQL, missing transaction handlin
 regression tests, unnecessary abstractions, duplicated local patterns, generated tests
 that only confirm the implementation, and hidden data/auth/security/operational risk.
 
-The agent may recommend readiness, but it must not approve, merge, or override a human. It marks a pull
-request ready only when the owner asked for it in the current work.
+Only the lead completing [pr-review-fix-loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#ready) marks a
+verified draft Ready for review. Each pass has a fresh independent reviewer. Agents never approve, merge or
+override a human.
 
 ## Decomposition Gate
 
@@ -451,8 +452,8 @@ Expected automation and agent support:
 
 Before requesting human review, the PR should generally have:
 
-- passing required checks or a documented failure reason
-- no unresolved critical agent findings
+- passing required checks and no merge conflict
+- all blocking findings resolved under the [PR process](../standards/pr-process.md#review-before-stacking)
 - complete evidence and reviewer guidance
 - completed specification changelog when the implementation PR includes non-material spec
   updates

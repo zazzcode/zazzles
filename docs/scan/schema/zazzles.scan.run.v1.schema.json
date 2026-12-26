@@ -517,7 +517,7 @@
         "skip_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
         "discover_routes": {"type": "boolean"},
         "discovery_limit": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 1000}, {"type": "null"}]},
-        "runners": {"type": "array", "items": {"enum": ["javascript", "php", "python"]}, "uniqueItems": true},
+        "runners": {"type": "array", "items": {"enum": ["java", "javascript", "php", "python"]}, "uniqueItems": true},
         "eligible_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
         "selected_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
         "exclusions": {"type": "array", "items": {"$ref": "#/$defs/inputExclusion"}, "uniqueItems": true}
@@ -974,11 +974,22 @@
             "completed",
             "failed",
             "operation_unresolved",
+            "partial",
+            "syntax_only",
             "unsupported"
           ]
         }
       },
       "oneOf": [
+        {
+          "properties": {
+            "state": {"enum": ["partial", "syntax_only"]},
+            "surface": {"const": "java"},
+            "entry_id": {"type": "null"},
+            "invocation_context_id": {"type": "null"},
+            "check_id": {"type": "null"}
+          }
+        },
         {
           "properties": {
             "state": {"const": "unsupported"},
@@ -1062,6 +1073,8 @@
               "selector_unmatched",
               "entry_excluded",
               "runner_unsupported",
+              "partial_analysis",
+              "syntax_only",
               "check_failed",
               "dispatch_unresolved",
               "operation_unresolved",

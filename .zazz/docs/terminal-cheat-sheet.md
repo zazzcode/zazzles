@@ -195,38 +195,59 @@ git push origin HEAD:<pr-branch>
 
 ## Clean up
 
-Run these from the container.
+Run these from the folder containing `.bare/` and `stage/`. Keep `-C .bare` on the `wt` commands so they find the repository.
+
+### Check the branch and local files
+
+Replace `my-checkout` with the folder name. The branch name can differ. If the first line reads
+`## my-feature...origin/my-feature`, use `my-feature` in the commands below.
+
+```bash
+git -C my-checkout status --short --branch --ignored
+```
 
 ### Save the .env file before you remove a worktree
 
-Copy every ignored file that you still need.
+Save any changes and ignored files (`!!`) you need. Keeping the branch saves only committed work.
+For example, replace `other-checkout` with the destination folder to copy your `.env`.
 
 ```bash
-cp <old-worktree>/.env <new-worktree>/.env
+cp -i my-checkout/.env other-checkout/.env
 ```
 
 ### Remove a worktree and its merged branch
 
-[Update stage](#update-your-local-stage) first. A branch that is not merged stays.
-[Details](#before-you-remove-a-worktree).
+[Update stage](#update-your-local-stage) first. This removes the folder and deletes the local branch if Worktrunk
+considers it merged. To keep the branch, use the next command instead.
 
 ```bash
-wt -C .bare remove <worktree-or-branch> --foreground
+wt -C .bare remove my-feature --foreground
 ```
 
 ### Remove a worktree and keep its branch
+
+Use this to free disk space while keeping the local branch.
 
 ```bash
 wt -C .bare remove my-feature --no-delete-branch --foreground
 ```
 
-### Delete merged branches
+### Verify removal and find retained branches
 
-Remove their worktree first. `-d` refuses branches that Git does not see as merged. Use `-D` only when you have
-confirmed the merge, for example by the pull request.
+Check that the folder is gone. A branch you kept still appears in the list.
 
 ```bash
-git -C .bare branch -d <branch-1> <branch-2> <branch-3>
+wt -C .bare list --branches
+```
+
+### Delete merged branches
+
+To delete a branch you kept, [update stage](#update-your-local-stage) after the merge and run the command below.
+“No worktree found” is expected. The next line says whether `wt` deleted the branch.
+If it says unmerged, stop and [check the commits](#see-which-commits-of-a-branch-are-not-in-stage).
+
+```bash
+wt -C .bare remove my-feature --foreground
 ```
 
 ### Clean up worktree entries without a folder

@@ -1,0 +1,52 @@
+== B2a
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:4 aisle - reach
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:6 aisle - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:4 section - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:6 - - absent
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function inventory(value: unknown, includeExtra: boolean) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { inventory } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  inventory(req.query.section, false);
+  res.end();
+});
+== B2b
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:4 aisle - reach
+/one app.ts:4 app.ts:5 inventory store.ts:3 store.ts:6 aisle - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:4 section - reach
+/two app.ts:8 app.ts:9 inventory store.ts:3 store.ts:6 section - reach
+-- store.ts --
+import * as mysql from 'mysql';
+const db = mysql.createPool({ host: 'localhost' });
+export function inventory(value: unknown, includeExtra: boolean) {
+  db.query('SELECT id FROM items WHERE id = ' + value);
+  if (includeExtra) {
+    db.query('SELECT id FROM stock WHERE id = ' + value);
+  }
+}
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { inventory } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  inventory(req.query.aisle, true);
+  res.end();
+});
+app.get('/two', (req: Request, res: Response) => {
+  inventory(req.query.section, true);
+  res.end();
+});

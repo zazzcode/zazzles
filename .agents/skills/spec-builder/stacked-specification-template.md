@@ -223,8 +223,8 @@ contract. Every PR in the stack requires human sign-off before merge.
 
 - Agents may commit and push stack branches when instructed.
 - Agents must not merge directly to `{{ integration-branch }}`.
-- Open draft PRs first, run author-side automated review, address feedback, then mark
-  ready for formal review.
+- Open draft PRs first. Follow the repository review process for each draft. In zazzles,
+  only `pr-review-fix-loop` marks a verified draft ready for formal review.
 - Follow the approved stack shape in §0. Do not add, remove, split, or collapse stack
   branches without Deliverable Owner sign-off, in-place specification updates, and a §9 change-log entry.
 - Run applicable standards lookup before code changes.
@@ -309,8 +309,9 @@ Companion skills to load:
 Before writing code, confirm the stack still matches the approved review shape in §0.
 If it does not, stop and ask for Deliverable Owner sign-off and a specification update.
 
-Use gh-stack. Keep all stack commands non-interactive. Open draft PRs first, run
-author-side automated review, address feedback, then mark ready for formal review.
+Use gh-stack. Keep all stack commands non-interactive. Open draft PRs first.
+Use the repository review process for each draft. In zazzles, use `pr-review-fix-loop`
+through its Ready step.
 
 TRACKING SYSTEM
 - If execution tracking is Zazz Board, load `zazz-board` and use the repo-declared
@@ -367,7 +368,7 @@ No changes recorded. Delete this line when adding the first change-log entry.
 
 **Source.** {{ Deliverable Owner steering, QA/UAT, PR review, implementation-discovered bug, or other source. }}
 
-**Changed Sections.** {{ Links or section numbers, e.g. [§2 Cross-Branch Contract](#2-cross-branch-contract), [§3 Branch](#3-branch-lower-branch). }}
+**Changed Sections.** {{ Links or section numbers, e.g. [§2 Cross-Branch Contract](#2-cross-branch-contract), [§0 Stacked-Branch Model](#0-stacked-branch-model). }}
 
 **Rationale.** {{ Why the accepted change was needed. }}
 

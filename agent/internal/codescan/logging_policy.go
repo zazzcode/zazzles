@@ -40,7 +40,7 @@ type projectSettings struct {
 var (
 	markerPattern   = regexp.MustCompile(`^[a-zA-Z0-9_*\[\] -]{1,40}$`)
 	invalidSettings = errors.New("invalid or missing .zazzles/settings.yaml logging policy")
-	invalidTemplate = errors.New("invalid logging declaration, or a field that " + sensitivefields.File + " does not have")
+	invalidTemplate = errors.New("invalid logging declaration, or a field absent from the project list (" + sensitivefields.ProjectFile + ", formerly " + sensitivefields.File + ")")
 )
 
 // LoggingCheck emits the exact --checks input. It never takes field values,

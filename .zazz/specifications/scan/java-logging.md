@@ -1,0 +1,20 @@
+# Java logging adapter
+
+**Purpose.** Reuse the existing [logging family](../../../docs/scan/analysis/sensitive-data-logging.md) for supported Java calls under a [registered Java HTTP handler](java-http-context.md). Keep the same judgment, request protocol and presentation rules. This is a bounded language binding in the HTTP context draft, with a dedicated implementer, tests and independent review. No other analyzer is enabled.
+
+## Design and assignment
+
+- The general pattern is a declared logger field bound by a logger factory, followed by a level method on that receiver with one message expression. Read the declaration, factory and use together. Check three provider shapes including an invented namespace. Explicit imported or qualified names disambiguate symbols. A provider label or the name of a variable cannot establish the operation. No provider-specific behavior is assumed.
+- The dedicated logging implementer owns `scan/internal/langjava/logging.go` and `logging_test.go`. The lead owns the invocation engine, selection, guidance, contracts, documentation and shared files. A fresh independent reviewer must check the binding and unresolved cases. Use [the binding checklist](../../standards/analyzers.md#bind-another-language) and [general detection](../../standards/general-detection.md).
+- Preserve the division used by JS/TS, Python and PHP. Local syntax identifies which argument is written. The existing shared classifier owns field interpretation. Reuse invocation and transfer records. Preserve original callee and field evidence, comments and exact byte spans. Keep destination uncertainty. No new answer mapping, analyzer family, declared privacy check or model call.
+- Start with final fields initialized by a direct factory and direct level calls with one bound string. Keep overloads, format expansion, custom transports, unbound locals, inherited fields and unproved calls outside this slice. Never infer a field association from a Java variable name. A generic label, constant, unrelated parameter or shadowing declaration gives no candidate.
+
+## Acceptance
+
+1. **Producer.** Show an ordinary invocation and the corresponding ambiguous forms on inert code. Check the field, receiver, callee, message and argument positions. Test both direct and helper calls, a repeated call site, two handlers with different parameters, UTF-8, CRLF and comments. Check the existing classifier against the bound HTTP key. Include a neutral field and a fixed-literal control. The exact source, transfers, invocation and use ID must distinguish the two callers.
+2. **Selection.** Only logging may select Java. The Java language component and guidance must be independently addressable. Exercise the normal component selector and offline request generation. Preserve predecessor digests, family isolation, request bytes and generic inputs. Do not update protected baselines to hide a difference.
+3. **Reporting.** Exercise both saved readers, route filtering and mixed UI cases from the engine contract. Show incomplete coverage for this bounded subset. Do not claim that a candidate is a confirmed finding. No support for affirmative privacy checks in this change.
+4. **Cost.** Compare indexed and cursor enumeration with setup outside the measurement. Require the same ordered byte ranges for empty, nested, repeated and commented lists. Favor the simpler indexed form for small lists when measured. Reuse the caller's existing parser and limit expansion. Test a deliberately swapped argument expectation.
+5. **Delivery.** Update the public capability notes, run the shared checks in the engine contract and record failures, limits and independent review evidence. The owner's offline requirement excludes paid evaluation. Document the unmeasured judgment quality, preserve existing fixtures and leave release decisions with the owner.
+
+[Analyzer rollout](../../project/scan-language-foundation.md#java-analyzer-rollout) governs later bindings. Give each its own contract, dedicated implementation assignment and independent review.

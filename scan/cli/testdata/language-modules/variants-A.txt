@@ -1,0 +1,60 @@
+== A1b-js
+/one app.js:4 app.js:6 read store.js:3 store.js:4 rack app.js:5 reach
+/one app.js:4 app.js:8 read store.js:3 store.js:4 title - reach
+-- app.js --
+const express = require('express');
+const { read } = require('./store');
+const app = express();
+app.get('/one', (req, res) => {
+  const rack = Number(req.query.rack);
+  read(rack);
+  const title = req.query.title;
+  read(title);
+  res.end();
+});
+-- store.js --
+const { createPool } = require('mysql');
+const db = createPool({ host: 'localhost' });
+function read(value) {
+  return db.query("SELECT id FROM books WHERE title = '" + value + "'");
+}
+module.exports = { read };
+== A1b-ts
+/one app.ts:4 app.ts:6 read store.ts:3 store.ts:4 rack app.ts:5 reach
+/one app.ts:4 app.ts:8 read store.ts:3 store.ts:4 title - reach
+-- app.ts --
+import express, { Request, Response } from 'express';
+import { read } from './store';
+const app = express();
+app.get('/one', (req: Request, res: Response) => {
+  const rack: number = Number(req.query.rack);
+  read(rack);
+  const title: string = req.query.title as string;
+  read(title);
+  res.end();
+});
+-- store.ts --
+import { createPool } from 'mysql';
+const db = createPool({ host: 'localhost' });
+export function read(value: string | number) {
+  return db.query("SELECT id FROM books WHERE title = '" + value + "'");
+}
+== A1b-py
+/one app.py:4 app.py:7 read store.py:3 store.py:4 rack app.py:6 reach
+/one app.py:4 app.py:9 read store.py:3 store.py:4 title - reach
+-- app.py --
+from flask import Flask, request
+from store import read
+app = Flask(__name__)
+@app.get('/one')
+def one():
+    rack = int(request.args.get('rack'))
+    read(rack)
+    title = request.args.get('title')
+    read(title)
+    return 'ok'
+-- store.py --
+import sqlite3
+db = sqlite3.connect('books.db')
+def read(value):
+    return db.execute("SELECT id FROM books WHERE title = '" + str(value) + "'")

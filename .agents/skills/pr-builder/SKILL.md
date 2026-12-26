@@ -23,9 +23,7 @@ Before drafting or updating PR content:
 
 ## Mission
 
-Create a clear pull request title and body, optimized first for opening a useful draft PR
-that can support `pr-review`, human review, and cleanup before the Deliverable Owner
-marks it ready for formal review.
+Write a clear title and body for draft cleanup and human review. The builder never changes GitHub draft status.
 
 The PR package should accurately explain:
 
@@ -35,7 +33,7 @@ The PR package should accurately explain:
 - how it was verified
 - which acceptance criteria were covered by automated tests versus manual confirmation
 - whether the relevant automated tests passed
-- why the PR is draft, or why it is ready if the Deliverable Owner has explicitly moved it out of draft
+- what remains in draft, or the verification evidence for a reviewed PR
 - what review-relevant risks or constraints remain
 - for stacked PRs, where this PR sits in the stack and what parent assumptions it relies on
 
@@ -46,7 +44,7 @@ human-in-the-loop review workflow. It can be used by a Contributor Agent before
 
 It does not review code, replace implementation, QA judgment, Deliverable Owner
 judgment, approval, or merge authority. It may help create or refine PR content, but it
-must never approve or merge a PR. Mark one ready only when the owner asked for it in the current work.
+must never approve or merge a PR.
 
 ## Use This Skill When
 
@@ -77,25 +75,15 @@ If a required authoritative identifier cannot be derived reliably, do not guess 
 
 ## Draft PR Handling
 
-Draft is the default Zazz PR state. Create or update the PR content as a draft package unless the user explicitly says
-the Deliverable Owner has decided the PR is ready for formal review.
+Prepare new PRs as drafts. For an existing PR, read its status on GitHub.
 
-If the PR is draft:
-
-1. Make the draft state obvious near the top of the PR body.
-2. Prefer a clear draft marker in the title only when repo conventions allow or expect it. Do not over-prefix titles if GitHub draft state is enough.
-3. Briefly state what remains before the Deliverable Owner can mark it ready: author-side agent review, missing evidence, unresolved findings, stack dependency, or Deliverable Owner review.
-4. Include an author-side review checklist: checks to run, automated review to request, findings to resolve, and evidence to update.
-5. Keep the rest of the PR focused on the current change and current review ask.
-
-If the PR is ready for review:
-
-1. Only present it as ready when the user or Deliverable Owner explicitly says it should be ready.
-2. Do not include draft markers in the title or body.
-3. Present the PR as a bounded, reviewable change with verification evidence.
-
-The skill may explain what is missing before ready-for-review, but it does not decide that. A draft is marked
-ready only when the owner asked for it in the current work.
+- Include known holds in the opening description. Preserve unreleased holds and the workflow designation through every edit.
+- In a draft, state what remains near the top. Include a short author checklist covering review, fixes, checks and
+  missing evidence. Add a title marker only if the repository expects it.
+- Remove draft notes for an already ready PR or when the loop lead prepares the final
+  [Ready step](../pr-review-fix-loop/SKILL.md#ready). Summarize the verified change. Do not claim a transition
+  until GitHub confirms it.
+- Return the text to the caller. Only the loop lead may mark a verified draft ready.
 
 ## Tracking Context Detection
 
@@ -138,7 +126,7 @@ several, a validation step or a field of the repo template:
    - context and links
    - why this PR exists
    - functional behavior summary
-   - draft state and author-side review checklist by default; ready-for-review state only when confirmed by the Deliverable Owner
+   - draft status and author checklist as described in [Draft PR Handling](#draft-pr-handling)
    - stack map when relevant
    - reviewer notes with checklist-style review items
    - acceptance-criteria review checklist sourced from the specification when available
@@ -203,7 +191,6 @@ Instead:
   - a reminder to do a cursory code-quality inspection in the touched areas
 - When a repo PR template exists, strongly incorporate it rather than generating a competing structure.
 - Do not imply that agent-generated PR content replaces Deliverable Owner approval or human merge authority.
-- Do not imply the PR is ready for formal review unless the Deliverable Owner has said so.
 - For draft PRs, include a compact author-side review checklist before the formal reviewer notes.
 - For stacked PRs, include a compact stack map and clarify whether the PR is lower, middle, or upper in the stack.
 - When the standards index lists `pr-slices.md`, count the draft as [Only in zazzles](#only-in-zazzles) says.
@@ -261,7 +248,7 @@ Omit optional subsections entirely when they do not apply to the current PR.
 Prefer a title that states the outcome, not the implementation mechanism.
 
 If the repo convention requires a ticket prefix, include it. If not, do not force one.
-If the PR is draft, make that obvious in the title when repo conventions allow or expect it.
+Use [Draft PR Handling](#draft-pr-handling) for title markers. Omit them during final preparation.
 
 Good patterns:
 

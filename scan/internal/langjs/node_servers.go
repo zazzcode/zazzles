@@ -27,7 +27,7 @@ import (
 //
 // The search starts at the call that makes a server (nodeFactory) and goes on to the names
 // that mean it (nameServers) and to the functions that get it (registerPlugin,
-// passServer). Names are resolved by the one resolver of package_origin.go, never by
+// passServer). Names are resolved by the one resolver in origin_resolution.go, never by
 // their spelling. The form of a route is read by readRouteShape, as for all others.
 //
 // A way that is missing here costs the prefix and the hooks, not the route. Add one only

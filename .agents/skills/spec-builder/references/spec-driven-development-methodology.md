@@ -131,10 +131,8 @@ branch. Integration happens through human PR review.
 A strong flow is:
 
 1. Open a draft PR.
-2. Run author-side automated agent review and address feedback.
-3. Mark the PR ready for formal review.
-4. Run or receive formal automated agent review as part of the ready PR process.
-5. Require human sign-off before merge.
+2. Use the repository's review and fix process. In zazzles, only `pr-review-fix-loop` marks the verified draft ready.
+3. Receive any further formal reviews and require human sign-off before merge.
 
 For stacked branches, this applies to every PR in the stack.
 

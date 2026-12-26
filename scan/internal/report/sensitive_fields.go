@@ -36,7 +36,11 @@ func sensitiveFieldLines(s *sensitivefields.Summary) []string {
 }
 
 func ignoredFile(s *sensitivefields.Summary) string {
-	return fmt.Sprintf("%s is ignored, because the project has %s", s.IgnoredPath, sensitivefields.File)
+	name := s.Path
+	if name == "" {
+		name, _, _ = strings.Cut(s.Problem, " was not used: ")
+	}
+	return fmt.Sprintf("%s is ignored, because the project has %s", s.IgnoredPath, name)
 }
 
 // SensitiveFieldsConsoleLine prints a stderr line for each file of the project

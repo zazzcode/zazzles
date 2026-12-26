@@ -218,7 +218,7 @@
 <tr class="library-row" data-record="package" id="{{libraryAnchor $.Project .}}" data-name="{{clean .Name}}" data-severity="{{if .Rank}}-{{.Rank}}{{else}}{{rank (severity .)}}{{end}}"{{if .Rank}} data-rank="{{.Rank}}"{{end}}>
 <td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .DirectnessUnknown}}Directness unknown{{else if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
 <td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
-<td class="scope-column">{{.Scope}}{{with $.Provided .}}<span class="fix-note"><code>{{.}}</code></span>{{end}}</td><td class="severity-column">{{severity .}}</td>
+<td class="scope-column">{{.Scope}}{{with $.Provided .}} · <span class="fix-note"><code>{{.}}</code></span>{{end}}</td><td class="severity-column">{{severity .}}</td>
 <td class="fix-column">{{template "fixTarget" .}}{{with $.FixReason .}}<span class="fix-note">{{inline .}}</span>{{end}}</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</button></td>
 </tr>

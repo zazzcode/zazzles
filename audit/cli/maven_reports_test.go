@@ -133,7 +133,7 @@ func TestMavenReportsNameTheScopeAndTheTargets(t *testing.T) {
 	if strings.Contains(htmlTag.ReplaceAllString(page, ""), "`") {
 		t.Error("a backtick on the page")
 	}
-	const mark = `<td class="scope-column">prod<span class="fix-note"><code>provided</code></span></td>`
+	const mark = `<td class="scope-column">prod · <span class="fix-note"><code>provided</code></span></td>`
 	row, _, _ := strings.Cut(page[strings.Index(page, `data-name="commons-fileupload:commons-fileupload"`):], "</tr>")
 	if !strings.Contains(row, mark) {
 		t.Errorf("no scope of the build beside the package: %s", row)

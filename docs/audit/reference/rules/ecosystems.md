@@ -436,8 +436,8 @@ Audit runs neither Maven nor any code of the project, and writes nothing into it
 
 A `pom.xml` that no other `pom.xml` lists as a module is a project. The files that it lists, also in a
 profile, are its members, named by their directory. A module that a profile lists and that has no file
-is named in the limits. Audit follows no link: a parent or a module that is a link, or no regular file, is not
-read. A limit counts these, and the parent is then looked for on Maven Central. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
+is named in the limits. Audit follows no link, and it reads no file over 64 MiB, without read permission or with a name that is too long.
+A limit counts the parents and modules that it could not read for such a reason, and the parent is then looked for on Maven Central. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
 ignored. In a directory with a `pom.xml` and Gradle files, the Maven project is audited. A directory with
 Gradle files only is `unsupported` without a [supplied inventory](#inventory-that-the-build-wrote).
 

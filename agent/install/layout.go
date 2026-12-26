@@ -24,12 +24,16 @@ var (
 type targetLayoutPlan struct {
 	dirs          []string
 	starters      starterPlan
+	agentFiles    agentFilesPlan
 	replaceIgnore bool
 	ignoreBefore  *fingerprint
 }
 
 func (t target) planLayout(action string) (targetLayoutPlan, error) {
 	var plan targetLayoutPlan
+	if action == "install" || action == "remove" {
+		plan.agentFiles = t.planAgentFiles(action == "remove")
+	}
 	if action != "install" && action != "rollback" {
 		return plan, nil
 	}
@@ -66,7 +70,7 @@ func (t target) planLayout(action string) (targetLayoutPlan, error) {
 }
 
 func (p targetLayoutPlan) changed() bool {
-	return p.replaceIgnore || len(p.dirs) != 0 || len(p.starters.files) != 0 || len(p.starters.updates) != 0
+	return p.replaceIgnore || len(p.dirs) != 0 || len(p.starters.files) != 0 || len(p.starters.updates) != 0 || len(p.agentFiles.changes) != 0
 }
 
 func (p targetLayoutPlan) say(out io.Writer, prefix string) {

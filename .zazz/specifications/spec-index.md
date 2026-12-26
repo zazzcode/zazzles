@@ -257,6 +257,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 121 | [Check commands for the team, and advisories that a release only warns about](agent/command-and-warning-checks.md) | Four written checks for each command that the team gets, and a required follow-up when a new version only warns about an advisory | 2026-12-23 | In review |
 | 122 | [Check the whole run before the final message](agent/closing-check.md) | A list of five points in the installed skill, kept with its proofs in the work record, so that reviews, the final audit and the final state are not lost in a long run | 2026-12-23 | In review |
 | 157 | [A standard for Python imports](agent/python-imports-standard.md) | A starter standard for target applications: imports at the top, and conditional ones only for a technical reason | 2026-12-26 | In review |
+| 158 | [The installer connects AGENTS.md and CLAUDE.md](agent/agent-files.md) | A marked section leads every coding agent to the remediation guide and the standards | 2026-12-26 | In review |
 
 <a id="5-repository-and-release"></a>
 

@@ -14,7 +14,7 @@ import (
 
 func TestInstallRepeatVerifyAndRemove(t *testing.T) {
 	target, source := fixtureTarget(t), fixtureSource(t)
-	writeFixture(t, target, "AGENTS.md", "private rules", 0o640)
+	writeFixture(t, target, "AGENTS.md", "private rules\n", 0o640)
 	writeFixture(t, target, ".zazzles/runs/example/events.jsonl", "run", 0o600)
 	invoke(t, source, target, "install", "--detected", "--dry-run")
 	assertAbsent(t, target, ".agents")
@@ -51,7 +51,7 @@ func TestInstallRepeatVerifyAndRemove(t *testing.T) {
 	assertAbsent(t, target, docs+"/SKILL.md")
 	assertContents(t, target, skill+"/references/recovery.md", "local edits")
 	assertContents(t, target, docs+"/notes.md", "local notes")
-	assertContents(t, target, "AGENTS.md", "private rules")
+	assertContents(t, target, "AGENTS.md", "private rules\n")
 	assertContents(t, target, ".zazzles/runs/example/events.jsonl", "run")
 	if got := readFixture(t, target, ".zazzles/.gitignore"); !strings.Contains(got, "/runs/") {
 		t.Fatalf("missing protective ignores after removal: %q", got)

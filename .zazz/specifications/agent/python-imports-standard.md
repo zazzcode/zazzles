@@ -24,8 +24,8 @@ conditional import needs a technical reason.
 **Decision.** Exceptions are allowed and named. **Why.** Libraries that support two versions, optional extras and
 `AppConfig.ready()` need them. A plain ban would be ignored.
 
-**Decision.** The installer does not change `AGENTS.md` or `CLAUDE.md`. The README of the standards gives the line to add. **Why.**
-The `remediate` skill reads the index by itself. Those two files belong to the team, and the line is for other coding agents.
+**Decision.** Agents find the standard through the index. **Why.** The `remediate` skill reads the index by itself, and
+[`AGENTS.md` and `CLAUDE.md`](agent-files.md) lead all other coding agents to it.
 
 **Decision.** The scanner does not change here. **Why.** Reporting imports is a feature of its own, for every language
 ([issue 746](https://github.com/zazzcode/zazzles/issues/746)).
@@ -51,6 +51,6 @@ Only one sample, `vulnpy`, has a `try` whose two sides give the same name: 4 pla
 | Check | Test |
 |---|---|
 | The skill names the index, so a remediating agent reads the standard | `TestInstallRemediationStandards` |
-| The README gives the line for `AGENTS.md` and `CLAUDE.md` | `TestInstallRemediationStandards` |
+| The README explains the section in `AGENTS.md` and `CLAUDE.md` | `TestInstallRemediationStandards` |
 | The file is installed, routed by an activity, and an edited copy stays | `TestInstallRemediationStandards`, `TestOwnerStandardsSurviveInstallation`, `TestStandardsRejectUnsafePaths` |
 | An installed index or README that nobody changed is renewed | `TestStarterTextsAreListed` |

@@ -131,3 +131,5 @@
 .zazzles/standards/writing-tests-php.md
 .zazzles/standards/writing-tests-python.md
 .zazzles/standards/writing-tests.md
+AGENTS.md
+CLAUDE.md

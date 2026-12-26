@@ -81,8 +81,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 			t.Errorf("no activity route to %s", file)
 		}
 	}
-	requirePhrases(t, "standards README", readFixture(t, target, standardsReadme), "`AGENTS.md` or `CLAUDE.md`",
-		"read `"+preferencesStandard+"`", "`"+standardsIndex+"`, and each standard")
+	requirePhrases(t, "standards README", readFixture(t, target, standardsReadme), "`AGENTS.md` or `CLAUDE.md`", "`<!-- zazzles:start -->`")
 	standard := readFixture(t, target, loggingStandard)
 	for _, word := range []string{"[REDACTED]", "Social Security", "tax", "username", "password", "approved_event", "logging_privacy", "MUST", "caller"} {
 		if !strings.Contains(standard, word) {

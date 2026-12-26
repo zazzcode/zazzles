@@ -39,7 +39,8 @@ remediation read the project's documents, comments and configuration, as
   that protect security, and the team's own files in `.zazzles/standards/`.
 
 It changes text only, in one separate commit, or none if nothing is found.
-Propose that commit as a first small draft. Start the audit, the scan and all
+Propose that commit as a first small draft, on top of the draft with the
+installation if that is still open. Start the audit, the scan and all
 later work from it, also while the draft is open. If a report or repair work
 already exists, or you notice later that step 0 was skipped, the card says what
 to do.

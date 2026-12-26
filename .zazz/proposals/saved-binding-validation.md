@@ -2,9 +2,89 @@
 
 **Proposal for Code Scan and the Remediation Agent · 26 December 2026 · Under consideration**
 
-A binding connects a use of a value to the declaration or argument that supplies it.
-A saved report can repeat the exact same receiver in three places and still cite a field with a different name.
-The useful question for a reviewer is **which part of the saved source independently supports this connection?**
+## Keep one Code Scan report across languages
+
+**Keep the report people already use.** Keep one [`findings.json` and its views](../architecture/saved-results.md#canonical-report)
+for JavaScript, TypeScript, Python, PHP and Java, including mixed repositories. Preserve the HTML
+layout, SARIF export, result labels, links, grouping and counts for valid reports. Keep the existing
+version checks. The proposed change concerns how Code Scan and the Remediation Agent check the
+evidence behind a finding when they read it back.
+
+### What Java exposed
+
+Imagine a report showing that `send(url)` passes an HTTP input to `client.headForHeaders(data)`.
+The call and every copy of its receiver can agree on `remote` after an edit. The field declaration
+still says `client`. Both readers accepted that contradiction in a Java regression fixture. A person
+following the link would see a field that could not explain the call. Moving a parameter reference
+into a comment with the same words exposed a second way to produce a convincing but incorrect link.
+
+The Java reader has the syntax tree when it first connects the field, its import, the method,
+the helper parameter and the value from this caller. A reader opening the saved report may have
+only short excerpts from several different places. Checking that the excerpts agree with their copies
+misses a disagreement **between the call and the declaration**. That is the gap this proposal addresses.
+
+Other languages already answer the same question in different ways. For example, which value
+chooses an outbound destination? These examples use the [existing client rules](../../docs/scan/analysis/ssrf.md#verified-clients)
+and the [proposed Java operation](../specifications/scan/java-outbound.md).
+
+| Language | What the source reader has to establish |
+| --- | --- |
+| JavaScript and TypeScript | In `fetch(target, options)`, establish that `fetch` is the global function. A local function with that name can mean something else. The first argument supplies the destination. |
+| Python | In `requests.post(data=body, url=target)`, establish the client and match the keyword `url`. Reordering the keywords should keep the same value in that role. |
+| PHP | For a supported shell call to `curl`, distinguish a URL from an option's value. A proxy can have its own destination role. |
+| Java | In `this.client.headForHeaders(data)`, match the field, declared client type and method. If a helper supplies `data`, find the caller's argument for that parameter. |
+
+The examples explain why syntax and library rules stay with their language and operation. They
+do not establish a defect in existing JavaScript, TypeScript, Python or PHP reports. Share only a
+comparison that has the same meaning in two readers or languages. When the saved records already
+supply the evidence, use it. A new mandatory field would require a separate compatibility decision.
+
+### Track entry paths, middleware and shared code separately
+
+Keep three questions distinct in every language, even when the answers point to the same function.
+Use the [common entry records](../architecture/common-entry-dispatch.md#the-records) and the existing
+[shared code and middleware view](../../docs/scan/interpreting-results.md#shared-code-and-middleware).
+
+| Question | What to record and check |
+| --- | --- |
+| How did execution enter the application? | Keep an entry, its registration, the dispatch target and the invocation for this caller. Preserve the input role, origin, controls and gaps for that path. |
+| Which middleware did the framework receive and which stages did the scan follow? | Keep [registration evidence](../../docs/scan/interpreting-results.md#registered-functions) separately identifiable. A handoff can be known while its affected entries remain unknown. Preserve the order and conditions of established stages. Never infer protection from registration alone. |
+| Which callers reach the same operation? | Keep one [shared function card](../architecture/saved-results.md#shared-code) when two or more entries reach the function under the current rule. Retain each caller's input, evidence and result. A link from another view must not count the same finding twice. |
+
+A middleware function can itself contain a shared operation. Keep its registration and its
+proven callers independently traceable. One fact cannot stand in for the other. Preserve the
+existing home for a finding when the scan cannot establish the routes that reach the middleware.
+
+### One service, several ways in
+
+Consider a proposed test service with an operation in `recordOrder`. Each row describes a
+separate way to reach that function. The example sets design requirements for the readers.
+The [entry inventory](../architecture/common-entry-dispatch.md#kinds-of-entries-and-what-is-read)
+and the Java [GraphQL](../specifications/scan/java-graphql.md) and [gRPC](../specifications/scan/java-grpc.md)
+contracts define their actual coverage.
+
+| Entry in the example | Evidence that belongs to that path |
+| --- | --- |
+| HTTP `POST /orders` | The mapping, handler and bound request value. An HTTP filter belongs only to the paths where its participation is established. |
+| GraphQL `Mutation.placeOrder` | The resolver for that precise parent type and field, and the named argument. Sharing an HTTP endpoint with another field cannot merge their inputs. |
+| Unary gRPC `shop.Orders/PlaceOrder` | The service and method, the registered callback and the selected request message field. Metadata has a separate origin. |
+| Future message consumer for Kafka topic `orders.created` | The consumer registration, subscription and callback, the message value or selected field, and any established processing stages. Track the key and headers separately. |
+
+If the first three entries reach `recordOrder`, expect one shared function card and three distinct
+caller paths. A filter established only for HTTP cannot protect the GraphQL or gRPC path. Switching
+two callers' argument references must fail even if the totals stay at one and three. An unrelated
+browser action remains its own entry. Selecting one entry should show only its evidence and recompute
+sharing for that selection.
+
+**Future queues and microservices.** There is no queue adapter in this proposal. Treat a consumer as
+a separate entry when a future language reader can establish its registration. A producer publishing
+to the same topic supplies a candidate connection across services. A topic string alone proves neither
+delivery nor who controls the message. Keep the producer and consumer distinct, record an unresolved
+connection when ownership or routing is uncertain, and never carry an HTTP guard across the broker
+without evidence. A later contract should test two consumer groups, two services with the same topic
+name, a missing callback and an unknown message origin before connecting their paths.
+
+### First decision
 
 **Recommendation.** Approve a small offline comparison. Start with Java calls to a fixed destination and
 calls whose destination comes from a request. Read each complete call and declaration once per check.
@@ -43,8 +123,11 @@ test. This proposal would compare ways of maintaining those corrections.
 | [Selection](../../scan/internal/analysispacks/select.go) and request preparation | The operation, the invocation and the evidence carried by the candidate. | Rendering for a model can hide comments. Source positions refer to the original bytes. A fixed observation has no decision request. |
 | [Scan and Agent reading saved evidence](../architecture/saved-results.md#the-two-readers) | Each tool decodes its own records. Both can compare source locations, excerpts, references and recorded facts. A paired run adds a manifest and digest checks. | A standalone finding has no manifest. Neither mode provides the original file merely by naming its digest. |
 
-The [shared evidence package](../../internal/scanreceipt/java_http.go) already has a small Go type,
-`Site`, for a file, digest, role, byte range, lines and excerpt. It imports neither tool.
+The [shared evidence package](../../internal/scanreceipt/java_http.go) identifies a site by file,
+digest, role and byte range. The trial also needs the original excerpt and line numbers. Pass these
+from the native evidence in [Scan](../../scan/internal/analysis/entry_validation.go) and
+[Agent](../../agent/internal/codescan/wire_evidence.go) when available. Measure both conversions,
+including any retained text. This is an in-memory change. The shared package imports neither tool.
 [Java source extraction](../../scan/internal/langjava/source.go) keeps source and model text separate.
 The [Agent installer](../../agent/install/bundle.go) builds with `CGO_ENABLED=0`. The scanner's
 [grammars require cgo](../architecture/README.md#pipeline). Importing the scanner's parser into
@@ -106,29 +189,34 @@ hidden by a parameter and an explicit `this.client` have different meanings in t
 
 ### An earlier use needs a separate check
 
-Consider two statements in a supported straight-line path. The earlier call is illustrative source only.
+Start with `check(url)` before an operation that uses `url`. The
+[Java invocation walk](../../scan/internal/langjava/invocation.go) records the earlier use in one of
+two forms, illustrated by the [prior-call tests](../../scan/internal/langjava/code_test.go).
+
+- A complete `prior_call` includes the call text. An independent input range is available only
+  if the particular operation records one. Derive the value position from the complete call.
+- A call over the excerpt limit leaves `prior_input`, an optional `prior_method` and a
+  `work_limit` gap covering the call. There is no saved call prefix in this form. Check ownership,
+  range, ordering and disjointness of the available references. They cannot establish the omitted syntax.
+
+Check the order in the same invocation. A call in the handler can precede the call into a helper.
+A call in the helper can precede the operation there. File offsets across two methods cannot
+establish that order. An earlier use can leave an effect unresolved. Its presence alone cannot
+establish that a check succeeded or that the value changed.
+
+For a **synthetic challenge** give the trial a complete parent and a separate reference to the input.
+The generic Java walk can stop at this array argument. This example tests the proposed comparison
+independently of whether the current producer can emit those records.
 
 ```java
 check(new @Mark(url=true) String[]{"fixed", url});
 client.headForHeaders(url);
 ```
 
-The annotation element `url` and the last initializer have the same spelling. Only the initializer reads
-the input. Moving the saved earlier use into the annotation, even in every copy, breaks the connection.
-A type name in `new url[]{url}` has the same problem. Keep the genuine use when an annotation contains
-nested parentheses, the initializer has a trailing comma or the call wraps another expression.
-
-The [invocation walk](../../scan/internal/langjava/invocation.go) keeps the earlier call, input and method
-separately. Check ordering in the same invocation, including whether the earlier call precedes the call
-into a helper or lies in the helper before the operation. Comparing file offsets across two methods
-does not establish execution order. An earlier use can leave an effect unresolved. Its existence
-does not prove that a check ran successfully or that the value changed.
-
-For a clipped call, compare only the available prefix and the separately recorded input witness.
-Validate their ranges and any overlap. A disjoint witness cannot establish the missing syntax between
-the two. Preserve the contract's uncertainty and restriction on protection. Do not treat an unread suffix
-as evidence that there was no earlier use. If enforcing a stronger rule requires the missing bytes,
-record that limit in the trial and stop extending the excerpt reader.
+The annotation element `url` and the last initializer have the same spelling. Only the initializer
+reads the input. Moving every input reference into the annotation should fail. If a real report lacks
+the parent or the reference, record that limit. Preserve the unresolved effect and its restriction
+on protection. Stop extending the excerpt reader when a stronger rule requires missing source bytes.
 
 ### A second language tests the boundary
 
@@ -174,8 +262,10 @@ and comparisons across applications. This trial gives no authority to start that
 
 ### Derive positions before comparing them
 
+A binding connects a use of a value to the declaration or argument that supplies it.
 These are possible private values inside `internal/scanreceipt`. They illustrate what a test observes.
-They add no JSON fields. Start with functions returning the few values a caller needs.
+Here `Site` stands for the trial input including any available lines and excerpt.
+These types add no JSON fields. Start with functions returning the few values a caller needs.
 
 ```go
 type slot struct {
@@ -273,7 +363,11 @@ an expected reason so an unrelated parse failure cannot count as a success.
 Scan and Agent intake of standalone findings, and paired runs with refreshed digests. Include direct and
 forwarded inputs, repeated literals, helpers shared by callers, renamed declarations, Unicode, multiline
 signatures, byte limits, clipped evidence and unsupported forms. Keep registration fields and earlier
-effects. Compare single-worker and mixed-worker results.
+effects. Compare single-worker and mixed-worker results. Use the existing
+[shared Java method tests](../specifications/scan/java-shared-methods.md#acceptance-and-tests)
+to check one card with two callers, a selected subset and an independent browser entry. Where an
+entry form lacks an adapter, keep its proposed case separate from measured coverage. A queue
+adapter and cross-service tracing require later contracts.
 
 **Decide from the following evidence.** These are proposed acceptance criteria. No trial results are claimed.
 

@@ -128,19 +128,23 @@ func loadPythonDeclarations(data []byte) (pythonDeclarations, bool) {
 	return declarations, err == nil && bytes.Equal(canonical, data)
 }
 
+// versionPolicy returns the recommendation policy of an ecosystem. An ecosystem without one gets an
+// empty policy, which decides nothing. The list is explicit and not a column of the ecosystem
+// table, because the policies use packages that import model.
 func versionPolicy(ecosystem string) facts.VersionPolicy {
-	switch ecosystem {
-	case "python":
+	switch {
+	case ecosystem == "python":
 		return facts.VersionPolicy{Match: model.MatchPythonSpecifier, Valid: model.IsPythonVersion,
 			Stable: model.StablePythonVersion, ChangeSize: model.PythonChangeSize,
 			Compare: func(a, b string) int { result, _ := model.ComparePythonVersions(a, b); return result }}
-	case "php":
+	case ecosystem == "php":
 		return facts.VersionPolicy{Match: model.MatchComposerConstraint, Valid: model.IsComposerStable, Stable: model.IsComposerStable,
 			Compare: model.CompareComposerVersions, ChangeSize: model.ComposerChangeSize}
-	default:
+	case model.NPMPackages(ecosystem):
 		return facts.VersionPolicy{NPM: true, Match: npm.MatchRange, Valid: model.IsVersion,
 			Stable: model.IsStableVersion, Compare: model.CompareVersions, ChangeSize: model.VersionChange}
 	}
+	return facts.VersionPolicy{}
 }
 
 func (b bundle) otherCandidateGraphs(index int, p model.Project, scope string) facts.ProjectCandidates {

@@ -297,7 +297,7 @@ func foldFix(l model.Library, stated, parent []publisher.Stated, policy facts.Ve
 	}
 	stated, parent = settling(stated), settling(parent)
 	fix := l.Fix
-	if len(stated)+len(parent) == 0 || len(l.Advisories) == 0 {
+	if len(stated)+len(parent) == 0 || len(l.Advisories) == 0 || !policy.Known() {
 		return fix, false
 	}
 	if fix.Source == model.SourcePublisher && fix.Target == "" {

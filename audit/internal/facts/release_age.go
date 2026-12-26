@@ -72,6 +72,9 @@ func (s *candidateSearch) releaseAge(node Node, version string, release Release)
 // PublishedAffected reports whether a package's published advisories name a version, and whether
 // every one of them could be decided for it.
 func PublishedAffected(policy VersionPolicy, advisories []PackageAdvisory, version string) (affected, known bool) {
+	if !policy.Known() {
+		return false, false
+	}
 	s := &candidateSearch{policy: &policy, match: rangeMatcher(policy.Match)}
 	var entries []model.OSVAffected
 	for _, a := range advisories {

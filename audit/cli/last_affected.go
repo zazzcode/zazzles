@@ -63,6 +63,9 @@ func settleLastAffected(f *model.Findings) {
 	for i := range f.Projects {
 		p := &f.Projects[i]
 		policy := versionPolicy(p.Ecosystem)
+		if !policy.Known() {
+			continue
+		}
 		for j := range p.Libraries {
 			l := &p.Libraries[j]
 			if l.Fix.Target == "" || l.Fix.Package != "" && l.Fix.Package != l.Name {

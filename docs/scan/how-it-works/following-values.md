@@ -188,6 +188,7 @@ returns JSON and the other one HTML, there is no cross-site scripting record.
 - When the imports behind a name lead through more than 64 places, the rest is not searched and the entry has the gap.
 - An import of a package raises no doubt. When it is the last one, the name stands for the package.
 - An application, a router, or a view that is registered by its name is taken from the last import without a gap.
+- `from a import *` is not read. It raises no doubt about another import of a name that `a` gives too, so there is no gap.
 
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
 [mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and

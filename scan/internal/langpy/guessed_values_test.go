@@ -181,3 +181,22 @@ func TestPythonOpenPartly(t *testing.T) {
 		}
 	}
 }
+
+// Only an uncertain import in a followed method limits the entry. Another limit of the method
+// stays with the method: the old records of the entry and their entry do not change.
+func TestPythonOpenOnlyByImports(t *testing.T) {
+	calls := strings.Repeat("            same(w)\n", 100)
+	out, err := Analyze(pythonFixture(t, map[string]string{
+		"app.py":   "from flask import Flask, request\nfrom store import Store\napp = Flask(__name__)\n@app.route('/x')\ndef view():\n    w = request.args['w']\n    Store().run(w)\n    return 'ok'\n",
+		"store.py": "import os\ndef same(t):\n    return os.getenv(t)\nclass Store:\n    def run(self, w):\n        if w == 'a':\n            pass\n        elif w == 'b':\n            pass\n        elif w == 'c':\n" + calls + "        os.system(w)\n",
+	}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	followed := slices.ContainsFunc(out.Uses, func(u analysis.CandidateUse) bool { return u.Added && u.Sink.Text == "os.system(w)" })
+	for _, e := range out.Entries {
+		if e.HTTP != nil && (!followed || len(e.Gaps) != 0) {
+			t.Errorf("followed %t, gaps of the entry %+v", followed, e.Gaps)
+		}
+	}
+}

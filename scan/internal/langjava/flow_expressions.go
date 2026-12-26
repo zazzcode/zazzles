@@ -12,43 +12,90 @@ import (
 // discard evaluates an expression whose value goes nowhere, such as a statement
 // or a condition. A call that is not read then leaves no value to mark.
 func (f *flow) discard(n *sitter.Node) {
-	if n == nil || !f.spend(1) {
+	if n == nil || f.ended || !f.spend(1) {
 		return
 	}
 	switch n.Kind() {
-	case "binary_expression":
-		f.discard(n.ChildByFieldName("left"))
-		right := n.ChildByFieldName("right")
-		switch f.src.text(n.ChildByFieldName("operator")) {
-		case "&&", "||":
-			f.branches(n, func(*flow) {}, func(b *flow) { b.discard(right) })
-		default:
-			f.discard(right)
-		}
-	case "parenthesized_expression", "unary_expression":
+	case "parenthesized_expression":
 		for _, child := range codeChildren(n) {
 			f.discard(child)
 		}
+	case "binary_expression", "unary_expression", "instanceof_expression":
+		yes, no := f.condition(n)
+		f.merge(n, yes, no)
 	case "ternary_expression":
-		f.discard(n.ChildByFieldName("condition"))
-		f.branches(n,
-			func(b *flow) { b.discard(n.ChildByFieldName("consequence")) },
-			func(b *flow) { b.discard(n.ChildByFieldName("alternative")) })
+		f.arms(n, func(b *flow, arm *sitter.Node) { b.discard(arm) })
 	case "method_invocation":
 		f.call(n, true)
 	case "object_creation_expression":
 		f.arguments(n)
 	case "switch_expression":
-		f.choose(n, true)
+		f.choose(n, valueExit, true)
 	default:
 		f.eval(n)
 	}
 }
 
+// condition evaluates a test and gives the state when it is true and the state
+// when it is false. A pattern variable is a name only in the state in which it
+// matched: a merge of the two does not keep it.
+func (f *flow) condition(n *sitter.Node) (yes, no *flow) {
+	kind, operator := "", ""
+	if n != nil {
+		kind, operator = n.Kind(), f.src.text(n.ChildByFieldName("operator"))
+	}
+	switch {
+	case kind == "parenthesized_expression":
+		return f.condition(codeChildren(n)[0])
+	case kind == "unary_expression" && operator == "!":
+		yes, no = f.condition(n.ChildByFieldName("operand"))
+		return no, yes
+	case kind == "binary_expression" && (operator == "&&" || operator == "||"):
+		run, skip := f.condition(n.ChildByFieldName("left"))
+		if operator == "||" {
+			run, skip = skip, run
+		}
+		yes, no = run.condition(n.ChildByFieldName("right"))
+		same := no // The answer that the left side gives when the right does not run.
+		if operator == "||" {
+			same = yes
+		}
+		joined := f.clone()
+		joined.merge(n, skip, same)
+		if operator == "||" {
+			return joined, no
+		}
+		return yes, joined
+	case kind == "instanceof_expression" && (n.ChildByFieldName("name") != nil || n.ChildByFieldName("pattern") != nil):
+		held := f.eval(n.ChildByFieldName("left"))
+		yes, no = f.clone(), f.clone()
+		yes.match(n, held)
+		return yes, no
+	case kind == "instanceof_expression":
+		f.discard(n.ChildByFieldName("left"))
+	case kind == "unary_expression":
+		f.discard(n.ChildByFieldName("operand"))
+	case kind == "binary_expression":
+		f.discard(n.ChildByFieldName("left"))
+		f.discard(n.ChildByFieldName("right"))
+	default:
+		f.discard(n)
+	}
+	return f.clone(), f.clone()
+}
+
+// arms walks both arms of a conditional expression, each in its own state.
+func (f *flow) arms(n *sitter.Node, walk func(*flow, *sitter.Node)) {
+	yes, no := f.condition(n.ChildByFieldName("condition"))
+	walk(yes, n.ChildByFieldName("consequence"))
+	walk(no, n.ChildByFieldName("alternative"))
+	f.merge(n, yes, no)
+}
+
 // eval gives the value of any expression. One that it does not know holds what
 // its parts hold.
 func (f *flow) eval(n *sitter.Node) value {
-	if n == nil || !f.spend(1) {
+	if n == nil || f.ended || !f.spend(1) {
 		return value{}
 	}
 	switch n.Kind() {
@@ -81,26 +128,19 @@ func (f *flow) eval(n *sitter.Node) value {
 	case "cast_expression":
 		return f.eval(n.ChildByFieldName("value"))
 	case "ternary_expression":
-		f.discard(n.ChildByFieldName("condition"))
-		var yes, no value
-		f.branches(n,
-			func(b *flow) { yes = b.eval(n.ChildByFieldName("consequence")) },
-			func(b *flow) { no = b.eval(n.ChildByFieldName("alternative")) })
-		return f.join(n, yes, no)
+		var parts []value
+		f.arms(n, func(b *flow, arm *sitter.Node) { parts = append(parts, b.eval(arm)) })
+		return f.join(n, parts...)
 	case "binary_expression":
 		return f.binary(n)
 	case "instanceof_expression":
-		if left := n.ChildByFieldName("left"); n.ChildByFieldName("name") == nil && n.ChildByFieldName("pattern") == nil {
-			f.discard(left)
-		} else {
-			f.match(n, f.eval(left))
-		}
+		f.discard(n)
 		return plainValue()
 	case "update_expression":
 		return f.update(n)
 	case "unary_expression":
 		if f.src.text(n.ChildByFieldName("operator")) == "!" {
-			f.discard(n.ChildByFieldName("operand"))
+			f.discard(n)
 			return plainValue()
 		}
 		return f.union(n, f.eval(n.ChildByFieldName("operand")))
@@ -118,7 +158,7 @@ func (f *flow) eval(n *sitter.Node) value {
 	case "lambda_expression":
 		return f.lambda(n)
 	case "switch_expression":
-		return f.choose(n, false)
+		return f.choose(n, valueExit, false)
 	}
 	var parts []value
 	for _, child := range codeChildren(n) {

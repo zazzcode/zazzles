@@ -76,6 +76,11 @@ func (v value) alternatives() []heldText {
 	return []heldText{{pieces: []parse.SQLTextPiece{{Hole: true}}, open: len(v.inputs) == 0}}
 }
 
+// read reports that nothing is behind the value but text of the source.
+func (v value) read() bool {
+	return len(v.inputs) == 0 && len(v.gaps) == 0 && !slices.ContainsFunc(v.alternatives(), func(t heldText) bool { return t.open || t.partial })
+}
+
 func (v *value) addGap(gaps ...analysis.Gap) {
 	for _, g := range gaps {
 		if len(v.gaps) < maxValueGaps && !slices.Contains(v.gaps, g) {
@@ -91,7 +96,7 @@ func (w *valueWalk) union(at *sitter.Node, parts ...value) value {
 		w.spend(len(p.inputs))
 		out.addGap(p.gaps...)
 		for _, in := range p.inputs {
-			if slices.ContainsFunc(out.inputs, func(o heldInput) bool { return o.source == in.source && o.at == in.at }) {
+			if slices.ContainsFunc(out.inputs, func(o heldInput) bool { return o.source == in.source && samePlace(o.at, in.at) }) {
 				continue
 			}
 			if len(out.inputs) == maxValueInputs {
@@ -102,6 +107,11 @@ func (w *valueWalk) union(at *sitter.Node, parts ...value) value {
 		}
 	}
 	return out
+}
+
+// Two walks of one expression make their own nodes for it.
+func samePlace(a, b *sitter.Node) bool {
+	return a == b || a != nil && b != nil && a.StartByte() == b.StartByte()
 }
 
 // One gap says it. What follows with the same value repeats nothing.

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -79,6 +80,15 @@ func TestJavaValueWalk(t *testing.T) {
 		{name: "finally", body: `String q = a; try { q = "x"; return; } finally { $(q); } $(b);`, calls: []string{"q<-a"}},
 		{name: "finally after a change", body: `String q = a; try { q = "x"; } finally { $(q); }`, calls: []string{"q<-a"}},
 		{name: "finally after two changes", body: `String q = "x"; try { q = a; q = "y"; } finally { $(q, b); } $(q, b);`, calls: []string{"q<-a, b<-b", "q<-, b<-b"}},
+		{name: "assignment in catch before finally", body: `String q = "x"; try { port.go(); } catch (Exception e) { q = a; return; } finally { $(q); }`, calls: []string{"q<-a"}},
+		{name: "break before finally", body: `String q = "x"; switch (b) { case "1": try { port.go(); break; } finally { q = a; } default: q = "y"; } $(q);`, calls: []string{"q<-a"}},
+		{name: "continue before finally", body: `String q = "x"; for (String s : port.all()) { try { q = a; continue; } finally { q = "y"; } } $(q, b);`, calls: []string{"q<-, b<-b"},
+			gaps: []string{loop + `for (String s : port.all()) { try { q = a; continue; } finally { q = "y"; } }`}},
+		{name: "yield that finally replaces", body: `$(switch (b) { default -> { try { yield a; } finally { yield b; } } });`, calls: []string{`switch (b) { default -> { try { yield a; } finally { yield b; } } }<-b`}},
+		{name: "yield through a switch statement", body: `$(switch (b) { default -> { switch (a) { default: yield b; } } });`, calls: []string{`switch (b) { default -> { switch (a) { default: yield b; } } }<-b`}},
+		{name: "return that finally replaces", body: `$(use(a, b)); } private String use(String x, String y) { try { return x; } finally { return y; }`, calls: []string{"use(a, b)<-b"}},
+		{name: "method that always throws", body: `String q = a; use(q); $(q); } private void use(String x) { $(x); throw new Error();`, calls: []string{"x<-a"}},
+		{name: "test that never gives false", body: `if (b == null || stop()) { return; } $(a); } private boolean stop() { throw new Error();`},
 		{name: "return in finally", body: `try { port.go(); } finally { if (a == null) { $(b); } return; } $(a);`, calls: []string{"b<-b"}},
 		{name: "after finally", body: `String q = a; try { q = "x"; } finally { $(b); } $(q);`, calls: []string{"b<-b"}},
 		{name: "for", body: `String q = "x"; for (int i = 0; i < 3; i++) { q += a; } $(q);`, calls: []string{"q<-a"}, gaps: []string{loop + `for (int i = 0; i < 3; i++) { q += a; }`}},
@@ -114,13 +124,29 @@ func TestJavaValueWalk(t *testing.T) {
 		{name: "text and name with the word default", body: `String q = a; switch (b) { case "default": q = "x"; break; case defaultMode: q = "y"; } $(q);`, calls: []string{"q<-a"}},
 		{name: "local of the group before", body: `switch (b) { case "1": String q = a; String p = a; case "2": $(q); break; case "3": p = b; $(p); $(q, b); }`,
 			calls: []string{"q<-a", "p<-b", "q<-, b<-b"}},
-		{name: "assignment after and", body: `String q = a; if (b != null && (q = b) != null) { $(q); } $(q);`, calls: []string{"q<-a+b", "q<-a+b"}},
+		{name: "assignment after and", body: `String q = a; if (b != null && (q = b) != null) { $(q); } $(q);`, calls: []string{"q<-b", "q<-b+a"}},
 		{name: "assignment after or", body: `String q = a; boolean c = b == null || (q = "x") == null; $(q);`, calls: []string{"q<-a"}},
 		{name: "assignment in both arms", body: `String q; String p = a == b ? (q = a) : (q = b); $(q, p);`, calls: []string{"q<-a+b, p<-a+b"}},
 		{name: "arms that are dropped", body: `if (a == b ? port.x(a) : port.y(b)) { $(a); }`, calls: []string{"a<-a"}},
 		{name: "pattern of instanceof", body: `Object o = a; if (b != null && o instanceof String s) { $(s); }`, calls: []string{"s<-a"}},
 		{name: "pattern after a return", body: `Object o = a; if (!(o instanceof String s)) { return; } $(s);`, calls: []string{"s<-a"}},
+		{name: "pattern name declared again in an if", body: `Object o = a; if (o instanceof String s) { $(s); } if (b == null) { String s = b; $(s); } $(a);`, calls: []string{"s<-a", "s<-b", "a<-a"}},
+		{name: "pattern name declared again in a for", body: `Object o = a; if (o instanceof String s) { } for (String s = b; port.more(); ) { $(s); } $(a);`, calls: []string{"s<-b", "a<-a"}},
+		{name: "pattern name declared again in a try", body: `Object o = a; boolean c = o instanceof String s; try { String s = b; $(s); } catch (Exception s) { $(s); } $(a);`, calls: []string{"s<-b", "a<-a"}},
+		{name: "pattern name declared again in a switch", body: `Object o = a; port.is(o instanceof String s); switch (b) { case "1": String s = b; $(s); } $(a);`, calls: []string{"s<-b", "a<-a"}},
+		{name: "pattern name in the other branch", body: `Object o = a; if (o instanceof String held) { } else { $(held); } $(held, a);`, calls: []string{"held<-, a<-a"}},
+		{name: "pattern name of a branch that ended", body: `Object o = a; if (o instanceof String held) { return; } $(held, a);`, calls: []string{"held<-, a<-a"}},
+		{name: "pattern after or", body: `Object o = a; if (!(o instanceof String s) || port.bad(s)) { return; } $(s);`, calls: []string{"s<-a"}},
+		{name: "pattern after a loop with a break", body: `Object o = a; while (!(o instanceof String held)) { break; } $(held, a);`, calls: []string{"held<-, a<-a"}},
+		{name: "assignment in a guard", body: `Object o = a; String q = "x"; switch (o) { case String s when port.ok(s) && (q = b) != null -> $(q); default -> port.go(); }`, calls: []string{"q<-b"}},
+		{name: "parameter hidden in a block", body: `{ String a = "x"; $(a, b); } $(a);`, calls: []string{"a<-, b<-b", "a<-a"}},
+		{name: "pattern after a loop", body: `Object o = a; while (!(o instanceof String s)) { o = b; } $(s);`, calls: []string{"s<-a"},
+			gaps: []string{loop + `while (!(o instanceof String s)) { o = b; }`}},
+		{name: "pattern in a conditional expression", body: `Object o = a; $(o instanceof String held ? held : held);`, calls: []string{"o instanceof String held ? held : held<-a"}},
+		{name: "assignment in a guard that is false", body: `Object o = a; String q = "x"; switch (o) { case String s when (q = b) == null -> port.go(); default -> $(q); }`, calls: []string{"q<-b"}},
+		{name: "assignment in the second dropped arm", body: `String q = "x"; if ((a == b ? port.go() : (q = a)) == null) { } $(q);`, calls: []string{"q<-a"}},
 		{name: "record pattern", body: `Object o = a; if (o instanceof Box(String s, Box(var t))) { $(s, t); }`, calls: []string{"s<-a, t<-a"}},
+		{name: "pattern name in the next case", body: `Object o = a; switch (o) { case String held: $(held); case "1": $(held, b); }`, calls: []string{"held<-a", "held<-, b<-b"}},
 		{name: "call in a guard", body: `Object o = a; switch (o) { case String s when $(s) -> port.go(); default -> port.go(); }`, calls: []string{"s<-a"}},
 		{name: "pattern of a case", body: `Object o = a; switch (o) { case String s when port.ok(s) -> $(s); case Box(var t) -> $(t); default -> $(b); }`, calls: []string{"s<-a", "t<-a", "b<-b"}},
 		{name: "fall through", body: `String q = "x"; switch (a) { case "1": q = a; case "2": $(q); }`, calls: []string{"q<-a"}},
@@ -204,5 +230,31 @@ func TestJavaValueWalkBounds(t *testing.T) {
 	r = report("one(a);" + level("one", "two") + level("two", "three") + "} private void three(String x) { " + strings.Repeat("port.check(x);", 40))
 	if len(r.Gaps) != 1 || r.Gaps[0].Kind != "work_limit" || r.Gaps[0].At != r.Files[0].Span {
 		t.Fatal(r.Gaps)
+	}
+}
+
+func TestJavaValueWalkFailure(t *testing.T) {
+	const src = httpImports + `@RestController class C { ` + loggingField + `
+ @GetMapping("/a") public void first(@RequestParam("token") String a) { LOG.info(a); String q = a; port.mark("SELECT * FROM t WHERE x = ?", q); fail(q.trim()); }
+ @GetMapping("/b") public void second(@RequestParam("token") String b) { LOG.info(b); fail(b); }
+ @GetMapping("/c") public void third(@RequestParam("token") String c) { String q = c; port.mark("SELECT * FROM t WHERE x = ?", q); }}`
+	valueStatementHook = func(s *source, n *sitter.Node) {
+		if strings.HasPrefix(s.text(n), "fail(") {
+			var none map[string]int
+			none["x"] = 1
+		}
+	}
+	defer func() { valueStatementHook = nil }()
+	r := loggingReport(t, src)
+	var uses []string
+	for _, u := range r.Uses {
+		uses = append(uses, u.Kind+" "+u.Dependencies[0].Source.Text)
+	}
+	slices.Sort(uses)
+	if !slices.Equal(uses, []string{`log_sink_candidate @RequestParam("token") String a`, `log_sink_candidate @RequestParam("token") String b`, `sql_query_candidate @RequestParam("token") String c`}) {
+		t.Errorf("uses %q", uses)
+	}
+	if len(r.Gaps) != 1 || r.Gaps[0].Kind != "java_value_walk_failed" || r.Gaps[0].At != r.Files[0].Span || !strings.Contains(r.Gaps[0].Detail, "nil map") {
+		t.Errorf("gaps %v", r.Gaps)
 	}
 }

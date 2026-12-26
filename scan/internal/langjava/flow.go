@@ -1,7 +1,9 @@
 package langjava
 
 import (
+	"fmt"
 	"maps"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -45,7 +47,7 @@ type flow struct {
 	limits []analysis.Gap
 	// Every parameter and local in scope. Another name is a field or a type.
 	env    map[string]*value
-	locals []string
+	locals []local
 	ended  bool
 	exits  []*exit
 	loops  []*openLoop
@@ -56,6 +58,12 @@ type flow struct {
 	returns *[]value
 }
 
+// A local is a declared name and what the name meant before.
+type local struct {
+	name   string
+	before *value
+}
+
 type visit struct {
 	call   *sitter.Node
 	method *method
@@ -64,8 +72,9 @@ type visit struct {
 type exitKind uint8
 
 const (
-	loopExit exitKind = iota
-	switchExit
+	loopExit   exitKind = iota
+	switchExit          // Of a statement. A yield passes through it.
+	valueExit           // Of a switch that gives a value.
 	labelExit
 )
 
@@ -73,13 +82,22 @@ const (
 type exit struct {
 	kind              exitKind
 	breaks, continues []*flow
-	yields            []value
+	yields            []yielded
+}
+
+// The value counts only while its way out is open. A finally block can end it.
+type yielded struct {
+	value value
+	way   *flow
 }
 
 type valueHandler struct {
 	method *method
 	ctx    *analysis.InvocationContext
 }
+
+// A test sets it to make the walk fail at a statement.
+var valueStatementHook func(*source, *sitter.Node)
 
 func (s *source) followValues(out *analysis.AnalysisReport, handlers []valueHandler, uses []analysis.CandidateUse, gaps []analysis.Gap) {
 	if len(handlers) == 0 {
@@ -96,17 +114,39 @@ func (s *source) followValues(out *analysis.AnalysisReport, handlers []valueHand
 		if s.remaining < 0 {
 			return
 		}
-		f := &flow{valueWalk: &valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before}, method: h.method, env: map[string]*value{}}
-		for _, p := range codeChildren(h.method.node.ChildByFieldName("parameters")) {
-			_, name := parameterParts(s, p)
-			f.env[name] = &value{}
-		}
-		for i := range h.ctx.Inputs {
-			in := &h.ctx.Inputs[i]
-			f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}}
-		}
-		f.statement(h.method.body)
+		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before})
 	}
+}
+
+// A failure leaves a gap on the file instead of ending the scan. What the walk
+// had added for the handler is taken back: a record can lack its last limits.
+func (s *source) followHandler(w *valueWalk) {
+	uses, gaps := len(w.out.Uses), len(w.out.Gaps)
+	defer func() {
+		cause := recover()
+		if cause == nil {
+			return
+		}
+		for _, g := range w.out.Gaps[gaps:] {
+			delete(w.written.gaps, gapPlace{g.Kind, g.At})
+		}
+		w.out.Uses, w.out.Gaps = w.out.Uses[:uses], w.out.Gaps[:gaps]
+		kind := fmt.Sprintf("%T", cause)
+		if err, ok := cause.(runtime.Error); ok {
+			kind = err.Error()
+		}
+		w.write(analysis.Gap{Kind: "java_value_walk_failed", Detail: "Following a request value through a Java handler of this file stopped: " + kind, At: s.file.Span})
+	}()
+	f := &flow{valueWalk: w, method: w.handler, env: map[string]*value{}}
+	for _, p := range codeChildren(w.handler.node.ChildByFieldName("parameters")) {
+		_, name := parameterParts(s, p)
+		f.env[name] = &value{}
+	}
+	for i := range w.ctx.Inputs {
+		in := &w.ctx.Inputs[i]
+		f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}}
+	}
+	f.statement(w.handler.body)
 }
 
 func (w *valueWalk) spend(n int) bool {
@@ -139,8 +179,8 @@ func (f *flow) clone() *flow {
 	return &c
 }
 
-// merge continues with every branch that did not end. The names are those in
-// scope before the branches.
+// merge continues with every branch that did not end. The names are those that
+// are in scope before the branches and in each of them.
 func (f *flow) merge(at *sitter.Node, branches ...*flow) {
 	branches = slices.DeleteFunc(branches, func(b *flow) bool { return b.ended })
 	if len(branches) == 0 {
@@ -154,47 +194,31 @@ func (f *flow) merge(at *sitter.Node, branches ...*flow) {
 		for _, b := range branches[1:] {
 			held = f.either(at, held, b.env[name])
 		}
-		env[name] = held
+		if held != nil {
+			env[name] = held
+		}
 	}
 	f.env, f.ended = env, false
 }
 
-// branches walks parts of which any one, or none that changes anything, can
-// run. A pattern variable that a part declares stays known after it.
-func (f *flow) branches(at *sitter.Node, parts ...func(*flow)) {
-	mark := len(f.locals)
-	var ends []*flow
-	for _, part := range parts {
-		b := f.clone()
-		part(b)
-		ends = append(ends, b)
-	}
-	f.merge(at, slices.Clone(ends)...)
-	for _, b := range ends {
-		f.adopt(b, mark)
-	}
-}
-
-// adopt takes over the names that b declared after the mark.
-func (f *flow) adopt(b *flow, mark int) {
-	for _, name := range b.locals[mark:] {
-		f.env[name] = b.env[name]
-		f.locals = append(f.locals, name)
-	}
-}
-
 func (w *valueWalk) either(at *sitter.Node, a, b *value) *value {
-	if a == b {
+	if a == b || a == nil {
 		return a
+	}
+	if b == nil {
+		return nil
 	}
 	v := w.join(at, *a, *b)
 	return &v
 }
 
 func (f *flow) declare(name *sitter.Node, v value) {
-	id := f.src.text(name)
-	f.env[id] = &v
-	f.locals = append(f.locals, id)
+	f.bind(f.src.text(name), &v)
+}
+
+func (f *flow) bind(name string, v *value) {
+	f.locals = append(f.locals, local{name, f.env[name]})
+	f.env[name] = v
 }
 
 // A name that is not in scope is a field, which holds no input.
@@ -213,11 +237,15 @@ func (f *flow) assign(at *sitter.Node, name string, v value) {
 	}
 }
 
-// leaveScope drops the names declared since the mark, so that a field with the
-// same name is not read as a local.
+// leaveScope gives each name declared since the mark the meaning that it had
+// before. A field with the same name is then not read as a local.
 func (f *flow) leaveScope(mark int) {
-	for _, name := range f.locals[mark:] {
-		delete(f.env, name)
+	for _, l := range slices.Backward(f.locals[mark:]) {
+		if l.before == nil {
+			delete(f.env, l.name)
+		} else {
+			f.env[l.name] = l.before
+		}
 	}
 	f.locals = f.locals[:mark]
 }
@@ -225,6 +253,9 @@ func (f *flow) leaveScope(mark int) {
 func (f *flow) statement(n *sitter.Node) {
 	if n == nil || f.ended || !f.spend(1) {
 		return
+	}
+	if valueStatementHook != nil {
+		valueStatementHook(f.src, n)
 	}
 	mark := len(f.locals)
 	switch n.Kind() {
@@ -235,7 +266,11 @@ func (f *flow) statement(n *sitter.Node) {
 		f.leaveScope(mark)
 	case "expression_statement":
 		for _, child := range codeChildren(n) {
-			f.discard(child)
+			if child.Kind() == "switch_expression" {
+				f.choose(child, switchExit, true)
+			} else {
+				f.discard(child)
+			}
 		}
 	case "local_variable_declaration":
 		for _, child := range codeChildren(n) {
@@ -245,10 +280,12 @@ func (f *flow) statement(n *sitter.Node) {
 			}
 		}
 	case "return_statement":
+		var given value
 		for _, child := range codeChildren(n) {
-			if v := f.eval(child); f.returns != nil {
-				*f.returns = append(*f.returns, f.step(v, "return_value", child))
-			}
+			given = f.step(f.eval(child), "return_value", child)
+		}
+		if f.returns != nil && !f.ended {
+			*f.returns = append(*f.returns, given)
 		}
 		f.ended = true
 	case "throw_statement":
@@ -257,22 +294,32 @@ func (f *flow) statement(n *sitter.Node) {
 		}
 		f.ended = true
 	case "if_statement":
-		f.discard(n.ChildByFieldName("condition"))
-		f.branches(n,
-			func(b *flow) { b.statement(n.ChildByFieldName("consequence")) },
-			func(b *flow) { b.statement(n.ChildByFieldName("alternative")) })
+		f.branch(n)
 	case "switch_expression":
-		f.discard(n)
+		f.choose(n, switchExit, true)
 	case "try_statement", "try_with_resources_statement":
 		f.try(n)
 	case "for_statement", "enhanced_for_statement", "while_statement", "do_statement":
 		f.loop(n)
-		f.leaveScope(mark)
 	case "break_statement", "continue_statement", "yield_statement":
 		f.exit(n)
 	default:
 		f.unreadStatement(n)
 	}
+}
+
+// Without an else, what follows a branch that ended runs only when the
+// condition is false, and keeps the pattern variables of that case.
+func (f *flow) branch(n *sitter.Node) {
+	other := n.ChildByFieldName("alternative")
+	yes, no := f.condition(n.ChildByFieldName("condition"))
+	yes.statement(n.ChildByFieldName("consequence"))
+	if other == nil && yes.ended {
+		f.env, f.locals, f.ended = no.env, no.locals, no.ended
+		return
+	}
+	no.statement(other)
+	f.merge(n, yes, no)
 }
 
 func (f *flow) unreadStatement(n *sitter.Node) {
@@ -310,10 +357,10 @@ func (f *flow) exit(n *sitter.Node) {
 	for _, e := range slices.Backward(f.exits) {
 		switch {
 		case n.Kind() == "yield_statement":
-			if e.kind != switchExit {
+			if e.kind != valueExit {
 				continue
 			}
-			e.breaks, e.yields = append(e.breaks, &state), append(e.yields, given)
+			e.breaks, e.yields = append(e.breaks, &state), append(e.yields, yielded{given, &state})
 		case n.Kind() == "continue_statement":
 			if e.kind != loopExit {
 				continue
@@ -332,6 +379,7 @@ func (f *flow) exit(n *sitter.Node) {
 
 func (f *flow) try(n *sitter.Node) {
 	f.spend(len(f.env))
+	before := f.leaving()
 	seen := maps.Clone(f.env)
 	body := f.clone()
 	body.tries = append(slices.Clip(f.tries), seen)
@@ -366,13 +414,57 @@ func (f *flow) try(n *sitter.Node) {
 		f.merge(n, branches...)
 		return
 	}
-	// The block runs on every way out, also after a return or an exception. Walk
-	// it once for all of them and once for those that go on after it.
+	// The block runs on every way out. Walk it first for all of them together,
+	// also after an exception, so that its records hold every value. Then each
+	// way goes on with the state after it, or ends with it.
+	ways, returned := f.waysSince(before), f.leaving().returns
 	always := f.clone()
 	always.env = seen
 	f.merge(n, branches...)
 	for _, block := range codeChildren(final) {
 		always.statement(block)
+		if always.ended && f.returns != nil {
+			*f.returns = slices.Delete(*f.returns, before.returns, returned)
+		}
+		for _, way := range ways {
+			after := f.clone()
+			after.ended = way.ended
+			for name := range after.env {
+				after.env[name] = way.env[name]
+			}
+			after.statement(block)
+			way.env, way.ended = after.env, after.ended
+		}
 		f.statement(block)
 	}
+}
+
+// leaving counts what the open statements and the method have been given.
+type leaving struct {
+	exits   []exit
+	returns int
+}
+
+func (f *flow) leaving() leaving {
+	var l leaving
+	for _, e := range f.exits {
+		l.exits = append(l.exits, *e)
+	}
+	if f.returns != nil {
+		l.returns = len(*f.returns)
+	}
+	return l
+}
+
+// waysSince lists the states that left through an open statement. One that has
+// a label can be with several statements.
+func (f *flow) waysSince(before leaving) (ways []*flow) {
+	for i, e := range f.exits {
+		for _, way := range slices.Concat(e.breaks[len(before.exits[i].breaks):], e.continues[len(before.exits[i].continues):]) {
+			if !slices.Contains(ways, way) {
+				ways = append(ways, way)
+			}
+		}
+	}
+	return ways
 }

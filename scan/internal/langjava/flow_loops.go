@@ -18,17 +18,19 @@ type openLoop struct {
 	names map[string]bool
 }
 
-// A counter in the head changes in every round and brings no input.
+// A counter in the head changes in every round. While its value is fully read, a
+// later round brings nothing that this walk did not see.
 func (l *openLoop) assigned(name string, v value) {
 	if l.outside[name] != nil {
 		l.changed, l.names[name] = true, true
 	}
-	l.changed = l.changed || l.head[name] != nil && len(v.inputs) > 0
+	l.changed = l.changed || l.head[name] != nil && !v.read()
 }
 
 func (f *flow) loop(n *sitter.Node) {
 	cursor := n.Walk()
 	defer cursor.Close()
+	mark := len(f.locals)
 	open := &openLoop{outside: maps.Clone(f.env), names: map[string]bool{}}
 	f.spend(len(f.env))
 	for _, init := range n.ChildrenByFieldName("init", cursor) {
@@ -49,11 +51,26 @@ func (f *flow) loop(n *sitter.Node) {
 	around, first := f.loops, len(f.out.Uses)
 	before := f.leaving()
 	f.loops = append(slices.Clip(around), open)
-	f.round(n, items, n.ChildrenByFieldName("update", cursor))
+	patterns := f.round(n, items, n.ChildrenByFieldName("update", cursor))
 	f.loops = around
+	defer func() {
+		// The names of the head end here. A pattern variable that the last
+		// test left behind stays.
+		var kept []*value
+		for _, l := range patterns {
+			kept = append(kept, f.env[l.name])
+		}
+		f.leaveScope(mark)
+		for i, l := range patterns {
+			f.bind(l.name, kept[i])
+		}
+	}()
 	// Without work left the rest of the round is not known.
 	if !open.changed && f.src.remaining >= 0 {
 		return
+	}
+	for _, l := range patterns {
+		open.names[l.name] = true // Matched against a value of the last round.
 	}
 	gap := f.place(loopGap, n, "Java loop changes a name from outside it. Its body is read once, so a later round can bring another value.")
 	f.markLoop(open.names, gap, before)
@@ -67,23 +84,6 @@ func (f *flow) loop(n *sitter.Node) {
 }
 
 const loopGap = "java_loop_unresolved"
-
-// leaving counts what the open statements and the method have been given.
-type leaving struct {
-	exits   []exit
-	returns int
-}
-
-func (f *flow) leaving() leaving {
-	var l leaving
-	for _, e := range f.exits {
-		l.exits = append(l.exits, *e)
-	}
-	if f.returns != nil {
-		l.returns = len(*f.returns)
-	}
-	return l
-}
 
 // markLoop puts the gap of a loop on the values that can come out of it: those
 // of the names that it changed, on every way, and those that it returned.
@@ -102,12 +102,12 @@ func (f *flow) markLoop(names map[string]bool, gap analysis.Gap, before leaving)
 	for _, seen := range f.tries {
 		mark(seen)
 	}
+	for _, way := range f.waysSince(before) {
+		mark(way.env)
+	}
 	for i, e := range f.exits {
-		for _, way := range slices.Concat(e.breaks[len(before.exits[i].breaks):], e.continues[len(before.exits[i].continues):]) {
-			mark(way.env)
-		}
 		for j := len(before.exits[i].yields); j < len(e.yields); j++ {
-			e.yields[j].addGap(gap)
+			e.yields[j].value.addGap(gap)
 		}
 	}
 	if f.returns != nil {
@@ -117,14 +117,18 @@ func (f *flow) markLoop(names map[string]bool, gap analysis.Gap, before leaving)
 	}
 }
 
-func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) {
-	if n.Kind() == "enhanced_for_statement" {
-		f.declare(n.ChildByFieldName("name"), f.step(items, "assignment", n.ChildByFieldName("value")))
-	} else if n.Kind() != "do_statement" {
-		f.discard(n.ChildByFieldName("condition"))
+// round walks a loop once and returns the pattern variables that Java keeps after
+// it: those of a test that is false, when no break skips the test.
+func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) (patterns []local) {
+	test := n.ChildByFieldName("condition")
+	body, done := f.clone(), f.clone()
+	switch n.Kind() {
+	case "enhanced_for_statement":
+		body.declare(n.ChildByFieldName("name"), f.step(items, "assignment", n.ChildByFieldName("value")))
+	case "for_statement", "while_statement":
+		body, done = f.condition(test)
 	}
 	leave := &exit{kind: loopExit}
-	body := f.clone()
 	body.exits = append(slices.Clip(f.exits), leave)
 	body.statement(n.ChildByFieldName("body"))
 	again := *body
@@ -134,9 +138,18 @@ func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) {
 			body.discard(&update)
 		}
 	}
-	before := *f
-	f.merge(n, append(leave.breaks, &before, body)...)
 	if n.Kind() == "do_statement" {
-		f.discard(n.ChildByFieldName("condition"))
+		// The body ran before the test, whatever the answer is.
+		_, done = body.condition(test)
+		f.merge(n, append(leave.breaks, done)...)
+	} else {
+		f.merge(n, append(leave.breaks, done, body)...)
 	}
+	if len(leave.breaks) == 0 {
+		patterns = done.locals[len(f.locals):]
+		for _, l := range patterns {
+			f.bind(l.name, done.env[l.name])
+		}
+	}
+	return patterns
 }

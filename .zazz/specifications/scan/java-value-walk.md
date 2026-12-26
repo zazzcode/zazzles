@@ -67,8 +67,8 @@ without reading it against this contract).
    parenthesis, a cast, a conditional expression and an assignment give the join of their parts. A part that may not run, the right
    side of `&&` and `||` and each arm of a conditional expression, is evaluated on a copy of the names, and the
    copies are joined. A pattern variable takes the value of the expression that it is matched against, and is a name
-   only where Java keeps it: in the statement that matches it, and after an `if` without `else` whose branch
-   ended. Leaving a scope gives a name the binding that it had before the scope. A call that
+   only where Java keeps it: where the match is known to have held, which includes the code after an `if`
+   without `else` whose branch ended and after a loop that ends only when its condition is false. Leaving a scope gives a name the binding that it had before the scope. A call that
    the walk does not know gives the join of its receiver and arguments, marked as not fully read, with one gap
    `java_call_unread` at the call when that join holds an input and the result is used: assigned, passed on
    or returned. A result that is dropped, or used only in a condition, gives no gap. An object creation and
@@ -79,7 +79,8 @@ without reading it against this contract).
    replaces it. A block, `if`/`else`, `switch`, `try` with resources, `catch` and `finally`, and the loops are
    walked: each branch starts from a copy of the values and the copies are joined after it. A local that one
    group of a `switch` declares is known in the groups after it. A loop body is
-   walked once and joined with the state before it. When the body, the condition or the update of a loop
+   walked once and joined with the state before it; the body of a `do` always runs, so its state is not
+   joined with the one before. When the body, the condition or the update of a loop
    changes a name that was set outside it, a later round can bring a value that the single walk did not
    see. Every record of a call inside that loop, and every record of a later call that uses a name which
    the loop changed, carries a gap `java_loop_unresolved` and that loop under its coverage. A name that
@@ -119,8 +120,9 @@ without reading it against this contract).
    `internal/scanreceipt` and both readers accept for Java SQL today. If a report of a sample is refused, find
    the rule and bring it to the lead before changing a reader.
 9. **A failure of the walk is seen and loses nothing.** The new walk adds records to what the straight-line
-   walk wrote. When it fails on a file, the records and gaps written before stay, the file gets one gap
-   `java_value_walk_failed`, and the scan goes on. It never ends the scan.
+   walk wrote. When it fails in a handler, what it added for that handler is taken back, because such a record
+   could lack a limit; the records and gaps of the straight-line walk and of the other handlers stay, the
+   file gets one gap `java_value_walk_failed`, and the scan goes on. It never ends the scan.
 10. **Cost.** Work is bounded per file as today. The scan of each sample takes at most twice the time of the
    base.
 
@@ -151,8 +153,9 @@ hold a request value; collections; lambdas and inner classes as values; types; t
    that can arrive at an argument is in the record, or the record carries a limit, or (the stated loop
    limit) there is no record because no argument holds an input after one round; a record without a limit
    names no input that cannot arrive, outside the known over-approximations of `catch`. The seeds are
-   fixed, the test runs at least 20,000 programs in the ordinary test run, and it prints the seed of a
-   failure. Run it once with 200,000 for the pull request.
+   fixed, the test runs at least 20,000 programs in the ordinary test run and 1,000 under the race
+   detector, and it prints the seed of a failure. Run it once with 200,000 for the pull request. Labels,
+   lambdas and record patterns are not generated; they have rows in the table of step 1.
 1. **The walk.** `TestJavaValueWalk`, table-driven on small handlers, asserts for a marked call which inputs
    reach which argument and which gaps are written:
    - declaration, reassignment, `+=`, concatenation, a cast, a conditional expression;

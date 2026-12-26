@@ -24,7 +24,7 @@ func (f *flow) call(n *sitter.Node, discard bool) value {
 	object := n.ChildByFieldName("object")
 	receiver := f.eval(object)
 	nodes, args := f.arguments(n)
-	if f.src.remaining < 0 {
+	if f.src.remaining < 0 || f.ended {
 		return value{}
 	}
 	detail := "Java call is not read. Its result keeps the inputs of the receiver and the arguments."
@@ -62,13 +62,14 @@ func (f *flow) enter(n *sitter.Node, target *method, nodes []*sitter.Node, args 
 		inner.env[f.src.text(p.ChildByFieldName("name"))] = &v
 	}
 	inner.statement(target.body)
-	if len(*inner.returns) == 0 {
-		return value{}, true
+	var result value
+	if len(*inner.returns) > 0 {
+		result = f.join(n, *inner.returns...)
+	} else {
+		// A method that always throws ends the way of its caller.
+		f.ended = inner.ended && !target.overridable()
 	}
-	result := f.join(n, *inner.returns...)
-	if len(result.inputs) > 0 {
-		result.addGap(inner.limits[len(f.limits):]...)
-	}
+	result.addGap(inner.limits[len(f.limits):]...)
 	return result, true
 }
 

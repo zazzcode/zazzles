@@ -8,7 +8,7 @@ import (
 
 // Each case starts from the state before the switch, and also from the end of
 // the case above it when that one falls through.
-func (f *flow) choose(n *sitter.Node, discard bool) value {
+func (f *flow) choose(n *sitter.Node, kind exitKind, discard bool) value {
 	groups := codeChildren(n.ChildByFieldName("body"))
 	var chosen value
 	if slices.ContainsFunc(groups, func(g *sitter.Node) bool { return len(casePatterns(g)) > 0 }) {
@@ -16,42 +16,35 @@ func (f *flow) choose(n *sitter.Node, discard bool) value {
 	} else {
 		f.discard(n.ChildByFieldName("condition"))
 	}
-	leave := &exit{kind: switchExit}
+	leave := &exit{kind: kind}
 	var ends []*flow
 	var above *flow
+	var declared []local // By the groups above. The names stay in scope.
 	complete := false
 	for _, group := range groups {
 		b := f.clone()
 		b.exits = append(slices.Clip(f.exits), leave)
+		for _, l := range declared {
+			b.bind(l.name, &value{}) // Not set on the way from the head of the switch.
+		}
 		if above != nil {
 			start := *b
 			b.merge(group, &start, above)
-			b.adopt(above, len(f.locals))
-			if above.ended {
-				// The names are in scope and have no value yet.
-				for _, name := range above.locals[len(f.locals):] {
-					b.env[name] = &value{}
-				}
-			}
 		}
+		known := len(b.locals)
 		for _, pattern := range casePatterns(group) {
 			b.match(pattern, chosen)
 		}
+		b = f.guard(group, b)
+		own := len(b.locals)
 		rule := group.Kind() == "switch_rule"
 		for _, child := range codeChildren(group) {
 			switch {
 			case child.Kind() == "switch_label":
 				complete = complete || defaultLabel(child)
-				for _, part := range codeChildren(child) {
-					if part.Kind() == "guard" {
-						for _, test := range codeChildren(part) {
-							b.discard(test)
-						}
-					}
-				}
 			case rule && !discard && child.Kind() == "expression_statement":
 				for _, given := range codeChildren(child) {
-					leave.yields = append(leave.yields, b.eval(given))
+					leave.yields = append(leave.yields, yielded{b.eval(given), b})
 				}
 			default:
 				b.statement(child)
@@ -60,7 +53,7 @@ func (f *flow) choose(n *sitter.Node, discard bool) value {
 		if rule {
 			ends = append(ends, b)
 		} else {
-			above = b
+			above, declared = b, slices.Concat(b.locals[len(f.locals):known], b.locals[own:])
 		}
 	}
 	if above != nil {
@@ -71,10 +64,35 @@ func (f *flow) choose(n *sitter.Node, discard bool) value {
 		ends = append(ends, &before)
 	}
 	f.merge(n, append(ends, leave.breaks...)...)
-	if discard || len(leave.yields) == 0 {
+	var given []value
+	for _, y := range leave.yields {
+		if !y.way.ended {
+			given = append(given, y.value)
+		}
+	}
+	if discard || len(given) == 0 {
 		return value{}
 	}
-	return f.join(n, leave.yields...)
+	return f.join(n, given...)
+}
+
+// guard evaluates the guards of a case. When one is false, the cases below it are
+// tried in the state that it left.
+func (f *flow) guard(group *sitter.Node, b *flow) *flow {
+	for _, label := range codeChildren(group) {
+		if label.Kind() != "switch_label" {
+			continue
+		}
+		for _, part := range codeChildren(label) {
+			if part.Kind() == "guard" {
+				yes, no := b.condition(codeChildren(part)[0])
+				before := *f
+				f.merge(part, &before, no)
+				b = yes
+			}
+		}
+	}
+	return b
 }
 
 func casePatterns(group *sitter.Node) (patterns []*sitter.Node) {

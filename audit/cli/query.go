@@ -150,7 +150,7 @@ func parseQuery(args []string) (queryOptions, error) {
 	fs.BoolVar(&o.units, "units", false, "add the other counting units")
 	fs.IntVar(&o.limit, "limit", 200, "most lines of a list output")
 	fs.StringVar(&o.section, "section", "", "one evidence section")
-	fs.StringVar(&o.runtime, "runtime", "", "node, python or php")
+	fs.StringVar(&o.runtime, "runtime", "", "node, python, php or java")
 	fs.StringVar(&o.environment, "environment", "", "one runtime environment")
 	fs.BoolVar(&o.declarations, "declarations", false, "each row's declarations in full")
 	fs.Func("link", "a separately audited member bundle; repeatable", func(dir string) error {
@@ -196,7 +196,7 @@ func parseQuery(args []string) (queryOptions, error) {
 	case o.sub == "runtime" && o.format != "jsonl":
 		return o, usageFailure("usage", "--format must be jsonl for runtime")
 	case o.runtime != "" && !slices.Contains(runtimeNames, o.runtime):
-		return o, usageFailure("usage", "--runtime must be node, python or php")
+		return o, usageFailure("usage", "--runtime must be node, python, php or java")
 	case o.sub != "evidence" && o.format != "jsonl" && o.format != "table":
 		return o, usageFailure("usage", "--format must be jsonl or table")
 	case o.scope != "" && o.scope != "prod" && o.scope != "dev":

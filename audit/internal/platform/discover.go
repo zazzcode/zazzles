@@ -43,9 +43,13 @@ type RuntimeSites struct {
 	Steps   []RuntimeStep
 	Aliases []StageAlias
 	Bases   []ImageText
+	// Unreadable are the Azure Pipelines files that are no single YAML document. They are no
+	// platform limit: the walk reads such a file for a runtime version only.
+	Unreadable []string
 }
 
-// RuntimeStep is a GitHub Actions setup-node, setup-python or setup-php step. Input names the
+// RuntimeStep is a GitHub Actions setup-node, setup-python, setup-php or setup-java step, or,
+// with AzureTask, a Maven or Gradle task of Azure Pipelines. Input names the
 // `with` key read (node-version or node-version-file, for example) and Value its scalar text.
 // Matrix holds the finite list of the matrix key Value names; Include marks a key that
 // matrix.include entries also set, so the list alone, or no list, does not hold every value.
@@ -53,7 +57,7 @@ type RuntimeStep struct {
 	File, Job, Runtime, Input, Value string
 	Line                             int
 	Matrix                           []string
-	Include                          bool
+	Include, AzureTask               bool
 }
 
 // StageAlias names the image of the stage a Dockerfile stage_alias stage builds from, and the
@@ -161,6 +165,8 @@ func declarationKind(relative string) string {
 	}
 	stem := strings.TrimSuffix(name, path.Ext(name))
 	switch {
+	case strings.HasPrefix(stem, "azure-pipelines"):
+		return "azure_pipelines"
 	case stem == "compose" || stem == "docker-compose" || strings.HasPrefix(stem, "compose.") || strings.HasPrefix(stem, "docker-compose."):
 		return "compose"
 	case path.Dir(relative) == ".github/workflows":
@@ -173,8 +179,12 @@ func declarationKind(relative string) string {
 }
 
 func (d *discovery) read(relative, kind string, data []byte) {
-	if kind == "dockerfile" {
+	switch kind {
+	case "dockerfile":
 		d.readDockerfile(relative, data)
+		return
+	case "azure_pipelines":
+		d.readAzurePipelines(relative, data)
 		return
 	}
 	d.readConfiguration(relative, kind, data)

@@ -68,7 +68,12 @@ func derive(raw Raw, s *freshness.Snapshot, legacyTargets bool) (model.Runtimes,
 			deployed = deployed || key.environment == "runtime" || strings.HasPrefix(key.environment, "observed:")
 		}
 		if !deployed {
-			projectRow.Limits = sortedSet(append(projectRow.Limits, "deployment_unobserved"))
+			limit := "deployment_unobserved"
+			if runtime == javaRuntime {
+				// An image can name the Java that runs; Audit does not read it yet.
+				limit = "image_java_not_read"
+			}
+			projectRow.Limits = sortedSet(append(projectRow.Limits, limit))
 		}
 		slices.SortStableFunc(rows, func(a, b model.RuntimeRow) int {
 			return cmp.Or(cmp.Compare(environmentRank(a.Environment), environmentRank(b.Environment)),
@@ -167,7 +172,10 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 	if matrixUnknown && row.Status == "supported" {
 		row.Status = "unknown"
 	}
-	if len(row.Lines) > 0 {
+	if key.runtime == javaRuntime {
+		// No suggestion: which line comes next depends on the vendor, which is not read.
+		javaRow(&row, s)
+	} else if len(row.Lines) > 0 {
 		floor := row.Lines[len(row.Lines)-1].Line
 		if projectFloor != "" && freshness.CompareLineKeys(projectFloor, floor) > 0 {
 			floor = projectFloor

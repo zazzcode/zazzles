@@ -12,6 +12,9 @@ func RuntimeOfEcosystem(ecosystem string) string {
 		return "node"
 	case ecosystem == "python" || ecosystem == "php":
 		return ecosystem
+	case ecosystem == EcosystemMaven || ecosystem == EcosystemGradle || ecosystem == "jvm":
+		// jvm is a Gradle project without an inventory: its packages are not audited, its Java is read.
+		return "java"
 	}
 	return ""
 }
@@ -55,11 +58,21 @@ type RuntimeRow struct {
 	// SuggestedReason is the target policy's reason for Suggested (newest_maintained, or
 	// stepped_down:lts_unrecorded on a snapshot without Node.js LTS starts); Fallback and
 	// FallbackEnd name the smallest maintained line with twelve months of support.
-	SuggestedReason string   `json:"suggested_reason,omitempty"`
-	Fallback        string   `json:"fallback,omitempty"`
-	FallbackEnd     string   `json:"fallback_end,omitempty"`
-	Declarations    []string `json:"declarations"`
-	Limits          []string `json:"limits"`
+	SuggestedReason string `json:"suggested_reason,omitempty"`
+	Fallback        string `json:"fallback,omitempty"`
+	FallbackEnd     string `json:"fallback_end,omitempty"`
+	// Vendor and Sources are Java's: Vendor is not_read while Audit does not look for the
+	// publisher of the build, and Sources are the pages that the row's status rests on.
+	Vendor       string          `json:"vendor,omitempty"`
+	Sources      []RuntimeSource `json:"sources,omitempty"`
+	Declarations []string        `json:"declarations"`
+	Limits       []string        `json:"limits"`
+}
+
+// RuntimeSource is a page and the day on which the schedule snapshot read it.
+type RuntimeSource struct {
+	URL       string `json:"url"`
+	Retrieved string `json:"retrieved"`
 }
 
 // RuntimeLine is the support status of one governing line at the assessment instant.

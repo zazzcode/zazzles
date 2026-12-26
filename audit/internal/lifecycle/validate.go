@@ -24,6 +24,8 @@ var sourceEnvironments = map[string][]string{
 	"composer_require": {"project"}, "composer_platform": {"platform"}, "lock_platform_override": {"platform"},
 	"php_version_file": {"local"}, "runtime_evidence": nil, "setup_node": {"ci"}, "setup_python": {"ci"},
 	"setup_php": {"ci"}, "container_stage": {"build", "runtime", "ci"},
+	"maven_compiler": {"project"}, "gradle_toolchain": {"project"}, "gradle_compatibility": {"project"},
+	"java_version_file": {"local"}, "sdkmanrc": {"local"}, "tool_versions": {"local"}, "setup_java": {"ci"}, "azure_task": {"ci"},
 }
 
 var (
@@ -32,7 +34,7 @@ var (
 	bindings          = []string{"direct", "inherited", "indirect", "observed", "detector"}
 	declarationLimits = []string{"variable_unresolved", "matrix_include_unsupported", "floating_tag", "marker_conflict",
 		"unsupported_syntax", "unsupported_implementation", "platform_check_disabled", "dockerfile_incomplete",
-		"declaration_oversized"}
+		"declaration_oversized", "parent_not_read"}
 	idPattern           = regexp.MustCompile(`^rd:[0-9a-f]{64}$`)
 	linePattern         = regexp.MustCompile(`^[0-9]{1,4}(?:\.[0-9]{1,4})?$`)
 	hexPattern          = regexp.MustCompile(`^[0-9a-f]{64}$`)

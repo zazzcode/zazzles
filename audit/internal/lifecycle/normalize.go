@@ -48,9 +48,12 @@ var (
 )
 
 // versionText normalizes a version file line or a setup action literal: a full release is
-// exact, a major (Node) or major.minor (Python, PHP) is a line, an alias is floating.
+// exact, a major (Node, Java) or major.minor (Python, PHP) is a line, an alias is floating.
 func versionText(runtime, text string) norm {
 	text = strings.TrimSpace(text)
+	if runtime == javaRuntime {
+		return javaVersionText(text)
+	}
 	if runtime == "node" {
 		lower := strings.ToLower(text)
 		if slices.Contains(nodeAliases, lower) || strings.HasPrefix(lower, "lts/") {
@@ -356,8 +359,13 @@ func normalizeText(runtime, source, field, text string, schedule *freshness.Snap
 	switch source {
 	case "engines":
 		return enginesNorm(text), true
-	case "nvmrc", "node_version_file", "python_version_file", "php_version_file":
+	case "nvmrc", "node_version_file", "python_version_file", "php_version_file", "java_version_file", "sdkmanrc", "tool_versions":
 		return versionText(runtime, text), true
+	case "maven_compiler":
+		// An empty text marks a parent that was not read; the text alone does not say so.
+		return javaLevel(text), text != ""
+	case "gradle_toolchain", "gradle_compatibility":
+		return gradleNorm(source, text), true
 	case "requires_python":
 		return pythonSpecifier(text, schedule), true
 	case "poetry_python":
@@ -379,7 +387,7 @@ func normalizeText(runtime, source, field, text string, schedule *freshness.Snap
 		return lineOf(runtime, "exact", text), true
 	case "detector_interpreter":
 		return detectorVersion(text), true
-	case "setup_node", "setup_python", "setup_php":
+	case "setup_node", "setup_python", "setup_php", "setup_java", "azure_task":
 		// A literal version input; a matrix or other expression also depends on its job.
 		switch {
 		case strings.HasSuffix(field, "-file"):

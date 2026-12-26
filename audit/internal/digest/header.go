@@ -1,6 +1,7 @@
 package digest
 
 import (
+	"cmp"
 	"path"
 	"slices"
 	"strconv"
@@ -359,7 +360,35 @@ func lifecycleCondition(r *model.Runtimes, p model.Project) string {
 			line += " until " + span(project.FallbackEnd)
 		}
 	}
-	return line + "; no runtime baseline."
+	return line + javaCondition(rows) + "; no runtime baseline."
+}
+
+// javaCondition names the lines of a Java project, that their vendor was not read, and the pages
+// that their status rests on. It is empty for rows without such pages.
+func javaCondition(rows []model.RuntimeRow) string {
+	var lines, pages []string
+	for _, row := range rows {
+		for _, l := range row.Lines {
+			lines = append(lines, l.Line)
+		}
+		for _, page := range row.Sources {
+			pages = append(pages, page.URL+" (read "+page.Retrieved+")")
+		}
+	}
+	if len(pages) == 0 {
+		return ""
+	}
+	slices.SortFunc(lines, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+	line := ", vendor not read"
+	for i, l := range slices.Compact(lines) {
+		label := ", "
+		if i == 0 {
+			label = ", lines "
+		}
+		line += label + span(l)
+	}
+	slices.Sort(pages)
+	return line + ", status from " + strings.Join(slices.Compact(pages), ", ")
 }
 
 // maxRuntimeImages bounds the image references named in the runtime condition.

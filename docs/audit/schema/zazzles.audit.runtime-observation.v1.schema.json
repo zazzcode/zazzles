@@ -19,7 +19,7 @@
       "pattern": "^[a-z][a-z0-9_-]{0,39}$"
     },
     "runtime": {
-      "description": "The runtime: node, python or php.",
+      "description": "The runtime: node, python, php or java.",
       "type": "string",
       "enum": [
         "node",

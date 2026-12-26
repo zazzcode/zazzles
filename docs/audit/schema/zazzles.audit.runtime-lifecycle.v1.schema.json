@@ -127,7 +127,7 @@
           "type": "string"
         },
         "runtime": {
-          "description": "The runtime: node, python or php.",
+          "description": "The runtime: node, python, php or java.",
           "type": "string",
           "enum": [
             "node",

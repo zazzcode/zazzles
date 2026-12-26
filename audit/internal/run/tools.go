@@ -51,14 +51,12 @@ func (t CheckedTool) CanGenerate() bool { return t.Reason == "" && t.generate }
 func (t CheckedTool) Supports() bool { return t.Reason == "" && t.HasFlags }
 
 // CheckTool validates configuration and checks version and help in dir. vars is the
-// environment it reads; the zero Vars is the process environment.
+// environment it reads; the zero Vars is the process environment. The tools that audit Python
+// projects are checked for an ecosystem, by CheckPythonTool and CheckYarnTool.
 func CheckTool(ctx context.Context, vars sysenv.Vars, name, target, dir, pin string, timeout time.Duration) CheckedTool {
 	tool := CheckedTool{name: name, dir: dir, timeout: timeout, vars: vars}
 	if name == Composer {
 		return checkComposer(ctx, tool, target)
-	}
-	if PythonTool(name) {
-		return checkPythonTool(ctx, tool, target)
 	}
 	if name != "npm" && name != "pnpm" {
 		tool.Reason = "unsupported audit tool"

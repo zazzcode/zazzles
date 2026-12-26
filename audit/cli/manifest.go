@@ -259,6 +259,9 @@ func digest(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// errUnsupportedEvidence refuses the output of a tool that Audit does not read for the project.
+var errUnsupportedEvidence = errors.New("unsupported tool evidence")
+
 func (b *bundle) normalize() model.Findings {
 	m := &b.Manifest
 	f := model.Findings{Schema: model.Schema, AuditVersion: m.AuditVersion, GeneratedAt: m.GeneratedAt, Target: m.Target,
@@ -272,12 +275,14 @@ func (b *bundle) normalize() model.Findings {
 			var limits []string
 			var err error
 			// The path is chosen by ecosystem before tool name: a Yarn project's OSV-Scanner
-			// evidence never reaches the Python reader (D-3).
+			// evidence never reaches the Python reader (D-3), nor does that of any other ecosystem.
 			switch {
 			case computed.Ecosystem == model.EcosystemYarn:
 				libraries, limits, err = b.yarnLibraries(*p)
-			case run.PythonTool(computed.Tool.Name):
+			case computed.Ecosystem == "python" && run.PythonTool(computed.Tool.Name):
 				libraries, computed.PythonInputs, computed.Inputs, limits, err = b.pythonLibraries(*p)
+			case run.PythonTool(computed.Tool.Name):
+				err = errUnsupportedEvidence
 			case computed.Tool.Name == run.Composer:
 				libraries, limits, err = b.composerLibraries(*p)
 			default:
@@ -377,7 +382,7 @@ func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string
 	case "pnpm":
 		libraries, limits, err = pnpm.Read(raw)
 	default:
-		err = errors.New("unsupported tool evidence")
+		err = errUnsupportedEvidence
 	}
 	if err != nil {
 		return nil, limits, err

@@ -13,11 +13,23 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 const TestedOSVScanner = "2.7.1"
+
+// CheckPythonTool checks pip-audit or OSV-Scanner for a Python project.
+func CheckPythonTool(ctx context.Context, vars sysenv.Vars, name, target, dir string, timeout time.Duration) CheckedTool {
+	tool := CheckedTool{name: name, dir: dir, timeout: timeout, ecosystem: "python", vars: vars}
+	if !PythonTool(name) {
+		tool.Reason = "unsupported audit tool"
+		return tool
+	}
+	return checkPythonTool(ctx, tool, target)
+}
 
 func checkPythonTool(ctx context.Context, tool CheckedTool, target string) CheckedTool {
 	tool.Path, tool.searchPath = trustedTool(tool.vars, tool.name, target)
@@ -72,7 +84,7 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 
 // AuditPython invokes one tool with one validated, run-owned snapshot.
 func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Result {
-	if !tool.Supports() || input.Status != "" || !input.validated || tool.ecosystem != "" ||
+	if !tool.Supports() || input.Status != "" || !input.validated || tool.ecosystem != "python" ||
 		tool.name == PipAudit && PythonLock(input.Name) ||
 		tool.name == OSVScanner && !PythonLock(input.Name) || !PythonTool(tool.name) {
 		return Result{Exit: -1, Reason: "unsupported Python audit invocation"}

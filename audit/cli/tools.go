@@ -32,9 +32,12 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		}
 		listed[tool] = true
 		var checked run.CheckedTool
-		if check.ecosystem == model.EcosystemYarn {
+		switch check.ecosystem {
+		case model.EcosystemYarn:
 			checked = run.CheckYarnTool(env.Context, env.vars, "", neutral, defaultTimeout)
-		} else {
+		case "python":
+			checked = run.CheckPythonTool(env.Context, env.vars, check.tool, "", neutral, defaultTimeout)
+		default:
 			checked = run.CheckTool(env.Context, env.vars, check.tool, "", neutral, "", defaultTimeout)
 		}
 		found, tested, capability := "missing", "—", "unverified"

@@ -4,7 +4,7 @@
 The search that this proposal describes exists as a prototype outside the repository. It was measured on seven
 projects and reviewed four times. It is not ready, and this page says why and what must be true first.
 
-[Decision](#decision-requested) · [Why build](#why-build-and-not-reuse) · [What exists](#what-exists-and-what-it-has-shown) ·
+[Decision](#decision-requested) · [Goal](#the-goal-that-this-serves) · [Why build](#why-build-and-not-reuse) · [What exists](#what-exists-and-what-it-has-shown) ·
 [Four reviews](#what-four-reviews-taught) · [Design](#the-design-as-rules) · [Contract with the Agent](#the-contract-with-the-agent) ·
 [Go code](#the-go-code) · [Proof](#how-it-will-be-proven) · [Plan](#the-implementation-plan-in-outline) ·
 [Limits and risks](#what-it-will-not-do-and-risks) · [Five questions](#the-five-questions) ·
@@ -32,6 +32,32 @@ pages for recommendations, with four review passes). Raw outputs are under `<con
 5. **The search does not move into the repository until a gate passes** that four reviews have shown to be
    necessary: real Maven on a larger corpus, and an independent review that finds no flaw of a new kind
    ([gates](#how-it-will-be-proven)).
+
+## The goal that this serves
+
+Zazzles does not stop at naming a vulnerable package, an unmaintained one or a runtime past its end of life.
+The goal is a repaired application: the dependency is updated, the code that the update needs is changed,
+and the application is shown to work as before ([remediation philosophy](../../docs/philosophy.md)). The
+ecosystem's tools are used wherever they give a reliable result. Zazzles builds what the Agent still lacks.
+
+| Step | Who does it for Java | State |
+|---|---|---|
+| Find the packages and their advisories | OSV-Scanner and OSV's data, on an inventory that Audit resolves from the POM files | Built: #706 to #728 |
+| Say which changes repair them, in which order, and what each one moves | **The planner of this proposal** | Prototype; not in the repository |
+| Make the changes, with the code changes that a new major line needs | The remediation Agent, in a trial, as for Node today | The framework exists; it reads a Maven run (#719) and holds planning until a plan exists |
+| Show that the application still works | The Agent's trial: the project's own build and tests with real Maven, a fresh Audit run, `audit compare`, the behaviour checks of the framework | The framework exists. `audit compare` for Maven is slice 39a |
+
+The same goal needs three more things for Java that are not part of this proposal. They are smaller, and each
+is a list that the Agent acts on, not a search:
+
+| Missing for Java | What it takes | Size |
+|---|---|---|
+| The Java version and its end of support, as a runtime finding | A Java schedule in the saved runtime snapshot. The resolver already reads the Java level of a project | Small |
+| The age of a package and whether it is still maintained | A reader of Maven Central's release times in the freshness code, beside the one for npm. The resolver already lists releases and times | Medium |
+| Support dates of frameworks, such as a Spring Boot line | A saved snapshot of support dates and a rule from a Maven coordinate to a product | Medium; the rule needs a design |
+
+The plan should take them in when they exist: a target on a line that loses support within a year is a reason
+to look at the next line, as the framework already says for other ecosystems.
 
 ## Why build and not reuse
 

@@ -278,9 +278,8 @@ an object.
 
 When a function around the handler has a name as a parameter, by an assignment, a loop, a `with` statement, a `def` or a `class`,
 the handler does not get the value that the file has under that name; `global` gives the name back to the file. The value is
-known when a followed call hands it over. Limit: when the
-function sets the name again below the decorator, or above it by a statement that is not read, the entry of the call can keep the
-first text ([issue 745](https://github.com/zazzcode/zazzles/issues/745)).
+known when a followed call hands it over. Limit: when the function or the file sets the name again, the entry of the call can
+keep the first text ([issue 745](https://github.com/zazzcode/zazzles/issues/745)).
 
 So with `page = '<p>{{ q }}</p>'` in the file and a handler inside `def setup(page):`, the entry read where the decorator stands
 does not count the output of `render_template_string(page, q=request.args['q'])` as escaped. Its protection is not known, and
@@ -291,8 +290,8 @@ the record names `page`.
   that name.
 - A function of the file that is handed over under its own name, as in `setup(run)`, is not followed under the route. In the same
   way a parameter `request` hides the `request` of Flask.
-- Where the handler calls, reads or hands on such a name and its value is not known, the route has the gap
-  `python_value_unresolved` with the name. An object that the function gets from a package, as in `app = Flask(__name__)`,
+- Where the handler calls, reads or hands on such a name in a statement that is read, and its value is not known, the route has
+  the gap `python_value_unresolved` with the name. An object that the function gets from a package, as in `app = Flask(__name__)`,
   leaves no gap, unless its name is also one of the file or of the language, as in `print = functools.partial(print)`.
 
 A call hands over its arguments, the names that the function assigns before the decorator, and those that the file assigns

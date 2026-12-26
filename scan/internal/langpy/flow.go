@@ -54,7 +54,7 @@ type pythonValue struct {
 	// file is the name under which the file has this text.
 	file string
 	// unnamed is the gap of a name whose value is not known (noteOpen), when this value comes from
-	// it: the name itself, what a call of it returns, or a value that has such a part.
+	// it: the name itself, what a call that names it returns, or a value that has such a part.
 	unnamed *analysis.Gap
 	// guessed: the text comes from a function that another import can replace. It rules out no
 	// branch, and an output of the template that it names is recorded also when it escapes.

@@ -554,7 +554,7 @@ func TestUnreadCallValue(t *testing.T) {
 }
 
 // TestEnclosingTemplate holds that a template which comes from a name of the function around whose
-// value is not known is a record for review: as a part of the text, or by a call of the name.
+// value is not known is a record for review: as a part of the text, or by a call that names it.
 func TestEnclosingTemplate(t *testing.T) {
 	const functions = "def same(v):\n    return v\ndef page(name):\n    return '<p>{{ q|safe }}</p>'\n"
 	const open, data = "GET /v0 xss=unknown", ", q=request.args['q']"
@@ -613,7 +613,8 @@ func TestEnclosingTemplate(t *testing.T) {
 }
 
 // TestEnclosingFileText holds that a text of the file which a call hands over under its own name
-// is the text in the entry of the call, whatever call gets the text.
+// is the text in the entry of the call, also when a call that is not read gets the text too. The
+// last case has the same cause without a function around the handler.
 func TestEnclosingFileText(t *testing.T) {
 	const raw = "card = '<p>{{ q|safe }}</p>'\n"
 	for _, tt := range []struct {
@@ -624,11 +625,18 @@ func TestEnclosingFileText(t *testing.T) {
 		{"encoded", aroundCard, "wire(card)\n", []string{"GET /v0 xss=encoded", "GET /v0 xss=unknown"}},
 		{"raw, and another text", raw, "wire(card)\nwire('<p>{{ q }}</p>')\n", []string{"GET /v0 xss=encoded", "GET /v0 xss=raw", "GET /v0 xss=unknown"}},
 		{"raw, after a call that is not read", raw, "from m import other\nother(card)\nwire(card)\n", []string{"GET /v0 xss=raw", "GET /v0 xss=unknown"}},
+		// The scan does not take these texts along, so only the entry of the decorator is left.
+		{"set again under a condition", aroundCard + "if os.environ.get('RAW'):\n    " + raw, "wire(card)\n", []string{"GET /v0 xss=unknown"}},
+		{"raw, by a list of arguments", raw, "wire(*[card])\n", []string{"GET /v0 xss=unknown"}},
+		{"raw, by keyword", raw, "wire(card=card)\n", []string{"GET /v0 xss=unknown"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			checkEntries(t, around(aroundFlask+tt.file, "card", "", aroundPage, tt.after), tt.want...)
 		})
 	}
+	t.Run("a start of a path that a call gets", func(t *testing.T) {
+		checkEntries(t, aroundFlask+"from setup import announce\nPREFIX = '/api'\nannounce(PREFIX)\n@app.get(PREFIX + '/v0')\ndef v0():\n    return '<p>' + request.args['q']\n", "GET /api/v0 xss=raw")
+	})
 }
 
 // TestOrdinaryTemplate pins that a handler without a function around it reads its template as

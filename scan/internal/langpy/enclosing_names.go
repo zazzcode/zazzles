@@ -107,10 +107,10 @@ func (f *pythonFlow) hidesKnown(name string) bool {
 }
 
 // noteOpen keeps a gap of the entry where the code reads an open name, and returns it: what the
-// name stands for is not known, so a call of it, a part of it or a call that gets it can do what
-// no record shows. There is none for a name that is known, as an import or as a function that the
-// handler defines, and none for an object of a package or a name of the handler itself that hides
-// nothing. n is the name, or the expression that a call runs.
+// name stands for is not known, so a call that names it, a part of it or a call that gets it can
+// do what no record shows. There is none for a name that is known, as an import or as a function
+// that the handler defines, and none for an object of a package or a name of the handler itself
+// that hides nothing. n is the name, or the expression that a call runs.
 func (f *pythonFlow) noteOpen(n *sitter.Node) *analysis.Gap {
 	if n = leftmostName(n); n == nil {
 		return nil

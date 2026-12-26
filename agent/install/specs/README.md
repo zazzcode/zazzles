@@ -31,7 +31,7 @@ The repository's own review and authorization rules still apply.
    draft's branch, parent, prerequisites, review areas, estimated counted
    files, checks and any planned exception. Keep each draft reviewable by one independent review agent in
    one pass, with one review area where the prerequisites allow.
-   Estimate from the caller inventory. Aim for under 70 counted files per
+   Estimate from the caller inventory. Aim for under 50 counted files per
    draft where the prerequisites allow, without splits that overcomplicate
    the implementation. Record planned size or depth exceptions with reasons.
 3. Obtain independent review of the design and its review-unit plan and pin

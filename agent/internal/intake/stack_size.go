@@ -11,7 +11,7 @@ import (
 // but never at the cost of an overcomplicated split. Nothing here holds work.
 const (
 	smallFiles = 30
-	warnFiles  = 70
+	warnFiles  = 50
 	limitFiles = 100
 	maxDepth   = 3
 )

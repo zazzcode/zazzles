@@ -158,7 +158,7 @@ Choose from the requested scope, even when an input is missing.
 - **Delivery.** Default to one draft for the best solution to a repair.
   [Compare alternatives](references/stack.md#compare-mutually-exclusive-options)
   in sibling drafts only for mutually exclusive options with meaningful
-  tradeoffs. Plan independent review units and dependent layers separately.
+  tradeoffs. An option that is too large for one draft is a stack of its own. Plan independent review units and dependent layers separately.
   The owner decides whether to merge.
 
 ## Check prerequisites

@@ -148,13 +148,14 @@ own Git ignore rules before committing.
 
 ## Customize remediation policy
 
-Installation seeds eleven editable Markdown files and their `index.yaml`
+Installation seeds twelve editable Markdown files and their `index.yaml`
 under `.zazzles/standards/`: a [README](../../agent/install/standards/README.md)
 that explains the folder to the team, the
 [team preferences](../../agent/install/standards/project-preferences.md)
 for how code is written in the application, five topic standards for
 sensitive logging, input validation, SQL query binding, document database
-queries and text output, and four for writing tests: a
+queries and text output, one for
+[Python imports](../../agent/install/standards/python-imports.md), and four for writing tests: a
 [general one](../../agent/install/standards/writing-tests.md) and one each for
 JavaScript and TypeScript, Python and PHP. Agents read the preferences before
 every repair.

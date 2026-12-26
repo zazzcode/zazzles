@@ -87,6 +87,8 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Script source](../specifications/scan/java-code.md) | `scan-java-code` | 21–29 | Use a declared instance field. Verify that adding one code operation leaves the template row unchanged. |
 | [Template source](../specifications/scan/java-template.md) | `scan-java-template` | 16–24 | Reuse the script field lookup. Separate inline compilation from the values a template receives. |
 | [Object deserialization](../specifications/scan/java-deserialization.md) | `scan-java-deserialization` | 20–29 | Verify the object decoder independently of its type policy. Unverified configuration stays in Review. |
+| [Outbound observations](../specifications/scan/java-outbound.md) | `scan-java-outbound` | 18–28 | Record a literal destination with no questions. Retain caller ownership and invocation order. |
+| [Request destinations](../specifications/scan/java-ssrf.md) | `scan-java-ssrf` | 20–30 | Use the same client proof. Verify that a request destination and a fixed sibling keep their own records. |
 
 ### Entry and analyzer checks
 

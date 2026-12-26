@@ -112,7 +112,7 @@ We judged three such forms in JavaScript and PHP: all six were wrongly Confirmed
 
 ## Where it stands
 
-PR 536 ships the part that held, and caps the rest:
+PR 536 shipped the part that held, and capped the rest. The second point changed on 2026-12-25: such a value is now asked about by itself, and [this page](values-of-earlier-lines.md) says what that took.
 
 - A call that passes its own values to a template that it names can be Confirmed.
 - A value that an earlier call bound is followed to the render under every plausible name. The finding gets the gap `page_value_unresolved`, stays in Review, and is not sent to the model, because no answer could change its status.
@@ -264,6 +264,7 @@ sinks gained on the first set are the ones that we had looked at. **Choose the n
 | 2026-12-24 | Review 10 finds no new hole in the rule. Only texts are corrected | [Review 10](https://github.com/zazzcode/zazzles/pull/536#issuecomment-8037231234) |
 | 2026-12-24 | The sealed set is judged once: 11 of 24 weak, 0 of 32 safe | [The sealed set](#the-sealed-set) |
 | 2026-12-24 | The follow-up is judged once on a second set: 14 of 24 weak, 6 of 31 safe, the same as before it | [The second sealed set](#the-second-sealed-set-better-evidence-the-same-recall), [PR 632](https://github.com/zazzcode/zazzles/pull/632) |
+| 2026-12-25 | Values of earlier lines are asked about one by one. Judged once on a third set: 13 of 39 weak, 10 of 63 safe, against 7 and 7 before | [The third sealed set](values-of-earlier-lines.md#the-third-sealed-set-the-question-works-and-is-asked-too-seldom), [PR 663](https://github.com/zazzcode/zazzles/pull/663) |
 
 Built and measured by Claude Opus, reviewed by Claude Fable, decided and merged by the project owner. What the code does now is in the [contract](../../specifications/scan/page-calls.md). The wider topic is
 [held-back findings](../held-back-findings/README.md), [issue 291](https://github.com/zazzcode/zazzles/issues/291).

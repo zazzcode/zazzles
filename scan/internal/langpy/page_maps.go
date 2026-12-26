@@ -31,7 +31,45 @@ func (f *pythonFlow) mapCode() parse.MapCode {
 			}
 			return nil, false
 		},
+		Object: func(n *sitter.Node) []string { return pyPath(m, n) },
+		Step:   func(n *sitter.Node) parse.Step { return pySteps[n.Kind()] },
 	}
+}
+
+// pySteps are the statements of Python that parse.MapCode.Step asks for.
+var pySteps = map[string]parse.Step{
+	"block": parse.Block, "match_statement": parse.Block, "except_clause": parse.Block,
+	"if_statement": parse.Branch,
+	"elif_clause":  parse.Arm, "else_clause": parse.Arm, "case_clause": parse.Arm,
+	"for_statement": parse.Loop, "while_statement": parse.Loop,
+	"with_statement":   parse.Catches,
+	"try_statement":    parse.Try,
+	"finally_clause":   parse.Finally,
+	"return_statement": parse.Leaves, "raise_statement": parse.Leaves,
+	"break_statement":    parse.Breaks,
+	"continue_statement": parse.Again,
+}
+
+// pyPath is a variable with the fields behind it: page.data.q and page.data['q'] are page, data, q.
+func pyPath(m *pythonModule, n *sitter.Node) []string {
+	if n = pyInner(n); n == nil {
+		return nil
+	}
+	name := ""
+	var object *sitter.Node
+	switch n.Kind() {
+	case "identifier":
+		return []string{pyText(m, n)}
+	case "attribute":
+		object, name = n.ChildByFieldName("object"), pyText(m, n.ChildByFieldName("attribute"))
+	case "subscript":
+		object = n.ChildByFieldName("value")
+		name, _ = pyLiteral(m, n.ChildByFieldName("subscript"))
+	}
+	if path := pyPath(m, object); path != nil && name != "" {
+		return append(path, name)
+	}
+	return nil
 }
 
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.
@@ -108,7 +146,7 @@ func pyMention(m *pythonModule, n *sitter.Node) parse.Mention {
 		out.Gives, out.Value = true, p.ChildByFieldName("right")
 	case (kind == "function_definition" || kind == "class_definition") && is("name"), kind == "delete_statement", kind == "global_statement", kind == "nonlocal_statement", kind == "augmented_assignment" && is("left"), kind == "named_expression" && is("name"), kind == "aliased_import", kind == "dotted_name" && strings.HasPrefix(p.Parent().Kind(), "import_"):
 		out.Rebinds = true
-	case strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern"), strings.HasSuffix(kind, "parameters"),
+	case strings.HasSuffix(kind, "_parameter") && (is("name") || p.ChildByFieldName("name") == nil), strings.HasSuffix(kind, "_pattern") && !(kind == "as_pattern" && p.NamedChild(0).Id() == n.Id()), strings.HasSuffix(kind, "parameters"),
 		kind == "pattern_list", kind == "as_pattern_target", (kind == "for_statement" || kind == "for_in_clause") && is("left"):
 		out.Gives = true
 	}

@@ -2,7 +2,10 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // A template that a call names is read in any framework: the file is found in a folder
@@ -323,5 +326,30 @@ func TestNamedTemplatesDataNotWritten(t *testing.T) {
 				t.Errorf("records %v, want %s", got, tt.want)
 			}
 		})
+	}
+}
+
+// TestNamedTemplateKeepsOneOrder: two runs give the same records, whatever the order of the map in which the values are.
+func TestNamedTemplateKeepsOneOrder(t *testing.T) {
+	files := map[string]string{"templates/list.html": "<p>{% include 'part.html' %}</p>",
+		"app.py": "import flask\nimport made_up\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a = flask.request.args.get('a')\n    b = flask.request.args.get('b')\n    c = flask.request.args.get('c')\n    d = flask.request.args.get('d')\n    return made_up.show('list.html', {'a': a, 'b': b, 'c': c, 'd': d})\n"}
+	inputs := func() (out []int) {
+		for _, u := range pageProject(t, files) {
+			for _, d := range u.Dependencies {
+				for _, e := range append([]analysis.Evidence{d.Source}, d.Transfers...) {
+					out = append(out, e.Span.StartByte)
+				}
+			}
+		}
+		return out
+	}
+	first := inputs()
+	if len(first) < 4 {
+		t.Fatalf("%d inputs", len(first))
+	}
+	for range 10 {
+		if got := inputs(); !slices.Equal(got, first) {
+			t.Fatalf("%v, and then %v", first, got)
+		}
 	}
 }

@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -361,11 +362,12 @@ func TestPageFunctionsAreReadLast(t *testing.T) {
 }
 
 // TestValueNamedLikeAPage: a value can have the name of a page. The page that is shown later reaches it
-// by that name. What another call hands to a page of its own stays there. The function has no route.
+// by that name: user and name are a record each. What another call hands to a page of its own stays there. The function
+// has no route.
 func TestValueNamedLikeAPage(t *testing.T) {
 	pages := map[string]string{"package.json": "{}", "web/user.mst": "<p>{{{ name }}}</p>", "web/profile.mst": "<p>{{{ user.name }}}</p>", "web/list.mst": "<p>{{{ q }}} {{ message }}</p>", "web/error.mst": "<p>{{ message }}</p>"}
 	for body, want := range map[string]string{
-		"const v = pages.open(res); v.put('user', { name: a }); return v.show('profile')":                                 "v.show('profile') | web/profile.mst |",
+		"const v = pages.open(res); v.put('user', { name: a }); return v.show('profile')":                                 "v.show('profile') | web/profile.mst |\nv.show('profile') | web/profile.mst |",
 		"const v = pages.open(res); v.put('user', a); return v.show('profile')":                                           "v.show('profile') | web/profile.mst |",
 		"const v = pages.open(res); v.put('q', a); return v.show('list')":                                                 "v.show('list') | web/list.mst |",
 		"const v = pages.open(res); if (!a) { return v.show('error', { message: b }) } return v.show('list', { q: 'x' })": "v.show('error', { message: b }) | web/error.mst |\nv.show('list', { q: 'x' }) | web/list.mst |", // the second one stays in Review
@@ -381,43 +383,361 @@ func TestValueNamedLikeAPage(t *testing.T) {
 	}
 }
 
-// TestValueSetEarlier: a value that an earlier line set on the object of a page stays in Review, whatever
-// the lines after it do. One that the call itself hands over does not have the gap.
-func TestValueSetEarlier(t *testing.T) {
-	for body, want := range map[string]bool{
-		"return v.show('list', { q: a })":                                            false,
-		"v.put('n', 1); return v.show('list', { q: a })":                             false,
-		"v.put('other', a); return v.show('list', { q: a })":                         false,
-		"v.put('q', a); return v.show('list')":                                       true,
-		"v.put('q', a); v.put({ q: 'all', n: b }); return v.show('list')":            true,
-		"const p = pages.open('list'); return p.put('q', a)":                         false,
-		"const p = pages.open('list'); p.put('q', a); return p.put('q', 'all')":      true,
-		"const d = {}; d.q = a; return v.show('list', d)":                            true,
-		"const d = {}; d.q = a; d.q = 'all'; return v.show('list', d)":               true,
-		"const d = { q: a }; d['q'] = 'all'; return v.show('list', d)":               true,
-		"const d = { q: a }; delete d.q; return v.show('list', d)":                   true,
-		"return pages.open('list').put('q', a).put('q', 'all')":                      true,
-		"return pages.open('list').put('q', a).put({ q: 'all' })":                    true,
-		"return pages.open('list').put('q', a).put('n', 'all')":                      true,
-		"return pages.open('list').put('q', 'all').put('q', a)":                      false,
-		"const d = { q: a }; return v.show('list', { ...d, q: 'all' })":              true,
-		"const d = { q: a }; const e = { ...d, q: 'all' }; return v.show('list', e)": true,
-		"return v.show('list', { ...res.req.query, n: 'all' })":                      true,
-		"const d = { q: 'x', n: b }; d.q = 'all'; return v.show('list', d)":          true,
-		"const d = { ...res.req.query }; d.n = 'all'; return v.show('list', d)":      true,
-		"const d = {}; d.q = 'all'; d.q = a; return v.show('list', d)":               true,
-		"const d = { q: a }; d.other = 'all'; return v.show('list', d)":              true,
-		"let d = {}; d.q = 'all'; d = { q: a }; return v.show('list', d)":            true,
-		"return pages.show('list', { q: a })":                                        false,
-	} {
-		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>",
-			"app.js": "const pages = require('made-up');\nexports.run = function (res, a, b) { const v = pages.open(res); " + body + " };"})
-		if len(uses) != 1 {
-			t.Errorf("%s: %d records", body, len(uses))
-			continue
+// recordTexts are the records of page calls: sure, held, or the name of the one value that an earlier line gave. q@error stands
+// beside the text error. A star says that the code of the record does not go from the value to the page call.
+func recordTexts(uses []analysis.CandidateUse) string {
+	var out []string
+	for _, u := range uses {
+		name, _, earlier := analysis.EarlierValue(u)
+		given, code := "", ""
+		for _, e := range u.Context {
+			switch e.Kind {
+			case analysis.PageValueInside:
+				name += "@" + e.Text
+			case analysis.PageValueGiven:
+				given = e.Text
+			case analysis.PageValueCode:
+				code = e.Text
+			}
 		}
-		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
-			t.Errorf("%s: gap %v, want %v", body, got, want)
+		if earlier && (given == "" || !strings.HasPrefix(code, given) || !strings.HasSuffix(code, u.Sink.Text)) {
+			name += "*"
+		}
+		switch {
+		case earlier:
+			out = append(out, name)
+		case slices.ContainsFunc(u.Gaps, analysis.NothingToAsk):
+			out = append(out, "held")
+		default:
+			out = append(out, "sure")
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// TestValueSetEarlier: each value that an earlier line gave the object of a page has its own record. Where
+// the request cannot show what happens to it, it is held.
+func TestValueSetEarlier(t *testing.T) {
+	for body, want := range map[string]string{
+		"return v.show('list', { q: a })":                                                            "sure",
+		"v.put('n', 1); return v.show('list', { q: a })":                                             "sure",
+		"v.put('other', a); return v.show('list', { q: a })":                                         "sure",
+		"v.put('q', a); return v.show('list')":                                                       "q",
+		"v.put('q', a); v.put({ q: 'all', n: b }); return v.show('list')":                            "q n",
+		"const p = pages.open('list'); return p.put('q', a)":                                         "sure",
+		"const p = pages.open('list'); p.put('q', a); return p.put('q', 'all')":                      "held",
+		"const d = {}; d.q = a; return v.show('list', d)":                                            "held",
+		"const d = {}; d.q = a; d.q = 'all'; return v.show('list', d)":                               "held",
+		"const d = { q: a }; d['q'] = 'all'; return v.show('list', d)":                               "held",
+		"const d = { q: a }; delete d.q; return v.show('list', d)":                                   "held",
+		"return pages.open('list').put('q', a).put('q', 'all')":                                      "held",
+		"return pages.open('list').put('q', a).put({ q: 'all' })":                                    "held",
+		"return pages.open('list').put('q', a).put('n', 'all')":                                      "held",
+		"return pages.open('list').put('q', 'all').put('q', a)":                                      "sure",
+		"const d = { q: a }; return v.show('list', { ...d, q: 'all' })":                              "held",
+		"const d = { q: a }; const e = { ...d, q: 'all' }; return v.show('list', e)":                 "held",
+		"return v.show('list', { ...res.req.query, n: 'all' })":                                      "held",
+		"const d = { q: 'x', n: b }; d.q = 'all'; return v.show('list', d)":                          "held",
+		"const d = { ...res.req.query }; d.n = 'all'; return v.show('list', d)":                      "held",
+		"const d = {}; d.q = 'all'; d.q = a; return v.show('list', d)":                               "held",
+		"const d = { q: a }; d.other = 'all'; return v.show('list', d)":                              "held",
+		"let d = {}; d.q = 'all'; d = { q: a }; return v.show('list', d)":                            "held",
+		"return pages.show('list', { q: a })":                                                        "sure",
+		"v.put('q', a); v.put('n', b); v.put('q', 'all'); return v.show('list')":                     "q n",
+		"if (!a) { return v.show('list', { n: b }) } v.put('q', a); return v.show('list', { n: 1 })": "sure q",
+		"v.q = a; return v.show('list')":                                                             "q",
+		"v.data.q = a; v.data.q = 'all'; return v.show('list')":                                      "q",
+		"v.data['q'] = a; v.data = {}; return v.show('list')":                                        "q",
+		"v.data[a] = a; return v.show('list')":                                                       "",
+		"v.data = { q: a }; return v.show('list')":                                                   "held",
+		"v.put('user', { q: a }); return v.show('list')":                                             "user held",
+		"v.put('list', { q: a }); return v.show('list')":                                             "sure",
+		"v.put('other', { q: a }); return v.show('list')":                                            "held",
+		"v.log.q = a; return v.data.show('list')":                                                    "",
+		"v.data.q = a; return v.data.show('list')":                                                   "q",
+		"v.data.q = a; v.log.n = 1; return v.show('list')":                                           "q",
+		"v.put('q', a); prepare(v); return v.show('list')":                                           "held",
+		"v.put('q', a); prepare(v.data); return v.show('list')":                                      "q",
+		"v.data.q = a; prepare(v.data); return v.show('list')":                                       "held",
+		"v.put('q', a); prepare(a); return v.show('list')":                                           "q",
+		"const w = v; v.put('q', a); w.put('q', 'all'); return v.show('list')":                       "q",
+		"const d = v.data; v.data.q = a; d.q = 'all'; return v.show('list')":                         "q",
+		"v.put('q', a); each(() => { v.put('q', 'all'); }); return v.show('list')":                   "q",
+		"const fix = () => v.clear(); v.put('q', a); fix(); return v.show('list')":                   "q",
+		"v.put('q', a); fix(); function fix() { v.clear(); } return v.show('list')":                  "q",
+		"v.view.put('q', a); if (b) { v = pages.open(b); } return v.view.show('list')":               "q",
+		"v.put('q', a); v = pages.open(res); return v.show('list')":                                  "",
+		"v.put('q', a).put('q', 'all'); return v.show('list')":                                       "q",
+		"v.put('q', a).put('n', b); return v.show('list')":                                           "q",
+		"v.put('q', a); if (b) { v.put('q', 'all'); } return v.show('list')":                         "q",
+		"v.put('q', a); v.vars.q = 'all'; return v.show('list')":                                     "q",
+		"v.put('q', a); v.vars = { q: 'all' }; return v.show('list')":                                "q",
+		"v.put('q', 'all'); v.put('q', a); return v.show('list')":                                    "q",
+		"v.put('q', a); v.put('q', b); return v.show('list')":                                        "q q",
+		"v.put('q', a); return v.show('list', { q: 'all' })":                                         "q",
+		"const d = { q: a }; v.put(d); return v.show('list')":                                        "q",
+		"const d = { q: a }; d.q = 'all'; v.put(d); return v.show('list')":                           "",
+		"const log = () => v.log.n(1); v.data.q = a; log(); return v.data.show('list')":              "q",
+		"const log = () => v.log(1); v.data.q = a; log(); return v.show('list')":                     "q",
+		"v.put('q', a); prepare(v.page); return v.page.show('list')":                                 "held",
+		"v.put('q', a); v.log(v.n); return v.show('list')":                                           "q",
+		"v.put('q', a); v.log(v.put('q', 'all')); return v.show('list')":                             "q",
+		"v.put('q', a); v.q.n = 1; return v.show('list')":                                            "q",
+		"v.put('q', a); if (!b) { return v; } return v.show('list')":                                 "held",
+		"v.put('q', a); v.log('n', 'q'); return v.show('list')":                                      "q",
+		"v.put('q', a); v.remove('q'); return v.show('list')":                                        "q",
+		"v.put('error', { q: a }); return v.show('list')":                                            "sure q@error",
+		"const { data } = v; v.data.q = a; data.q = 'all'; return v.show('list')":                    "q",
+		"const s = v.data || {}; v.data.q = a; s.q = 'all'; return v.show('list')":                   "q",
+		"const c = { v }; v.put('q', a); c.v.put('q', 'all'); return v.show('list')":                 "q",
+		"const w = v.put('q', a); w.put('q', 'all'); return v.show('list')":                          "q",
+		"for (const s of v.data) { s.q = 'all'; } v.data.q = a; return v.show('list')":               "q",
+		"prepare(v); await v.put('q', a); return await v.show('list')":                               "q",
+		"if (v) { v.put('q', a); } return v.show('list')":                                            "q",
+		"this.v.put('q', a); return this.v.show('list')":                                             "q",
+		"v.data.q += a; return v.show('list')":                                                       "q",
+		"v.put('q', a); ({ v } = b); return v.show('list')":                                          "q",
+		"v.put('q', a); const s = v.show('list'); log(v); return s":                                  "q",
+		"load(res).view.put('q', a); return load(res).view.show('list')":                             "held",
+		"load(res).put('q', a); return load(res).show('list')":                                       "held",
+		"load(res).view.put('q', a); return load(b).view.show('list')":                               "",
+		"v.put('q', a); each([v]); return v.show('list')":                                            "held",
+		"v.put('q', a); const w = v; return v.show('list')":                                          "held",
+		"v.put('q', a); prepare({ v }); return v.show('list')":                                       "held",
+		"v.put('q', a); v.data[b] = 'all'; return v.show('list')":                                    "q",
+		"v.put('q', a); v.log('" + strings.Repeat("x", 7900) + "'); return v.show('list')":           "q",
+		"v.put('q', a); v.log('" + strings.Repeat("x", 8000) + "'); return v.show('list')":           "held",
+
+		// A line of a part that has ended before the page call cannot reach it.
+		"if (b) { v.put('q', a); return; } return v.show('list');":                                                                   "held",
+		"if (b) { v.put('q', a); throw b; } return v.show('list');":                                                                  "held",
+		"if (b) { v.put('q', a); } return v.show('list');":                                                                           "q",
+		"if (b) { if (a) { v.put('q', a); } return; } return v.show('list');":                                                        "held",
+		"if (b) { v.put('q', a); } else { return v.show('list'); }":                                                                  "held",
+		"if (v.put('q', a)) { b(); } else { return v.show('list'); }":                                                                "q",
+		"for (const x of b) { if (x) { v.put('q', a); } else { v.show('list'); } }":                                                  "q",
+		"switch (b) { case 1: v.put('q', a); break; default: v.show('list'); }":                                                      "held",
+		"switch (b) { case 1: v.put('q', a); default: v.show('list'); }":                                                             "q",
+		"switch (b) { case 1: v.put('q', a); break; } return v.show('list');":                                                        "q",
+		"switch (b) { case 1: { v.put('q', a); break; } } if (b) { return; } return v.show('list');":                                 "q",
+		"for (const x of b) { switch (x) { case 1: v.put('q', a); break; default: v.show('list'); } }":                               "q",
+		"for (const x of b) { if (x) { v.put('q', a); break; } } return v.show('list');":                                             "q",
+		"if (b) { switch (a) { case 1: v.put('q', a); break; } return; } return v.show('list');":                                     "held",
+		"for (;;) { if (b) { v.put('q', a); } else { v.show('list'); } }":                                                            "q",
+		"while (b) { if (b.x) { v.put('q', a); } else { v.show('list'); } }":                                                         "q",
+		"do { if (b) { v.put('q', a); } else { v.show('list'); } } while (b);":                                                       "q",
+		"one: switch (b) { default: switch (a) { case 1: v.put('q', a); break one; default: b(); } return; } return v.show('list');": "q",
+		"for (const x of b) { app(() => { if (x) { v.put('q', a); } else { v.show('list'); } }); }":                                  "q",
+		"try { v.put('q', a); b(); return; } catch (e) { b(e); } return v.show('list');":                                             "q",
+		"try { v.put('q', a); b(); return; } catch (e) { v.show('list'); }":                                                          "q",
+		"try { if (b) { v.put('q', a); return; } v.show('list'); } catch (e) { b(e); }":                                              "held",
+		"switch (b) { case 1: try { v.put('q', a); break; } finally { v.show('list'); } }":                                           "q",
+		"if (b) { this.v.put('q', a); return; } return this.v.show('list');":                                                         "held",
+		"switch (b) { case 1: try { v.put('q', a); b(); } catch (e) { b(e); } break; case 2: v.show('list'); }":                      "held",
+		"if (b) { while (v.put('q', a)) { b(); } return; } return v.show('list');":                                                   "held",
+		"if (b) { if (v.put('q', a)) { b(); } } return v.show('list');":                                                              "q",
+		"for (const x of b) { v.put('q', a); if (x) { break; } return; } return v.show('list');":                                     "q",
+		"while (b) { if (v.put('q', a)) { break; } return; } return v.show('list');":                                                 "q",
+		"for (const x of b) { if (x.n) { v.put('q', a); if (x) { continue; } return; } v.show('list'); }":                            "q",
+		"for (const x of b) { if (x) { v.put('q', a); return; } v.show('list'); }":                                                   "held",
+		"if (b) { for (const x of b) { v.put('q', a); } return; } return v.show('list');":                                            "held",
+		"if (b) { for (const x of b) { v.put('q', a); break; } return; } return v.show('list');":                                     "held",
+		"try { for (const x of b) { v.put('q', a); } return; } finally { v.show('list'); }":                                          "q",
+		"switch (b) { case 1: v.put('q', a); if (a) { break; } return; } return v.show('list');":                                     "q",
+		"switch (b) { case v.put('q', a): return; case 2: return v.show('list'); }":                                                  "q",
+		"switch (b) { case 1: v.put('q', a); return; case v.show('list'): b(); }":                                                    "held",
+		"switch (b) { case 1: v.put('q', a); return; case 2: return v.show('list'); }":                                               "held",
+		"if (b) { switch (b) { case 1: v.put('q', a); } return; } return v.show('list');":                                            "held",
+		"out: { v.put('q', a); if (b) { break out; } return; } return v.show('list');":                                               "q",
+		"one: for (const x of b) { for (const y of x) { v.put('q', a); continue one; } return; } return v.show('list');":             "q",
+		"one: for (const x of b) { v.put('q', a); return; } return v.show('list');":                                                  "held",
+		"with (b) { v.put('q', a); return; } return v.show('list');":                                                                 "q",
+		"v.put('q', a); if (b) { return; } else if (a) { return; } return v.show('list');":                                           "q",
+		"v.put('q', a); const f = () => { return; }; return v.show('list');":                                                         "q",
+		"if (b) return v.put('q', a); return v.show('list');":                                                                        "held",
+		"if (b) v.put('q', a); else v.show('list');":                                                                                 "held",
+		"if (v.put('q', a) && v.show('list')) { return; }":                                                                           "q",
+		"if (b) { b(); } else if (v.put('q', a)) { return; } return v.show('list');":                                                 "q",
+		"if (b) { v.put('q', a); } else if (v.show('list')) { return; }":                                                             "held",
+		"try { v.put('q', a); return; } catch (e) { return; } return v.show('list');":                                                "held",
+		"try { b(); } catch (e) { v.put('q', a); return; } return v.show('list');":                                                   "held",
+		"try { v.put('q', a); return; } finally { b(); } return v.show('list');":                                                     "held",
+		"try { v.put('q', a); return; } finally { v.show('list'); }":                                                                 "q",
+		"try { b(); } catch (e) { v.put('q', a); return; } finally { v.show('list'); }":                                              "q",
+		"try { try { v.put('q', a); return; } finally { b(); } } catch (e) { v.show('list'); }":                                      "q",
+		"for (const x of b) { try { v.put('q', a); return; } finally { if (x) { break; } } } return v.show('list');":                 "q",
+		"try { b(); } finally { v.put('q', a); } return v.show('list');":                                                             "q",
+		"if (b) { try { b(); } finally { v.put('q', a); } return; } return v.show('list');":                                          "held",
+		"if (b) { v.put('q', a); { return; } } return v.show('list');":                                                               "held",
+		"if (b) { v.put('q', a); if (a) { return; } else { return; } } return v.show('list');":                                       "held",
+		"if (b) { v.put('q', a); const f = () => { one: for (;;) { break one; } }; return; } return v.show('list');":                 "held",
+		"if (b) { v.put('q', a); } /* c */ else { return v.show('list'); }":                                                          "held",
+		"if (b) { try { v.put('q', a); } /* c */ catch (e) { return; } return; } return v.show('list');":                             "held",
+		"for (const x of b) { v.put('q', a); with (x) { break; } return; } return v.show('list');":                                   "q",
+		"with (b) { for (const x of b) { v.put('q', a); } } return v.show('list');":                                                  "q",
+		"out: { v.put('q', a); for (const x of b) { break out; } return; } return v.show('list');":                                   "q",
+		"out: { v.put('q', a); for (const x of b) { if (x) { break out; } } return; } return v.show('list');":                        "q",
+		"for (const x of b) { if (x) { v.put('q', a); break; } v.show('list'); }":                                                    "held",
+		"for (const x of b) { switch (x) { case 1: v.put('q', a); continue; } return; } return v.show('list');":                      "q",
+		"switch (b) { case v.put('q', a): return; case v.show('list'): b(); }":                                                       "q",
+		"if (b) { with (b) { v.put('q', a); if (a) { return; } v.show('list'); } return; }":                                          "q",
+		"out: { if (b) { with (b) { v.put('q', a); break out; } return; } return; } return v.show('list');":                          "q",
+		"v.put('q', a); if (a) { b(); } v.show('list'); if (a) { b(); } return;":                                                     "q",
+		"v.put('q', a); if (b) { b(); } else if (v.show('list')) { return; } return;":                                                "q",
+		"for (const x of b) { try { break; } finally { v.put('q', a); } return; } return v.show('list');":                            "q",
+		"for (;;) { if (b) { v.put('q', a); return; } v.show('list'); }":                                                             "held",
+		"while (b) { if (b.x) { v.put('q', a); return; } v.show('list'); }":                                                          "held",
+		"do { if (b) { v.put('q', a); return; } v.show('list'); } while (b);":                                                        "held",
+		"if (b) { one: for (const x of b) { v.put('q', a); } return; } return v.show('list');":                                       "held",
+		"for (const x of b) { switch (x) { case v.put('q', a): continue; } return; } return v.show('list');":                         "q",
+		"if (b) { v.put('q', a); return v.show('error'); } return v.show('list');":                                                   "q held",
+		"if (b) { return v.show('error'); } v.put('q', a); return v.show('list');":                                                   "q",
+		"v.put('q', a); try { } catch (e) { return; } return v.show('list');":                                                        "q",
+		"v.put('q', a); try { /* c */ } catch (e) { return; } finally { b(); } return v.show('list');":                               "q",
+		"out: { try { if (b) { break out; } } finally { v.put('q', a); } return; } return v.show('list');":                           "q",
+		// A function inside another one can run again. The next run has the object only when it comes from outside.
+		"b.forEach((x) => { if (!x) { v.put('q', a); return; } v.show('list'); });":                                                "q",
+		"b.forEach((x) => { if (x) { v.put('q', a); } else { v.show('list'); } });":                                                "q",
+		"b.forEach((x) => { if (!x) { this.v.put('q', a); return; } this.v.show('list'); });":                                      "q",
+		"b.forEach((x) => { const w = pages.open(x); if (!x) { w.put('q', a); return; } w.show('list'); });":                       "held",
+		"b.forEach((x) => { if (!x.n) { this.v.put('q', x); return; } this.v.show('list'); });":                                    "q",
+		"b.forEach((w) => { if (a.n) { (w).put('q', a); return; } w.show('list'); });":                                             "held",
+		"b.forEach((w) => { if (a.n) { w.put('q', a); return; } w.show('list'); });":                                               "held",
+		"b.forEach((x) => { const w = pages.open(x); x.forEach((y) => { if (y) { w.put('q', a); return; } w.show('list'); }); });": "q",
+	} {
+		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }} {{ user }}</p>", "web/error.mst": "<p>{{ q }}</p>",
+			"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res); " + body + " };"})
+		if got := recordTexts(uses); got != want {
+			t.Errorf("%s: %s, want %s", body, got, want)
+		}
+	}
+}
+
+// TestValueSetEarlierUnknownStep: a kind of statement that is missing in the table of a language costs a question. It never holds a
+// value that arrives.
+func TestValueSetEarlierUnknownStep(t *testing.T) {
+	check := func(change string) {
+		for _, body := range []string{
+			"if (b) { v.put('q', a); } else { return; } return v.show('list');",
+			"if (b) { b(); } else { v.put('q', a); } return v.show('list');",
+			"try { return b(); } catch (e) { v.put('q', a); } return v.show('list');",
+			"try { v.put('q', a); return; } finally { v.show('list'); }",
+			"try { b(); } catch (e) { v.put('q', a); return; } finally { v.show('list'); }",
+			"try { v.put('q', a); return b(); } catch (e) {} return v.show('list');",
+			"switch (b) { case 1: v.put('q', a); case 2: v.show('list'); }",
+			"for (const x of b) { if (x) { v.put('q', a); } else { v.show('list'); } }",
+			"while (b) { if (b.x) { v.put('q', a); } else { v.show('list'); } }",
+			"out: { v.put('q', a); if (b) { break out; } return; } return v.show('list');",
+			"for (const x of b) { if (x) { v.put('q', a); break; } else { b(); } return; } return v.show('list');",
+		} {
+			_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+				"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res); " + body + " };"})
+			if got := recordTexts(uses); got != "q" {
+				t.Errorf("%s: %s: %s", change, body, got)
+			}
+		}
+	}
+	for kind, step := range maps.Clone(jsSteps) {
+		if step != parse.Breaks && step != parse.Again {
+			delete(jsSteps, kind)
+			check("without " + kind)
+			jsSteps[kind] = step
+		}
+	}
+	jsSteps["else_clause"] = parse.Block // as in a language without a node for else
+	check("else as a block")
+	jsSteps["else_clause"] = parse.Arm
+}
+
+// TestPageValueCode: the record keeps the code from the value to the page call and the code of the function before it, both without
+// comments for the model. Code that is too much is not left out silently.
+func TestPageValueCode(t *testing.T) {
+	kinds := func(before string) map[string]analysis.Evidence {
+		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+			"app.js": "const pages = require('made-up');\nexports.run = function (res, a) {\n const v = pages.open(res);" + before + "\n v.put('q', a); // one\n v.log(1);\n return v.show('list'); };"})
+		out := map[string]analysis.Evidence{}
+		for _, u := range uses {
+			for _, e := range u.Context {
+				out[e.Kind] = e
+			}
+		}
+		return out
+	}
+	got := kinds(" // two")
+	if e := got[analysis.PageValueCode]; e.ModelText != "v.put('q', a);       \n v.log(1);\n return v.show('list')" || !strings.Contains(e.Text, "// one") || e.Span.StartLine != 4 || e.Span.EndLine != 6 {
+		t.Errorf("the code: %+v", e)
+	}
+	if e := got[analysis.PageValueBefore]; e.ModelText != "function (res, a) {\n const v = pages.open(res);       \n " || e.Span.StartLine != 2 || e.Span.EndLine != 4 {
+		t.Errorf("the code before: %+v", e)
+	}
+	const cut = "[earlier code of this function is left out] "
+	if e := kinds(strings.Repeat("\n log('é');", 900))[analysis.PageValueBefore]; !strings.HasPrefix(e.ModelText, cut+" log('é');\n log") || len(e.ModelText) > 8000 || len(e.ModelText) < 7900 {
+		t.Errorf("too much code before: %.80s (%d)", e.ModelText, len(e.ModelText))
+	}
+	if e := kinds(" log('" + strings.Repeat("x", 8000) + "');")[analysis.PageValueBefore]; e.ModelText != cut+" " {
+		t.Errorf("one long line before: %.80s", e.ModelText)
+	}
+}
+
+// TestPageCallsWithinTheBudget: when a function has more records than the budget of evidence has room for, a value of an earlier line
+// takes no room from the other page calls, and the gap counts the page calls without a record, not their values.
+func TestPageCallsWithinTheBudget(t *testing.T) {
+	const five = " v.put('q', a); v.put('n', a); v.put('user', a); v.put('title', a); v.put('msg', a);\n"
+	long, short := "", " v.put('q', a); v.put('n', a);\n"
+	for i := range 8 {
+		long += strings.Repeat(" log('"+strings.Repeat("x", 60)+"');\n", 20) + five + fmt.Sprintf(" if (b === %d) { return v.show('list'); }\n", i)
+	}
+	for i := range 150 {
+		short += fmt.Sprintf(" if (b === %d) { return v.show('list'); }\n", i)
+	}
+	for name, tt := range map[string]struct {
+		body        string
+		calls, with int
+	}{"many values": {long, 8, 8}, "many page calls": {short, 150, 78}} { // 78 have one when nothing is asked, too
+		r := scanAll(t, map[string]string{"package.json": "{}", "web/list.mst": "{{{ q }}} {{{ n }}} {{{ user }}} {{{ title }}} {{{ msg }}}",
+			"app.js": "const pages = require('made-up');\nexports.run = async function (res, a, b) { const v = pages.open(res);\n" + tt.body + "};"})
+		calls := map[int]bool{}
+		for _, u := range r.Uses {
+			calls[u.Sink.Span.StartLine] = true
+		}
+		gap := fmt.Sprintf("%d dangerous calls that no known entry reaches have no record", tt.calls-tt.with)
+		if len(calls) != tt.with || !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return strings.HasPrefix(g.Detail, gap) }) {
+			t.Errorf("%s: %d page calls with a record, want %d and the gap %q: %v", name, len(calls), tt.with, gap, r.Gaps)
+		}
+	}
+}
+
+// TestValueSetEarlierForKnownRender: a render that the reader knows gets such a value too, beside the outputs of its page.
+func TestValueSetEarlierForKnownRender(t *testing.T) {
+	for body, want := range map[string]string{
+		"res.locals.q = req.query.q; res.render('list');":                                                          "q",
+		"res.locals.q = req.query.q; res.locals.q = 'all'; res.render('list');":                                    "q",
+		"res.locals.q = req.query.q; res.render('list', { n: req.query.n });":                                      "q",
+		"const q = req.query.q; res.locals.q = q; res.render('list', { n: q });":                                   "q",
+		"const q = req.query.q; res.locals.q = 'no ' + q; res.render('list', { n: other.find(q) });":               "q",
+		"res.locals.q = clean(req.query.q); res.render('list');":                                                   "q",
+		"res.locals.q = req.query.q.trim(); res.render('list');":                                                   "q",
+		"res.locals.q = req.query.q; res.status(200).render('list');":                                              "q",
+		"res.locals.q += req.query.q; res.render('list');":                                                         "q",
+		"res.locals.q = req.query.q; res.render('list', function (err, html) { res.send(html); });":                "q",
+		"res.set('q', req.query.q); res.render('list');":                                                           "q",
+		"other.locals.q = req.query.q; res.render('list');":                                                        "",
+		"kept.locals.q = req.query.q; res.end(); }); app.get('/t', (req, res) => { res.send(kept.render('list'));": "",
+	} {
+		for page, engine := range map[string]string{"list.ejs": "app.set('view engine', 'ejs');", "list.tpl": "app.engine('tpl', load()); app.set('view engine', 'tpl');"} { // the scanner reads the first one, and the model the second one
+			var uses []analysis.CandidateUse
+			for _, u := range pageUses(t, map[string]string{"package.json": "{}", "views/" + page: "<p><%- q %> <%= n %></p>",
+				"app.js": "const express = require('express'); const { clean, other, kept, load } = require('./more'); const app = express(); " + engine + "\napp.get('/s', (req, res) => { " + body + " });"}) {
+				if _, _, earlier := analysis.EarlierValue(u); earlier {
+					if u.APIModel.ID != analysispacks.PageCallContract || u.XSS.ContentType != "unknown" {
+						t.Errorf("%s: the question depends on who shows the page", body)
+					}
+					uses = append(uses, u)
+				}
+			}
+			if got := recordTexts(uses); got != want {
+				t.Errorf("%s %s: %s, want %s", engine, body, got, want)
+			}
 		}
 	}
 }
@@ -554,7 +874,7 @@ func TestHeldNextToAsked(t *testing.T) {
 	_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>",
 		"app.js": "const pages = require('made-up');\nexports.run = function (res, a, b) { const v = pages.open(res); v.put('n', b); return v.show('list', { q: a }); };"})
 	held := func(u analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
-	if len(uses) != 2 || held(uses[0]) == held(uses[1]) || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
+	if len(uses) != 2 || recordTexts(uses) != "sure n" || uses[0].ID == uses[1].ID || uses[0].Dependencies[0].Source.Span == uses[1].Dependencies[0].Source.Span {
 		t.Errorf("%d records: %+v", len(uses), uses)
 	} // Two values that start with the same part of the request: the one that is certain does not take the place of the other.
 	_, uses = pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{{ rows }}}</p>",

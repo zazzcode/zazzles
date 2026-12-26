@@ -90,7 +90,10 @@ by itself.
 
 As a control, the third form *without* an earlier value was judged in all three languages. None of four safe sinks was confirmed, and the weak one beside them was. So the error is in the join and not in the question about the output.
 
-## What the code does now
+## What the code did after that
+
+*State of 2026-12-24. Since 2026-12-25 a value of an earlier line has a record and a question of its own, about one name that one line gives: [values of earlier lines](values-of-earlier-lines.md). `ByCertainty` is now `PageRecords`. What this
+section says about maps still holds.*
 
 `parse.PageSets.Before` marks each value from an earlier call as unsettled. For what the call itself hands over, `parse.PageMaps` counts mentions: `Settle` marks every value of a map that the code names more than twice, and `Last` marks
 all values of a call when something can follow on the object of the page. The count goes over the function that owns the variable, with its callbacks: the first version of it counted a part of the request, `req.body`, only in the

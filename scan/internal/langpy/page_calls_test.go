@@ -500,6 +500,32 @@ func TestValueSetEarlierForGuessedPage(t *testing.T) {
 	}
 }
 
+// TestKnownRenderGuessedValue: what a function gives that another import can replace has its record at a
+// known render, as with one import. The result of a call that was not read has none.
+func TestKnownRenderGuessedValue(t *testing.T) {
+	const one, two = "from b import go\n", "try:\n    from a import go\nexcept ImportError:\n    from b import go\n"
+	for _, tt := range []struct {
+		imports, value string
+		want           int
+		limit          bool
+	}{
+		{one, "go(a)", 1, false},
+		{two, "go(a)", 1, true},
+		{two, "int(go(a))", 1, true},
+		{two, "made_up.find(a)", 0, false},
+	} {
+		got, limit := 0, false
+		for _, u := range pageProject(t, map[string]string{"templates/list.html": "{% include 'part.html' %}\n", "templates/part.html": "<b>{{ extra|safe }}</b>\n",
+			"a.py": "def go(t):\n    return 'x'\n", "b.py": "def go(t):\n    return t\n",
+			"app.py": "import flask\nimport made_up\n" + tt.imports + "\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a = flask.request.args.get('e')\n    return flask.render_template('list.html', extra=" + tt.value + ")\n"}) {
+			got, limit = got+1, limit || slices.ContainsFunc(u.Gaps, uncertainImport)
+		}
+		if got != tt.want || limit != tt.limit {
+			t.Errorf("%s%s: %d records, limit %t; want %d, %t", tt.imports, tt.value, got, limit, tt.want, tt.limit)
+		}
+	}
+}
+
 // TestValueSetEarlierLeavesOtherRecords: the record of a value changes nothing on the way of the values that the call hands over.
 func TestValueSetEarlierLeavesOtherRecords(t *testing.T) {
 	for _, given := range []string{"pass", "v.put('q', a)", "v.put('q', a)\n    prepare(v)"} {

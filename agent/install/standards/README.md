@@ -31,7 +31,20 @@ scan or repair. No preference and no standard switches it off.
 | Document database queries | [document-queries.md](document-queries.md) |
 | Text on a page | [text-output.md](text-output.md) |
 | Logs | [sensitive-data-logging.md](sensitive-data-logging.md) |
+| Coding guidelines | One file for each language: [Python](coding-guidelines-python.md) |
 | Tests | [writing-tests.md](writing-tests.md), with one more file each for [JavaScript and TypeScript](writing-tests-javascript.md), [Python](writing-tests-python.md) and [PHP](writing-tests-php.md) |
+
+## Let every coding agent read them
+
+The installed `remediate` skill reads `index.yaml` by itself. Other coding
+agents know only the project's own `AGENTS.md` or `CLAUDE.md`, and Zazzles does
+not change those files. Add this line there, so that all work follows the
+standards:
+
+```markdown
+Before you change code, read `.zazzles/standards/project-preferences.md`, then
+`.zazzles/standards/index.yaml`, and each standard whose paths or activities match.
+```
 
 ## Add a standard
 

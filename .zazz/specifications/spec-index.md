@@ -256,6 +256,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 120 | [Set up the optional GitHub token](agent/publisher-token-setup.md) | Numbered setup instructions for the token of the publisher check, and what the remediating agent does when the check stops or GitHub refuses the token | 2026-12-23 | In review |
 | 121 | [Check commands for the team, and advisories that a release only warns about](agent/command-and-warning-checks.md) | Four written checks for each command that the team gets, and a required follow-up when a new version only warns about an advisory | 2026-12-23 | In review |
 | 122 | [Check the whole run before the final message](agent/closing-check.md) | A list of five points in the installed skill, kept with its proofs in the work record, so that reviews, the final audit and the final state are not lost in a long run | 2026-12-23 | In review |
+| 157 | [Coding guidelines for Python](agent/coding-guidelines-python.md) | A starter standard for target applications, with a first section about imports | 2026-12-26 | In review |
 
 <a id="5-repository-and-release"></a>
 

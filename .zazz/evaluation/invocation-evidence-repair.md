@@ -1,6 +1,6 @@
 # Each invocation its own question: results of the repair
 
-**25 December 2026 · [contract](../specifications/scan/invocation-evidence-repair.md) · [baseline measurement](invocation-evidence.md).** Offline results for the three slices, then a small paid comparison on `gemini-decision-1`. The offline part says which code and which target reach a question. The paid part says how one model answered 12 small programs. Neither is an accuracy claim for real applications.
+**25 December 2026 · [contract](../specifications/scan/invocation-evidence-repair.md) · [baseline measurement](invocation-evidence.md).** Offline results for the three slices, then a small paid comparison on `gemini-decision-1`. The offline part says which code and which target reach a question. The paid part says how one model answered 15 small programs. Neither is an accuracy claim for real applications.
 
 ## Offline: what the question identifies
 

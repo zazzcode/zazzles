@@ -20,14 +20,14 @@ This contract follows the [measurement contract](invocation-evidence.md). Its te
 
 ## Slices
 
-Three stacked drafts on the measurement draft. Each has its own acceptance.
+Three stacked pull requests. The first targets `stage`, which has the measurement. Each has its own acceptance.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 |---|---|---|---:|---|---|
 | Measurement ([contract](invocation-evidence.md)) | `sql-invocation-measure` | `stage` | 7 | none | The known discrepancies are what the scanner does today |
-| 1 · A record per call path | `sql-invocation-identity` | `sql-invocation-measure` | 34 | The measurement | A1b, its reversal and the variant leave the known list in JavaScript and TypeScript |
+| 1 · A record per call path | `sql-invocation-identity` | `stage` | 34 | The measurement, merged | A1b, its reversal and the variant leave the known list in JavaScript and TypeScript |
 | 2 · The question names its invocation | `sql-invocation-request` | `sql-invocation-identity` | 15 | `CallPath` | All 18 programs but B2a in JavaScript and TypeScript pass the strict measurement |
-| 3 · A slice with the names of the rest | `sql-invocation-focus` | `sql-invocation-request` | 41 | `CallPath`, the order of excerpts, `evidence-v9` | The six padded copies leave the known list; the size limit of a request holds |
+| 3 · A slice with the names of the rest | `sql-invocation-focus` | `sql-invocation-request` | 67 | `CallPath`, the order of excerpts, `evidence-v9` | The six padded copies leave the known list; the size limit of a request holds |
 
 Slice 1 owns the shared field `CandidateUse.CallPath`, slice 2 the wire version. What `stage` does while only a part has merged:
 
@@ -84,6 +84,21 @@ Acceptance: strict measurement passes all 18 programs except B2a in JavaScript a
 ### Slice 3 · A slice with the names of the rest (`sql-invocation-focus`)
 
 `parse.AttachSQLTextSource` attaches the source of Python, JavaScript and TypeScript records (PHP keeps `SQLTextExcerpt`). The files are that of the operation and those of each call of the path, each source and transfer, each definition that the statement text was read through, and each piece of evidence that the request sends; also the middleware and hooks of the route, the call that registers the route and the call that mounts its router, where the record has them as evidence. The rule is the same for every file size. The unit is the top-level statement; only a function that registers the route or mounts the router is taken apart (below). A unit is sent whole, or its name is.
+
+**Who owns what.** The two language packages read the syntax. The shared core decides which statements are sent, for every language in the same way.
+
+| Part | Owner |
+| --- | --- |
+| Syntax: what is a name, what only defines, which statements are an entry and its route | `scan/internal/langjs/source_file.go` and `scan/internal/langpy/source_file.go`. Each fills in one `parse.SourceFile` per file (`sourceFile`), and `literalRoute` states the route. |
+| Call of the shared code | `sqlTextFinish` in `langjs/sql_text_record.go` and `sqlTextSource` in `langpy/sql_text_follow.go`. |
+| Shared consumer | `parse.AttachSQLTextSource` in `scan/internal/parse/sql_text_source.go`: which files, the limits, the gaps. The other files beside it have one task each: `source_file.go` (statements and names), `source_slice.go` (which are sent), `source_open.go` (a function that mounts or registers), `source_around.go` (a file with no selection), `source_excerpts.go` (excerpts from lines), `source_not_shown.go` (the line of names), `entry_route.go` (which entries a request can reach both of). |
+| Reader of the result | `scan/internal/judge/sql_text_operation.go`. It reads the evidence of the record and no syntax tree. |
+
+What crosses from a language package into `parse`: `parse.SourceFile`, `parse.EntryRoute`, `parse.EntryStatement`, and `analysis.Span` for each definition that the text was read through. `SourceFile` does hold Tree-sitter nodes: the root, the bindings, and three functions that take a node or a binding (`Name`, `Defines`, `Reads`), beside `WritesOuter`. `parse` is the core that may read nodes. What leaves it is `analysis.Evidence` in `CandidateUse.Context` and `analysis.Gap`: text, digest and byte ranges, no node.
+
+- **PHP** keeps `parse.SQLTextExcerptEvidence`, which cuts with `SQLTextExcerpt`: the whole file up to 16,000 bytes, otherwise 60 lines on each side. Its callers are `sql_text_emit.go` and `sql_text_follow.go` in `langphp`.
+- **Java** has no SQL text records today, so nothing calls the slice. They are [planned](java-sql-text.md) as a new reader of it.
+- **A new reader** supplies for each file the root, the source, the `Bindings`, the comments, `Name`, `Reads` and `Defines`. It adds `WritesOuter` when a function can write a name of the file, `Functions` and `Block` so that a function can be opened, and `Entries`. For the record it gives the route, the definitions and a function that returns the file by name. Without `Defines` every statement counts as one that runs. Without a route every entry of the file counts as one that the request may reach. Both send more, within the same limits.
 
 A statement is whole when one of these holds. The order is 1, 2, 3, and directly after each statement comes what 4 adds for it:
 
@@ -218,7 +233,7 @@ The assumption it disproved: that the first line of a function tells more than i
 
 **Sending what runs after the mount too (slice 3).** Estimated, not built. It would show the late hook of the known limits, but it gives back nearly all of the saving, because what follows the mounts in a start function also runs: other mounts, the error handlers, `listen`.
 
-**Measured only (slice 3).** A limit of 1,000 or 600 bytes for the names makes the padded Python request 6,151 or 5,755 bytes instead of 7,158 (counted before the sentence of the task grew) and changes no program. Trimming the blanks that masked comments leave at line ends would save about 1 % on `vulnerable-node`. Source excerpts are 39 % of its requests, 72,944 of 185,081 bytes, so further slicing gains little.
+**Measured only (slice 3).** A limit of 1,000 or 600 bytes for the names makes the padded Python request 6,151 or 5,755 bytes instead of 7,158 (counted before the sentence of the task grew) and changes no program. Trimming the blanks that masked comments leave at line ends would save about 1 % on `vulnerable-node`. Source excerpts are 39 % of its requests, 72,944 of 185,005 bytes, so further slicing gains little.
 
 ## Out of scope
 
@@ -264,3 +279,4 @@ After slices 1 to 3 pass offline and the decoded requests are reviewed, the lead
 | 2026-12-25 | Paid comparison, TypeScript again | The five TypeScript programs were sent again from `04ee830cb`: 10 requests, 10 right, 9 of them with the new bytes. The lowest confidence is 0.73, for the converted value of A1a. With the 30 requests before it that is 40 attempts, each with one saved trace. |
 | 2026-12-25 | Rework to the architecture rules on `stage` | Slice 1 names its owners and what PHP and Java do. Followed Python methods of `stage` keep a record per call path. |
 | 2026-12-25 | Rework to the architecture rules on `stage` | Slice 2 names the one builder of the request, the record fields that it reads and what a PHP request holds. |
+| 2026-12-25 | Rework to the architecture rules on `stage` | Slice 3 names its owners, the types that cross and what a new reader supplies. The code is split by concern and moved out of `modules.go`; no rule and no request changed. |

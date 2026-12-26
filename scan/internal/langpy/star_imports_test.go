@@ -120,6 +120,12 @@ func TestStarOfACalledFunction(t *testing.T) {
 		{"class by name beside a star", "from c import Store\nfrom d import *\n" + methodRoute + "    Store().run(word)\n", "/r c", map[string]string{"c.py": store, "d.py": "x = 1\n"}},
 		{"class by name that the file wraps, beside a star", "from c import Store\nfrom d import *\nStore = wrap(Store)\n" + methodRoute + "    Store().run(word)\n", "", map[string]string{"c.py": store, "d.py": "x = 1\n"}},
 		{"star of a file with a package and its own fallback", "from b import go\nfrom c import *\n" + call, "/r? b; /r? c", map[string]string{"c.py": "try:\n    from package import go\nexcept ImportError:\n    " + strings.ReplaceAll(strings.TrimSpace(runs("go", "c")), "\n", "\n    ") + "\n"}},
+		{"package function of a star", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "from textwrap import dedent as go\n"}},
+		{"package function behind two stars", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "from d import *\n", "d.py": "from textwrap import dedent as go\n"}},
+		{"package function behind a star and an import by name", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "from d import go\n", "d.py": "from textwrap import dedent as go\n"}},
+		{"import by name of a file with its own function, or else one of a package", "from c import go\nfrom x import *\n" + call, "/r c", map[string]string{"x.py": "x = 1\n", "c.py": "import os\ntry:\n    def go(value):\n        os.system('c' + value)\nexcept ImportError:\n    from package import go\n"}},
+		{"package function of a star, before the import", "from c import *\nfrom b import go\n" + call, "/r b", map[string]string{"c.py": "from textwrap import dedent as go\n"}},
+		{"listed name behind a star of a package", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "from package import *\n__all__ = ['go']\n"}},
 		{"listed name that no statement gives", "from b import go\nfrom c import *\n" + call, "/r? b", map[string]string{"c.py": "__all__ = ['go']\nglobals()['go'] = other\n"}},
 		{"star for the types only, last", "from b import go\nfrom typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from a import *\n" + call, "/r b", nil},
 		{"class of a list that grows", "from c import *\n" + methodRoute + "    Store().run(word)\n", "", map[string]string{"c.py": store + "__all__ = ['x']\n__all__ += ['Store']\n"}},
@@ -319,12 +325,14 @@ func TestStarThatCanReplaceAHandler(t *testing.T) {
 		{"star without the name", own + last + list, false, map[string]string{"views.py": "x = 1\n"}},
 		{"name of a tuple", own + last + list, true, map[string]string{"views.py": "index, x = other, 1\n"}},
 		{"name of a loop", own + last + list, true, map[string]string{"views.py": "for index in others:\n    pass\n"}},
+		{"handler of a package", own + last + list, true, map[string]string{"views.py": "from package.views import index\n"}},
 		{"file of a package", own + last + list, true, map[string]string{"views/__init__.py": "__all__ = ['index']\n", "views/index.py": "x = 1\n"}},
 		{"table of rows", own + last + "rows = [('i', index)]\nurlpatterns = [path(p, h) for p, h in rows]\n", true, nil},
 		{"star in the file of the handler", "import own\nurlpatterns = [path('i', own.index)]\n", true, map[string]string{"own.py": "import os\n" + own + last}},
 		{"star in the file between", "from hub import index\n" + list, true, map[string]string{"own.py": "import os\n" + own, "hub.py": "from own import index\n" + last}},
 		{"star in the file between that is replaced", "from hub import index\n" + list, false, map[string]string{"own.py": "import os\n" + own, "hub.py": last + "from own import index\n"}},
 		{"function around the handler", own + "def mark(f):\n    return f\n" + last + "urlpatterns = [path('i', mark(index))]\n", true, map[string]string{"views.py": "def mark(f):\n    return f\n"}},
+		{"package function around the handler", own + "from package import mark\n" + last + "urlpatterns = [path('i', mark(index))]\n", false, map[string]string{"views.py": "from package import mark\n"}},
 		{"word after a dot", own + "import conf\ndef mode():\n    pass\n" + last + "urlpatterns = [path('i', index, {'k': conf.mode})]\n", false, map[string]string{"views.py": "def mode():\n    pass\n"}},
 		{"name of the function around", own + "def mode():\n    pass\n" + last + "def routes(mode):\n    return [path('i', index, {'k': mode})]\n", false, map[string]string{"views.py": "def mode():\n    pass\n"}},
 		{"handler in a function", "def make():\n" + in(own) + "    return [path('i', index)]\n" + last, false, map[string]string{"views.py": "def make():\n    pass\n"}},
@@ -353,6 +361,74 @@ func TestStarThatCanReplaceAHandler(t *testing.T) {
 				t.Error("no route")
 			}
 		})
+	}
+}
+
+// A function that the file imports from a package keeps today's reading beside an import *.
+func TestStarBesideAPackageFunction(t *testing.T) {
+	_, r := starRecords(t, map[string]string{"app.py": "from flask import Flask, request\nfrom html import escape\nfrom views import *\napp = Flask(__name__)\n@app.route('/i')\ndef index():\n    return '<b>' + escape(request.args['q']) + '</b>'\n",
+		"views.py": "from markupsafe import escape\n"})
+	for _, e := range r.Entries {
+		if slices.ContainsFunc(e.Gaps, uncertainImport) {
+			t.Errorf("%s: gaps %v", e.Name, e.Gaps)
+		}
+	}
+}
+
+// The methods of a class can come from a base class, which an import * can replace.
+func TestStarOfABaseClass(t *testing.T) {
+	const app = "import falcon\nfrom good import Base\n%s\nclass Home(Base):\n    def on_get(self, req, resp):\n        resp.content_type = 'text/html'\n        resp.text = '<i>' + self.clean(req.get_param('q')) + '</i>'\napp = falcon.App()\napp.add_route('/h', Home())\n"
+	const good, bad = "from html import escape\nclass Base:\n    def clean(self, s):\n        return escape(s)\n", "class Base:\n    def clean(self, s):\n        return s\n"
+	const view = "from flask import Flask, request\nfrom flask.views import MethodView\nfrom good import Base\nfrom bad import *\napp = Flask(__name__)\nclass Home(Base, MethodView):\n    def get(self):\n        return '<i>' + self.clean(request.args['q']) + '</i>'\n"
+	for _, tt := range []struct {
+		name  string
+		files map[string]string
+		doubt bool
+	}{
+		{"star last", map[string]string{"app.py": fmt.Sprintf(app, "from bad import *")}, true},
+		{"star without the class", map[string]string{"app.py": fmt.Sprintf(app, "from bad import *"), "bad.py": "x = 1\n"}, false},
+		{"class between", map[string]string{"app.py": strings.Replace(fmt.Sprintf(app, "from bad import *\nclass Mid(Base):\n    pass"), "Home(Base)", "Home(Mid)", 1)}, true},
+		{"class of a package", map[string]string{"app.py": fmt.Sprintf(app, "from bad import *"), "bad.py": "from package import Base\n"}, true},
+		{"view of a call", map[string]string{"app.py": view + "app.add_url_rule('/h', view_func=Home.as_view('h'))\n"}, true},
+		{"view of a decorator", map[string]string{"app.py": view + "@app.route('/h')\nclass Page(Home):\n    pass\n"}, true},
+		{"method that no route calls", map[string]string{"app.py": "import os\nfrom good import Base\nfrom bad import *\nclass Home(Base):\n    def on_get(self, word):\n        os.system(self.clean(word))\n"}, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{"good.py": good, "bad.py": bad}
+			for name, text := range tt.files {
+				files[name] = text
+			}
+			_, r := starRecords(t, files)
+			found := 0
+			for _, e := range r.Entries {
+				if !strings.Contains(e.Name, "Home") && e.HTTP == nil {
+					continue
+				}
+				found++
+				if slices.ContainsFunc(e.Gaps, uncertainImport) != tt.doubt {
+					t.Errorf("%s: gaps %v, want the limit %t", e.Name, e.Gaps, tt.doubt)
+				}
+			}
+			if found == 0 {
+				t.Error("no entry")
+			}
+		})
+	}
+}
+
+// A call without a readable handler is a route when the same object registers another one,
+// also when only an import * gives the handler of that one. A second call for one route is none.
+func TestStarOfARouteBesideAPackageHandler(t *testing.T) {
+	_, r := starRecords(t, map[string]string{"app.py": "from kit import App, thing\nfrom views import *\nsrv = App()\nsrv.add_route('/a', index)\nsrv.add_route('/b', thing)\nsrv.add_route('/a', index)\n", "views.py": runs("index", "i")})
+	var got []string
+	for _, e := range r.Entries {
+		if e.HTTP != nil {
+			got = append(got, fmt.Sprintf("%s %t", e.HTTP.Path, slices.ContainsFunc(e.Gaps, unhandled)))
+		}
+	}
+	slices.Sort(got)
+	if want := []string{"/a false", "/b true"}; !slices.Equal(got, want) {
+		t.Errorf("routes %v, want %v", got, want)
 	}
 }
 

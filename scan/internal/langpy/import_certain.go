@@ -56,6 +56,9 @@ const maxImportPlaces = 64
 
 // leadsOnlyTo follows each import that can apply, and each place once. It stops at the first one
 // that ends elsewhere. An import of a package ends nowhere in the project: resolve decides it.
+// But resolve does not look through import *. So when the last import leads out of the project,
+// or to code that is not found, that is other code than a function of the project. An import
+// that stands beside the function itself is left as it is.
 func (s *pythonSet) leadsOnlyTo(want, at pythonPlace, seen map[pythonPlace]bool) bool {
 	if seen[at] {
 		return true
@@ -68,6 +71,9 @@ func (s *pythonSet) leadsOnlyTo(want, at pythonPlace, seen map[pythonPlace]bool)
 		return true // nothing here has the name, so nothing is followed that another import can replace
 	}
 	ways, sure := s.ways(at)
+	if (len(ways) == 0 || ways[0].module == nil) && want.module.imports[strings.Split(want.name, ".")[0]].node == nil {
+		return false
+	}
 	for _, way := range ways {
 		if way.own && at != want || !way.own && way.module != nil && !s.leadsOnlyTo(want, way.pythonPlace, seen) {
 			return false

@@ -16,7 +16,8 @@ import (
 // among its parameters, and a call that only an import * resolves (star_imports.go). It only
 // adds records: a call is noted with the state at the call while an entry is read as before, and
 // the noted calls run when every other record of the report is finished. So nothing that they
-// find can change a value, a gap, a limit or a record of the earlier reading. The contract is .zazz/specifications/scan/python-reading-repairs.md.
+// find can change a value, a gap, a limit or a record of the earlier reading. The contract is
+// .zazz/specifications/scan/python-reading-repairs.md.
 
 // methodCalls is the limit of calls that one entry follows here. The depth is that of boundHelper.
 const methodCalls = 24

@@ -35,11 +35,7 @@ func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRo
 		}
 		s.walkModule("finding routes by their shape", m, func(n *sitter.Node) { g.visit(m, n) })
 	}
-	for _, p := range g.later {
-		if g.relativeCall(p.module, p.node) || g.registers[p.module.file+":"+pyText(p.module, p.node.ChildByFieldName("function"))] {
-			g.add(p.module, p.node, p.paths, methodsOfCall(p.module, p.node), []generalHandler{{}})
-		}
-	}
+	g.addLater()
 	if room := max(0, maxGeneralRoutes-len(g.routes)-len(g.unread)); len(g.further) > room {
 		g.tooMany(g.further[room].route.Registration)
 		g.further = g.further[:room]
@@ -47,6 +43,21 @@ func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRo
 	g.routes = append(g.routes, g.further...)
 	g.dropRead(out)
 	return g
+}
+
+// addLater adds the calls without a handler that register a route as another call does.
+func (g *generalReader) addLater() {
+	for _, p := range g.later {
+		at := parse.Span(p.module.file, p.node)
+		if !g.read[fmt.Sprintf("now:%s:%d", at.File, at.StartByte)] && (g.relativeCall(p.module, p.node) || g.registers[registrarOf(p)]) {
+			g.add(p.module, p.node, p.paths, methodsOfCall(p.module, p.node), []generalHandler{{}})
+		}
+	}
+}
+
+// registrarOf names what a call registers with, in its file: app.add_route.
+func registrarOf(p unreadCall) string {
+	return p.module.file + ":" + pyText(p.module, p.node.ChildByFieldName("function"))
 }
 
 // maxGeneralRoutes is the limit of routes that are known by their shape.
@@ -121,7 +132,7 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 			return
 		}
 		g.add(m, n, paths, methodsOfCall(m, n), handlers)
-		g.registers[m.file+":"+pyText(m, n.ChildByFieldName("function"))] = true
+		g.registers[registrarOf(unreadCall{pythonDefinition{m, n}, paths})] = true
 	case "tuple":
 		if items := tupleItems(n); len(items) > 1 {
 			if paths := g.paths(m, n, items); len(paths) > 0 {

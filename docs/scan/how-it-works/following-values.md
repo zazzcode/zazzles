@@ -199,8 +199,9 @@ a file of its own that `__all__` lists.
 | A function that a route calls | `go(word)`, `lib.go(word)` | Follows it, 24 calls for each entry with a depth of 3. Then the report has the gap `work_limit` |
 | A method of a class or of an object | `Store().run(word)`, `store.run(word)` | Follows it when nothing else can give the name |
 
-- When the `import *` can replace a function that the entry follows, both are followed, and the entry has the gap `import_uncertain`.
-- A route keeps the handler that it has without the `import *`. When an `import *` can put other code in its place, the entry has the gap.
+- When the `import *` can replace a function that the entry follows, the entry has the gap `import_uncertain`. If the `import *` is the last import, its function is followed too.
+  The gap is also there when the name then stands for a function of a package, or for code that is not found.
+- A route keeps the handler that it has without the `import *`. When an `import *` can put other code in the place of the handler or of a base class of its class, the entry has the gap.
 - `__all__` counts as known when the file uses it once, for one list of plain texts. After anything else, such as `__all__ += [...]` or `__all__.append(...)`, a called name is followed with the gap.
   So is a file of a package that `__all__` does not list. A handler that only an `import *` gives has no such gap; its route has `framework_unknown`.
 - The same holds when only an `import *` gives the name, and the file of another one that applies has a syntax error. That file could give the name.

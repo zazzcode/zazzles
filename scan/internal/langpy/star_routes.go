@@ -3,7 +3,6 @@ package langpy
 import (
 	"fmt"
 	"slices"
-
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -50,8 +49,15 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 		if p.node.Kind() == "call" {
 			verbs = methodsOfCall(p.module, p.node)
 		}
-		g.add(p.module, p.node, p.paths, verbs, found[parse.Span(p.module.file, p.node)])
+		at := parse.Span(p.module.file, p.node)
+		g.add(p.module, p.node, p.paths, verbs, found[at])
+		if replaced[at] && p.node.Kind() == "call" {
+			g.registers[registrarOf(p)] = true
+		}
 	}
+	// A call with a handler is read, also when its route has an entry already.
+	g.later = slices.DeleteFunc(g.later, func(p unreadCall) bool { return replaced[parse.Span(p.module.file, p.node)] })
+	g.addLater()
 	defer func() {
 		for _, gap := range s.gaps[gaps:] {
 			if gap.Kind == "work_limit" || gap.Kind == "python_analysis_failed" {
@@ -78,7 +84,7 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 		s.analyzeEntry(out, r)
 	}
 	for _, r := range g.unread[unread:] {
-		r.registerUnread(out) // a method of a class that stands in a package
+		r.registerUnread(out) // a method or a handler that stands in a package
 	}
 	if err := s.browserTemplates(out, files); err != nil {
 		return err
@@ -113,7 +119,7 @@ func (g *generalReader) dropRead(out *analysis.AnalysisReport) {
 
 // doubtHandlers gives an entry the limit of an uncertain import when an import * can put other
 // code in the place of its handler, or of a function that its registration names. The question
-// is that of a called function. A decorator registers the function that stands below it, so
+// is that of a called function, and a class also stands for its base classes. A decorator registers the function that stands below it, so
 // nothing can replace that one.
 func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonRoute) {
 	if !s.hasStars {
@@ -137,9 +143,14 @@ func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonR
 				}
 				name := pyText(m, n)
 				root, _, _ := strings.Cut(name, ".")
-				if target, key := s.resolve(m, name, 0); target != nil && !m.localName(n, root) &&
-					s.starReplaces(pythonPlace{target, key}, pythonPlace{m, name}) {
+				target, key := s.resolve(m, name, 0)
+				if target == nil || m.localName(n, root) {
+					return
+				}
+				if s.starReplaces(pythonPlace{target, key}, pythonPlace{m, name}) {
 					doubt[r.route.Registration] = importGap(name, parse.Span(m.file, n))
+				} else if d, ok := s.definition(m, n); ok && d.node.Kind() == "class_definition" && s.ownerOf(d).doubt != nil {
+					doubt[r.route.Registration] = *s.ownerOf(d).doubt
 				}
 			})
 		}

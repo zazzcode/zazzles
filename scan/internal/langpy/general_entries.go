@@ -188,6 +188,8 @@ type pythonOwner struct {
 	// names are the methods and fields that the classes of the project define.
 	names   map[string]bool
 	methods map[string]*pythonBoundCallable
+	// doubt: an import * can put another class in the place of a base class that was read.
+	doubt *analysis.Gap
 }
 
 // pythonDefinition is a function, a lambda or a class with the module it stands in.
@@ -242,6 +244,12 @@ func (s *pythonSet) owner(class pythonDefinition) *pythonOwner {
 				continue
 			}
 			if d, ok := s.definition(c.module, b); ok && d.node.Kind() == "class_definition" {
+				name := pyText(c.module, b)
+				target, key := s.resolve(c.module, name, 0)
+				if o.doubt == nil && target != nil && s.starReplaces(pythonPlace{target, key}, pythonPlace{c.module, name}) {
+					gap := importGap(name, parse.Span(c.module.file, b))
+					o.doubt = &gap
+				}
 				read(d)
 			} else if !plainBases[strings.Split(s.qualified(c.module, pyText(c.module, b)), ".")[0]] {
 				o.outside = true

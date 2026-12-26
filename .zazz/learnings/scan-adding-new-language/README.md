@@ -38,6 +38,25 @@ files directly, so a Go source overlay alone can compare new code with old
 pages. Verify the rendered rows after the change. Keep the correction
 with the feature that introduces each new language binding.
 
+### Separate versioned answers from report extensions
+
+The Java object trials exposed two different compatibility rules. A
+new key in a report object can be harmless. A new question in a completed
+assessment can change the meaning of the claim. The first paired readers
+accepted an owner question on a write without an owner association, even
+though they rejected the same claim in its evidence.
+
+Before Go, add three independent controls. Omit a required answer, add
+one from a sibling version and replace a valid choice with an invented
+one. Refresh the pair digests. Then add an unfamiliar field outside the
+closed contract. Require both readers to preserve the original status,
+blockers and installed routing for that extension.
+
+Test a route twice, with and without a controller prefix. A suffix match
+admitted a different caller in the Java field trial. Compare the complete
+path, the language of the resolved method and the prefix citation. Keep
+the signature evidence that invocation finalization records as a control.
+
 ### Verify what survives selection
 
 A registration, a candidate method and a dispatched call answer different

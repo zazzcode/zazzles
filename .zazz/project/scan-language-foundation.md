@@ -95,6 +95,9 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [Session cookie settings](../specifications/scan/java-configuration.md) | `scan-java-configuration` | 22–36 | Trace each explicit setting to the cookie added to the owning response. |
 | [Request-selected fields](../specifications/scan/java-mass-assignment.md) | `scan-java-mass-assignment` | 24–38 | Verify the local target and keep a dynamic field name separate from its value. |
 | [Record authorization](../specifications/scan/java-authorization.md) | `scan-java-authorization` | 24–38 | Preserve the lookup, exact operation and unresolved access in both saved forms. |
+| [Password storage](../specifications/scan/java-password-hash.md) | `scan-java-password-hash` | 24–38 | Bind an account and an independent password update before accepting the digest basis. |
+| [Account enumeration](../specifications/scan/java-account-enumeration.md) | `scan-java-account-enumeration` | 24–38 | Verify both responses and preserve unresolved access. |
+| [Recovery delivery](../specifications/scan/java-recovery-delivery.md) | `scan-java-recovery-delivery` | 24–38 | Follow one generated value through the update and delivery of one message. |
 | [Reflected HTML output](../specifications/scan/java-xss.md) | `scan-java-xss` | 24–36 | Verify the response writer and HTML type before assigning the output context. |
 | [Diagnostic response output](../specifications/scan/java-exposure.md) | `scan-java-exposure` | 22–34 | Require the diagnostic operation and the writer to belong to the same HTTP invocation. |
 

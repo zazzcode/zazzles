@@ -206,6 +206,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
 - With `--only-family sql` in a judged scan, Java contributes [calls with SQL statement text](detection-capabilities/sql-injection.md#java-handlers).
   The reader distinguishes a request value inside the statement from one in a separate argument.
   Whether the call executes SQL is a separate question.
+- The `command` family follows [Java process arguments](analysis/command-injection.md#java-process-arguments)
+  in one inline string array. The report separates the executable from each argument. Platform
+  assumptions and unresolved earlier calls limit what the scanner can conclude.
 - A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
   Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
   evidence stays and the Java definitions drop out.
@@ -503,7 +506,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `account` | JS/TS, PHP | [Account enumeration](detection-capabilities/account-enumeration.md), [Weak password recovery](detection-capabilities/weak-password-recovery.md), [Weak password hashing](detection-capabilities/weak-password-hashing.md) |
 | `authorization` | JS/TS, PHP | [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records), [Missing authorization](detection-capabilities/missing-authorization.md) |
 | `code` | JS/TS, Python, PHP | [Code injection](detection-capabilities/code-injection.md), [Server-side template injection](detection-capabilities/template-injection.md) |
-| `command` | JS/TS, Python, PHP | [OS command injection](detection-capabilities/command-injection.md), [Argument injection](detection-capabilities/argument-injection.md) |
+| `command` | JS/TS, Python, PHP, Java | [OS command injection](detection-capabilities/command-injection.md), [Argument injection](detection-capabilities/argument-injection.md) |
 | `configuration` | JS/TS, PHP | [Insecure configuration](detection-capabilities/insecure-configuration.md) |
 | `deserialization` | JS/TS, Python, PHP | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
 | `exposure` | JS/TS, PHP | [Information exposure](detection-capabilities/information-exposure.md) |

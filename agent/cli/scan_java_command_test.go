@@ -1,0 +1,98 @@
+//go:build cgo
+
+package cli_test
+
+import (
+	"bytes"
+	"fmt"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	scancli "github.com/zazzcode/zazzles/scan/cli"
+)
+
+func TestJavaCommandReceipts(t *testing.T) {
+	const launch = `java.lang.Runtime.getRuntime().exec(new String[]{"/opt/tool", "fixed", label});`
+	source := strings.Replace(javaHTTPSource, "LOG.info(label);", launch, 1)
+	const original = "bounded Node child_process and Python os/subprocess analysis"
+	for _, tc := range []struct {
+		name, source, kind string
+		selected           bool
+	}{
+		{"selected", source, "http", true},
+		{"logging", javaHTTPSource, "http", false},
+		{"browser", source, "browser", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, m := javaCommandBundle(t, tc.source, tc.kind)
+			glossary := rowsBy(r, "finding_types", "id")["command-injection"]
+			coverage := glossary["coverage"].(string)
+			var commands []javaObject
+			for _, use := range tableRows(r, "uses") {
+				if use["kind"] == "command_execution_candidate" {
+					commands = append(commands, use)
+				}
+			}
+			if !tc.selected {
+				if len(commands) != 0 || coverage != original {
+					t.Fatalf("unexpected launch or change to glossary: %v %q", commands, coverage)
+				}
+				return
+			}
+			if len(commands) != 1 {
+				t.Fatalf("command count %d", len(commands))
+			}
+			use := commands[0]
+			command := use["command"].(javaObject)
+			api := use["api_model"].(javaObject)
+			if api["library"] != "java.lang.Runtime" || api["id"] != command["contract_id"] || command["operation"] != "Runtime.exec" {
+				t.Fatal("wrong owner or contract")
+			}
+			operands := tableRows(command, "operands")
+			if len(operands) != 3 || operands[2]["slot"] != "argument:2" || operands[2]["dynamic"] != true {
+				t.Fatal(operands)
+			}
+			reject := javaHTTPReject(t, r, m, true)
+			reject(use, "invocation_context_id", "unknown")
+			reject(api, "id", "node-child-process-argv-v1")
+			reject(command, "operation", "other")
+			reject(api, "library", "other.Runtime")
+			reject(command, "contract_id", "node-child-process-argv-v1")
+			reject(use["sink"].(javaObject), "sha256", fmt.Sprintf("%064d", 0))
+			reject(operands[2], "dependencies", []any{1})
+			reject(operands[2], "context", []any{len(tableRows(use, "context"))})
+			if !strings.Contains(coverage, "Java") || !strings.Contains(coverage, "Runtime.exec") || !strings.Contains(coverage, "String[]") || !strings.Contains(glossary["interpretation"].(string), "POSIX") {
+				t.Fatalf("missing Java single-array limits: %v", glossary)
+			}
+		})
+	}
+}
+
+func javaCommandBundle(t *testing.T, source, kind string) (javaObject, javaObject) {
+	t.Helper()
+	root := synthApp(t, map[string]string{
+		"Demo.java": source,
+		"ui/page.ts": `const label: HTMLElement = document.getElementById("status")!;
+window.addEventListener("click", () => { label.textContent = "Ready"; });`,
+	})
+	out := t.TempDir()
+	var log bytes.Buffer
+	if scancli.Run([]string{"--analyze", "--run-manifest", "--output-dir", out, "--entry-kind", kind, root}, &log, &log) != 0 {
+		t.Fatal(log.String())
+	}
+	files, err := filepath.Glob(filepath.Join(out, "*", "*", "findings.json"))
+	if err != nil || len(files) != 1 {
+		t.Fatal(err, files)
+	}
+	dir := filepath.Dir(files[0])
+	checkJavaPair(t, dir, 0)
+	_, r := savedScanObject(t, dir, "findings.json")
+	_, m := savedScanObject(t, dir, "scan-run.json")
+	checkStandaloneJava(t, r, 0)
+	entries := tableRows(r, "entries")
+	if len(entries) == 0 || entries[0]["kind"] != kind {
+		t.Fatalf("wrong selection: %v", entries)
+	}
+	return r, m
+}

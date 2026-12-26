@@ -5,7 +5,7 @@
 The claim covers request control over effective shell syntax or executable selection at a verified process API. Utility option behavior has its own coverage page.
 In a judged scan, select this family with `--only-family command`.
 
-Verified APIs span Node `child_process`, Python `os` and `subprocess`, and plain-PHP shell APIs. See [argument injection](argument-injection.md) for the separate option facet.
+Verified APIs span Node `child_process`, Python `os` and `subprocess`, plain-PHP shell APIs and a [Java string-array launch](../analysis/command-injection.md#java-process-arguments). See [argument injection](argument-injection.md) for the separate option facet.
 
 ## Recorded and decidable
 
@@ -15,6 +15,7 @@ Verified APIs span Node `child_process`, Python `os` and `subprocess`, and plain
 | Shell mode on a process call | A supported `spawn` or Python `subprocess` call uses a verified shell option | Evaluate the effective command text and the paths into it |
 | Fixed executable and constrained operands | A fixed absolute program is used with separate arguments and the shell disabled | The shell facet can be absent or protected according to the effective operands. Options are evaluated separately |
 | Symfony Process shell text | `Process::fromShellCommandline` supplies a shell command | Judge the selected command text and its actual controls |
+| Java executable selection | A named HTTP field supplies the first string in the inline array passed to `Runtime.exec` | The program choice is assessed separately from options and interpreter behavior |
 
 ## Recorded in Review
 

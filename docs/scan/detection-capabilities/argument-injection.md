@@ -14,6 +14,7 @@ The same `command` family also reports [OS command injection](command-injection.
 | Known interpreter argument | A fixed interpreter receives request text in its documented code-evaluation argument | A complete source path and established interpreter semantics can support CWE-88 |
 | Enforced argument restrictions | An allow-list restricts a value to documented data arguments before the verified process call | May be Protected when the rule covers every relevant path and the utility semantics support it |
 | Symfony Process argument vector | A literal PHP array gives the executable and argument slots for `Process` | Evidence retains the executable, argument positions, and applicable value controls |
+| [Java string array](../analysis/command-injection.md#java-process-arguments) | A named HTTP field supplies one argument after the program in `Runtime.exec(String[])` | Its position and source are known. Unknown option handling still needs evidence |
 
 ## Recorded in Review
 

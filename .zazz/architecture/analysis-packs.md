@@ -24,7 +24,7 @@ pages say so.
 | SQL Injection | `sql` | All plus Java (statement text only) | `pack.sql`: `sql-components-v4`; `sql-text-operation-v1` for a call that no driver contract records | [Database injection](../../docs/scan/analysis/database-injection.md) |
 | NoSQL Injection | `nosql` | JS/TS | `pack.nosql`: `nosql-components-v2`; `document-operation-v3` for native MongoDB calls | [Database injection](../../docs/scan/analysis/database-injection.md) |
 | XSS (reflected, stored, client-side) | `xss` | All | `pack.xss`: `xss-components-v4` | [XSS](../../docs/scan/analysis/xss.md) |
-| Command Injection, with argument injection | `command` | All | `pack.command`: `command-components-v5` | [Command injection](../../docs/scan/analysis/command-injection.md) |
+| Command Injection, with argument injection | `command` | All plus Java | `pack.command`: `command-components-v5` | [Command injection](../../docs/scan/analysis/command-injection.md) |
 | Code Injection; Template Injection | `code` | All | `pack.code`: `code-components-v2` | [Code and template injection](../../docs/scan/analysis/code-injection.md) |
 | Path Traversal | `path` | All plus Java | `pack.path`: `path-components-v3` | [Path traversal](../../docs/scan/analysis/path-traversal.md) |
 | File Upload | `upload` | All | `pack.upload`: `upload-components-v2` | [File upload](../../docs/scan/analysis/file-upload.md) |
@@ -86,7 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
-| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, the Java file-read contract and statement text |
+| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text and process arguments |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
@@ -190,12 +190,18 @@ issue counts and status semantics, including a construction-practice concern bes
 
 The command family added components without touching existing descriptors: command-only embedded guidance
 (`scan/internal/guidelines/command*.go`, never in default language selection), the catalog-owned operation contracts
-(Node shell and argv, Python `os` and `subprocess`, PHP programs and Symfony processes) selected only after a verified binding, and
+(Node shell and argv, Python `os` and `subprocess`, PHP programs, Symfony processes and the Java runtime vector) selected only after a verified binding, and
 reused `entry.http/graphql/grpc` descriptors. The adapter attaches the same selection the judge revalidates with `ForUse`;
 `CommandFacts` (operation, shell modes, ordered operands, per-path protection and controls, with index-validated
 references into the deduplicated evidence table) travel in the wire bundle. Control-kind evidence in a command use is
 namespaced so invocation identity, and therefore every existing candidate ID, is unchanged. Limits: POSIX assumption,
 bounded transfers, adapter-specific entry models (see the [public guide](../../docs/scan/analysis/command-injection.md)).
+
+The [Java binding](../evaluation/java-command.md) admits only a verified HTTP launch. It shares
+static receiver resolution with the file reader. The array retains the executable at zero and every
+later string at its original index. Both saved readers check the operation, Java source and API
+identity even when there is no manifest. Only a report that retains a Java launch extends its command
+coverage text.
 
 **Guard reach (2026-11-20, `command-components-v5`).** A model answer about a guarded path is
 checked against that path's own facts ([contract](../specifications/scan/command-bypass-support.md)):

@@ -3,9 +3,9 @@
 [Analysis index](README.md) · [Database injection](database-injection.md) · [Input validation](input-validation.md) · [Command injection coverage](../detection-capabilities/command-injection.md) · [Argument injection coverage](../detection-capabilities/argument-injection.md)
 
 The Command Injection Analyzer traces request values into verified operating-system process calls
-in JavaScript, TypeScript, Python and PHP and separates three claims that people often merge: whether
-text can change **shell syntax**, whether a request value selects the **executable**, and whether a
-separate **argument** can act as an option or interpreter control. Field validation is a different
+in JavaScript, TypeScript, Python, PHP and Java. It examines three questions independently. Can
+text change **shell syntax**? Can a request value select the **executable**? Can a separate
+**argument** act as an option or interpreter control? Field validation is a different
 claim and keeps its own record. Reports state a static source judgment under a declared POSIX
 assumption; they never claim runtime exploitation or independent Findings Review.
 
@@ -17,6 +17,7 @@ assumption; they never claim runtime exploitation or independent Findings Review
 | JS/TS | `execFile`, `execFileSync`, `spawn`, `spawnSync` | executable + argument array; `shell` option decides whether arguments are joined into shell text |
 | Python | `os.system`, `os.popen` | shell command text |
 | Python | `subprocess.run/Popen/call/check_call/check_output` | executable/arguments; `shell=True` makes a string (or a sequence's first item) shell text |
+| Java | `Runtime.getRuntime().exec(new String[]{…})` | One inline vector with the program at position zero and each following string in its own slot |
 
 Bindings come from ESM named/namespace imports, `child_process` / `node:child_process`, CommonJS
 members and destructuring, Python module/from imports and immutable local aliases. A fake object,
@@ -137,6 +138,22 @@ For PHP, [server-mapped file entries](../php-support.md) cover `shell_exec`, `ex
 shell-operand facts; concatenation into a fixed command prefix stays a raw operand.
 `escapeshellarg` on the dynamic operand is a quoting control the judge weighs, not a sink removal;
 a shadowed execution function stays negative.
+
+### Java process arguments
+
+For [supported Java HTTP handlers](../detection-capabilities/sensitive-data-logging.md#java-handlers),
+the reader follows a named query or header string to the launch, directly or through one same-class
+helper. It requires a fully qualified receiver or an explicit import of `java.lang.Runtime`. Both
+the receiver and the array element type must resolve. The vector accepts up to 16 simple strings.
+The [Java API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html#exec(java.lang.String%5B%5D))
+takes one array. The program and its arguments can have
+[platform-dependent behavior](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessBuilder.html).
+
+The API receives separate positions. Under the POSIX assumption, when the first two positions select
+a recognized literal shell and its command flag, the third position supplies command text. Other
+arguments keep their indexes. An unknown interpreter or an earlier call whose effect on the same
+request field is unclear leaves uncertainty. A string overload, a mutable array, a process builder,
+a computed element and a shadowed type fall outside this binding.
 
 ## Skipping the input-validation analyzer
 

@@ -3,6 +3,7 @@ package analysis
 import (
 	"errors"
 	"fmt"
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 	"path"
 	"reflect"
 	"slices"
@@ -126,6 +127,14 @@ func validateSavedControlIndices(u CandidateUse) error {
 		}
 	}
 	if f := u.Command; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		if !scanreceipt.CommandBinding(u.Sink.Span.File, f.Operation, f.ContractID, id, library) {
+			return errors.New("command: source, operation and API contract disagree")
+		}
+
 		for i, path := range f.Paths {
 			if !savedIndicesInRange(path.Controls, context) {
 				return fmt.Errorf("command.paths[%d].controls: evidence index out of bounds", i)

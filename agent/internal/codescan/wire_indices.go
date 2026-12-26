@@ -1,5 +1,7 @@
 package codescan
 
+import "github.com/zazzcode/zazzles/internal/scanreceipt"
+
 type savedControlEdge struct {
 	From evidence `json:"from"`
 	To   evidence `json:"to"`
@@ -158,8 +160,17 @@ func validateNativeUseIndices(u scanUse) error {
 			return referenceError("path extractor evidence index out of bounds")
 		}
 	}
-	if f := u.Command; f != nil && !validOperandIndices(f.Operands, dependencies, context) {
-		return referenceError("command operand dependency or evidence index out of bounds")
+	if f := u.Command; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		if !scanreceipt.CommandBinding(u.Sink.Span.File, f.Operation, f.Contract, id, library) {
+			return referenceError("command source, operation and API contract disagree")
+		}
+		if !validOperandIndices(f.Operands, dependencies, context) {
+			return referenceError("command operand dependency or evidence index out of bounds")
+		}
 	}
 	if f := u.Upload; f != nil {
 		for _, c := range f.TypeControls {

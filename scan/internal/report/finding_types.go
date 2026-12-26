@@ -4,10 +4,10 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
 // Extend only this report's copy. Changing the shared description would
 // rewrite the glossary of every report, even for other languages.
-func includeJavaRead(types []analysis.FindingType) {
+func includeJavaOperation(types []analysis.FindingType, id, detail string) {
 	for i := range types {
-		if types[i].ID == "path-traversal" {
-			types[i].Coverage += " and Java Files.readString(Path.of(value)) reads"
+		if types[i].ID == id {
+			types[i].Coverage += detail
 			return
 		}
 	}

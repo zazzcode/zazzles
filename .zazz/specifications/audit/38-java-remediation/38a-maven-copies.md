@@ -80,6 +80,10 @@ Paths are under `audit/` unless they start with `docs/`.
   | A package that is another module of the project | The same, with the origin "source" and the member it is |
   | An edge from the module itself | A root edge of the module's manifest: the name, the requirement as the range, the kind `dev` when the edge's scope is `test`, else `prod` |
   | Any other edge | An edge between two locations of the module, kind `prod`, the requirement as the range. **Left out when it ends at a package that the module itself declares** |
+  | An edge that ends at the module itself | Left out. The inventory can hold one, for a package that needs the module's own coordinates, and a walk of paths must not go round |
+
+  The manifest of a root edge is relative to the project: the module's `path` and the file name of its
+  `manifest`. The inventory's `manifest` is relative to the target.
 
 - **Why that edge is left out.** `Assess` takes the scope of a copy from the walk of the graph: production when a
   production root reaches it. Maven fixes the scope of a package that the file declares, whatever else reaches it
@@ -187,4 +191,6 @@ Tests are in `audit/cli` unless a package is named. "The probe run" is the one o
 
 ## 10. Implementation and review change log
 
-No changes recorded.
+**Review pass 1, 2026-12-25.** No finding names this page. Two facts from the build of phase 1 were added to the
+table of the graph: an edge of the inventory can end at the module itself, and a module's `path` is relative to
+the project while its `manifest` is relative to the target.

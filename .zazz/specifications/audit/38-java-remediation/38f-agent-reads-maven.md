@@ -7,7 +7,7 @@
 ## 0. Capability
 
 `remediate coverage REPOSITORY REVISION BUNDLE` on a repository with a Maven project lists that project. It
-replays the run, proves that each `pom.xml` the run read is the file of the commit, and names each vulnerable
+replays the run, compares each Maven file that the run read with the file of the commit, and names each vulnerable
 package with its advisories. It says that Audit has no recommendations for Maven yet, so planning is held, with
 that reason. `remediate inventory` on a repository with Maven projects only says where to go instead.
 
@@ -26,8 +26,9 @@ The third row is the gap. An answer without a project reads as "nothing here". T
 what is there.
 
 **What a user of the Agent can do with a Maven project after this slice.** Run Audit on a checkout or a clone
-of the commit, then `remediate coverage`. The Agent confirms that the bundle belongs to that commit and that
-every `pom.xml` it rests on is the committed one, and lists the vulnerable packages with their advisories. A
+of the commit, then `remediate coverage`. The Agent checks that the bundle belongs to that commit, and that
+every Maven file of the repository that the run read is the committed one: each module, and each local parent
+or BOM. It names a file that differs, and lists the vulnerable packages with their advisories. A
 person or a coding agent can read that list, the report and `findings.json`, and work on the findings by hand.
 The Agent does not plan, order or check that work: it has no recommendations for Maven, its texts have no card
 for Maven, `audit compare` decides nothing for Maven versions yet, and the signed workflow (`inventory`,
@@ -59,9 +60,10 @@ for Maven, `audit compare` decides nothing for Maven versions yet, and the signe
   `available` in this slice, so `recommendations_available` is false and `--require-recommendations` exits 2.
 - **A `pom.xml` is bound by its bytes.** A module counts as bound only when the SHA-256 that the inventory
   holds for its `pom.xml` equals the SHA-256 of the committed blob at that path in the requested revision. A
-  project counts as bound only when every module of its inventory is.
+  project counts as bound only when every module of its inventory is, and every file of the inventory's section
+  `files`: a local parent or an imported BOM that is no module.
 - **Nothing is left out without a word.** A committed `pom.xml` that no Maven project of the run names is
-  listed as an input that is held. A Maven project of the run whose files are not in the commit is listed as
+  listed as an input that is held, and planning is held for the whole answer. A Maven project of the run whose files are not in the commit is listed as
   not expected.
 - **Nothing is executed.** The Agent reads the Git objects of the revision and the files of the bundle, and
   replays with the Audit it is built with, as today. It runs no Maven, no scanner and no script, and reads no
@@ -124,7 +126,7 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
 | Command | Before | After |
 |---|---|---|
 | `inventory` | Error: no supported locked npm, pnpm or Yarn project | The same error, with one more sentence when the revision holds a `pom.xml`: Maven projects are read with `remediate coverage` |
-| `coverage`, the run records no revision | Error: the capture does not match the requested revision | Error that says why: the run records no Git revision; make it on a checkout or a clone, not on an archive copy |
+| `coverage`, the run records no revision | Error: the capture does not match the requested revision | Error that says why: the run records no Git revision; Audit records it only when `--target` is the root of a checkout or a clone whose Git directory it can read |
 | `coverage`, the run was made on that revision | Exit 0. No project, no input, the reason "no recognized committed Python or Composer inputs" | Exit 0. The project `maven:<dir>`, its `pom.xml` files as inputs, its pass, its libraries with advisories, and recommendation evidence `unsupported` |
 | `coverage --require-recommendations` | Exit 2 | Exit 2, now with the project and the reason in the answer |
 | `inspect`, with a request written by hand that names the Maven project and a made-up lock digest | Not qualified: `ecosystem "maven" has no qualified installed-copy intake`, `installed copy evidence is unavailable`; evidence `unsupported`; the libraries are in the strategy part | The same |
@@ -148,26 +150,32 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
 
 ### The answer for a Maven project
 
-- **Inputs.** Every committed file named `pom.xml` outside the directories that the diagnostic skips is an
-  input of the kind `manifest`. For each Maven project of the run, the modules of its inventory give the files
-  that the run read: the path of each `manifest` and its `manifest_sha256`. A file that a module names is
-  bound when the committed blob has that digest; otherwise it is held with the reason that Composer inputs
-  have, "raw Audit source SHA-256 differs from the committed blob". A committed `pom.xml` that no module names
-  stays held with no project, and the diagnostic's reasons say that a committed `pom.xml` is in no Maven
+- **Inputs.** Every committed file named `pom.xml` is an input of the kind `manifest`, outside the directories
+  that the diagnostic skips and outside a directory named `target`, where Audit's discovery starts no project
+  either. Both ask one function, `BelowTarget` in `internal/mavenlayout`. For each Maven project of the run, the modules of its inventory give the files
+  that the run read: the path of each `manifest` and its `manifest_sha256`. Its section `files` gives the
+  others, as inputs of the kind `included_source`. A file that the inventory names is bound when the committed blob has that digest; otherwise it is held with the reason that Composer inputs
+  have, "raw Audit source SHA-256 differs from the committed blob". A committed `pom.xml` that no project names
+  stays held with no project, `recommendations_available` is false, and the diagnostic's reasons say that a committed `pom.xml` is in no Maven
   project of the run. Why not the Agent's own discovery of Maven projects: it would repeat Audit's rules for
   modules, and the two could disagree without a sign. The files of the commit and the files of the run are
   compared instead.
 - **The inventory is read through its declared digest,** as Python's declarations are: the reference of the
-  project in `raw/run.json` gives the path and the SHA-256. Only `path`, `manifest` and `manifest_sha256` of
-  each module are read. The replay has validated the whole file before.
+  project in `raw/run.json` gives the path and the SHA-256. Of a module, `manifest`, `manifest_sha256` and
+  whether it has a package are read; of `files`, the path and the digest. The replay has validated the whole file before.
+- **Too many files.** Past 1,024 Maven files, the limit of diagnostic inputs, none is listed or bound. The
+  projects and their observations stay in the answer, a reason names the limit, and planning is held. The rows
+  of a Python or Composer project beside them stay as they are.
 - **Expected.** A Maven project of the run is expected when at least one file of its inventory is in the
   commit. One that has no inventory, because it failed before one was written, is listed with its outcome and
-  reason; the `pom.xml` in its directory is an input that is held, with the reason that the run holds no
+  reason; the `pom.xml` of each module that the run names is an input that is held, with the reason that the run holds no
   inventory for the project.
 - **The pass.** A Maven project has one pass, with the scope `all`, also in a run with the scope `prod`: the
   scanner runs once and Audit sorts the packages. The pass is `audited` under the rules that a Composer pass
   has: the capture is a run, the pass has no reason, its exit code is 0 or 1, its input is among the project's
-  inputs, and every module is bound. Otherwise it is `failed` or `held` with the reason.
+  inputs, and every file of the inventory is bound. The exit code 128 counts too when the inventory holds no
+  package, as in a parent project: OSV-Scanner found nothing to read, and Audit takes that as clean. Node's
+  passes have the same exception. Otherwise it is `failed` or `held` with the reason.
 - **Observations** are the libraries of the replayed findings that have advisories, by the code that exists.
   Why this matters: `dependencies.jsonl` of a Maven run is empty and `audit query summary` counts no affected
   copy, with `complete` false, until 38a. The findings are the only place that holds what is wrong, and the
@@ -181,17 +189,18 @@ npm project in `web` and a Maven project in `svc`. "After" is this slice.
   passed `--require-recommendations` before, because the Maven project was not seen. It exits 2 after this
   slice, also when the Maven project has no finding: its evidence is `unsupported` either way. The answer
   names the project and the reason, and the evidence of the other projects is unchanged in it.
-- **One more reason of the diagnostic,** when the run has a Maven project: the versions were resolved by Audit
-  from the committed `pom.xml` files; the build's own resolution, its profiles and settings, and repositories
-  other than Maven Central are unverified. Composer has such a sentence for what it cannot verify.
-- **The sentence about inputs** names Maven: "no recognized committed Python, Composer or Maven inputs".
+- **No general sentence about Maven's resolution.** The run's own limits, which the answer repeats, say what
+  was not read for this project. The guide says what holds for every project.
+- **The sentence about inputs** keeps its words: "no recognized committed Python or Composer inputs".
 
 ### The two messages
 
 - **A run without a revision.** `coverage` compares the revision that the run records with the one that was
   asked for. A run made on an archive copy records none, and the message of today reads as if the bundle
   belonged to another commit. When the run records no revision at all, the message says so and names the way
-  out. Audit reads the revision from the `.git` of its target; a clone has one, an archive copy has not.
+  out. Audit reads the revision from the `.git` of its target; the message names the condition, the root of a
+  checkout or a clone whose Git directory Audit can read, and three causes: a subdirectory of a clone, a clone
+  in the reftable format, and an archive copy.
 - **`inventory` on a revision with a `pom.xml` and no Node project** keeps its sentence and adds where a Maven
   project is read.
 
@@ -222,8 +231,7 @@ repository that the test builds for it: a root and the modules `app` and `lib`.
    vulnerable packages of the probe, each with its advisory IDs. `TestMavenCoverage`.
 3. The recommendation evidence of the project has the status `unsupported` and the reason
    `unsupported_assessment`. `recommendations_available` is false, and `qualified` is false. The reasons of the
-   diagnostic hold the sentence about Maven's resolution and do not hold the sentence that no input was
-   recognized. `TestMavenCoverageHoldsPlanning`.
+   diagnostic do not hold the sentence that no input was recognized. `TestMavenCoverageHoldsPlanning`.
 4. Binding, one row each, on a copy of the repository that is committed again. `TestMavenBinding`:
    - one byte of `app/pom.xml` changed: that input is held with the reason that the digest differs, the pass
      is `held` and not bound, and the evidence has `capture_or_inputs_incomplete`;
@@ -238,7 +246,7 @@ repository that the test builds for it: a root and the modules `app` and `lib`.
    as a declared file with a wrong digest is today. `TestMavenCoverageRefusesAnotherInventory`.
 7. The command, `TestMavenCoverageCommand` in `agent/cli`: `coverage` on the fixture exits 0 and prints the
    answer of criterion 1; with `--require-recommendations` it exits 2 and prints the same answer; on a copy of
-   the fixture whose run records no revision it exits 1 with the message that names a checkout or a clone;
+   the fixture whose run records no revision it exits 1 with the message that names the root of a checkout or a clone;
    `inventory` on the fixture's repository exits 1 with the sentence of today and the one that names
    `coverage`.
 8. The signed way is untouched, `TestInspectStillRefusesMaven` in `agent/cli`: `inspect` with a request that
@@ -313,15 +321,26 @@ Maven project. No code of this slice exists.
 **Built on 2026-12-26.** Where the code differs from the text above:
 
 - **The sentence for an answer without any input keeps its words,** "no recognized committed Python or Composer
-  inputs". A repository with a Maven project always has an input, so only repositories without one would have
-  seen the new words, and their answers must not change.
+  inputs". The new words would have changed the answers of repositories without a Maven project.
 - **A project without an inventory:** the `pom.xml` of each module that the run names is held, not only the one
   of its directory. Otherwise the answer would say of the other files that no project of the run names them.
 - **The function that describes a Composer pass serves Maven too.** `source_composer.go` changed for that; the
   sentences for Composer are the same.
-- **A local parent that is not a module of the project** is a file that the versions rest on and that the
-  inventory does not name. The sentence about Maven's resolution and the guide say that it is not bound.
+
 - **The probe's commit is made by one test package,** `internal/mavenprobe`, for the three packages that need it.
 - **The fixture holds the evidence of the run,** without the reports and the clock, so that a change of a report
   does not touch it.
 - `TestMavenCoverageWithoutFindings` is added: a Maven project without a finding is held too.
+
+**Review pass 1, fixed on 2026-12-26.** Sections 0, 2, 4 and 5 above say how it is now.
+
+| Finding | Change | Test |
+|---|---|---|
+| The strict check exits 0 when the run names no project for a committed `pom.xml` | Planning is held. A `pom.xml` below `target` is no such file, by the function that Audit's discovery uses | `TestComposerBesideMavenThatTheRunMissed`, `TestComposerBesideMaven`, `TestMavenBinding` |
+| A local parent with another file name decides versions and appears nowhere | Audit saves such files in the inventory's `files` (37c), and the Agent binds them | `TestMavenBindsTheOtherFiles` |
+| A project without a package reads as a failed scan | Exit code 128 is accepted when the inventory holds no package, by the rule that Node has | `TestMavenCoverageWithoutPackages` |
+| More than 1,024 `pom.xml` files give no answer | The other projects keep their rows; a reason names the limit | `TestComposerBesideTooManyMavenFiles` |
+| The message for a run without a revision gives wrong advice | It names the condition and three causes, and so do the two guides | `TestMavenCoverageCommand` |
+| The sentence about Maven's resolution was in every answer | Removed | `TestMavenCoverageHoldsPlanning` |
+
+The fixture was made again, because the resolver and the wording of the limits changed in 37d.

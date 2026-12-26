@@ -174,21 +174,23 @@ leaves its review open. Both qualification flags remain false.
 
 `coverage` is the only way in for a Maven project. The signed workflow pins a committed
 lockfile, and a Maven project has none, so `inventory`, `inspect`, `init` and `check` do not
-take it. Make the run on a checkout or a clone of the commit:
+take it. Make the run on the root of a checkout or a clone of the commit:
 
 ```bash
 ./bin/audit run --target "$CLONE" --out "$BUNDLE"
 remediate coverage "$CLONE" "$(git -C "$CLONE" rev-parse HEAD)" "$BUNDLE"
 ```
 
-A run on an archive copy records no revision, and `coverage` refuses it.
+Audit records the revision only when `--target` is the root of a checkout or a clone whose Git
+directory it can read. A subdirectory of a clone, a clone in the reftable format and a copy made
+with `git archive` give a run without a revision, and `coverage` refuses it.
 
 | The answer holds | Meaning |
 |---|---|
-| `inputs` | Each `pom.xml`. It is `bound` when the committed file has the digest that the run saved, else `held` with the reason. A committed `pom.xml` that no Maven project of the run names is held too, and `reasons` names it |
-| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when every module's `pom.xml` is bound |
+| `inputs` | Each Maven file that the run read: the `pom.xml` of each module, and each local parent or BOM that is no module, whatever its name. It is `bound` when the committed file has the digest that the run saved, else `held` with the reason. A committed `pom.xml` that no Maven project of the run names is held too, `reasons` names it, and planning is held |
+| `passes` | One pass with the scope `all`, also for a `prod` run. It is `audited` only when all these files are bound |
 | `observations` | The packages that have advisories, with the advisory IDs. `dependencies.jsonl` is empty for Maven, so read these and `findings.json` |
-| `limits` | What Audit did not check, for example whether a fix target has advisories of its own |
+| `limits` | What Audit did not read or check for this project, for example a profile that was not active |
 | `recommendation_evidence` | Always `unsupported`. Audit has no recommendations for Maven yet |
 
 **Planning is held.** `recommendations_available` is false and `--require-recommendations`
@@ -197,8 +199,15 @@ beside it. The row of the other project still shows its own evidence. A person o
 agent can work on the findings by hand; the Agent does not plan, order or check that work.
 
 Audit resolved the versions itself. The build's own resolution, its profiles and settings, and
-repositories other than Maven Central are not verified. A local parent `pom.xml` that is not a
-module of the same project is not bound with that project.
+repositories other than Maven Central are not verified.
+
+Two kinds of committed `pom.xml` are not listed: one in a directory that the inventory skips, such
+as `build`, `dist` or `vendor`, and one below a directory named `target`, which is a copy that a
+build wrote. Audit starts no project from them either. A file there that the run did read, as a
+listed module or a parent, is listed.
+
+The limit is 1,024 Maven files. Past it, none is listed or bound: `reasons` names the limit,
+planning is held, and the projects and their packages stay in the answer.
 
 ## Choose and review a candidate
 

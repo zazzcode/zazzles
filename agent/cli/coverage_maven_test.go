@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -57,7 +58,7 @@ func TestMavenCoverageCommand(t *testing.T) {
 		delete(document, "target_revision")
 		put(t, file, document)
 	}
-	if _, _, log := coverageOf(t, 1, repo, revision, archive); !strings.Contains(log, "records no Git revision") || !strings.Contains(log, "on a checkout or a clone") {
+	if _, _, log := coverageOf(t, 1, repo, revision, archive); !strings.Contains(log, "records no Git revision") || !strings.Contains(log, "--target is the root of a checkout or a clone") {
 		t.Errorf("message %q", log)
 	}
 	// A run of another commit keeps its message.
@@ -143,17 +144,13 @@ func auditedMaven(t *testing.T, bundle string) string {
 	return out
 }
 
-// A Composer project can be planned. With a Maven project beside it the whole repository is held, and
-// the Composer project's own answer stays the same.
-func TestComposerBesideMaven(t *testing.T) {
+// composerShop puts a Composer project that can be planned in the directory shop of a repository,
+// commits it, and runs Audit. Audit finds no OSV-Scanner, so it asks nobody about a Maven project.
+// change edits the working tree after the commit, and can be nil.
+func composerShop(t *testing.T, repo string, code int, change func()) (revision, bundle string) {
+	t.Helper()
 	root := t.TempDir()
-	bin := filepath.Join(root, "bin")
-	if err := os.Mkdir(bin, 0700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("HOME", root)
-	t.Setenv("PATH", bin+":/usr/bin:/bin") // It has no OSV-Scanner, so Audit asks nobody about the Maven project.
-	composer := put(t, filepath.Join(bin, "composer"), []byte(`#!/bin/sh
+	composer := put(t, filepath.Join(root, "composer"), []byte(`#!/bin/sh
 case "$*" in
   '--version '*) printf '%s\n' 'Composer version 2.11.3 2026-11-24 10:14:18' ;;
   'audit --help '*) printf '%s\n' '--locked --format=FORMAT --no-dev --no-interaction --no-plugins --no-scripts' ;;
@@ -164,52 +161,72 @@ esac
 	if err := os.Chmod(composer, 0700); err != nil {
 		t.Fatal(err)
 	}
-	mixed, _ := mavenprobe.Repository(t)
-	alone := filepath.Join(root, "alone")
-	run := func(repo string, code int) (revision, bundle string) {
-		if err := os.MkdirAll(filepath.Join(repo, "shop"), 0700); err != nil {
-			t.Fatal(err)
-		}
-		put(t, filepath.Join(repo, "shop", "composer.json"), []byte(`{"name":"fixture/shop","require":{"php":">=8.4","prod/pkg":"^1.0"}}`))
-		put(t, filepath.Join(repo, "shop", "composer.lock"), []byte(`{"packages":[{"name":"prod/pkg","version":"v1.0.0"}],"packages-dev":[]}`))
-		revision, bundle = mavenprobe.Commit(t, repo), t.TempDir()
-		var log bytes.Buffer
-		args := []string{"run", "--target", repo, "--out", bundle, "--offline", "--no-input", "--no-cache", "--remediation-facts"}
-		if got := audit.Run(args, audit.Env{}, &log, &log); got != code {
-			t.Fatalf("Audit exited %d, want %d: %s", got, code, log.String())
-		}
-		return revision, bundle
+	t.Setenv("HOME", root)
+	t.Setenv("PATH", root+":/usr/bin:/bin")
+	if err := os.MkdirAll(filepath.Join(repo, "shop"), 0700); err != nil {
+		t.Fatal(err)
 	}
-	shop := func(doc intake.CoverageDiagnostic) string {
-		// Projects are sorted by ID, so php:shop is the last one.
-		row := doc.Projects[len(doc.Projects)-1]
-		if row.ID != "php:shop" || !row.Expected || row.Outcome != "audited" || len(row.Passes) != 2 {
-			t.Fatalf("projects %+v", doc.Projects)
-		}
-		// The companion holds every project of the run, so its digest differs.
-		row.RecommendationEvidence.CompanionSHA256 = ""
-		data, err := json.Marshal(row)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(data)
+	put(t, filepath.Join(repo, "shop", "composer.json"), []byte(`{"name":"fixture/shop","require":{"php":">=8.4","prod/pkg":"^1.0"}}`))
+	put(t, filepath.Join(repo, "shop", "composer.lock"), []byte(`{"packages":[{"name":"prod/pkg","version":"v1.0.0"}],"packages-dev":[]}`))
+	revision, bundle = mavenprobe.Commit(t, repo), t.TempDir()
+	if change != nil {
+		change()
 	}
-	revision, bundle := run(alone, 0)
+	var log bytes.Buffer
+	args := []string{"run", "--target", repo, "--out", bundle, "--offline", "--no-input", "--no-cache", "--remediation-facts"}
+	if got := audit.Run(args, audit.Env{}, &log, &log); got != code {
+		t.Fatalf("Audit exited %d, want %d: %s", got, code, log.String())
+	}
+	return revision, bundle
+}
+
+// shopRow is the Composer project of an answer, without the digest of the companion, which holds
+// every project of the run.
+func shopRow(t *testing.T, doc intake.CoverageDiagnostic) string {
+	t.Helper()
+	// Projects are sorted by ID, so php:shop is the last one.
+	row := doc.Projects[len(doc.Projects)-1]
+	if row.ID != "php:shop" || !row.Expected || row.Outcome != "audited" || len(row.Passes) != 2 || row.RecommendationEvidence.Status != "available" {
+		t.Fatalf("projects %+v", doc.Projects)
+	}
+	row.RecommendationEvidence.CompanionSHA256 = ""
+	data, err := json.Marshal(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func reasonWith(doc intake.CoverageDiagnostic, text string) bool {
+	return slices.ContainsFunc(doc.Reasons, func(r string) bool { return strings.Contains(r, text) })
+}
+
+// A Composer project can be planned. With a Maven project beside it the whole repository is held, and
+// the Composer project's own answer stays the same.
+func TestComposerBesideMaven(t *testing.T) {
+	// A pom.xml below target is a copy that a build wrote, for Audit and for the Agent.
+	alone := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(alone, "target", "classes"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(alone, "target", "classes", "pom.xml"), []byte("<project/>"))
+	revision, bundle := composerShop(t, alone, 0, nil)
 	before, answer, _ := coverageOf(t, 0, "--require-recommendations", alone, revision, bundle)
 	if !before.RecommendationsAvailable || strings.Contains(answer, "Maven") || strings.Contains(answer, "pom.xml") {
 		t.Errorf("a repository without Maven: %s", answer)
 	}
 
-	revision, bundle = run(mixed, 3)
+	mixed, _ := mavenprobe.Repository(t)
+	revision, bundle = composerShop(t, mixed, 3, nil)
 	failed, _, _ := coverageOf(t, 2, "--require-recommendations", mixed, revision, bundle)
-	if len(failed.Projects) != 2 || failed.Projects[0].ID != "maven:." || failed.Projects[0].Outcome != "failed" || shop(failed) != shop(before) {
+	if len(failed.Projects) != 2 || failed.Projects[0].ID != "maven:." || failed.Projects[0].Outcome != "failed" || shopRow(t, failed) != shopRow(t, before) {
 		t.Errorf("a failed Maven project: %+v", failed.Projects)
 	}
 
 	// The saved run of the probe takes the place of the failed project.
 	audited := auditedMaven(t, bundle)
 	got, answer, _ := coverageOf(t, 2, "--require-recommendations", mixed, revision, audited)
-	if len(got.Projects) != 2 || shop(got) != shop(before) || got.RecommendationsAvailable {
+	if len(got.Projects) != 2 || shopRow(t, got) != shopRow(t, before) || got.RecommendationsAvailable {
 		t.Errorf("projects %+v", got.Projects)
 	}
 	if p := got.Projects[0]; p.ID != "maven:." || p.Outcome != "audited" || len(p.Observations) != 10 || p.Passes[0].Status != "audited" || p.RecommendationEvidence.Status != "unsupported" {
@@ -223,4 +240,44 @@ esac
 	if len(got.Inputs) != 5 {
 		t.Errorf("answer %s", answer)
 	}
+}
+
+// The commit has a Maven project and the run names none: its files were gone when Audit ran. The
+// Composer project can be planned, and the repository is held.
+func TestComposerBesideMavenThatTheRunMissed(t *testing.T) {
+	repo, _ := mavenprobe.Repository(t)
+	revision, bundle := composerShop(t, repo, 0, func() {
+		for _, name := range mavenprobe.Files {
+			if err := os.Remove(filepath.Join(repo, name)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	doc, answer, _ := coverageOf(t, 2, "--require-recommendations", repo, revision, bundle)
+	if len(doc.Projects) != 1 || len(doc.Inputs) != 5 || doc.RecommendationsAvailable ||
+		!reasonWith(doc, "a committed pom.xml is in no Maven project of the run: app/pom.xml, lib/pom.xml, pom.xml") {
+		t.Errorf("answer %s", answer)
+	}
+	shopRow(t, doc)
+}
+
+func TestComposerBesideTooManyMavenFiles(t *testing.T) {
+	repo := t.TempDir()
+	var modules strings.Builder
+	for i := range 1100 {
+		name := fmt.Sprintf("m%04d", i)
+		if err := os.Mkdir(filepath.Join(repo, name), 0700); err != nil {
+			t.Fatal(err)
+		}
+		put(t, filepath.Join(repo, name, "pom.xml"), []byte("<project/>"))
+		modules.WriteString("<module>" + name + "</module>")
+	}
+	put(t, filepath.Join(repo, "pom.xml"), []byte("<project><modules>"+modules.String()+"</modules></project>"))
+	revision, bundle := composerShop(t, repo, 3, nil)
+	doc, _, _ := coverageOf(t, 2, "--require-recommendations", repo, revision, bundle)
+	if len(doc.Projects) != 2 || doc.Projects[0].ID != "maven:." || !doc.Projects[0].Expected || len(doc.Inputs) != 2 ||
+		!reasonWith(doc, "1101 Maven files are over the limit of 1024") {
+		t.Errorf("projects %+v, reasons %q, %d inputs", doc.Projects, doc.Reasons, len(doc.Inputs))
+	}
+	shopRow(t, doc)
 }

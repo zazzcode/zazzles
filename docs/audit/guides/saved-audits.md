@@ -6,8 +6,9 @@ Keep the [whole run folder](../how-it-works.md#files-in-a-run) in restricted sto
 Use `report` to render the saved results, `ingest --raw` to rebuild a run in a new
 folder, or `enrich` to refresh evidence in an existing folder. Copy the original
 before refreshing it if you need to retain the earlier state. For a run that the
-[remediation agent](../../agent/how-it-works.md#diagnose-maven-coverage) shall read, audit a checkout
-or a clone: a copy made with `git archive` has no `.git`, so the run records no revision.
+[remediation agent](../../agent/how-it-works.md#diagnose-maven-coverage) shall read, set `--target` to the root of
+a checkout or a clone whose Git directory Audit can read. Otherwise the run records no revision: a
+subdirectory of a clone, a clone in the reftable format and a copy made with `git archive` have none.
 
 ## Replay or render without a network
 

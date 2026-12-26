@@ -114,9 +114,6 @@ func TestMavenCoverageHoldsPlanning(t *testing.T) {
 	if r := p.RecommendationEvidence; r.Status != "unsupported" || r.Recovery != "review_capability" || !slices.Equal(r.Reasons, []string{"unsupported_assessment"}) {
 		t.Errorf("evidence %+v", r)
 	}
-	if !slices.Contains(got.Reasons, mavenUnverified) {
-		t.Errorf("reasons %q", got.Reasons)
-	}
 	if slices.ContainsFunc(got.Reasons, func(r string) bool { return strings.HasPrefix(r, "no recognized") }) {
 		t.Errorf("reasons say that no input was recognized: %q", got.Reasons)
 	}
@@ -165,6 +162,10 @@ func TestMavenBinding(t *testing.T) {
 			edit: func(t *testing.T, dir string) { write(t, filepath.Join(dir, "new/pom.xml"), []byte("<project/>")) }},
 		{name: "a skipped directory", expected: true, passBound: true,
 			edit: func(t *testing.T, dir string) { write(t, filepath.Join(dir, "build/pom.xml"), []byte("<project/>")) }},
+		{name: "a copy that a build wrote", expected: true, passBound: true,
+			edit: func(t *testing.T, dir string) {
+				write(t, filepath.Join(dir, "app/target/classes/pom.xml"), []byte("<project/>"))
+			}},
 		{name: "every file removed", held: map[string]string{"pom.xml": "absent", "app/pom.xml": "absent", "lib/pom.xml": "absent"}, edit: func(t *testing.T, dir string) {
 			remove(mavenprobe.Files...)(t, dir)
 			write(t, filepath.Join(dir, "README.md"), []byte("empty\n"))
@@ -261,6 +262,113 @@ func TestMavenCoverageWithoutInventory(t *testing.T) {
 	}
 	if slices.ContainsFunc(got.Reasons, func(r string) bool { return strings.Contains(r, "in no Maven project") }) {
 		t.Errorf("reasons %q", got.Reasons)
+	}
+}
+
+// A run names the files of the target that decided the versions and are no module. They are bound as
+// the modules are: here a parent with another name than pom.xml.
+func TestMavenBindsTheOtherFiles(t *testing.T) {
+	const name, parent = "parent/base.xml", "<project><!-- the file that the run read --></project>"
+	for _, tc := range []struct {
+		name, committed, reason string
+	}{
+		{"the file of the run", parent, ""},
+		{"another version", parent + "\n", "raw Audit source SHA-256 differs from the committed blob"},
+		{"no file", "", "absent from the committed tree"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repository, revision := mavenprobe.Repository(t)
+			if tc.committed != "" {
+				if err := os.Mkdir(filepath.Join(repository, "parent"), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(repository, name), []byte(tc.committed), 0600); err != nil {
+					t.Fatal(err)
+				}
+				revision = mavenprobe.Commit(t, repository)
+			}
+			copied := mavenBundle(t, revision)
+			sum := editedInventory(t, copied, func(inventory map[string]any) {
+				inventory["files"] = []any{map[string]any{"path": name, "sha256": digest([]byte(parent))}}
+			})
+			bundle := editedMavenRun(t, copied, 0, func(_, entry, _ map[string]any) {
+				entry["inventory"].(map[string]any)["sha256"] = sum
+			})
+			got, p := mavenCoverage(t, repository, revision, bundle)
+			bound := tc.reason == ""
+			if in := inputOf(t, got, name); (in.Status == "bound") != bound || in.ProjectID != "maven:." || in.Kind != "included_source" ||
+				!strings.Contains(strings.Join(in.Reasons, " "), tc.reason) {
+				t.Errorf("input %+v", in)
+			}
+			if pass := p.Passes[0]; pass.SourcesBound != bound || (pass.Status == "audited") != bound {
+				t.Errorf("pass %+v", pass)
+			}
+			if in := inputOf(t, got, "app/pom.xml"); in.Status != "bound" {
+				t.Errorf("a module is not bound: %+v", in)
+			}
+		})
+	}
+}
+
+// editedInventory changes the inventory of a saved run and returns its new digest.
+func editedInventory(t *testing.T, bundle string, edit func(inventory map[string]any)) string {
+	t.Helper()
+	name := filepath.Join(bundle, "raw", "projects", "1", "inventory.json")
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inventory map[string]any
+	if err := json.Unmarshal(data, &inventory); err != nil {
+		t.Fatal(err)
+	}
+	edit(inventory)
+	if data, err = json.Marshal(inventory); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	return digest(data)
+}
+
+// OSV-Scanner exits 128 when it is given no package. That is no failed scan of a project that has
+// none, such as a parent project, and it is one of every other project.
+func TestMavenCoverageWithoutPackages(t *testing.T) {
+	for _, empty := range []bool{true, false} {
+		repository, revision := mavenprobe.Repository(t)
+		copied := mavenBundle(t, revision)
+		if err := os.WriteFile(filepath.Join(copied, "raw", "projects", "1", "osv-scanner-all.json"), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		sum := editedInventory(t, copied, func(inventory map[string]any) {
+			if !empty {
+				return
+			}
+			delete(inventory, "releases")
+			inventory["limits"] = []any{}
+			for _, m := range inventory["modules"].([]any) {
+				m.(map[string]any)["packages"], m.(map[string]any)["edges"] = []any{}, []any{}
+			}
+		})
+		bundle := editedMavenRun(t, copied, map[bool]int{true: 0, false: 3}[empty], func(_, entry, project map[string]any) {
+			entry["inventory"].(map[string]any)["sha256"] = sum
+			pass := entry["passes"].([]any)[0].(map[string]any)
+			pass["exit"] = 128
+			pass["input"].(map[string]any)["sha256"] = digest(nil)
+			project["inputs"] = []any{pass["input"]}
+			if !empty {
+				entry["outcome"], entry["outcome_reason"] = "failed", "OSV-Scanner exited 128: no packages were extracted"
+			}
+		})
+		_, p := mavenCoverage(t, repository, revision, bundle)
+		want, incomplete := "failed", slices.Contains(p.RecommendationEvidence.Reasons, "capture_or_inputs_incomplete")
+		if empty {
+			want = "audited"
+		}
+		if p.Outcome != want || p.Passes[0].Status != want || incomplete == empty {
+			t.Errorf("empty %v: project %+v", empty, p)
+		}
 	}
 }
 

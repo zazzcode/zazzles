@@ -118,7 +118,7 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 		return CoverageDiagnostic{}, err
 	}
 	if saved.manifest.Revision == "" && saved.findings.Revision == "" {
-		return CoverageDiagnostic{}, fmt.Errorf("the Audit run records no Git revision, so it cannot be compared with the requested one; run Audit on a checkout or a clone of that revision, not on an archive copy")
+		return CoverageDiagnostic{}, fmt.Errorf("the Audit run records no Git revision, so it cannot be compared with the requested one. Audit records it only when --target is the root of a checkout or a clone whose Git directory it can read. A subdirectory of a clone, a clone in the reftable format and a copy made with git archive give none")
 	}
 	if saved.manifest.Revision != revision || saved.findings.Revision != revision {
 		return CoverageDiagnostic{}, fmt.Errorf("replayed Audit capture does not match the requested Git revision")
@@ -148,14 +148,15 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 	if err := result.reconcileComposer(snapshot, saved); err != nil {
 		return CoverageDiagnostic{}, err
 	}
-	if err := result.reconcileMaven(snapshot, saved); err != nil {
+	mavenHeld, err := result.reconcileMaven(snapshot, saved)
+	if err != nil {
 		return CoverageDiagnostic{}, err
 	}
-	result.RecommendationsAvailable = len(result.Projects) > 0 && !result.DiscoveryIncomplete
+	result.RecommendationsAvailable = len(result.Projects) > 0 && !result.DiscoveryIncomplete && !mavenHeld
 	for i := range result.Projects {
 		p := &result.Projects[i]
 		bound := p.Expected && !p.incompleteInputs && result.CaptureMode == "run" && len(p.Passes) > 0 && !result.DiscoveryIncomplete && !slices.ContainsFunc(p.Passes, func(pass diagnosticPass) bool {
-			return !pass.SourcesBound || pass.Status != "audited" || pass.Exit == nil || (*pass.Exit != 0 && *pass.Exit != 1)
+			return !pass.SourcesBound || pass.Status != "audited" || !saved.finished(p.ID, pass.Exit)
 		})
 		p.RecommendationEvidence = saved.recommendations(p.ID, bound)
 		if !p.RecommendationEvidence.planningReady() {

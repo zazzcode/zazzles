@@ -766,6 +766,14 @@
       ]
     },
     {
+      "kind": "registry_profiles_not_judged",
+      "subjects": [
+        "io.netty:netty-parent:4.1.100.Final: boringssl-linux-aarch64: its condition is about the computer that builds",
+        "io.netty:netty-parent:4.1.100.Final: boringssl-mac-aarch64: its condition is about the computer that builds",
+        "io.netty:netty-parent:4.1.100.Final: boringssl: its condition is about the computer that builds"
+      ]
+    },
+    {
       "kind": "relocated",
       "subjects": [
         "mysql:mysql-connector-java:8.0.33 -> com.mysql:mysql-connector-j:8.0.33"

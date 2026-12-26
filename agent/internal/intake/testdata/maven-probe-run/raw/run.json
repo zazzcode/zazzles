@@ -240,7 +240,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "94a490e684022c59d3f91cb5c9e3c14d18ea2527b97d4b6c6191331311ef6a7e"
+    "sha256": "ff20d94803d42aa0967d9b6355915b829f0e3cf2e42312ac8d50732166988683"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -287,7 +287,7 @@
       "outcome": "audited",
       "inventory": {
         "path": "raw/projects/1/inventory.json",
-        "sha256": "8fc8f8022bf6a37a9f710d37b26629d4d80a9ebeaa6fe72e7b813173cb9d5cae",
+        "sha256": "e6ae6b2abd547479287acff669de2f3115a3a73f6079aeee8bdfc8526850840e",
         "scope": "inventory"
       },
       "passes": [

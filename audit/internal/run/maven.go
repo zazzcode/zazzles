@@ -11,6 +11,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/mavenproject"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
+	"github.com/zazzcode/zazzles/internal/mavenlayout"
 )
 
 const (
@@ -37,7 +38,7 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 	files := map[string][]byte{}
 	for _, rel := range order {
 		file := path.Join(rel, pomFile)
-		if dirs[rel].files[pomFile] == nil || mavenproject.BelowTarget(file) {
+		if dirs[rel].files[pomFile] == nil || mavenlayout.BelowTarget(file) {
 			continue
 		}
 		data, err := readPythonSource(target, file)

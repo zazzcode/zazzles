@@ -83,7 +83,7 @@ vendors such as Eclipse Temurin still publish builds of it. Whether your Java 8 
   check the page when the date matters.
 - Whether Java is raised, and to which line, is your decision. You can set it once for the project, answer on the pull
   request of the plan, or answer the agent when you work with it.
-  [Decisions that need the owner](../remediation/shared/owner-decisions.md)
+  [Decisions that need the owner](../agent/owner-decisions.md)
 - Audit suggests a line. It does not check that your packages run on it; a trial of the build shows that.
 
 ### What it will not say

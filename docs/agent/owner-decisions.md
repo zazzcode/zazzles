@@ -1,6 +1,6 @@
 # Decisions that need the owner
 
-[Remediation rules](../README.md) · [Before a change](before-a-change.md) · [Pull requests](pull-requests.md)
+[Remediation Framework](README.md) · [Remediation rules](../remediation/README.md) · [Running a remediation](running-a-remediation.md)
 
 **Planned, not built.** This page says how you will answer the decisions that an agent may not make for you. Today an
 agent that meets one of them holds that work and lists it under "Not fixed, and why".

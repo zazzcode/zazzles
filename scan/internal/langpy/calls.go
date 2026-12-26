@@ -14,7 +14,6 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	m := f.module
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
-	f.noteOpen(fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
 		f.set.followedCall(m, n)
@@ -260,7 +259,6 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 
 	v := pyCombine(receiver, all)
-	v.passed = v.constant // the text of an argument, not surely what the call returns
 	v.file = ""
 	if v.binding == wsgiItemBinding {
 		// What an unknown call makes of the selected function is not that function.

@@ -154,7 +154,7 @@ func TestRegistrationReadsValueOfCall(t *testing.T) {
 		{"in a lambda", body("        show = lambda q: render_template_string(page, q=q)\n        return show(request.args['q'])\n"), []string{"GET /a/v0 xss=unknown", "GET /a/v0 xss=unknown", "function (no name) (app.py:9) xss=raw"}},
 		// A text of the file is known in both readings, but only the followed call decides a
 		// condition with it: without its entry the raw page is not seen.
-		{"a condition with a text of the file", strings.Replace(body("        page = '<p>{{ q|safe }}</p>'\n        if MODE != 'raw':\n            page = os.environ['P']\n        return render_template_string(page, q=request.args['q'])\n"), "def setup(page)", "MODE = 'raw'\ndef setup(name)", 1), []string{"GET /a/v0 xss=raw", "GET /a/v0 xss=unknown"}},
+		{"a condition with a text of the file", strings.Replace(body("        page = '<p>{{ q|safe }}</p>'\n        if MODE != 'raw':\n            page = os.environ['P']\n        return render_template_string(page, q=request.args['q'])\n"), "def setup(page)", "MODE = 'raw'\ndef setup(name)", 1), []string{"GET /a/v0", "GET /a/v0 xss=raw"}},
 		// A local of the same spelling is no value of the call. Both routes stay all the same.
 		{"a local of the handler spelled the same", body("        page = '<p>{{ q }}</p>'\n        return render_template_string(page, q=request.args['q'])\n"), []string{"GET /a/v0 xss=encoded", "GET /a/v0 xss=encoded"}},
 	} {
@@ -221,8 +221,9 @@ func TestRegistrationTakenName(t *testing.T) {
 		{"a class of this file", object + "def setup(path, escape):\n    @app.get(path)\n" + handler + "setup('/v0', Raw)\n", []string{"GET /v0 xss=unknown"}},
 		{"an object that the function makes", "def setup(path):\n    escape = Raw()\n    @app.get(path)\n" + handler + "setup('/v0')\n", []string{"GET /v0 xss=unknown"}},
 		{"over a function of the file", "def clean(v):\n    return escape(v)\ndef setup(path, clean):\n    @app.get(path)\n" + strings.Replace(handler, "escape", "clean", 1) + "setup('/v0', Raw())\n", []string{"GET /v0 xss=unknown"}},
-		// An object is no empty text, so the condition is open. The page is then one of two.
-		{"in a condition", "def setup(path, c):\n    @app.get(path)\n" + page + "setup('/v0', Raw())\n", []string{"GET /v0 xss=unknown"}},
+		// An object is no empty text, so the condition is open. The page is then one of two, and
+		// a page that is not known gives no record.
+		{"in a condition", "def setup(path, c):\n    @app.get(path)\n" + page + "setup('/v0', Raw())\n", []string{"GET /v0"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"m.py": object, "app.py": readingFlask + "from m import Raw\n" + tt.source})

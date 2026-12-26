@@ -53,9 +53,9 @@ type pythonValue struct {
 	made         *sitter.Node
 	// file is the name under which the file has this text.
 	file string
-	// passed says that a known text went through a call that is not read, or is a part of one that
-	// did: open('card.html').read() has the text 'card.html'. Only a template asks it.
-	passed bool
+	// unnamed is the gap of a name whose value is not known (noteOpen), when this value comes from
+	// it: the name itself, what a call of it returns, or a value that has such a part.
+	unnamed *analysis.Gap
 	// guessed: the text comes from a function that another import can replace. It rules out no
 	// branch, and an output of the template that it names is recorded also when it escapes.
 	guessed bool
@@ -88,8 +88,6 @@ type pythonFlow struct {
 	selectionActive bool
 	// outputEscapes is set while a template output that escapes is recorded.
 	outputEscapes bool
-	// passedTemplate is the template whose text is read although it is passed (pythonValue).
-	passedTemplate *sitter.Node
 	// settledQuiet drops the records of such outputs: a template found by its name.
 	settledQuiet  bool
 	templateUsed  map[string]bool

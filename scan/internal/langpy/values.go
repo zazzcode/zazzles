@@ -36,7 +36,9 @@ func pyCombine(a, b pythonValue) pythonValue {
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
 	a.taken = a.taken && b.taken
-	a.passed = a.passed || b.passed
+	if a.unnamed == nil {
+		a.unnamed = b.unnamed
+	}
 	if a.file != b.file {
 		a.file = ""
 	}
@@ -80,7 +82,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	return a
 }
 func pyEmpty(v pythonValue) bool {
-	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil
+	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil && v.unnamed == nil
 }
 func pyMergeDeps(a, b []pythonDep) []pythonDep {
 	out := make([]pythonDep, 0, len(a)+len(b))
@@ -186,8 +188,9 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if text, constant := pyStaticString(m, m.vars[name]); constant && !ok {
 			return pythonValue{literal: text, constant: true, file: name, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
 		}
-		f.noteOpen(n)
+		unnamed := f.noteOpen(n)
 		if object, ok := f.madeObject(n, name); ok {
+			object.unnamed = unnamed
 			return object
 		}
 		if f.qualified(pyText(m, n)) == "flask.request" {
@@ -200,7 +203,11 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if binding == "" && f.packageLogger(n, 0) {
 			binding = pyPackageLogger
 		}
-		return pythonValue{unknown: true, binding: binding, gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		unresolved := f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)
+		if f.importedAround(name) && f.hidesKnown(name) {
+			unnamed = &unresolved // the import is known, the value that it brings is not
+		}
+		return pythonValue{unknown: true, unnamed: unnamed, binding: binding, gaps: []analysis.Gap{unresolved}}
 	case "integer", "float", "true", "false", "none":
 		return pythonValue{literal: pyText(m, n), constant: true}
 	case "string":
@@ -249,7 +256,12 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if v, ok := f.decodeCall(n); ok {
 			return v
 		}
-		return f.call(n)
+		unnamed := f.noteOpen(n.ChildByFieldName("function"))
+		v := f.call(n)
+		if unnamed != nil {
+			v.unnamed = unnamed
+		}
+		return v
 	case "conditional_expression":
 		if n.NamedChildCount() == 3 {
 			f.eval(n.NamedChild(1))
@@ -425,7 +437,7 @@ func (f *pythonFlow) loopItems(left *sitter.Node, items pythonValue) {
 
 // plainConstant reports a literal that carries nothing but the place where it stands.
 func plainConstant(v pythonValue) bool {
-	return v.constant && len(v.deps) == 0 && len(v.gaps) == 0 && len(v.configuration) == 0 && v.fields == nil && v.binding == "" && !v.built && !v.rendered && !v.unknown && v.callable == nil
+	return v.constant && len(v.deps) == 0 && len(v.gaps) == 0 && len(v.configuration) == 0 && v.fields == nil && v.binding == "" && !v.built && !v.rendered && !v.unknown && v.callable == nil && v.unnamed == nil
 }
 
 func withEvidence(v pythonValue, more []analysis.Evidence) pythonValue {

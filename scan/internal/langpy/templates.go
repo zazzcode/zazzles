@@ -259,15 +259,8 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 				// The output escapes what it writes, whatever the value went through, as a
 				// Twig output does; only a value marked as markup passes unescaped.
 				if force || (!markedSafe && !pythonMarkupPath(v.deps[i].dep)) {
-					if f.passedTemplate == nil || noMarkup(v.deps[i]) {
-						v.deps[i].protection = "encoded"
-					} else {
-						v.deps[i].protection = "unknown" // the call can have changed the output
-					}
+					v.deps[i].protection = "encoded"
 				}
-			}
-			if f.passedTemplate != nil {
-				v.gaps = append(slices.Clone(v.gaps), f.templateGap(f.passedTemplate))
 			}
 		}
 		if unsupported || configUnknown {

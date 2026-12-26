@@ -33,8 +33,17 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 			v := values[0]
 			if len(v.deps) > 0 {
 				f.recordXSS(m.evidence("template_source", nodes[0]), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
-			} else {
-				f.renderText(n, nodes[0], v, all)
+			} else if v.unnamed != nil {
+				// The template comes from a name whose value is not known, and it decides whether
+				// the page escapes its data. A number or no content holds no markup in any template.
+				all.deps = slices.DeleteFunc(slices.Clone(all.deps), func(d pythonDep) bool {
+					return d.protection == "numeric" || d.protection == "non_content"
+				})
+				page := pyProtect(all, "unknown")
+				page.gaps = append(slices.Clone(page.gaps), *v.unnamed)
+				f.recordXSS(m.evidence("template_source", nodes[0]), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
+			} else if v.constant {
+				f.renderInline(n, v.literal)
 			}
 		}
 		return pythonValue{rendered: true}, true
@@ -100,39 +109,6 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		return pyTransfer(v, m.evidence("template_source_construction", n)), true
 	}
 	return pythonValue{}, false
-}
-
-// renderText reads the template that a value holds as a text. Of a text that went through a call
-// that is not read, an output that is raw counts, and the rest of the page is not known: the call
-// can have changed it. The same holds for a page whose template is no known text.
-func (f *pythonFlow) renderText(n, template *sitter.Node, text, handed pythonValue) {
-	before := len(f.report.Uses)
-	if text.constant {
-		if text.passed {
-			f.passedTemplate = template
-		}
-		f.renderInline(n, text.literal)
-		f.passedTemplate = nil
-	}
-	if !text.constant || text.passed && len(f.report.Uses) == before {
-		m := f.module
-		f.recordXSS(m.evidence("template_source", template), f.unknownPage(template, handed), "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
-	}
-}
-
-// unknownPage is a value in a page whose template is not known: the template decides whether the
-// value is escaped. A number or no content holds no markup in any template.
-func (f *pythonFlow) unknownPage(template *sitter.Node, v pythonValue) pythonValue {
-	v.deps = slices.DeleteFunc(slices.Clone(v.deps), noMarkup)
-	v = pyProtect(v, "unknown")
-	v.gaps = append(slices.Clone(v.gaps), f.templateGap(template))
-	return v
-}
-
-func noMarkup(d pythonDep) bool { return d.protection == "numeric" || d.protection == "non_content" }
-
-func (f *pythonFlow) templateGap(template *sitter.Node) analysis.Gap {
-	return f.gap("python_value_unresolved", "Template is not resolved: "+pyText(f.module, template), template)
 }
 
 func (f *pythonFlow) outboundCall(n *sitter.Node, q string, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) pythonValue {

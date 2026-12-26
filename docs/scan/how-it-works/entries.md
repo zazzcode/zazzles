@@ -278,9 +278,13 @@ an object.
 
 When a function around the handler has a name as a parameter, by an assignment, a loop, a `with` statement, a `def` or a `class`,
 the handler does not get the value that the file has under that name; `global` gives the name back to the file. The value is
-known when a followed call hands it over. So with `page = '<p>{{ q }}</p>'` in the file and a handler inside
-`def setup(page):`, the entry read where the decorator stands does not count the output of
-`render_template_string(page, q=request.args['q'])` as escaped.
+known when a followed call hands it over. Limit: when the
+function sets the name again below the decorator, or above it by a statement that is not read, the entry of the call can keep the
+first text ([issue 745](https://github.com/zazzcode/zazzles/issues/745)).
+
+So with `page = '<p>{{ q }}</p>'` in the file and a handler inside `def setup(page):`, the entry read where the decorator stands
+does not count the output of `render_template_string(page, q=request.args['q'])` as escaped. Its protection is not known, and
+the record names `page`.
 
 - An import in the function is read as an import.
 - A call on a logger, a Jinja environment, a path object or the application of the file is still recorded under a parameter of

@@ -1,7 +1,7 @@
 # Audit 37g — The age of a Java fix target
 
 [Plan](README.md) · **Branch:** `audit-java-fix-target-age`, on `stage`.
-**Size:** 48 counted files, fixtures and three schema mirrors. **Evaluator change:** none. No model is called.
+**Size:** 51 counted files, fixtures and three schema mirrors. **Evaluator change:** none. No model is called.
 
 ## 0. Capability
 

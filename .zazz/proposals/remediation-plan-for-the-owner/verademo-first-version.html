@@ -76,6 +76,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
     <a href="#warnings">4 Warnings</a>
     <a href="#open">5 What stays open</a>
     <a href="#source">6 Where it came from</a>
+    <a href="#references">7 References</a>
   </nav>
 </header>
 <main>
@@ -107,7 +108,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
       <dd>The 4 common packages and 9 more: Tomcat (46 advisories on <code>tomcat-embed-core</code>), Jackson,
         <code>log4j</code> 1.2 is no longer brought in, <code>logback-classic</code>, <code>junit</code>,
         <code>jakarta.el</code>, <code>spring-boot-starter-web</code>. All four advisories that the
-        known-exploited list names are cleared.</dd>
+        <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">known-exploited list</a> names are cleared.</dd>
       <dt>Leaves open</dt>
       <dd><b>20 packages, 6 of them critical today.</b> Among them every Spring package
         (<code>spring-webmvc</code> with 17 advisories, <code>spring-web</code>, <code>spring-beans</code>,
@@ -147,7 +148,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
       <dd><ul>
         <li>25 packages move to another major version: Tomcat 9 to 11, Spring 5 to 7, SLF4J 1.7 to 2.0.</li>
         <li>The project builds for Java 1.8. Spring Boot 4 is said to need Java 17 or later
-          <span class="nv">not verified</span>. A change of the runtime needs your word.</li>
+          <span class="nv">not verified</span> (<a href="https://docs.spring.io/spring-boot/system-requirements.html">Spring Boot system requirements</a>). A change of the runtime needs your word.</li>
         <li>The code imports <code>javax.servlet</code> (14 imports). After the step nothing provides that API.
           The plan does not see this; the compiler will.</li>
         <li>verademo has no tests today. Without the tests pull request, "works" means only "compiles".</li>
@@ -171,7 +172,15 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <div class="card">
   <strong>Also needs your word, because a merge cannot answer it</strong>
   <ul>
-    <li><b>The Java raise in Option B</b> (a change of the runtime): to which level, 17 or a later one with long support.</li>
+    <li><b>The Java raise in Option B</b> (a change of the runtime): to which level, 17 or a later one with long support.
+      <br><b>This project's Java today:</b> OpenJDK 8 from Ubuntu's package. Its <code>Dockerfile</code> installs
+      <a href="https://packages.ubuntu.com/focal/openjdk-8-jdk-headless"><code>openjdk-8-jdk-headless</code></a> on the image
+      <code>mariadb:10.6.2</code>, which the file itself calls Ubuntu 20.04. The pipeline asks for JDK 1.8 and names no vendor.
+      <br><b>Its support:</b> the package gets its fixes from Ubuntu 20.04, whose standard security maintenance ended in
+      May 2025 (<a href="https://ubuntu.com/about/release-cycle">Ubuntu release cycle</a>; later only with Ubuntu Pro).
+      Upstream, line 8 is still maintained (<a href="https://openjdk.org/projects/jdk8u/">OpenJDK JDK 8 updates</a>).
+      Whether this package still got fixes after May 2025 was not checked.
+      <br>The other vendors and their supported lines are in <a href="#references">section 7</a>.</li>
     <li><b>Forced versions:</b> for 6 of the 8 packages that stay open, a version set over a library's own
       choice would clear them. No pull request of this plan does that (<a href="#open">section 5</a>).</li>
   </ul>
@@ -413,13 +422,13 @@ and their severity is not in the saved data.</p>
 <h2 id="warnings"><span class="num">4</span>Warnings that need your eye</h2>
 
 <div class="warn"><b class="k">Across a major line</b><div><b>Option B, 2 of 2.</b> Three values are written across a major line and 25 packages change their major version. Expect code changes.</div></div>
-<div class="warn"><b class="k">Runtime</b><div><b>Option B, 1 of 2.</b> Java moves up from 1.8, in the build, the image and the pipeline. The Agent does not do this without your word, and the target level is yours to choose.</div></div>
+<div class="warn"><b class="k">Runtime</b><div><b>Option B, 1 of 2.</b> Java moves up from 1.8, in the build, the image and the pipeline. The Agent does not do this without your word, and the target level is yours to choose. Today the project runs OpenJDK 8 from Ubuntu 20.04's package, and that Ubuntu release is past its standard security maintenance (May 2025). So the Java, and the image under it, may need the raise in Option A too, not only for the migration.</div></div>
 <div class="warn"><b class="k">What the plan cannot see</b><div>A plan is read from POMs. It does not say that the project compiles or runs, and it does not see an API that moved to another name. Here that is <code>javax.servlet</code>: after Option B nothing provides it, and the plan row does not say so.</div></div>
 <div class="warn"><b class="k">No tests</b><div>verademo has no test file. Until PR 1 exists, no step of either option can be shown to keep the application working.</div></div>
 <div class="warn"><b class="k">New advisories</b><div><b>Option A.</b> The move to Spring Boot 2.7.17 brings 8 advisories that the project does not have today, on <code>spring-webmvc</code> (6), <code>spring-core</code> (1) and <code>spring-boot-autoconfigure</code> (1). Those packages stay vulnerable in Option A either way. In all, Option A leaves 77 advisories where the project has 167 today.</div></div>
 <div class="warn"><b class="k">A does not lead to B</b><div>If Option A is merged, a later migration must first take back its three new values (<code>logback.version</code>, <code>jackson-bom.version</code>, <code>tomcat.version</code>). A new search on the project with Option A found no way on: 0 of the 20 packages cleared. The planner's rule for that is not built.</div></div>
 <div class="warn"><b class="k">Forced versions</b><div>None in any pull request. Six are known and left out: see <a href="#open">section 5</a>.</div></div>
-<div class="warn info"><b class="k">Known to be exploited</b><div>Four advisories of this project are on the known-exploited list: CVE-2025-24813, CVE-2023-44487 and CVE-2023-45648 in Tomcat, and CVE-2022-22965 in Spring. <b>Both options clear all four.</b> PR 2 alone clears none of them.</div></div>
+<div class="warn info"><b class="k">Known to be exploited</b><div>Four advisories of this project are on the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">known-exploited list</a> of CISA: <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-24813">CVE-2025-24813</a>, <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-44487">CVE-2023-44487</a> and <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-45648">CVE-2023-45648</a> in Tomcat, and <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-22965">CVE-2022-22965</a> in Spring. <b>Both options clear all four.</b> PR 2 alone clears none of them.</div></div>
 <div class="warn info"><b class="k">Under 24 hours old</b><div>No target of this plan is marked as young. The search passed over releases younger than 24 hours at 2026-12-26 10:51 UTC. The saved rows carry no publish time, so this page cannot show the age of a target, and it cannot say whether a younger release would have cleared more.</div></div>
 <div class="warn info"><b class="k">Size</b><div>No pull request is above the aim of 50 files by estimate. The size of B, 2 of 2 is not known.</div></div>
 <div class="warn info"><b class="k">Fit</b><div>Today 5 libraries do not get the version of a package that they ask for. After Option A: 4. After Option B: 3. No step adds one.</div></div>
@@ -431,15 +440,15 @@ and their severity is not in the saved data.</p>
 forced version would clear them and leaves a library with another version than it asks for.</p>
 
 <div class="scroll"><table>
-<tr><th>Package</th><th>Version</th><th>Severity today</th><th class="n">Advisories</th><th>Why it stays</th><th>The forced version that would clear it</th></tr>
-<tr><td><code>plexus-utils</code></td><td>1.0.4</td><td>Critical</td><td class="n">4</td><td>A fix does not fit: nine libraries ask for 1.0.4</td><td>3.6.1</td></tr>
-<tr><td><code>org.apache.sling.commons.json</code></td><td>2.0.4-incubator</td><td>Critical</td><td class="n">1</td><td>A fix does not fit: <code>maven-sling-plugin</code> asks for the old one</td><td>2.0.24</td></tr>
-<tr><td><code>keycloak-saml-core</code></td><td>1.8.1.Final</td><td>High</td><td class="n">4</td><td>A fix does not fit: 6 libraries would get another version than they ask for</td><td>26.6.2; it clears <code>xmlsec</code> too</td></tr>
-<tr><td><code>xmlsec</code></td><td>1.5.1</td><td>High</td><td class="n">5</td><td>A fix does not fit: <code>keycloak-saml-core</code> asks for 1.5.1</td><td>4.0.1</td></tr>
-<tr><td><code>plexus-archiver</code></td><td>1.0-alpha-3</td><td>High</td><td class="n">2</td><td>A fix does not fit: <code>maven-archiver</code> asks for the old one; 4 misfits</td><td>4.14.0, with <code>commons-io</code> 2.22.0</td></tr>
-<tr><td><code>mysql-connector-java</code></td><td>5.1.48</td><td>High</td><td class="n">4</td><td>No higher release is free of known advisories</td><td>none</td></tr>
-<tr><td><code>org.apache.sling.api</code></td><td>2.0.2-incubator</td><td>Moderate</td><td class="n">3</td><td>A fix does not fit: <code>sling.commons.osgi</code> asks for the old one</td><td>2.25.4</td></tr>
-<tr><td><code>commons-httpclient</code></td><td>3.1</td><td>Unknown</td><td class="n">1</td><td>No higher release exists</td><td>none</td></tr>
+<tr><th>Package</th><th>Version</th><th>Severity today</th><th>Advisories</th><th>Why it stays</th><th>The forced version that would clear it</th></tr>
+<tr><td><code>plexus-utils</code></td><td>1.0.4</td><td>Critical</td><td><details><summary>4</summary><a href="https://github.com/advisories/GHSA-6fmv-xxpf-w3cw">GHSA-6fmv-xxpf-w3cw</a><br><a href="https://github.com/advisories/GHSA-8vhq-qq4p-grq3">GHSA-8vhq-qq4p-grq3</a><br><a href="https://github.com/advisories/GHSA-g6ph-x5wf-g337">GHSA-g6ph-x5wf-g337</a><br><a href="https://github.com/advisories/GHSA-jcwr-x25h-x5fh">GHSA-jcwr-x25h-x5fh</a></details></td><td>A fix does not fit: nine libraries ask for 1.0.4</td><td>3.6.1</td></tr>
+<tr><td><code>org.apache.sling.commons.json</code></td><td>2.0.4-incubator</td><td>Critical</td><td><details><summary>1</summary><a href="https://github.com/advisories/GHSA-8j28-34qq-gmch">GHSA-8j28-34qq-gmch</a></details></td><td>A fix does not fit: <code>maven-sling-plugin</code> asks for the old one</td><td>2.0.24</td></tr>
+<tr><td><code>keycloak-saml-core</code></td><td>1.8.1.Final</td><td>High</td><td><details><summary>4</summary><a href="https://github.com/advisories/GHSA-4pc7-vqv5-5r3v">GHSA-4pc7-vqv5-5r3v</a><br><a href="https://github.com/advisories/GHSA-p5mv-gj8j-xqgf">GHSA-p5mv-gj8j-xqgf</a><br><a href="https://github.com/advisories/GHSA-xgfv-xpx8-qhcr">GHSA-xgfv-xpx8-qhcr</a><br><a href="https://github.com/advisories/GHSA-xv6h-r36f-3gp5">GHSA-xv6h-r36f-3gp5</a></details></td><td>A fix does not fit: 6 libraries would get another version than they ask for</td><td>26.6.2; it clears <code>xmlsec</code> too</td></tr>
+<tr><td><code>xmlsec</code></td><td>1.5.1</td><td>High</td><td><details><summary>5</summary><a href="https://github.com/advisories/GHSA-4p4w-6h54-g885">GHSA-4p4w-6h54-g885</a><br><a href="https://github.com/advisories/GHSA-8gwc-x7mg-7p7p">GHSA-8gwc-x7mg-7p7p</a><br><a href="https://github.com/advisories/GHSA-j8wc-gxx9-82hx">GHSA-j8wc-gxx9-82hx</a><br><a href="https://github.com/advisories/GHSA-r237-w2w6-jq3p">GHSA-r237-w2w6-jq3p</a><br><a href="https://github.com/advisories/GHSA-xfrj-6vvc-3xm2">GHSA-xfrj-6vvc-3xm2</a></details></td><td>A fix does not fit: <code>keycloak-saml-core</code> asks for 1.5.1</td><td>4.0.1</td></tr>
+<tr><td><code>plexus-archiver</code></td><td>1.0-alpha-3</td><td>High</td><td><details><summary>2</summary><a href="https://github.com/advisories/GHSA-hcxq-x77q-3469">GHSA-hcxq-x77q-3469</a><br><a href="https://github.com/advisories/GHSA-wh3p-fphp-9h2m">GHSA-wh3p-fphp-9h2m</a></details></td><td>A fix does not fit: <code>maven-archiver</code> asks for the old one; 4 misfits</td><td>4.14.0, with <code>commons-io</code> 2.22.0</td></tr>
+<tr><td><code>mysql-connector-java</code></td><td>5.1.48</td><td>High</td><td><details><summary>4</summary><a href="https://github.com/advisories/GHSA-4vrv-ch96-6h42">GHSA-4vrv-ch96-6h42</a><br><a href="https://github.com/advisories/GHSA-g76j-4cxx-23h9">GHSA-g76j-4cxx-23h9</a><br><a href="https://github.com/advisories/GHSA-jcq3-cprp-m333">GHSA-jcq3-cprp-m333</a><br><a href="https://github.com/advisories/GHSA-m6vm-37g8-gqvh">GHSA-m6vm-37g8-gqvh</a></details></td><td>No higher release is free of known advisories</td><td>none</td></tr>
+<tr><td><code>org.apache.sling.api</code></td><td>2.0.2-incubator</td><td>Moderate</td><td><details><summary>3</summary><a href="https://github.com/advisories/GHSA-cxwh-vmhg-39r2">GHSA-cxwh-vmhg-39r2</a><br><a href="https://github.com/advisories/GHSA-qmx3-m648-hr74">GHSA-qmx3-m648-hr74</a><br><a href="https://github.com/advisories/GHSA-rxvx-44w5-44r7">GHSA-rxvx-44w5-44r7</a></details></td><td>A fix does not fit: <code>sling.commons.osgi</code> asks for the old one</td><td>2.25.4</td></tr>
+<tr><td><code>commons-httpclient</code></td><td>3.1</td><td>Unknown</td><td><details><summary>1</summary><a href="https://github.com/advisories/GHSA-3832-9276-x7gf">GHSA-3832-9276-x7gf</a></details></td><td>No higher release exists</td><td>none</td></tr>
 </table></div>
 
 <p class="sub">For the two without a release, the framework's way is to replace the library or the used part.
@@ -492,6 +501,24 @@ For the six, the ways are a forced version by your word, or a newer release of t
   <li>The severity of the 8 advisories that are new after Option A.</li>
   <li>The size of any pull request.</li>
 </ul>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="references"><span class="num">7</span>References</h2>
+<p class="sub">The publishers' own pages behind the statements of this plan. Open one to check the state today; a publisher can change a page after the plan was made.</p>
+
+<div class="scroll"><table>
+<tr><th style="width:26%">For</th><th>Reference</th></tr>
+<tr><td>The targets of PR 2</td><td><a href="https://central.sonatype.com/artifact/commons-io/commons-io/2.14.0">commons-io 2.14.0</a> and <a href="https://central.sonatype.com/artifact/commons-io/commons-io/2.19.0">2.19.0</a> · <a href="https://central.sonatype.com/artifact/org.apache.commons/commons-collections4/4.1">commons-collections4 4.1</a> · <a href="https://central.sonatype.com/artifact/org.mindrot/jbcrypt/0.4">jbcrypt 0.4</a> · <a href="https://central.sonatype.com/artifact/commons-fileupload/commons-fileupload/1.6.0">commons-fileupload 1.6.0</a></td></tr>
+<tr><td>The targets of Option A</td><td><a href="https://central.sonatype.com/artifact/org.springframework.boot/spring-boot-starter-parent/2.7.17">spring-boot-starter-parent 2.7.17</a> · <a href="https://central.sonatype.com/artifact/org.slf4j/slf4j-log4j12/1.7.36">slf4j-log4j12 1.7.36</a> · <a href="https://central.sonatype.com/artifact/ch.qos.logback/logback-classic/1.2.13">logback 1.2.13</a> · <a href="https://central.sonatype.com/artifact/com.fasterxml.jackson/jackson-bom/2.18.11">jackson-bom 2.18.11</a> · <a href="https://central.sonatype.com/artifact/org.apache.tomcat.embed/tomcat-embed-core/9.0.124">tomcat-embed-core 9.0.124</a></td></tr>
+<tr><td>The targets of Option B</td><td><a href="https://central.sonatype.com/artifact/org.springframework.boot/spring-boot-starter-parent/4.2.1">spring-boot-starter-parent 4.2.1</a> · <a href="https://central.sonatype.com/artifact/org.slf4j/slf4j-log4j12/2.0.20">slf4j-log4j12 2.0.20</a></td></tr>
+<tr><td>Spring Boot: supported lines and what a line needs</td><td><a href="https://spring.io/projects/spring-boot#support">Spring Boot support</a> · <a href="https://docs.spring.io/spring-boot/system-requirements.html">Spring Boot system requirements</a></td></tr>
+<tr><td>Java: which lines are supported, by vendor</td><td><a href="https://openjdk.org/projects/jdk-updates/">OpenJDK update releases</a> · <a href="https://openjdk.org/projects/jdk8u/">OpenJDK JDK 8 updates</a> · <a href="https://adoptium.net/support/">Eclipse Temurin support</a> · <a href="https://aws.amazon.com/corretto/faqs/">Amazon Corretto support calendar</a> · <a href="https://www.oracle.com/java/technologies/java-se-support-roadmap.html">Oracle Java SE support roadmap</a> · <a href="https://learn.microsoft.com/en-us/java/openjdk/support">Microsoft Build of OpenJDK support</a> · <a href="https://access.redhat.com/articles/1299013">Red Hat OpenJDK life cycle</a>. This project: <a href="https://ubuntu.com/toolchains/java">OpenJDK on Ubuntu</a>, <a href="https://ubuntu.com/about/release-cycle">Ubuntu release cycle</a>, <a href="https://packages.ubuntu.com/focal/openjdk-8-jdk-headless">the package</a>.</td></tr>
+<tr><td>The servlet API's new name</td><td><a href="https://jakarta.ee/specifications/servlet/">Jakarta Servlet specification</a></td></tr>
+<tr><td>Advisories</td><td>Each advisory ID opens in the <a href="https://github.com/advisories">GitHub Advisory Database</a>; the same records are at <a href="https://osv.dev/">OSV</a>. The advisories of the packages that stay open are linked in <a href="#open">section 5</a>. The largest group that the plan clears: <a href="https://github.com/advisories?query=tomcat-embed-core">advisories of tomcat-embed-core</a>.</td></tr>
+<tr><td>Known to be exploited</td><td><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA Known Exploited Vulnerabilities Catalog</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-24813">CVE-2025-24813</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-44487">CVE-2023-44487</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-45648">CVE-2023-45648</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-22965">CVE-2022-22965</a></td></tr>
+<tr><td>The project</td><td><a href="https://github.com/zazzcode/verademo-test">zazzcode/verademo-test</a>, a copy of <a href="https://github.com/veracode/verademo">veracode/verademo</a></td></tr>
+</table></div>
+<p class="sub">This first version links pages by hand. None of the links was read to make the plan, except the Java pages, which were read on 2026-12-26.</p>
 
 <footer>
   First version of the owner's plan page, for discussion. Hand-made on 2026-12-26; no generator exists.

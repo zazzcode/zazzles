@@ -166,6 +166,10 @@ Nothing on the page was built or tested, and the page says so at its top.
 6. Warnings, each with a short label: amber for what needs the owner's eye, gray for information.
 7. What stays open after everything, and what stays open only with one option.
 8. Where it came from: the sources, what was checked and what was not.
+9. References: the publishers' own pages behind the plan, such as the targets on Maven Central, the framework's
+   support and requirements pages, the Java pages of every vendor, the advisory database and the known-exploited list.
+   Links also stand at the place of use: each known-exploited advisory, and each advisory of a package that stays open.
+   Section 1 names only this project's own Java and vendor; all vendors are in the references.
 
 **Styling:** one HTML file with no script and no network, and the pictures inside the page. The colors and
 type of Audit's `report.html`. Option A is green and Option B is violet. Severity is one blue from dark to
@@ -177,6 +181,20 @@ pull request that raises Java (decision 17 of the [Java proposal](audit-java-rem
 the migration and its code changes as one pull request; severity and the known-exploited list, from the Audit
 run; the counts in the sample's sources; the recommendation. These are what the record of the planner and of
 the Agent must carry before Go code can draw the page.
+
+**Decided by the owner on 2026-12-26, after the page was shown:**
+
+- **Supporting references belong in the report and in the plan.** Where a statement rests on a publisher's page, the
+  page is linked.
+- **How the owner answers what a merge cannot answer.** In this order: a standing default in the project's preferences
+  file; an answer on the pull request of the plan, when a run has nobody to ask and the default is not set; an answer in
+  the conversation, when the run is interactive. The plan's pull request shows each held decision with the exact line
+  to add to the preferences file, and it is the record of who allowed what. This answers questions 1 and 2 above: the
+  page is a gate only for what a merge cannot answer, and it lives in a draft pull request of its own in the target
+  repository. The specification is `.zazz/specifications/agent/owner-decisions.md`, on draft pull request #761.
+- **For verademo:** the project's Java is OpenJDK 8 from the package of Ubuntu 20.04, a release past its standard
+  security maintenance. Whether the tree gets an early pull request below the fork for a maintained Java build is
+  proposed and not confirmed.
 
 **Questions that the page raised:**
 

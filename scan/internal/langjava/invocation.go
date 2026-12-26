@@ -15,6 +15,7 @@ const maxExpansion = maxNodes
 const maxArguments = 16
 
 type argument struct {
+	response         responseBinding
 	node             *sitter.Node
 	prior, priorRead *priorCall
 	container, key   string
@@ -27,17 +28,18 @@ type priorCall struct {
 }
 
 type invocation struct {
-	handler *method
-	out     *analysis.AnalysisReport
-	ctx     *analysis.InvocationContext
-	members classFields
+	redirectHandler analysis.Evidence
+	handler         *method
+	out             *analysis.AnalysisReport
+	ctx             *analysis.InvocationContext
+	members         classFields
 	// Every formal has a binding, even when the actual is a fixed literal.
 	// A helper visit replaces both the bindings and their incoming call.
 	values map[string]argument
 	via    *sitter.Node
 }
 
-func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, members classFields) {
+func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationContext, members classFields, response *sitter.Node) {
 	values := map[string]argument{}
 	for _, in := range ctx.Inputs {
 		part := "query"
@@ -47,7 +49,20 @@ func (m *method) analyze(out *analysis.AnalysisReport, ctx analysis.InvocationCo
 		values[in.Parameter] = argument{container: part, key: in.Projection[0], dep: analysis.Dependency{Source: in.Origin.Evidence[0]}}
 	}
 	frame := invocation{handler: m, out: out, ctx: &ctx, members: members, values: values}
-	frame.visit(m, codeChildren(m.body), ordinaryCalls)
+	if response == nil {
+		frame.visit(m, codeChildren(m.body), ordinaryCalls)
+		return
+	}
+	// The servlet response binds to a formal, never to an HTTP field.
+	// Defer newly recognized handlers so existing entries keep their work.
+	s := m.class.src
+	name := s.text(response.ChildByFieldName("name"))
+	values[name] = argument{response: responseBinding{declaration: response, typ: servletResponse}}
+	params := m.node.ChildByFieldName("parameters")
+	if params.EndByte()-m.node.StartByte() <= maxExcerptBytes {
+		frame.redirectHandler = s.rangeEvidence("invoked_callable", m.node, params)
+	}
+	s.pending = append(s.pending, pendingCall{phase: responseHandlers, frame: frame, method: m, statements: codeChildren(m.body), at: len(out.Uses)})
 }
 
 // The transfer names alone do not show which actual filled each formal.
@@ -112,6 +127,7 @@ const (
 	fileReads
 	statementsSQL
 	launches
+	responseHandlers
 )
 
 type pendingCall struct {
@@ -182,23 +198,22 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 			ok = false
 		}
 		if !ok {
+			if src.text(call.ChildByFieldName("name")) == "sendRedirect" {
+				f.recordRedirect(m, call, nil)
+			}
 			if !f.nestedCall(m, call, statements[i:], phase) || stmt.Kind() == "return_statement" || src.remaining < 0 {
 				return
 			}
 			continue
 		}
 		if receiver == nil || receiver.Kind() == "this" {
-			if f.via == nil && call.ChildByFieldName("type_arguments") == nil {
-				target := m.class.methods[src.text(call.ChildByFieldName("name"))]
-				if target != nil && target != m {
-					if bound := target.bind(args); bound != nil {
-						child := *f
-						child.values, child.via = bound, call
-						child.visit(target, codeChildren(target.body), phase)
-					}
-				}
+			if !f.visitHelper(m, call, args, phase) && src.text(call.ChildByFieldName("name")) == "sendRedirect" {
+				f.recordRedirect(m, call, args)
 			}
 		} else {
+			if phase == responseHandlers || src.text(call.ChildByFieldName("name")) == "sendRedirect" {
+				f.recordRedirect(m, call, args)
+			}
 			if receiver.Kind() != "identifier" && !(receiver.Kind() == "field_access" && src.text(receiver.ChildByFieldName("object")) == "this") {
 				return
 			}
@@ -226,6 +241,26 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 			f.notePrior(call, receiver, method, f.values[src.text(receiver)])
 		}
 	}
+}
+
+// Resolve a local call before considering its name as an operation.
+// A bound helper can contain its own verified operation or none at all.
+func (f *invocation) visitHelper(m *method, call *sitter.Node, args []argument, phase pass) bool {
+	if f.via != nil || call.ChildByFieldName("type_arguments") != nil {
+		return false
+	}
+	target := m.class.methods[m.class.src.text(call.ChildByFieldName("name"))]
+	if target == nil || target == m {
+		return false
+	}
+	bound := target.bind(args)
+	if bound == nil {
+		return false
+	}
+	child := *f
+	child.values, child.via = bound, call
+	child.visit(target, codeChildren(target.body), phase)
+	return true
 }
 
 // Different parameters can read the same HTTP field. Track uncertainty by
@@ -311,7 +346,7 @@ func (m *method) bind(args []argument) map[string]argument {
 	src := m.class.src
 	bound := map[string]argument{}
 	for i, p := range params {
-		if p.Kind() != "formal_parameter" || p.ChildByFieldName("dimensions") != nil || m.resolve(src.text(p.ChildByFieldName("type"))) != "java.lang.String" {
+		if p.Kind() != "formal_parameter" || p.ChildByFieldName("dimensions") != nil {
 			return nil
 		}
 		name := src.text(p.ChildByFieldName("name"))
@@ -319,6 +354,14 @@ func (m *method) bind(args []argument) map[string]argument {
 			return nil
 		}
 		a := args[i]
+		if a.response.declaration != nil {
+			if m.responseType(p) != servletResponse {
+				return nil
+			}
+			a.response.actual, a.response.formal = a.node, p
+		} else if m.resolve(src.text(p.ChildByFieldName("type"))) != "java.lang.String" {
+			return nil
+		}
 		if a.key != "" {
 			a.dep.Transfers = []analysis.Evidence{src.evidence("argument", a.node), src.evidence("parameter", p)}
 		}

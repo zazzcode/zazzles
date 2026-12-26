@@ -14,22 +14,25 @@ can produce again MUST NOT be committed (owner direction, 2026-12-25).
 `<container>` is the directory that holds `.bare/` and the worktrees
 ([worktree location](../../AGENTS.md#worktree-location)). Tracked pages write it as `<DEV_ROOT>/zazzcode/zazzles`.
 
+Some rules below say that they are proposed with this standard. Such a rule has no earlier decision behind it. It
+applies like every other rule once the owner has merged this standard.
+
 ## Where each kind goes
 
 | Kind | Place | In Git | Seen by other worktrees | Kept until |
 |---|---|---|---|---|
 | A conclusion: the numbers, the verdict, the way to repeat the run | `.zazz/evaluation/`, and the reading of it in `.zazz/learnings/` | Yes | Yes | It is replaced, and then it is marked outdated ([learnings index](../learnings/README.md#how-to-add-to-this)) |
 | A published answer key, a decision trace, and a script or data file that a later evaluation uses again | `.zazz/evaluation/` or `docs/samples/` ([`.zazz/ephemeral/README.md`](../ephemeral/README.md)) | Yes | Yes | The evaluation that uses it is dropped |
-| An input or an expected result that a test reads, a golden file that a command writes again, and pinned source data that a build or a test reads | The `testdata/` directory of the package that owns it ([testing](testing.md)) | Yes | Yes | The test is removed |
+| An input or an expected result that a test reads, a golden file that a command writes again, pinned source data that a build or a test reads, and a generated file that the product embeds | The `testdata/` directory of the package that owns it, and for an embedded file that package itself ([testing](testing.md); [contributing](../../docs/contributing.md#refresh-the-runtime-schedules)) | Yes | Yes | The test or the product no longer reads it |
 | A published sample report | `docs/samples/` ([samples](../../docs/samples/README.md#refresh-the-saved-views)) | Yes | Yes | Not decided ([issue 680](https://github.com/zazzcode/zazzles/issues/680)) |
 | An answer key that is withheld, because repair tests use the application | The run folder under `_test-findings/`. The tracked page names the place and does not publish the rows ([answer keys](../evaluation/answer-keys.md#what-the-keys-leave-out)) | No | Yes | The owner agrees to delete it |
 | The raw output of a run: reports, bundles, tool output, logs, and the scripts and trial program that only this run used | `<container>/_test-findings/<topic or sample>/<run>/` | No | Yes | The owner agrees to delete it, and never while a page on an open branch cites it |
 | Notes of the current task: run logs, handoffs, previews, one-off helpers | `.zazz/ephemeral/` | No | No | The task ends |
 | The Go build cache | Where Go keeps it, or `.zazz/ephemeral/` ([`.zazz/ephemeral/README.md`](../ephemeral/README.md)) | No | Go's own cache: yes | It is cleaned |
 | Tools that sessions share: the Go toolchain and module cache | `<container>/.tools/` ([worktree setup](../docs/worktree-setup.md#linked-computer-agent-toolchain)) | No | Yes | They are replaced |
-| A download cache that a run creates for itself: a Maven repository, a Gradle home, an npm cache | The session's temporary directory | No | No | The measurement ends |
+| A download cache that a run creates for itself: a Maven repository, a Gradle home, an npm cache | The session's temporary directory, or the run folder when a later session of the same measurement needs it | No | No | The measurement ends |
 | A container image, a container and a volume that a run creates | The container tool's own storage | No | Yes, on the same computer | The measurement ends, unless the owner keeps it |
-| A copy of a sample application that is made to build it or to measure it | A temporary directory, made with `git archive` | No | No | The measurement ends |
+| A copy of a sample application that is made to build it or to measure it | A temporary directory, made with `git archive`, or the run folder when a later session needs it | No | No | The measurement ends |
 | A copy of a sample application that is being repaired | Its own checkout ([reference policy](../../docs/samples/reference-policy.md#remediate-a-copy)) | Its own repository | Yes | Not decided. This standard never deletes it |
 
 Where the last column links no owner, it is proposed with this standard on 2026-12-25.
@@ -72,8 +75,8 @@ A build output, a download cache, a built archive and a container image MUST NOT
 2026-12-25).
 
 The output of a tool is committed only as one of the tracked kinds of the first four rows: a fixture or a golden
-file, a decision trace, a published sample report, or source data that is pinned as it was published
-([contributing](../../docs/contributing.md#refresh-the-runtime-schedules)). A fixture MUST be the smallest input that
+file, a decision trace, a published sample report, source data that is pinned as it was published, or a generated
+file that the product embeds ([contributing](../../docs/contributing.md#refresh-the-runtime-schedules)). A fixture MUST be the smallest input that
 shows the case, with its expected result beside it ([testing](testing.md)).
 
 A pull request that adds a file larger than 1 MiB outside `docs/samples/` MUST say in its description why the file
@@ -96,8 +99,9 @@ A results page is a page under `.zazz/evaluation/` that reports the numbers of a
 output is, the commit of the code that ran, the versions of the tools, and for a container image its digest, and the
 commands that repeat the run. Each number in it MUST be computed from a saved file, or be marked as not saved.
 
-This rule is proposed with this standard. A review recomputed a results page from its saved files and found wrong
-counts and runs that had not been saved ([pull request 682](https://github.com/zazzcode/zazzles/pull/682)).
+This rule is proposed with this standard, and applies to pages and numbers that are added after it. A review
+recomputed a results page from its saved files and found wrong counts and runs that had not been saved
+([pull request 682](https://github.com/zazzcode/zazzles/pull/682)).
 
 ### Desired ✅
 
@@ -111,12 +115,15 @@ Raw output is under `<DEV_ROOT>/zazzcode/zazzles/_test-findings/<sample>/bearer-
 
 These rules are proposed with this standard.
 
-When the measurement ends, or earlier when the owner agrees, the session MUST delete the copies that it made to build
-or to measure, and the caches that it created for this run. A measurement that goes on in a later session keeps them
-until then.
+A measurement that goes on in a later session keeps what that session needs in the run folder, and a note in the run
+folder lists it.
 
-The session MUST NOT delete, stop or prune an image, a container, a volume, a cache or a folder that it did not
-create. A cache that it only added to, such as a shared Maven repository in the home directory, is not its own.
+When the measurement ends, or earlier when the owner agrees, the session MUST remove what the measurement created
+outside the run folder: the copies, the caches, and by name the containers, images and volumes, unless the owner
+keeps them. It MUST ask the owner before it removes a volume that holds data which is not saved in the run folder.
+
+The session MUST NOT delete, stop or prune what this measurement did not create, unless the owner agrees. A cache
+that it only added to, such as a shared Maven repository in the home directory, is not its own.
 
 Its final report MUST list what it left outside the repository, with sizes: the run folder under `_test-findings/`,
 and each image, container, volume and cache that stays.

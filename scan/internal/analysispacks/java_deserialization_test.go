@@ -36,11 +36,23 @@ func TestJavaDeserializationSelection(t *testing.T) {
 	if embedded.components["api."+id].CompiledOwner != "internal/langjava/deserialization.go" {
 		t.Error("missing Java decoder component owner")
 	}
-	for _, file := range []string{"a.js", "a.ts", "a.py", "a.php"} {
+	for _, tc := range []struct{ file, api string }{
+		{"a.js", JSYAML}, {"a.ts", NodeSerialize}, {"a.py", PythonYAML}, {"a.php", PHPUnserialize},
+	} {
 		v := valid()
-		v.Sink.Span.File = file
+		v.Sink.Span.File = tc.file
+		v.Gaps[0].At = v.Sink.Span
 		if _, err := Select(v); err == nil {
-			t.Errorf("accepted Java decoder in %s", file)
+			t.Errorf("accepted Java decoder in %s", tc.file)
+		}
+		v.APIModel = DeserializationContract(tc.api)
+		if _, err := Select(v); err == nil {
+			t.Errorf("accepted Java decoder facts with %s in %s", tc.api, tc.file)
+		}
+		v.Deserialization = nil
+		v.Gaps = nil
+		if _, err := Select(v); err != nil {
+			t.Errorf("original %s selection failed: %v", tc.api, err)
 		}
 	}
 	for _, entry := range []string{"", "graphql", "grpc", "browser", analysis.FunctionEntryKind} {

@@ -52,7 +52,9 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 			return nil, fmt.Errorf("Java supports only statement text")
 		}
 		if family.Name == "deserialization" {
-			if (language == lang.Java) != (contract.ID == JavaDeserializationContract) || language == lang.Java && !validJavaDeserialization(use) {
+			javaSource := language == lang.Java
+			javaFacts := use.Deserialization != nil && use.Deserialization.ContractID == JavaDeserializationContract
+			if javaSource != (contract.ID == JavaDeserializationContract) || javaSource != javaFacts || javaSource && !validJavaDeserialization(use) {
 				return nil, fmt.Errorf("Java decoder contract, data or configuration mismatch")
 			}
 		}

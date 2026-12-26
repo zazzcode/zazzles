@@ -38,7 +38,8 @@ Start here for every audit, scan and repair in this project.
    holds the rules, what your request permits and the
    [order of a run](docs/remediation/SKILL.md#the-order-of-a-run).
 2. Do [step 0, prepare the project's text](docs/remediation/references/prepare-text.md),
-   also when the request does not mention it. Do not run Audit or a scan before the work
+   also when the request does not mention it. It completes onboarding, which begins with a pull
+   request of its own for the installation. Do not run Audit or a scan before the work
    record in ` + "`.zazzles/runs/`" + ` shows its result.
 3. [Run Audit](docs/remediation/references/dependencies.md#run-audit) from the root of the
    repository. That section also says what to do when a package tool is missing.

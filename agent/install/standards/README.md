@@ -36,15 +36,13 @@ scan or repair. No preference and no standard switches it off.
 
 ## Let every coding agent read them
 
-The installed `remediate` skill reads `index.yaml` by itself. Other coding
-agents know only the project's own `AGENTS.md` or `CLAUDE.md`, and Zazzles does
-not change those files. Add this line there, so that all work follows the
-standards:
-
-```markdown
-Before you change code, read `.zazzles/standards/project-preferences.md`, then
-`.zazzles/standards/index.yaml`, and each standard whose paths or activities match.
-```
+Coding agents read `AGENTS.md` or `CLAUDE.md` in the root of the project. The
+installer adds a short section to them, with the heading
+"Zazzles: security work and standards". It sends every agent to this folder before a change to
+code, and to the remediation guide before an audit, a scan or a repair. All
+other text in these files is yours and stays as it is. If you edit the section,
+the installer keeps your text. To do without it, leave only its first and last
+line.
 
 ## Add a standard
 

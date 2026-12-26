@@ -2,6 +2,14 @@
 
 ## Start here
 
+**Onboarding** is the first phase in every project. It changes no code of the application and comes before any audit, scan
+or repair. It has two small draft pull requests, and the second builds on the first:
+
+| Pull request | What the team sees |
+|---|---|
+| 1. The installation, steps 1 to 3 below | The edits to `AGENTS.md` and `CLAUDE.md`, and the added skills, strategy cards, standards and settings |
+| 2. [Step 0, the project's text](../../agent/assets/remediate/references/prepare-text.md) | Text such as "vulnerable on purpose, do not fix" removed, and absolute warnings reworded. Without such text there is no second pull request |
+
 These steps are enough for a person or a coding agent. You need macOS or Linux, Git and the Go
 version in [go.mod](../../go.mod).
 
@@ -23,15 +31,17 @@ version in [go.mod](../../go.mod).
 
    If you cloned Zazzles only for this, delete the clone after `verify` succeeds.
 3. **Commit the installed files** on a new branch, in one commit of their own and before any other
-   change: `git add .agents .zazzles`. The installed ignore file leaves out what must stay local, as the
+   change: `git add .agents .zazzles AGENTS.md CLAUDE.md`, without a file that your project ignores. The installed ignore file leaves out what must stay local, as the
    [table](#check-the-target-layout) shows. Check with `git diff --cached --stat` that nothing else is
-   in the commit. Propose it as a small draft pull request in your project's own repository, the one that
+   in the commit. Propose it as a draft pull request of its own in your project's repository, so that the team sees the
+   edits to `AGENTS.md` and `CLAUDE.md` and the added skills, strategy cards, standards and settings before any repair
+   starts. Name each file in it that existed before and was edited. The repository is the one that
    `origin` names: `gh pr create --draft --repo OWNER/REPO`. Without `--repo`, the pull request of a fork
    can go to the repository that it was forked from. Step 0 and
    every later draft build on this commit. It is no change of the application and no finding is fixed by
    it. Without a remote, or without permission to publish, it stays a local commit.
-4. **Go on in your project.** Open `.zazzles/SETUP.md` there and follow it. Do not run an audit
-   before that. You need nothing else from the Zazzles repository.
+4. **Go on in your project.** Open `.zazzles/SETUP.md` there and follow it. It begins with step 0, the second
+   part of onboarding. Do not run an audit before that. You need nothing else from the Zazzles repository.
 
 Optional, and worth a few minutes: [give Audit a GitHub token](#optional-a-github-token-for-publisher-advisories),
 so that its check with the packages' publishers can finish.
@@ -87,6 +97,27 @@ ignore rules and the second lists the shareable specifications.
 git check-ignore -v .zazzles/runs/example.json .zazzles/ephemeral/note.md
 git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 ```
+
+## AGENTS.md and CLAUDE.md
+
+Coding agents read `AGENTS.md` or `CLAUDE.md` in the root of the project when a session starts. The installer
+adds one short section to them, so that every agent finds the [remediation guide](../../agent/assets/remediate/SKILL.md)
+before an audit, a code scan or a repair, and the project's standards before any change to code. The section is the same
+for Audit and for Code Scan work.
+
+| What the project has | What the installer does |
+|---|---|
+| No such file | Creates it with the section. Add your own rules above or below the section |
+| A file with your text | Adds the section at the end |
+| One file as a symbolic link to the other | Changes the real file only |
+
+The section starts with the heading "Zazzles: security work and standards" and ends with the line "End of the Zazzles
+section." and what follows on it. Everything outside is yours and is never changed. An update renews the section only while
+nobody edited it. If you edited it, or if the file cannot be changed safely, such as a link out of the project, the
+installer prints `keep` with the reason. To do without the section, leave only its first and last line. `remove` takes the
+section out, and deletes a file that holds nothing else. `verify` and `rollback` do not look at it.
+
+Another tool that reads only a file of its own, such as `GEMINI.md`, needs a line there that names `AGENTS.md`.
 
 ## Keep private files out of container images
 
@@ -231,9 +262,8 @@ index `index.md`. `references/ecosystems/` holds one card per package manager,
 their index and the rules for supervised trials. A Code Scan packet names each item's card by its path
 under the skill directory. Cards are managed files: a refresh updates them
 and refuses to overwrite a local edit. Put project rules in
-`.zazzles/standards/` instead. The skill reads their index by itself. For other
-coding agents, add the line from the [standards README](../../agent/install/standards/README.md#let-every-coding-agent-read-them)
-to your `AGENTS.md` or `CLAUDE.md`: the installer does not change those files. The installer refuses any directory
+`.zazzles/standards/` instead. The skill reads their index by itself, and
+[`AGENTS.md` and `CLAUDE.md`](#agentsmd-and-claudemd) send all other coding agents there. The installer refuses any directory
 below `references/` other than these two.
 
 ```sh

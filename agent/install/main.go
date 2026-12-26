@@ -18,6 +18,11 @@ The default action is install. Repeat it to refresh the same bundle.
 --detected uses the closest Git worktree root or the caller's current directory.
 `
 
+const nextStep = `Next: commit these files on a branch of their own and open a separate draft pull request, before any other change.
+The team can then review the edits to AGENTS.md and CLAUDE.md, the skills, the strategy cards and the standards.
+  git add .agents .zazzles AGENTS.md CLAUDE.md
+Leave a file out that your project ignores. Then follow .zazzles/docs/remediation/SKILL.md. Its step 0 prepares the project's text and completes onboarding.`
+
 type options struct {
 	action, dir           string
 	dryRun, separateSetup bool
@@ -150,6 +155,7 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 		fmt.Fprintf(out, "Dry run for %s\n", opt.dir)
 		layout.say(out, "would ")
 		tx.say(out, "would ")
+		layout.agentFiles.say(out, "would ")
 		return nil
 	}
 	if err := layout.apply(t); err != nil {
@@ -157,6 +163,10 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	}
 	layout.say(out, "")
 	if reflect.DeepEqual(tx.Before, tx.After) {
+		if err := layout.agentFiles.apply(t); err != nil {
+			return err
+		}
+		layout.agentFiles.say(out, "")
 		if !layout.changed() {
 			fmt.Fprintf(out, "No changes to %s\n", opt.dir)
 		}
@@ -174,7 +184,15 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 		return err
 	}
 	tx.say(out, "")
+	// The section names files of the bundle, so it comes only after they are in place.
+	if err := layout.agentFiles.apply(t); err != nil {
+		return err
+	}
+	layout.agentFiles.say(out, "")
 	fmt.Fprintf(out, "%s completed for %s\n", opt.action, opt.dir)
+	if opt.action == "install" {
+		fmt.Fprintln(out, nextStep)
+	}
 	return nil
 }
 

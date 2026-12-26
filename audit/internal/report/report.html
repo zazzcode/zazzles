@@ -121,7 +121,7 @@
 <h3>Scope and limits</h3><p>Scope: {{.Scope}}. Reachability was not assessed. An empty report is not a safety verdict.</p>{{$limits := capStrings .Limits}}<ul>{{range $limits.Shown}}<li>{{limitText $.Projects .}}</li>{{end}}</ul>{{with $limits.Rest}}<details><summary>{{quantity (len .) "more limit"}}</summary><ul>{{range .}}<li>{{limitText $.Projects .}}</li>{{end}}</ul></details>{{end}}
 {{template "publisherCheck" (publisherCheck .Findings)}}
 {{with .CandidateReport}}<details><summary>Assessment details</summary>
-{{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{if notBuiltFor .Ecosystem}}{{candidateCoverage .}}{{else}}{{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}{{end}}</p>{{end}}{{end}}
+{{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{with coverageNotBuilt $.Projects .}}{{.}}{{else}}{{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}{{end}}</p>{{end}}{{end}}
 {{if .UnknownReasons}}<ul>{{range $reason, $count := .UnknownReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
 {{if .NoCandidateReasons}}<ul>{{range $reason, $count := .NoCandidateReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
 </details>

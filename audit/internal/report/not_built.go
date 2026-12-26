@@ -117,11 +117,22 @@ func unresolvedReason(ecosystem string, l model.Library) string {
 	return "The target is the lowest release that clears the other advisories. Of the unresolved, " + strings.Join(parts, "; ") + "." + later
 }
 
-// candidateCoverage says which releases were looked up for a project. The saved reason of a project with an
-// inventory names a missing input, but no input is missing.
-func candidateCoverage(p model.RemediationProject) string {
-	if row := model.EcosystemOf(p.Ecosystem); row.NeedsInventory() {
-		return "not built yet for " + row.Display
+// coverageNotBuilt is what a report says instead of the saved reason of a requested project that needs an
+// inventory, "" for another one. That reason names a missing input, but no input is missing.
+func coverageNotBuilt(projects []model.Project, p model.RemediationProject) string {
+	row := model.EcosystemOf(p.Ecosystem)
+	if !row.NeedsInventory() || slices.ContainsFunc(projects, func(r model.Project) bool {
+		return r.Dir == p.Dir && r.Ecosystem == p.Ecosystem && r.Status == "excluded"
+	}) {
+		return ""
+	}
+	return "not built yet for " + row.Display
+}
+
+// candidateCoverage says which releases were looked up for a project.
+func candidateCoverage(projects []model.Project, p model.RemediationProject) string {
+	if text := coverageNotBuilt(projects, p); text != "" {
+		return text
 	}
 	text := statusLabel(p.Candidates)
 	if len(p.Reasons) > 0 {

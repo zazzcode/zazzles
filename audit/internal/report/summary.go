@@ -261,7 +261,7 @@ func summaryCoverage(b *strings.Builder, f model.Findings) {
 			if p.Candidates == "computed" {
 				continue
 			}
-			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): candidate coverage " + digest.CodeText(candidateCoverage(p))
+			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): candidate coverage " + digest.CodeText(candidateCoverage(f.Projects, p))
 			lines = append(lines, line+".")
 		}
 	}

@@ -1,7 +1,7 @@
 # Audit 37e — Reports and guides say what Audit does for Maven, and what it does not yet
 
 [Plan](README.md) · **Branch:** `audit-37e-maven-presentation`, on [`audit-37f-supplied-inventory`](37f-supplied-inventory.md).
-**Size:** about 58 counted files, above the warning at 50 and below the cap. **Evaluator change:** none.
+**Size:** about 60 counted files, above the warning at 50 and below the cap. **Evaluator change:** none.
 
 ## 0. Capability
 
@@ -196,6 +196,7 @@ Paths are under `audit/` unless they start with `docs/`.
     tool range when its record lists a version outside its ranges (`9.0.0.M1` before `9.0.0-M11`), and `settleLastAffected` then never settles it.
   - Pebble 6: the queries for copies name the projects that are not in the answer of a mixed run.
   - Pebble 7: a page without `raw/` says that it marks no scope, and its line of limits has no backtick.
-  - Pebble 8: excluded projects count in no condition.
+  - Pebble 8: excluded projects count in no condition. The comparison of saved runs found one more place, the candidate coverage of an excluded
+    project with `--remediation-facts`; it keeps the saved words. `TestCoverageOfExcludedProjects`.
   - Sand 9, 11 and 13: the format of the inventory, "each vulnerable package", and Gradle in the sentences of a mixed run.
   - Sand 10 and 12 stay: two codes of the data, and `lombok`, whose scope `provided` is the build's own word.

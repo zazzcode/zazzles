@@ -106,3 +106,14 @@ func TestLimitTextKeepsOtherEcosystems(t *testing.T) {
 		t.Errorf("no %q", want)
 	}
 }
+
+// TestCoverageOfExcludedProjects checks that a project outside the requested ecosystems keeps the saved words.
+func TestCoverageOfExcludedProjects(t *testing.T) {
+	projects := []model.Project{{Dir: "a", Ecosystem: "maven", Status: "excluded"}, {Dir: "b", Ecosystem: "jvm", Status: "excluded"}, {Dir: "c", Ecosystem: "maven", Status: "audited"}}
+	for i, want := range []string{"not requested", "not requested", "not built yet for Maven"} {
+		p := model.RemediationProject{Dir: projects[i].Dir, Ecosystem: projects[i].Ecosystem, Candidates: "not_requested"}
+		if got := candidateCoverage(projects, p); got != want {
+			t.Errorf("%s: %q, want %q", p.Dir, got, want)
+		}
+	}
+}

@@ -255,8 +255,8 @@ Layout, tooling and release work that spans modules. The
 | 85.1 | [Worktree identity and baseline](token-optomization-tools/01-baseline.md) | Root checks and comparable client usage records | 2026-12-21 | In review · PR #432 |
 | 85.1b | [GPT Sol baseline and collection](token-optomization-tools/01b-live-baselines.md) | Measure six tasks once each on GPT-6.2 Sol at medium effort | 2026-12-21 | In review · PR #438 |
 | 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify client navigation and replay the six Sol tasks with gopls available | 2026-12-21 | In review · PR #440 · savings inconclusive |
-| 85.2b | [Go lookup instructions](token-optomization-tools/02b-go-routing.md) | Verify direct LSP definitions and callers in two Sol Medium tasks | 2026-12-21 | 2/2 correct with direct gopls · savings unproven |
-| 85.3 | [QMD indexing](token-optomization-tools/03-qmd.md) | Persistent local search with automatic incremental refresh | 2026-12-21 | Planned |
+| 85.2b | [Go lookup instructions](token-optomization-tools/02b-go-routing.md) | Verify direct LSP definitions and callers in two Sol Medium tasks | 2026-12-21 | PR #446 · 2/2 correct · savings unproven |
+| 85.3 | [QMD indexing](token-optomization-tools/03-qmd.md) | Persistent local search with automatic incremental refresh | 2026-12-21 | Local CLI pilot verified · two clients pending |
 | 85.4 | [Active work](token-optomization-tools/04-active-work.md) | Select specs and standards for each stacked PR | 2026-12-21 | Planned |
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |
 | 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |

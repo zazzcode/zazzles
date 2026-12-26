@@ -33,7 +33,9 @@ supply that evidence.
    operations before choosing a library. Preserve these facts for a renamed
    method, a different declared client and a builder. Test the intermediate
    facts even where no supported output follows. Reuse the invocation and
-   response identities in [the redirect reader](../../../scan/internal/langjava/redirect.go).
+   response identities in [Java redirects](java-redirect.md),
+   specified in pending [#694](https://github.com/zazzcode/zazzles/pull/694)
+   and implemented in pending [#709](https://github.com/zazzcode/zazzles/pull/709).
 2. Require an unambiguous `jakarta.servlet.http.HttpServletResponse` formal.
    Follow a direct handler or one non-overridable same-class helper that
    receives both the response and string. Keep each actual paired with its

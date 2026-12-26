@@ -3,6 +3,7 @@
 package cli_test
 
 import (
+	"maps"
 	"strings"
 	"testing"
 )
@@ -68,10 +69,7 @@ import org.springframework.web.client.RestOperations;
 		if operand["text"] != "data" || span["start_byte"] != float64(start) || span["end_byte"] != float64(start+len("data")) {
 			t.Fatalf("expected the identifier after the comment: %v", operand)
 		}
-		shifted := javaObject{}
-		for key, value := range span {
-			shifted[key] = value
-		}
+		shifted := maps.Clone(span)
 		comment := start - len("data*/ ")
 		shifted["start_byte"], shifted["end_byte"] = comment, comment+len("data")
 		javaHTTPReject(t, r, m, true)(operand, "span", shifted)
@@ -166,10 +164,11 @@ import org.springframework.web.client.RestOperations;
  private final RestOperations client;
  @GetMapping("/one")
  public void route() { pass(
-   "café"); }
+   "café/*x*///y"); }
  private void pass(
  String data) { client. /* 出 */ headForHeaders(
- data); }
+ data` + " " + `
+ ); }
 }`
 	r, m := javaHTTPBundle(t, source, []string{"--entry", "Demo.java"})
 	uses := tableRows(r, "uses")
@@ -181,11 +180,34 @@ import org.springframework.web.client.RestOperations;
 	operand := p["operand"].(javaObject)
 	span := operand["span"].(javaObject)
 
-	shifted := javaObject{}
-	for k, v := range span {
-		shifted[k] = v
-	}
+	shifted := maps.Clone(span)
 	shifted["start_line"], shifted["end_line"] = 10, 10
 
 	javaHTTPReject(t, r, m, true)(operand, "span", shifted)
+
+	for _, tc := range []struct {
+		name          string
+		before, after string
+	}{
+		{"leading space", " ", ""},
+		{"leading newline", "\n ", ""},
+		{"trailing space", "", " "},
+		{"trailing newline", "", " \n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			start := int(span["start_byte"].(float64)) - len(tc.before)
+			end := int(span["end_byte"].(float64)) + len(tc.after)
+			text := tc.before + "data" + tc.after
+			if source[start:end] != text {
+				t.Fatalf("unexpected source slice %q", source[start:end])
+			}
+			wider := maps.Clone(span)
+			wider["start_byte"], wider["end_byte"] = start, end
+			wider["start_line"] = strings.Count(source[:start], "\n") + 1
+			wider["end_line"] = strings.Count(source[:end], "\n") + 1
+			changed := maps.Clone(operand)
+			changed["span"], changed["text"] = wider, text
+			javaHTTPReject(t, r, m, true)(p, "operand", changed)
+		})
+	}
 }

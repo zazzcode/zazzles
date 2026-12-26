@@ -176,14 +176,20 @@ func withoutJavaComments(text string) string {
 	})
 }
 
-// For a single identifier or literal, the complete call fixes the
-// operand position. A matching excerpt in a comment is not an argument.
+// The parser accepts one identifier or quoted literal. Derive both
+// boundaries from the complete call before consulting the saved range.
+// Masking comments preserves byte offsets, including in multiline calls.
 func singleJavaArgument(call, argument Site) bool {
-	if !call.contains(argument) || call.Start < 0 || len(call.Text) > 256 || len(call.Text) != call.End-call.Start || argument.Text == "" {
+	if call.Start < 0 || len(call.Text) > 256 || len(call.Text) != call.End-call.Start || !call.contains(argument) {
 		return false
 	}
 	text := withoutJavaComments(call.Text)
-	start, end := argument.Start-call.Start, argument.End-call.Start
-	_, before, ok := strings.Cut(text[:start], "(")
-	return ok && strings.TrimSpace(before) == "" && text[start:end] == argument.Text && strings.TrimSpace(text[end:]) == ")"
+	open := strings.IndexByte(text, '(')
+	if open < 0 || !strings.HasSuffix(text, ")") {
+		return false
+	}
+	inside := text[open+1 : len(text)-1]
+	value := strings.TrimSpace(inside)
+	start := call.Start + open + 1 + strings.Index(inside, value)
+	return value != "" && argument.Start == start && argument.End == start+len(value) && argument.Text == value
 }

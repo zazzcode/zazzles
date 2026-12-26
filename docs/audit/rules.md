@@ -12,7 +12,7 @@ For a specific decision, choose the question below.
 
 | Question | Rules |
 |---|---|
-| Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python, PHP and Yarn](reference/rules/ecosystems.md) |
+| Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python, PHP, Yarn and Maven](reference/rules/ecosystems.md) |
 | Why do the totals differ? | [Counting](reference/rules/findings.md) · [Evidence](reference/rules/evidence.md) |
 | Why did a job fail? | [Execution](reference/rules/execution.md) · [Advisories](reference/rules/advisories.md) |
 | Why this recommendation? | [Release age, also of new packages](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Yarn resolutions](reference/rules/candidates.md#yarn-resolutions) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
@@ -22,7 +22,7 @@ For a specific decision, choose the question below.
 
 | Rule | In short |
 |---|---|
-| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn; Bun projects are found but not audited. |
+| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn and Maven; Bun projects are found but not audited. |
 | <a id="repository-layout"></a>[Repository layout](reference/rules/discovery.md#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
 | <a id="projects-and-workspaces"></a>[Projects and workspaces](reference/rules/discovery.md#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles in one directory or ambiguous membership fail the project, and a lockfile a claimed member keeps for itself is named as not audited. |
 | <a id="projects-and-lockfiles"></a>[Projects and lockfiles](reference/rules/discovery.md#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; npm and pnpm lockfile generation needs explicit approval, and Yarn's is never offered. |
@@ -92,3 +92,7 @@ For a specific decision, choose the question below.
 | <a id="yarn-drift-and-resolutions"></a>[Yarn drift and resolutions](reference/rules/ecosystems.md#yarn-drift-and-resolutions) | Declarations missing from `yarn.lock` are listed as drift; only the root `resolutions` apply. |
 | <a id="yarn-copies"></a>[Yarn copies](reference/rules/ecosystems.md#yarn-copies) | One copy per locked resolution, `name@version`; an entry Audit cannot follow makes the assessment `partial`. |
 | <a id="yarn-candidates-and-runtime"></a>[Yarn candidates and runtime](reference/rules/ecosystems.md#yarn-candidates-and-runtime) | Candidates, runtime lifecycle, drivers and freshness as for npm; commands only as confirmed for Yarn 1 or Yarn 4; an unreached copy stays unplanned. |
+| <a id="maven"></a>[Maven](reference/rules/ecosystems.md#maven) | How audit handles Maven projects; see the linked rules. |
+| <a id="maven-projects-and-modules"></a>[Maven projects and modules](reference/rules/ecosystems.md#maven-projects-and-modules) | A `pom.xml` that no other lists is a project, with the modules it lists; a listed module without a file fails it. |
+| <a id="maven-packages-and-versions"></a>[Maven packages and versions](reference/rules/ecosystems.md#maven-packages-and-versions) | Works out the packages of each module as Maven does, from the `pom.xml` files and Maven Central, without running Maven. |
+| <a id="maven-fix-targets"></a>[Maven fix targets](reference/rules/ecosystems.md#maven-fix-targets) | The target is the lowest release on Maven Central that clears the advisories with a fixed version; no copies, candidates or plan yet. |

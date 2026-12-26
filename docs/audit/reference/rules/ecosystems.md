@@ -1,8 +1,8 @@
-# Python, PHP and Yarn rules
+# Python, PHP, Yarn and Maven rules
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Python](#python) · [PHP](#php) · [Yarn](#yarn)
+[Python](#python) · [PHP](#php) · [Yarn](#yarn) · [Maven](#maven)
 
 ## Python
 
@@ -426,3 +426,131 @@ none), then run Audit again on the new lockfile.
 
 **Why.** The targets and routes are the same for every Node package manager; only the command
 differs, and Audit writes a command only for a template a recorded run confirmed on that line.
+
+## Maven
+
+See [Maven setup](../../install-tools.md#maven) and [OSV-Scanner setup](../../install-tools.md#osv-scanner).
+Audit runs neither Maven nor any code of the project, and writes nothing into it.
+
+### Maven projects and modules
+
+A `pom.xml` that no other `pom.xml` lists as a module is a project. The files that it lists, also in a
+profile, are its members, named by their directory. A module that a profile lists and that has no file
+is named in the limits. Audit follows no link, and it reads no file over 64 MiB, without read permission or with a name that is too long.
+A limit counts the parents and modules that it could not read for such a reason, and the parent is then looked for among the project's modules and on Maven Central. A `pom.xml` or a parent file over 8 MiB that Audit does read makes the project `failed`; the reason names the file and the bound. A `pom.xml` below a directory named `target` is a copy that a build wrote and is
+ignored. In a directory with a `pom.xml` and Gradle files, the Maven project is audited. A directory with
+Gradle files only is `unsupported`.
+
+The project is `failed` when a listed module has no file or is a link, when a module is outside the project's
+directory, when two listed files are in one directory, or when files list each other. The reason names
+the module. It is also `failed` when a `pom.xml` of the project cannot be read as a project, for example for a
+closing tag too many. The reason names the file. Audit does not check whether Maven would build the file. It
+reads every `pom.xml` that is one XML project, also one that Maven itself would refuse: it reports what the file
+declares and names each declaration that it could not read, for example a dependency in a misspelt list. The
+project is then `failed`, with the packages that could be read.
+
+**What we recommend.** Audit the directory of the topmost `pom.xml`, so that every module and parent is
+in the target.
+
+**Why.** Maven builds the modules together, and a module can take its versions from a parent beside it.
+
+### Maven packages and versions
+
+Audit works out the packages of each module as Maven does: parents, `dependencyManagement`, imported
+BOMs, properties, exclusions, optional dependencies, scopes, version ranges and relocations. It reads
+the `pom.xml` files of the target and Maven Central, and no other repository. Two modules can use two
+versions of one package; both are reported.
+
+- **Development** is a package that has the scope `test` in every module that holds it.
+- **`provided` and `system`** count as production, and a limit counts them.
+- **Profiles.** Audit applies the profiles that are active by default, and those for a JDK, with the Java
+  level that the project states. A limit counts the others. Another limit counts the profiles in the
+  POMs of dependencies that depend on the computer that builds, its Java version or a property.
+- **A package with a POM that Maven cannot use** is listed without its dependencies, as Maven installs
+  it. A limit counts these packages, also one that was read and then lost to another version.
+- **A module that another one requires with a range.** Audit takes the version from the project's own
+  versions only and does not ask Maven Central which versions the range could mean. A limit counts these modules.
+- **What Maven Central is asked about your own names.** The rule: Audit asks Maven Central about every package
+  that a file needs and that is not a module of the same project at the version the project holds. A module
+  that your files refer to at its own version is not asked for, with the one exception below. For a package
+  that is asked for, the request is one of two kinds:
+  - **its POM**, when the file names one version. The path of the request holds the group, the artifact and the
+    version;
+  - **the list of its versions**, when the file names a range, `LATEST` or `RELEASE`, also for a parent. The
+    path holds the group and the artifact.
+
+  So these names of yours are asked for:
+  - another version of one of your modules, of your parent or of an imported BOM;
+  - a BOM that lies in the target and is no module of the project that imports it;
+  - a parent that the child names with other coordinates than the file at its `relativePath` has, or that is
+    not at that place. A parent that is at its `relativePath` with the coordinates the child names is read
+    from the target and not asked for, also when it is no module;
+  - a package that is another project of the same target.
+
+  A parent that is a module of the project is found among the modules, also when it does not lie at the
+  child's `relativePath`. **One case is left:** when that parent writes its own `artifactId` with a property,
+  it is not found so, and Audit asks Maven Central for it. The project is `failed` when Maven Central does not
+  hold it.
+
+  For each vulnerable package Audit also reads the list of its releases, to find a fix target. If one of your
+  own modules has the group and artifact of a package with a public advisory, that list is read for its name.
+  The scanner sends more: see [what leaves the machine](../../how-it-works.md#what-leaves-the-machine).
+  OSV-Scanner sends the name and version of every listed package to OSV, and a module of the project that
+  another module needs is among them.
+- **Missing packages.** When a declaration cannot be read, or Maven Central does not hold a package,
+  the project is `failed` and the reason names them. The other packages and their advisories are kept.
+- **No inventory.** When a parent or a BOM is nowhere, or Maven Central cannot be read, the project is
+  `failed` without packages.
+
+Audit compares OSV-Scanner's output with the packages, as for [Yarn](#yarn-cross-check): a package that
+OSV-Scanner leaves out fails the project and keeps the records found. An `osv-scanner.toml` beside the
+root `pom.xml` is used by OSV-Scanner, saved with the run and named in the limits.
+
+**What we recommend.** Read the limits first. Where a build uses a profile or a private repository,
+compare with the output of `mvn dependency:tree`.
+Build plugins and their dependencies are not audited, because they are not packages of the project; check
+them with another tool.
+
+**Why.** A `pom.xml` is no lockfile: the build's settings, properties and repositories can change what
+is installed, and Audit sees only the files.
+
+### Maven fix targets
+
+The **fix target** of a package is a version that you can install: the lowest release on Maven Central that
+clears its advisories with a fixed version. Audit finds it in three steps:
+
+1. **Releases that may follow the installed one.** They are higher in Maven's order of versions, are stable
+   and are of the same kind. `-jre` follows `-jre` and not `-android`; a release without such a word, or
+   with one that Maven ignores such as `.RELEASE`, may always follow. A version numbered by date, such as
+   `20231013`, follows only another one.
+2. **Advisories that decide.** An advisory decides when the affected range that holds the installed version
+   ends in a fixed version. When no release of step 1 is outside its ranges, it is set aside.
+3. **The target** is the lowest release of step 1 that is outside all ranges of the advisories that decide.
+
+The other advisories are listed as unresolved. One of them that names only a last affected version does not
+move the target. When the target is above that version, advisory detail can settle it.
+
+Every vulnerable package is counted in one of three limits:
+
+| Limit | What it counts |
+|---|---|
+| "fix targets were checked only against the advisories of the installed versions" | Packages with a target. OSV-Scanner gives the advisories of the installed version only, so **a target can have advisories of its own**. Audit the project again after the change |
+| "an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories" | Packages without a target that have a named fix. The package can have moved to a new name before the fix (`log4j:log4j`), or the fix has another kind: `guava` 20.0 has no such word, and its later releases have `-jre` or `-android` |
+| "their advisories name no fixed version for the installed versions" | Packages without a target whose advisories give a last affected version or no end. A later release line can have a fix |
+
+Each target is worked out for one package alone, so the targets of one project need not fit together. A
+plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.
+
+The run saves the release lists that it read, so a replay gives the same targets without the network.
+
+Audit does not yet compute affected copies, look for candidate releases or write an upgrade plan for
+Maven. `digest.md` therefore leaves the advisories open, and `findings.json` has the fix target of each
+package. No flag of `audit ingest` supplies saved scanner output for a Maven project; `audit ingest
+--raw` replays a saved run.
+
+**What we recommend.** For a package with a path of one step, change its version in the module that the
+path names. For another, look for a newer release of the first package of the path, or set the version in
+`dependencyManagement`. Then build, test and run Audit again.
+
+**Why.** An advisory can name a fixed version that was never published under that name. One without a fix for
+your release line would otherwise move the package to another major version, which can bring new advisories.

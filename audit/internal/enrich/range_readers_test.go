@@ -3,6 +3,7 @@ package enrich
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -70,5 +71,42 @@ func TestUnknownEcosystemIsRefused(t *testing.T) {
 	fillFixes([]*advisoryTarget{{ecosystem: "zz-unknown", library: &l, advisory: &l.Advisories[0], fix: "1.5.0", fixSource: "osv"}})
 	if l.Fix.Target != "" || len(l.Fix.Unresolved) != 1 {
 		t.Errorf("a fix was filled in: %+v", l.Fix)
+	}
+}
+
+// The rows and their answers are those of the scanner's reader (TestMavenFixTarget in osvscanner).
+// The fix of a Maven library stays as that reader chose it.
+func TestMavenRangeReadersAgree(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/maven/ranges.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		Name, Version string
+		Affected      []json.RawMessage
+		Inside        bool
+	}
+	if err := json.Unmarshal(data, &rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		covered := false
+		for _, events := range row.Affected {
+			osv := &osvRecord{}
+			if err := json.Unmarshal(fmt.Appendf(nil, `{"id":"GHSA-f82v-jwr5-mffw","affected":[{"package":{"name":"g:a","ecosystem":"Maven"},
+				"ecosystem_specific":{"symbols":["read"]},"ranges":[{"type":"ECOSYSTEM","events":%s}]}]}`, events), osv); err != nil {
+				t.Fatal(err)
+			}
+			detail, _ := osv.detail("Maven", "g:a", row.Version)
+			covered = covered || len(detail.AffectedSymbols) > 0
+		}
+		if covered != row.Inside {
+			t.Errorf("%s: covered %v, want %v", row.Name, covered, row.Inside)
+		}
+	}
+	l := model.Library{Name: "g:a", Version: "1.0", Advisories: []model.Advisory{{IDs: []string{"GHSA-1"}}}, Fix: model.Fix{Unresolved: []string{"GHSA-1"}}}
+	fillFixes([]*advisoryTarget{{ecosystem: "Maven", library: &l, advisory: &l.Advisories[0], fix: "1.5", fixSource: "osv"}})
+	if l.Fix.Target != "" || len(l.Fix.Unresolved) != 1 || l.ToolFix != nil {
+		t.Errorf("advisory detail changed the fix: %+v", l.Fix)
 	}
 }

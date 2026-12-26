@@ -42,6 +42,9 @@ type Ecosystem struct {
 	Feed, Registry string
 	// KeepsFailed is set when a failed project keeps the libraries that were found.
 	KeepsFailed bool
+	// ReaderFix is set when the fix of a library is the one that the reader of the audit tool's output
+	// chose. Advisory detail then neither sets nor changes it.
+	ReaderFix bool
 	// Versions reads and orders versions.
 	Versions *VersionScheme
 }
@@ -72,7 +75,7 @@ var ecosystems = []Ecosystem{
 	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
 		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
 	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, Tools: []string{"osv-scanner"},
-		Manifest: "pom.xml", Versions: MavenVersions},
+		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
 	{Name: "bun", Manifest: "package.json"},
 	// Advisory records of Go modules are read, although no Go project is audited.
 	{Name: "go", Versions: semanticVersions},
@@ -111,12 +114,18 @@ func NPMPackages(ecosystem string) bool { return NodeEcosystem(ProjectEcosystem(
 
 // VersionsOf returns the version scheme of an ecosystem, named as a project, a graph node or OSV
 // names it. It is nil for an ecosystem whose versions Audit cannot order.
-func VersionsOf(name string) *VersionScheme {
+func VersionsOf(name string) *VersionScheme { return namedRow(name).Versions }
+
+// KeepsReaderFix reports whether advisory detail leaves the fixes of an ecosystem, named as for
+// VersionsOf, as the reader of the audit tool chose them.
+func KeepsReaderFix(name string) bool { return namedRow(name).ReaderFix }
+
+func namedRow(name string) Ecosystem {
 	name = ProjectEcosystem(name)
 	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return strings.EqualFold(e.Name, name) || strings.EqualFold(e.OSV, name) }); i >= 0 {
-		return ecosystems[i].Versions
+		return ecosystems[i]
 	}
-	return nil
+	return Ecosystem{}
 }
 
 // ToolLockName returns the lockfile of the one ecosystem that a tool audits, or "" when it audits

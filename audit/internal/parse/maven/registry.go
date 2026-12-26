@@ -153,7 +153,7 @@ func (h *HTTPRegistry) send(ctx context.Context, path string) reply {
 	request.Header.Set("User-Agent", h.userAgent)
 	response, err := h.client.Do(request)
 	if err != nil {
-		return reply{err: err, retry: ctx.Err() == nil && transient(err)}
+		return reply{err: cause(err), retry: ctx.Err() == nil && transient(err)}
 	}
 	defer response.Body.Close()
 	switch status := response.StatusCode; {
@@ -165,12 +165,29 @@ func (h *HTTPRegistry) send(ctx context.Context, path string) reply {
 	data, err := io.ReadAll(io.LimitReader(response.Body, maxDocumentSize+1))
 	switch {
 	case err != nil:
-		return reply{err: err, retry: ctx.Err() == nil && transient(err)}
+		return reply{err: cause(err), retry: ctx.Err() == nil && transient(err)}
 	case len(data) > maxDocumentSize:
 		return reply{err: errTooLarge}
 	}
 	modified, _ := http.ParseTime(response.Header.Get("Last-Modified")) // zero on an error
 	return reply{data: data, found: true, modified: modified}
+}
+
+// cause takes the URL and the addresses of this machine and its name server out of an error of the
+// network, because the text goes into a report.
+func cause(err error) error {
+	var lookup *net.DNSError
+	var operation *net.OpError
+	var request *url.Error
+	switch {
+	case errors.As(err, &lookup):
+		return errors.New("the name of the server was not found: " + lookup.Err)
+	case errors.As(err, &operation):
+		return operation.Err
+	case errors.As(err, &request):
+		return request.Err
+	}
+	return err
 }
 
 func escapePath(path string) string {

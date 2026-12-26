@@ -128,6 +128,17 @@ func loadPythonDeclarations(data []byte) (pythonDeclarations, bool) {
 	return declarations, err == nil && bytes.Equal(canonical, data)
 }
 
+// rangePolicy is versionPolicy for the readers that only hold a version against the ranges of an
+// advisory: the comparison of the sources and the last affected versions. It also knows Maven, for
+// which no release is evaluated or recommended yet.
+func rangePolicy(ecosystem string) facts.VersionPolicy {
+	if ecosystem == model.EcosystemMaven {
+		return facts.VersionPolicy{Match: model.MavenMatchRange, Valid: model.MavenVersions.Valid, Compare: model.MavenVersions.Compare,
+			Stable: func(version string) bool { return !model.MavenPreRelease(version) }, ChangeSize: model.MavenVersions.Change}
+	}
+	return versionPolicy(ecosystem)
+}
+
 // versionPolicy returns the recommendation policy of an ecosystem. An ecosystem without one gets an
 // empty policy, which decides nothing. The list is explicit and not a column of the ecosystem
 // table, because the policies use packages that import model.

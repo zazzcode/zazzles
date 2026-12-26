@@ -6,12 +6,12 @@
 
 | Term | How to read it |
 |---|---|
-| Project and member | In a workspace, the project owns the shared lockfile. Multiple members can reach the same dependency copy. Python projects can also use pinned requirements. |
+| Project and member | In a workspace, the project owns the shared lockfile. Multiple members can reach the same dependency copy. Python projects can also use pinned requirements. A Maven project is a `pom.xml` with the modules it lists. |
 | Advisory | A published vulnerability identifier with possible aliases. One advisory can affect several versions or copies. |
 | Advisory association | One advisory paired with one affected copy or package-version record. Two advisories on one copy yield two associations. |
 | Package version | A library name and version. Several installed locations can share that version. |
 | Affected copy | An installed instance affected by at least one advisory. A single copy affected by two advisories still contributes one affected copy. |
-| Record precision | An affected package name and version are known. Python and Composer comparisons count these records separately from npm, pnpm and Yarn copies. |
+| Record precision | An affected package name and version are known. Python, Composer and Maven comparisons count these records separately from npm, pnpm and Yarn copies. |
 | Scope | Production or development and test. An advisory can count in both scopes and only once in the project total. |
 | Coverage | Which inputs or copies the evidence supports. Check the context. A complete plan over known copies does not establish complete discovery. |
 

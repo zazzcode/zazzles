@@ -19,6 +19,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -103,6 +104,9 @@ type projectRun struct {
 	// Inventory is raw/projects/<n>/inventory.json, which Audit wrote for a project whose ecosystem
 	// has no lockfile. Replay reads it instead of the target.
 	Inventory *model.Input `json:"inventory,omitempty"`
+	// Sources holds the osv-scanner.toml that the pass over the inventory used, in the form of a
+	// Python input's sources. It is absent when the pass used none.
+	Sources []pythonSource `json:"sources,omitempty"`
 	// ManifestDrift lists the manifest declarations the saved lock has no root or importer
 	// entry for; written only when there is one.
 	ManifestDrift []manifestDrift `json:"manifest_drift,omitempty"`
@@ -179,6 +183,10 @@ type bundle struct {
 	// captureCopyDeclarations saves the policy whose limits the findings state without reading
 	// the settings again. It is not saved.
 	yarnReleaseAge map[int]*copyDeclarations
+	// maven holds what discovery read of each Maven project, by directory, and mavenRegistry the
+	// one registry client of the run, which reads each document once. Neither is saved.
+	maven         map[string]run.MavenInput
+	mavenRegistry *maven.HTTPRegistry
 	// vars is the environment a run or ingest reads declarations with; it is not saved.
 	vars sysenv.Vars
 	// lifecycleSchedule is the snapshot the runtime lifecycle object is read against;
@@ -213,7 +221,7 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 	}
 	slices.Sort(m.Ecosystems)
 	m.Ecosystems = slices.Compact(m.Ecosystems)
-	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks}
+	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks, maven: d.Maven}
 }
 
 func layout(projects []model.Project) string {
@@ -282,6 +290,8 @@ func (b *bundle) normalize() model.Findings {
 			switch {
 			case computed.Ecosystem == model.EcosystemYarn:
 				libraries, limits, err = b.yarnLibraries(*p)
+			case computed.Ecosystem == model.EcosystemMaven:
+				libraries, limits, err = b.mavenLibraries(*p)
 			case computed.Ecosystem == "python" && run.PythonTool(computed.Tool.Name):
 				libraries, computed.PythonInputs, computed.Inputs, limits, err = b.pythonLibraries(*p)
 			case run.PythonTool(computed.Tool.Name):

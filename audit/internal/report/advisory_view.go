@@ -111,7 +111,7 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 	b.CWEs = weaknesses(a)
 	sources, fixed := patchSources(occurrences)
 	b.Patch.Sources = sources
-	b.Patch.Warnings = disagreement(model.VersionsOf(occurrences[0].ecosystem), fixed)
+	b.Patch.Warnings = disagreements(occurrences)
 	if d != nil {
 		if d.Mismatch {
 			b.Patch.Fallback = recordFallback(d.Records, id)

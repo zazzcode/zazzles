@@ -352,6 +352,11 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 				return b, invalidFile(input.Path, 0, err)
 			}
 		}
+		for _, source := range p.Sources {
+			if err := read(&source.Raw, copyByteLimit); err != nil {
+				return b, err
+			}
+		}
 		if err := read(p.UsageEvidence, usageFileLimit); err != nil {
 			return b, err
 		}

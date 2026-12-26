@@ -165,8 +165,8 @@ project's `workspaces`, is rejected.
 A project whose ecosystem has no lockfile names an `inventory` instead of `lock_evidence`: an input
 for `raw/projects/<key>/inventory.json`, with the `scope` `inventory`
 ([`zazzles.audit.inventory.v1.schema.json`](../schema/zazzles.audit.inventory.v1.schema.json)). Only
-the ecosystem `maven` has one. The commands read such a saved file. No command writes one yet, and
-`audit ingest --raw` stops at a Maven project that still has to be read into findings.
+the ecosystem `maven` has one. `audit run` writes it, and `audit ingest --raw` rebuilds the findings from it
+and the one pass.
 
 | Field of the file | Meaning |
 | --- | --- |
@@ -175,9 +175,9 @@ the ecosystem `maven` has one. The commands read such a saved file. No command w
 | `modules[].packages[]` | `name`, `version`, the build tool's own `scope`, `dev` for development only, `direct` when the module declares it, and `missing` for a document that the registry does not hold |
 | `modules[].edges[]` | `from` and `to` as `name@version`, with the `requirement` and `scope` of the declaration. An empty `from` is the module itself. An empty `to` means that a package needs the module's own coordinates. At least one end is a package |
 | `limits[]` | What was not read or not applied: a `kind` and its `subjects` |
-| `files[]` | The paths of the target that were read, or looked for, to find the packages, and that are no module's manifest, such as a parent: `path`, `state` and `sha256`, sorted by `path`. The state is `read` for a file that was read, `absent` where nothing was, and `unreadable` for something that was not read, such as a link or a file over a bound. `sha256` is there exactly for `read`. A BOM of the target is read only when it is a module. Absent when there is none. No command writes it yet |
-| `files_not_named` | How many such paths `files[]` cannot hold, for example because of a colon in the path. Absent when there is none. No command writes it yet |
-| `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. No command writes it yet |
+| `files[]` | The paths of the target that were read, or looked for, to find the packages, and that are no module's manifest, such as a parent: `path`, `state` and `sha256`, sorted by `path`. The state is `read` for a file that was read, `absent` where nothing was, and `unreadable` for something that was not read, such as a link or a file over a bound. `sha256` is there exactly for `read`. A BOM of the target is read only when it is a module. Absent when there is none |
+| `files_not_named` | How many such paths `files[]` cannot hold, for example because of a colon in the path. Absent when there is none |
+| `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. `audit run` asks for each package with an advisory |
 
 The list lets a reader compare the saved run with a commit. The commit must hold every manifest and every
 file with the state `read` with the same digest, and nothing at a path with the state `absent`. With another
@@ -187,6 +187,10 @@ file there, the packages can be others. A path with the state `unreadable`, and 
 A project with an inventory has at most one pass, with the scope `all`. A project that was read and
 not scanned has an inventory and no pass. One that was excluded, or failed before, has neither. Without a
 pass, the `status` of the project says why.
+When OSV-Scanner used an `osv-scanner.toml` beside the root manifest, the project holds it in `sources` as
+one entry: the `source` `osv-scanner.toml` and its saved copy as `raw`, in the form of the `sources` of a
+Python input. Without `sources`, the pass used none. The file can hide advisories, so a
+reader that compares the run with a commit compares it too.
 Replay and `audit query validate` refuse a file that is missing, larger than 64 MiB, changed or of another shape, and one whose
 modules differ from the project's `workspaces`.
 

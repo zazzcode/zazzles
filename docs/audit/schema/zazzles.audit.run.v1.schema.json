@@ -2077,6 +2077,13 @@
           "description": "The inventory that Audit wrote for a project without a lockfile, raw/projects/<n>/inventory.json (zazzles.audit.inventory/v1), with the scope inventory. Replay reads it instead of the target. Only a project with the ecosystem maven carries it, and such a project has no lock_evidence; absent when the project was excluded or failed before an inventory was written.",
           "$ref": "#/$defs/Input"
         },
+        "sources": {
+          "description": "The osv-scanner.toml beside the project's root manifest that the pass over the inventory used: its name relative to the project, and its saved copy raw/projects/<n>/source-1 with the scope source. Only a project with an inventory and a pass carries it; absent when the pass used none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pythonSource"
+          }
+        },
         "manifest_drift": {
           "description": "Declarations of the project's manifests (dependencies, devDependencies, optionalDependencies) that the saved lock's root or importer entry lacks, captured at run time; written only when there is one. An npm or pnpm importer the lock has no entry for is not checked. For a Yarn project, a declaration is listed when no yarn.lock key resolves it.",
           "type": "array",

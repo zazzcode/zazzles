@@ -285,6 +285,12 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 		}
 		return nil
 	}
+	if p.Project.Ecosystem == model.EcosystemMaven {
+		if p.Project.Status == "" {
+			p.Project.Status, p.Project.Reason = "failed", "a Maven project is audited by audit run; no evidence can be supplied for it"
+		}
+		return nil
+	}
 	if run.PythonTool(p.Project.Tool.Name) {
 		switch {
 		case p.Project.Status != "":
@@ -431,6 +437,11 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			}
 			if err := checkInventory(p, b.Raw[input.Path]); err != nil {
 				return bundle{}, fmt.Errorf("%s: %w", input.Path, err)
+			}
+		}
+		for _, source := range p.Sources {
+			if err := read(source.Raw.Path, source.Raw.SHA256); err != nil {
+				return bundle{}, fmt.Errorf("%s: %w", source.Raw.Path, err)
 			}
 		}
 		if input := p.CopyDeclarations; input != nil {
@@ -677,7 +688,7 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 	} else if entry.Composer != nil {
 		return false
 	}
-	if entry.Inventory != nil || model.EcosystemOf(p.Ecosystem).Inventory {
+	if entry.Inventory != nil || len(entry.Sources) != 0 || model.EcosystemOf(p.Ecosystem).Inventory {
 		return inventoryProblem(i, entry, m) == ""
 	}
 	// The ecosystem is checked before the tool: a Yarn project uses OSV-Scanner too (D-3).

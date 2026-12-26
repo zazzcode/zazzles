@@ -13,6 +13,7 @@ Use the current run’s stderr and output folder. A previous report may describe
 | The output folder already contains a run | Choose a new `--out` path. Only use [`--replace`](../reference/rules/evidence.md#run-folders) when you intend to replace managed files. |
 | Missing or untested tool | Run `audit tools` in the same shell. Check [trusted paths and pins](../install-tools.md#package-manager-pins), [Python setup](../install-tools.md#troubleshoot-a-run) or [Composer versions](../install-tools.md#php-and-composer). |
 | `no_lockfile` or skipped inputs | Check [supported inputs](running.md#choose-an-input). Create and review the appropriate lockfile in a trusted checkout. Python locks take precedence over requirements. |
+| A Maven project is `failed` | Read the reason. For a package that Maven Central does not hold, check whether it comes from a private repository, which Audit does not read. "Maven Central could not be read" is a network problem: run again. See the [Maven rules](../reference/rules/ecosystems.md#maven). |
 | Workspace selection fails | Run at the shared lockfile root. Check target-relative member paths, ownership and [excluded member locks](../reference/rules/discovery.md#projects-and-workspaces). |
 | Exit 0 with findings | Check whether you configured [`--fail-on`](ci.md#exit-codes) and which scope it covered. The first audit has no gate. |
 | Exit 3 with findings | Check failed projects and incomplete inputs. Coverage failure takes precedence over a gate hit. Preserve supported findings and name the missing evidence. |

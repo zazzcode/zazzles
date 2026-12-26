@@ -48,7 +48,7 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 		prefix = "osv-scanner version: "
 		helpArgs = []string{"scan", "source", "--help"}
 		required = []string{"--lockfile", "--format", "--no-resolve"}
-		if tool.ecosystem == model.EcosystemYarn {
+		if tool.allPackages() {
 			required = append(required, "--all-packages")
 		}
 	}
@@ -72,8 +72,8 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 	})
 	if !tool.HasFlags && tool.Reason == "" {
 		tool.Reason = tool.name + " audit flag support is unverified; " + hint
-		if tool.ecosystem == model.EcosystemYarn {
-			tool.Reason = tool.name + " audit flag support is unverified for a Yarn project, which needs --all-packages; " + hint
+		if tool.allPackages() {
+			tool.Reason = tool.name + " audit flag support is unverified for a " + tool.kind() + " project, which needs --all-packages; " + hint
 		}
 	}
 	if tool.name == PipAudit && tool.Supports() {
@@ -92,14 +92,29 @@ func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Resul
 	return tool.pythonInvoke(ctx, &input, nil)
 }
 
+// allPackages reports whether the scanner has to list every package, for the check of what it
+// examined. A Python lockfile has no such check.
+func (tool CheckedTool) allPackages() bool {
+	return tool.ecosystem == model.EcosystemYarn || tool.ecosystem == model.EcosystemMaven
+}
+
+// kind names the ecosystem in a reason.
+func (tool CheckedTool) kind() string {
+	switch tool.ecosystem {
+	case model.EcosystemYarn:
+		return "Yarn"
+	case model.EcosystemMaven:
+		return "Maven"
+	}
+	return "Python"
+}
+
 // pythonInvoke runs one tool in a run-owned scratch directory with a confined environment. It
-// serves a Python input and a Yarn lockfile (D-3); its failure reasons name the ecosystem.
+// serves a Python input, a Yarn lockfile (D-3) and a Maven inventory; its failure reasons name the
+// ecosystem.
 func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, args []string) Result {
 	fail := func(reason string) Result { return Result{Exit: -1, Reason: reason} }
-	kind := "Python"
-	if tool.ecosystem == model.EcosystemYarn {
-		kind = "Yarn"
-	}
+	kind := tool.kind()
 	parent, err := filepath.EvalSymlinks(os.TempDir())
 	if err != nil || tool.target != "" && within(tool.target, parent) {
 		return fail(kind + " audit scratch directory must be outside the target")
@@ -142,7 +157,7 @@ func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, ar
 				}
 			}
 			args = []string{"scan", "source", "--lockfile", location, "--format", "json", "--no-resolve"}
-			if tool.ecosystem == model.EcosystemYarn {
+			if tool.allPackages() {
 				args = append(args, "--all-packages")
 			}
 		} else {

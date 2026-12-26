@@ -85,6 +85,36 @@ func notScanned(e *projectRun) {
 	e.Outcome, e.OutcomeReason = "failed", "stopped"
 }
 
+// withSources declares saved files that the pass used, each with the same path.
+func withSources(file string, names ...string) func(*projectRun) {
+	return func(e *projectRun) {
+		for _, name := range names {
+			e.Sources = append(e.Sources, pythonSource{name, model.Input{Path: file, SHA256: strings.Repeat("0", 64), Scope: "source"}})
+		}
+	}
+}
+
+// Both readers hold the saved configuration of the scanner, and refuse one that was changed.
+func TestInventoryScannerConfig(t *testing.T) {
+	parallel(t)
+	const file = "raw/projects/1/source-1"
+	c := copyInventoryBundle(t)
+	put(t, c.file(file), []byte("# none\n"))
+	c.entry(func(e *projectRun) {
+		withSources(file, scannerConfig)(e)
+		e.Sources[0].Raw.SHA256 = digest([]byte("# none\n"))
+	})
+	replay, query, replayErr, queryErr := c.read()
+	if replayErr != nil || queryErr != nil || string(replay.Raw[file]) != "# none\n" || string(query.Raw[file]) != "# none\n" {
+		t.Fatalf("replay reader: %v, query reader: %v", replayErr, queryErr)
+	}
+	put(t, c.file(file), []byte("# other\n"))
+	_, _, replayErr, queryErr = c.read()
+	if replayErr == nil || !strings.Contains(replayErr.Error(), "digest mismatch") || queryErr == nil || !strings.Contains(queryErr.Error(), file) {
+		t.Errorf("a changed file: replay reader: %v, query reader: %v", replayErr, queryErr)
+	}
+}
+
 func TestInventoryReferenceValidation(t *testing.T) {
 	parallel(t)
 	t.Run("the fixture", func(t *testing.T) {
@@ -181,6 +211,13 @@ func TestInventoryReferenceValidation(t *testing.T) {
 			e.Passes[0].Stderr = &model.Input{Path: "raw/projects/1/osv-scanner-all.stderr", SHA256: strings.Repeat("0", 64), Scope: "stderr"}
 		}), true, "saved error output"},
 		{"a supplied pass in a run", entry(func(e *projectRun) { e.Passes[0].Exit = externalExit }), true, "the pass was supplied"},
+		{"a source with another name", entry(withSources("raw/projects/1/source-1", "settings.xml")), true, "not the one osv-scanner.toml"},
+		{"a source with another path", entry(withSources("raw/projects/1/config", scannerConfig)), true, "not the one osv-scanner.toml"},
+		{"two sources", entry(withSources("raw/projects/1/source-1", scannerConfig, scannerConfig)), true, "not the one osv-scanner.toml"},
+		{"a source without a pass", entry(func(e *projectRun) {
+			notScanned(e)
+			withSources("raw/projects/1/source-1", scannerConfig)(e)
+		}), true, "not the one osv-scanner.toml"},
 		{"a path in the reason of the pass", entry(func(e *projectRun) { e.Passes[0].Reason = "cannot open /home/me/repo" }), true, "holds a path of the machine"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -230,7 +267,11 @@ func TestInventoryOnlyForInventoryEcosystems(t *testing.T) {
 			if err := (bundle{Manifest: saved}).validateManifest(); err != nil {
 				t.Fatalf("without an inventory: %v", err)
 			}
-			saved.Projects[0].Inventory = reference
+			withSources("raw/projects/1/source-1", scannerConfig)(&saved.Projects[0])
+			if err := (bundle{Manifest: saved}).validateManifest(); err == nil {
+				t.Error("a source of the pass over an inventory is accepted")
+			}
+			saved.Projects[0].Sources, saved.Projects[0].Inventory = nil, reference
 			if err := (bundle{Manifest: saved}).validateManifest(); err == nil || !strings.Contains(err.Error(), inventoryFile) {
 				t.Errorf("with an inventory: %v", err)
 			}
@@ -311,28 +352,7 @@ func TestQueryValidateChecksInventory(t *testing.T) {
 	}
 }
 
-func TestInventoryProjectHasNoReaderYet(t *testing.T) {
-	parallel(t)
-	// The recorded outcome does not matter: the refusal comes before the comparison.
-	for _, outcome := range []string{"audited", "failed"} {
-		c := copyInventoryBundle(t)
-		c.entry(func(e *projectRun) {
-			if e.Outcome = outcome; outcome == "failed" {
-				e.OutcomeReason = "stopped"
-			}
-		})
-		out := filepath.Join(t.TempDir(), "out")
-		got := expect(t, 3, testEnv(), "ingest", "--raw", c.dir, "--out", out)
-		if !strings.Contains(got.stderr, "maven") || !strings.Contains(got.stderr, "Audit has no reader") || got.stdout != "" {
-			t.Errorf("%s: %+v", outcome, got)
-		}
-		if _, err := os.Lstat(out); !os.IsNotExist(err) {
-			t.Errorf("%s: the output was written: %v", outcome, err)
-		}
-	}
-}
-
-// A project that failed after its inventory was written needs no reader. The rebuilt run holds the
+// A project that failed after its inventory was written is not read again. The rebuilt run holds the
 // same inventory.
 func TestInventoryIsWrittenBack(t *testing.T) {
 	parallel(t)
@@ -351,9 +371,8 @@ func TestInventoryIsWrittenBack(t *testing.T) {
 	}
 }
 
-// The maven row names a tool that no command checks for it yet. audit tools prints the rows it
-// printed before the table had that row, and exits clean.
-func TestToolsLeaveOutInventoryEcosystems(t *testing.T) {
+// audit tools prints one row for each tool of the table, and exits clean.
+func TestToolsListInventoryEcosystems(t *testing.T) {
 	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	pythonTool(t, "pip-audit", "2.10.1", "", nil, 0)
@@ -377,6 +396,7 @@ func TestToolsLeaveOutInventoryEcosystems(t *testing.T) {
 		"osv-scanner found tested audit flags: supported",
 		"osv-scanner (yarn) found tested audit flags: supported",
 		"composer found tested audit flags: supported",
+		"osv-scanner (maven) found tested audit flags: supported",
 	}
 	if !slices.Equal(rows, want) || lines[len(lines)-1] != "Versions shown are defaults. A project may pin a different version." || got.stderr != "" {
 		t.Errorf("stdout %s\nstderr %s", got.stdout, got.stderr)

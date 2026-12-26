@@ -30,6 +30,8 @@ type Discovery struct {
 	Limits   []string
 	Partial  bool
 	Python   map[string]PythonPlan
+	// Maven holds what a run reads for each Maven project, by directory.
+	Maven map[string]MavenInput
 	// MemberLocks lists the workspace member lockfiles the walk excludes, one per member limit.
 	MemberLocks []MemberLock
 }
@@ -83,7 +85,7 @@ func DiscoveryGapsNamed(limits []string) bool {
 
 // Detect walks the target once, excluding the validated destination when it is nested.
 func Detect(root, output string) Discovery {
-	result := Discovery{Projects: []model.Project{}, Limits: []string{}, Python: map[string]PythonPlan{}}
+	result := Discovery{Projects: []model.Project{}, Limits: []string{}, Python: map[string]PythonPlan{}, Maven: map[string]MavenInput{}}
 	dirs := map[string]*directory{}
 	var order []string
 	skips := 0
@@ -159,11 +161,12 @@ func IsProjectRoot(dir string) bool {
 		d.badJSON = json.Unmarshal(data, &d.manifest) != nil
 	}
 	_, node := detectNode(&d)
-	return node || pythonCandidates(&d) || len(otherProjects(&d)) > 0
+	return node || d.files[pomFile] != nil || pythonCandidates(&d) || len(otherProjects(&d)) > 0
 }
 
 func collect(root string, dirs map[string]*directory, order []string, result *Discovery) {
 	projectList := collectPython(root, dirs, order, result)
+	projectList = append(projectList, collectMaven(root, dirs, order, result)...)
 	owners := make(map[string]int)
 	// locals holds the local packages an owner's lockfile installs: part of that owner's project.
 	locals := make(map[string]bool)
@@ -369,8 +372,11 @@ func otherProjects(d *directory) []model.Project {
 			found["rust"] = true
 		case f == "Gemfile":
 			found["ruby"] = true
-		case f == "pom.xml", f == "build.gradle", f == "build.gradle.kts":
-			found["jvm"] = true
+		case f == "build.gradle", f == "build.gradle.kts":
+			// A pom.xml beside them makes the directory a Maven project or a member of one.
+			if d.files[pomFile] == nil {
+				found["jvm"] = true
+			}
 		case strings.HasSuffix(f, ".csproj"):
 			found["dotnet"] = true
 		}

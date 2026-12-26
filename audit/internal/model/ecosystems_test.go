@@ -61,7 +61,7 @@ func TestEcosystemTableKeepsValues(t *testing.T) {
 		"yarn":   {true, true, false, true, "yarn.lock", "", "npm", "npm", "package.json", "npm", "npm registry", true},
 		"python": {false, false, false, true, "", "", "PyPI", "pypi", "requirements.txt", "pip", "PyPI", true},
 		"php":    {false, false, true, true, "", "", "Packagist", "composer", "composer.json", "composer", "Packagist", true},
-		"maven":  {false, false, false, true, "", "", "Maven", "maven", "pom.xml", "", "", false},
+		"maven":  {false, false, false, true, "", "", "Maven", "maven", "pom.xml", "", "", true},
 		// "composer" names a tool and graph nodes, never a project.
 		"composer": {toolLock: "composer.lock"},
 		"bun":      {known: true, manifest: "package.json"},

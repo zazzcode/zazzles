@@ -65,6 +65,7 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
 | `audit/internal/parse/maven/testdata/` | The Maven resolver's fixtures: small projects, what real Maven gave for each, and the registry documents the resolver reads, so its tests run without network. [Refreshing them](#maven-resolver-fixtures) |
+| `audit/testdata/maven/` | A saved Maven run, and what OSV-Scanner answered for the packages of the resolver's probe project |
 | `internal/sensitivefields/` | List of sensitive field names that Code Scan and the Remediation Framework share, with its foundation list |
 | `internal/reportversion/` | Version marks of a saved report and the rescan messages, read by both tools |
 | `internal/scanmeaning/` | The meanings the Remediation Framework reads from Code Scan's saved values; imports neither tool |

@@ -67,7 +67,7 @@ func TestUnsupportedProjectsUnchanged(t *testing.T) {
 		},
 	}
 	for _, tc := range []struct{ file, data, ecosystem, language string }{
-		{"pom.xml", "<project><modelVersion>4.0.0</modelVersion><groupId>g</groupId><artifactId>a</artifactId><version>1</version></project>\n", "jvm", "JVM"},
+		{"build.gradle", "plugins { id 'java' }\n", "jvm", "JVM"},
 		{"go.mod", "module example.com/a\n\ngo 1.25\n", "go", "Go"},
 	} {
 		t.Run(tc.ecosystem, func(t *testing.T) {

@@ -2,8 +2,8 @@
 
 # Dependency Audit
 
-Audit checks the dependency versions recorded in npm, pnpm, Yarn, Python and Composer-based
-PHP projects against known advisories. It reports which projects it could check
+Audit checks the dependency versions of npm, pnpm, Yarn, Python, Composer-based PHP and Maven
+projects against known advisories. It reports which projects it could check
 and can suggest upgrades. You review and apply any changes separately.
 
 **Already have results?** [Read the report](guides/results.md) or [query a saved run as an agent](agents/README.md).
@@ -27,6 +27,10 @@ supplied no report. Until Audit supports these checks, use another tool, for exa
 actions and Trivy for images.
 [Dependabot sends no alert ↗](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
 for an action that a workflow pins to a commit SHA.
+
+For a **Maven** project, Audit reports the vulnerable packages, the paths to them and a version that
+fixes each, where there is one. It does not plan the upgrades yet
+([Maven rules](reference/rules/ecosystems.md#maven)). It does not check a Gradle project.
 
 ## Explore sample reports
 

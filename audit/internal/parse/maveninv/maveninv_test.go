@@ -1,0 +1,233 @@
+package maveninv
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+func packageOf(name, scope string, direct bool) inventory.Package {
+	return inventory.Package{Name: "g:" + name, Version: "1", Scope: scope, Dev: scope == "test", Direct: direct}
+}
+
+// edges reads "a>b" as an edge between two packages; an empty side is the module itself.
+func edges(texts ...string) (out []inventory.Edge) {
+	id := func(name string) string {
+		if name == "" {
+			return ""
+		}
+		return "g:" + name + "@1"
+	}
+	for _, text := range texts {
+		from, to, _ := strings.Cut(text, ">")
+		out = append(out, inventory.Edge{From: id(from), To: id(to)})
+	}
+	return out
+}
+
+// scan lists packages; a name with "!" has an advisory.
+func scan(names ...string) []byte {
+	var rows []string
+	for _, name := range names {
+		name, vulnerable := strings.CutSuffix(name, "!")
+		records := ""
+		if vulnerable {
+			records = fmt.Sprintf(`{"id":"GHSA-2222-2222-2222","affected":[{"package":{"ecosystem":"Maven","name":"g:%s"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"2"}]}]}]}`, name)
+		}
+		rows = append(rows, fmt.Sprintf(`{"package":{"name":"g:%s","version":"1","ecosystem":"Maven"},"vulnerabilities":[%s]}`, name, records))
+	}
+	return []byte(`{"results":[{"source":{"type":"sbom"},"packages":[` + strings.Join(rows, ",") + `]}]}`)
+}
+
+func describe(l model.Library) string {
+	var paths []string
+	for _, p := range l.Paths {
+		paths = append(paths, p.Workspace+" "+strings.ReplaceAll(strings.Join(p.Chain, ">"), "g:", ""))
+	}
+	return fmt.Sprintf("%s %s direct=%v %d %s", l.Name, l.Scope, l.Direct, l.PathCount, strings.Join(paths, ", "))
+}
+
+// Two modules hold d: app through the test-scoped t, lib by its own declaration.
+func two() inventory.Inventory {
+	return inventory.Inventory{Releases: []inventory.Releases{{Name: "g:d", Versions: []string{"2"}}, {Name: "g:t", Versions: []string{"2"}}}, Modules: []inventory.Module{
+		{Path: "app", Packages: []inventory.Package{packageOf("t", "test", true), packageOf("d", "test", false)}, Edges: edges(">t", "t>d", "d>t")},
+		{Path: "lib", Packages: []inventory.Package{packageOf("d", "compile", true)}, Edges: edges(">d", "d>")},
+	}}
+}
+
+func TestLibraries(t *testing.T) {
+	for _, c := range []struct {
+		scope string
+		want  []string
+	}{
+		// app has a cycle, and lib an edge back to the module: both are walked once.
+		{"all", []string{"g:d prod direct=true 2 lib d, app t>d", "g:t dev direct=true 1 app t"}},
+		{"prod", []string{"g:d prod direct=true 1 lib d"}},
+		{"dev", []string{"g:t dev direct=true 1 app t"}},
+	} {
+		libraries, err := Libraries(scan("t!", "d!"), two(), c.scope)
+		var got []string
+		for _, l := range libraries {
+			got = append(got, describe(l))
+		}
+		slices.Sort(got)
+		if err != nil || !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q %v", c.scope, got, err)
+		}
+	}
+}
+
+func TestLibrariesCoverage(t *testing.T) {
+	libraries, err := Libraries(scan("d!"), two(), "all")
+	var missing NotExamined
+	if !errors.As(err, &missing) || missing != 1 || len(libraries) != 1 {
+		t.Errorf("%d libraries, %v", len(libraries), err)
+	}
+	if libraries, err := Libraries(scan("t", "d", "other!"), two(), "all"); err == nil || libraries != nil || errors.As(err, &missing) {
+		t.Errorf("a vulnerable package that the inventory does not hold: %v %v", libraries, err)
+	}
+}
+
+// Twenty layers of two packages have 2^20 routes. Five are kept and all are counted.
+func TestPathsOfManyRoutes(t *testing.T) {
+	m := inventory.Module{Path: "."}
+	above := []string{""}
+	for layer := range 20 {
+		names := []string{fmt.Sprint("a", layer), fmt.Sprint("b", layer)}
+		for _, name := range names {
+			m.Packages = append(m.Packages, packageOf(name, "compile", layer == 0))
+			for _, from := range above {
+				m.Edges = append(m.Edges, edges(from+">"+name)...)
+			}
+		}
+		above = names
+	}
+	var names []string
+	for _, p := range m.Packages {
+		names = append(names, strings.TrimPrefix(p.Name, "g:"))
+	}
+	libraries, err := Libraries(scan(append(names[:len(names)-1:len(names)-1], "b19!")...), inventory.Inventory{Modules: []inventory.Module{m}, Releases: []inventory.Releases{{Name: "g:b19", Versions: []string{"2"}}}}, "all")
+	if err != nil || len(libraries) != 1 || len(libraries[0].Paths) != maxPaths || libraries[0].PathCount != 1<<19 {
+		t.Fatalf("%v %v", libraries, err)
+	}
+}
+
+// advisoryOf has the ranges and the fix that the OSV-Scanner reader gives: no fix when a range that
+// holds the installed version ends in no fixed version.
+func advisoryOf(id, installed, affected string) model.Advisory {
+	a := model.Advisory{IDs: []string{id}, Affected: affected}
+	for part := range strings.SplitSeq(affected, " || ") {
+		if inside, _ := model.MavenMatchRange(installed, part); !inside {
+			continue
+		}
+		_, end, ends := strings.Cut(part, "<")
+		if !ends || strings.HasPrefix(end, "=") {
+			a.Patched = ""
+			break
+		}
+		a.Patched = ">=" + end
+	}
+	return a
+}
+
+func TestPublishedFix(t *testing.T) {
+	const (
+		target      = "a target"
+		notProvided = "no release provides the fix"
+		notNamed    = "no fix is named"
+	)
+	counts := map[string]int{}
+	rows := []struct {
+		name, installed string
+		affected        []string
+		releases        []string
+		want, change    string
+		unresolved      int
+		class           string
+	}{
+		// Libraries as the samples hold them, with a part of their advisories and releases.
+		{"spring-core 5.2.7", "5.2.7.RELEASE",
+			[]string{">=5.2.0 <5.2.18 || >=5.3.0 <5.3.11", ">=5.2.0 <5.2.19 || >=5.3.0 <5.3.14", "<=5.3.39 || >=6.1.0 <=6.1.21 || >=6.2.0 <6.2.19"},
+			[]string{"5.2.18.RELEASE", "5.2.20.RELEASE", "5.2.19.RELEASE", "5.3.14", "6.0.0", "6.2.19"}, "5.2.19.RELEASE", "patch", 1, target},
+		{"spring-beans 5.2.7", "5.2.7.RELEASE",
+			[]string{"<5.2.20.RELEASE || >=5.3.0 <5.3.18", "<5.2.22.RELEASE || >=5.3.0 <5.3.20", "<=5.2.25.RELEASE || >=5.3.0 <=5.3.39 || >=7.0.0 <7.0.9"},
+			[]string{"5.2.20.RELEASE", "5.2.22.RELEASE", "5.2.25.RELEASE", "5.3.20", "7.0.9"}, "5.2.22.RELEASE", "patch", 1, target},
+		{"spring-context 5.2.7", "5.2.7.RELEASE",
+			[]string{"<5.2.21.RELEASE || >=5.3.0 <5.3.19", "<=5.3.40 || >=6.0.0 <=6.0.24 || >=6.1.0 <6.1.14", "<=5.3.39 || >=6.1.0 <6.1.20"},
+			[]string{"5.2.20.RELEASE", "5.2.21.RELEASE", "5.3.19", "6.1.20"}, "5.2.21.RELEASE", "patch", 2, target},
+		{"spring-webmvc 5.2.7", "5.2.7.RELEASE",
+			[]string{"<5.2.20.RELEASE || >=5.3.0 <5.3.18", "<=5.3.40 || >=6.1.0 <6.1.14"},
+			[]string{"5.2.19.RELEASE", "5.2.20.RELEASE", "5.3.18", "6.1.14"}, "5.2.20.RELEASE", "patch", 1, target},
+		{"spring-boot-autoconfigure 2.3.1", "2.3.1.RELEASE",
+			[]string{"<=2.7.18 || >=3.0.0 <=3.4.13", "<2.5.15 || >=2.6.0 <2.6.15"},
+			[]string{"2.3.12.RELEASE", "2.5.14", "2.5.15", "2.6.15", "4.0.0"}, "2.5.15", "minor", 1, target},
+		{"jetty-server 9.4.29", "9.4.29.v20200521",
+			[]string{"<9.4.41 || >=10.0.0 <10.0.3", ">=9.4.0 <9.4.57.v20241219", ">=9.4.0.v20161208 <=9.4.58.v20250814 || >=10.0.0 <=10.0.26 || >=12.0.0 <12.0.35"},
+			[]string{"9.4.41.v20210516", "9.4.57.v20241219", "9.4.58.v20250814", "10.0.0", "12.0.35"}, "9.4.57.v20241219", "patch", 1, target},
+		{"htmlunit 2.27: one advisory is set aside, the other is cleared", "2.27",
+			[]string{"<3.0.0", "<2.37.0"}, []string{"2.27", "2.36.0", "2.37.0", "2.70.0"}, "2.37.0", "minor", 1, target},
+		{"guava 20.0: every later release has a qualifier", "20.0",
+			[]string{">=11.0 <24.1.1", "<32.0.0-android"}, []string{"20.0", "24.1.1-android", "24.1.1-jre", "32.0.0-android", "32.0.0-jre"}, "", "unknown", 2, notProvided},
+		{"dom4j 1.6.1: the one later release is numbered by date", "1.6.1",
+			[]string{"<=1.6.1", "<=1.6.1"}, []string{"1.6.1", "20040902.021138"}, "", "unknown", 2, notNamed},
+		{"a fix that only a release numbered by date has", "1.6.1", []string{"<1.7"}, []string{"1.6.1", "20040902.021138"}, "", "unknown", 1, notProvided},
+		{"json 20190722: both are numbered by date", "20190722", []string{"<20230227", "<20231013"}, []string{"20190722", "20230227", "20230618", "20231013", "20240303"}, "20231013", "major", 0, target},
+		{"spring-core 5.3.39: advisories without a fix only", "5.3.39",
+			[]string{">=5.3.0 <=5.3.44 || >=6.2.0 <6.2.11", "<=5.3.39 || >=6.2.0 <6.2.19"}, []string{"5.3.39", "6.0.0", "6.2.19"}, "", "unknown", 2, notNamed},
+		{"jackson-databind 2.11.0", "2.11.0",
+			[]string{">=2.10.0 <2.18.8 || >=2.19.0 <2.21.4", "<2.12.6.1 || >=2.13.0 <2.13.2.1", ">=2.0.0 <2.18.11 || >=2.19.0 <2.21.7"},
+			[]string{"2.12.6.1", "2.18.8", "2.18.11", "2.21.7"}, "2.18.11", "minor", 0, target},
+		{"log4j 1.2.17: the package ended before the fix", "1.2.17", []string{">=1.0.4 <2.0", "<=1.2.17"}, []string{"1.2.16", "1.2.17"}, "", "unknown", 2, notProvided},
+
+		// The rule itself.
+		{"the next line, where the line of the fix ended", "5.3.20", []string{">=5.3.0 <5.3.42"}, []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.0.1"}, "6.0.0", "major", 0, target},
+		{"the flavour of the installed version", "31.1-jre", []string{">=1.0 <32.0.0-android"}, []string{"31.1-jre", "32.0.0-android", "32.0.0-jre", "32.1.0-jre"}, "32.0.0-jre", "major", 0, target},
+		{"a last affected version does not move the target", "1.0", []string{"<1.5", "<=1.6"}, []string{"1.5", "1.6", "1.7"}, "1.5", "minor", 1, target},
+		{"a later range of an advisory with a fix does", "1.0", []string{"<1.5", "<1.2 || >=1.4 <=1.6"}, []string{"1.2", "1.5", "1.6", "1.7"}, "1.7", "minor", 0, target},
+		{"an advisory whose range has no end", "1.0", []string{"<1.5", ">=0.0.0"}, []string{"1.5", "1.6"}, "1.5", "minor", 1, target},
+		{"two ranges hold the version, one with a fix", "1.0", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6", "1.7"}, "1.7", "minor", 1, target},
+		{"each advisory is left by another release", "1.0", []string{"<2 || >=3", "<3"}, []string{"2", "3"}, "", "unknown", 2, notProvided},
+		{"an older release outside the range is no target", "2.1", []string{">=2.0 <2.5"}, []string{"1.9", "2.1", "2.5"}, "2.5", "minor", 0, target},
+		{"a pre-release only", "1.0", []string{"<1.5"}, []string{"1.5-rc1"}, "", "unknown", 1, notProvided},
+		{"no release at all", "1.0", []string{"<1.5"}, nil, "", "unknown", 1, notProvided},
+		{"ranges that could not be written", "1.0", []string{""}, []string{"1.5"}, "", "unknown", 1, notNamed},
+	}
+	for _, c := range rows {
+		l := model.Library{Name: "g:a", Version: c.installed}
+		for n, affected := range c.affected {
+			l.Advisories = append(l.Advisories, advisoryOf(fmt.Sprint("GHSA-", n), c.installed, affected))
+		}
+		fix := publishedFix(l, c.releases)
+		if fix.Target != c.want || fix.Available != (c.want != "") || (fix.Package != "") != fix.Available || len(fix.Unresolved) != c.unresolved || fix.Change != c.change {
+			t.Errorf("%s: %+v", c.name, fix)
+		}
+		class := notNamed
+		if fix.Target != "" {
+			class = target
+		} else if NamesFix(l) {
+			class = notProvided
+		}
+		if class != c.class {
+			t.Errorf("%s: %s", c.name, class)
+		}
+		counts[class]++
+	}
+	if counts[target]+counts[notProvided]+counts[notNamed] != len(rows) || counts[notProvided] == 0 || counts[notNamed] == 0 {
+		t.Errorf("%v of %d rows", counts, len(rows))
+	}
+}
+
+func TestLibrariesNeedsReleases(t *testing.T) {
+	i := two()
+	for _, want := range []string{"g:d, ", "g:d, g:t, "} {
+		i.Releases = i.Releases[1:]
+		if libraries, err := Libraries(scan("t!", "d!"), i, "all"); err == nil || libraries != nil || !strings.Contains(err.Error(), "no list of releases for "+want) {
+			t.Errorf("%v %v", libraries, err)
+		}
+	}
+}

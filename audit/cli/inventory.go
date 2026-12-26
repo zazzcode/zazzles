@@ -2,7 +2,6 @@ package cli
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
@@ -12,6 +11,10 @@ import (
 const (
 	inventoryName = "inventory.json"
 	inventoryRole = "inventory"
+	// scannerConfig is the file beside the root manifest that OSV-Scanner reads, and scannerConfigRaw
+	// its saved copy.
+	scannerConfig    = "osv-scanner.toml"
+	scannerConfigRaw = "source-1"
 )
 
 // inventoryProblem says what is wrong with the evidence that run.json declares for a project whose
@@ -23,8 +26,8 @@ func inventoryProblem(i int, entry projectRun, m manifest) string {
 	row := model.EcosystemOf(p.Ecosystem)
 	switch {
 	case !row.Inventory:
-		if entry.Inventory != nil {
-			return "a project of this ecosystem has no inventory"
+		if entry.Inventory != nil || len(entry.Sources) != 0 {
+			return "a project of this ecosystem has no inventory and no source beside one"
 		}
 		return ""
 	case entry.Lock != nil || p.Lockfile != nil:
@@ -46,6 +49,8 @@ func inventoryProblem(i int, entry projectRun, m manifest) string {
 		return "a project without a pass has no status that says why"
 	case len(entry.Passes) > 1:
 		return "the project has more than one pass"
+	case !validScannerConfig(i, entry):
+		return "the sources are not the one osv-scanner.toml that the pass used"
 	}
 	for n, pass := range entry.Passes {
 		switch {
@@ -62,6 +67,16 @@ func inventoryProblem(i int, entry projectRun, m manifest) string {
 	return ""
 }
 
+// validScannerConfig accepts no source, or the scanner's configuration beside a pass.
+func validScannerConfig(i int, entry projectRun) bool {
+	if len(entry.Sources) == 0 {
+		return true
+	}
+	config := entry.Sources[0]
+	return len(entry.Sources) == 1 && len(entry.Passes) == 1 && config.Source == scannerConfig &&
+		validEvidence(i, config.Raw, scannerConfigRaw, "source")
+}
+
 // checkInventory reads a project's inventory and compares its modules with the project's members.
 func checkInventory(p projectRun, data []byte) error {
 	document, err := inventory.Decode(data)
@@ -70,16 +85,6 @@ func checkInventory(p projectRun, data []byte) error {
 	}
 	if !slices.EqualFunc(document.Modules, p.Project.Workspaces, func(m inventory.Module, member string) bool { return m.Path == member }) {
 		return errors.New("the modules differ from the project's workspaces")
-	}
-	return nil
-}
-
-// unreadInventory refuses a bundle with a project whose inventory no reader turns into findings yet.
-func (b *bundle) unreadInventory() error {
-	for _, p := range b.Manifest.Projects {
-		if p.Project.Status == "" && model.EcosystemOf(p.Project.Ecosystem).Inventory {
-			return fmt.Errorf("project %s: Audit has no reader for the ecosystem %s yet", p.Project.Dir, p.Project.Ecosystem)
-		}
 	}
 	return nil
 }

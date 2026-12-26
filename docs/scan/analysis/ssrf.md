@@ -73,8 +73,9 @@ no evidence of a destination.
 The call must be a statement of its own. A call whose result is assigned or used in a
 chain, a call inside a branch, a lambda or another expression, and a call after a
 statement that the reader does not follow give no record and no gap. The same holds
-for a helper that has no parameters, is overloaded, is not private or is reached
-through a second helper.
+for a helper that has no parameters, is overloaded, is neither private, final nor
+static, has a parameter that is not a plain `String`, has type parameters or is
+reached through a second helper.
 
 ## Assessment and outcomes
 

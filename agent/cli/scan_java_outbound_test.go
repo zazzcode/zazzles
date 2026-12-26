@@ -71,6 +71,7 @@ import org.springframework.web.client.RestOperations;
 	}{
 		{"outer call role", u["sink"].(javaObject), "kind", "destination_operand"},
 		{"outer call text", u["sink"].(javaObject), "text", u["sink"].(javaObject)["text"].(string) + " "},
+		{"outer call range", u["sink"].(javaObject), "span", widerSpan(u["sink"].(javaObject))},
 		{"operand text", p["operand"].(javaObject), "text", "dat"},
 		{"operand range", p["operand"].(javaObject), "span", widerSpan(p["operand"].(javaObject))},
 		{"handler text", firstContext["invoked_callable"], "text", firstContext["invoked_callable"]["text"].(string) + " "},

@@ -2,6 +2,7 @@ package maven
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -24,12 +25,16 @@ type Value struct {
 	Section string // one of the four sections
 	// Name is groupId:artifactId of the entry as the file writes it, properties included, or the
 	// name of the property.
-	Name     string
-	Profile  string // the profile that holds the value; "" for the main part
-	Text     string // what the file writes now; "" for a value that would be added
-	Line     int    // the line of the text; 0 for a value that would be added
-	Artifact string // the package whose releases are the candidates for this value
-	Own      bool   // the value is the version of the package that was asked about
+	Name string
+	// Type and Classifier name the file of an entry of dependencies or of dependencyManagement,
+	// as the file writes them: "" for the plain JAR and for no classifier. Maven tells entries apart
+	// by all four, so a managed version for g:a does not reach g:a with the classifier linux.
+	Type, Classifier string
+	Profile          string // the profile that holds the value; "" for the main part
+	Text             string // what the file writes now; "" for a value that would be added
+	Line             int    // the line of the text; 0 for a value that would be added
+	Artifact         string // the package whose releases are the candidates for this value
+	Own              bool   // the value is the version of the package that was asked about
 	// InUse is the version that the text, or the property that would be added, stands for now, with
 	// its properties replaced. It is "" for a range, for a text that is no version, and for a
 	// managed version that would be added: for that one the graph says what is in use.
@@ -71,6 +76,9 @@ func changed(files map[string][]byte, value Value, to string) ([]byte, error) {
 	}
 	if to == "" || to != strings.TrimSpace(to) {
 		return nil, fmt.Errorf("%q is not a version text", to)
+	}
+	if inUTF16(data) {
+		return nil, errors.New("the file is written in UTF-16, which Audit reads and does not change")
 	}
 	project, err := parseTree(data)
 	if err != nil {
@@ -160,9 +168,21 @@ func entriesOf(project *element, value Value) ([]*element, error) {
 	default:
 		return nil, errors.New("a POM has no such section")
 	}
-	return slices.DeleteFunc(found, func(e *element) bool {
+	found = slices.DeleteFunc(found, func(e *element) bool {
 		return e.childText("groupId")+":"+e.childText("artifactId") != value.Name
-	}), nil
+	})
+	if value.Section == SectionParent {
+		return found, nil
+	}
+	// A value that names no type and no classifier means the plain JAR where the section has an
+	// entry for it, and else the entries of the name, whatever their file.
+	sameFile := func(e *element) bool {
+		return cmp.Or(e.childText("type"), "jar") == cmp.Or(value.Type, "jar") && e.childText("classifier") == value.Classifier
+	}
+	if value.Type != "" || value.Classifier != "" || slices.ContainsFunc(found, sameFile) {
+		found = slices.DeleteFunc(found, func(e *element) bool { return !sameFile(e) })
+	}
+	return found, nil
 }
 
 // keptParts are the scope and the exclusions of a new management entry, in the order of Maven's
@@ -202,10 +222,14 @@ func added(data []byte, project *element, value Value, to string) ([]byte, error
 	if err != nil {
 		return nil, err
 	}
+	l := layoutOf(data, project)
+	// An entry that sets a scope or exclusions and no version takes the version, and stays.
+	if len(present) == 1 && value.Section == SectionManagement && present[0].child("version") == nil {
+		return l.appended(data, present[0], part{name: "version", text: to}), nil
+	}
 	if len(present) > 0 {
 		return nil, errors.New("the section holds it already")
 	}
-	l := layoutOf(data, project)
 	switch value.Section {
 	case SectionProperties:
 		p := part{name: value.Name, text: to}
@@ -219,6 +243,12 @@ func added(data []byte, project *element, value Value, to string) ([]byte, error
 			return nil, errors.New("the name has no group")
 		}
 		p := part{name: "dependency", children: []part{{name: "groupId", text: group}, {name: "artifactId", text: artifact}, {name: "version", text: to}}}
+		if value.Type != "" {
+			p.children = append(p.children, part{name: "type", text: value.Type})
+		}
+		if value.Classifier != "" {
+			p.children = append(p.children, part{name: "classifier", text: value.Classifier})
+		}
 		p.children = append(p.children, keptParts(value.Keep)...)
 		section := project.child("dependencyManagement")
 		if section != nil && section.child("dependencies") != nil {

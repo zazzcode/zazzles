@@ -39,6 +39,7 @@ type replacer struct {
 	asked    map[string]bool // every name that a text of the model reads, set or not
 	total    *textBudget
 	err      error
+	circle   string // a property that reads itself, directly or through others; Maven refuses the model
 }
 
 // newReplacer takes the properties of a merged model. As in Maven, project.* and pom.* are always
@@ -112,6 +113,9 @@ func (r *replacer) value(name string) (string, bool) {
 		return value, true
 	}
 	written, ok := r.values[name]
+	if ok && r.open[name] && r.circle == "" {
+		r.circle = name
+	}
 	if !ok || r.open[name] {
 		return "", false
 	}
@@ -120,6 +124,17 @@ func (r *replacer) value(name string) (string, bool) {
 	delete(r.open, name)
 	r.replaced[name] = value
 	return value, true
+}
+
+// all replaces every property of the model, as Maven does: a circle among properties that no
+// entry reads is found so.
+func (r *replacer) all() {
+	asked := r.asked
+	r.asked = map[string]bool{}
+	for name := range r.values {
+		r.value(name)
+	}
+	r.asked = asked
 }
 
 // failure returns the bound that was passed while the texts of a POM were replaced, or nil.

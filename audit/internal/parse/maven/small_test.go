@@ -24,7 +24,7 @@ func registryOf(documents map[string]string) Registry {
 // pomText is a POM with these group:artifact:version coordinates and this body.
 func pomText(coordinates, body string) string {
 	c := strings.SplitN(coordinates, ":", 3)
-	return `<project><groupId>` + c[0] + `</groupId><artifactId>` + c[1] + `</artifactId><version>` + c[2] + `</version>` + body + `</project>`
+	return `<project><modelVersion>4.0.0</modelVersion><groupId>` + c[0] + `</groupId><artifactId>` + c[1] + `</artifactId><version>` + c[2] + `</version>` + body + `</project>`
 }
 
 func dependencies(list ...string) string {
@@ -47,4 +47,9 @@ func excluding(coordinates, excluded string) string {
 // one is a project of one file.
 func one(text string) Options {
 	return Options{Files: map[string][]byte{"pom.xml": []byte(text)}, Members: []string{"pom.xml"}}
+}
+
+// parentText is a POM that others inherit from: Maven refuses a parent whose packaging is not pom.
+func parentText(coordinates, body string) string {
+	return pomText(coordinates, `<packaging>pom</packaging>`+body)
 }

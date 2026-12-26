@@ -10,12 +10,59 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // Options are the files around the one that is resolved.
 type Options struct {
 	Files   map[string][]byte // the POM files of the target, by target-relative path
 	Members []string          // the files of this project: its root and the files it lists
+	// Parsed is optional. With one value for all the resolutions of a project, each file of the
+	// target is parsed once and not once for every module. See NewParsed.
+	Parsed *Parsed
+}
+
+// Parsed keeps the files of a target as they were parsed. A file is found again by its path and
+// its bytes, so a changed file is parsed anew. It is safe for concurrent use.
+type Parsed struct {
+	mu   sync.Mutex
+	poms map[parsedFile]*pom
+}
+
+// parsedFile names the bytes of a file: their place in memory and their number.
+type parsedFile struct {
+	path  string
+	first *byte
+	size  int
+}
+
+// NewParsed returns an empty store of parsed files.
+func NewParsed() *Parsed { return &Parsed{poms: map[parsedFile]*pom{}} }
+
+func (p *Parsed) key(path string, data []byte) parsedFile {
+	key := parsedFile{path: path, size: len(data)}
+	if len(data) > 0 {
+		key.first = &data[0]
+	}
+	return key
+}
+
+func (p *Parsed) get(path string, data []byte) *pom {
+	if p == nil {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.poms[p.key(path, data)]
+}
+
+func (p *Parsed) put(path string, data []byte, parsed *pom) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.poms[p.key(path, data)] = parsed
 }
 
 // Unreadable ends a resolution because a document could not be read or a bound was passed. The
@@ -56,7 +103,7 @@ func (e *Unresolvable) Error() string {
 // it did not read or apply. The error is an *Unreadable or an *Unresolvable, and then there is no
 // graph. A package that the registry does not hold is no error: see Node.Missing.
 func Resolve(ctx context.Context, registry Registry, file string, opts Options) (Graph, []Limit, error) {
-	return resolveFile(ctx, newReader(newSource(registry, opts.Files)), file, opts.Members)
+	return resolveFile(ctx, newReader(newSource(registry, opts)), file, opts.Members)
 }
 
 func resolveFile(ctx context.Context, r *reader, file string, members []string) (Graph, []Limit, error) {
@@ -86,8 +133,9 @@ type resolution struct {
 	top             *reading
 	root            *node
 	settled         *settlement
-	collected       map[*reading]bool // the POMs of every dependency that was collected
-	level, property string            // the Java level and the property that states it
+	collected       map[*reading]bool      // the POMs of every dependency that was collected
+	invalid         map[coordinates]string // the collected packages whose documents cannot be used
+	level, property string                 // the Java level and the property that states it
 }
 
 func resolveWith(ctx context.Context, r *reader, file string, members []string) (*resolution, error) {
@@ -117,7 +165,7 @@ func resolveWith(ctx context.Context, r *reader, file string, members []string) 
 			return nil, fmt.Errorf("%s declares itself as a dependency", file) // Maven refuses the file.
 		}
 	}
-	found := &resolution{own: own, reader: r, top: top, level: level, property: property, collected: map[*reading]bool{}}
+	found := &resolution{own: own, reader: r, top: top, level: level, property: property, collected: map[*reading]bool{}, invalid: map[coordinates]string{}}
 	if err := found.resolve(ctx, top.requirements); err != nil {
 		return nil, err
 	}
@@ -137,7 +185,7 @@ func resolveWith(ctx context.Context, r *reader, file string, members []string) 
 
 // resolve runs the two steps for these declarations of the file.
 func (r *resolution) resolve(ctx context.Context, declared []requirement) (err error) {
-	if r.root, err = collect(ctx, r.reader, r.own, r.top, declared, r.collected); err != nil {
+	if r.root, err = collect(ctx, r.reader, r.own, r.top, declared, r.collected, r.invalid); err != nil {
 		return err
 	}
 	r.settled, err = settle(ctx, r.root)
@@ -191,9 +239,9 @@ func settledDeclarations(declared []requirement, installed []*node) ([]requireme
 
 // files returns the files of the target behind the file itself and behind everything that was
 // collected, also what lost later: their parents in the target and the BOMs that they import from
-// it.
-func (r *resolution) files() []string {
-	files, seen := map[string]bool{}, map[*reading]bool{}
+// it. With them it returns the places where one of these files looked for its parent in vain.
+func (r *resolution) files() ([]string, []Passed) {
+	files, passed, seen := map[string]bool{}, map[string]Passed{}, map[*reading]bool{}
 	var add func(*reading)
 	add = func(read *reading) {
 		if seen[read] {
@@ -204,6 +252,9 @@ func (r *resolution) files() []string {
 			if l.pom.inTarget() {
 				files[l.pom.path] = true
 			}
+			if place, ok := r.reader.passed[l.pom]; ok {
+				passed[place.Path] = place
+			}
 		}
 		for _, bom := range read.imports {
 			add(bom)
@@ -213,7 +264,11 @@ func (r *resolution) files() []string {
 	for read := range r.collected {
 		add(read)
 	}
-	return slices.Sorted(maps.Keys(files))
+	var places []Passed
+	for _, path := range slices.Sorted(maps.Keys(passed)) {
+		places = append(places, passed[path])
+	}
+	return slices.Sorted(maps.Keys(files)), places
 }
 
 // installed returns the nodes that are left in the tree, in the order of a walk from the file.
@@ -249,6 +304,12 @@ func (r *resolution) limits() []Limit {
 	for _, n := range r.installed() {
 		found.addNode(n, r.top, unjudged)
 	}
+	for name := range r.reader.source.ownRanges {
+		found.add(LimitRegistryNotAskedForOwnName, name)
+	}
+	for at, reason := range r.invalid {
+		found.add(LimitRegistryDocumentsNotRead, at.String()+": "+reason)
+	}
 	return found.sorted()
 }
 
@@ -256,9 +317,6 @@ func (r *resolution) limits() []Limit {
 func (l limits) addNode(n *node, top *reading, unjudged unjudgedProfiles) {
 	for _, hop := range n.hops {
 		l.add(LimitRelocated, hop)
-	}
-	if n.invalid != "" {
-		l.add(LimitRegistryDocumentsNotRead, n.coordinates().String()+": "+n.invalid)
 	}
 	if n.read == nil || n.read == top || n.closed {
 		return

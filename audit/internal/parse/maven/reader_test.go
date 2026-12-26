@@ -2,6 +2,7 @@ package maven
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -87,7 +88,7 @@ func TestNothingDisappears(t *testing.T) {
 	check := func(t *testing.T, f *fixture, file string) map[string]*model {
 		t.Helper()
 		models := map[string]*model{}
-		r := newReader(newSource(f.registry, f.files))
+		r := newReader(newSource(f.registry, Options{Files: f.files}))
 		r.observe = func(m *model) {
 			read++
 			models[m.pom.String()] = m
@@ -162,8 +163,6 @@ func TestLeftOutIsNamed(t *testing.T) {
 			"", []string{"g:a@1", "g:other@1", "t:x@1"}},
 		{"declaration with an unset name", dependencies(needs("g:${unset}:1"), slf4j),
 			"pom.xml: declaration g:${unset}: a property in its name is not set", []string{"g:other@1"}},
-		{"declaration without an artifact", dependencies(`<dependency><groupId>g</groupId><version>1</version></dependency>`, slf4j),
-			"pom.xml: declaration g:: it has no group or no artifact", []string{"g:other@1"}},
 		// Of two entries with one key, the first that states a version gives it, also an unset one.
 		{"declaration that takes an unset version from management",
 			`<dependencyManagement>` + dependencies(needs("g:a:${unset}"), needs("g:a:1")) + `</dependencyManagement>` +
@@ -186,13 +185,52 @@ func TestLeftOutIsNamed(t *testing.T) {
 	}
 }
 
+// Maven refuses a file whose model is not valid, and so does the resolver: the file is not
+// resolved in part.
+func TestInvalidFileOfTheProjectIsRefused(t *testing.T) {
+	registry := registryOf(map[string]string{"g/b/1/b-1.pom": pomText("g:b:1", "")})
+	system := func(more string) string {
+		return strings.Replace(scoped("g:b:1", "system"), "</dependency>", more+"</dependency>", 1)
+	}
+	valid := `<modelVersion>4.0.0</modelVersion><groupId>t</groupId><artifactId>t</artifactId><version>1</version>`
+	for name, c := range map[string]struct{ text, want string }{
+		"a declaration without an artifact": {pomText("t:t:1", dependencies(`<dependency><groupId>g</groupId><version>1</version></dependency>`)), "its name is no valid id"},
+		"a name with a space":               {pomText("t:t:1", dependencies(needs("g x:b:1"))), "its name is no valid id"},
+		"its own name with a space":         {pomText("t x:t:1", ""), "is no valid id"},
+		"no modelVersion":                   {`<project><groupId>t</groupId><artifactId>t</artifactId><version>1</version></project>`, "it states no modelVersion"},
+		"another modelVersion":              {`<project>` + strings.Replace(valid, "4.0.0", "4.1.0", 1) + `</project>`, "its modelVersion is 4.1.0"},
+		"an empty version":                  {pomText("t:t:1", managementOf(needs("g:b:1"))+dependencies(`<dependency><groupId>g</groupId><artifactId>b</artifactId><version></version></dependency>`)), "it has no version"},
+		"an empty type":                     {pomText("t:t:1", dependencies(strings.Replace(needs("g:b:1"), "</dependency>", "<type/></dependency>", 1))), "its type is empty"},
+		"system without a file":             {pomText("t:t:1", dependencies(system(""))), "names no file"},
+		"system with a relative file":       {pomText("t:t:1", dependencies(system("<systemPath>lib/b.jar</systemPath>"))), "is no absolute path"},
+		"a file without system":             {pomText("t:t:1", dependencies(strings.Replace(needs("g:b:1"), "</dependency>", "<systemPath>/b.jar</systemPath></dependency>", 1))), "has not the scope system"},
+		"properties in a circle":            {pomText("t:t:1", `<properties><a>${b}</a><b>${a}</b></properties>`), "reads itself"},
+		"two profiles with one id":          {pomText("t:t:1", `<profiles><profile><id>x</id></profile><profile><id>x</id></profile></profiles>`), "two of its profiles"},
+		"modules without the packaging pom": {pomText("t:t:1", `<modules><module>m</module></modules>`), "lists modules"},
+		"an import with a classifier":       {pomText("t:t:1", managementOf(strings.Replace(importOf("g:b:1"), "</dependency>", "<classifier>c</classifier></dependency>", 1))), "an import has no classifier"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := Resolve(context.Background(), registry, "pom.xml", one(c.text))
+			var unresolvable *Unresolvable
+			if !errors.As(err, &unresolvable) || !strings.Contains(unresolvable.Reason, c.want) {
+				t.Errorf("%v", err)
+			}
+		})
+	}
+	// With the directory of the project a system file is absolute, and the dependency is a node.
+	graph, _, err := Resolve(context.Background(), registry, "pom.xml", one(pomText("t:t:1", dependencies(system("<systemPath>${basedir}/lib/b.jar</systemPath>")))))
+	if n, ok := findNode(graph, "g:b"); err != nil || !ok || n.Scope != "system" {
+		t.Errorf("%v %+v", err, graph.Nodes)
+	}
+}
+
 // What a public parent or BOM holds cannot fail a project, wherever the project uses it.
 func TestLeftOutInRegistryParentAndBOM(t *testing.T) {
 	const managing = `<dependencyManagement>`
 	bom := `<dependency><groupId>g</groupId><artifactId>bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>`
 	inner := strings.Replace(bom, "<artifactId>bom<", "<artifactId>inner<", 1)
 	registry := registryOf(map[string]string{
-		"g/parent/1/parent-1.pom": pomText("g:parent:1", managing+dependencies(needs("g:x:${unset}"))+`</dependencyManagement>`+
+		"g/parent/1/parent-1.pom": parentText("g:parent:1", managing+dependencies(needs("g:x:${unset}"))+`</dependencyManagement>`+
 			dependencies(needs("g:y:${unset}"))),
 		"g/bom/1/bom-1.pom":     pomText("g:bom:1", managing+dependencies(needs("g:z:${unset}"), inner)+`</dependencyManagement>`+dependencies(needs("g:own:${unset}"))),
 		"g/inner/1/inner-1.pom": pomText("g:inner:1", managing+dependencies(needs("g:v:${unset}"))+`</dependencyManagement>`),
@@ -266,7 +304,7 @@ func TestWhichEntryCounts(t *testing.T) {
 	})
 	profile := `<profiles><profile><id>p</id><activation><property><name>!skip</name></property></activation>` +
 		dependencies(needs("g:a:3")) + `</profile></profiles>`
-	parent := pomText("t:parent:1", dependencies(needs("g:a:1")))
+	parent := parentText("t:parent:1", dependencies(needs("g:a:1")))
 	child := `<parent><groupId>t</groupId><artifactId>parent</artifactId><version>1</version></parent>`
 	for _, c := range []struct{ name, child, want string }{
 		{"the last of one POM", pomText("t:c:1", dependencies(needs("g:a:1"), needs("g:a:2"))), "2"},
@@ -276,7 +314,7 @@ func TestWhichEntryCounts(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			files := map[string][]byte{"pom.xml": []byte(parent), "c/pom.xml": []byte(c.child)}
-			r := newReader(newSource(registry, files))
+			r := newReader(newSource(registry, Options{Files: files}))
 			r.observe = func(m *model) {
 				if m.pom.inTarget() {
 					checkAccounting(t, m, func(p *pom) []byte { return files[p.path] })

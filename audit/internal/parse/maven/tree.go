@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -17,6 +18,7 @@ type element struct {
 	children                   []*element
 	text                       string // its character data, trimmed
 	marked                     bool   // it holds a comment or an instruction
+	attribute                  string // the name of its first attribute, or ""
 }
 
 // parseTree reads a file into elements. It is strict: a file that has to be guessed at is not
@@ -31,18 +33,24 @@ func parseTree(data []byte) (*element, error) {
 		token, err := decoder.Token()
 		end := int(decoder.InputOffset())
 		current := open[len(open)-1]
-		if errors.Is(err, io.EOF) && len(document.children) == 1 && document.children[0].name == "project" && len(bytes.TrimSpace(texts[0])) == 0 {
-			return document.children[0], nil
-		}
 		if errors.Is(err, io.EOF) {
-			return nil, errors.New("it is not one project and nothing else")
+			return oneProject(document, texts[0])
 		}
 		if err != nil {
 			return nil, err
 		}
 		switch t := token.(type) {
+		case xml.ProcInst:
+			// Maven's reader refuses an XML declaration that something stands before.
+			if t.Target == "xml" && len(bytes.TrimPrefix(texts[0], utf8Mark)) > 0 {
+				return nil, errors.New("its XML declaration does not stand at the start")
+			}
+			current.marked = true
 		case xml.StartElement:
 			child := &element{name: t.Name.Local, start: start, inner: end}
+			if len(t.Attr) > 0 {
+				child.attribute = t.Attr[0].Name.Local
+			}
 			current.children = append(current.children, child)
 			open, texts = append(open, child), append(texts, nil)
 		case xml.EndElement:
@@ -55,6 +63,22 @@ func parseTree(data []byte) (*element, error) {
 			current.marked = true
 		}
 	}
+}
+
+// oneProject returns the root of a document that is one project and nothing else, or says what
+// was found instead. A byte order mark before the project is no text.
+func oneProject(document *element, outside []byte) (*element, error) {
+	switch roots := document.children; {
+	case len(roots) == 0:
+		return nil, errors.New("it holds no element")
+	case roots[0].name != "project":
+		return nil, fmt.Errorf("its root element is <%s> and not <project>", roots[0].name)
+	case len(roots) > 1:
+		return nil, fmt.Errorf("the element <%s> stands after the end of the project", roots[1].name)
+	case len(bytes.TrimSpace(bytes.ReplaceAll(outside, utf8Mark, nil))) > 0:
+		return nil, errors.New("text stands outside the project")
+	}
+	return document.children[0], nil
 }
 
 // all returns the elements that this path of names leads to.

@@ -295,6 +295,138 @@ Each of these makes the sequence better without a build. All run in Go, from fil
 | The API difference against the project's imports | The Agent knows before the first build which steps need code changes, and where | **Proposed; verify.** Build it only if the measurement below shows the need |
 | "This target failed" as an input of a run | When a trial fails, the planner leaves that target out and gives the next plan. The Agent does not search for a version itself | **Proposed.** Small: one more reason to pass over a release, saved in the record |
 
+### The four improvements in detail
+
+These are written for the session that makes the implementation plan. Each has what it must answer, what it
+reads, a way to build it, what must be researched first, how it is tested on the samples, and where it is
+built. **None is built or measured.** "Research first" lists what this page does not know.
+
+#### 1. The Java level of a target
+
+| | |
+|---|---|
+| **Must answer** | For each step: the lowest Java that the project needs after the step, and whether that is above the Java the project builds for |
+| **Reads** | The project's Java level, which the resolver reads from `maven.compiler.release`, `maven.compiler.target` and `java.version`. For each package that the step writes or moves: the level that its new release needs |
+| **A way to build it** | Every compiled class starts with a version number that names the lowest Java that can load it. Read that number from the classes of the published archive, without the classes below `META-INF/versions/` and without `module-info.class`, which are often newer than the rest. The highest number over the packages of the look after the step is the level that the step needs. The answers are saved with the run, so that a replay needs no network |
+| **The result** | A step that needs a newer Java is not offered as an upgrade alone. The record already has a class of row for a runtime that must change first (`runtime-prerequisite`); the step would stand behind such a row. A package without classes, such as a BOM, says nothing, and the plan says "unknown", not "fits" |
+| **What it cannot say** | That the code runs. The number says which Java can load the class, not which behavior changed |
+
+**Research first:**
+
+- Audit downloads POM files and lists of versions today, and no archive. Can the number be read without the
+  whole archive, by asking Maven Central for a part of the file? If not: how many megabytes does a plan of
+  verademo cost, and is a bound needed?
+- Do libraries that are built with Gradle publish the Java level in a small file beside the POM, and how many
+  of the packages in the samples have it? It would save the download.
+- Is the highest number over all classes right, or do some archives hold a few newer classes that are used
+  only on a newer Java?
+- How does the `runtime-prerequisite` row work for Node today, and does a Java row fit it without a new kind?
+  This needs the Java schedule of the runtime findings, which is not built
+  ([the goal](#the-goal-that-this-serves)).
+
+**Test on the samples:** the migration of verademo raises Spring Boot across two major lines. If verademo
+builds for a Java below the one that the new line needs, the second part must stand behind a Java row; which
+Java verademo builds for is **not verified**. WebGoat builds for Java 25, so no step may be marked. Then the
+check against the truth: in the measurement of step 0.5b, every step that fails to compile because of the Java
+level must have been marked, and no marked step may compile.
+
+**Built in:** a small slice after 38c, which gives the facts of a release; the field of the row in 38d.
+
+#### 2. Which steps stand alone, and which stand on another
+
+| | |
+|---|---|
+| **Must answer** | For each step of a part: the earlier steps that it needs. A step that needs none stands alone |
+| **Reads** | Nothing new: the files, the resolver and the facts that the search already has |
+| **A way to build it** | By trial, as everything in the search. A step stands alone when, applied to the project as it is, it resolves, clears the same copies, adds no misfit, and gives the same packages for what it moves as in the chain. Two steps that stand alone must also give the same project in both orders. A cheap sign comes first and saves trials: two steps that write different values and move no package in common. The sign is no proof; the trial is |
+| **The result** | Each step carries the list of steps that it needs, and the digest of packages for the project with only those steps applied. The Agent makes a chain of drafts for steps that need each other and a draft from the base for each step that stands alone. The record also names the files that each step edits: two steps that stand alone can still touch the same lines of one `pom.xml` |
+| **What it cannot say** | That the code of two steps that stand alone does not meet. Two drafts can each compile and fail together |
+
+**Research first:**
+
+- The framework's stack already reads `dependent` and `independent` actions from Audit's record for the other
+  ecosystems. How are they decided there, and can a Maven step carry the same fields?
+- How many more trials does this cost on verademo's nine steps and on the largest plan of the corpus, and
+  does it stay inside the bounds of a search?
+- When nine steps stand alone and are merged in any order, the end must be the plan's end. Is the check of
+  two orders enough, or must the end be tried for the set?
+
+**Test on the samples:** for every step that the plan says stands alone, real Maven builds the project with
+that step only, and its tree gives the step's digest. Then all steps are applied in two different orders,
+and real Maven gives the same tree both times. A property test over the corpus: no step that stands alone
+names a value that an earlier step wrote.
+
+**Built in:** the search, 38e, with the fields of the record in 38d and the Agent's use in 39b.
+
+#### 3. The API difference against the project's imports
+
+| | |
+|---|---|
+| **Must answer** | For each step: which classes that the project's code names are gone or have moved in the new releases, and in which source files |
+| **Reads** | The names of the classes in the old and the new archive of every package that the step moves. The `import` lines of the project's sources |
+| **A way to build it** | At the level of classes only. The list of the names in an archive is its table of contents; no class must be unpacked. A class that the old archive has and the new one has not is gone or moved. The project's `import` lines say which classes it names, and the archives of the look before the step say which package each class comes from. Where they meet, the step has a sign, with the file and the line |
+| **The result** | A step with a sign is expected to need code changes, and the row lists the classes and the files. A step without a sign says "no sign found", never "no code change needed" |
+| **What it cannot say** | A method that changed while its class stayed. A class that is named in a configuration file or by reflection. A change of behavior behind the same API. For these the compiler and the tests remain |
+
+**Why only classes:** to know which method a line calls, the types must be resolved, and that is the work of
+a compiler. The trial has one. Free tools compare two archives method by method, but they run on Java, and
+they would run in the Agent's trial and not in Audit; this is general knowledge and **not verified**.
+
+**Research first:**
+
+- **Is it worth building at all?** Step 0.5b measures how many steps fail to compile. This improvement is
+  built only if it would have told a failure that was measured.
+- The repository already reads Java sources for Code Scan with a parser that needs a C compiler to build.
+  Audit is built without one. Is a scan of `import` lines enough, with star imports and static imports, or
+  must Audit read Java another way? What about Kotlin and other languages of a Maven project?
+- The same question as for the Java level: can a table of contents be read without the whole archive?
+- A class can be in two packages of one project. Which one counts? Maven takes the first on its class path,
+  and the resolver knows that order.
+- The other ecosystems have a scan of what the code uses. How does it work, and is this the Java part of the
+  same rule or something new? One rule for every language is the principle.
+
+**Test on the samples:** the third review read verademo's sources and found that they import an API under
+`javax` that is gone after the migration. The sign must name those classes and files for the second part of
+verademo, and name nothing for its first part where the steps compile. Then the check against the truth of
+step 0.5b: of the steps that failed to compile, how many had a sign; of the steps with a sign, how many
+compiled. Both numbers go into the record of the measurement.
+
+**Built in:** a slice of its own after 38e, only when the measurement shows the need. Its size is not
+estimated.
+
+#### 4. "This target failed" as an input
+
+| | |
+|---|---|
+| **Must answer** | Given the project and a list of targets that failed a trial: the next plan, decided the same way every time, with the failed targets named |
+| **Reads** | A list that the Agent or a person writes: the value (file, section, name), the version that failed, the reason (does not compile, a test fails, behavior changed, the owner's decision), and where the evidence is |
+| **A way to build it** | One more reason to pass over a release. The search already passes over releases: a pre-release, another flavour, and for the other ecosystems a release that is younger than the minimum age. A failed target is passed over the same way, and the target rule takes the next: fewest advisories left, then fewest misfits, then the lowest. The list is saved with the run, so that a replay gives the same bytes |
+| **The result** | The head of the plan says how many targets were passed over because of a report, and each row that took another target says so. When every release that clears is on the list, the copy is left open with that reason, and the Agent reports a hold |
+| **What it cannot say** | That the next target works. It is tried like the first |
+
+**How the Agent uses it:** the drafts below the failed step stay. The Agent runs Audit on the branch of the
+last good step with the list, and the plan there is the rest of the work. The Agent writes an entry only from
+a recorded trial, never from a guess.
+
+**Research first:**
+
+- Where does the list live? The framework has settings of a project in the target repository; Audit has
+  options of a run. An entry must outlive a session and must be visible to the owner.
+- Does one entry pass over one version, or that version and all above it in its minor line? One version is
+  the careful default: the next patch can be the repair.
+- An entry can hide the only repair. Does it end by itself, for example when a newer release of the package
+  appears, or only when a person removes it?
+- How is the minimum age of a release passed to the search today, and can the list go the same way?
+
+**Test on the samples:** on verademo, report the target of one step of the first part as failed: the new plan
+takes the next release, the counts at the head change, and a replay gives equal bytes. Report every release
+that clears one copy: that copy is left with the reason. A property test over the corpus: a version on the
+list never stands in a row. And in the test with the Agent: a step that fails its trial leads to an entry, a
+new plan, and a stack that goes on from the last good step.
+
+**Built in:** small. The reason to pass over a release in 38c, the list as an input and the text of the head
+in 38e, the Agent's entry in 39b.
+
 ### What must be measured before this is decided
 
 How often does an upgrade alone hold? Nobody knows yet. So the first phase measures it on the corpus: each step
@@ -579,6 +711,7 @@ with an owner checkpoint.
 | Step | Content |
 |---|---|
 | 0.1 | Check the tools of [why build](#why-build-and-not-reuse) once more, as that section says |
+| 0.1b | Answer the "research first" questions of [the four improvements](#the-four-improvements-in-detail), and write for each what was found and whether it is built. They need no code |
 | 0.2 | Choose the corpus by the rule, record the commits, and save Maven's tree of each project |
 | 0.3 | In the prototype, make the five points of review 4 true: (1) a Spring Boot project with `starter-test` or `data-jpa` gets its migration, with the publisher's misfits named: rule 8; (2) the head says when the first part moves packages across a major line: rule 6; (3) a later run names the project's values that block a raise, also when the trial fails to resolve: rule 10; (4) every value that the first part writes has a fate, and a test proves the way from the first part to the second; (5) the record of two parts is decided |
 | 0.4 | Rule 13, the two smaller findings of review 4, and the digest of packages |
@@ -599,6 +732,7 @@ with an owner checkpoint.
 | 39a | `audit compare` for two Maven runs, by copy | 20 | 38a | 38d, 38e |
 | 39b | The Agent reads a Maven plan: the list of ecosystems, the limits, the two parts | 12 | 38e, 39a | — |
 | 39c | The texts of the framework for Java: the Maven card and its row, the rules for a trial, the strategies, the two parts, the hold for Gradle ([what the framework needs](#what-the-remediation-framework-needs-for-java)) | 10 | 39b; the owner's approval of each text; **gate B** | — |
+| 38h and after | [The four improvements](#the-four-improvements-in-detail), each where its paragraph says: the Java level after 38c; the steps that stand alone and the failed target with 38e; the API difference as a slice of its own, only if step 0.5b shows the need | Not estimated | Step 0.1b; step 0.5b for the API difference | 39a |
 
 - 38a, 38b and 38c were judged ready to build by the fourth review. They do not wait for phase 0.
 - The pages of #704 are the starting text for the specifications of 38a to 38g. Where this proposal and those

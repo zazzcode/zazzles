@@ -5,8 +5,8 @@
 This page explains the records that say where an application can be entered and which code then runs. All languages, weaknesses
 and views use the same records. It is for whoever adds a framework, a kind of entry, a selector or a view.
 
-An analysis starts at an **entry**. An entry is not the same as an HTTP route: a browser event, a GraphQL field and a gRPC method
-are entries too. Kind of entry, way of dispatch, language and transport are four separate things. **An entry never proves that an
+An analysis starts at an **entry**. An entry is not the same as an HTTP route: a browser event, a GraphQL field, a gRPC method
+and a function with an unread caller can also be entries. Kind of entry, way of dispatch, language and transport are four separate things. **An entry never proves that an
 input is controlled by an attacker.** That needs evidence of its own.
 
 The contract is [common entry and dispatch](../specifications/scan/common-entry-dispatch.md); measured results are in [its
@@ -18,11 +18,13 @@ evaluation](../evaluation/common-entry-dispatch-results.md#cross-entry-acceptanc
 ## The records
 
 The types are in `scan/internal/analysis/entries.go`. `EntryCatalog` holds them, and the report serializes them as `entries`,
-`registrations`, `dispatch_bindings`, `callables` and `invocation_contexts`.
+`registrations`, `dispatch_bindings`, `callables` and `invocation_contexts`. The top-level `registrations`
+expose entries. A [shared-code registration](saved-results.md#shared-code) records a handoff and can
+remain untied to any entry.
 
 | Record | What it says | Belongs to |
 | --- | --- | --- |
-| Entry point | One exposed operation of one application instance, with a `kind` and typed details. It can also carry `access` and `state_changes` ([entry access](entry-access-and-authorization.md)) | It has any number of registrations |
+| Entry point | One way into an application or a function, with a `kind` and typed details. It can also carry `access` and `state_changes` ([entry access](entry-access-and-authorization.md)) | It has any number of registrations |
 | Registration | The source or configuration that exposes the entry, and what it was derived from | An entry |
 | Dispatch binding | One possible target: mechanism, stage, conditions and resolution | An entry and a registration; at most one callable |
 | Callable | The body of one function | Shared by any number of bindings |
@@ -56,7 +58,8 @@ entries that matter, such as the one that stored a value, are related entries an
 
 | Kind | Details | Input roles that stay apart | Adapters |
 | --- | --- | --- | --- |
-| `http` | Method, path, mount, receiver, framework | Path, query, body, headers, cookies, session, response | JavaScript and TypeScript, Python, PHP |
+| `http` | Method, path, mount, receiver, framework | Path, query, body, headers, cookies, session, response | JavaScript and TypeScript, Python, PHP, [selected Java handlers](../../docs/scan/running-scans.md#java-scan-scope-and-coverage) |
+| `function` | Function name, handoffs and calls in the project | Parameter origins remain open (`function_origin_unread`) | JavaScript and TypeScript, Python, PHP |
 | `browser` | Category, event, target, framework | Event input, page address and storage, response field, component | JavaScript and TypeScript |
 | `graphql` | Type, field, operation | Arguments, parent object, context, execution info | JavaScript and TypeScript |
 | `grpc` | Package, service, method, streaming | Request message, metadata, call context, callback | JavaScript and TypeScript |
@@ -69,6 +72,9 @@ scheduled jobs have no adapter.
 
 **Limits of the smaller adapters:**
 
+- **Java HTTP** ([reader](../../scan/internal/langjava/http.go)) binds supported GET and POST mappings
+  to an inventoried method and records named string inputs from query parameters and headers. Finding
+  a method alone supplies no entry. Java does not yet bind GraphQL resolvers or gRPC methods.
 - **Browser events** (`langjs/browser_events.go`): `addEventListener` on a verified DOM or window object, with a literal `click`,
   `input`, `change`, `submit` or `message`, and a callback written in place or a local named function. A check of the message
   origin is evidence, not protection from everything.
@@ -104,12 +110,14 @@ silently, and it never gives up entries that were registered directly.
 
 ## From the adapter to the flow
 
-A framework adapter establishes the entry, the registration, the order of controls, the function and the bindings of its
-parameters. `parse.RegisterInvocation` writes the records, and `parse.FinalizeEntries` removes double callables, sorts and
-validates. The flow of the language then starts from these bindings. It does not know the framework.
+A framework adapter establishes the registration, order of controls, callable and parameter bindings
+it can prove. [parse.RegisterInvocation](../../scan/internal/parse/entry_context.go) accepts handler
+evidence. `parse.RegisterKnownInvocation` accepts a callable already in the inventory, as in
+[Java](../../scan/internal/langjava/source.go). The language reader follows the bound inputs.
+`parse.FinalizeEntries` reconciles callable identities, binds uses and validates the result.
 
-So a new framework is a new adapter. It needs no new analyzer, flow or policy. The languages share these records and not the code
-that follows values.
+A new framework can reuse an existing operation contract when it supplies the required facts.
+Check each [language binding](../standards/analyzers.md#bind-another-language) separately.
 
 <a id="5-claim-completeness-and-dispatch-alternatives"></a>
 
@@ -167,6 +175,7 @@ detection, trust or status.
 | GraphQL | `Mutation.createAccount` |
 | gRPC | `accounts.AccountService/CreateAccount` |
 | Browser | Name of the event, component or script |
+| Function | `name (file)` |
 | Unknown | Name or ID, and "Unknown entry kind" |
 
 A GraphQL field is not folded into the HTTP route `/graphql` that carries it. The transport is a detail of the entry. Entries

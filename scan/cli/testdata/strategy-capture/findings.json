@@ -216,8 +216,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:01ea295771f944b9e9fef2de56279f286e46e0134ced48eef0bbf520dfc14e43",
-      "use_id": "candidate:v1:01ea295771f944b9e9fef2de56279f286e46e0134ced48eef0bbf520dfc14e43",
+      "id": "finding:candidate:v1:cddd9bfee4ad5a9e34b6f70b6ddd48a81de873b74e07eb56b888e28f867aabc8",
+      "use_id": "candidate:v1:cddd9bfee4ad5a9e34b6f70b6ddd48a81de873b74e07eb56b888e28f867aabc8",
       "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
       "invocation_context_id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
       "record_type": "finding",
@@ -1911,7 +1911,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:01ea295771f944b9e9fef2de56279f286e46e0134ced48eef0bbf520dfc14e43",
+      "id": "candidate:v1:cddd9bfee4ad5a9e34b6f70b6ddd48a81de873b74e07eb56b888e28f867aabc8",
       "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
       "invocation_context_id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
       "function_id": "fn:v1:a0ee19019b92780fd4ddbffc6d16707761497bb0c5d47aee9e56d10dc7c2e592",
@@ -2022,13 +2022,38 @@
         },
         {
           "kind": "source_excerpt",
-          "text": "const express=require('express');const {exec}=require('child_process');const mysql=require('mysql');\nconst db=mysql.createConnection({});const app=express();\napp.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()});\napp.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))});\n",
+          "text": "const express=require('express');const {exec}=require('child_process');const mysql=require('mysql');\nconst db=mysql.createConnection({});const app=express();",
           "span": {
             "file": "server.js",
             "start_line": 1,
-            "end_line": 5,
+            "end_line": 2,
             "start_byte": 0,
-            "end_byte": 352
+            "end_byte": 157
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))});",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 240,
+            "end_byte": 351
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "model_text": "[not shown in full in this file: GET /ping]",
+          "kind": "source_excerpt",
+          "text": "",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 158
           },
           "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
         }
@@ -2069,7 +2094,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "c5d7df9aec03cff9c1364f67bcaa864c72bd1ffa2b8be149d4fea3008e11167b",
+        "request_digest": "64e0bb3f097a9db1f88edcc6fb48686209379f2cf031d21ea75c1c86f4b69231",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",

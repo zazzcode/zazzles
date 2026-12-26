@@ -26,6 +26,7 @@ const (
 // the code around the handler was not read, and it is never Protected.
 func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonRoute, entry string) {
 	g := s.generalRoutes(out, known, entry)
+	s.noteEntries(g.routes)
 	for _, r := range g.routes {
 		s.analyzeEntry(out, r)
 	}

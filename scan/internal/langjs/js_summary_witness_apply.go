@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -38,6 +40,7 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 		client: f.client, registration: f.registration, module: hm, set: f.set,
 		entry: f.entry, invocation: f.invocation, env: map[string]value{},
 		context: append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
+		path:    append(slices.Clip(f.path), f.module.evidence("helper_call", call)),
 		gaps:    append([]analysis.Gap{}, f.gaps...), depth: f.depth + 1,
 		helpers: f.helpers, facts: f.facts, web: f.web,
 		witness: &jsWitnessFrame{plan: plan},

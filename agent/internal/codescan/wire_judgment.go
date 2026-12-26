@@ -56,7 +56,7 @@ func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 			}
 		}
 	case "finished", "stopped":
-		if !oneOf(str(j.Provider), "openai", "gemini", "jev") || str(j.WireVersion) != "evidence-v8" ||
+		if !oneOf(str(j.Provider), "openai", "gemini", "jev") || str(j.WireVersion) != "evidence-v9" ||
 			j.Model != nil && !safeLabel(*j.Model, 256) || j.Stop.State == "finished" && j.Stop.Reason != nil ||
 			j.Stop.State == "stopped" && !oneOf(str(j.Stop.Reason), "context_canceled", "provider_account_stopped", "provider_outage", "judge_stopped") {
 			return referenceError("invalid configured judgment identity or stop state")

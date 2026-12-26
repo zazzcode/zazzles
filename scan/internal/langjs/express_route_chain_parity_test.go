@@ -156,6 +156,12 @@ func comparableEntries(t *testing.T, report *analysis.AnalysisReport) []string {
 			out := []any{}
 			for _, item := range x {
 				if item = clean(item); item != nil {
+					// The blocks of source differ with the form: one statement or two.
+					if m, ok := item.(map[string]any); ok && m["text"] == "FILE" && len(out) > 0 {
+						if last, ok := out[len(out)-1].(map[string]any); ok && last["text"] == "FILE" {
+							continue
+						}
+					}
 					out = append(out, item)
 				}
 			}
@@ -166,7 +172,7 @@ func comparableEntries(t *testing.T, report *analysis.AnalysisReport) []string {
 				return nil // the route(path) call: the direct form has the path in its registration
 			}
 			if x["kind"] == "source_excerpt" {
-				x["text"] = "FILE" // a whole source file, which shows the form it is written in
+				x["text"] = "FILE" // source of the file, which shows the form it is written in
 				delete(x, "model_text")
 			}
 			if registrations[text] {

@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // The expectations in this file come from the fixture source, never from the
@@ -406,6 +408,9 @@ func identifyInvocation(p *invProgram, q invQuestion) invVerdict {
 	r := &invReader{p: p}
 	v := invVerdict{}
 	for _, e := range q.source {
+		if strings.HasPrefix(e.Text, parse.SQLTextNotShown) {
+			continue // names, no source
+		}
 		if at, ok := placeExcerpt(p, e); ok {
 			r.supplied = append(r.supplied, at)
 		} else {

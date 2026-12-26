@@ -21,7 +21,9 @@ var updateRegistrationsParity = flag.Bool("update-registrations-parity", false, 
 // the page, the text and the SARIF log that it gives. The SARIF digests are those of the
 // build of rule 3 (the parent of the rule 4 commit of step 06). Rule 5 (step 07) moves the
 // homes of none of the captures; the digests of the pages and texts are those of the build
-// that shows registered functions, whose words for a report without them they hold.
+// that shows registered functions, whose words for a report without them they hold. Evidence
+// wire version 9 rewrites the outputs of the captures with a JavaScript or Python SQL text
+// record, which saves slices of source and has another ID.
 const registrationsParityFile = "testdata/registrations/parity/outputs.json"
 
 // parityOutputs are the digests of the three outputs of one saved report.

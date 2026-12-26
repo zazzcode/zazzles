@@ -521,39 +521,23 @@ func (f *pythonFlow) sqlAttributePieces(n *sitter.Node, hops int) ([]parse.SQLTe
 	return hole, true
 }
 
-// sqlTextDefinitions returns the source of the definitions the reading of the
-// text followed, when no context evidence of the record holds it: a
-// referenced_definition for another place of the same file, a source excerpt for
-// another file. The judge reads no file.
-func (f *pythonFlow) sqlTextDefinitions(u *analysis.CandidateUse) []analysis.Evidence {
-	if f.sqlWork == nil {
-		return nil
-	}
-	var out []analysis.Evidence
-	covered := func(sp analysis.Span) bool {
-		for _, list := range [][]analysis.Evidence{u.Context, out} {
-			for _, e := range list {
-				switch e.Kind {
-				case "handler", "invoked_callable", "helper_definition", "selected_callable", "validation_schema", "validation_control", "condition_helper", "referenced_definition", parse.SQLTextSourceExcerptKind:
-					if e.Span.File == sp.File && e.Span.StartByte <= sp.StartByte && e.Span.EndByte >= sp.EndByte {
-						return true
-					}
-				}
-			}
-		}
-		return false
-	}
-	for _, r := range f.sqlWork.refs {
-		sp := parse.Span(r.module.file, r.node)
-		if covered(sp) {
-			continue
-		}
-		if r.module.file == f.module.file {
-			out = append(out, f.module.evidence("referenced_definition", r.node))
-		} else if e, ok := parse.SQLTextExcerptEvidence(r.module.src, sp); ok {
-			out = append(out, e)
+// sqlTextSource attaches the source that the judge reads (parse.AttachSQLTextSource),
+// also that of the definitions that the reading of the text followed.
+func (f *pythonFlow) sqlTextSource(u *analysis.CandidateUse) []analysis.Gap {
+	var definitions []analysis.Span
+	if f.sqlWork != nil {
+		for _, r := range f.sqlWork.refs {
+			definitions = append(definitions, parse.Span(r.module.file, r.node))
 		}
 	}
 	f.sqlWork = nil
-	return out
+	return parse.AttachSQLTextSource(u, definitions, f.route.literalRoute(), func(name string) (parse.SourceFile, bool) {
+		m := f.set.modules[name]
+		if m == nil {
+			return parse.SourceFile{}, false
+		}
+		file := m.sourceFile()
+		file.Entries = f.set.entries[name]
+		return file, true
+	})
 }

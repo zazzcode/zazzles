@@ -87,7 +87,7 @@ This draft was written beside open drafts. What it names was read on `stage` at 
 | Name | Exists only in | On `stage` instead | When the draft does not land |
 | --- | --- | --- | --- |
 | `parse.GuardForms` | Draft [pull request 635](https://github.com/zazzcode/zazzles/pull/635), not yet merged | `parse.GuardLang`, with the forms in `guard_lang.go` of `langpy` and `langjs` | Use `GuardLang`. Only the name differs for this contract |
-| `parse.AttachSQLTextSource`, `scan/internal/parse/relevant_source.go` | Draft [pull request 643](https://github.com/zazzcode/zazzles/pull/643), not yet merged | `parse.SQLTextExcerpt`: for one call, the whole file up to 16,000 bytes, otherwise 60 lines on each side | Build [the source rule](645-shared-access-check-question.md#what-the-request-shows) in `record_choice.go`. No phase waits for 643 |
+| `parse.AttachSQLTextSource`, `scan/internal/parse/sql_text_source.go` | Draft [pull request 643](https://github.com/zazzcode/zazzles/pull/643), not yet merged | `parse.SQLTextExcerpt`: for one call, the whole file up to 16,000 bytes, otherwise 60 lines on each side | Build [the source rule](645-shared-access-check-question.md#what-the-request-shows) in `record_choice.go`. No phase waits for 643 |
 | `.zazz/proposals/shared-symbol-index.md` | Draft [pull request 647](https://github.com/zazzcode/zazzles/pull/647), not yet merged | Nothing | The [prerequisite contract](#the-prerequisite-following-python-calls) makes its four repairs directly |
 
 ## The five questions

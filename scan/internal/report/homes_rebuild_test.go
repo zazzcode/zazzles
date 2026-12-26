@@ -22,8 +22,8 @@ import (
 // record must equal what the record holds.
 
 var (
-	rbPre       = regexp.MustCompile(`(?s)<pre id="(review-excerpt-\d+)" tabindex="-1">(.*?)</pre>`)
-	rbExcerpt   = regexp.MustCompile(`(?s)<p class="(?:location|technical)">([^<]*)(?: · <a data-review-link href="#(review-excerpt-\d+)">shown above</a>)?</p>(?:<pre id="(review-excerpt-\d+)" tabindex="-1">.*?</pre>)?`)
+	rbPre       = regexp.MustCompile(`(?s)<(?:pre|p class="where") id="(review-excerpt-\d+)" tabindex="-1"(?: data-not-shown)?>(.*?)</(?:pre|p)>`)
+	rbExcerpt   = regexp.MustCompile(`(?s)<p class="(?:location|technical)">([^<]*)(?: · <a data-review-link href="#(review-excerpt-\d+)">shown above</a>)?</p>(?:<(?:pre|p class="where") id="(review-excerpt-\d+)" tabindex="-1"(?: data-not-shown)?>.*?</(?:pre|p)>)?`)
 	rbValue     = regexp.MustCompile(`<p>([^<]*) · initial type: <strong>([^<]*)</strong> · type at sink: <strong>([^<]*)</strong> · ([^<]*)</p>`)
 	rbPlain     = regexp.MustCompile(`<p>([^<]*)</p>`)
 	rbInput     = regexp.MustCompile(`<p class="technical">Input(?: \d+)?</p>`)
@@ -430,7 +430,7 @@ func rebuildFromPage(page string) map[string]*rebuiltRecord {
 // it.
 func savedEvidence(u *analysis.CandidateUse) *rebuiltRecord {
 	rec := &rebuiltRecord{inputCount: len(u.Dependencies)}
-	text := func(head string, e analysis.Evidence) string { return head + "\x00" + e.Text }
+	text := func(head string, e analysis.Evidence) string { return head + "\x00" + printedText(e) }
 	if f := u.InputFacts; f != nil {
 		rec.facts, rec.factHead = true, f.Acquisition
 		if f.Framework != "" {
@@ -451,7 +451,9 @@ func savedEvidence(u *analysis.CandidateUse) *rebuiltRecord {
 		start, end int
 		text       string
 	}
-	at := func(e analysis.Evidence) place { return place{e.Span.File, e.Span.StartByte, e.Span.EndByte, e.Text} }
+	at := func(e analysis.Evidence) place {
+		return place{e.Span.File, e.Span.StartByte, e.Span.EndByte, printedText(e)}
+	}
 	shown := map[place]bool{at(u.Sink): true}
 	for _, d := range u.Dependencies {
 		in := []string{text(spanWords(d.Source.Span), d.Source)}

@@ -240,7 +240,8 @@ func (rec *Accounting) Snapshot(report *analysis.AnalysisReport) analysis.Judgme
 	result.Stop = rec.stop()
 	if rec.client != nil {
 		result.Provider = accountingString(rec.client.provider)
-		// wireBundle emits evidence_version 8.
+		// The version of all requests of the build. Version 9 changed only the
+		// SQL text request; the body of wireBundle still says evidence_version 8.
 		result.WireVersion = accountingString(analysis.JudgmentWireVersion)
 		if analysis.SafeInputLabel(rec.client.model, 256) {
 			result.Model = accountingString(rec.client.model)

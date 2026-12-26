@@ -40,6 +40,12 @@ type screen struct {
 	NotShown []template.HTML
 	Mismatch bool
 	outcomes []digest.Outcome
+	sources  map[projectKey]template.HTML
+}
+
+// Source is the digest's text on where the packages of a project come from, "" when it has none.
+func (s screen) Source(p model.Project) template.HTML {
+	return s.sources[projectKey{p.Dir, p.Ecosystem}]
 }
 
 // setOutcomes words the digest's outcomes and verdict for the page. Rule: the page does not say
@@ -167,6 +173,12 @@ func newScreen(f model.Findings, d *Digest) screen {
 	}
 	sections := digest.RenderSections(d.Header, d.Records, digest.CollapseDigest)
 	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
+	s.sources = map[projectKey]template.HTML{}
+	for _, p := range d.Header.Projects {
+		if p.Source != "" {
+			s.sources[projectKey{p.Dir, p.Ecosystem}] = inline(p.Source)
+		}
+	}
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
 	scoped := yarnScoped(f)

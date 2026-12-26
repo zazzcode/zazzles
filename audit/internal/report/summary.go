@@ -245,7 +245,12 @@ func summaryCoverage(b *strings.Builder, f model.Findings) {
 		if p.Status != "audited" {
 			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): " + digest.CodeText(p.Status)
 			if p.Reason != "" {
-				line += ", " + digest.CodeSpan(p.Reason)
+				reason := p.Reason
+				if model.EcosystemOf(p.Ecosystem).Inventory {
+					// These reasons are whole sentences, and the line ends with a period of its own.
+					reason = strings.TrimSuffix(reason, ".")
+				}
+				line += ", " + digest.CodeSpan(reason)
 			}
 			lines = append(lines, line+".")
 		}

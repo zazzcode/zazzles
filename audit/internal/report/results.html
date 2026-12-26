@@ -5,8 +5,9 @@
 {{end}}{{if $p.Planned}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Assumes every proposed step succeeds. Changes are unverified.
 {{else if or .CopyDetailsUnavailable .Screen.Mismatch}}Saved evidence unavailable or inconsistent. Projections withheld.
 {{else if $p.PackagePlan}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Package assessment only.
-{{else if and .Run .Run.Options .Run.Options.RemediationFacts (eq (setting .Run.Options.RemediationFacts) "Enabled")}}Candidate evaluation requested. No supported projection is available.
-{{else}}<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.{{end}}
+{{else if .NotBuilt.Only}}{{if not .Screen.Outcomes}}Audit does not build recommendations for {{.NotBuilt.Names}} yet.{{end}}
+{{else if and .Run .Run.Options .Run.Options.RemediationFacts (eq (setting .Run.Options.RemediationFacts) "Enabled")}}Candidate evaluation requested. No supported projection is available.{{with .NotBuilt.Names}} Audit does not build recommendations for {{.}} yet.{{end}}
+{{else}}<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.{{with .NotBuilt.Names}} Audit does not build recommendations for {{.}} yet.{{end}}{{end}}
 <div class="metrics">
 {{if and (not $p.Instances) $p.PackageCount (not .RepositoryTotals.Copies)}}<a href="#packages">Affected packages<b>{{$p.PackageCount}}</b><small>Package versions by project</small></a>
 {{else}}<a href="#instances">Affected dependency instances<b>{{if $p.Instances}}{{len $p.Instances}}{{else if .Unchecked}}Unknown{{else if .RepositoryTotals.Copies}}{{.RepositoryTotals.Copies}}{{else if not $p.PackageCount}}0{{else}}Unknown{{end}}</b></a>{{end}}

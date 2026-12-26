@@ -11,12 +11,13 @@ import (
 
 type dependencyTable struct {
 	Project   int
+	Ecosystem string
 	ID        string
 	Libraries []model.Library
 }
 
-func tableView(project int, id string, libraries []model.Library) dependencyTable {
-	return dependencyTable{project, id, libraries}
+func tableView(project int, ecosystem, id string, libraries []model.Library) dependencyTable {
+	return dependencyTable{project, ecosystem, id, libraries}
 }
 
 var cweID = regexp.MustCompile(`^CWE-([0-9]+)$`)

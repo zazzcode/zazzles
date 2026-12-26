@@ -59,7 +59,8 @@
 <h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>
 <p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>{{if $p.ScopeRule}}
 <p>Scope rule: {{$p.ScopeRule}}{{with $p.Markers}} · Python {{.Version}} · {{.Platform}}/{{.Machine}}{{end}}</p>{{end}}{{if yarnScope $p}}
-{{template "yarnScopeNote"}}{{end}}{{with $p.PythonInputs}}
+{{template "yarnScopeNote"}}{{end}}{{with $.Screen.Source $p}}
+<p>Source: {{.}}</p>{{end}}{{with $p.PythonInputs}}
 <ul>{{range $k, $in := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $p.PythonInputs) listCap}} more</summary><ul>{{end}}<li><code>{{$in.Source}}</code> · {{$in.Scope}} · {{$in.Status}}{{if $in.Reason}} · {{$in.Reason}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if or (eq $p.Status "audited") $p.Libraries}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
 {{$scope := $.Scope}}{{if index $.SelectedProjects $i}}{{$scope = "all"}}{{end}}{{$groups := groups $p.Libraries $scope}}
@@ -70,7 +71,7 @@
 {{if .Libraries}}
 <p class="sub">Advisories by severity · {{template "counts" .Counts}}</p>
 {{$id := printf "dependencies-%d-%s" $i .Scope}}
-{{template "dependencyTable" (table $i $id .Libraries)}}
+{{template "dependencyTable" (table $i $p.Ecosystem $id .Libraries)}}
 {{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{with publisherNote $.Findings}} {{.}} See <a href="#publisher-check">Publisher advisories</a>.{{end}}{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
 </section>{{end}}
 {{with abandoned $p.Libraries}}
@@ -94,7 +95,8 @@
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 {{with .Marker}}<p>{{template "segments" .}}</p>{{end}}{{with .Availability}}<p>Not available: {{join . "; "}}.</p>{{end}}
 {{if .Recorded}}{{template "runtimeRows" .Rows.Shown}}{{with .Rows.Rest}}<details><summary>{{quantity (len .) "more runtime row"}}</summary>{{template "runtimeRows" .}}</details>{{end}}
-{{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}
+{{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}{{with $.NotBuilt.Names}}
+<p>Audit does not check the support of the Java version or the age of the packages of {{.}} projects yet.</p>{{end}}
 </section>{{end}}
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
 {{with supportProjects .Projects}}<p class="sub">{{supportIntro}} <code>findings.json</code>.</p>
@@ -212,7 +214,7 @@
 <td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .DirectnessUnknown}}Directness unknown{{else if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
 <td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
 <td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
-<td class="fix-column">{{template "fixTarget" .}}</td>
+<td class="fix-column">{{template "fixTarget" .}}{{with noFixReason $.Ecosystem .}}<span class="fix-note">{{.}}</span>{{end}}</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</summary>
@@ -339,7 +341,7 @@
 {{with .NotChecked}}<h4>Not checked</h4><ul>{{range .}}<li>{{.Reason}} ({{len .Names}}): {{$names := capStrings .Names}}{{template "publisherNames" $names.Shown}}{{with $names.Rest}}<details><summary>{{len .}} more</summary>{{template "publisherNames" .}}</details>{{end}}</li>{{end}}</ul>{{end}}
 {{with .Undecided}}<h4>Undecided</h4><p>The publisher's text does not settle whether the installed version is affected. Read the advisory.</p><ul>{{$rows := .}}{{range $i, $u := .}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $rows) listCap}} more</summary><ul>{{end}}<li><code>{{$u.Package}} {{$u.Version}}</code> · {{$u.Project}} · {{$u.Severity}} · <a href="{{$u.URL}}">{{$u.ID}}</a>{{range $u.Entries}} · range as written <code>{{.Range}}</code>{{with .Patched}}, fix <code>{{.}}</code>{{end}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 <h4>What this check can miss</h4><ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end -}}
-{{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}</li>{{end -}}
+{{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}{{with .Why}} · {{.}}{{end}}</li>{{end -}}
 
 {{define "runtimeRows"}}<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 {{range .}}<tr data-runtime-row data-project="{{.Project}}" data-runtime="{{.Runtime}}" data-environment="{{.Environment}}" data-context="{{.Context}}" data-status="{{.Status}}"><td><code>{{.Project}}</code></td><td>{{.Runtime}}</td><td>{{.Environment}}{{with .Context}} <code>{{.}}</code>{{end}}</td>

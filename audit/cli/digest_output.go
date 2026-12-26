@@ -11,6 +11,7 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -84,6 +85,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
+			in.Projects[i].Inventory = b.inventorySource(i)
 		}
 	}
 	in.AssessedAt = b.runtimeAssessedTime()
@@ -110,6 +112,26 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 		in.Archives = len(saved.snapshot.Artifacts)
 	}
 	return in
+}
+
+// inventorySource says where the packages of a project with a saved inventory come from, nil for
+// another project. Without raw/ it has the digest of the inventory only.
+func (b bundle) inventorySource(i int) *depdigest.InventorySource {
+	saved := b.Manifest.Projects[i].Inventory
+	if saved == nil {
+		return nil
+	}
+	source := &depdigest.InventorySource{SHA256: saved.SHA256}
+	packages, err := inventory.Decode(b.Raw[saved.Path])
+	if err != nil {
+		return source
+	}
+	source.Level = packages.Level
+	source.File, source.FileSHA256 = packages.SuppliedFile()
+	if len(packages.Modules) > 0 {
+		source.Manifest, source.Modules = packages.Modules[0].Manifest, len(packages.Modules)-1
+	}
+	return source
 }
 
 // lockGraph reads the saved lockfile graph of a Node project, and the resolved and integrity

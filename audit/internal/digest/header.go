@@ -55,18 +55,21 @@ type ProjectHeader struct {
 	Dir, Ecosystem, Tool string
 	Manifest, Lockfile   string
 	LockDigest           string
-	State                int
-	Reason               string
-	Affected             int
-	AffectedKnown        bool
-	ByScope              map[string]int
-	Table                map[string]map[string]int
-	Candidates           string
-	Partial              []string
-	Unknown              int
-	Dropped              int
-	Withheld             int
-	Runtime              string
+	// Source says where the packages come from when that is an inventory, "" for a project with a
+	// lockfile and for one without packages.
+	Source        string
+	State         int
+	Reason        string
+	Affected      int
+	AffectedKnown bool
+	ByScope       map[string]int
+	Table         map[string]map[string]int
+	Candidates    string
+	Partial       []string
+	Unknown       int
+	Dropped       int
+	Withheld      int
+	Runtime       string
 	// ReleaseAge is the release-age condition of an npm or pnpm project, "" for others.
 	ReleaseAge string
 	// Commands names the Yarn line a Yarn project's commands are confirmed for, or why it has
@@ -139,6 +142,9 @@ func newHeader(in Input) Header {
 			if len(p.Lockfile.SHA256) >= 8 {
 				ph.LockDigest = "sha256:" + p.Lockfile.SHA256[:8]
 			}
+		}
+		if i < len(in.Projects) && in.Projects[i].Inventory != nil {
+			ph.Source = sourceText(p.Ecosystem, *in.Projects[i].Inventory)
 		}
 		h.Projects = append(h.Projects, ph)
 	}
@@ -396,7 +402,7 @@ func (h Header) notComputed() string {
 	var clauses []string
 	for _, p := range h.Projects {
 		if p.State == stateNoCopies && p.Reason != "not_requested" {
-			clauses = append(clauses, "`"+codeText(p.Dir)+"` not computed ("+codeText(p.Reason)+")")
+			clauses = append(clauses, "`"+codeText(p.Dir)+"` not computed ("+p.noCopies()+")")
 		}
 	}
 	return strings.Join(clauses, "; ")

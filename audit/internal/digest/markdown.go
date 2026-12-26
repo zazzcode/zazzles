@@ -327,10 +327,13 @@ func conditions(h Header, views []view) []Condition {
 				head += " " + span(p.LockDigest)
 			}
 		}
+		if p.Source != "" {
+			head += ", " + p.Source
+		}
 		var before, after string
 		switch {
 		case p.State == stateNoCopies:
-			before = head + "; copies not computed (" + codeText(p.Reason) + ")."
+			before = head + "; copies not computed (" + p.noCopies() + ")."
 			if p.Runtime != "" {
 				after = " Runtime: " + p.Runtime
 			}

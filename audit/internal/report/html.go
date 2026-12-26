@@ -78,6 +78,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"severity":                   librarySeverity,
 	"rank":                       displaySeverityRank,
 	"fixes":                      fixCount,
+	"noFixReason":                noFixReason,
 	"clean":                      model.CleanText,
 	"groups":                     scopeGroups,
 	"yarnScope":                  yarnScope,
@@ -109,6 +110,7 @@ type overview struct {
 	RepositoryTotals model.Totals
 	RunOptionsNotice string
 	ToolVersions     []string
+	NotBuilt         notBuilt
 }
 
 func repositoryTotals(f model.Findings) model.Totals {
@@ -126,7 +128,7 @@ func runOptionsNotice(f model.Findings) string {
 }
 
 func summarize(f model.Findings) overview {
-	v := overview{Findings: f, RepositoryTotals: repositoryTotals(f), RunOptionsNotice: runOptionsNotice(f)}
+	v := overview{Findings: f, RepositoryTotals: repositoryTotals(f), RunOptionsNotice: runOptionsNotice(f), NotBuilt: newNotBuilt(f.Projects)}
 	versions := map[string]bool{}
 	for _, p := range f.Projects {
 		if p.Tool.Version != "" {
@@ -196,6 +198,8 @@ func scopeGroups(libraries []model.Library, scope string) []scopeGroup {
 
 type unfixedLibrary struct {
 	Project, Name, Version, Severity string
+	// Why says why there is no fix, where the evidence tells.
+	Why string
 }
 
 type unfixedGroup struct {
@@ -213,7 +217,7 @@ func unfixedGroups(f model.Findings, scope string) []unfixedGroup {
 				if library.Scope == scope.Scope && len(library.Advisories) > 0 && !library.Fix.Available {
 					group.Libraries = append(group.Libraries, unfixedLibrary{
 						Project: p.Dir, Name: library.Name, Version: library.Version,
-						Severity: librarySeverity(library),
+						Severity: librarySeverity(library), Why: noFixReason(p.Ecosystem, library),
 					})
 				}
 			}

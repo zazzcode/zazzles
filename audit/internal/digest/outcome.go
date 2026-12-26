@@ -47,6 +47,9 @@ type projectOutcome struct {
 const (
 	maxOutcomeProjects = 5
 	maxReason          = 300
+	// The reason of a project with an inventory names up to five packages or files, which the reader
+	// needs in full to supply what is missing.
+	maxInventoryReason = 2000
 )
 
 func newProjectOutcome(in Input, p model.Project) projectOutcome {
@@ -326,6 +329,8 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 	switch {
 	case h.companionUnread:
 		o.Open += " Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`."
+	case !slices.ContainsFunc(projects, func(p ProjectHeader) bool { return !ofInventory(p.Ecosystem) }):
+		o.Open += " Audit does not build recommendations for " + andList(labels) + " yet. The advisories and the fix targets are in `report.html` and `findings.json`."
 	case len(recommended) == 0:
 		o.Open += " Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
 	case len(recommended) == len(projects):
@@ -365,7 +370,7 @@ func ecosystemName(ecosystem string) string {
 	case model.EcosystemYarn:
 		return "Yarn"
 	}
-	return codeText(ecosystem)
+	return codeText(cmp.Or(model.EcosystemOf(ecosystem).Display, ecosystem))
 }
 
 // plannedOutcomes speaks for the counted copies when no line of Left open does: once for the
@@ -480,8 +485,12 @@ func unauditedText(projects []ProjectHeader, several bool) string {
 			if reason == "" {
 				reason = p.outcome.status
 			}
-			if r := []rune(reason); len(r) > maxReason {
-				reason = string(r[:maxReason]) + "…"
+			limit := maxReason
+			if ofInventory(p.Ecosystem) {
+				limit, reason = maxInventoryReason, strings.TrimSuffix(reason, ".")
+			}
+			if r := []rune(reason); len(r) > limit {
+				reason = string(r[:limit]) + "…"
 			}
 			line := span(reason)
 			if several {

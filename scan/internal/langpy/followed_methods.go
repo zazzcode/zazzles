@@ -336,7 +336,12 @@ func (s *pythonSet) methodCalled(m *pythonModule, call *sitter.Node) *methodTarg
 	fn := unwrapped(call.ChildByFieldName("function"))
 	name := pyText(m, fn.ChildByFieldName("attribute"))
 	object, star := unwrapped(fn.ChildByFieldName("object")), false
-	r, ok := s.receiverOf(m, object, s.boundOnce)
+	open := false // an import * can give another class
+	r, ok := s.receiverOf(m, object, func(m *pythonModule, n *sitter.Node) (pythonDefinition, bool) {
+		d, ok := s.boundOnce(m, n)
+		open = open || ok && s.replacedHere(m, n)
+		return d, ok
+	})
 	if !ok && s.hasStars {
 		r, star = s.receiverOf(m, object, s.starredOnce)
 	}
@@ -347,7 +352,7 @@ func (s *pythonSet) methodCalled(m *pythonModule, call *sitter.Node) *methodTarg
 	if method.unsure || method.node == nil || r.below && s.overridden(r.class, name, method) {
 		return nil
 	}
-	t := &methodTarget{star: star, callable: &pythonBoundCallable{module: method.module, fn: method.node}}
+	t := &methodTarget{star: star, callable: &pythonBoundCallable{module: method.module, fn: method.node, open: open || s.ownerOf(r.class).doubt != nil}}
 	switch marks := decoratorNames(method.module, method.node); {
 	case slices.Contains(marks, "staticmethod"):
 	case slices.Contains(marks, "classmethod"):

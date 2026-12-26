@@ -197,7 +197,7 @@ a file of its own that `__all__` lists.
 |---|---|---|
 | The handler of a route | `path('i', index)` | Reads the handler |
 | A function that a route calls | `go(word)`, `lib.go(word)` | Follows it, 24 calls for each entry with a depth of 3. Then the report has the gap `work_limit` |
-| A method of a class or of an object | `Store().run(word)`, `store.run(word)` | Follows it when nothing else can give the name |
+| A method of a class or of an object | `Store().run(word)`, `store.run(word)` | Follows it when nothing else can give the name. A method that is followed without the `import *` keeps its record, with the gap when an `import *` can give another class |
 
 - When the `import *` can replace a function that the entry follows, the entry has the gap `import_uncertain`. If the `import *` is the last import, its function is followed too.
   The gap is also there when the name then stands for a function of a package, or for code that is not found.
@@ -207,7 +207,7 @@ a file of its own that `__all__` lists.
 - The same holds when only an `import *` gives the name, and the file of another one that applies has a syntax error. That file could give the name.
 - The function keeps its record under its own name, `function index (views.py:3)`, beside the record of the route.
 - A class that answers requests only with a method for its package, such as `get_queryset` of a list view: the route stays without a handler, and an operation in the method is recorded under the method.
-- Not followed: a name that a function imports itself, the target of a thread, and a value such as a constant.
+- Not followed: a base class that only an `import *` gives, a name that a function imports itself, the target of a thread, and a value such as a constant.
 
 Not followed completely: loops, comprehensions, [custom decorators](../python-support.md#decorators-on-a-route),
 [mounts](entries.md#python-mounts-and-prefixes) that are not read or not made once, exceptions, shared objects, template inheritance, macros and

@@ -244,10 +244,8 @@ func (s *pythonSet) owner(class pythonDefinition) *pythonOwner {
 				continue
 			}
 			if d, ok := s.definition(c.module, b); ok && d.node.Kind() == "class_definition" {
-				name := pyText(c.module, b)
-				target, key := s.resolve(c.module, name, 0)
-				if o.doubt == nil && target != nil && s.starReplaces(pythonPlace{target, key}, pythonPlace{c.module, name}) {
-					gap := importGap(name, parse.Span(c.module.file, b))
+				if o.doubt == nil && s.replacedHere(c.module, b) {
+					gap := importGap(pyText(c.module, b), parse.Span(c.module.file, b))
 					o.doubt = &gap
 				}
 				read(d)

@@ -289,7 +289,18 @@ func (m *pythonModule) localName(n *sitter.Node, name string) bool {
 // starReplaces reports that a name can stand for other code than for want, and that an import *
 // stands on one of the ways.
 func (s *pythonSet) starReplaces(want, at pythonPlace) bool {
-	return s.hasStars && s.viaStar(at, map[pythonPlace]bool{}) && !s.leadsOnlyTo(want, at, map[pythonPlace]bool{})
+	return s.hasStars && s.viaStar(at, map[pythonPlace]bool{}) && !s.leadsOnlyTo(want, at, false, map[pythonPlace]bool{})
+}
+
+// replacedHere asks the same for a name or a dotted name in the code.
+func (s *pythonSet) replacedHere(m *pythonModule, n *sitter.Node) bool {
+	if !s.hasStars || n == nil || n.Kind() != "identifier" && n.Kind() != "attribute" {
+		return false
+	}
+	name := pyText(m, n)
+	root, _, _ := strings.Cut(name, ".")
+	target, key := s.resolve(m, name, 0)
+	return target != nil && !m.localName(n, root) && s.starReplaces(pythonPlace{target, key}, pythonPlace{m, name})
 }
 
 func (s *pythonSet) viaStar(at pythonPlace, seen map[pythonPlace]bool) bool {
@@ -330,7 +341,7 @@ func (s *pythonSet) throughStar(start pythonPlace) starred {
 		if !ok {
 			return starred{}
 		}
-		return starred{pythonDefinition: d, star: star, sure: s.leadsOnlyTo(at, start, map[pythonPlace]bool{}), once: once && len(own) == 1}
+		return starred{pythonDefinition: d, star: star, sure: s.leadsOnlyTo(at, start, false, map[pythonPlace]bool{}), once: once && len(own) == 1}
 	}
 	return starred{}
 }

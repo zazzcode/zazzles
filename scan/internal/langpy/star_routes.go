@@ -141,15 +141,9 @@ func (s *pythonSet) doubtHandlers(out *analysis.AnalysisReport, routes []pythonR
 				if p := n.Parent(); n.Kind() != "identifier" && n.Kind() != "attribute" || p.Kind() == "attribute" && p.ChildByFieldName("attribute").Id() == n.Id() {
 					return // mode in conf.mode is no name of the file
 				}
-				name := pyText(m, n)
-				root, _, _ := strings.Cut(name, ".")
-				target, key := s.resolve(m, name, 0)
-				if target == nil || m.localName(n, root) {
-					return
-				}
-				if s.starReplaces(pythonPlace{target, key}, pythonPlace{m, name}) {
-					doubt[r.route.Registration] = importGap(name, parse.Span(m.file, n))
-				} else if d, ok := s.definition(m, n); ok && d.node.Kind() == "class_definition" && s.ownerOf(d).doubt != nil {
+				if s.replacedHere(m, n) {
+					doubt[r.route.Registration] = importGap(pyText(m, n), parse.Span(m.file, n))
+				} else if d, ok := s.definition(m, n); ok && !m.localName(n, strings.Split(pyText(m, n), ".")[0]) && d.node.Kind() == "class_definition" && s.ownerOf(d).doubt != nil {
 					doubt[r.route.Registration] = *s.ownerOf(d).doubt
 				}
 			})

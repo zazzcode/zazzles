@@ -1,0 +1,112 @@
+{
+  "schema": "zazzles.audit.inventory/v1",
+  "level": "resolved",
+  "modules": [
+    {
+      "path": ".",
+      "manifest": "pom.xml",
+      "manifest_sha256": "f9884bbbc37b7c4e8f2e16268eb21150dd0b6933d88d8c9ddcc863f6d0c13c9b",
+      "name": "com.example.zz:zz-parent",
+      "version": "1.0.0",
+      "packages": [
+        {
+          "name": "org.example:zz-log",
+          "version": "2.0.9",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "",
+          "to": "org.example:zz-log@2.0.9",
+          "requirement": "2.0.9",
+          "scope": "compile"
+        }
+      ]
+    },
+    {
+      "path": "app",
+      "manifest": "app/pom.xml",
+      "manifest_sha256": "08469fef4ae208d4839db4bd42b3f0e148217d02ae9b39edba2338e52f6dfdd8",
+      "name": "com.example.zz:zz-app",
+      "version": "1.0.0",
+      "packages": [
+        {
+          "name": "org.example:zz-core",
+          "version": "1.4.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": false
+        },
+        {
+          "name": "org.example:zz-web",
+          "version": "3.1.0",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "",
+          "to": "org.example:zz-web@3.1.0",
+          "requirement": "3.1.0",
+          "scope": "compile"
+        },
+        {
+          "from": "org.example:zz-web@3.1.0",
+          "to": "org.example:zz-core@1.4.0",
+          "requirement": "[1.4,2)",
+          "scope": "compile"
+        }
+      ]
+    },
+    {
+      "path": "lib",
+      "manifest": "lib/pom.xml",
+      "manifest_sha256": "1c0541a3ba4e6d471ded5cb68123a637278f8d6304313fbc54ff12276a7c5168",
+      "name": "com.example.zz:zz-lib",
+      "version": "1.0.0",
+      "packages": [
+        {
+          "name": "org.example:zz-api",
+          "version": "5.0.0",
+          "scope": "provided",
+          "dev": false,
+          "direct": true
+        },
+        {
+          "name": "org.example:zz-test",
+          "version": "4.13.2",
+          "scope": "test",
+          "dev": true,
+          "direct": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "",
+          "to": "org.example:zz-api@5.0.0",
+          "requirement": "5.0.0",
+          "scope": "provided"
+        },
+        {
+          "from": "",
+          "to": "org.example:zz-test@4.13.2",
+          "requirement": "4.13.2",
+          "scope": "test"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "kind": "repositories_not_contacted",
+      "subjects": [
+        "pom.xml: https://repo.example.test/releases"
+      ]
+    }
+  ]
+}

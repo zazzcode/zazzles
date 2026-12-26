@@ -34,8 +34,8 @@ type CheckedTool struct {
 
 	name, dir          string
 	target, searchPath string
-	// ecosystem keys the OSV-Scanner check and invocation: Yarn requires --all-packages, a
-	// Python lockfile does not (D-3).
+	// ecosystem keys the OSV-Scanner check and invocation: Yarn and an ecosystem with
+	// an inventory require --all-packages, a Python lockfile does not (D-3).
 	ecosystem string
 	// vars is the environment the check reads; the tool runs with env, which it derives.
 	vars     sysenv.Vars
@@ -51,14 +51,12 @@ func (t CheckedTool) CanGenerate() bool { return t.Reason == "" && t.generate }
 func (t CheckedTool) Supports() bool { return t.Reason == "" && t.HasFlags }
 
 // CheckTool validates configuration and checks version and help in dir. vars is the
-// environment it reads; the zero Vars is the process environment.
+// environment it reads; the zero Vars is the process environment. The tools that audit Python
+// projects are checked for an ecosystem, by CheckPythonTool, and so are those of Yarn, Maven and Gradle.
 func CheckTool(ctx context.Context, vars sysenv.Vars, name, target, dir, pin string, timeout time.Duration) CheckedTool {
 	tool := CheckedTool{name: name, dir: dir, timeout: timeout, vars: vars}
 	if name == Composer {
 		return checkComposer(ctx, tool, target)
-	}
-	if PythonTool(name) {
-		return checkPythonTool(ctx, tool, target)
 	}
 	if name != "npm" && name != "pnpm" {
 		tool.Reason = "unsupported audit tool"

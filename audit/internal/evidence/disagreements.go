@@ -47,10 +47,13 @@ const (
 
 // DisagreeingFixes returns, in order, each NVD fixed release equal to no fixed version the
 // advisory database states, with the database's fixed versions sorted and unique. Without a
-// database fixed version nothing disagrees.
-func DisagreeingFixes(database, nvd []string) (disagreeing, stated []string) {
+// database fixed version nothing disagrees, and without the versions of the ecosystem nothing is compared.
+func DisagreeingFixes(versions *model.VersionScheme, database, nvd []string) (disagreeing, stated []string) {
+	if versions == nil {
+		return nil, nil
+	}
 	for _, fixed := range nvd {
-		if len(database) > 0 && !slices.ContainsFunc(database, func(d string) bool { return model.CompareVersions(d, fixed) == 0 }) {
+		if len(database) > 0 && !slices.ContainsFunc(database, func(d string) bool { return versions.Compare(d, fixed) == 0 }) {
 			disagreeing = append(disagreeing, fixed)
 		}
 	}
@@ -58,7 +61,7 @@ func DisagreeingFixes(database, nvd []string) (disagreeing, stated []string) {
 		return nil, nil
 	}
 	stated = slices.Clone(database)
-	slices.SortFunc(stated, model.CompareVersions)
+	slices.SortFunc(stated, versions.Compare)
 	return disagreeing, slices.Compact(stated)
 }
 
@@ -161,8 +164,10 @@ func (t tuple) detectorClaim(a model.Advisory) Claim {
 	c := Claim{Source: claimant(a), Advisory: a.ID(), Aliases: aliasesOf(a, a.ID()), RangeState: rangeAbsent, Claim: claimAffected}
 	if a.Affected != "" {
 		c.Range, c.RangeState = text(model.CleanText(a.Affected)), facts.RangeUnsupportedSyntax
-		if _, supported := t.policy.Match(t.version, a.Affected); supported {
-			c.RangeState = facts.RangeValid
+		if t.policy.Known() {
+			if _, supported := t.policy.Match(t.version, a.Affected); supported {
+				c.RangeState = facts.RangeValid
+			}
 		}
 	}
 	return c
@@ -173,10 +178,10 @@ func (t tuple) detectorClaim(a model.Advisory) Claim {
 // equals it.
 func (t tuple) osvClaims(a model.Advisory) (claims []Claim, excluded bool) {
 	entries := facts.OSVAffectedFor(t.ecosystem, t.name, a)
-	excluded = len(entries) > 0 && t.policy.Valid(t.version)
+	excluded = len(entries) > 0 && t.policy.Reads(t.version)
 	for _, entry := range entries {
 		excluded = excluded && !slices.ContainsFunc(entry.Versions, func(v string) bool {
-			return !t.policy.Valid(v) || t.policy.Compare(v, t.version) == 0
+			return !t.policy.Reads(v) || t.policy.Compare(v, t.version) == 0
 		})
 		record := cmp.Or(entry.Record, a.Enrichment.OSV.ID)
 		for _, class := range facts.ClassifyOSVRanges(t.policy, entry, t.version) {
@@ -216,7 +221,7 @@ func (t tuple) nvdFixClaims(a model.Advisory) []Claim {
 			nvd = append(nvd, n.FixedRelease.Version)
 		}
 	}
-	disagreeing, _ := DisagreeingFixes(database, nvd)
+	disagreeing, _ := DisagreeingFixes(model.VersionsOf(t.ecosystem), database, nvd)
 	var claims []Claim
 	for _, n := range e.NVD {
 		if n.FixedRelease == nil || !slices.Contains(disagreeing, n.FixedRelease.Version) {
@@ -225,7 +230,7 @@ func (t tuple) nvdFixClaims(a model.Advisory) []Claim {
 		fixed := n.FixedRelease.Version
 		c := Claim{Source: "nvd", Advisory: n.CVE, Aliases: aliasesOf(a, n.CVE), Range: text("<" + model.CleanText(fixed)),
 			RangeState: facts.RangeUnsupportedSyntax, Claim: claimUnknown}
-		if t.policy.Valid(fixed) && t.policy.Valid(t.version) {
+		if t.policy.Reads(fixed) && t.policy.Reads(t.version) {
 			c.RangeState, c.Claim = facts.RangeValid, claimNotAffected
 			if t.policy.Compare(t.version, fixed) < 0 {
 				c.Claim = claimAffected
@@ -256,6 +261,9 @@ func (t tuple) unlinked(advisories []model.Advisory) []Disagreement {
 // conflict states each advisory of a copy the native report names whose detector range
 // excludes the copy's version: the evidence behind the copy's advisory_conflict.
 func (t tuple) conflict(libraries []model.Library) []Disagreement {
+	if !t.policy.Known() {
+		return nil
+	}
 	var rows []Disagreement
 	for _, l := range libraries {
 		if l.Name != t.name {

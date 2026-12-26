@@ -40,6 +40,35 @@ type screen struct {
 	NotShown []template.HTML
 	Mismatch bool
 	outcomes []digest.Outcome
+	headers  map[projectKey]digest.ProjectHeader
+}
+
+// Source is the digest's text on where the packages of a project come from, "" when it has none.
+func (s screen) Source(p model.Project) template.HTML {
+	return inline(s.headers[projectKey{p.Dir, p.Ecosystem}].Source)
+}
+
+// Way says how the reader gets the packages of a project that Audit could not read, "" for another.
+func (s screen) Way(p model.Project) template.HTML {
+	return inline(s.headers[projectKey{p.Dir, p.Ecosystem}].Way)
+}
+
+// Provided is the build tool's own scope of a package that the server is expected to supply.
+func (s screen) Provided(p model.Project, l model.Library) string {
+	return s.headers[projectKey{p.Dir, p.Ecosystem}].Provided[l.Name+"@"+l.Version]
+}
+
+// FixReason is why a package has no fix target, or why its target leaves advisories open.
+func (s screen) FixReason(p model.Project, l model.Library) string {
+	return fixReason(p.Ecosystem, l, s.headers[projectKey{p.Dir, p.Ecosystem}].Releases)
+}
+
+// Unmarked reports whether packages can have a scope that the page does not mark, because the saved inventory
+// of their project was not there to read.
+func (s screen) Unmarked(projects []model.Project) bool {
+	return slices.ContainsFunc(projects, func(p model.Project) bool {
+		return model.EcosystemOf(p.Ecosystem).Inventory && len(p.Libraries) > 0 && s.headers[projectKey{p.Dir, p.Ecosystem}].Provided == nil
+	})
 }
 
 // setOutcomes words the digest's outcomes and verdict for the page. Rule: the page does not say
@@ -167,6 +196,10 @@ func newScreen(f model.Findings, d *Digest) screen {
 	}
 	sections := digest.RenderSections(d.Header, d.Records, digest.CollapseDigest)
 	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
+	s.headers = map[projectKey]digest.ProjectHeader{}
+	for _, p := range d.Header.Projects {
+		s.headers[projectKey{p.Dir, p.Ecosystem}] = p
+	}
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
 	scoped := yarnScoped(f)

@@ -8,7 +8,8 @@ import (
 
 func fillFixes(rows []*advisoryTarget) {
 	for _, row := range rows {
-		if row.ecosystem == "PyPI" || row.fix == "" || model.VersionChange(row.library.Version, row.fix) == "unknown" {
+		versions := model.VersionsOf(row.ecosystem)
+		if versions == nil || row.ecosystem == "PyPI" || model.KeepsReaderFix(row.ecosystem) || row.fix == "" || versions.Change(row.library.Version, row.fix) == "unknown" {
 			continue
 		}
 		l := row.library
@@ -36,11 +37,11 @@ func fillFixes(rows []*advisoryTarget) {
 		}
 		l.Fix.Unresolved = unresolved
 		l.Fix.Available, l.Fix.Package = true, l.Name
-		switch cmp := model.CompareVersions(row.fix, l.Fix.Target); {
+		switch cmp := versions.Compare(row.fix, l.Fix.Target); {
 		case l.Fix.Target == "" || cmp > 0,
 			cmp == 0 && l.Fix.Source == "nvd" && row.fixSource == "osv":
 			l.Fix.Target, l.Fix.Source = row.fix, row.fixSource
-			l.Fix.Change = model.VersionChange(l.Version, l.Fix.Target)
+			l.Fix.Change = versions.Change(l.Version, l.Fix.Target)
 		}
 	}
 }

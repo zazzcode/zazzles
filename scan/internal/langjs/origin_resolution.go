@@ -106,10 +106,7 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 				}
 			}
 		case "expression_statement":
-			if n.NamedChildCount() != 1 || n.NamedChild(0).Kind() != "assignment_expression" {
-				continue
-			}
-			left, right := n.NamedChild(0).ChildByFieldName("left"), n.NamedChild(0).ChildByFieldName("right")
+			left, right := assignmentOf(n)
 			if left == nil || right == nil {
 				continue
 			}

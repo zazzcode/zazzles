@@ -486,6 +486,20 @@ func TestValueSetEarlierForKnownRender(t *testing.T) {
 	}
 }
 
+// TestValueSetEarlierForGuessedPage: a page whose name comes from a function that another import can
+// replace still gives the value a question, and the record has the limit that keeps it from Protected.
+func TestValueSetEarlierForGuessedPage(t *testing.T) {
+	uses := pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>\n{{ n }}\n", "templates/other.html": "<p>none</p>",
+		"a.py": "def go():\n    return 'other.html'\n", "b.py": "def go():\n    return 'list.html'\n",
+		"app.py": "import flask\nimport made_up\ntry:\n    from a import go\nexcept ImportError:\n    from b import go\n\napp = flask.Flask(__name__)\n\n@app.route('/s')\ndef run():\n    a, v = flask.request.args.get('q'), made_up.pages()\n    v.put('q', a)\n    name = go()\n    return v.show(name, n=1)\n"})
+	if got := recordTexts(uses); got != "q" {
+		t.Fatalf("%s, want q", got)
+	}
+	if !slices.ContainsFunc(uses[0].Gaps, uncertainImport) {
+		t.Errorf("%+v, want the limit of the import", uses[0].Gaps)
+	}
+}
+
 // TestValueSetEarlierLeavesOtherRecords: the record of a value changes nothing on the way of the values that the call hands over.
 func TestValueSetEarlierLeavesOtherRecords(t *testing.T) {
 	for _, given := range []string{"pass", "v.put('q', a)", "v.put('q', a)\n    prepare(v)"} {

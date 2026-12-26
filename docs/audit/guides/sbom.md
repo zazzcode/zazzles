@@ -26,8 +26,8 @@ answer different questions.
 
 ## Scope and confidence
 
-Audit reads supported npm and pnpm lock inventories, Composer packages and captured Python
-inputs. Production scope omits known development packages. Development scope includes only
+Audit reads supported npm and pnpm lock inventories, Composer packages, resolved Maven
+packages and captured Python inputs. Production scope omits known development packages. Development scope includes only
 entries marked for development. An omission count flags records that could not be represented safely. Separate inputs and projects
 can produce multiple records for the same package URL. Component references identify entries
 in this document. Do not use the number of entries as an installation or advisory count.
@@ -41,6 +41,8 @@ inventories. The composition is marked unknown. A lock or requirement lists vers
 proving which packages are installed or deployed. Unsupported sources, local packages,
 conditional dependencies and missing inputs can leave gaps. The export contains no inferred
 dependency graph, license attestations, advisory records or proof of a completed repair.
+A Maven inventory lists each package that the modules resolve to once for each version. With a
+[supplied inventory](running.md#java-inventory-from-the-build), the source is that file, with its SHA-256.
 A Yarn inventory lists each registry package in `yarn.lock` once. A git or URL package is
 listed with `zazzles:origin` (`git` or `url`) and, for git, `zazzles:commit`, but with no package
 URL, because it is no registry release. OSV-Scanner matches it by name and version, or by

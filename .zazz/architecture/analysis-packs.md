@@ -21,16 +21,16 @@ pages say so.
 
 | Analyzer | Family | Languages | Pack and protocols | Analysis guide |
 | --- | --- | --- | --- | --- |
-| SQL Injection | `sql` | All | `pack.sql`: `sql-components-v4`; `sql-text-operation-v1` for a call that no driver contract records | [Database injection](../../docs/scan/analysis/database-injection.md) |
+| SQL Injection | `sql` | All plus Java (statement text only) | `pack.sql`: `sql-components-v4`; `sql-text-operation-v1` for a call that no driver contract records | [Database injection](../../docs/scan/analysis/database-injection.md) |
 | NoSQL Injection | `nosql` | JS/TS | `pack.nosql`: `nosql-components-v2`; `document-operation-v3` for native MongoDB calls | [Database injection](../../docs/scan/analysis/database-injection.md) |
 | XSS (reflected, stored, client-side) | `xss` | All | `pack.xss`: `xss-components-v4` | [XSS](../../docs/scan/analysis/xss.md) |
-| Command Injection, with argument injection | `command` | All | `pack.command`: `command-components-v5` | [Command injection](../../docs/scan/analysis/command-injection.md) |
-| Code Injection; Template Injection | `code` | All | `pack.code`: `code-components-v2` | [Code and template injection](../../docs/scan/analysis/code-injection.md) |
+| Command Injection, with argument injection | `command` | All plus Java | `pack.command`: `command-components-v5` | [Command injection](../../docs/scan/analysis/command-injection.md) |
+| Code Injection; Template Injection | `code` | All plus Java | `pack.code`: `code-components-v2` | [Code and template injection](../../docs/scan/analysis/code-injection.md) |
 | Path Traversal | `path` | All plus Java | `pack.path`: `path-components-v3` | [Path traversal](../../docs/scan/analysis/path-traversal.md) |
 | File Upload | `upload` | All | `pack.upload`: `upload-components-v2` | [File upload](../../docs/scan/analysis/file-upload.md) |
 | Server-Side Request Forgery | `ssrf` | All | `pack.ssrf`: `ssrf-components-v2` | [SSRF](../../docs/scan/analysis/ssrf.md) |
-| Open Redirect | `redirect` | All | `pack.redirect`: `redirect-components-v1` | [Open redirect](../../docs/scan/analysis/open-redirect.md) |
-| Unsafe Deserialization | `deserialization` | All | `pack.deserialization`: `deserialization-components-v1` | [Deserialization](../../docs/scan/analysis/deserialization.md) |
+| Open Redirect | `redirect` | All plus Java | `pack.redirect`: `redirect-components-v1` | [Open redirect](../../docs/scan/analysis/open-redirect.md) |
+| Unsafe Deserialization | `deserialization` | All plus Java | `pack.deserialization`: `deserialization-components-v1` | [Deserialization](../../docs/scan/analysis/deserialization.md) |
 | Prototype Pollution | `pollution` | JS/TS | `pack.pollution`: `pollution-components-v1` | [Prototype pollution](../../docs/scan/analysis/prototype-pollution.md) |
 | Sensitive Data Logging | `logging` | All plus Java | `pack.logging`: `log-components-v2`; `log-components-v3` for configured values | [Logging](../../docs/scan/analysis/sensitive-data-logging.md) |
 | Information Exposure | `exposure` | JS/TS, PHP | `pack.exposure`: `exposure-components-v1`; `exposure-rendered-document-v1` for documentation pages | [Information exposure](../../docs/scan/analysis/information-exposure.md) |
@@ -86,7 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
-| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance and the Java file-read contract |
+| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments, script and template source, object decoding and servlet destinations |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
@@ -133,6 +133,19 @@ regression labels/test names and unrelated catalog entries are metadata, not mod
 No catalog-wide list or expected result is sent. Existing source deduplication and lossless compact
 wire encoding are retained; neither removes controls or obligations.
 
+### Java statement text
+
+The [Java reader](../specifications/scan/java-sql-text.md) supplies ordered literal pieces and value
+positions to the shared statement test. Only `sql-text-v1` on a Java HTTP entry selects this binding.
+The component selection includes [Java SQL guidance](../../scan/internal/guidelines/sql_java.md).
+The existing question sends query-language notes and the source excerpts. It does not send a new Java
+prompt. The file index is built once on demand. Each record retains its own call, source ranges and
+relationship to the incoming invocation.
+
+The reader finishes existing logging and file-read work before spending the remaining file budget on
+statement text. It inserts resumed calls at their recorded positions. An unsupported nested expression
+ends that prefix. An earlier operation on the same request field still matters to a later read.
+
 ## Bounds and compatibility
 
 The selection closure is limited to 32 components and selected interpretation material to 16 KiB.
@@ -177,12 +190,18 @@ issue counts and status semantics, including a construction-practice concern bes
 
 The command family added components without touching existing descriptors: command-only embedded guidance
 (`scan/internal/guidelines/command*.go`, never in default language selection), the catalog-owned operation contracts
-(Node shell and argv, Python `os` and `subprocess`, PHP programs and Symfony processes) selected only after a verified binding, and
+(Node shell and argv, Python `os` and `subprocess`, PHP programs, Symfony processes and the Java runtime vector) selected only after a verified binding, and
 reused `entry.http/graphql/grpc` descriptors. The adapter attaches the same selection the judge revalidates with `ForUse`;
 `CommandFacts` (operation, shell modes, ordered operands, per-path protection and controls, with index-validated
 references into the deduplicated evidence table) travel in the wire bundle. Control-kind evidence in a command use is
 namespaced so invocation identity, and therefore every existing candidate ID, is unchanged. Limits: POSIX assumption,
 bounded transfers, adapter-specific entry models (see the [public guide](../../docs/scan/analysis/command-injection.md)).
+
+The [Java binding](../evaluation/java-command.md) admits only a verified HTTP launch. It shares
+static receiver resolution with the file reader. The array retains the executable at zero and every
+later string at its original index. Both saved readers check the operation, Java source and API
+identity even when there is no manifest. Only a report that retains a Java launch extends its command
+coverage text.
 
 **Guard reach (2026-11-20, `command-components-v5`).** A model answer about a guarded path is
 checked against that path's own facts ([contract](../specifications/scan/command-bypass-support.md)):
@@ -230,6 +249,26 @@ so adding these families preserves previously selected component bytes. The deco
 selected protocol's choices even where question names overlap with SSRF. Operand paths preserve
 control indices through budgeting and wire projection; final decisions require source-established
 binding, origins and claim completeness. See the [implementation contract](../specifications/scan/nextjs-phase-2-and-code-redirect.md).
+
+The [Java script binding](../../docs/scan/analysis/code-injection.md#java-script-source)
+adds `language.code.java` and `java-script-engine-v1` to the existing code protocol.
+Require the script claim and server context together. The separate
+[inline compiler](../../docs/scan/analysis/code-injection.md#java-inline-templates)
+uses `java-handlebars-inline-v1` with the template claim and engine context.
+Compilation alone cannot establish a browser output. The [field index](../../scan/internal/langjava/fields.go)
+collects shadowing declarations once per class. Both readers check the receiver,
+input and last transfer against the [saved citations](../../internal/scanreceipt/java_code.go).
+
+The [Java decoder](../../docs/scan/analysis/deserialization.md#java-http-strings) shares the
+string and field binding. It selects `java-xstream-string-v1` and a single data path.
+The [saved check](../../internal/scanreceipt/java_deserialization.go) requires the unresolved
+version and a separate type policy gap. The glossary reflects those limits when a selected
+use carries this contract.
+
+The [Java servlet binding](../evaluation/java-redirect.md) selects only the redirect contract.
+The HTTP invocation supplies the query or header origin when one declaration matches the source
+exactly. The receiver declaration and its transfers establish the API separately. Both saved
+readers require one destination and agreement between its citation and last transfer.
 
 ## Standards of a team are not packs
 

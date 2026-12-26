@@ -43,13 +43,13 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	reevaluate := fs.Bool("reevaluate", false, "with --raw, evaluate the saved candidate inputs again with this build's evaluator")
 	var inputs []suppliedPass
 	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.Composer} {
-		flagTool := tool
+		flagTool, ecosystem := tool, ""
 		if tool == run.PipAudit {
-			flagTool = "pip"
+			flagTool, ecosystem = "pip", "python"
 		}
 		for _, pass := range []string{"all", "prod"} {
 			fs.Func(flagTool+"-"+pass, "saved JSON as [dir[::input]=]file", func(value string) error {
-				inputs = append(inputs, suppliedPass{tool, pass, value, ""})
+				inputs = append(inputs, suppliedPass{tool, pass, value, ecosystem})
 				return nil
 			})
 		}
@@ -228,7 +228,7 @@ func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[strin
 		}
 		dir, source, explicit := strings.Cut(selector, "::")
 		yarnInput := input.ecosystem == model.EcosystemYarn
-		python := run.PythonTool(input.tool) && !yarnInput
+		python := input.ecosystem == "python"
 		if !safeRelative(dir) || file == "" || explicit && (!python || !safeRelative(source) || source == ".") ||
 			!python && !yarnInput && !slices.Contains(scopes(b.Manifest.Scope), input.scope) ||
 			input.tool == run.PipAudit && b.Manifest.Scope == "prod" && input.scope == "all" {
@@ -260,21 +260,30 @@ func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[strin
 		if result[i][key] != "" {
 			return nil, errors.New("duplicate evidence for a project input")
 		}
-		abs, err := filepath.Abs(file)
+		file, err := suppliedFile(file, out)
 		if err != nil {
 			return nil, err
-		}
-		parent, err := canonicalOutput(filepath.Dir(abs))
-		if err != nil {
-			return nil, errors.New("invalid supplied evidence directory")
-		}
-		file = filepath.Join(parent, filepath.Base(abs))
-		if within(out, file) {
-			return nil, errors.New("output overlaps supplied evidence")
 		}
 		result[i][key] = file
 	}
 	return result, nil
+}
+
+// suppliedFile returns the path of a file that the caller supplies, which must be outside the output.
+func suppliedFile(file, out string) (string, error) {
+	abs, err := filepath.Abs(file)
+	if err != nil {
+		return "", err
+	}
+	parent, err := canonicalOutput(filepath.Dir(abs))
+	if err != nil {
+		return "", errors.New("invalid supplied evidence directory")
+	}
+	file = filepath.Join(parent, filepath.Base(abs))
+	if within(out, file) {
+		return "", errors.New("output overlaps supplied evidence")
+	}
+	return file, nil
 }
 
 func (b *bundle) ingestProject(index int, target string, inputs, versions map[string]string) error {
@@ -285,9 +294,19 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 		}
 		return nil
 	}
-	if run.PythonTool(p.Project.Tool.Name) {
+	if row := model.EcosystemOf(p.Project.Ecosystem); row.Inventory {
 		if p.Project.Status == "" {
+			p.Project.Status, p.Project.Reason = "failed", "a "+row.Display+" project is audited by audit run; no evidence can be supplied for it"
+		}
+		return nil
+	}
+	if run.PythonTool(p.Project.Tool.Name) {
+		switch {
+		case p.Project.Status != "":
+		case p.Project.Ecosystem == "python":
 			b.ingestPython(index, target, inputs, versions)
+		default:
+			p.Project.Status, p.Project.Reason = "failed", errUnsupportedEvidence.Error()
 		}
 		return nil
 	}
@@ -419,6 +438,19 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			}
 			if _, err := yarnlock.ReadDeclarations(b.Raw[input.Path]); err != nil {
 				return bundle{}, errors.New("invalid saved Yarn declarations")
+			}
+		}
+		if input := p.Inventory; input != nil {
+			if err := readEvidence(input.Path, input.SHA256, schema.InventoryLimit); err != nil {
+				return bundle{}, fmt.Errorf("%s: %w", input.Path, err)
+			}
+			if err := checkInventory(p, b.Raw[input.Path]); err != nil {
+				return bundle{}, fmt.Errorf("%s: %w", input.Path, err)
+			}
+		}
+		for _, source := range p.Sources {
+			if err := read(source.Raw.Path, source.Raw.SHA256); err != nil {
+				return bundle{}, fmt.Errorf("%s: %w", source.Raw.Path, err)
 			}
 		}
 		if input := p.CopyDeclarations; input != nil {
@@ -614,6 +646,9 @@ func (b bundle) validateManifest() error {
 	}
 	for i, entry := range m.Projects {
 		if !validDeclaration(i, entry, m) {
+			if problem := inventoryProblem(i, entry, m); problem != "" {
+				return fmt.Errorf("invalid run manifest: %s: %s", evidencePath(i, inventoryName), problem)
+			}
 			return invalid
 		}
 		if input := entry.PythonDeclarations; input != nil &&
@@ -662,10 +697,13 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 	} else if entry.Composer != nil {
 		return false
 	}
+	if entry.Inventory != nil || len(entry.Sources) != 0 || model.EcosystemOf(p.Ecosystem).Inventory {
+		return inventoryProblem(i, entry, m) == ""
+	}
 	// The ecosystem is checked before the tool: a Yarn project uses OSV-Scanner too (D-3).
 	yarnProject := p.Ecosystem == model.EcosystemYarn
 	if run.PythonTool(p.Tool.Name) && !yarnProject {
-		return validPythonRuns(i, entry, m)
+		return p.Ecosystem == "python" && validPythonRuns(i, entry, m)
 	}
 	if yarnProject && !validYarnRun(i, entry) {
 		return false

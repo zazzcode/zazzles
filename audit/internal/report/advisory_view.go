@@ -11,9 +11,10 @@ import (
 
 // occurrence is one library an advisory affects.
 type occurrence struct {
-	project  int
-	library  model.Library
-	advisory model.Advisory
+	project   int
+	ecosystem string
+	library   model.Library
+	advisory  model.Advisory
 }
 
 // libraryRef links an advisory block to a library row.
@@ -65,7 +66,7 @@ func advisoryBlocks(f model.Findings, d *Digest) []advisoryBlock {
 				if _, ok := seen[id]; !ok {
 					order = append(order, id)
 				}
-				seen[id] = append(seen[id], occurrence{project: i, library: l, advisory: a})
+				seen[id] = append(seen[id], occurrence{project: i, ecosystem: p.Ecosystem, library: l, advisory: a})
 			}
 		}
 	}
@@ -110,7 +111,7 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 	b.CWEs = weaknesses(a)
 	sources, fixed := patchSources(occurrences)
 	b.Patch.Sources = sources
-	b.Patch.Warnings = disagreement(fixed)
+	b.Patch.Warnings = disagreements(occurrences)
 	if d != nil {
 		if d.Mismatch {
 			b.Patch.Fallback = recordFallback(d.Records, id)

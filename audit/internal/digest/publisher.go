@@ -28,6 +28,8 @@ type PublisherText struct {
 	NotChecked         []PublisherGap
 	Undecided          []model.PublisherUndecided
 	open               string
+	// notBuilt is set when the run has only projects whose publishers Audit does not ask yet.
+	notBuilt string
 }
 
 // PublisherFound is a record with the advisories that its publisher lists.
@@ -114,10 +116,20 @@ func publisherStoppedEarly(c model.PublisherAdvisories) bool {
 // NewPublisherText words the check of a bundle.
 func NewPublisherText(f model.Findings) PublisherText {
 	const start = "Publishers' own advisories: "
+	const missing = "An advisory that only a package's publisher lists would be missing here."
 	c := f.PublisherAdvisories
+	names, only := model.InventoryEcosystems(f.Projects)
 	if c == nil {
-		return PublisherText{Verdict: start + "not checked. An advisory that only a package's publisher lists would be missing here.",
-			Condition: "not checked (`--publisher-advisories` was not used)."}
+		t := PublisherText{Verdict: start + "not checked. " + missing, Condition: "not checked (`--publisher-advisories` was not used)."}
+		switch {
+		case only:
+			t.notBuilt = publishersNotAsked(names) + "."
+			t.Verdict, t.Condition = start+"not checked. "+t.notBuilt+" "+missing, "not checked; "+t.notBuilt
+		case len(names) > 0:
+			t.Verdict += " " + publishersNotAsked(names) + "."
+			t.Condition += " " + publishersNotAsked(names) + ", with or without it."
+		}
+		return t
 	}
 	t := PublisherText{Asked: true, Complete: c.State == "done", Undecided: c.Undecided, NotChecked: publisherGaps(c.NotChecked), Found: publisherFound(f)}
 	t.open = publisherOpen(*c)
@@ -130,7 +142,16 @@ func NewPublisherText(f model.Findings) PublisherText {
 			found = "for the packages that were checked, they list no further advisory that is sure to affect an installed version"
 		}
 	}
+	labels := notAskedOf(*c)
+	if only {
+		labels = names
+	}
+	onlyNotAsked := len(labels) > 0 && len(t.Found) == 0 && c.PackagesChecked == 0 &&
+		!slices.ContainsFunc(c.NotChecked, func(n model.PublisherNotChecked) bool { return !ofInventory(n.Ecosystem) })
 	switch {
+	case onlyNotAsked:
+		t.Verdict = start + "not checked. " + publishersNotAsked(labels) + ". " + missing
+		t.notBuilt = publishersNotAsked(labels) + "."
 	case c.State == "nothing_to_ask":
 		t.Verdict = start + "not checked. There was nobody to ask, because no installed package is proven public: " + t.open + "."
 	case t.Complete:
@@ -150,7 +171,9 @@ func NewPublisherText(f model.Findings) PublisherText {
 		"offline": "offline, saved answers only", "nothing_to_ask": "nobody to ask"}[c.State]
 	t.Condition = fmt.Sprintf("%s; %d of %s answered; %d of %s checked", state, c.RepositoriesAnswered, quantity(c.Repositories, "repository"),
 		c.PackagesChecked, quantity(c.Packages, "public package"))
-	if t.open != "" {
+	if onlyNotAsked {
+		t.Condition = "not checked; " + publishersNotAsked(labels)
+	} else if t.open != "" {
 		t.Condition += "; " + t.open
 	}
 	if from, to := publisherTime(c.From), publisherTime(c.To); from != "" && from != to {
@@ -165,6 +188,8 @@ func NewPublisherText(f model.Findings) PublisherText {
 // Note follows a sentence that would read as clean. It is empty after a complete check.
 func (t PublisherText) Note() string {
 	switch {
+	case t.notBuilt != "":
+		return t.notBuilt
 	case !t.Asked:
 		return "The packages' own publishers were not asked."
 	case !t.Complete:
@@ -216,13 +241,32 @@ func publisherCounts(f model.Findings) string {
 	return text
 }
 
+// notAskedOf names the ecosystems of the rows whose packages come from an inventory. Rule: Audit asks no
+// publisher of such a package, so the recorded reason, which speaks of a proof or a lockfile, is not
+// the reader's answer.
+func notAskedOf(c model.PublisherAdvisories) []string {
+	var labels []string
+	for _, n := range c.NotChecked {
+		if label := ecosystemName(n.Ecosystem); ofInventory(n.Ecosystem) && !slices.Contains(labels, label) {
+			labels = append(labels, label)
+		}
+	}
+	return labels
+}
+
+func publishersNotAsked(labels []string) string {
+	return "Audit does not ask the publishers of " + andList(labels) + " packages yet"
+}
+
 // publisherOpen counts what the check leaves open. A package counts once, whatever its versions.
 func publisherOpen(c model.PublisherAdvisories) string {
 	type name struct{ ecosystem, name string }
 	packages, private, projects, undecided := map[name]bool{}, map[name]bool{}, map[name]bool{}, map[string]bool{}
 	for _, n := range c.NotChecked {
-		at := name{model.PackageURLType(n.Ecosystem), n.Package}
+		// Without a known registry the ecosystem stands for itself, so every package is counted.
+		at := name{cmp.Or(model.PackageURLType(n.Ecosystem), n.Ecosystem), n.Package}
 		switch {
+		case ofInventory(n.Ecosystem):
 		case n.Package == "":
 			projects[name{n.Ecosystem, n.Project}] = true
 		case n.Reason == "not_public":
@@ -247,6 +291,9 @@ func publisherOpen(c model.PublisherAdvisories) string {
 	if n := len(undecided); n > 0 {
 		parts = append(parts, quantity(n, "advisory")+" undecided")
 	}
+	if labels := notAskedOf(c); len(labels) > 0 {
+		parts = append(parts, "publishers of "+andList(labels)+" packages not asked yet")
+	}
 	return strings.Join(parts, ", ")
 }
 
@@ -255,17 +302,17 @@ func publisherGaps(rows []model.PublisherNotChecked) []PublisherGap {
 	for _, reason := range publisherReasons {
 		gap := PublisherGap{Reason: reason.text}
 		// One name in two registries is two packages.
-		registries, listed := map[string]string{}, map[string]bool{}
+		ecosystems, listed := map[string]string{}, map[string]bool{}
 		for _, n := range rows {
-			if publisherReason(n) != reason.code {
+			if publisherReason(n) != reason.code || ofInventory(n.Ecosystem) {
 				continue
 			}
-			name, registry := n.Package, model.PackageURLType(n.Ecosystem)
+			name := n.Package
 			if name == "" {
 				name = n.Project + " (" + n.Ecosystem + ")"
-			} else if first, seen := registries[name]; !seen {
-				registries[name] = registry
-			} else if first != registry {
+			} else if first, seen := ecosystems[name]; !seen {
+				ecosystems[name] = n.Ecosystem
+			} else if first != n.Ecosystem && !model.SameRegistry(first, n.Ecosystem) {
 				name += " (" + n.Ecosystem + ")"
 			}
 			if !listed[name] {
@@ -276,6 +323,15 @@ func publisherGaps(rows []model.PublisherNotChecked) []PublisherGap {
 		if len(gap.Names) > 0 {
 			out = append(out, gap)
 		}
+	}
+	notAsked := PublisherGap{Reason: "Audit does not ask the publishers of these packages yet"}
+	for _, n := range rows {
+		if name := n.Project + " (" + n.Ecosystem + ")"; ofInventory(n.Ecosystem) && !slices.Contains(notAsked.Names, name) {
+			notAsked.Names = append(notAsked.Names, name)
+		}
+	}
+	if len(notAsked.Names) > 0 {
+		out = append(out, notAsked)
 	}
 	return out
 }

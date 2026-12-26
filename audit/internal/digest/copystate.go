@@ -124,6 +124,9 @@ func (h Header) Totals() Totals {
 		if p.State == stateNoCopies {
 			if p.Reason != "not_requested" {
 				t.NotComputed++
+				if ofInventory(p.Ecosystem) {
+					t.Limits = append(t.Limits, leftOutLimit(codeText(p.Dir)+" ("+codeText(p.Ecosystem)+")", p.noCopies()))
+				}
 			}
 			continue
 		}
@@ -146,6 +149,7 @@ func (h Header) Totals() Totals {
 // the project lines of the run conditions. A digest without affected copies has no table.
 func ParseTotals(markdown []byte) (Totals, error) {
 	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}, Limits: []string{}}
+	var notCounted []string // after the limits, as in Header.Totals
 	text := string(markdown)
 	if !strings.HasPrefix(text, "# Dependency audit digest\n") {
 		return t, errors.New("digest.md does not start with its title line")
@@ -187,6 +191,9 @@ func ParseTotals(markdown []byte) (Totals, error) {
 			if strings.Contains(line, "; copies not computed (") && !strings.Contains(line, "; copies not computed (not_requested).") {
 				t.NotComputed++
 			}
+			if m := leftOutProject.FindStringSubmatch(line); m != nil {
+				notCounted = append(notCounted, leftOutLimit(m[1]+" "+m[2], m[3]))
+			}
 			t.Partial = t.Partial || strings.Contains(line, " Copies: partial (")
 			if _, rest, found := strings.Cut(line, " Copies of unknown status: "); found {
 				digits, _, _ := strings.Cut(rest, ".")
@@ -201,6 +208,7 @@ func ParseTotals(markdown []byte) (Totals, error) {
 	if !verdict {
 		return t, errors.New("digest.md has no verdict")
 	}
+	t.Limits = append(t.Limits, notCounted...)
 	for scope, n := range t.ByScope {
 		if n == 0 {
 			delete(t.ByScope, scope)

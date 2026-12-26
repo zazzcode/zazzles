@@ -152,7 +152,7 @@ func (b bundle) attachSupport(f *model.Findings, companion []byte) error {
 			if c := strings.Compare(x.Name, y.Name); c != 0 {
 				return c
 			}
-			if policy.Valid(x.Version) && policy.Valid(y.Version) {
+			if policy.Reads(x.Version) && policy.Reads(y.Version) {
 				if c := policy.Compare(x.Version, y.Version); c != 0 {
 					return c
 				}
@@ -476,11 +476,11 @@ func (l *supportList) recommendations(candidates facts.ProjectCandidates) {
 func (l *supportList) fixes() {
 	policy := versionPolicy(l.project.Ecosystem)
 	below := func(row supportRow, target string) bool {
-		return policy.Valid(row.Version) && policy.Valid(target) && policy.Compare(row.Version, target) < 0
+		return policy.Reads(row.Version) && policy.Reads(target) && policy.Compare(row.Version, target) < 0
 	}
 	// pip-audit writes a Python version in its normal form: 2022.6.15 for a pin of 2022.06.15.
 	same := func(a, b string) bool {
-		return a == b || l.project.Ecosystem == "python" && policy.Valid(a) && policy.Valid(b) && policy.Compare(a, b) == 0
+		return a == b || l.project.Ecosystem == "python" && policy.Reads(a) && policy.Reads(b) && policy.Compare(a, b) == 0
 	}
 	for _, library := range l.project.Libraries {
 		if library.Fix.Target == "" {
@@ -521,13 +521,16 @@ func (l *supportList) finish(row *supportRow) model.PackageSupport {
 	for i := range row.Proposed {
 		p := &row.Proposed[i]
 		p.Support = l.lookup(row, p.Version, true)
-		if best := target[p.Role]; policy.Valid(p.Version) && (best == "" || policy.Compare(best, p.Version) < 0) {
+		if best := target[p.Role]; policy.Reads(p.Version) && (best == "" || policy.Compare(best, p.Version) < 0) {
 			target[p.Role] = p.Version
 		}
 	}
 	slices.SortStableFunc(row.Proposed, func(a, b model.ProposedVersion) int {
 		if c := slices.Index(proposedOrder, a.Role) - slices.Index(proposedOrder, b.Role); c != 0 {
 			return c
+		}
+		if !policy.Known() {
+			return 0
 		}
 		return policy.Compare(a.Version, b.Version)
 	})
@@ -546,7 +549,7 @@ func (l *supportList) finish(row *supportRow) model.PackageSupport {
 // lookup would change what the candidates are judged on.
 func (l *supportList) newest(row *supportRow, target string, policy facts.VersionPolicy) (*model.NewestRelease, string) {
 	releases, found := l.captured(row)
-	if !found || !policy.Valid(target) {
+	if !found || !policy.Reads(target) {
 		return nil, model.NewestNotCaptured
 	}
 	if !releases.Complete {
@@ -559,7 +562,7 @@ func (l *supportList) newest(row *supportRow, target string, policy facts.Versio
 	}
 	versions := make([]string, 0, len(releases.Releases))
 	for version := range releases.Releases {
-		if policy.Valid(version) && policy.Stable(version) {
+		if policy.Reads(version) && policy.Stable(version) {
 			versions = append(versions, version)
 		}
 	}

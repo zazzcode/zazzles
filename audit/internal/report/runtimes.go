@@ -46,9 +46,16 @@ func lifecycleMissing(f model.Findings) bool {
 
 // RuntimeAvailability lists the availability statements that apply, in a fixed order: what the
 // lifecycle view lacks because it was not requested, failed, was skipped or predates lifecycle
-// capture.
+// capture. What Audit does not have yet for an ecosystem comes first.
 func RuntimeAvailability(f model.Findings) []string {
 	var out []string
+	names, only := model.InventoryEcosystems(f.Projects)
+	if len(names) > 0 {
+		out = append(out, "the support of the Java version and the age of the packages (not built yet for "+strings.Join(names, " and ")+")")
+	}
+	if only {
+		return out // No option of the run adds anything.
+	}
 	if lifecycleMissing(f) {
 		out = append(out, lifecycleNotRecorded)
 	}

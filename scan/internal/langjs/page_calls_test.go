@@ -128,11 +128,35 @@ func TestPageCallForms(t *testing.T) {
 
 // TestPageCallOfLanguageModule: a module of Node renders no page, under any name.
 func TestPageCallOfLanguageModule(t *testing.T) {
-	for _, line := range []string{"res.locals.out = path.join('list', { q: req.query.q })", "res.locals.out = join('list', { q: req.query.q })", "res.locals.out = util.format('list', { q: req.query.q })"} {
+	for _, line := range []string{"res.locals.out = path.join('list', { q: req.query.q })", "res.locals.out = join('list', { q: req.query.q })", "res.locals.out = util.format('list', { q: req.query.q })", "res.locals.out = require(/* note */ 'path').join('list', { q: req.query.q })",
+		"const p = require(/* note */ 'path'); res.locals.out = p.join('list', { q: req.query.q })"} {
 		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
 			"app.js": "const path=require('path'), util=require('node:util');const {join}=require('path');" + strings.ReplaceAll(pageApp(line), "PACKAGE", "x")})
 		if len(got) > 0 {
 			t.Errorf("%s: %q", line, got)
+		}
+	}
+}
+
+// TestPageCallOfALoadedObject: the object that a file of the project gives is no part of the
+// language, also when require stands in a cast or in parentheses, or behind new.
+func TestPageCallOfALoadedObject(t *testing.T) {
+	for _, tt := range []struct{ load, extensions string }{
+		{"require('./r')", "js ts"},
+		{"(require)('./r')", "js ts"},
+		{"new require('./r')", "js ts"},
+		{"(require as any)('./r')", "ts"},
+		{"require!('./r')", "ts"},
+	} {
+		for _, ext := range strings.Fields(tt.extensions) {
+			t.Run(tt.load+"/"+ext, func(t *testing.T) {
+				line := "const p = " + tt.load + "; res.locals.out = p.render('list', { q: req.query.q })"
+				got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "r." + ext: "module.exports = {}",
+					"app." + ext: strings.ReplaceAll(pageApp(line), "PACKAGE", "x")})
+				if len(got) != 1 || !strings.HasPrefix(got[0], "p.render('list', { q: req.query.q }) | web/list.mst") {
+					t.Errorf("%q, want one page call with web/list.mst", got)
+				}
+			})
 		}
 	}
 }

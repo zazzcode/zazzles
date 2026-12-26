@@ -264,6 +264,23 @@ are found when the source lists their members: a fixed registry, a list of local
 captured literal. Each route keeps its own values and conditions. A registry that changes at run
 time, an unresolved callback or a member from another package leaves a gap.
 
+A Flask, FastAPI or Quart decorator with a literal path inside a function can be read in two ways: where it stands, and
+through a followed call. Not every decorator is read both ways
+([issue 725](https://github.com/zazzcode/zazzles/issues/725)). When both ways give the same method and path, the entry read
+where the decorator stands stays. The entry of the call is left out when the handler uses no name which the call hands over
+and no mount is read through the call only. When the methods are known only through the call, a call that is not followed can
+be missing without a gap ([issue 735](https://github.com/zazzcode/zazzles/issues/735)).
+
+Taken along is only what the scan reads as a text, a whole number, `True`, `False` or `None`, or as an object or class of the
+project. Any other value is not taken along, for example a function, a list, an object of a library or a setting from the
+environment; its name can still mean the one of the file ([issue 696](https://github.com/zazzcode/zazzles/issues/696)). An
+object or a class takes its name in the handler, and its value is not known; a route definition of aiohttp or Django counts as
+an object.
+
+This holds for the arguments of the call, for the names that the function assigns before the decorator, and for those that the
+file assigns above the function. With `DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` can have two
+entries with the same finding ([issue 702](https://github.com/zazzcode/zazzles/issues/702)).
+
 ## Limits and nuances
 
 - **An unknown framework is never Protected,** and login, authorization and some field checks are missing for it

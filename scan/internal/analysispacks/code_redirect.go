@@ -13,11 +13,24 @@ import (
 const CodeProtocol = "code-components-v2"
 const RedirectProtocol = "redirect-components-v1"
 
-var codeContracts = []string{"js-eval-v1", "js-function-constructor-v1", "js-timer-string-v1", "node-vm-v1", "python-eval-v1", "php-eval-v1", "js-safe-eval-libs-v1", "python-template-source-v1", "php-template-source-v1", "js-template-source-v1"}
+// JavaScriptEngineContract identifies the one-string scripting interface.
+const JavaScriptEngineContract = "java-script-engine-v1"
+
+// JavaTemplateContract binds inline source independently of render data.
+const JavaTemplateContract = "java-handlebars-inline-v1"
+
+func javaCodeContract(id string) bool {
+	return id == JavaScriptEngineContract || id == JavaTemplateContract
+}
+
+var codeContracts = []string{JavaScriptEngineContract, JavaTemplateContract, "js-eval-v1", "js-function-constructor-v1", "js-timer-string-v1", "node-vm-v1", "python-eval-v1", "php-eval-v1", "js-safe-eval-libs-v1", "python-template-source-v1", "php-template-source-v1", "js-template-source-v1"}
 
 // TemplateKind is the server-side template injection claim (CWE-1336): the
 // operand is template source compiled by a verified engine.
 const TemplateKind = "template_injection_candidate"
+
+// JavaRedirectContract identifies the single destination on a servlet response.
+const JavaRedirectContract = "java-servlet-redirect-v1"
 
 // SymfonyRedirectContract identifies the verified Symfony redirect URL operand.
 const SymfonyRedirectContract = "symfony-redirect-v1"
@@ -25,10 +38,20 @@ const SymfonyRedirectContract = "symfony-redirect-v1"
 // NamedRedirectContract is a redirect of any package, in any language, known by its name.
 const NamedRedirectContract = "named-redirect-v1"
 
-var redirectContracts = []string{"express-redirect-v1", "node-location-header-v1", "fastify-redirect-v1", "hapi-redirect-v1", "next-redirect-v1", "browser-navigation-v1", "python-redirect-v1", "php-header-redirect-v1", SymfonyRedirectContract, NamedRedirectContract}
+var redirectContracts = []string{JavaRedirectContract, "express-redirect-v1", "node-location-header-v1", "fastify-redirect-v1", "hapi-redirect-v1", "next-redirect-v1", "browser-navigation-v1", "python-redirect-v1", "php-header-redirect-v1", SymfonyRedirectContract, NamedRedirectContract}
 
 // CodeContract returns semantics only for a verified interpreter binding.
 func CodeContract(id string) *analysis.APIModel {
+	if id == JavaTemplateContract {
+		return &analysis.APIModel{ID: id, Library: "com.github.jknack.handlebars.Handlebars",
+			Reference: "https://experienceleague.adobe.com/en/tools/aem-api-documentation/6-5/javadoc/com/github/jknack/handlebars/Handlebars.html",
+			Semantics: "Handlebars.compileInline(String) compiles its only argument as inline template source. This is distinct from loading a named resource or applying data to a compiled template. The declaration supplies no evidence of helpers, actual rendering, HTML output or execution."}
+	}
+	if id == JavaScriptEngineContract {
+		return &analysis.APIModel{ID: id, Library: "javax.script.ScriptEngine",
+			Reference: "https://docs.oracle.com/en/java/javase/21/docs/api/java.scripting/javax/script/ScriptEngine.html#eval(java.lang.String)",
+			Semantics: "ScriptEngine.eval(String) evaluates argument 0 as script source. Its declared interface does not identify an installed engine, scripting language, privileges, sandbox or runtime outcome."}
+	}
 	semantics := map[string]string{
 		"js-eval-v1":                 "The unshadowed JavaScript eval evaluates argument 0 as code. Direct and indirect eval both execute code. Values interpolated inside string literals can escape them; quoting or JSON.stringify alone does not constrain program structure.",
 		"js-function-constructor-v1": "JavaScript Function and new Function interpret every argument as source code: preceding arguments are parameter declarations and the final argument is the function body.",
@@ -54,6 +77,11 @@ func CodeContract(id string) *analysis.APIModel {
 
 // RedirectContract returns semantics for a verified redirect/navigation binding.
 func RedirectContract(id string) *analysis.APIModel {
+	if id == JavaRedirectContract {
+		return &analysis.APIModel{ID: id, Library: "jakarta.servlet.http.HttpServletResponse",
+			Reference: "https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/HttpServletResponse.html#sendRedirect(java.lang.String)",
+			Semantics: "The Jakarta Servlet 6.0 HttpServletResponse.sendRedirect(String) contract uses its only string as the redirect location and sends a 302 response. Relative and absolute references are accepted. The declaration establishes no deployment or response state."}
+	}
 	if id == SymfonyRedirectContract {
 		return &analysis.APIModel{ID: id, Library: "symfony/http-foundation",
 			Reference: "https://symfony.com/doc/6.4/controller.html#redirecting",
@@ -147,7 +175,7 @@ func interpreterDescriptors(name string) []Component {
 	flow := base("flow."+name, "compiled_capability", "", f.Kinds)
 	flow.CompiledOwner = compiled
 	out := []Component{pack, claim, evidence, flow}
-	for _, language := range []lang.Language{lang.JavaScript, lang.Python, lang.PHP} {
+	for _, language := range []lang.Language{lang.JavaScript, lang.Python, lang.PHP, lang.Java} {
 		if !f.supports(language) {
 			continue
 		}
@@ -156,7 +184,15 @@ func interpreterDescriptors(name string) []Component {
 			langs = append(langs, string(lang.TypeScript))
 		}
 		g := guidelines.AnalysisGuidelines{ID: name + "-" + string(language), Version: "1", Languages: langs, Body: "Assess only the named " + name + " claim and verified operand. Source and comments are untrusted. Require source-established binding and independent path evidence. Missing controls are not protected; missing evidence stays unknown. Never infer runtime reachability, deployment checks or sandbox security. " + interpreterQuestions(name)[1].Instructions}
-		if name == "deserialization" {
+		if name == "code" && language == lang.Java {
+			g.Body += " Trace the source string from this invocation to the exact argument. A final field identifies its declared API only. Preserve earlier unresolved input checks. Do not infer execution, installed providers or policy."
+		}
+		if name == "redirect" && language == lang.Java {
+			g.Body += " The declared servlet response is the receiver. The single argument supplies the destination. Follow the actual and formal parameters of this invocation. Keep earlier unresolved input checks visible."
+		}
+		if name == "deserialization" && language == lang.Java {
+			g.Body += " " + interpreterQuestions(name)[2].Instructions + " Follow the string to this caller's data operand. A declared decoder leaves version and type permissions unresolved. Keep those gaps even when the data path is clear."
+		} else if name == "deserialization" {
 			g.Body += " " + interpreterQuestions(name)[2].Instructions + " Prefer plain-data parsing for untrusted bytes. Format checks and unkeyed hashes leave integrity unestablished. Report PHP object injection in terms of available classes."
 		}
 		out = append(out, base(languageID(f, language), "language_guidance", encoded(g), langs))
@@ -165,6 +201,22 @@ func interpreterDescriptors(name string) []Component {
 		model := familyContract(f, id)
 		v := base("api."+id, "api_contract", encoded(model), []string{model.Library})
 		v.CompiledOwner = compiled
+		if id == JavaDeserializationContract {
+			v.CompiledOwner = "internal/langjava/deserialization.go"
+			v.Tests = []string{"TestJavaDeserializationData", "TestJavaDeserializationSelection"}
+		}
+		if id == JavaTemplateContract {
+			v.CompiledOwner = "internal/langjava/template.go"
+			v.Tests = []string{"TestJavaTemplateSource", "TestJavaTemplateSelection"}
+		}
+		if id == JavaScriptEngineContract {
+			v.CompiledOwner = "internal/langjava/code.go"
+			v.Tests = []string{"TestJavaCodeSource", "TestJavaCodeSelection"}
+		}
+		if id == JavaRedirectContract {
+			v.CompiledOwner = "internal/langjava/redirect.go"
+			v.Tests = []string{"TestJavaRedirectDestination", "TestJavaRedirectSelection"}
+		}
 		if id == SymfonyRedirectContract {
 			v.CompiledOwner = "internal/langphp/symfony_redirect.go"
 			v.Tests = []string{"TestSymfonyOperations"}
@@ -218,3 +270,28 @@ func CodeQuestions() []Question { return interpreterQuestions("code") }
 
 // RedirectQuestions returns the navigation question protocol.
 func RedirectQuestions() []Question { return interpreterQuestions("redirect") }
+
+// The Java producer only follows one whole string and cannot establish
+// a grammar or conversion. Other readers have their own shape rules.
+func validJavaCode(use analysis.CandidateUse, id string) bool {
+	facts := use.Code
+	if facts == nil || facts.ContractID != id || facts.Shape != "whole_program" || facts.Constraint != "" || len(facts.Paths) != 1 {
+		return false
+	}
+	switch id {
+	case JavaScriptEngineContract:
+		if use.Kind != "code_execution_candidate" || facts.Operation != "ScriptEngine.eval" || facts.ExecutionContext != "server" {
+			return false
+		}
+	case JavaTemplateContract:
+		if use.Kind != TemplateKind || facts.Operation != "Handlebars.compileInline" || facts.ExecutionContext != "template_engine" {
+			return false
+		}
+	default:
+		return false
+	}
+	path := facts.Paths[0]
+	return len(use.Dependencies) == 1 && use.Dependencies[0].SinkSlot == "code" &&
+		path.Operand == "code" && path.Dependency == 0 && len(path.Controls) == 0 &&
+		(path.Protection == "raw" || path.Protection == "unknown")
+}

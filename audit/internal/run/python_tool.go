@@ -13,11 +13,23 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 const TestedOSVScanner = "2.7.1"
+
+// CheckPythonTool checks pip-audit or OSV-Scanner for a Python project.
+func CheckPythonTool(ctx context.Context, vars sysenv.Vars, name, target, dir string, timeout time.Duration) CheckedTool {
+	tool := CheckedTool{name: name, dir: dir, timeout: timeout, ecosystem: "python", vars: vars}
+	if !PythonTool(name) {
+		tool.Reason = "unsupported audit tool"
+		return tool
+	}
+	return checkPythonTool(ctx, tool, target)
+}
 
 func checkPythonTool(ctx context.Context, tool CheckedTool, target string) CheckedTool {
 	tool.Path, tool.searchPath = trustedTool(tool.vars, tool.name, target)
@@ -36,7 +48,7 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 		prefix = "osv-scanner version: "
 		helpArgs = []string{"scan", "source", "--help"}
 		required = []string{"--lockfile", "--format", "--no-resolve"}
-		if tool.ecosystem == model.EcosystemYarn {
+		if tool.allPackages() {
 			required = append(required, "--all-packages")
 		}
 	}
@@ -60,8 +72,8 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 	})
 	if !tool.HasFlags && tool.Reason == "" {
 		tool.Reason = tool.name + " audit flag support is unverified; " + hint
-		if tool.ecosystem == model.EcosystemYarn {
-			tool.Reason = tool.name + " audit flag support is unverified for a Yarn project, which needs --all-packages; " + hint
+		if tool.allPackages() {
+			tool.Reason = tool.name + " audit flag support is unverified for a " + tool.kind() + " project, which needs --all-packages; " + hint
 		}
 	}
 	if tool.name == PipAudit && tool.Supports() {
@@ -72,7 +84,7 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 
 // AuditPython invokes one tool with one validated, run-owned snapshot.
 func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Result {
-	if !tool.Supports() || input.Status != "" || !input.validated || tool.ecosystem != "" ||
+	if !tool.Supports() || input.Status != "" || !input.validated || tool.ecosystem != "python" ||
 		tool.name == PipAudit && PythonLock(input.Name) ||
 		tool.name == OSVScanner && !PythonLock(input.Name) || !PythonTool(tool.name) {
 		return Result{Exit: -1, Reason: "unsupported Python audit invocation"}
@@ -80,14 +92,29 @@ func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Resul
 	return tool.pythonInvoke(ctx, &input, nil)
 }
 
+// allPackages reports whether the scanner has to list every package, for the check of what it
+// examined. A Python lockfile has no such check.
+func (tool CheckedTool) allPackages() bool {
+	return tool.ecosystem == model.EcosystemYarn || model.EcosystemOf(tool.ecosystem).Inventory
+}
+
+// kind names the ecosystem in a reason.
+func (tool CheckedTool) kind() string {
+	if tool.ecosystem == model.EcosystemYarn {
+		return "Yarn"
+	}
+	if row := model.EcosystemOf(tool.ecosystem); row.Inventory {
+		return row.Display
+	}
+	return "Python"
+}
+
 // pythonInvoke runs one tool in a run-owned scratch directory with a confined environment. It
-// serves a Python input and a Yarn lockfile (D-3); its failure reasons name the ecosystem.
+// serves a Python input, a Yarn lockfile (D-3) and an inventory; its failure reasons name the
+// ecosystem.
 func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, args []string) Result {
 	fail := func(reason string) Result { return Result{Exit: -1, Reason: reason} }
-	kind := "Python"
-	if tool.ecosystem == model.EcosystemYarn {
-		kind = "Yarn"
-	}
+	kind := tool.kind()
 	parent, err := filepath.EvalSymlinks(os.TempDir())
 	if err != nil || tool.target != "" && within(tool.target, parent) {
 		return fail(kind + " audit scratch directory must be outside the target")
@@ -130,7 +157,7 @@ func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, ar
 				}
 			}
 			args = []string{"scan", "source", "--lockfile", location, "--format", "json", "--no-resolve"}
-			if tool.ecosystem == model.EcosystemYarn {
+			if tool.allPackages() {
 				args = append(args, "--all-packages")
 			}
 		} else {

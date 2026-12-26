@@ -138,7 +138,7 @@ func (b *projectBuilder) packageRow(set, name string) *row {
 }
 
 func (b *projectBuilder) compare(x, y string) int {
-	if b.policy.Valid(x) && b.policy.Valid(y) {
+	if b.policy.Reads(x) && b.policy.Reads(y) {
 		return b.policy.Compare(x, y)
 	}
 	switch {
@@ -375,7 +375,7 @@ func (b *projectBuilder) recommendationRow(id, location string, plan *facts.Cons
 func (b *projectBuilder) planOwnAction(r *row, a facts.PlanAction) {
 	change := a.ChangeSize
 	if change == "" {
-		change = b.policy.ChangeSize(a.Current, a.Target)
+		change = b.changeSize(a.Current, a.Target)
 	}
 	breaking := change == changeMajor || a.RefactorRequired
 	edits := b.otherEdits(r.subject, a.Location, a.Target, a.ManifestEdits, false)

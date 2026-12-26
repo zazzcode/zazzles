@@ -11,7 +11,9 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
@@ -84,6 +86,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
+			in.Projects[i].Inventory, in.Projects[i].State = b.inventorySource(i, p)
 		}
 	}
 	in.AssessedAt = b.runtimeAssessedTime()
@@ -110,6 +113,38 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 		in.Archives = len(saved.snapshot.Artifacts)
 	}
 	return in
+}
+
+// inventorySource says where the packages of a project with a saved inventory come from, nil for
+// another project, and what the run saved about a project that needs an inventory. Without raw/ the source has
+// the digest of the inventory only.
+func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySource, *depdigest.InventoryState) {
+	saved := b.Manifest.Projects[i].Inventory
+	if saved == nil {
+		return nil, nil
+	}
+	source := &depdigest.InventorySource{SHA256: saved.SHA256}
+	packages, err := inventory.Decode(b.Raw[saved.Path])
+	if err != nil {
+		return source, nil
+	}
+	state := depdigest.StateOf(p, &packages)
+	source.Level, source.Incomplete, source.Provided = packages.Level, packages.Incomplete(), maveninv.Provided(packages)
+	source.File, source.FileSHA256 = packages.SuppliedFile()
+	if len(packages.Modules) > 0 {
+		source.Manifest, source.Modules = packages.Modules[0].Manifest, len(packages.Modules)-1
+	}
+	source.Releases = map[string][]string{}
+	for _, r := range packages.Releases {
+		source.Releases[r.Name] = r.Versions
+	}
+	for _, l := range packages.Limits {
+		// A kind without words stands in no report, so nothing sends the reader to its names.
+		if l.Kind != inventory.Supplied && len(l.Subjects) > 0 && model.InventoryLimit(l.Kind, l.Subjects) != "" {
+			source.Path = saved.Path
+		}
+	}
+	return source, &state
 }
 
 // lockGraph reads the saved lockfile graph of a Node project, and the resolved and integrity

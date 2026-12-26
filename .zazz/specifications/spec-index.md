@@ -139,9 +139,28 @@ Specifications live in [`scan/`](scan/).
 |---:|---|---|---|---|
 | 130 | [Java registered methods](scan/java-registration.md) | Save source-backed handoffs without inferring execution | 2026-12-25 | In review |
 | 131 | [Java path handling](scan/java-path.md) | Bind one file-read operand to the shared path analysis | 2026-12-25 | In review |
-| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | Planned |
+| 132 | [Java SQL text](scan/java-sql-text.md) | Keep statement text and the supplying invocation together | 2026-12-25 | In review |
 | 136 | [Java process arguments](scan/java-command.md) | Keep executable and argument positions in a single vector | 2026-12-26 | Planned |
 | 137 | [Java redirect destinations](scan/java-redirect.md) | Distinguish the response object from the request field that supplies the destination | 2026-12-26 | Planned |
+| 138 | [Java script source](scan/java-code.md) | Distinguish script source from a data argument | 2026-12-26 | Planned |
+| 139 | [Java template source](scan/java-template.md) | Separate inline compilation from resource lookup and render values | 2026-12-26 | Planned |
+| 140 | [Java object deserialization](scan/java-deserialization.md) | Verify the data operand and preserve unknown type permissions | 2026-12-26 | Planned |
+| 141 | [Java outbound HTTP observations](scan/java-outbound.md) | Keep fixed destinations and response data separate | 2026-12-26 | Planned |
+| 142 | [Java server-side request destinations](scan/java-ssrf.md) | Bind a request string to the destination of a server call | 2026-12-26 | Planned |
+| 143 | [Java document operations](scan/java-document.md) | Follow a parsed string to a typed MongoDB collection | 2026-12-26 | Planned |
+| 144 | [Java multipart writes](scan/java-upload.md) | Keep the part, client filename and destination separate | 2026-12-26 | Planned |
+| 149 | [Java declared field validation](scan/java-validation.md) | Join a named request field to its nonempty policy and guard | 2026-12-26 | Planned |
+| 150 | [Java session cookie settings](scan/java-configuration.md) | Tie explicit flags to the cookie carrying a session identifier | 2026-12-26 | Planned |
+| 151 | [Java request-selected fields](scan/java-mass-assignment.md) | Distinguish the name of a property from the assigned value | 2026-12-26 | Planned |
+| 152 | [Java record authorization](scan/java-authorization.md) | Tie the manager lookup and removal to the requested record | 2026-12-26 | Planned |
+| 153 | [Java password storage](scan/java-password-hash.md) | Require a password update to establish the use of a digest | 2026-12-26 | Planned |
+| 154 | [Java account enumeration](scan/java-account-enumeration.md) | Link a login lookup to both responses and unresolved access | 2026-12-26 | Planned |
+| 155 | [Java recovery delivery](scan/java-recovery-delivery.md) | Verify one replacement credential in an account update and a message | 2026-12-26 | Planned |
+| 156 | [Java HTTP access declarations](scan/java-http-access.md) | Keep the registered method and distinguish a declared role from enforcement | 2026-12-26 | Planned |
+| 145 | [Java reflected HTML output](scan/java-xss.md) | Bind a string to its servlet response and markup context | 2026-12-26 | Planned |
+| 146 | [Java diagnostic response output](scan/java-exposure.md) | Require the diagnostic operation inside an HTTP body write | 2026-12-26 | Planned |
+| 147 | [Java GraphQL resolvers](scan/java-graphql.md) | Bind a Spring controller argument to a declared parent and field | 2026-12-26 | Planned |
+| 148 | [Java unary gRPC methods](scan/java-grpc.md) | Verify an explicit service definition and trace its scalar request field | 2026-12-26 | Planned |
 | 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
 | 134 | [Python reading repairs](scan/python-reading-repairs.md) | Methods of a project class, imports of everything, functions that a framework runs, and constants of another file are followed in Python | 2026-12-25 | In work: slice 1 of 4 merged (PR #668) |
 | 123 | [Shared access check](scan/645-shared-access-check.md), [the question and its measurement](scan/645-shared-access-check-question.md) | One question, for each entry whose request chooses a stored record, about what limits that choice; Python first. Overlaps package 2 of row 76 | 2026-12-25 | Parked draft: not approved, not started ([issue 645](https://github.com/zazzcode/zazzles/issues/645)) |
@@ -195,6 +214,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 114 | [Help, tools that are not used, and the last line](audit/31-tool-lookup-help.md) | `audit --help` works, an installed tool that Audit does not use is explained, and the last line has no false zero | 2026-12-23 | In review |
 | 116 | [Count a copy as cleared only when it does not come back](audit/33-clears-check.md) | A row's `clears` leaves out a copy that a planned upgrade installs again, and says what to check when Audit cannot tell | 2026-12-23 | In review |
 | 119 | [Hold a release whose new dependency is too young](audit/36-young-dependencies.md) | A release that brings in a package younger than the minimum release age is treated as too new itself; an unknown publish time is named | 2026-12-23 | In review |
+| 133 | [Dependency Audit for Java, phase 1](audit/37-java/README.md) | A Maven project is audited, analysed and reported: packages resolved from `pom.xml` as Maven does, advisories with fix targets, paths, scope, SBOM and replay. Five specifications, one for each pull request: [ecosystem table](audit/37-java/37a-ecosystem-table.md), [Maven resolver](audit/37-java/37b-maven-resolver.md), [saved inventory](audit/37-java/37c-saved-inventory.md), [Maven findings](audit/37-java/37d-maven-findings.md), [reports and guides](audit/37-java/37e-maven-presentation.md) | 2026-12-25 | Specified. No package is built |
 | 115 | [PHP record, code spans, Packagist status, Yarn 4 commands](audit/32-small-data-fixes.md) | Both flags read the documented PHP record, code spans are no paths, Packagist gives the current abandonment, and a Yarn 4 lockfile gives the commands | 2026-12-23 | In review |
 | 118 | [Facts beside the plan](audit/35-python-and-age-facts.md) | npm commands keep the release-age limit, and Audit says when a fix can be installed, which Python packages lack a wheel, which floors are too low, and which advisory record covers the version | 2026-12-23 | In review |
 | 116 | [Python pins that have to move](audit/33-python-pins-to-move.md) | Audit names the pins that exclude what a recommended Python release requires, or says that it is unknown | 2026-12-23 | In review |

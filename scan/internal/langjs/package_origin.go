@@ -321,14 +321,11 @@ func (t *originTrace) call(m *sourceModule, n *sitter.Node, fields []string) boo
 
 // moduleLoad is require('path') or import('path') with a literal path.
 func moduleLoad(m *sourceModule, call *sitter.Node) (string, bool) {
-	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-	if fn == nil || args == nil || args.NamedChildCount() != 1 {
+	loader, path, ok := loadCall(call, m.src)
+	if !ok || loader == "require" && topLevelBinding(m, "require") {
 		return "", false
 	}
-	if fn.Kind() != "import" && (fn.Kind() != "identifier" || fn.Utf8Text(m.src) != "require" || topLevelBinding(m, "require")) {
-		return "", false
-	}
-	return stringLiteral(args.NamedChild(0), m.src)
+	return path, true
 }
 
 // module is the value of an export of a module path: a database package, or a

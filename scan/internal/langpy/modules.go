@@ -24,6 +24,7 @@ import (
 type pythonImport struct {
 	module, name string
 	node         *sitter.Node
+	before       *pythonImport // the import of the same name before this one
 }
 type pythonModule struct {
 	scoped                map[string]*scopedBindings // by name; see bindingsIn
@@ -54,6 +55,8 @@ type pythonModule struct {
 	owners map[uintptr]*pythonOwner
 	// clients is lazily built; see clientObjects.
 	clients map[string]bool
+	// certain is filled by certain, by name.
+	certain map[string]bool
 }
 type pythonSet struct {
 	// defsIn keeps, while functionUses walks, what a name resolves to in a function
@@ -356,9 +359,9 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 					alias = strings.Split(name, ".")[0]
 					mod = alias
 				}
-				m.imports[alias] = pythonImport{mod, "", n}
+				m.addImport(alias, pythonImport{module: mod, node: n})
 			} else {
-				m.imports[alias] = pythonImport{from, name, n}
+				m.addImport(alias, pythonImport{module: from, name: name, node: n})
 			}
 		}
 		return
@@ -462,7 +465,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	logging, checks := analysis.SplitLoggingChecks(checks)
 	routes := s.routeEntries()
 	dynamic := s.dynamicRouteEntries()
-	routes = append(routes, dynamic...)
+	routes = joinReadings(routes, dynamic)
 	resolvedSites := map[string]bool{}
 	for _, r := range dynamic {
 		resolvedSites[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true
@@ -509,6 +512,8 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	}
 	s.assemblePythonInputs(out)
 	s.followMethods(out)
+	doubtStored(out)
+	analysis.KeepUnreadAround(out)
 	for _, file := range s.files {
 		if m := s.modules[file]; m != nil {
 			e := m.evidence("file", m.tree.RootNode())

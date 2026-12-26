@@ -35,6 +35,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	}
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
+	a.guessed = a.guessed || b.guessed
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {

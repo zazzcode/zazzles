@@ -6,7 +6,7 @@
 
 ## Where findings come from
 
-Audit uses installed tools for npm, pnpm, Yarn, Python, and Composer-based PHP coverage. Bun
+Audit uses installed tools for npm, pnpm, Yarn, Python, Composer-based PHP and Maven coverage. Bun
 projects are found but [not audited yet](#bun-projects).
 
 | Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
@@ -17,6 +17,8 @@ projects are found but [not audited yet](#bun-projects).
 | Python lockfiles | OSV-Scanner | OSV | Detect vulnerabilities and report fix minimums | Enrich advisories |
 | PHP | `composer audit` | Packagist advisories from GitHub and FriendsOfPHP | None | Enrich advisories and supply fix targets |
 | Yarn | OSV-Scanner | OSV | Detect vulnerabilities in every package of `yarn.lock` | Enrich advisories |
+| Maven | OSV-Scanner | OSV | Detect vulnerabilities in every package that the `pom.xml` files resolve to | Enrich advisories; the fix targets stay as OSV-Scanner's output gives them |
+| Gradle | OSV-Scanner | OSV | Detect vulnerabilities in every Maven package of the supplied inventory | As for Maven |
 | Bun | None yet ([issue 398](https://github.com/zazzcode/zazzles/issues/398)) | None | None | None |
 
 Each advisory has a [source and identifiers](../../findings-schema.md#advisories-and-fixes).
@@ -46,6 +48,10 @@ scope exclusions.
 Each lockfile owns one project and its workspace members. Workspace claims come from npm's
 `workspaces`, pnpm's lockfile importers, the `workspaces` of a Yarn 1 project's root
 `package.json`, or the `@workspace:` entries of a Yarn 2 or later `yarn.lock`. Nested independently locked projects can be separate.
+A Maven project is a
+`pom.xml` with the [modules it lists](ecosystems.md#maven-projects-and-modules).
+A Gradle project is a directory with a Gradle build file and a
+[supplied inventory](ecosystems.md#inventory-that-the-build-wrote).
 Competing Node lockfiles in one directory or ambiguous membership fail the project. A claimed
 member that keeps a lockfile of its own is audited through its owner's lockfile, the one the
 package manager resolves it from; the member's own lockfile is not audited and the run

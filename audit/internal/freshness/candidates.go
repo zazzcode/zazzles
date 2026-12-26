@@ -664,6 +664,9 @@ func (c *CandidateClient) Has(ecosystem, name string) bool {
 // caller has charged the lookup to the projection allowance, so the capture's lookup allowance
 // is left as it was; the metadata byte allowance is shared.
 func (c *CandidateClient) ProjectionPackage(ctx context.Context, ecosystem, name string) {
+	if !CandidateEcosystem(ecosystem) {
+		return
+	}
 	before := c.limits.lookups
 	c.limits.lookups = max(c.limits.lookups, 1)
 	if RegistryCandidateKey(ecosystem, name) != "" {

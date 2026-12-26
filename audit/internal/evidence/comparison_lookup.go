@@ -31,13 +31,16 @@ var (
 // lookup reads the uncut tracking and units.
 var LookupLimit = 4 << 20
 
-// lookupEcosystems are the project ecosystems a --library query may name after its last @.
-var lookupEcosystems = []string{"composer", "npm", "php", "pnpm", "python", "yarn"}
+// lookupEcosystem reports whether a --library query may name the ecosystem after its last @: one that
+// Audit audits, or "composer", which names PHP packages.
+func lookupEcosystem(name string) bool {
+	return len(model.EcosystemOf(model.ProjectEcosystem(name)).Tools) > 0
+}
 
 // parseLibraryQuery splits NAME[@ECOSYSTEM] at the last @ when the rest is a known ecosystem,
 // so a scoped npm name such as @scope/pkg keeps its leading @.
 func parseLibraryQuery(query string) (name, ecosystem string) {
-	if i := strings.LastIndex(query, "@"); i > 0 && slices.Contains(lookupEcosystems, query[i+1:]) {
+	if i := strings.LastIndex(query, "@"); i > 0 && i < len(query)-1 && lookupEcosystem(query[i+1:]) {
 		return query[:i], query[i+1:]
 	}
 	return query, ""

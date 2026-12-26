@@ -101,7 +101,9 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	}
 	writeMemberTables(&b, h, members)
 	out.MemberTables = b.String()
-	out.Order = orderLine() + "\n"
+	if !h.onlyNotBuilt {
+		out.Order = orderLine() + "\n"
+	}
 	kept := 0
 	for _, v := range s.views {
 		order := orderOf(v)

@@ -4,11 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"path"
+	"slices"
 	"strings"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -302,7 +304,7 @@ func (q *queryBundle) assignMissingIDs(c *copyCompanion) error {
 }
 
 // rawBundle reads the saved evidence the builder and the evaluator read: each project's
-// lockfile, declarations, usage scan and tool outputs, and the platform evidence; with inputs
+// lockfile or inventory, declarations, usage scan and tool outputs, and the platform evidence; with inputs
 // it also restores the candidate inputs. Every file is bounded and checked against run.json.
 func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 	b := bundle{Manifest: q.m, Raw: q.raw, oldLayout: q.old}
@@ -341,6 +343,19 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 		}
 		for _, input := range []*model.Input{p.PythonDeclarations, p.CopyDeclarations, p.YarnDeclarations} {
 			if err := read(input, copyFileLimit); err != nil {
+				return b, err
+			}
+		}
+		if input := p.Inventory; input != nil {
+			if err := read(input, schema.InventoryLimit); err != nil {
+				return b, err
+			}
+			if err := checkInventory(p, q.raw[input.Path]); err != nil {
+				return b, invalidFile(input.Path, 0, err)
+			}
+		}
+		for _, source := range p.Sources {
+			if err := read(&source.Raw, copyByteLimit); err != nil {
 				return b, err
 			}
 		}
@@ -527,6 +542,89 @@ func nameAt(location string) string {
 		return location[i+len("node_modules/"):]
 	}
 	return path.Base(location)
+}
+
+// noCopies says which projects of the asked range have no installed copies in an answer, "" when nothing says
+// that one has none, and whether no other project can have any. Audit does not count the copies of a project
+// that needs an inventory yet, with or without a companion.
+func (q *queryBundle) noCopies(project string) (reason string, only bool) {
+	var projects []model.Project
+	var states []depdigest.NamedState
+	for _, p := range q.m.Projects {
+		if project != "" && p.Project.Dir != project {
+			continue
+		}
+		// The status of the project itself is the one from before its tool ran.
+		p.Project.Status, p.Project.Reason = p.Outcome, p.OutcomeReason
+		projects = append(projects, p.Project)
+		if p.Project.Status != "excluded" && model.EcosystemOf(p.Project.Ecosystem).NeedsInventory() {
+			f, err := q.loadFindings()
+			for _, found := range f.Projects {
+				if found.Dir == p.Project.Dir && found.Ecosystem == p.Project.Ecosystem {
+					p.Project.Libraries = found.Libraries
+				}
+			}
+			state := depdigest.StateOf(p.Project, q.inventory(p))
+			state.Clean = state.Clean && err == nil
+			states = append(states, depdigest.NamedState{Dir: p.Project.Dir, InventoryState: state})
+		}
+	}
+	names, only := model.InventoryEcosystems(projects)
+	if len(names) == 0 {
+		return "", false
+	}
+	return "Audit does not count installed copies for " + strings.Join(names, " and ") + " yet" + depdigest.WhereInstead(states), only
+}
+
+// inventory is the saved inventory of a project, nil when it has none or it cannot be read.
+func (q *queryBundle) inventory(p projectRun) *inventory.Inventory {
+	if p.Inventory == nil {
+		return nil
+	}
+	data, err := q.load(p.Inventory.Path, p.Inventory.SHA256, schema.InventoryLimit)
+	if err != nil {
+		return nil
+	}
+	packages, err := inventory.Decode(data)
+	if err != nil {
+		return nil
+	}
+	return &packages
+}
+
+// orNoCopies returns the lines of an answer that is built from copies. When a project of the asked range has
+// no copies, a note beside the output says so. It is no failure. A workspace member is in a Node project.
+func (q *queryBundle) orNoCopies(o queryOptions, lines []outLine) ([]outLine, error) {
+	reason, _ := q.noCopies(o.project)
+	if reason == "" || o.memberView != nil {
+		return lines, nil
+	}
+	return nil, &queryError{exit: exitOK, lines: lines, object: object{{"note", "copies_not_computed"}, {"message", reason}}}
+}
+
+// unknownCopy is the answer for a copy or a package that no counted copy has. A package that an inventory of
+// the asked range names is known: its copies were not counted.
+func (q *queryBundle) unknownCopy(o queryOptions) error {
+	reason, _ := q.noCopies(o.project)
+	unknown := &queryError{exit: exitUsage, object: object{{"error", "unknown_id"}, {"id", o.args[0]}}}
+	if reason == "" || o.memberView != nil {
+		return unknown
+	}
+	for _, p := range q.m.Projects {
+		if o.project != "" && p.Project.Dir != o.project {
+			continue
+		}
+		packages := q.inventory(p)
+		if packages == nil {
+			continue
+		}
+		for _, m := range packages.Modules {
+			if slices.ContainsFunc(m.Packages, func(p inventory.Package) bool { return o.args[0] == p.Name || o.args[0] == p.ID() }) {
+				return bundleFailure("copies_not_computed", entry{"message", reason})
+			}
+		}
+	}
+	return unknown
 }
 
 var errNoCompanion = errors.New("the bundle has no remediation companion; copies were not computed")

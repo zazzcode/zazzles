@@ -1,0 +1,47 @@
+{
+  "schema": "zazzles.audit/v1",
+  "audit_version": "dev",
+  "generated_at": "2026-12-25T12:00:00Z",
+  "target": "zz-maven",
+  "scope": "all",
+  "layout": "workspace",
+  "ecosystems": [
+    "maven"
+  ],
+  "projects": [
+    {
+      "dir": ".",
+      "name": "zz-parent",
+      "language": "Java",
+      "ecosystem": "maven",
+      "workspaces": [
+        ".",
+        "app",
+        "lib"
+      ],
+      "tool": {
+        "name": "osv-scanner",
+        "version": "2.7.1"
+      },
+      "status": "audited",
+      "inputs": [
+        {
+          "path": "raw/projects/1/osv-scanner-all.json",
+          "sha256": "c05612163f28d8aab0271f0c3734d944bfb5fe87ab74824e5aa54ba0d69313f4",
+          "scope": "all"
+        }
+      ],
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "unknown": 0,
+        "libraries": 0
+      },
+      "libraries": []
+    }
+  ],
+  "limits": []
+}

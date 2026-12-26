@@ -19,6 +19,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -100,6 +101,12 @@ type projectRun struct {
 	// YarnDeclarations is a Yarn project's raw/projects/<n>/yarn-declarations.json: its members'
 	// declarations, root resolutions and registry setting, read by replay instead of the target.
 	YarnDeclarations *model.Input `json:"yarn_declarations,omitempty"`
+	// Inventory is raw/projects/<n>/inventory.json, which Audit wrote for a project whose ecosystem
+	// has no lockfile. Replay reads it instead of the target.
+	Inventory *model.Input `json:"inventory,omitempty"`
+	// Sources holds the osv-scanner.toml that the pass over the inventory used, in the form of a
+	// Python input's sources. It is absent when the pass used none.
+	Sources []pythonSource `json:"sources,omitempty"`
 	// ManifestDrift lists the manifest declarations the saved lock has no root or importer
 	// entry for; written only when there is one.
 	ManifestDrift []manifestDrift `json:"manifest_drift,omitempty"`
@@ -176,6 +183,12 @@ type bundle struct {
 	// captureCopyDeclarations saves the policy whose limits the findings state without reading
 	// the settings again. It is not saved.
 	yarnReleaseAge map[int]*copyDeclarations
+	// maven holds what discovery read of each Maven project, by directory, and mavenRegistry the
+	// one registry client of the run, which reads each document once. Neither is saved.
+	maven         map[string]run.MavenInput
+	mavenRegistry *maven.HTTPRegistry
+	// suppliedInventories are the files of --java-inventory by project directory. They are not saved.
+	suppliedInventories map[string]string
 	// vars is the environment a run or ingest reads declarations with; it is not saved.
 	vars sysenv.Vars
 	// lifecycleSchedule is the snapshot the runtime lifecycle object is read against;
@@ -210,7 +223,7 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 	}
 	slices.Sort(m.Ecosystems)
 	m.Ecosystems = slices.Compact(m.Ecosystems)
-	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks}
+	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks, maven: d.Maven}
 }
 
 func layout(projects []model.Project) string {
@@ -259,6 +272,9 @@ func digest(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// errUnsupportedEvidence refuses the output of a tool that Audit does not read for the project.
+var errUnsupportedEvidence = errors.New("unsupported tool evidence")
+
 func (b *bundle) normalize() model.Findings {
 	m := &b.Manifest
 	f := model.Findings{Schema: model.Schema, AuditVersion: m.AuditVersion, GeneratedAt: m.GeneratedAt, Target: m.Target,
@@ -272,12 +288,16 @@ func (b *bundle) normalize() model.Findings {
 			var limits []string
 			var err error
 			// The path is chosen by ecosystem before tool name: a Yarn project's OSV-Scanner
-			// evidence never reaches the Python reader (D-3).
+			// evidence never reaches the Python reader (D-3), nor does that of any other ecosystem.
 			switch {
 			case computed.Ecosystem == model.EcosystemYarn:
 				libraries, limits, err = b.yarnLibraries(*p)
-			case run.PythonTool(computed.Tool.Name):
+			case model.EcosystemOf(computed.Ecosystem).Inventory:
+				libraries, limits, err = b.inventoryLibraries(*p)
+			case computed.Ecosystem == "python" && run.PythonTool(computed.Tool.Name):
 				libraries, computed.PythonInputs, computed.Inputs, limits, err = b.pythonLibraries(*p)
+			case run.PythonTool(computed.Tool.Name):
+				err = errUnsupportedEvidence
 			case computed.Tool.Name == run.Composer:
 				libraries, limits, err = b.composerLibraries(*p)
 			default:
@@ -377,7 +397,7 @@ func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string
 	case "pnpm":
 		libraries, limits, err = pnpm.Read(raw)
 	default:
-		err = errors.New("unsupported tool evidence")
+		err = errUnsupportedEvidence
 	}
 	if err != nil {
 		return nil, limits, err

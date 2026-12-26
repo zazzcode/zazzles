@@ -47,10 +47,11 @@ const (
 )
 
 // Match reads the entries of one advisory for a package of its repository. It returns false when
-// they name other packages only. An advisory without entries settles nothing.
+// they name other packages only. An advisory without entries settles nothing, and neither does one
+// for an ecosystem without a feed.
 func Match(ecosystem, name string, entries []Entry) (Line, bool) {
 	l := Line{ecosystem: ecosystem, order: orderOf(ecosystem)}
-	if len(entries) == 0 {
+	if len(entries) == 0 || feedName(ecosystem) == "" {
 		l.parts = []part{{state: Undecided}}
 		return l, true
 	}
@@ -155,15 +156,9 @@ func nearName(ecosystem, want, written string) bool {
 	})
 }
 
-// feedName is GitHub's name of an ecosystem.
+// feedName is GitHub's name of an ecosystem, or "" for one that Audit does not ask GitHub about.
 func feedName(ecosystem string) string {
-	switch ecosystem {
-	case "python":
-		return "pip"
-	case "php":
-		return "composer"
-	}
-	return "npm"
+	return model.EcosystemOf(model.ProjectEcosystem(ecosystem)).Feed
 }
 
 func normalName(ecosystem, name string) string {
@@ -300,15 +295,5 @@ func (l Line) Blocked(name string) []model.OSVAffected {
 	if len(ranges) == 0 {
 		return nil
 	}
-	return []model.OSVAffected{{Ecosystem: osvName(l.ecosystem), Package: name, Ranges: ranges}}
-}
-
-func osvName(ecosystem string) string {
-	switch ecosystem {
-	case "python":
-		return "PyPI"
-	case "php":
-		return "Packagist"
-	}
-	return "npm"
+	return []model.OSVAffected{{Ecosystem: model.OSVEcosystem(model.ProjectEcosystem(l.ecosystem)), Package: name, Ranges: ranges}}
 }

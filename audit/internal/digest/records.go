@@ -379,7 +379,7 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 	groups := b.moveGroups(p)
 	change := ""
 	for _, g := range groups {
-		change = largerChange(change, b.policy.ChangeSize(g.From, g.To))
+		change = largerChange(change, b.changeSize(g.From, g.To))
 	}
 	if change == "" {
 		change = changeUnknown

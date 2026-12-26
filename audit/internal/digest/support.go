@@ -2,6 +2,7 @@ package digest
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -58,17 +59,28 @@ func writeSupport(b *strings.Builder, h Header, c collapse) {
 // the unknown ends, the projects without readable inputs, and the age of the dates.
 func SupportCollapsed(texts []model.SupportText) []string {
 	warnings, unknown, unread := 0, 0, 0
+	basis, notBuilt := "", []string(nil)
 	for _, t := range texts {
+		if t.NotBuilt {
+			if !slices.Contains(notBuilt, t.Basis) {
+				notBuilt = append(notBuilt, t.Basis)
+			}
+			continue
+		}
+		// Every other project of a bundle has the same day and the same dates.
+		basis = t.Basis
 		warnings, unknown = warnings+len(t.Warnings), unknown+len(t.Unknown)+t.OtherUnknown
 		if t.Unread {
 			unread++
 		}
+	}
+	if basis == "" {
+		return notBuilt
 	}
 	out := []string{quantity(warnings, "package") + " with an end within twelve months or in the past.",
 		quantity(unknown, "package") + " with an unknown end of the installed, a proposed or the newest version. That does not mean supported."}
 	if unread > 0 {
 		out = append(out, quantity(unread, "project")+" with a missing or not fully readable lockfile or input, so package dates can be missing there.")
 	}
-	// Every project of a bundle has the same day and the same dates.
-	return append(out, texts[0].Basis)
+	return append(append(out, notBuilt...), basis)
 }

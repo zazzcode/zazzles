@@ -48,6 +48,32 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		if contract == nil || !reflect.DeepEqual(contract, use.APIModel) {
 			return nil, fmt.Errorf("unsupported or conflicting verified %s API contract", family.Label)
 		}
+		if family.Name == "sql" && language == lang.Java && contract.ID != SQLTextContract {
+			return nil, fmt.Errorf("Java supports only statement text")
+		}
+		if family.Name == "deserialization" {
+			javaSource := language == lang.Java
+			javaFacts := use.Deserialization != nil && use.Deserialization.ContractID == JavaDeserializationContract
+			if javaSource != (contract.ID == JavaDeserializationContract) || javaSource != javaFacts || javaSource && !validJavaDeserialization(use) {
+				return nil, fmt.Errorf("Java decoder contract, data or configuration mismatch")
+			}
+		}
+		if family.Name == "code" {
+			if (language == lang.Java) != javaCodeContract(contract.ID) {
+				return nil, fmt.Errorf("code contract %q and Java source language disagree", contract.ID)
+			}
+			if language == lang.Java {
+				if !validJavaCode(use, contract.ID) {
+					return nil, fmt.Errorf("Java code facts disagree with contract %q", contract.ID)
+				}
+			}
+		}
+		if family.Name == "redirect" && (language == lang.Java) != (contract.ID == JavaRedirectContract) {
+			return nil, fmt.Errorf("redirect contract and Java source language disagree")
+		}
+		if family.Name == "command" && (language == lang.Java) != (contract.ID == JavaRuntimeContract) {
+			return nil, fmt.Errorf("command contract and Java source language disagree")
+		}
 		if family.Name == "path" && (language == lang.Java) != (contract.ID == JavaReadStringContract) {
 			return nil, fmt.Errorf("path contract and Java source language disagree")
 		}

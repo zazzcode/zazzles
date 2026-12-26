@@ -56,7 +56,7 @@ func (s *pythonSet) buildSummary(m *pythonModule, fn *sitter.Node, depth int) *p
 				}
 			}
 			target, k := s.resolve(m, name, 0)
-			if target == nil || target.funcs[k] == nil || s.staticInvalid[m.file+":"+strings.Split(name, ".")[0]] || s.staticInvalid[target.file+":"+k] {
+			if target == nil || target.funcs[k] == nil || !s.certainFunction(m, name) || s.staticInvalid[m.file+":"+strings.Split(name, ".")[0]] || s.staticInvalid[target.file+":"+k] {
 				c.Reject("unmodeled_call", m.file, n)
 			} else {
 				d := s.buildSummary(target, target.funcs[k], depth+1)

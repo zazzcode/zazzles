@@ -59,6 +59,11 @@ func (r pythonRoute) registeredIn() *pythonModule {
 	return r.module
 }
 
+// mountOpen reports a route whose mount is not read, so its path can lack a part.
+func (r pythonRoute) mountOpen() bool {
+	return slices.ContainsFunc(r.gaps, func(g analysis.Gap) bool { return g.Kind == "route_mount_unresolved" })
+}
+
 func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonReceiver {
 	if depth > 8 {
 		return pythonReceiver{}

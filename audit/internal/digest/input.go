@@ -58,8 +58,8 @@ type ProjectInput struct {
 	// Locked holds the lockfile's resolved and integrity per location, when the lockfile
 	// records them.
 	Locked map[string]LockEntry
-	// Policy orders and matches versions of the project's ecosystem; a zero policy compares
-	// versions as semver.
+	// Policy orders and matches versions of the project's ecosystem. A zero policy gets the version
+	// scheme of the ecosystem, and compares nothing for an ecosystem without one.
 	Policy facts.VersionPolicy
 	// Usage is the project's captured usage scan; nil when it was not assessed.
 	Usage *usage.Result
@@ -68,6 +68,10 @@ type ProjectInput struct {
 	// packageManager pin), 0 when it is not known. Neither is saved: both come from the bundle.
 	YarnLock bool
 	YarnLine int
+	// Inventory is set for a project whose evidence is a saved inventory.
+	Inventory *InventorySource
+	// State is what the run saved about such a project, nil when only its findings say something about it.
+	State *InventoryState
 }
 
 // LockEntry is a lockfile entry's source evidence.

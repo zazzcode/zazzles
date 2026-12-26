@@ -49,9 +49,12 @@ func inline(s string) template.HTML {
 	return template.HTML(b.String())
 }
 
-// outcome is inline for an outcome paragraph, with a link to the recorded limits it points to.
+// outcome is inline for an outcome paragraph, with links to the places on this page that it points to.
 func outcome(s string) template.HTML {
-	return template.HTML(strings.ReplaceAll(string(inline(s)), digest.LimitsPlace, `<a href="#limits">`+digest.LimitsPlace+`</a>`))
+	const packages = "Affected packages"
+	s = strings.ReplaceAll(s, digest.FindingsPlace, packages+" and `findings.json`")
+	return template.HTML(strings.NewReplacer(digest.LimitsPlace, `<a href="#limits">`+digest.LimitsPlace+`</a>`,
+		packages, `<a href="#packages">`+packages+`</a>`).Replace(string(inline(s))))
 }
 
 // plain is a line of digest Markdown without its marks, for data attributes.

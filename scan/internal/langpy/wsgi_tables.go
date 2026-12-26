@@ -25,6 +25,8 @@ type wsgiTable struct {
 	nested bool
 	// read: the path reads inside that value, it does not only test its keys.
 	read bool
+	// open is the name of an import of the table, when another import of it can apply.
+	open string
 }
 
 func (t *wsgiTable) id() string { return t.module.file + ":" + t.name }
@@ -62,6 +64,7 @@ type wsgiCallback struct {
 	followed, named, wrapped map[string]bool
 	results                  map[string]wsgiResult
 	frozen                   *pythonStaticValue
+	guessed                  string // of the table that is read now, see pythonStatic
 	// ids holds the table and the function of each entry ID.
 	ids  map[string]string
 	work int
@@ -376,6 +379,9 @@ func (c *wsgiCallback) variable(m *pythonModule, name string) wsgiMark {
 			c.variable(target, filled)
 		}
 		c.names = names
+	}
+	if !c.set.certain(m, name) {
+		c.variables[id].open = name
 	}
 	return wsgiMark{headers: wsgiHeaders(target.vars[key]), refs: []wsgiRef{{c.variables[id], false, "map"}}}
 }

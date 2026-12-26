@@ -583,10 +583,8 @@ func moduleSpecifiers(m *sourceModule, dynamic bool) []string {
 				specs = append(specs, spec)
 			}
 		case "call_expression":
-			if fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments"); fn != nil && args != nil && args.NamedChildCount() == 1 && (fn.Kind() == "identifier" && fn.Utf8Text(m.src) == "require" || dynamic && fn.Kind() == "import") {
-				if spec, ok := stringLiteral(args.NamedChild(0), m.src); ok {
-					specs = append(specs, spec)
-				}
+			if loader, spec, ok := loadCall(n, m.src); ok && (loader == "require" || dynamic) {
+				specs = append(specs, spec)
 			}
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {

@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 type savedEvidenceIndex struct {
@@ -126,6 +128,14 @@ func validateSavedControlIndices(u CandidateUse) error {
 		}
 	}
 	if f := u.Command; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		if !scanreceipt.CommandBinding(u.Sink.Span.File, f.Operation, f.ContractID, id, library) {
+			return errors.New("command: source, operation and API contract disagree")
+		}
+
 		for i, path := range f.Paths {
 			if !savedIndicesInRange(path.Controls, context) {
 				return fmt.Errorf("command.paths[%d].controls: evidence index out of bounds", i)
@@ -136,12 +146,30 @@ func validateSavedControlIndices(u CandidateUse) error {
 				return fmt.Errorf("command.operands[%d].context: evidence index out of bounds", i)
 			}
 		}
+		if f.ContractID == scanreceipt.JavaRuntimeVector && !validJavaCommandVector(u) {
+			return errors.New("command.operands: Java vector evidence disagrees with position")
+		}
+	}
+	if u.Code != nil {
+		if problem := checkSavedCode(u); problem != "" {
+			return errors.New(problem)
+		}
+	}
+	if u.Redirect != nil {
+		if problem := savedRedirect(u).Check(); problem != "" {
+			return errors.New(problem)
+		}
 	}
 	if f := u.Upload; f != nil {
 		for i, control := range f.TypeControls {
 			if control.Context < 0 || control.Context >= context {
 				return fmt.Errorf("upload.type_controls[%d].context: evidence index out of bounds", i)
 			}
+		}
+	}
+	if u.Deserialization != nil || u.Kind == DeserializationKind {
+		if problem := checkSavedDecoder(u); problem != "" {
+			return errors.New(problem)
 		}
 	}
 	if f := u.Deserialization; f != nil {
@@ -353,4 +381,110 @@ func validSavedPathIndices(parent reflect.Type, v reflect.Value, key string, cou
 		}
 	}
 	return true
+}
+
+func validJavaCommandVector(u CandidateUse) bool {
+	f := u.Command
+	v := scanreceipt.JavaCommandVector{
+		Sink: javaSite(u.Sink), ShellCommand: f.EffectiveShellMode == "enabled", Context: len(u.Context), Positions: len(f.Operands),
+		Paths: len(f.Paths), Dependencies: len(u.Dependencies),
+		Evidence: func(i int) (scanreceipt.Site, string) { e := u.Context[i]; return javaSite(e), e.Text },
+		Position: func(i int) scanreceipt.CommandPosition { return scanreceipt.CommandPosition(f.Operands[i]) },
+		Link: func(i int) scanreceipt.CommandLink {
+			p, d := f.Paths[i], u.Dependencies[i]
+			if len(d.Transfers) == 0 {
+				return scanreceipt.CommandLink{}
+			}
+			return scanreceipt.CommandLink{Dependency: p.Dependency, Operand: p.Operand, SinkSlot: d.SinkSlot, Transfer: javaSite(d.Transfers[len(d.Transfers)-1])}
+		},
+	}
+	return v.Valid()
+}
+
+func savedRedirect(u CandidateUse) scanreceipt.Redirect {
+	f := u.Redirect
+	r := scanreceipt.Redirect{Sink: javaSite(u.Sink), Operation: f.Operation, Contract: f.ContractID, Paths: len(f.Paths), Dependencies: len(u.Dependencies)}
+	if u.APIModel != nil {
+		r.API, r.Library = u.APIModel.ID, u.APIModel.Library
+	}
+	if len(f.Paths) > 0 {
+		r.Operand = f.Paths[0].Operand
+	}
+	if len(u.Dependencies) > 0 {
+		d := u.Dependencies[0]
+		r.SinkSlot = d.SinkSlot
+		if len(d.Transfers) > 0 {
+			r.Transfer = javaSite(d.Transfers[len(d.Transfers)-1])
+		}
+	}
+	if u.Completeness != nil {
+		sites := u.Completeness.Evidence["redirect_operand"]
+		r.Citations = len(sites)
+		if len(sites) > 0 {
+			r.Citation = javaSite(sites[0])
+		}
+	}
+	return r
+}
+
+// Keep conversion local. Both readers check the same native references.
+func checkSavedCode(u CandidateUse) string {
+	f := u.Code
+	c := scanreceipt.Code{Sink: javaSite(u.Sink), Kind: u.Kind, Operation: f.Operation, Contract: f.ContractID,
+		ExecutionContext: f.ExecutionContext, Shape: f.Shape, Constraint: f.Constraint, Paths: len(f.Paths), Dependencies: len(u.Dependencies)}
+	if u.APIModel != nil {
+		c.API, c.Library = u.APIModel.ID, u.APIModel.Library
+	}
+	if len(f.Paths) > 0 {
+		p := f.Paths[0]
+		c.Dependency = p.Dependency
+		c.Operand, c.Protection, c.Controls = p.Operand, p.Protection, len(p.Controls)
+	}
+	if len(u.Dependencies) > 0 {
+		d := u.Dependencies[0]
+		c.SinkSlot, c.Source = d.SinkSlot, javaSite(d.Source)
+		if len(d.Transfers) > 0 {
+			c.Transfer = javaSite(d.Transfers[len(d.Transfers)-1])
+		}
+	}
+	if u.Completeness == nil {
+		return scanreceipt.CheckCode(c, u.Context, nil, javaSite)
+	}
+	return scanreceipt.CheckCode(c, u.Context, u.Completeness.Evidence, javaSite)
+}
+
+func checkSavedDecoder(u CandidateUse) string {
+	d := scanreceipt.Decoder{Sink: javaSite(u.Sink), Kind: u.Kind,
+		FindingStatus: u.Assessment.FindingStatus, AssessmentProtection: u.Assessment.Protection,
+		Dependencies: len(u.Dependencies)}
+	if u.APIModel != nil {
+		d.API, d.Library = u.APIModel.ID, u.APIModel.Library
+	}
+	if f := u.Deserialization; f != nil {
+		d.Operation, d.Contract, d.Paths = f.Operation, f.ContractID, len(f.Paths)
+		d.Capability, d.OptionGap, d.Option, d.Version = f.Capability, f.OptionGap, f.Option, f.Version
+		if len(f.Paths) > 0 {
+			p := f.Paths[0]
+			d.Dependency = p.Dependency
+			d.Operand, d.Protection, d.Controls = p.Operand, p.Protection, len(p.Controls)+len(f.Controls)
+		}
+		if len(u.Dependencies) > 0 {
+			dep := u.Dependencies[0]
+			d.SinkSlot, d.Source = dep.SinkSlot, javaSite(dep.Source)
+			if len(dep.Transfers) > 0 {
+				d.Transfer = javaSite(dep.Transfers[len(dep.Transfers)-1])
+			}
+		}
+	}
+	var roles map[string][]Evidence
+	if c := u.Completeness; c != nil {
+		roles = c.Evidence
+		for _, g := range u.Gaps {
+			if g.Kind == "java_deserialization_type_policy" && g.At == u.Sink.Span && g.Detail != "" {
+				d.TypePolicyGap = slices.Contains(c.Blockers, g) && slices.Contains(c.Coverage, g)
+				break
+			}
+		}
+	}
+	return scanreceipt.CheckDecoder(d, u.Context, roles, javaSite)
 }

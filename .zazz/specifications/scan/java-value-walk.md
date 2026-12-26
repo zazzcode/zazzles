@@ -68,7 +68,11 @@ without reading it against this contract).
    side of `&&` and `||` and each arm of a conditional expression, is evaluated on a copy of the names, and the
    copies are joined. A pattern variable takes the value of the expression that it is matched against, and is a name
    only where Java keeps it: where the match is known to have held, which includes the code after an `if`
-   without `else` whose branch ended and after a loop that ends only when its condition is false. Leaving a scope gives a name the binding that it had before the scope. A call that
+   without `else` whose branch ended and after a loop that ends only when its condition is false. **One rule for scopes:** every body is a scope of its own, with or without braces: a block, a branch,
+   a loop body, a group of a `switch`, a `catch`. A name that a body brings in, by a declaration or by a
+   pattern, ends with that body, and the name then has the binding that it had before. The one exception is
+   a declaration in a `switch` group, which the later groups of that `switch` know; a pattern name is never
+   carried on. A call that
    the walk does not know gives the join of its receiver and arguments, marked as not fully read, with one gap
    `java_call_unread` at the call when that join holds an input and the result is used: assigned, passed on
    or returned. A result that is dropped, or used only in a condition, gives no gap. An object creation and
@@ -77,8 +81,7 @@ without reading it against this contract).
    not know evaluates its children, joins them, and is marked the same way. No expression ends the walk.
 3. **Statements.** A local declaration and an assignment set the value of the name; a later assignment
    replaces it. A block, `if`/`else`, `switch`, `try` with resources, `catch` and `finally`, and the loops are
-   walked: each branch starts from a copy of the values and the copies are joined after it. A local that one
-   group of a `switch` declares is known in the groups after it. A loop body is
+   walked: each branch starts from a copy of the values and the copies are joined after it. The scopes follow the one rule of Decision 2. A loop body is
    walked once and joined with the state before it; the body of a `do` always runs, so its state is not
    joined with the one before. When the body, the condition or the update of a loop
    changes a name that was set outside it, a later round can bring a value that the single walk did not
@@ -145,17 +148,30 @@ hold a request value; collections; lambdas and inner classes as values; types; t
 
 ## Acceptance
 
-0. **Generated programs.** `TestJavaValueWalkGenerated` builds handler bodies at random from the statement
-   and expression kinds of Decisions 2 and 3 (declarations, assignments, `+`, conditional expressions,
-   `if`, `switch`, `try`/`catch`/`finally`, the loops, `break`, `continue`, `return`, pattern variables,
-   same-class methods), runs each body in a small interpreter over all its paths to a bounded number of
-   loop rounds, and compares with the walk. For every generated call: the walk does not panic; an input
-   that can arrive at an argument is in the record, or the record carries a limit, or (the stated loop
-   limit) there is no record because no argument holds an input after one round; a record without a limit
-   names no input that cannot arrive, outside the known over-approximations of `catch`. The seeds are
-   fixed, the test runs at least 20,000 programs in the ordinary test run and 1,000 under the race
-   detector, and it prints the seed of a failure. Run it once with 200,000 for the pull request. Labels,
-   lambdas and record patterns are not generated; they have rows in the table of step 1.
+0. **Generated programs.** `TestJavaValueWalkGenerated` builds handler bodies at random, runs each in a small
+   interpreter that is written apart from the walk, over all its paths to a bounded number of loop rounds,
+   and compares with the walk. For every generated call: the walk does not panic; an input that can arrive
+   at an argument within one round is in the record; an input that can arrive only in a later round is in
+   the record, or the record carries `java_loop_unresolved`, or there is no record because no argument
+   holds an input after one round (the stated loop limit); a record without a limit names no input that
+   cannot arrive, outside the known over-approximation of `catch`. Only a call that itself has a
+   `work_limit` gap is excused. The seeds are fixed; the test runs at least 20,000 programs in the ordinary
+   test run and 1,000 under the race detector, prints the seed of a failure, and can run another range of
+   seeds. Run it once with 200,000 for the pull request.
+   - **It generates:** declarations, assignments, `+`, conditional expressions, `&&` and `||`, `if` with and
+     without `else`, bodies with and without braces, `switch` with groups and fallthrough,
+     `try`/`catch`/`finally`, `for`, enhanced `for`, `while`, `do`, `break`, `continue`, `return`, `yield`,
+     type patterns of `instanceof` with a field of the same name in the class, also negated before an exit,
+     and same-class methods.
+   - **It does not generate, and the table of step 1 holds these:** labels, lambdas, record patterns, type
+     patterns and guards in `case`, `try` with resources, casts, `n++`, object creation, field access,
+     arrays, comparisons, unread statements, arrow-form `switch`, recursion, depth past three and two
+     methods of one name.
+   - **Rules that the interpreter cannot see, held by the table of step 1 only:** the exemption of a `for`
+     head name by its text, the overridable gap, and every rule about statement text. The interpreter
+     follows inputs, not text.
+   - Breaking one of these rules of the walk makes the generated test fail: the loop mark inside a loop, the
+     loop mark on a value after it, `finally` for an exit, the scope of a pattern name.
 1. **The walk.** `TestJavaValueWalk`, table-driven on small handlers, asserts for a marked call which inputs
    reach which argument and which gaps are written:
    - declaration, reassignment, `+=`, concatenation, a cast, a conditional expression;
@@ -171,6 +187,9 @@ hold a request value; collections; lambdas and inner classes as values; types; t
    - an assignment on the right side of `&&` and in both arms of a conditional expression: both values reach
      the call; a pattern variable of `instanceof` and of a `case`;
    - `return port.f(value)`: one `java_call_unread`;
+   - a negated pattern before an exit, `if (!(a instanceof String held)) break;`, in a `switch` group and in
+     a loop body without braces, with a class field `held` used after the group or the loop: the field is
+     no input;
    - a pattern variable whose name a later block declares again, in an `if`, a `for`, a `try` and a `switch`,
      and before a field of the same name in the statement text: no failure, and the field is no input;
    - a `for` whose head declares the statement text and whose update calls a method or reads a name that an
@@ -238,3 +257,8 @@ ended on valid Java; a failure of the walk leaves a gap and never ends the scan;
 head name is stated as a rule; exits from a `try` take the state after `finally`; the overridable gap does
 not depend on inputs. The loop rule had failed in a third form, so its acceptance is now a test on generated
 programs and no longer a list of shapes.
+
+2026-12-26, after review pass 3: the scope of a name had failed in a third form (an input lost, a failed
+scan, a name that outlived its body), so scopes are one rule in Decision 2 and no longer handled per
+statement. Acceptance step 0 says what the generated test holds and what only the table holds, and excuses
+only the call that has a `work_limit` gap.

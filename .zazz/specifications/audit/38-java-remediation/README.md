@@ -4,7 +4,8 @@
 [Capabilities](../../../proposals/audit-java-capabilities.md) · [Results of step 0](../../../evaluation/audit-java-step-0.md) ·
 [Research and learnings](../../../learnings/audit-java/README.md)
 
-**Drafted 2026-12-25, revised 2026-12-26 after two review passes.** A plan alone gives no permission to build.
+**Drafted 2026-12-25, revised 2026-12-26 after two review passes, and brought up to the search as it was built
+and measured that day.** A plan alone gives no permission to build.
 This plan takes the place of the outline "Later phases" of the [phase 1 plan](../37-java/README.md#later-phases),
 in another order ([D-26](#shared-design-and-decisions)). Phase 1 exists as code in open pull requests, and one
 slice of this plan is built; [how to build from here](#how-to-build-from-here) says what stands where.
@@ -76,7 +77,9 @@ Many tools plan dependency changes. They share four steps, and this plan takes a
    worse ([D-30](#shared-design-and-decisions)).
 4. **Take the smallest changes that clear the most, in order, and check them together.** The choice is the route
    order that Audit already has: a move inside the breaking line before one across it, a raise before a pin. The
-   plan is a chain: each step is tried on top of the ones before it, and the whole is resolved once more.
+   plan is a chain: each step is tried on top of the ones before it, and the whole is resolved once more. Where
+   a small step made a large one unfit, the search also makes the plan that begins with the large one, and
+   keeps the better of the two.
 
 What Audit does **not** take from that practice: a solver of its own, a search over all version combinations, and
 any rule that says what Maven will do. Where this plan needs to know what Maven does, a small case project says
@@ -109,65 +112,68 @@ it, and real Maven's result is the expected value of a test.
 
 ## Measured plans
 
-A prototype of the search was run on the three samples on 2026-12-26, on the resolver as built. The saved plans
-are in `<container>/_test-findings/audit-37/plans-2026-12-26-new-core/`. All runs had the bounds 200 trials and
-300 seconds, and asked OSV by name and version with a client of the prototype, not with the lookup that
-[38c](38c-maven-release-facts.md) chooses.
+The search is built as a prototype outside the repository, on the resolver as built, and was run on the three
+samples on 2026-12-26. The records are in `<container>/_test-findings/audit-38-cases/out-fit-built/`, with a
+page that says what is where. Every search had the bounds 400 trials, 300 seconds and 5,000 documents, and none
+reached a bound. OSV was asked by name and version with a client of the prototype, not with the lookup that
+[38c](38c-maven-release-facts.md) chooses. Only public package names were sent.
 
-**Without a rule for fit:**
+**The three samples, in three states of the search:**
 
-| Sample | Vulnerable packages | Cleared | Changes | Trials | Documents | Seconds |
-|---|---:|---:|---:|---:|---:|---:|
-| verademo | 33 | 30 | 19 | 84 | 1,486 | 74.6 |
-| WebGoat | 3 | 3 | 3 | 4 | 531 | 6.7 |
-| BenchmarkJava | 15 | 9 | 3 | 18 | 452 | 14.0 |
-
-**The same plans, replayed with a count of the edges on which a library does not get what it asks for,** by a
-small program in a copy of the prototype. It counted two kinds, below and across a major line:
-
-| Sample | Edges | Misfits before the plan | After the plan | What the plan adds |
-|---|---:|---:|---:|---|
-| verademo | 131 | 4 | 58 | 55. Eight of the 19 changes add none; they clear 11 packages. Nine changes add misfits across a major line; they clear 17. The raise of `keycloak-saml-core` to 26 alone leaves 19 libraries asking for Jakarta packages of another major version |
-| WebGoat | 500 | 10 | 10 | None |
-| BenchmarkJava | 479 | 46 | 49 | 6, all one patch below: a package held at 1.0.0 where two libraries ask for 1.0.1, and four siblings held behind a pinned one |
-
-**With the rule tried in that copy.** A change whose trial adds a misfit is refused. No companion was built,
-so each change stands alone. The first run had the kinds `below` and `across`; the second also had `apart`, which
-is the rule of this plan ([D-30](#shared-design-and-decisions)).
-
-| Sample | Kinds | Cleared | Changes | Left | Trials | Documents | Seconds |
-|---|---|---:|---:|---:|---:|---:|---:|
-| verademo | `below`, `across` | 13 | 10 | 20 | 159 | 1,588 | 81.8 |
-| verademo | all three | 9 | 7 | 24 | 180 | 1,561 | 94.0 |
-| WebGoat | both runs | 3 | 3 | 0 | 4 | 531 | 7.7 and 6.9 |
-| BenchmarkJava | both runs | 8 | 2 | 7 | 20 | 460 | 18.4 and 14.3 |
-
-**What the three plans become under the rule of this plan.** Measured means: the search was run with the three
-kinds and without companions. Everything about companions is reasoning from the refusals of that run and was
-not run.
-
-| Sample | Cleared by steps that fit | A release clears and does not fit: shown apart, not counted | Left without a route |
+| | verademo, 33 vulnerable packages | WebGoat, 3 | BenchmarkJava, 15 |
 |---|---|---|---|
-| WebGoat | **3 of 3,** measured | 0 | 0 |
-| BenchmarkJava | **8,** measured: a raise of a declared library clears 2, and the project's own Spring property from 5.3.39 to 7.0.10, across the line, clears 6. **Up to 10** with companions: a managed version with its four siblings set with it (1), and `hibernate-core` at 5.3.38.Final once the releases of every reader are used (1) | 1 until companions are built: `api-ldap-client-api` | 5: no higher release is clear, or the only higher one is older than the installed one. And `hibernate-core`, until the releases of every reader are used |
-| verademo | **9,** measured, by 7 changes: three raises of declared versions and four added properties. **Up to 12** with companions inside the line: `log4j`, `commons-fileupload` and `logback-classic` each need one more package set to what is asked | **21** in the measured run, 18 if the three above are completed: `keycloak-saml-core` and `xmlsec`; four packages of Spring Boot; six of Spring Framework; `snakeyaml`; `logback-core`; `log4j-api`; `plexus-utils`; two Sling packages | 3: `commons-httpclient`, `mysql-connector-java`, `plexus-archiver` |
+| Before the rule for fit | 30 cleared by 19 changes | 3 by 3 | 9 by 3 |
+| With the rule for fit, the usual order | 12 by 9 steps, 13 changes; 18 forced routes | 3 by 3 steps | 11 by 4 steps, 13 changes |
+| With the order rule | 25 by 6 steps, 9 changes; 5 forced routes; 3 without a route | The same | The same; 4 without a route |
+| **With a misfit that a step makes larger counted: the search as it is** | **25 by 5 steps, 9 changes; 5 forced routes; 3 without a route** | The same plan, row for row | The same plan, row for row |
+| Misfits, at the start and at the end | 5 and 3 | 10 and 10 | 64 and 58 |
+| Trials, documents, time | 244, 1,815, 120 s | 4, 531, 16 s | 19, 430, 23 s |
 
-What the measured run of verademo shows beside the numbers:
+The plan before the rule held `spring-boot` at 3.0.0 beside `spring-boot-autoconfigure` at 4.0.7. Every step of
+the three later rows fits. The last two rows of numbers are of the search as it is. The times were taken while the computer was under a load of 24 to 59; they are no
+measure of the search alone.
 
-- **The raise of the parent from 2.3.1 to 2.5.5 does not fit alone.** The project sets `spring-boot-devtools` and
-  `spring-boot-starter-web` with its own property, and they stay at 2.3.1 beside a `spring-boot` of 2.5.5. The
-  companion is that property. The search cleared the two packages of that step with two added properties
-  instead.
-- **For eleven of the 21, the route that fits is one step:** the parent across the line, from Spring Boot 2 to 3.
-  The search tried it six times, and each trial ended because `javax.servlet:jstl` then has no version. With
-  companions that step gives `jstl` the version it had and lets the project's own property follow. Whether it
-  then fits and what it clears was not run and cannot be said. If it does not, the reader sees the route, why it
-  stopped and what is missing.
-- **The third kind costs two pins that were probably fine.** Two Sling packages have one group and, by chance,
-  one version; a pin of one is read as taking them apart. It is shown apart and not counted.
-- **A value that never fits is tried six times.** 156 of the 179 candidates were refused for fit, 88 of them as
-  the third or a later refusal in a row of one value on the same edges. The search gives a value up after two
-  such refusals ([38e](38e-maven-plan.md)).
+**verademo's plan,** five steps in this order:
+
+| # | Step | With it | Clears |
+|---:|---|---|---:|
+| 1 | Parent `spring-boot-starter-parent` 2.3.1.RELEASE to 4.2.1 | `javax.servlet:jstl` gets the version 1.2 that the old parent managed; `slf4j-log4j12` 1.7.7 to 2.0.20, to go with `slf4j-api`; `springboot.version` follows to 4.2.1 | 21 |
+| 2 | `commons-io` 2.4 to 2.14.0 | | 1 |
+| 3 | `commons-collections4` 4.0 to 4.1 | | 1 |
+| 4 | `jbcrypt` 0.3m to 0.4 | | 1 |
+| 5 | `fileupload.version` 1.3.2 to 1.6.0 | `commons-io` 2.14.0 to 2.19.0 | 1 |
+
+- **Step 1 is a migration.** It clears the eleven Spring copies and ten more that the new parent manages or
+  takes away. It moves 17 other packages, brings 15 and takes 6 away; 25 copies cross a major line. The row
+  says so.
+- **Why the order rule.** In the usual order the small steps come first. One of them raised `slf4j-log4j12` to
+  1.7.34 and set `slf4j.version` as its companion. The raise of the parent then did not fit, and eleven copies
+  were left with it as their forced route. With the parent first, the plan leaves 8 and not 21
+  ([D-37](#shared-design-and-decisions)).
+- **Why `slf4j-log4j12` is in step 1.** At 1.7.7 it asks for `slf4j-api` 1.7.7. It got 1.7.30 before the plan,
+  a patch away, and would get 2.0.20 after the raise of the parent alone, a major line away. A step may not
+  make a misfit larger, so the package follows as a companion ([D-38](#shared-design-and-decisions)). In the
+  build before that rule it was a sixth step, and step 1 only named the edge; the changed `pom.xml` is byte for
+  byte the same.
+- **Left:** `keycloak-saml-core` and `xmlsec`, two Sling packages and `plexus-utils`, each with a forced route;
+  `commons-httpclient` and `mysql-connector-java`, which have no clear release; `plexus-archiver`, whose change
+  brings an affected package. With `Policy.Forced`, a second part clears 5 more by 4 forced steps, and the
+  misfits go from 5 to 20.
+
+**BenchmarkJava,** four steps: a declared library from 2.1.7 to 2.1.9; the Spring property from 5.3.39 to 7.0.9
+with one package set to what is asked; the Hibernate property to 5.3.38.Final, the highest release that both
+packages reading it have; a managed version with eight packages of its family that follow. **WebGoat,** three
+steps: the parent from 4.2.0 to 4.2.1 and two properties.
+
+**The plans hold against real Maven.**
+
+| Check | Result |
+|---|---|
+| Each plan applied from its saved rows alone, resolved, and compared with the last look of the search | Equal for every plan: 83, 243 and 142 packages for the three plans above, 104 for verademo with the forced part, and for the plans of the earlier states |
+| Real Maven, in the container without network, on each changed project, with the POMs that the search had read mirrored into the offline repository | Maven builds all four: the three plans and verademo with the forced part. Its tree equals the resolver's for the same files: 573 dependencies at the same place, version and scope. Its packages are those of each plan's last look |
+
+**Before this was built,** the designer tried the rule in a copy of the earlier prototype, without companions:
+9 of 33, 3 of 3 and 8 of 15. Those outputs are in `<container>/_test-findings/audit-38-cases/out-fit/`.
 
 ## Phase 2 · Maven recommendations
 
@@ -179,10 +185,10 @@ It is the part of parity with the most value: the report stops at "this is wrong
 |---|---|---|---|---|
 | [38f · The Agent's coverage reads a Maven run](38f-agent-reads-maven.md) | **Built,** pull request #719 | The Agent listed nothing for a Maven bundle | `remediate coverage` binds a Maven run to the commit and lists its findings. No recommendations | Its own page |
 | [38a · Copies from the inventory](38a-maven-copies.md) | To build | The plan, the digest and the queries count affected copies. A Maven project has none | A Maven or Gradle project with an inventory has copies. `audit query copy` and `why` answer | `TestMavenCopies`, `TestTwoVersionsInOneModule` |
-| [38b · What the plan still needs from the resolver](38b-maven-trials.md) | **Mostly built** in phase 1. About 8 files are left | The resolver says where a version is written and resolves a changed project. It does not yet say what a library asks for before management, or which declaration lost its version | `Edge.Asked`, the declarations without a version as values, every reader of a value, type and classifier | `TestEdgesSayWhatWasAsked`, `TestLostVersions` |
+| [38b · What the plan still needs from the resolver](38b-maven-trials.md) | **Built but for three additions,** which are in the prototype with their tests. About 5 files | The resolver says where a version is written, resolves a changed project, and says what each library asks for. It does not yet say which declaration lost its version, or write one | `Graph.Unversioned`, the edit that writes a version, every reader of a value | `TestLostVersions`, `TestReadersOfAValue` |
 | [38c · The advisories of any version](38c-maven-release-facts.md) | **Partly built** in phase 1: release lists, publish times, the rule "may follow". About 16 files are left | A fix target is checked against the advisories of the installed version only | The advisories of every affected package, saved; one way to ask OSV; `audit query release` for Maven | `TestMavenAffectedEqualsOSV`, `TestOneWayToAskOSV` |
 | [38d · A plan row can be a change of a manifest value](38d-manifest-change-rows.md) | To build | A plan row moves a package at a location. A property, a parent and an import are not packages, and Maven has no command | The records, the digest and the reports carry and show a step with its changes, what else it moves, what does not fit, and the order of a chain | `TestManifestChangeRows`, `TestRowTextIsComplete`, `TestRowsKeepThePlansOrder` |
-| [38e · The Maven plan](38e-maven-plan.md) | A prototype exists outside the repository; [its changes](PROTOTYPE-CHANGES.md) are listed | Nothing decides | Recommendations and one plan for a Maven project that Audit resolved: steps that fit, forced routes apart, the whole resolved once | `TestRules`, `TestPlanIsResolvedAsAWhole`, `TestRowAloneRebuildsTheTrial` |
+| [38e · The Maven plan](38e-maven-plan.md) | **Built as a prototype** outside the repository and measured on the three samples; [the record](PROTOTYPE-CHANGES.md) says what it has. To move, with the records and one way to ask OSV | Nothing decides | Recommendations and one plan for a Maven project that Audit resolved: steps that fit, forced routes apart, another order where a small step made a large one unfit, the whole resolved once | `TestRules`, `TestOrder`, `TestPlanIsResolvedAsAWhole`, `TestRowAloneRebuildsTheTrial` |
 | [38g · The guides](38g-maven-plan-guides.md) | To build | 38e makes plans that no guide describes | The guides say how a Maven plan is made and read | `TestEveryMavenReasonIsDocumented` |
 
 ## What a reader sees
@@ -193,8 +199,10 @@ It is the part of parity with the most value: the report stops at "this is wrong
 | A vulnerable package comes from a parent POM | One step. Raise the parent, when a release inside the breaking line clears the copies. Else add the property that the parent reads, which moves the whole family. Else raise the parent across the line | — | 38e criterion 5 |
 | A vulnerable package is brought in by another package | A step for the declaration that brings it in, when a release of that one clears it. Else a managed version to add, with the packages that must move with it | — | 38e criterion 5 |
 | A change needs a second one to fit | One row with both: "and set `commons-io` to `2.19.0`, which `commons-fileupload` now asks for" | — | 38e criterion 6, 38d criterion 8 |
+| The plan that clears the most begins with a raise across a major line | The head of the plan says which orders were tried and what each left: "In the usual order, the small changes first, the plan leaves 21. With the parent first, at 4.2.1, it leaves 8: that is this plan." The first row is marked as a major version, with what crosses a major line | Take the small steps of the plan first, each of which names what it needs | 38e criterion 18, 38d criterion 8 |
+| A step would leave a library further from what it asks for than it already was | The library follows in the same row, as a companion: "and set `slf4j-log4j12` from `1.7.7` to `2.0.20`, to go with `slf4j-api`", marked as a major version. Where nothing can follow, the step is not in the plan and is the copy's forced route | — | 38e criterion 19, 38d criterion 8 |
 | A release clears a copy and does not fit | The copy is left. Its row names the release, the change that would force it, and what it would hold below what. It is not counted as cleared | Raise what leads it, when the row of that value says how; or migrate | 38e criterion 6, 38d criteria 2 and 8 |
-| A raise of the parent takes a managed version away | One row with both: the parent, and the declaration given the version it had. Where that cannot be written, the copy is left and the row names the declaration | Give the declaration a version | 38e criterion 6 |
+| A raise of the parent takes a managed version away | One row with both: the parent, and the declaration given the version it had. Where that cannot be written, the attempt is refused and names the declaration | Give the declaration a version | 38e criterion 6 |
 | A change moves much else | The row says how many other packages move, names those that cross a major version or end lower, and names the open copies that get advisories they did not have | Choose another row, or the alternative that the row lists | 38d criterion 8, 38e criterion 6 |
 | A managed version would take the place of an entry that has a scope or exclusions | The row names them as part of the entry to write | — | 38e criterion 4, 38d criterion 6 |
 | No release clears a copy | The copy is listed as left, with the reason | Wait for a release, or replace the package | 38e criterion 8 |
@@ -237,8 +245,8 @@ specification says which decision it rests on. **Owner** marks a decision that t
 | D-12 | Two moves. **Raise:** the value of the project at the nearest version that decides: a declared version, a managed version, the version of a parent or of an import, or a property that one of them reads. **Pin:** a value that the project adds: the property that the deciding version text reads, or a managed version, with its type and classifier. A companion (D-32) is one of these two moves, or a version written into a declaration that lost its own | Both follow from one fact, where the version is written. Four sections of a POM can hold a version, and the format is closed | A list of "strategies". Exclusions, removals and replacements as moves: they change what is installed, not which version |
 | D-13 **Owner** | The target of a value is the lowest release that clears. For a value that is the package's own version, the advisories give it and one trial confirms it. For a value that leads other packages, it is found by halving the list, below the newest release that does no harm. The releases of a value are those that every package that reads it has | The smallest change that works. Halving needs at most 15 trials for 250 releases. A property that two packages read must not be searched with the releases of one | The newest release. Every release in turn. Node's rule, the highest release on the same major line: Maven has no range that already admits the line, and a higher target moves more packages with it |
 | D-14 | A release **may follow** an installed version as the built rule says ([38c](38c-maven-release-facts.md)): no pre-release by Maven's order, the same flavour, and numbered by date only if the installed one is. In a search it must also have been published at or after the version in use, and be old enough (D-20) | The built rule keeps `-jre` with `-jre`, lets a build date change, and keeps a 2004 snapshot away from `1.6.1`. The publish time keeps out a higher number that is older | A list of words such as `alpha` and `beta`. The narrower rule of this plan's first version, which refused Jetty's releases |
-| D-15 **Owner** | Which change an aim gets is decided by the route order that Audit has, `facts.StepRank`: a raise inside the breaking line, a pin inside it, a raise across it, a pin across it. **A change that clears and does not fit is forced, and forced changes are kept apart.** By default "apart" means: listed with the copy as its forced route, not applied, not counted as cleared. One switch, `Policy.Forced`, makes it mean: a second part of the plan, applied after the first, counted on its own, each row with what it holds below what | One rule for every ecosystem, and one rule for both answers. The evidence is verademo: 17 of the 30 packages that the first plan cleared came from nine changes that add misfits across a major line, and the result has Spring Boot 3 beside Spring Boot 4 beside Spring Boot 2.5. With the rule, 9 are cleared by steps that fit and 21 are shown apart | Counting such a pin as cleared, as the first plan did. Refusing it without a word: the reader would not see that a release exists |
-| D-16 | The plan is a chain. Every trial is the steps accepted so far and one more. The raises come first; the pins are searched on the project that the raises left. A raise across the line is taken only for the aims that no pin inside the line cleared, and the pins are then searched again. The whole plan is one more look, with every module; a plan that this look does not confirm is not written | A pin can then never hold a version below what a raise gives, and two changes that are right alone cannot undo each other unseen | Choosing every change on the project as it is and repairing the combination afterwards |
+| D-15 **Owner** | Which change an aim gets is decided by the route order that Audit has, `facts.StepRank`: a raise inside the breaking line, a pin inside it, a raise across it, a pin across it. **A change that clears and does not fit is forced, and forced changes are kept apart.** By default "apart" means: listed with the copy as its forced route, not applied, not counted as cleared. One switch, `Policy.Forced`, makes it mean: a second part of the plan, applied after the first, counted on its own, each row with what it holds below what | One rule for every ecosystem, and one rule for both answers. The evidence is verademo, measured. Before the rule: 30 of 33 cleared, with Spring Boot 3 beside Spring Boot 4 beside Spring Boot 2.5. With the rule and the order rule: 25 cleared by six steps that fit. The forced routes would add 5 more and take the misfits from 5 to 20: a SAML library moved across 25 major versions, a build library under plugins that ask for its first major line, and two Sling pins | Counting such a pin as cleared, as the first plan did. Refusing it without a word: the reader would not see that a release exists |
+| D-16 | The plan is a chain. Every trial is the steps accepted so far and one more. The raises come first; the pins are searched on the project that the raises left. Inside one order, a raise across the line is taken only for the aims that no pin inside the line cleared, and the pins are then searched again; D-37 says when another order is tried. The whole plan is one more look, with every module; a plan that this look does not confirm is not written | A pin can then never hold a version below what a raise gives, and two changes that are right alone cannot undo each other unseen | Choosing every change on the project as it is and repairing the combination afterwards |
 | D-17 | A copy is one package in one module. Its location is the module's path and the name: `app:org.yaml:snakeyaml`. A module that holds two versions of one package, for two of its artifacts, has two copies, and only these have the version in their location. A plan treats the package in the module as one aim | Maven settles a version for each artifact; almost always that is one for a package. The copy record has one version | A separate "module package" record. The version in every location: no copy could then be followed through a change |
 | D-18 | The records stay. A step that raises is the action `direct-upgrade` of a declared value; a step that pins is the next step `override`; a forced route is the next step `upgrade-blocked` with what does not fit. New optional fields: `manifest_changes`, a list, because a step can hold companions; `also_moves`; `misfits`; and the mark `chain` on a plan. Alternatives of the kinds `within_line` and `full_coverage` come from the candidates that were tried. No action value and no status is added | The digest already builds a row from the controller of a recommendation, and the route order already ranks `upgrade-blocked` last | New action values for parent, import and property. A `minimum` alternative: the target is the minimum |
 | D-19 | A saved run holds what the run observed: every look of the search with what moved and what did not fit, the values of the aims, every release list, publish time and advisory answer that was asked for, and why the search stopped. It holds no registry document and no `pom.xml`. A replay decides again from these and resolves nothing | Small, no secret of a `pom.xml` enters the bundle, and the decision is a pure function that tests can feed by hand | Saving every document and the POM files |
@@ -247,18 +255,20 @@ specification says which decision it rests on. **Owner** marks a decision that t
 | D-22 | No command is printed for a Maven row. The row names the change. `command_reason` is `template_not_implemented` | Maven has no command that edits a dependency. The pnpm rows are the model | A printed `mvn versions:…` command |
 | D-23 **Owner** | A plan is made only for a Maven project that Audit resolved itself and completely: level `resolved`, `audited`. A project that failed with its libraries kept gets copies and no plan. A project of the level `built`, a Maven project with an inventory from the owner's build or any Gradle project, gets copies and no plan | A plan on a graph with a hole could move the hole. For `built`: Audit did not resolve the files, so it cannot say where a version is written or try a change against what the build installs; Gradle has no `pom.xml` and no resolver outside Gradle. It is also what keeps the names of private packages away from OSV during a search | A partial plan. The review notes that one private package is common in companies: such a project is audited through `--java-inventory` since 37f, and gets findings and copies |
 | D-24 **Owner** | Which Java a release needs is not checked in this lane. A Maven project whose candidates were evaluated carries one stated limit, among the limits of the project. This departs from the proposal, which wanted `release_requirement_unknown` on each recommendation | A POM does not say it. One statement for the project says the same as the same word on thirty rows, and the Agent reads a reason on a recommendation as a gap of that recommendation | The proposal's form |
-| D-25 **Owner** | Three bounds for the search of a project, and the first that is reached ends it: 300 seconds, 400 trials, 5,000 documents. The first look and the look at the whole are outside them. **The best plan that was reached is kept:** fewer open aims; then fewer advisories that open aims did not have at the start; then the later one. Its open aims are left with `trial_limit`. The candidates' closed list of limits gets `trial_time`, `trial_count` and `trial_documents` | Measured: verademo needed 180 trials, 1,561 documents and 94 s with the rule for fit, under bounds of 200 and 300 s. Companions add trials. The time is not final: it was measured with another OSV client | The first draft's 200 trials in 120 s. A reserve of time for the whole: a look that always runs needs none. Throwing found pins away when the time ends between two steps |
+| D-25 **Owner** | Three bounds for the search of a project, and the first that is reached ends it: 400 trials, 300 seconds, 5,000 documents. The first look and the look at the whole are outside them. **The best plan that was reached is kept:** fewer open aims; then fewer advisories that open aims did not have at the start; then the later one. When the usual order is spent, the open aims of that plan are left with `trial_limit`; when another order is spent, the plan that is there stays whole. The candidates' closed list of limits gets `trial_time`, `trial_count` and `trial_documents` | Measured with these bounds: verademo needed 244 trials, 1,815 documents and 120 s, on a computer under load and with the prototype's own client for OSV. No sample reached a bound. **The time bound is not final:** it needs a measurement on the product, which asks OSV by package | The first draft's 200 trials in 120 s. A reserve of time for the whole: a look that always runs needs none. Throwing found pins away when the time ends between two steps |
 | D-26 | Recommendations come before the rest of Gradle and before the Agent's reading of a plan | The owner's priority | — |
 | D-27 | A row says what else its step moves: how many other packages, and by name those that cross a major version, end lower or change scope | A raise of the parent moved 32 other packages in the plan of verademo | Hiding it in `remediation.json` only |
 | D-28 | **The row of a pin is the whole entry to write.** A managed version that is added takes the place of the entry in force. Where that entry sets a scope or exclusions, the change carries them by name, from `Value.Keep` of the resolver, in `manifest_changes`, in both schemas and in the text of the row. A test builds each edit from the saved row alone and gets the tree of the trial | Maven replaces the whole entry (measured: an excluded package comes back, `test` becomes `compile`; written with both, only the version moves). `Apply` writes them, so the trial had them; a row without them would be another edit than the one that was tried | The first version of this decision, which read the fact off a limit that the resolver no longer has |
 | D-29 | The Agent reads a Maven run on its supervised way. Built as 38f | The signed way needs the digest of a committed lockfile | — |
-| D-30 **Owner** | **Fit.** An edge fits when the library gets the version that it asks for in its own POM, before the project's management, or a higher one inside the same major line. It does not fit when it gets a lower one (`below`), a higher one of another major line (`across`), or, where a library asks for a package of its own group at its own version, another one (`apart`). A look adds a misfit when it has one that the look before it did not have, or had smaller | It is Maven's own check, `requireUpperBoundDeps`, made relative: the samples start with 4, 10 and 46 misfits, so zero cannot be demanded. `across`: the first plan put Spring 7 under libraries that ask for Spring 5, and nothing is below there. `apart`: a trial with the first two kinds accepted `logback-core` 1.5 beside the `logback-classic` 1.2 that asks for it at its own version. No name of a package is in the rule. `apart` is the one kind that reads a convention: measured, it also holds back two pins of packages that share a group and a version by chance | A list of families. The exact version: every pin would fail it. `below` alone |
+| D-30 **Owner** | **Fit.** An edge fits when the library gets the version that it asks for in its own POM, before the project's management, or a higher one inside the same major line. It does not fit when it gets a lower one (`below`), a higher one of another major line (`across`), or, where a library asks for a package of its own group at its own version, another one (`apart`). A look adds a misfit when it has one that the look before it did not have, or had smaller | It is Maven's own check, `requireUpperBoundDeps`, made relative: the samples start with 5, 10 and 64 misfits, so zero cannot be demanded. `across`: the first plan put Spring 7 under libraries that ask for Spring 5, and nothing is below there. `apart`: a trial with the first two kinds accepted `logback-core` 1.5 beside the `logback-classic` 1.2 that asks for it at its own version. No name of a package is in the rule. `apart` is the one kind that reads a convention: measured, it also holds back two pins of packages that share a group and a version by chance. Built, with `Edge.Asked` of the resolver | A list of families. The exact version: every pin would fail it. `below` alone |
 | D-31 | **A step adds no misfit,** whether it raises or pins, inside the line or across it, and neither does the whole plan. A candidate that clears an aim and still does not fit after its companions is refused, and is the aim's forced route (D-15) | A reader applies a plan. A plan that probably does not start is worse than a copy that is left with its reason | Naming the misfit on a row of the plan and counting the copy as cleared |
-| D-32 **Owner** | **A step is a change with the companions that make it fit.** A declaration that lost its version gets the version it had. A package held below what a library now asks for, inside the major line, is set to what is asked. Of two packages that go together, the one that stayed behind follows. At most three rounds and eight companions; one row, accepted or refused as one. No companion crosses a major line | It is what a person does, and each companion is read off the trial. Without it the rule refused BenchmarkJava's raise of Spring for one package held one patch below, and the raise of verademo's parent across the line stops at `javax.servlet:jstl` | Refusing without completing. A joint search over two values, as Node has: the trial names the companion, so nothing is searched |
+| D-32 **Owner** | **A step is a change with the companions that make it fit.** A declaration that lost its version gets the version it had. A package held below what a library now asks for, inside the major line, is set to what is asked. Of two packages that go together, the one at the lower version follows: the look does not say which of the two moved, and moving the lower one up lowers nothing. At most three rounds and eight companions; one row, accepted or refused as one. A round that reads less than the look before it completes nothing, and the candidate is then refused for its misfit. No companion crosses a major line | It is what a person does, and each companion is read off the trial. Measured: no fourth kind of companion was needed for the three samples. BenchmarkJava's raise of Spring has one companion, its pin of a family has eight, and the raise of verademo's parent has three: `javax.servlet:jstl` gets its version back, the project's own property follows, and `slf4j-log4j12` follows `slf4j-api` | Refusing without completing. A joint search over two values, as Node has: the trial names the companion, so nothing is searched |
 | D-33 **Owner** | New advisories on an aim that stays open are named, not refused. They are compared with what the aim had at the start of the plan, named on the step and on the left copy, and the best plan prefers fewer | A raise of a parent moves open copies to other versions that are affected by other advisories, and later steps clear them: 11 advisories on three copies in verademo's first step. A strict rule would refuse most parent raises | Refusing. Saying nothing |
 | D-34 | Where the scanner and the facts disagree: a copy that the scanner marks and for whose version the facts name no advisory is no aim and is left with `sources_disagree`. A copy that the facts call affected and the scanner did not mark is no aim; harm is still judged for it, in every scope | Every affected copy has one of three ends. A change must not bring a vulnerable test package into a run for production | Leaving both undefined |
 | D-35 | **Privacy, as rules with tests.** OSV gets the names of packages that Maven Central holds, and nothing else. A module of the project is never asked about. A project with a package that Maven Central does not hold gets no search (D-23). A search reads at most 5,000 documents | The prototype does the first two; no page said so. Its command plans for a project with missing packages, which must not be carried over | — |
 | D-36 | A reader gets the steps in the order in which they were accepted. A plan that is a chain says so, and the digest keeps its order | Each step was tried on the ones before it. A row that is moved up would be made on a project that it was not tried on | The digest's order by class and by copies cleared, for such a plan |
+| D-37 **Owner** | **Another order, where the usual one made a step unfit.** The usual order runs first and gives a whole plan. For a value that this plan leaves as a forced route, the search goes back to the project as it is, searches that value first, and runs the usual order on top. A value that has no target on the project as it is gets no order of its own. The better plan is kept, by the definition of D-25. At most three values, those that would clear the most aims first, within the same budget. The result names the orders that were tried | The order decides what fits. Measured on verademo: a small step set `slf4j.version` as a companion, and the raise of the parent then did not fit; with the parent first the plan clears 25 and not 12. The rule changes no acceptance: every step of every order fits. It acts only on evidence, a step that was refused for fit and fits the project as it is. The designer did not design it and judges it right | Every leading value across the line first, always: it takes the large step also where the small ones do the same. Undoing the one small step that is in the way: it needs to know which step holds which package, and a value that is written twice |
+| D-38 **Owner**, to confirm | **A step may not leave a library further from what it asks for than it already was.** A misfit has a size: how far what the edge gets is from what it asks for. `below` and `apart` have it as patch, minor or major; `across` is always the largest. A misfit of any kind that a step makes larger is one that the step adds: the step is completed with a companion, or refused. Decided in the build, as the designer recommended | A first build gave `apart` one size, and a step that widened such an edge was only named on its row; that is the answer that D-31 rejected for a new misfit. Measured after the change: the three samples clear as many packages; verademo has the same nine changes in five steps, because `slf4j-log4j12` follows in the step of the parent; real Maven confirms the four changed projects | Naming only (`widens`), which was built first and is gone |
 
 ### The cases: real Maven decides
 
@@ -282,10 +292,10 @@ two forms of the property rule.
 | Contract | First slice | Later slices keep |
 |---|---|---|
 | The location of a copy, and the graph built from the inventory | 38a | 38e names copies by it. Phase 3 compares by it |
-| `Explain`, `Apply`, `Value`, `Origin` and `Graph.Files` of the resolver | Phase 1, built | 38b adds `Edge.Asked`, `Value.Readers`, `Value.Type`, `Value.Classifier` and the declarations without a version. 38e adds no Maven rule of its own |
+| `Explain`, `Apply`, `Value` with type and classifier, `Origin`, `Graph.Files` and `Edge.Asked` of the resolver | Phase 1, built | 38b adds `Graph.Unversioned`, the edit for it, and `Value.Readers`. 38e adds no Maven rule of its own |
 | The Maven policy of versions: order, range match, change size, pre-release, may follow | Phase 1, built | No later slice compares or filters Maven versions another way |
 | The registry key `maven/<host>/<name>` in the candidate inputs, for the affected packages | 38c | 38e adds `trials` beside it |
-| `manifest_changes`, `also_moves`, `misfits` and `chain` in the remediation and the dependency schema | 38d | 38e fills them. The Agent reads them in phase 4 |
+| `manifest_changes`, `also_moves`, `misfits`, `chain` and `orders` in the remediation and the dependency schema | 38d | 38e fills them. The Agent reads them in phase 4 |
 | The rule for fit, and the record of a search | 38e | Phase 3 can compare two runs by it |
 
 ## Pull requests
@@ -297,10 +307,10 @@ The slices of phase 1 are open pull requests in one stack: #701 (37a), #706 (37b
 |---|---|---|---:|---|---|---|
 | 38f | `audit-38f-agent-reads-maven` | `audit-37d-maven-findings` | built | — | Its own page | The Agent lists a Maven project's findings |
 | 38a | `audit-38a-maven-copies` | `audit-37f-supplied-inventory` | 30 | 37d, 37f | The goldens of the existing ecosystems keep their bytes | Maven and Gradle projects have copies. No plan |
-| 38b | `audit-38b-resolver-for-plans`, or commits on #706 while it is open | `audit-38a-maven-copies` | 8 | The resolver as built | Every case and edit equals Maven offline; the results that exist stay | Unchanged for users |
+| 38b | `audit-38b-resolver-for-plans`, or commits on #706 while it is open | `audit-38a-maven-copies` | 5 | The resolver as built, the prototype | Every case and edit equals Maven offline; the results that exist stay | Unchanged for users |
 | 38c | `audit-38c-maven-release-facts` | 38b | 16 | 37d | A saved Maven run with facts replays to the same bytes | `--remediation-facts` saves the advisories of affected Maven packages. `audit query release` answers |
 | 38d | `audit-38d-manifest-change-rows` | 38c | 38 | 38a | A companion written by hand gives the rows of the page. No file of an existing ecosystem changes | Unchanged for users |
-| 38e | `audit-38e-maven-plan` | 38d | 34 | 38a to 38d, the prototype with its changes | The probe's plan replays to the same bytes. Maven's tree of each sample with the plan applied from its rows equals the look at the whole | Maven projects get recommendations and a plan |
+| 38e | `audit-38e-maven-plan` | 38d | 36 | 38a to 38d, the prototype | The probe's plan replays to the same bytes. Maven's tree of each sample with the plan applied from its rows equals the look at the whole | Maven projects get recommendations and a plan |
 | 38g | `audit-38g-maven-plan-guides` | 38e | 14 | 38e | The documentation tests | The guides describe the plan |
 
 The estimates come from the places that [the research](#research-behind-the-plan) found and from the prototype's
@@ -312,9 +322,9 @@ the higher one. No branch that was pushed is rebased or force-pushed.
 
 | Example from the opening | Acceptance point |
 |---|---|
-| The seven rows of "what Maven does" | The resolver's `TestEditsEqualMaven`, and 38b criteria 1 and 6: each is a case, and Audit's trial equals Maven's tree |
+| The seven rows of "what Maven does" | The resolver's `TestEditsEqualMaven` and `TestPinKeepsWhatManagementSets`, built: each is a case, and Audit's trial equals Maven's tree |
 | Each step was tried | 38e criterion 2 |
-| The plan as a whole was resolved, and adds no misfit | 38e criterion 3; live, criterion 18: real Maven on the three samples with the plan applied from its rows |
+| The plan as a whole was resolved, and adds no misfit | 38e criterion 3; live, criterion 21: real Maven on the three samples with the plan applied from its rows. The prototype passed it: 573 dependencies of four changed projects equal |
 | The contradiction of verademo's first plan | 38e criterion 6, its first row: the two pins are not both in the plan |
 | A row is the whole edit | 38e criterion 4, 38d criterion 6 |
 | Each row says how much else moves | 38d criterion 8, 38e criterion 6 |
@@ -326,11 +336,13 @@ the higher one. No branch that was pushed is rebased or force-pushed.
 - **The stop rule holds for fit.** Two reviews found that a plan can be wrong in what it puts together: first a
   pin below a raise, then libraries that contradict each other. The answer of this revision is one rule that
   reads the edges. If a third review finds one more form in which a plan does not fit, no fourth kind of misfit
-  is added. The approach changes: the plan keeps raises only, and every pin is a forced route.
+  is added. The approach changes: the plan keeps raises only, and every pin is a forced route. The build found
+  one hole itself: a misfit that a step widens. It was no fourth kind, and its repair removed a field (D-38).
 - **Cost to watch,** recorded in the pull requests of 38c and 38e for the three samples: the trials, the
   documents, the time of the trials and the time of the lookups at OSV.
-- **Real samples.** 38e runs the three samples live once, applies each plan to a clone from its saved rows, and
-  lets real Maven, in the container, resolve the clone. The outputs go to `<container>/_test-findings/audit-38/`.
+- **Real samples.** The prototype was run on the three samples, each plan was applied from its saved rows, and
+  real Maven resolved the changed projects in the container ([measured plans](#measured-plans)). 38e repeats
+  that once with the product. The outputs go to `<container>/_test-findings/audit-38/`.
 - **Not verified by anything in this plan:** that an application starts with a plan applied. No sample is built.
 
 ## Parity
@@ -403,21 +415,18 @@ Outlines, in the order of their value. Each becomes a specification when the pha
 - **Cases with real Maven,** see above.
 - **Two review passes of these pages,** each by an independent reviewer on Opus with its own Maven projects and,
   in the second, three demonstrations on a copy of the prototype.
-- **A prototype of the search,** outside the repository, with saved plans of the three samples.
-- **An experiment for this revision,** in a copy of the prototype: an edge got the version that the library
-  itself asks for; the saved plans were replayed with a count of the edges that do not fit; and the search was
-  run on the three samples three times, with a refusal of new misfits of growing strictness. No companion was
-  built. The numbers are in
-  [measured plans](#measured-plans); the program and the outputs are in
-  `<container>/_test-findings/audit-38-cases/out-fit/`.
+- **A prototype of the search,** outside the repository. It holds the rule for fit, companions, forced routes
+  and the order rule, with their tests, and was measured on the three samples with real Maven as the check
+  ([measured plans](#measured-plans)).
+- **An experiment before that,** in a copy of the earlier prototype: the rule without companions. Its outputs
+  are in `<container>/_test-findings/audit-38-cases/out-fit/`.
 - **Not determined,** and carried into the specifications as points for the session or as halt conditions:
-  - the plans of the three samples with companions;
-  - whether the parent of verademo fits across the line with its companions;
-  - the time of the lookup by package at OSV for a whole search;
+  - the time of a search on the product, with the lookup by package at OSV;
   - whether the digest places a row for a value that is no package with one general change, and keeps the order
     of a chain with one field;
   - whether a location that holds `:` or `@` passes every place that reads a copy;
-  - whether an application starts with a plan applied.
+  - whether an application starts with a plan applied. Maven resolves the changed projects; none was compiled or
+    started.
 
 ## Scope and next decisions
 
@@ -430,14 +439,16 @@ archives, a shared cache for registry documents, exclusions and removals as move
 
 | # | Question | Recommendation |
 |---|---|---|
-| D-15 | May a plan hold changes that clear an advisory and leave a library with another version than it asks for, in the ways of D-30? | **No.** Show them apart, with what they would hold below what, and do not count them. Keep the switch out of the product until somebody needs it. The price is plain: verademo's plan clears 9 of 33 and not 30, and shows 21 apart. The first plan would probably not start |
+| D-15 | May a plan hold changes that clear an advisory and leave a library with another version than it asks for, in the ways of D-30? | **No, as before, and the price is now small.** With the rule and the order rule verademo is at 25 of 33 by steps that fit. The forced routes would add 5 and take the misfits from 5 to 20. Show them apart, with what they hold below what; a person can take one knowingly. Keep the switch in the search and out of the product until somebody needs it |
 | D-30 | Is `apart` part of the rule: a library that asks for a package of its own group at its own version must get that version? | **Yes.** It catches the commonest break of a pin, one module of a release moved alone. Its price is measured: two pins that were probably fine are shown apart |
-| D-32 | May one step hold further changes that it needs to fit, up to eight? | **Yes.** It is what a person does, and each is read off the trial. Without it the strict rule leaves copies that one more line would clear |
+| D-32 | May one step hold further changes that it needs to fit, up to eight? | **Yes.** It is what a person does, and each is read off the trial. Measured: BenchmarkJava's last step has eight, and verademo's first has three |
+| D-37 | The plan that clears the most can begin with a raise across a major line: verademo's begins with Spring Boot 2.3 to 4.2 and clears 25, where the small steps alone clear 12. Is that the plan to show first? | **Yes, as built,** with the other order and its number in the head of the plan. Write the plan of the small steps in full, as a second plan, when the Agent reads plans (phase 4): a team that cannot migrate now can act on it, and the saved record holds it |
+| D-38 | To confirm: a step may not leave a library further from what it asks for than it already was; it is completed or refused. | **Confirm.** It is built and measured: no sample clears less, verademo's plan has one step less, and real Maven confirms it |
 | D-13 | Is the target the lowest release that clears, where Node takes the highest of the same major line? | **The lowest.** A higher target moves more, and Maven has no range that already admits the line |
 | D-33 | May a step add advisories to a copy that stays open, if the row names them? | **Yes, named.** A strict rule would refuse most raises of a parent |
 | D-23 | Is "copies and no plan" right for a project with a private package and for every project of the level `built`? | **Yes for now.** Phase 6 can plan beside a supplied inventory |
 | D-21 | One way to ask OSV, by package, although the prototype measured with another? | **Yes.** Fix the time bound after 38c measured it |
-| D-25 | The bounds 300 seconds, 400 trials and 5,000 documents? | **Provisional.** Confirm after the measurement of 38c and the live check of 38e |
+| D-25 | The bounds 400 trials, 300 seconds and 5,000 documents? | **Provisional.** verademo used 244 trials and 120 s under load. Fix the time after it was measured on the product |
 | D-24 | The Java level as one limit of the project, not as a word on each recommendation as the proposal had it? | **Yes** |
 | Phase 4 | Is a managed version an override for the Agent, the exception there, or an ordinary change? | An override: it forces a version that the dependent did not ask for. The text can word it for Maven |
 | Phase 1 | 37e, the report texts for Maven, is not built. Build it before 38a, or let 38a's goldens stand on the tree as it is? | Build 38a on the tree as it is, and let 37e change its goldens when it comes |
@@ -455,21 +466,20 @@ The work goes on in the same session that built phase 1. This section replaces a
 | 37e, report texts for Maven | — | Not built. 37d documents Maven and words its limits itself |
 | 38f, the Agent's coverage | #719, on 37d | Open |
 | This plan | #704 | In review |
-| The resolver's trials, releases, publish times, the rule "may follow" | In #706 and #712 | Built |
-| The search | A prototype outside the repository, with saved plans | To change, then to move |
+| The resolver: trials, releases, publish times, the rule "may follow", `Edge.Asked`, type and classifier, `Graph.Files` | In #706 and #712 | Built |
+| The resolver: `Graph.Unversioned`, the edit for it, `Value.Readers` | The prototype, with tests and Maven's case | Ready to move, 38b |
+| The search: fit, companions, forced routes, another order, the record, the rows | The prototype, with tests, three measured samples and Maven's check | Ready to move, 38d and 38e |
+| One way to ask OSV | — | Not built, 38c |
 
-**In this order.** The part of the design that is still at risk comes first, and it is built where it is cheap
-to change:
+**In this order:**
 
-1. **In the scratch module:** the resolver's facts of 38b, `Edge.Asked` first, and then the prototype's changes
-   1 to 6 of [PROTOTYPE-CHANGES.md](PROTOTYPE-CHANGES.md). The three samples are run after it. The result goes
-   to the owner with D-15, D-30 and D-32 before the search is moved.
-2. **38a,** copies, on top of 37f.
-3. **38b** in the repository: the resolver's facts, as commits on #706 while it is open, else as the slice's own
+1. **The owner's word on D-15, D-37 and D-38,** with the measured plans.
+2. **38b:** the three additions of the resolver, as commits on #706 while it is open, else as the slice's own
    branch.
-4. **38c,** the advisories, and the measurement of the lookup.
+3. **38a,** copies, on top of 37f.
+4. **38c,** the advisories, and the measurement of the lookup and of the search's time on the product.
 5. **38d,** the rows, with the fixture by hand.
-6. **38e:** the rest of the prototype's changes, the move into the repository and the records.
+6. **38e:** the move of the search into the repository, and the records.
 7. **38g,** the guides.
 
 ### Rules for the implementing session
@@ -519,3 +529,27 @@ change log of the page that it concerns. In this plan:
 | 21, sand: the guides | 38g |
 | D-24 departs from the proposal | Said in D-24, and put to the owner |
 | Test scope | 38e: only an aim in the scope that was asked for is searched for. The prototype has to change |
+
+**Built and measured, 2026-12-26.** The search was built as a prototype with the rule for fit, companions and
+forced routes, and with one rule that the designer had not designed: another order. It was measured on the
+three samples, and real Maven confirmed the changed projects. The pages were brought up to it. The designer's
+one recommendation against that build, on a misfit that a step widens, was then built and measured too, and the
+pages describe it as the rule.
+
+| Point | Outcome |
+|---|---|
+| The three states of the search, the bounds, the check with Maven | [Measured plans](#measured-plans) is new |
+| 1, 2: the order rule and the orders that were tried | D-37 is new; D-16 says that it holds inside one order; 38e "The order of the plan"; 38d `orders` |
+| 3: a misfit that a step widens | D-38 is new: a step may not make a misfit larger. First built as a name on the row, then as the rule; 38e "Fit" and "What a misfit does"; 38d has no `widens` |
+| 4: the budget | D-25: 400 trials, 300 seconds, 5,000 documents; the time waits for a measurement on the product; 38e "The budget" |
+| 5, 6: which of two follows; a companion round that reads less | D-32; 38e "What a misfit does" |
+| 7, 12: the order of a left copy's reasons | 38e "What a misfit does" and "The records" |
+| 8: the text that stands in the file | 38d `from`; 38e "The records" |
+| 9: what a relocated package asked | 38b "What is built" |
+| 10: the misfits at the start | 5, 10 and 64: D-30 and 38e |
+| 11: the aims | `Policy.Aims`: 38e |
+| 13: the values of a look | 38e "The shape", "Live and saved" |
+| What is built in the resolver | The slice table, the contracts, [how to build from here](#how-to-build-from-here); 38b is cut to three additions |
+| D-15 | Restated with the measured numbers. The recommendation stays |
+| The record of the prototype | [PROTOTYPE-CHANGES.md](PROTOTYPE-CHANGES.md) says for each change that it is built and which test shows it, and what is not built |
+

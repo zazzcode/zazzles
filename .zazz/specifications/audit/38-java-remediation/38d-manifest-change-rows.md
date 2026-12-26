@@ -22,7 +22,8 @@ an excluded package back. Without this slice the search of 38e would have nowher
 
 ## 1. Required reading
 
-- [Plan](README.md): D-15, D-18, D-22, D-27, D-28, D-30, D-36, and [how to build from here](README.md#how-to-build-from-here).
+- [Plan](README.md): D-15, D-18, D-22, D-27, D-28, D-30, D-36, D-37, D-38, and
+  [how to build from here](README.md#how-to-build-from-here).
 - [38e](38e-maven-plan.md), section 4: steps, companions, fit, the forced route. This page carries and shows
   them; it decides none of them.
 - [Planning rules](../../../../docs/audit/reference/rules/planning.md): "Digest rows", "Route preference for a left
@@ -58,7 +59,7 @@ Paths are under `audit/` unless they start with `docs/`.
 
 | Area | Files | Change |
 |---|---|---|
-| Record | `internal/facts/recommendation_types.go` | `ManifestChange`, `AlsoMoves` and `Misfit`; the optional `manifest_changes`, `also_moves` and `misfits` on an action and on a next step; the optional mark `chain` on a plan |
+| Record | `internal/facts/recommendation_types.go` | `ManifestChange`, `AlsoMoves`, `Misfit` and `Order`; the optional `manifest_changes`, `also_moves` and `misfits` on an action and on a next step; the optional `chain`, `orders`, `misfits_before` and `misfits_after` on a plan |
 | Schemas | `schema/zazzles.audit.remediation.v1.schema.json`, `schema/zazzles.audit.dependency.v1.schema.json`, their mirrors, `internal/schema` tests | The fields, closed, with descriptions |
 | Digest | `internal/digest/project.go`, `place.go`, `place_remaining.go`, `order.go`, `records.go`, `types.go`, `markdown.go`, `markdown_sections.go`, tests | A subject that is a value; what it reaches; a member that keeps the change of each location; the order of a chain; the changes on a record; the text |
 | Reports | `internal/report/results.go`, `decisions.go`, `summary.go`, their templates, tests | The changes, what else moves and the forced route, where a command stands |
@@ -92,10 +93,11 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   | `name` | The package or the property, as the file writes it | Always |
   | `type`, `classifier` | Of the entry, when it has one that is not the default. They are part of what the entry is: two entries of one package can differ in them | When they apply |
   | `profile`, `line` | The profile that holds the value; the line of the text | When they apply |
-  | `from` | The text that stands there now | Unless the value is added |
+  | `from` | The text that stands in the file when the row is made: the text of the file, or the text that an earlier row of the plan wrote at this place. In the second case the row has no `line`, and no `scope` or `exclusions`, because the entry states them already | Unless the value is added |
   | `to` | The new text | Always |
   | `scope`, `exclusions` | For a managed version that is added: what the new entry must state beside the version, because it takes the place of an entry that states them ([D-28](README.md#shared-design-and-decisions)) | When the entry in force states them |
   | `companion` | Why the change is part of the step: `lost_version`, `held_below` or `apart` | On every entry but the first |
+  | `breaking` | The companion crosses a major line, or its step cannot be sized. Only a companion `apart` can: the package that stayed behind follows its family. The rows of the prototype do not hold this yet | On such a companion |
 
   Why one list and not the existing `manifest_edits`: those are edges of the graph, with a range and no new text,
   and a property is no edge. Why general names: an npm row could carry `package.json`, `dependencies`, a name and
@@ -117,17 +119,31 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   `adds_advisories` lists the affected copies that stay open and got advisories that they did not have before
   the plan ([D-33](README.md#shared-design-and-decisions)). In `remediation.json` the lists are whole. On a record
   of the digest each holds at most five, with a count of the rest.
-- **What does not fit, on a next step** ([D-30](README.md#shared-design-and-decisions)).
+- **What does not fit, on a next step** ([D-30](README.md#shared-design-and-decisions)). The fields are those
+  of the search.
 
   ```json
-  "misfits": [{"library": "org.springframework.boot:spring-boot-autoconfigure", "library_version": "4.0.7",
-               "package": "org.springframework.boot:spring-boot", "asks": "4.0.7", "gets": "3.0.0",
-               "kind": "below", "size": "major"}]
+  "misfits": [{"module": "app", "from": "org.springframework.boot:spring-boot-autoconfigure@4.0.7",
+               "to": "org.springframework.boot:spring-boot", "kind": "below", "size": "major",
+               "asked": "4.0.7", "gets": "3.0.0"}]
   ```
 
-  `kind` is `below`, `across` or `apart`. The field is on the step of a copy that is left with
+  `from` is the library that asks, with its version; it is empty for the module itself. `kind` is `below`,
+  `across` or `apart`; `size` is there for `below` and for `apart`: patch, minor or major. The field is on the step of a copy that is left with
   `fix_does_not_fit`: its forced route. With the switch of D-15 it is also on the steps of the plan's second
   part.
+- **On the plan:** the number of misfits before the plan and after it (`misfits_before`, `misfits_after`), and
+  the orders that the search tried ([D-37](README.md#shared-design-and-decisions)).
+
+  ```json
+  "orders": [{"left": 21, "new_advisories": 8},
+             {"first": "org.springframework.boot:spring-boot-starter-parent", "to": "4.2.1", "left": 8, "kept": true},
+             {"first": "org.keycloak:keycloak-saml-core", "left": 33}]
+  ```
+
+  The first entry is the usual order. `first` is the value that another order began with, and `to` its target;
+  without `to` the value had no target on the project as it is, and no plan began with it. `left` is the number
+  of affected copies that the order left. `orders` is absent when only the usual order ran.
 - **A plan that is a chain** carries `"chain": true`: each action and step was tried on top of those before it,
   in the order of the lists ([D-36](README.md#shared-design-and-decisions)).
 - **How a Maven plan uses the records that exist** ([D-18](README.md#shared-design-and-decisions)). This slice
@@ -188,10 +204,19 @@ pnpm, Yarn, Python or PHP, a new layout, mockups, the guides (38g), and the Agen
   | A companion, apart | And set `tomcat-embed-websocket` to `9.0.37`, to go with `tomcat-embed-core` |
   | With `also_moves` | Also moves 32 other packages and brings in 2. 1 crosses a major version: `org.flywaydb:flyway-core` 6.4.4 to 8.5.13 in `app` |
   | With `adds_advisories` | `tomcat-embed-core` stays open and gets 9 advisories that it did not have |
-  | A forced route, on a left copy | A release clears this copy and does not fit: `spring-boot` at `3.0.0` would be below what `spring-boot-autoconfigure 4.0.7` asks for, `4.0.7`. Not counted as cleared |
+  | A later row for a value that an earlier row wrote | In `pom.xml`, under `dependencies`, set the version of `commons-io:commons-io` from `2.14.0` to `2.19.0`. The `from` is what step 2 wrote |
+  | A companion, apart, across a major line | And set `slf4j-log4j12` from `1.7.7` to `2.0.20`, to go with `slf4j-api`. **Major version** |
+  | A forced route, on a left copy | A change clears this copy and does not fit: it holds `spring-boot` at `3.0.0` where `spring-boot-autoconfigure 4.0.7` asks for `4.0.7`. Not counted as cleared |
+  | The head of a plan with misfits counted | 5 places where a library does not get the version it asks for before the plan, 3 after it. A step of the plan adds no such place |
+  | The head of a plan with `orders` | In the usual order, the small changes first, the plan leaves 21 vulnerable packages. With `spring-boot-starter-parent` first, at `4.2.1`, it leaves 8: that is this plan. `keycloak-saml-core` does not fit the project as it is, so no plan begins with it |
 
   The words come from the fields, not from the ecosystem. A section that the writer does not know is printed as
   "set `<name>` under `<section>`". A list that was cut ends with "and n more".
+- **Where a person sees the orders.** The orders and the two counts of misfits are in the head of the project's
+  plan, in `digest.md`, `report.html` and `summary.md`: they say which plan this is. A plan whose first step
+  crosses a major line, where another order stayed inside it, says so there.
+- **No row names a misfit that a step makes larger.** Such a step gets a companion or is not in the plan
+  ([D-38](README.md#shared-design-and-decisions)). What a reader sees of it is the companion on the row.
 - **A release that is too new** shows its publish time and when the wait ends, by the code that shows it for a
   Node row.
 - **A declared package whose copies a value row clears** keeps its own row with the class `none` and the pointer
@@ -213,7 +238,9 @@ Tests are in `audit/internal/digest` unless a package is named. "The plan by han
 are those of the probe run; its `candidates` part is written by hand and need not be a plan that Maven would
 confirm. It holds, as a chain: a declared version of an affected package, patch; a property with two affected
 copies, minor; an import with three, major, whose action has a companion for a lost version, `also_moves` with
-34 packages, one across a major version, and `adds_advisories` for one copy; one package with a copy in each of
+34 packages, one across a major version, `adds_advisories` for one copy, and a companion `apart` that crosses a major line; a later
+action that changes, as a companion, a value that an earlier action wrote; `orders` with three entries and the
+two counts of misfits on the plan; one package with a copy in each of
 two modules whose `override` steps add a managed version in two files, one of them with a classifier, a scope
 and an exclusion; one copy left with `fix_does_not_fit` and a forced route with two misfits; one with
 `replace`; and one with `upgrade-blocked` for a release that is too new. Where the probe has too few affected
@@ -237,16 +264,18 @@ copies for this, the session adds copies to the fixture by hand and says so in t
    today. `TestRowsKeepThePlansOrder`.
 6. **The text holds what the edit needs.** For every entry of every `manifest_changes` list of the fixture, the
    line of the row names the file, the section, the name, both texts, and the type, the classifier, the scope
-   and each exclusion where the entry has them. `TestRowTextIsComplete`.
+   and each exclusion where the entry has them. The row of the later action names, as its `from`, the text that
+   the earlier action wrote, and no line. `TestRowTextIsComplete`.
 7. The same companions under a made-up ecosystem name give the same rows and the same texts.
    `TestRowsDoNotAskForTheEcosystem`.
 8. `digest.md` prints the sentences of section 4 for the companion, for what else moves, for the copy that got
-   advisories, for the forced route and for the release that is too new, and each change of the override set
-   once. `dependencies.jsonl` validates against the dependency schema. `summary.md` and `report.html` show the
-   same. The new goldens are under `audit/testdata/maven/plan-by-hand/`. `TestManifestChangeInReports` in
+   advisories, for the companion across a major line, for the forced route and for the release that is
+   too new, and each change of the override set once. The head of the project's plan prints the two counts of
+   misfits and the orders. `dependencies.jsonl` validates against the dependency schema. `summary.md` and
+   `report.html` show the same. The new goldens are under `audit/testdata/maven/plan-by-hand/`. `TestManifestChangeInReports` in
    `audit/cli`.
-9. `audit query deps`, `dep` and `residual` on the fixture show the changes of each row, what else moves, and
-   the forced route of the left copy. `TestManifestChangeInQueries` in `audit/cli`.
+9. `audit query deps`, `dep` and `residual` on the fixture show the changes of each row, what else moves, what
+   the companions of a step, and the forced route of the left copy. `TestManifestChangeInQueries` in `audit/cli`.
 10. Both schemas accept the fields and refuse an unknown key inside them; the mirrors are equal; every new
     property has a description.
 11. A companion in which the plan covers a copy that no recommendation names writes no digest, with
@@ -310,3 +339,14 @@ is carried and shown (finding 8).
 
 A step can now hold several changes, so `manifest_change` became the list `manifest_changes` on an action and
 on a step as well.
+
+**Built and measured, 2026-12-26.** The rows of the prototype's plans were applied to the three samples from
+the saved rows alone, and real Maven gave the trees of the search. The page was brought up to what the rows
+hold:
+
+| Point | Outcome |
+|---|---|
+| 8: a row names the text that stands in the file when the row is made | The field `from`, the row text for a later row, criterion 6 |
+| 3: a misfit that a step widens | Now part of the rule of 38e, so no row names one. `widens` is gone from the fields, the texts and the criteria. A misfit `apart` has a size. A companion `apart` can cross a major line; the row marks it (`breaking`, section 4, criterion 8) |
+| 1, 2: the orders that were tried | `orders` and the two counts of misfits on the plan, and their sentences in the head of the plan (section 4, criterion 8) |
+| The fields of a misfit | They are those of the search now: `module`, `from`, `to`, `kind`, `size`, `asked`, `gets`. One shape, no mapping |

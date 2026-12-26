@@ -97,10 +97,11 @@ nothing to read here.
 - **`osvfacts` has one use left: the test.** OSV's own answer for a package at a version is the expected value
   of Audit's reading of OSV's answer for the package (criterion 3). The pairs are recorded once with it.
 - **The time of this lookup is not known and must be measured.** The plans of the samples were measured with
-  `osvfacts`. Their records hold answers for 182 packages in verademo and 245 in WebGoat; by package that is as
-  many requests, each with all advisories of the package. The lookup is measured on both samples before the time
-  bound of a search is fixed ([D-25](README.md#shared-design-and-decisions)), and the numbers go into the pull
-  request (criterion 10).
+  `osvfacts`. The records of the built search hold answers for 193 packages in verademo, 245 in WebGoat and 150
+  in BenchmarkJava; by package that is as many requests, each with all advisories of the package. verademo's
+  search took 120 s of a bound of 300 s, on a computer under load. The lookup is measured on the product, on
+  verademo and WebGoat, before the time bound of a search is fixed
+  ([D-25](README.md#shared-design-and-decisions)), and the numbers go into the pull request (criterion 10).
 - **What a spent bound does.** The candidate client allows 2,000 lookups and 64 MiB of advisories in a run. A
   package that is asked for after a bound is spent has no answer: every version of it is "not known", with the
   reason that candidates have for it. In a search, a trial that moves such a package is refused with
@@ -170,7 +171,7 @@ recorded OSV answers behind a stand-in transport.
    named. `TestMavenFactsValidation`.
 9. The goldens of the existing ecosystems pass without `-update`, and their saved inputs validate.
 10. **Live, once, recorded in the pull request:** for verademo and WebGoat, the time and the number of requests
-    of the lookup by package for the packages in the saved records of their plans, 182 and 245, and the size of
+    of the lookup by package for the packages in the saved records of their plans, 193 and 245, and the size of
     the answers. The result goes to the owner with D-25.
 
 ## 6. Test strategy
@@ -227,3 +228,8 @@ and the rule "may follow" are built; "What is built" names them.
 | 17, pebble: privacy | A rule with a criterion: only names of packages that Maven Central holds go to OSV, never a module of the project (invariant 3, criterion 2) |
 | 19, sand: stale names | Out. The page names the resolver's own order of versions |
 | From the parity table of the review: deprecated releases | Stated in the scope, with the reason: Maven Central has no such mark |
+
+**Built and measured, 2026-12-26.** Nothing of this slice was built: the prototype still asks OSV by version
+with its own client, and "one way to ask OSV" is the one change of pass 2 that is open. The numbers of the
+measurement to make are those of the built search's records (section 4, criterion 10).
+

@@ -1,47 +1,63 @@
-# What the prototype of the search has to change
+# What the prototype of the search has, and what it has not
 
 [Plan](README.md) · [38e](38e-maven-plan.md) · [38b](38b-maven-trials.md)
 
-For the builder. The prototype is the package `mavenplan` with its command, outside the repository. This page
-lists what the design of review pass 2 asks of it, in the order in which to build it. Each change has the test
-that shows it, and what it is expected to do to the three saved plans of 2026-12-26.
+A record, for the session that moves the search and for a reviewer. The prototype is the package `mavenplan`
+with its command, outside the repository. Review pass 2 asked for fifteen changes; this page says for each
+whether it is built and which test shows it. It then lists what the build added, and what is open.
 
-**The saved plans, as the start:** verademo 30 of 33 cleared by 19 changes; WebGoat 3 of 3 by 3; BenchmarkJava 9
-of 15 by 3. "Measured" below means: run on 2026-12-26 in a copy of the prototype, with 200 trials and 300 seconds
-as bounds; the outputs are in `<container>/_test-findings/audit-38-cases/out-fit/`. Changes 1, 2 and 4 were built
-there in a rough form, with fit judged first and no companions. Everything else was not run.
+The measured results are in [measured plans](README.md#measured-plans), and their records in
+`<container>/_test-findings/audit-38-cases/out-fit-built/`. Test names are those of the prototype. Tests of
+the resolver are in its package `maven`; all others are in `mavenplan`.
 
-## The order
+## The fifteen changes of pass 2
 
-| # | Change | The test that shows it | Expected on the saved plans |
+| # | Change | State | The test that shows it |
 |---:|---|---|---|
-| 1 | **The resolver says what was asked.** `Edge.Asked`: the version of the library's own declaration, set where the collector holds it, before the project's management is applied ([38b](38b-maven-trials.md)) | `TestEdgesSayWhatWasAsked` of 38b: in `pin-transitive` after the managed version, the edge to `commons-codec` has the requirement `1.15` and asked `1.11` | None. Everything about fit waits for it |
-| 2 | **A look records its misfits.** For each edge of each module: `below` with its size, `across`, or `apart`, as [38e](38e-maven-plan.md) defines them. An edge that asks by a range or by a text that is no version is skipped. The record of a look gets `misfits`; a replay reads them | `TestMisfitsOfALook`, on graphs written by hand, one row for each kind and for "not judged". A replay of a record gives the same misfits | No plan changes. Measured for `below` and `across`: the first looks have 4, 10 and 46 misfits; the saved plans end with 58, 10 and 49 |
-| 3 | **Fit is judged, last.** After every other harm and after "clears nothing": a candidate whose look has a misfit that the look before did not have, or had smaller, is refused with `does_not_fit` and the edges. The look at the whole is compared with the first look in the same way | `TestRules`, the rows "fit, `below` across the line", "`across`", "`apart`" and "fit is relative". The first is the review's `TestZZFamily`, turned around: it asserted that both pins are accepted, and now asserts that they are not both in the plan. `TestPlanIsResolvedAsAWhole` gets the misfit clause. `TestPinLowersNothing` keeps its reason `lowers_a_version`, because fit is judged after it | Measured, with fit judged first: verademo 9 cleared by 7 changes and 24 left, 180 trials, 94 s. WebGoat unchanged. BenchmarkJava 8 by 2: the Spring property goes to 7.0.10, not 7.0.9, and the pin of `api-ldap-client-api` is refused |
-| 4 | **A value that cannot fit is given up early.** Two releases in a row that are refused for misfits on the same edges end the value on that side of the line | `TestRules`, the row "two releases in a row" | No plan changes. Counted in the record of the measured run of verademo: 156 of its 179 candidates were refused for fit, and 88 of them were the third or a later refusal in a row of one value on the same edges. Those are not tried any more |
-| 5 | **Companions.** After a look that adds a misfit, or leaves a declaration without a version, the candidate is tried again with one more change for each: the declaration gets the version it had; a package held below inside the major line is set to what is asked; of two that are apart, the one that stayed behind follows. The package is set with its own value of the look's values: the value to raise when it is own, else its first pin. Three rounds, eight companions. The step holds its changes as a list. Needs from the resolver: the declarations without a version as values, and `Apply` that writes a version into one (38b) | `TestRules`, the rows "a companion for a package held below", "a companion for a lost version", "companions end". `TestPlanOnCases`, the row `import-property`: one step, two changes | Not run. Expected: verademo gets `log4j` (the SLF4J packages follow), `commons-fileupload` (`commons-io` follows) and `logback-classic` (`logback-core` follows), so up to 12; the raise of the parent inside the line comes back with the project's own `springboot.version` as its companion; the raise of the parent across the line no longer stops at `javax.servlet:jstl`, and what it then clears is open. BenchmarkJava gets `api-ldap-client-api` back with four companions, so 9, and the Spring property can stay at 7.0.9 with one companion |
-| 6 | **The forced route.** A copy that stays open and had a candidate that would clear it, refused only for fit, is left with `fix_does_not_fit` and carries that candidate: the changes and the misfits. `Policy.Forced`, off by default: the forced routes are tried after the coherent plan and are a second part of the result, counted apart | `TestRules`, the first row, second half: with `Policy.Forced` both pins are in the second part, each with its misfit, and none in the first. `TestLeftCopies`, the row `fix_does_not_fit` | verademo: 21 copies carry a forced route, 18 once change 5 clears three; 3 are left without a route. BenchmarkJava: 1, none after change 5. With `Policy.Forced`, the second part of verademo is close to the saved plan's changes 7 to 19, not run |
-| 7 | **The releases of every reader.** The releases of a value are those that every package of `Value.Readers` has. When the halving gives no target and the value is own for one of its open aims, that aim's lowest usable, clear release is tried | `TestRules`, the row "every reader's releases": the review's `TestZZDiscontinued`, turned around. It asserted that the plan is empty; it now asserts the raise to 2.1 | BenchmarkJava: `version.hibernate` is tried at `5.3.38.Final`, and no trial names a release that `hibernate-entitymanager` lacks. Whether that step fits and is accepted was not run: it crosses a major line |
-| 8 | **New advisories on an open aim are named.** A step carries, for each aim that stays open, the advisory IDs that the aim did not have in the first look; a left copy carries them too | `TestRules`, the row "new advisories on an open aim": the review's `TestZZOpenGetsWorse`, which showed the fact, now asserts that the step and the left copy name the two IDs | No count changes. The first step of a verademo plan that raises the parent names 11 advisories on three copies |
-| 9 | **The best plan.** After each accepted step the plan is marked when it has fewer open aims than the marked one; then fewer new advisories on open aims; then when it is later. Any stop returns the marked plan. `Stopped` also says in which step of the order the search was | `TestBudget`, the rows "the time ends inside step 3" and "of two plans with as many open aims". The prototype marks by open aims only today | None where the search ends by itself, as all three did |
-| 10 | **The aims come from outside.** `Plan` gets the aims: the affected copies of the audit, in the scope that was asked for (`Policy.Scope`). Today it plans for every copy that the facts call affected, in every scope. A copy that is an aim and for whose version the facts name no advisory is left with `sources_disagree`. Harm is still judged for every copy | `TestRules`, the rows "scope" and "`sources_disagree`" | The saved plans were made for every copy, so none for a run with the scope `all`. A run for `prod` has fewer aims; how many was not computed |
-| 11 | **Privacy and the third bound.** No search for a project with a package that Maven Central does not hold: today the command plans it. The budget gets `Documents`. A test proves that no question to the facts names a module of the project; the live side already leaves the project's own modules out | `TestSearchAsksOnlyAboutPublicPackages`; `TestBudget`, the row for documents | None: the three samples have no such package, and the most that a search read was 1,588 documents |
-| 12 | **The record of a change.** `Type` and `Classifier` in a value's identity and on a change; `Keep` written out as `scope` and `exclusions`; `Drops` removed, it is always empty; the publish time on a copy left for `release_too_new` | `TestRowAloneRebuildsTheTrial` of 38e: a value made from the saved change alone gives the look of the step. `TestRules`, the row "type and classifier" | None on the counts. The managed versions of the saved plans gain a scope or exclusions where the entry in force has them; which ones was not checked |
-| 13 | **Alternatives from what was tried.** The result gives, for a value raised across the line, the target it had inside the line and what that covered; for a value raised inside the line that still leads to open aims, the release across the line that was tried | `TestRules`, a row for each kind | None on the plan |
-| 14 | **One way to ask OSV.** In the product the advisory facts are the candidate client of 38c. `osvfacts` stays outside; it records the expected values of 38c's criterion 3 | 38c, `TestOneWayToAskOSV` and `TestMavenAffectedEqualsOSV` | The times change, the plans should not. To measure: 38c criterion 10 |
-| 15 | **Names.** The prototype calls a release that may not be tried `unfit`. With "fit" now the word for edges, rename it; the page says "usable" | — | None |
+| 1 | The resolver says what was asked: `Edge.Asked` | **Built,** on the branch of the resolver. For a relocated package it is the version that the relocation names | `TestEdgesSayWhatWasAsked`, `TestEdgeAskedForRelocatedAndOverruled`; Maven's verbose trees of two samples |
+| 2 | A look records its misfits: `below` with its size, `across`, `apart`; a range, `LATEST`, `RELEASE` and a text with a property are not judged | **Built** | `TestMisfitsOfALook` |
+| 3 | Fit is judged last; a candidate whose look adds a misfit is refused with `does_not_fit`; the look at the whole must have the misfits of the steps | **Built** | `TestRules`: "fit, below across the line", "across", "apart", "fit is relative", "the family of the review". `TestPlanIsResolvedAsAWhole`, `TestPlanIsConfirmed` |
+| 4 | A value that cannot fit is given up after two refusals in a row for the same edges | **Built** | `TestRules`: "two releases in a row" |
+| 5 | Companions: a lost version, a package held below, two that are apart; three rounds, eight companions | **Built.** "The one that stayed behind" is the one at the lower version. A round that reads less than the look before completes nothing. No fourth kind was needed for the three samples | `TestRules`: "a companion for a package held below", "a companion that is a pin", "a companion for an apart pair", "a companion for a lost version", "companions end", "apart". `TestPlanOnMavenCases`: "inside an import only a managed version helps", against Maven's tree |
+| 6 | The forced route on a left copy, `fix_does_not_fit`; `Policy.Forced` as a second part | **Built.** A forced route is named before `no_clear_release` | `TestRules`, the column for `Policy.Forced`; `TestLeftCopies` |
+| 7 | The releases of every reader of a value; the lowest clear release of an own aim before the value is given up | **Built,** with `Value.Readers` of the resolver, which is still in the prototype | `TestRules`: "every reader's releases", "a value that is own for one aim and leads to another"; `TestPropertyOfTwoPackages`; the resolver's `TestReadersOfAValue` |
+| 8 | New advisories on an aim that stays open are named, on the step and on the copy | **Built** | `TestNewAdvisoriesOnAnOpenAimAreNamed` |
+| 9 | The best plan: fewer open aims, then fewer new advisories, then the later one; the step in which the search stopped | **Built** | `TestBudget`: "trials: the best plan is kept", "fewer new advisories are better"; `TestTrialBudget`, `TestTimeBudget` |
+| 10 | The aims come from outside; `sources_disagree`; harm for every copy | **Built,** as `Policy.Aims`: a list of copies, not a scope. Nil is every copy that the facts call affected | `TestAims`: "scope", "sources_disagree", "harm is judged for every copy" |
+| 11 | No search for a project that was not read whole; the bound on documents; no question about a module of the project | **Built.** `Plan` returns `ErrIncomplete` before anybody is asked | `TestSearchAsksOnlyAboutPublicPackages`, `TestModulesAreNotAskedAbout`; `TestBudget`: "documents" |
+| 12 | The record of a change: type and classifier, `scope` and `exclusions`, the publish time of a release that is too new; `Drops` gone | **Built.** A step is a row with its companions | `TestRowAloneRebuildsTheTrial`, `TestPinKeepsScopeAndExclusions`, `TestLeftCopies` |
+| 13 | Alternatives from what was tried | **Built** | `TestAlternatives`: "within the line", "full coverage" |
+| 14 | One way to ask OSV: the candidate client of 38c | **Not built.** `osvfacts` is as it was, and every measured time was taken with it. It is the work of 38c | — |
+| 15 | Names: a release that may not be tried is `unusable` | **Built** | — |
 
-## Notes
+## What the build added
 
-- **The page was right about scope and the prototype was not.** 38e says that only an aim in the scope that was
-  asked for is searched for. The prototype plans for every copy. Change 10 settles it.
-- **The three demonstrations of the review** are in its copy of the module as `TestZZFamily`,
-  `TestZZOpenGetsWorse` and `TestZZDiscontinued`. Each asserts what the prototype does today. Changes 3, 8 and 7
-  turn each into an assertion of what it must do.
-- **Where to stop.** If companions (change 5) cannot be read off the look with the two general rules "set the
-  package to what is asked" and "give the declaration the version it had", do not add a third kind of companion.
-  Keep changes 1 to 4 and 6: the plan is then smaller and still honest, and the forced routes say what is
-  missing.
-- **What to run after change 6,** and record: the three samples, with the cleared copies, the forced routes,
-  the copies without a route, the misfits at the start and at the end, the trials and the time. Then apply each
-  plan to a clone from its saved rows and let Maven, in the container, write the tree.
+| Addition | Why | The test that shows it | In the pages |
+|---|---|---|---|
+| **Another order** (`order.go`): for a value that the usual order leaves as a forced route, the search also makes the plan that begins with it on the project as it is, and keeps the better one. At most three values. `Result.Lines` names the orders | The first measurement: in verademo a small step set `slf4j.version` as a companion, and the raise of the parent then did not fit. 12 cleared in the usual order, 25 with the parent first | `TestOrder`, five rows | 38e "The order of the plan"; D-37 |
+| **A misfit has a size, and a step may not make one larger.** `apart` has the size of its distance, as `below` has; `across` is always the largest. A misfit of any kind that a step makes larger is one that the step adds: a companion, or a refusal. A first build only named such an edge on the row (`Change.Widens`); that is gone | The designer's recommendation. `slf4j-log4j12` 1.7.7 got `slf4j-api` 1.7.30 and would get 2.0.20 after the raise of the parent. Measured: no sample clears less; verademo has five steps for the same nine changes | `TestStepThatWidensAMisfit`: refused when nothing completes it, a companion when one does, as large as before is not larger | 38e "Fit", "What a misfit does"; D-38 |
+| **A row names the text that stands in the file when the row is made** | A later row can write where an earlier row wrote: `commons-io` in verademo | `TestRowNamesTheTextThatAnEarlierRowWrote` | 38d `from`; 38e "The records" |
+| **A look holds the values that were asked in it** | The record is a chain; a replay finds the values where the search asked | `TestValuesAreThoseOfTheChangedProject`, `TestReplayOfAnIncompleteRecord` | 38e "Live and saved" |
+| **The counts of misfits** before the plan and after it, and the copies that are no aims | A reader sees what the plan did to the fit of the project | `TestRules`, `TestAims`: "scope" | 38d, the head of a plan |
+| `Graph.Unversioned` and `Apply` for a declaration without a version, in the resolver | The companion for a lost version | `TestLostVersions`, `TestLostVersionOfAProfileAndTwice`, with Maven's case `lost-version` | 38b |
+| The check commands `-apply` and `-mirror` | A plan applied from its rows alone; real Maven offline on the changed project | The records of the three samples | Not moved: tools of the check |
+
+## What is open
+
+| Open | What to do |
+|---|---|
+| A companion that crosses a major line is not marked in the text of a plan | A companion `apart` can cross a major line: `slf4j-log4j12` 1.7.7 to 2.0.20 in verademo's first step. The row prints it like any companion. 38d asks for the mark (`breaking` on the entry, "Major version" in the text) |
+| One way to ask OSV (change 14) | 38c |
+| The time of a search on the product | verademo took 120 s of 300 s in the last run and 150 s in the one before, both under load. Measure with the lookup of 38c, on a quiet computer, before the bound is fixed |
+| The plan of the small steps, in full, beside a plan that begins across a major line | Not built, and not asked for in this lane. The record holds its looks; `Result.Lines` holds its numbers. A question for the owner (D-37) |
+| A plan that needs two values before the small steps | Not found by the order rule. No sample needs it. A halt condition of 38e, not a rule to add |
+
+## What moves where
+
+| Step | Slice | What moves |
+|---|---|---|
+| 1 | 38b | `Graph.Unversioned`, the change of `Apply`, `Value.Readers`, their three tests, the saved set `lost-version` |
+| 2 | 38d | The row: the change with `companion`, `scope`, `exclusions`, type and classifier; the misfit; the function that applies rows |
+| 3 | 38e | The search with its tests, and the fixture `import-property/after-add-managed-pair` |
+| 4 | 38e | The words for the new reasons and for companions, the forced part, new advisories, the orders, as the command of the prototype prints them |
+| Not moved | | The cache, `-apply` and `-mirror` of the check command; `osvfacts` |

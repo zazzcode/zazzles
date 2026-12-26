@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,7 +37,7 @@ type Managed struct {
 // Resolve returns for the same file.
 type Explanation struct {
 	Origins []Origin // one for each package of the graph, sorted by name
-	Reads   []string // the files of the target that the resolution read, sorted
+	Reads   []string // the files of the target that the resolution read, sorted: Graph.Files
 	Graph   Graph
 	Limits  []Limit
 }
@@ -44,7 +45,7 @@ type Explanation struct {
 // Explain resolves a file as Resolve does and says for each package where its version is written.
 // The error is an *Unreadable or an *Unresolvable.
 func Explain(ctx context.Context, registry Registry, file string, opts Options) (Explanation, error) {
-	r := newReader(newSource(registry, opts.Files))
+	r := newReader(newSource(registry, opts))
 	found, err := resolveWith(ctx, r, file, opts.Members)
 	if err != nil {
 		return Explanation{}, r.typed(ctx, file, err)
@@ -57,7 +58,8 @@ func Explain(ctx context.Context, registry Registry, file string, opts Options) 
 			origins[n.artifact.name] = x.origin(n)
 		}
 	}
-	result := Explanation{Reads: x.reads(), Graph: found.graph(), Limits: found.limits()}
+	result := Explanation{Graph: found.graph(), Limits: found.limits()}
+	result.Reads = result.Graph.Files
 	for _, name := range slices.Sorted(maps.Keys(origins)) {
 		result.Origins = append(result.Origins, origins[name])
 	}
@@ -100,32 +102,6 @@ func newExplainer(ctx context.Context, found *resolution, files map[string][]byt
 		level = next
 	}
 	return x
-}
-
-// reads returns the files of the target behind the reading of the file, of the modules in its
-// graph, and of the BOMs that they import.
-func (x *explainer) reads() []string {
-	files, seen := map[string]bool{}, map[*reading]bool{}
-	var add func(*reading)
-	add = func(r *reading) {
-		if r == nil || seen[r] {
-			return
-		}
-		seen[r] = true
-		for _, l := range r.model.layers {
-			if l.pom.inTarget() {
-				files[l.pom.path] = true
-			}
-		}
-		for _, bom := range r.imports {
-			add(bom)
-		}
-	}
-	add(x.found.top)
-	for _, n := range x.nearestFirst {
-		add(x.module(n))
-	}
-	return slices.Sorted(maps.Keys(files))
 }
 
 // module returns the reading of a node that is a file of the target, or nil.
@@ -266,8 +242,12 @@ func entryText(s *scope, e *entry) written {
 	if e.kind == declaration {
 		section = SectionDependencies
 	}
-	return written{s, e.origin, Value{Section: section, Name: e.writtenName, Profile: e.profile,
-		Text: e.writtenVersion, Artifact: e.dependency.Name(), Own: true}}
+	kind := string(e.key.Type)
+	if kind == "jar" {
+		kind = ""
+	}
+	return written{s, e.origin, Value{Section: section, Name: e.writtenName, Type: kind, Classifier: string(e.key.Classifier),
+		Profile: e.profile, Text: e.writtenVersion, Artifact: e.dependency.Name(), Own: true}}
 }
 
 // raise walks from an entry back to the nearest value that a file of the project writes, or gives
@@ -413,11 +393,7 @@ func (x *explainer) located(at written) (*Value, string) {
 	if v.Text == "" {
 		return nil, (&NotApplied{v, "its text is empty"}).Error()
 	}
-	tree, ok := x.trees[v.File]
-	if !ok {
-		tree.project, tree.err = parseTree(x.files[v.File])
-		x.trees[v.File] = tree
-	}
+	tree := x.tree(v.File)
 	if tree.err != nil {
 		return nil, fmt.Sprintf("%s cannot be changed: %v", v.File, tree.err)
 	}
@@ -433,26 +409,71 @@ func (x *explainer) located(at written) (*Value, string) {
 // pins returns what the project can add to take the version of a package over. own says that the
 // entry writes the version of the package itself and not of one that brings it in.
 func (x *explainer) pins(n *node, o Origin, s *scope, e *entry, own bool) []Value {
-	files := x.pinFiles()
 	var pins []Value
-	add := func(v Value) {
-		for _, v.File = range files {
+	add := func(v Value, of *node) {
+		for _, v.File = range x.pinFiles() {
 			if v.Section == SectionManagement {
-				v.Keep = x.keptIn(v.File, n)
+				v.Keep = x.keptIn(v.File, of)
 			}
-			pins = append(pins, v)
+			// A value that Apply would refuse is none.
+			if x.addable(v) {
+				pins = append(pins, v)
+			}
 		}
 	}
 	if v, ok := x.property(s, e); ok {
 		v.Own = v.Own && e.dependency.Name() == o.Package
-		add(v)
+		add(v, n)
 	}
 	// A managed version does not win over a declaration's own version, and where a file of the
 	// project writes the version already, that is raised.
 	if !own || e.kind != declaration && !e.origin.inTarget() && (o.Raise == nil || !o.Raise.Own) {
-		add(Value{Section: SectionManagement, Name: o.Package, Artifact: o.Package, Own: true})
+		add(managedPin(n), n)
+	}
+	// Another file of the package that others bring in, such as the JAR for one operating system,
+	// has a managed version of its own.
+	for _, other := range x.nearestFirst {
+		if other != n && other.artifact.name == n.artifact.name && x.above[other] != x.found.root && other.file() != n.file() {
+			add(managedPin(other), other)
+		}
 	}
 	return pins
+}
+
+// managedPin is the managed version that Maven applies to a node: an entry for its package with
+// the type that its declaration states, and with its classifier when the type does not give it.
+func managedPin(n *node) Value {
+	v := Value{Section: SectionManagement, Name: n.artifact.name, Artifact: n.artifact.name, Own: true}
+	if n.kind != "jar" {
+		v.Type = n.kind
+	}
+	if n.artifact.classifier != fileTypeOf(n.kind).classifier {
+		v.Classifier = n.artifact.classifier
+	}
+	return v
+}
+
+// addable reports whether Apply can add a value to its file.
+func (x *explainer) addable(v Value) bool {
+	tree := x.tree(v.File)
+	if tree.err != nil {
+		return false
+	}
+	_, err := added(x.files[v.File], tree.project, v, "0")
+	return err == nil
+}
+
+// tree returns the elements of a file of the project, parsed once.
+func (x *explainer) tree(file string) parsed {
+	tree, ok := x.trees[file]
+	if !ok {
+		tree.project, tree.err = parseTree(x.files[file])
+		if inUTF16(x.files[file]) {
+			tree.err = errors.New("it is written in UTF-16")
+		}
+		x.trees[file] = tree
+	}
+	return tree
 }
 
 // property returns the property that the deciding version text reads, when the project can set it.

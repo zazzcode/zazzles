@@ -131,7 +131,7 @@ func TestFailureClasses(t *testing.T) {
 	t.Run("parents that form a cycle", func(t *testing.T) {
 		files := map[string][]byte{
 			"pom.xml":   []byte(pomText("t:t:1", fmt.Sprintf(parentReference, "<relativePath>p/pom.xml</relativePath>"))),
-			"p/pom.xml": []byte(pomText("t:parent:1", `<parent><groupId>t</groupId><artifactId>t</artifactId><version>1</version></parent>`)),
+			"p/pom.xml": []byte(parentText("t:parent:1", `<parent><groupId>t</groupId><artifactId>t</artifactId><version>1</version></parent>`)),
 		}
 		_, _, err := Resolve(context.Background(), registryOf(nil), "pom.xml", Options{Files: files})
 		var unresolvable *Unresolvable
@@ -256,12 +256,12 @@ func TestRelocation(t *testing.T) {
 }
 
 func TestParentInTheTarget(t *testing.T) {
-	parent := []byte(pomText("t:parent:1", dependencies(needs("g:b:1"))))
+	parent := []byte(parentText("t:parent:1", dependencies(needs("g:b:1"))))
 	registry := registryOf(map[string]string{
 		"g/b/1/b-1.pom":           pomText("g:b:1", ""),
 		"g/c/1/c-1.pom":           pomText("g:c:1", ""),
-		"t/parent/1/parent-1.pom": pomText("t:parent:1", dependencies(needs("g:c:1"))),
-		"t/parent/2/parent-2.pom": pomText("t:parent:2", dependencies(needs("g:c:1"))),
+		"t/parent/1/parent-1.pom": parentText("t:parent:1", dependencies(needs("g:c:1"))),
+		"t/parent/2/parent-2.pom": parentText("t:parent:2", dependencies(needs("g:c:1"))),
 	})
 	for _, c := range []struct {
 		name, reference, at string
@@ -324,7 +324,8 @@ func TestLimitsBelongToTheProject(t *testing.T) {
 
 func TestSystemDeclarationIsNotAsked(t *testing.T) {
 	registry := &countingRegistry{saved: SavedRegistry{}, Registry: registryOf(map[string]string{
-		"g/a/1/a-1.pom": pomText("g:a:1", dependencies(scoped("sun:tools:1", "system"))),
+		"g/a/1/a-1.pom": pomText("g:a:1", dependencies(strings.Replace(scoped("sun:tools:1", "system"), "</dependency>",
+			"<systemPath>${java.home}/../lib/tools.jar</systemPath></dependency>", 1))),
 	})}
 	graph, _, err := Resolve(context.Background(), registry, "pom.xml", one(pomText("t:t:1", dependencies(needs("g:a:1")))))
 	if err != nil {

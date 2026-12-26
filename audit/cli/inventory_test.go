@@ -271,10 +271,11 @@ func TestQueryValidateChecksInventory(t *testing.T) {
 	expect(t, 0, testEnv(), "query", "validate", "--bundle", inventoryBundle)
 	base, other := `{"path": "parent/base.xml", "sha256": "`+strings.Repeat("a", 64)+`"}`, `{"path": "bom.xml", "sha256": "`+strings.Repeat("b", 64)+`"}`
 	with := copyInventoryBundle(t)
-	with.text(`"limits": [`, `"files": [`+other+", "+base+`], "limits": [`)
+	passed := `"passed": [{"path": "base/pom.xml", "sha256": "` + strings.Repeat("c", 64) + `", "reason": "it is another project"}, {"path": "up/pom.xml", "reason": "no file is there"}], `
+	with.text(`"limits": [`, `"files": [`+other+", "+base+`], `+passed+`"limits": [`)
 	expect(t, 0, testEnv(), "query", "validate", "--bundle", with.dir)
 	if _, _, replayErr, queryErr := with.read(); replayErr != nil || queryErr != nil {
-		t.Errorf("with files of the target: replay reader: %v, query reader: %v", replayErr, queryErr)
+		t.Errorf("with files of the target and passed places: replay reader: %v, query reader: %v", replayErr, queryErr)
 	}
 	for _, tc := range []struct {
 		name, reason string
@@ -289,6 +290,9 @@ func TestQueryValidateChecksInventory(t *testing.T) {
 		}},
 		{"files out of order", "is out of order or repeated", func(c inventoryCopy) {
 			c.text(`"limits": [`, `"files": [`+base+", "+other+`], "limits": [`)
+		}},
+		{"a passed place that was used", "is also a file that was used", func(c inventoryCopy) {
+			c.text(`"limits": [`, `"files": [`+base+`], "passed": [{"path": "parent/base.xml", "reason": "no file is there"}], "limits": [`)
 		}},
 		{"other modules than the workspaces", "the modules differ", func(c inventoryCopy) {
 			c.entry(func(e *projectRun) { e.Project.Workspaces = []string{".", "app"} })

@@ -167,14 +167,17 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
   | `repositories_not_contacted` | `<n>` repositories that `pom.xml` names were not contacted; only Maven Central was read |
   | `profiles_not_active` | `<n>` profiles of the project's `pom.xml` files were not active; a build that activates one can install other packages |
   | `profile_conditions_not_read` | `<n>` profile conditions could not be read; those profiles were left off |
-  | `registry_documents_not_read` | `<n>` packages have a POM that Maven cannot use; they are listed without their dependencies, as Maven installs them |
+  | `registry_documents_not_read` | `<n>` packages have a POM that Maven cannot use; Maven installs such a package without its dependencies |
+  | `registry_not_asked_for_own_name` | `<n>` modules of the project are required with a range, and only the project's own versions were looked at |
   | `registry_profiles_not_judged` | `<n>` profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages |
   | `java_level_unknown` | `<n>` profiles that a JDK activates were left off; `pom.xml` states no Java level in `maven.compiler.release`, `maven.compiler.target` or `java.version` |
   | `java_level` | profiles that a JDK activates were evaluated for Java `<levels>` |
   | `relocated` | `<n>` packages were moved by their publisher; the inventory names the new coordinates |
   | `provided` | `<n>` packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production |
 
-  `registry_documents_not_read` is a note and no gap: the inventory holds what Maven installs.
+  `registry_documents_not_read` is a note and no gap: the inventory holds what Maven installs. It also counts a
+  package that was read and then lost to another version. `registry_not_asked_for_own_name` is a gap: Maven can
+  take a higher version of the module from the registry.
   `registry_profiles_not_judged` is a gap, as `java_level_unknown` is: packages can be missing. 37e words the gaps
   in `NotChecked`.
 
@@ -183,7 +186,11 @@ Each of these says "not evaluated for this ecosystem" after 37a; this slice does
 
 - **Inputs of the project** are those of its passes, as for Yarn. The `pom.xml` files and their digests are in
   the inventory's modules (37c), not on the project. A file of the target that a resolution read and that is
-  no member's own, such as a parent that is no module, is in the inventory's `files` with its digest.
+  no member's own, such as a parent that is no module, is in the inventory's `files` with its digest. A place where a file looked for its parent
+  and took none is in `passed` (37c). A place without a file is written as each file that its path can mean: the
+  path itself and, when it does not end in `pom.xml`, the `pom.xml` below it. Why: `../parent` names a directory,
+  and a commit can hold only the file in it. A place that is a member's file, or that is in `files`, is named there
+  and not again. A path that no inventory can hold, such as one with a colon, is left out.
 - **`--offline`** keeps its meaning: it concerns advisory detail. A Maven run still needs Maven Central, and says so
   when it cannot reach it.
 - **The transport** of the registry client is the one that the run's environment hands to its other registry
@@ -337,3 +344,15 @@ The resolver's new core (37b, through 37c):
 - A `pom.xml` that Maven refuses makes the project `failed`. It was read leniently and reported as clean
   (review pass 2, finding 4).
 - Of the probe run's expected values, only the limits changed: the new kind, with three profiles.
+
+Review pass 3, and the resolver's third review (37b, through 37c):
+
+- The resolver reads a `pom.xml` that starts with a byte order mark. Runs with the mark on the root and on a module
+  give the findings of the run without it.
+- `Inventory.Passed` holds the places where a parent was looked for and not taken. All members of a project share
+  one parse of the documents (`maven.Options.Parsed`).
+- `registry_not_asked_for_own_name` is new. The text of `registry_documents_not_read` is true for a package that was
+  lost too.
+- An installed pre-release loses the date-qualified releases of its own line and gets a `major` target:
+  `jetty-server` 9.4.0.RC1 does not get a 9.4 release such as 9.4.51.v20230217. The rule stands: such a qualifier is
+  another flavour than `RC1`.

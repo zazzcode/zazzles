@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/base64"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"flag"
 	"fmt"
@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // The tests of this file compare the resolver with what real Maven wrote for the same projects:
@@ -45,9 +46,15 @@ type oracleSet struct {
 // failed for it.
 type oracleCase struct {
 	Files map[string]string `json:"files"`
+	// Binary holds, in base64, the files that are no UTF-8 text: a POM in UTF-16 or Latin-1.
+	Binary map[string]string `json:"binary,omitempty"`
 	// Trees holds, by the path of a module's file, the tree that Maven printed: a node is its
 	// label followed by its children.
 	Trees map[string]mavenNode `json:"trees"`
+	// Failed names the files of the modules for which Maven failed. A file that is in neither list
+	// is none that Maven was asked about: a parent that is no module, or a module that Maven
+	// skipped after another one failed.
+	Failed []string `json:"failed,omitempty"`
 	// Stated holds, by the path of a module's file, how the resolver's answer differs from Maven's
 	// on purpose. The test asserts it, so no other difference hides behind it.
 	Stated map[string]string `json:"stated,omitempty"`
@@ -99,6 +106,18 @@ func (n mavenNode) count() int {
 		total += child.count()
 	}
 	return total
+}
+
+// bytes returns the files of the project as they were written.
+func (c *oracleCase) bytes() map[string][]byte {
+	files := map[string][]byte{}
+	for name, text := range c.Files {
+		files[name] = []byte(text)
+	}
+	for name, encoded := range c.Binary {
+		files[name], _ = base64.StdEncoding.DecodeString(encoded)
+	}
+	return files
 }
 
 // treeOf returns the settled tree of a resolution in the form of Maven's.
@@ -155,11 +174,8 @@ type outcome struct {
 // nil when Maven failed for the module. parsed holds the files of the case that were parsed for
 // another module of it: a project of 120 modules would else parse each file 120 times.
 func compareModule(registry Registry, c *oracleCase, parsed map[string]*pom, file string, want *mavenNode) outcome {
-	files := map[string][]byte{}
-	for name, text := range c.Files {
-		files[name] = []byte(text)
-	}
-	r := newReader(newSource(registry, files))
+	files := c.bytes()
+	r := newReader(newSource(registry, Options{Files: files}))
 	r.source.fromFile = parsed
 	found, err := resolveWith(context.Background(), r, file, slices.Collect(maps.Keys(files)))
 	switch {
@@ -175,6 +191,9 @@ func compareModule(registry Registry, c *oracleCase, parsed map[string]*pom, fil
 	case want == nil:
 		return outcome{detail: "Maven fails, the resolver gives\n" + strings.Join(got.lines("  ", nil), "\n")}
 	case slices.Equal(got.lines("", nil), want.lines("", nil)):
+		if wrong := graphAgainst(found, *want); wrong != "" {
+			return outcome{detail: "the tree is Maven's, the graph is not: " + wrong}
+		}
 		return outcome{equal: true}
 	case stated != "":
 		return outcome{stated: stated}
@@ -183,11 +202,73 @@ func compareModule(registry Registry, c *oracleCase, parsed map[string]*pom, fil
 	}
 }
 
+// graphAgainst checks the graph that callers get against Maven's tree: the same packages with the
+// widest scope of their artifacts, every package on a path from the file, no edge to a package
+// that is not there, and Direct for what stands below the file. It returns what is wrong, or "".
+func graphAgainst(found *resolution, want mavenNode) string {
+	g := found.graph()
+	type id struct{ name, version string }
+	scopes := map[id]string{}
+	var walk func(n mavenNode)
+	walk = func(n mavenNode) {
+		for _, child := range n.Children {
+			p := strings.Split(child.Label, ":")
+			key, scope := id{p[0] + ":" + p[1], p[4]}, knownScope(p[5])
+			if known, ok := scopes[key]; !ok || width[scope] > width[known] {
+				scopes[key] = scope
+			}
+			walk(child)
+		}
+	}
+	walk(want)
+	delete(scopes, id{found.own.name(), found.own.version})
+	for key := range scopes {
+		if key.version == latestVersion || key.version == releaseVersion {
+			return "" // Maven prints the word, the graph the version that is installed.
+		}
+	}
+	have, reached := map[id]string{}, map[string]bool{"": true}
+	for _, n := range g.Nodes {
+		have[id{n.Name, n.Version}] = n.Scope
+	}
+	if !maps.Equal(scopes, have) {
+		return fmt.Sprintf("Maven has %v, the graph %v", scopes, have)
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, e := range g.Edges {
+			if reached[e.From] && !reached[e.To] {
+				reached[e.To], changed = true, true
+			}
+		}
+	}
+	for _, n := range g.Nodes {
+		key := n.Name + "@" + n.Version
+		below := slices.ContainsFunc(want.Children, func(c mavenNode) bool {
+			p := strings.Split(c.Label, ":")
+			return p[0]+":"+p[1] == n.Name && p[4] == n.Version
+		})
+		switch {
+		case !reached[key]:
+			return "no path from the file to " + key
+		case below && !n.Direct:
+			return key + " stands below the file and is not Direct"
+		}
+	}
+	for _, e := range g.Edges {
+		name, version, _ := strings.Cut(e.To, "@")
+		if _, ok := have[id{name, version}]; e.To != "" && !ok {
+			return "an edge to " + e.To + ", which is no package of the graph"
+		}
+	}
+	return ""
+}
+
 // statedKinds are the limits and marks with which the resolver says that its graph can differ
 // from Maven's.
 var statedKinds = []string{
 	LimitDeclarationsNotRead, LimitRegistryDeclarationsNotRead, LimitRegistryDocumentsNotRead, LimitRegistryProfilesNotJudged,
-	LimitProfileConditionsNotRead, LimitJavaLevelUnknown, LimitJavaLevel, LimitProfilesNotActive,
+	LimitProfileConditionsNotRead, LimitJavaLevelUnknown, LimitJavaLevel, LimitProfilesNotActive, LimitRegistryNotAskedForOwnName,
 }
 
 // statedDifference returns the kinds of what a resolution says about itself, or "".
@@ -244,10 +325,9 @@ func TestMavenAgrees(t *testing.T) {
 	}
 }
 
-// moduleFiles returns the files of a case that Maven was asked about: those that are no parent
-// only. A file without an answer and without a statement is one for which Maven failed.
+// moduleFiles returns the files of a case that Maven gave an answer for: a tree or a failure.
 func moduleFiles(c *oracleCase) []string {
-	return slices.Sorted(maps.Keys(c.Files))
+	return slices.Sorted(slices.Values(slices.Concat(slices.Collect(maps.Keys(c.Trees)), c.Failed)))
 }
 
 func readOracleSet(t *testing.T, path string) *oracleSet {
@@ -322,7 +402,7 @@ func TestMavenFolder(t *testing.T) {
 // readOracleCase reads the files of a project and the trees that Maven wrote for its modules.
 func readOracleCase(t *testing.T, folder, name string) *oracleCase {
 	t.Helper()
-	c := &oracleCase{Files: map[string]string{}, Trees: map[string]mavenNode{}, Stated: map[string]string{}}
+	c := &oracleCase{Files: map[string]string{}, Binary: map[string]string{}, Trees: map[string]mavenNode{}, Stated: map[string]string{}}
 	root := filepath.Join(folder, "cases", name)
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
@@ -333,23 +413,41 @@ func readOracleCase(t *testing.T, folder, name string) *oracleCase {
 			return err
 		}
 		data, err := os.ReadFile(path)
-		c.Files[filepath.ToSlash(relative)] = string(data)
+		if utf8.Valid(data) {
+			c.Files[filepath.ToSlash(relative)] = string(data)
+		} else {
+			c.Binary[filepath.ToSlash(relative)] = base64.StdEncoding.EncodeToString(data)
+		}
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	trees := printedTrees(t, filepath.Join(folder, "out", name, "tree.json"))
-	for file, text := range c.Files {
-		if tree, ok := trees[ownArtifact(text)]; ok {
+	log, _ := os.ReadFile(filepath.Join(folder, "out", name, "log")) // Without a log, no module failed.
+	status := map[string]string{}
+	for _, m := range moduleStatus.FindAllStringSubmatch(string(log), -1) {
+		status[m[1]] = m[2]
+	}
+	for file, data := range c.bytes() {
+		module := ownArtifact(string(data))
+		tree, built := trees[module]
+		switch {
+		case built:
 			c.Trees[file] = tree.node(true)
+		case status[module] == "FAILURE", len(status) == 0 && len(c.Files)+len(c.Binary) == 1:
+			c.Failed = append(c.Failed, file)
 		}
 	}
+	slices.Sort(c.Failed)
 	if len(trees) != len(c.Trees) {
 		t.Fatalf("%s: Maven wrote %d trees, %d belong to a file", name, len(trees), len(c.Trees))
 	}
 	return c
 }
+
+// moduleStatus finds what Maven says of each module at the end of a run of several.
+var moduleStatus = regexp.MustCompile(`(?m)^\[INFO\] (\S+) \.+ (SUCCESS|FAILURE|SKIPPED)`)
 
 // printedTrees reads the trees of one run of Maven, which stand one after the other in one file,
 // by the artifact id of their module. A missing file is a run in which Maven failed for all.
@@ -379,7 +477,7 @@ func ownArtifact(text string) string {
 	var project struct {
 		ArtifactID string `xml:"artifactId"`
 	}
-	decoder := xml.NewDecoder(strings.NewReader(text))
+	decoder := newDecoder([]byte(text))
 	decoder.Strict = false
 	_ = decoder.Decode(&project) // What was read before an error counts.
 	return strings.TrimSpace(project.ArtifactID)

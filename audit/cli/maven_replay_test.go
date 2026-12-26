@@ -6,11 +6,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -128,7 +130,7 @@ func TestMavenRunFailures(t *testing.T) {
 			audited: true, libraries: 10},
 		// Maven refuses both files. Read leniently, they would be clean without log4j.
 		{name: "a project that ends too early", edit: whole("</project>" + log4j), raw: scan, exit: 1,
-			reason: []string{"Audit cannot resolve `pom.xml`: pom.xml: it is not one project and nothing else."}},
+			reason: []string{"Audit cannot resolve `pom.xml`: pom.xml: the element <dependencies> stands after the end of the project."}},
 		{name: "a closing tag too many", edit: whole("<dependencies></dependencies></dependencies>" + log4j + "</project>"), raw: scan, exit: 1,
 			reason: []string{"Audit cannot resolve `pom.xml`: ", "element <project> closed by </dependencies>"}},
 		{name: "a listed module without a file", edit: edit("pom.xml", "<module>lib</module>", "<module>lib</module><module>gone</module>"), raw: scan, exit: 1,
@@ -208,6 +210,37 @@ func TestMavenReplayWithoutReleases(t *testing.T) {
 	if !strings.Contains(got.stderr, "no list of releases for com.fasterxml.jackson.core:jackson-core, ") {
 		t.Errorf("%s", got.stderr)
 	}
+}
+
+// Maven accepts a pom.xml that starts with a UTF-8 byte order mark. On the root and on a module, it
+// changes nothing but the digest of the file.
+func TestMavenRunByteOrderMark(t *testing.T) {
+	parallel(t)
+	plain, _, _ := markedProbe(t, "")
+	for _, file := range []string{"pom.xml", "app/pom.xml"} {
+		marked, target, out := markedProbe(t, file)
+		if marked.Status != "audited" || len(marked.Libraries) == 0 || !reflect.DeepEqual(marked.Libraries, plain.Libraries) {
+			t.Errorf("%s: %s, %d libraries, and %d without the mark: %s", file, marked.Status, len(marked.Libraries), len(plain.Libraries), marked.Reason)
+		}
+		module := savedInventory(t, out).Modules[slices.Index([]string{"pom.xml", "app/pom.xml"}, file)]
+		if module.Manifest != file || module.ManifestSHA256 != digest(get(t, filepath.Join(target, file))) {
+			t.Errorf("%s: the inventory has %s %s", file, module.Manifest, module.ManifestSHA256)
+		}
+		sameRun(t, out, replayed(t, 0, out))
+	}
+}
+
+// markedProbe runs the probe with a byte order mark before one file, or before none.
+func markedProbe(t *testing.T, file string) (project model.Project, target, out string) {
+	t.Helper()
+	target, out = mavenTarget(t), filepath.Join(t.TempDir(), "out")
+	if file != "" {
+		file = filepath.Join(target, file)
+		put(t, file, append([]byte("\ufeff"), get(t, file)...))
+	}
+	mavenScanner(t, probeScan(t), 1)
+	expect(t, 0, mavenCentral(t, nil), "run", "--target", target, "--out", out)
+	return mavenProjectOf(t, findings(t, out)), target, out
 }
 
 // A parent that is no module decides versions as a manifest does. The run saves its digest.

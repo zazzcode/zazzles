@@ -286,7 +286,6 @@ func TestMavenSourcesAgree(t *testing.T) {
 	sameRun(t, out, replayed(t, 0, out))
 }
 
-// A target is a release that Maven Central holds. The lists are in the inventory for the replay.
 // targetCounts adds the counts of the limits that say what a vulnerable package has for a target.
 func targetCounts(limits []string) int {
 	sum := 0
@@ -300,6 +299,7 @@ func targetCounts(limits []string) int {
 	return sum
 }
 
+// A target is a release that Maven Central holds. The lists are in the inventory for the replay.
 func TestMavenTargetsArePublished(t *testing.T) {
 	parallel(t)
 	target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")

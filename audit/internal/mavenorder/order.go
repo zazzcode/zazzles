@@ -189,12 +189,12 @@ func (v Version) Compare(other Version) int {
 	}
 }
 
-// paddingSign orders the rest of a version against nothing. With a kind, only the first run of
-// that kind counts.
+// paddingSign orders the rest of a version against nothing. With a kind, only the items of that
+// kind count, and the others are passed over.
 func paddingSign(items []versionItem, number *bool) int {
 	for _, item := range items {
 		if number != nil && *number != item.isNumber() {
-			break
+			continue
 		}
 		if sign := item.sign(); sign != 0 {
 			return sign

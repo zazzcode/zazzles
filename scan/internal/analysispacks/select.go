@@ -51,6 +51,13 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		if family.Name == "sql" && language == lang.Java && contract.ID != SQLTextContract {
 			return nil, fmt.Errorf("Java supports only statement text")
 		}
+		if family.Name == "deserialization" {
+			javaSource := language == lang.Java
+			javaFacts := use.Deserialization != nil && use.Deserialization.ContractID == JavaDeserializationContract
+			if javaSource != (contract.ID == JavaDeserializationContract) || javaSource != javaFacts || javaSource && !validJavaDeserialization(use) {
+				return nil, fmt.Errorf("Java decoder contract, data or configuration mismatch")
+			}
+		}
 		if family.Name == "code" {
 			if (language == lang.Java) != javaCodeContract(contract.ID) {
 				return nil, fmt.Errorf("code contract %q and Java source language disagree", contract.ID)

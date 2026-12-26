@@ -213,6 +213,9 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
   into `ScriptEngine.eval(String)` and [inline template source](analysis/code-injection.md#java-inline-templates)
   into `Handlebars.compileInline(String)`. The receiver and argument distinguish the two
   operations. A template resource name or render value alone produces neither claim.
+- The `deserialization` family follows a named HTTP string into
+  [XStream.fromXML(String)](analysis/deserialization.md#java-http-strings).
+  The record stays in Review because the installed version and type permissions remain unknown.
 - The `redirect` family follows a named HTTP field to the single destination of
   [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can
   pass the field and the response object separately to one same-class helper.
@@ -515,7 +518,7 @@ read in fewer, as the [class table](detection-capabilities.md#vulnerability-fami
 | `code` | JS/TS, Python, PHP, Java | [Code injection](detection-capabilities/code-injection.md), [Server-side template injection](detection-capabilities/template-injection.md) |
 | `command` | JS/TS, Python, PHP, Java | [OS command injection](detection-capabilities/command-injection.md), [Argument injection](detection-capabilities/argument-injection.md) |
 | `configuration` | JS/TS, PHP | [Insecure configuration](detection-capabilities/insecure-configuration.md) |
-| `deserialization` | JS/TS, Python, PHP | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
+| `deserialization` | JS/TS, Python, PHP, Java | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
 | `exposure` | JS/TS, PHP | [Information exposure](detection-capabilities/information-exposure.md) |
 | `input-validation` | JS/TS, Python, PHP | [Standalone input validation](detection-capabilities/input-validation.md), a practice check |
 | `logging` | JS/TS, Python, PHP, Java | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |

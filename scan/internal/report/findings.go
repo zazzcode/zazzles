@@ -41,8 +41,11 @@ func enrichFindings(r *analysis.AnalysisReport) {
 	}
 	r.Findings = make([]analysis.Finding, 0, len(r.Uses))
 	present := map[string]bool{}
-	javaRead, javaLaunch := false, false
+	javaRead, javaLaunch, javaDecoder := false, false, false
 	for _, u := range r.Uses {
+		if u.Deserialization != nil && u.Deserialization.ContractID == analysispacks.JavaDeserializationContract {
+			javaDecoder = true
+		}
 		if u.Command != nil && u.Command.ContractID == analysispacks.JavaRuntimeContract {
 			javaLaunch = true
 		}
@@ -54,6 +57,9 @@ func enrichFindings(r *analysis.AnalysisReport) {
 		for _, id := range f.TypeIDs {
 			present[id] = true
 		}
+	}
+	if javaDecoder {
+		describeJavaDecoder(r.FindingTypes)
 	}
 	if javaRead {
 		includeJavaOperation(r.FindingTypes, "path-traversal", " and Java Files.readString(Path.of(value)) reads")

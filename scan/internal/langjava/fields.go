@@ -109,3 +109,46 @@ func (f *invocation) receiverField(s *source, receiver *sitter.Node) fieldInfo {
 	}
 	return fieldInfo{}
 }
+
+// Bind one string to a declared field method. The caller owns the meaning
+// of the operand. A literal and an unresolved expression both stop the
+// binding, but only the latter needs a gap.
+func (f *invocation) stringOperand(m *method, call *sitter.Node, args []argument, receiver, operation, unresolved string) (binding, helper []analysis.Evidence, ok bool) {
+	s := m.class.src
+	gap := func(kind, detail string) {
+		f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: kind, At: parse.Span(s.file.Span.File, call), Detail: detail})
+	}
+	if len(args) != 1 {
+		gap(unresolved, "Java "+operation+" requires one bound string operand.")
+		return nil, nil, false
+	}
+	arg := args[0]
+	if call.EndByte()-call.StartByte() > maxExcerptBytes || f.handlerEvidence.Kind == "" {
+		gap("work_limit", "Java "+operation+" evidence exceeds the excerpt limit.")
+		return nil, nil, false
+	}
+	binding, ok = f.fieldBinding(m, call, receiver)
+	if !ok {
+		gap(unresolved, "Java "+operation+" receiver is unresolved.")
+		return nil, nil, false
+	}
+	if arg.node.Kind() == "string_literal" {
+		return nil, nil, false
+	}
+	// A fixed actual has the same formal name as a request argument on
+	// another invocation. Only this visit's binding distinguishes them.
+	if actual := f.values[s.text(arg.node)].node; arg.key == "" && actual != nil && actual.Kind() == "string_literal" {
+		return nil, nil, false
+	}
+	if arg.key == "" || arg.dep.Source.Kind != "input_source" {
+		gap(unresolved, "Java "+operation+" lacks a bound HTTP input.")
+		return nil, nil, false
+	}
+	helper, ok = f.helperEvidence(m)
+	if !ok || arg.dep.Source.Span.EndByte-arg.dep.Source.Span.StartByte > maxExcerptBytes {
+		gap("work_limit", "Java "+operation+" evidence exceeds the excerpt limit.")
+		return nil, nil, false
+	}
+
+	return binding, helper, true
+}

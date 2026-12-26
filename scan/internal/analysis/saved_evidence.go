@@ -3,12 +3,13 @@ package analysis
 import (
 	"errors"
 	"fmt"
-	"github.com/zazzcode/zazzles/internal/scanreceipt"
 	"path"
 	"reflect"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 type savedEvidenceIndex struct {
@@ -164,6 +165,11 @@ func validateSavedControlIndices(u CandidateUse) error {
 			if control.Context < 0 || control.Context >= context {
 				return fmt.Errorf("upload.type_controls[%d].context: evidence index out of bounds", i)
 			}
+		}
+	}
+	if u.Deserialization != nil || u.Kind == DeserializationKind {
+		if problem := checkSavedDecoder(u); problem != "" {
+			return errors.New(problem)
 		}
 	}
 	if f := u.Deserialization; f != nil {
@@ -445,4 +451,40 @@ func checkSavedCode(u CandidateUse) string {
 		return scanreceipt.CheckCode(c, u.Context, nil, javaSite)
 	}
 	return scanreceipt.CheckCode(c, u.Context, u.Completeness.Evidence, javaSite)
+}
+
+func checkSavedDecoder(u CandidateUse) string {
+	d := scanreceipt.Decoder{Sink: javaSite(u.Sink), Kind: u.Kind,
+		FindingStatus: u.Assessment.FindingStatus, AssessmentProtection: u.Assessment.Protection,
+		Dependencies: len(u.Dependencies)}
+	if u.APIModel != nil {
+		d.API, d.Library = u.APIModel.ID, u.APIModel.Library
+	}
+	if f := u.Deserialization; f != nil {
+		d.Operation, d.Contract, d.Paths = f.Operation, f.ContractID, len(f.Paths)
+		d.Capability, d.OptionGap, d.Option, d.Version = f.Capability, f.OptionGap, f.Option, f.Version
+		if len(f.Paths) > 0 {
+			p := f.Paths[0]
+			d.Dependency = p.Dependency
+			d.Operand, d.Protection, d.Controls = p.Operand, p.Protection, len(p.Controls)+len(f.Controls)
+		}
+		if len(u.Dependencies) > 0 {
+			dep := u.Dependencies[0]
+			d.SinkSlot, d.Source = dep.SinkSlot, javaSite(dep.Source)
+			if len(dep.Transfers) > 0 {
+				d.Transfer = javaSite(dep.Transfers[len(dep.Transfers)-1])
+			}
+		}
+	}
+	var roles map[string][]Evidence
+	if c := u.Completeness; c != nil {
+		roles = c.Evidence
+		for _, g := range u.Gaps {
+			if g.Kind == "java_deserialization_type_policy" && g.At == u.Sink.Span && g.Detail != "" {
+				d.TypePolicyGap = slices.Contains(c.Blockers, g) && slices.Contains(c.Coverage, g)
+				break
+			}
+		}
+	}
+	return scanreceipt.CheckDecoder(d, u.Context, roles, javaSite)
 }

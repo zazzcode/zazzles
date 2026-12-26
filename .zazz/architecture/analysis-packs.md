@@ -30,7 +30,7 @@ pages say so.
 | File Upload | `upload` | All | `pack.upload`: `upload-components-v2` | [File upload](../../docs/scan/analysis/file-upload.md) |
 | Server-Side Request Forgery | `ssrf` | All | `pack.ssrf`: `ssrf-components-v2` | [SSRF](../../docs/scan/analysis/ssrf.md) |
 | Open Redirect | `redirect` | All plus Java | `pack.redirect`: `redirect-components-v1` | [Open redirect](../../docs/scan/analysis/open-redirect.md) |
-| Unsafe Deserialization | `deserialization` | All | `pack.deserialization`: `deserialization-components-v1` | [Deserialization](../../docs/scan/analysis/deserialization.md) |
+| Unsafe Deserialization | `deserialization` | All plus Java | `pack.deserialization`: `deserialization-components-v1` | [Deserialization](../../docs/scan/analysis/deserialization.md) |
 | Prototype Pollution | `pollution` | JS/TS | `pack.pollution`: `pollution-components-v1` | [Prototype pollution](../../docs/scan/analysis/prototype-pollution.md) |
 | Sensitive Data Logging | `logging` | All plus Java | `pack.logging`: `log-components-v2`; `log-components-v3` for configured values | [Logging](../../docs/scan/analysis/sensitive-data-logging.md) |
 | Information Exposure | `exposure` | JS/TS, PHP | `pack.exposure`: `exposure-components-v1`; `exposure-rendered-document-v1` for documentation pages | [Information exposure](../../docs/scan/analysis/information-exposure.md) |
@@ -86,7 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
-| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments, script and template source and servlet destinations |
+| Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments, script and template source, object decoding and servlet destinations |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
 | Operation contracts | The family's file in `scan/internal/analysispacks`, for SQL `contracts.go` and `sql_text.go` | The contract's semantics. The adapter still proves the binding of receiver, import and operand |
@@ -258,6 +258,12 @@ uses `java-handlebars-inline-v1` with the template claim and engine context.
 Compilation alone cannot establish a browser output. The [field index](../../scan/internal/langjava/fields.go)
 collects shadowing declarations once per class. Both readers check the receiver,
 input and last transfer against the [saved citations](../../internal/scanreceipt/java_code.go).
+
+The [Java decoder](../../docs/scan/analysis/deserialization.md#java-http-strings) shares the
+string and field binding. It selects `java-xstream-string-v1` and a single data path.
+The [saved check](../../internal/scanreceipt/java_deserialization.go) requires the unresolved
+version and a separate type policy gap. The glossary reflects those limits when a selected
+use carries this contract.
 
 The [Java servlet binding](../evaluation/java-redirect.md) selects only the redirect contract.
 The HTTP invocation supplies the query or header origin when one declaration matches the source

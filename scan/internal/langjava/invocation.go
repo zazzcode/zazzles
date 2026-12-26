@@ -244,6 +244,8 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 // call with a readable empty argument list also has a nil args slice.
 func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argument, responseCall bool) {
 	switch m.class.src.text(call.ChildByFieldName("name")) {
+	case "fromXML":
+		f.recordDeserialization(m, call, args)
 	case "compileInline":
 		f.recordCode(m, call, args, templateBinding)
 	case "eval":
@@ -481,6 +483,8 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 		}
 		call := children[0]
 		switch s.text(call.ChildByFieldName("name")) {
+		case "fromXML":
+			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_deserialization_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish the object decoder and its data."})
 		case "compileInline":
 			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_template_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java HTTP signature cannot establish a template compiler and its input."})
 		case "eval":

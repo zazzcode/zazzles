@@ -19,7 +19,8 @@ func TestInventoryLimit(t *testing.T) {
 		"provided":                       "3 packages have the scope `provided` or `system`: the build expects the server to supply them. They are reported as production",
 		"modules_not_read":               "3 modules that only a profile lists have no file and were not read",
 		"declarations_not_read":          "",
-		"targets_not_published":          "3 vulnerable packages have no fixed release on Maven Central; the fixed version that an advisory names is not published for them",
+		"fixes_not_provided":             "3 vulnerable packages have no fix target: an advisory names a fixed version, and Maven Central lists no later stable release of the installed version's kind that clears all such advisories",
+		"fixes_not_named":                "3 vulnerable packages have no fix target: their advisories name no fixed version for the installed versions",
 		"targets_not_audited":            "3 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own",
 		"a_later_kind":                   "3 a later kind",
 	} {
@@ -37,7 +38,8 @@ func TestInventoryLimit(t *testing.T) {
 		"profiles_not_active":        "1 profile of ",
 		"repositories_not_contacted": "1 repository that `pom.xml` names was ",
 		"modules_not_read":           "1 module that only a profile lists has ",
-		"targets_not_published":      "1 vulnerable package has ",
+		"fixes_not_provided":         "1 vulnerable package has ",
+		"fixes_not_named":            "1 vulnerable package has ",
 	} {
 		if got := InventoryLimit(kind, subjects[:1]); !strings.HasPrefix(got, want) {
 			t.Errorf("%s: %q", kind, got)

@@ -188,3 +188,19 @@ func TestMavenRunNotFound(t *testing.T) {
 	}
 	sameRun(t, out, replayed(t, 3, out))
 }
+
+// A run that holds no release lists, such as one of an earlier build, is refused, and the message names
+// the packages.
+func TestMavenReplayWithoutReleases(t *testing.T) {
+	parallel(t)
+	_, out, _ := runProbe(t)
+	file := filepath.Join(out, "raw", "projects", "1", inventoryName)
+	editJSON(t, file, func(doc map[string]any) { delete(doc, "releases") })
+	rewriteManifest(t, out, func(doc map[string]any) {
+		doc["projects"].([]any)[0].(map[string]any)["inventory"].(map[string]any)["sha256"] = digest(get(t, file))
+	})
+	got := expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(t.TempDir(), "replay"))
+	if !strings.Contains(got.stderr, "no list of releases for com.fasterxml.jackson.core:jackson-core, ") {
+		t.Errorf("%s", got.stderr)
+	}
+}

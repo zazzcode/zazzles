@@ -95,4 +95,4 @@ For a specific decision, choose the question below.
 | <a id="maven"></a>[Maven](reference/rules/ecosystems.md#maven) | How audit handles Maven projects; see the linked rules. |
 | <a id="maven-projects-and-modules"></a>[Maven projects and modules](reference/rules/ecosystems.md#maven-projects-and-modules) | A `pom.xml` that no other lists is a project, with the modules it lists; a listed module without a file fails it. |
 | <a id="maven-packages-and-versions"></a>[Maven packages and versions](reference/rules/ecosystems.md#maven-packages-and-versions) | Works out the packages of each module as Maven does, from the `pom.xml` files and Maven Central, without running Maven. |
-| <a id="maven-fix-targets"></a>[Maven fix targets](reference/rules/ecosystems.md#maven-fix-targets) | The target is the lowest release on Maven Central that clears the known advisories; no copies, candidates or plan yet. |
+| <a id="maven-fix-targets"></a>[Maven fix targets](reference/rules/ecosystems.md#maven-fix-targets) | The target is the lowest release on Maven Central that clears the advisories with a fixed version; no copies, candidates or plan yet. |

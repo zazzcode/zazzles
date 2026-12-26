@@ -258,6 +258,9 @@ func TestMavenRunLimits(t *testing.T) {
 	if got := projectLimits(f, mavenProjectOf(t, f)); !slices.Equal(got, want) {
 		t.Errorf("limits %q", got)
 	}
+	if n := targetCounts(want); n != len(mavenProjectOf(t, f).Libraries) {
+		t.Errorf("the limits count %d packages", n)
+	}
 	subjects := map[string][]string{}
 	for _, l := range savedInventory(t, out).Limits {
 		subjects[l.Kind] = l.Subjects

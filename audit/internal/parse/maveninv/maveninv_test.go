@@ -118,46 +118,116 @@ func TestPathsOfManyRoutes(t *testing.T) {
 }
 
 // The target of each row is what the advisories ask for; the release is what the registry holds.
+// advisoryOf has the ranges and the fix that the OSV-Scanner reader gives: no fix when a range that
+// holds the installed version ends in no fixed version.
+func advisoryOf(id, installed, affected string) model.Advisory {
+	a := model.Advisory{IDs: []string{id}, Affected: affected}
+	for part := range strings.SplitSeq(affected, " || ") {
+		if inside, _ := model.MavenMatchRange(installed, part); !inside {
+			continue
+		}
+		_, end, ends := strings.Cut(part, "<")
+		if !ends || strings.HasPrefix(end, "=") {
+			a.Patched = ""
+			break
+		}
+		a.Patched = ">=" + end
+	}
+	return a
+}
+
 func TestPublishedFix(t *testing.T) {
-	for _, c := range []struct {
+	const (
+		target      = "a target"
+		notProvided = "no release provides the fix"
+		notNamed    = "no fix is named"
+	)
+	counts := map[string]int{}
+	rows := []struct {
 		name, installed string
-		affected        []string // of each advisory; one that ends in "<X" is fixed in X
-		target          string
+		affected        []string
 		releases        []string
-		want            string
+		want, change    string
 		unresolved      int
+		class           string
 	}{
-		{"the last release is below the fix", "1.2.17", []string{">=0 <2.0", "<=1.2.17"}, "2.0", []string{"1.2.16", "1.2.17"}, "", 2},
-		{"the release has the publisher's qualifier", "5.2.7.RELEASE", []string{">=5.2.0 <5.2.19"}, "5.2.19", []string{"5.2.18.RELEASE", "5.2.20.RELEASE", "5.2.19.RELEASE", "5.3.0"}, "5.2.19.RELEASE", 0},
-		{"the package ended before the fix", "1.60", []string{">=0 <1.78"}, "1.78", []string{"1.60", "1.70"}, "", 1},
-		{"the next line, where the line of the fix ended", "5.3.20", []string{">=5.3.0 <5.3.42"}, "5.3.42", []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.0.1"}, "6.0.0", 0},
-		{"the flavour of the installed version", "31.1-jre", []string{">=1.0 <32.0.0-android"}, "32.0.0-android", []string{"31.1-jre", "32.0.0-android", "32.0.0-jre", "32.1.0-jre"}, "32.0.0-jre", 0},
-		{"a release inside the range of another advisory", "1.0", []string{">=0 <1.5", "<=1.6"}, "1.5", []string{"1.5", "1.6", "1.7"}, "1.7", 1},
-		{"an advisory that no release leaves", "1.0", []string{">=0 <1.5", ">=0"}, "1.5", []string{"1.5", "1.6"}, "1.5", 1},
-		{"no release at all", "1.0", []string{">=0 <1.5"}, "1.5", nil, "", 1},
-	} {
-		l := model.Library{Name: "g:a", Version: c.installed, Fix: model.Fix{Source: "tool", Available: true, Package: "g:a", Target: c.target}}
+		// Libraries as the samples hold them, with a part of their advisories and releases.
+		{"spring-core 5.2.7", "5.2.7.RELEASE",
+			[]string{">=5.2.0 <5.2.18 || >=5.3.0 <5.3.11", ">=5.2.0 <5.2.19 || >=5.3.0 <5.3.14", "<=5.3.39 || >=6.1.0 <=6.1.21 || >=6.2.0 <6.2.19"},
+			[]string{"5.2.18.RELEASE", "5.2.20.RELEASE", "5.2.19.RELEASE", "5.3.14", "6.0.0", "6.2.19"}, "5.2.19.RELEASE", "patch", 1, target},
+		{"spring-beans 5.2.7", "5.2.7.RELEASE",
+			[]string{"<5.2.20.RELEASE || >=5.3.0 <5.3.18", "<5.2.22.RELEASE || >=5.3.0 <5.3.20", "<=5.2.25.RELEASE || >=5.3.0 <=5.3.39 || >=7.0.0 <7.0.9"},
+			[]string{"5.2.20.RELEASE", "5.2.22.RELEASE", "5.2.25.RELEASE", "5.3.20", "7.0.9"}, "5.2.22.RELEASE", "patch", 1, target},
+		{"spring-context 5.2.7", "5.2.7.RELEASE",
+			[]string{"<5.2.21.RELEASE || >=5.3.0 <5.3.19", "<=5.3.40 || >=6.0.0 <=6.0.24 || >=6.1.0 <6.1.14", "<=5.3.39 || >=6.1.0 <6.1.20"},
+			[]string{"5.2.20.RELEASE", "5.2.21.RELEASE", "5.3.19", "6.1.20"}, "5.2.21.RELEASE", "patch", 2, target},
+		{"spring-webmvc 5.2.7", "5.2.7.RELEASE",
+			[]string{"<5.2.20.RELEASE || >=5.3.0 <5.3.18", "<=5.3.40 || >=6.1.0 <6.1.14"},
+			[]string{"5.2.19.RELEASE", "5.2.20.RELEASE", "5.3.18", "6.1.14"}, "5.2.20.RELEASE", "patch", 1, target},
+		{"spring-boot-autoconfigure 2.3.1", "2.3.1.RELEASE",
+			[]string{"<=2.7.18 || >=3.0.0 <=3.4.13", "<2.5.15 || >=2.6.0 <2.6.15"},
+			[]string{"2.3.12.RELEASE", "2.5.14", "2.5.15", "2.6.15", "4.0.0"}, "2.5.15", "minor", 1, target},
+		{"jetty-server 9.4.29", "9.4.29.v20200521",
+			[]string{"<9.4.41 || >=10.0.0 <10.0.3", ">=9.4.0 <9.4.57.v20241219", ">=9.4.0.v20161208 <=9.4.58.v20250814 || >=10.0.0 <=10.0.26 || >=12.0.0 <12.0.35"},
+			[]string{"9.4.41.v20210516", "9.4.57.v20241219", "9.4.58.v20250814", "10.0.0", "12.0.35"}, "9.4.57.v20241219", "patch", 1, target},
+		{"htmlunit 2.27: one advisory is set aside, the other is cleared", "2.27",
+			[]string{"<3.0.0", "<2.37.0"}, []string{"2.27", "2.36.0", "2.37.0", "2.70.0"}, "2.37.0", "minor", 1, target},
+		{"guava 20.0: every later release has a qualifier", "20.0",
+			[]string{">=11.0 <24.1.1", "<32.0.0-android"}, []string{"20.0", "24.1.1-android", "24.1.1-jre", "32.0.0-android", "32.0.0-jre"}, "", "unknown", 2, notProvided},
+		{"dom4j 1.6.1: the one later release is numbered by date", "1.6.1",
+			[]string{"<=1.6.1", "<=1.6.1"}, []string{"1.6.1", "20040902.021138"}, "", "unknown", 2, notNamed},
+		{"a fix that only a release numbered by date has", "1.6.1", []string{"<1.7"}, []string{"1.6.1", "20040902.021138"}, "", "unknown", 1, notProvided},
+		{"json 20190722: both are numbered by date", "20190722", []string{"<20230227", "<20231013"}, []string{"20190722", "20230227", "20230618", "20231013", "20240303"}, "20231013", "major", 0, target},
+		{"spring-core 5.3.39: advisories without a fix only", "5.3.39",
+			[]string{">=5.3.0 <=5.3.44 || >=6.2.0 <6.2.11", "<=5.3.39 || >=6.2.0 <6.2.19"}, []string{"5.3.39", "6.0.0", "6.2.19"}, "", "unknown", 2, notNamed},
+		{"jackson-databind 2.11.0", "2.11.0",
+			[]string{">=2.10.0 <2.18.8 || >=2.19.0 <2.21.4", "<2.12.6.1 || >=2.13.0 <2.13.2.1", ">=2.0.0 <2.18.11 || >=2.19.0 <2.21.7"},
+			[]string{"2.12.6.1", "2.18.8", "2.18.11", "2.21.7"}, "2.18.11", "minor", 0, target},
+		{"log4j 1.2.17: the package ended before the fix", "1.2.17", []string{">=1.0.4 <2.0", "<=1.2.17"}, []string{"1.2.16", "1.2.17"}, "", "unknown", 2, notProvided},
+
+		// The rule itself.
+		{"the next line, where the line of the fix ended", "5.3.20", []string{">=5.3.0 <5.3.42"}, []string{"5.3.39", "6.0.0-M1", "6.0.0", "6.0.1"}, "6.0.0", "major", 0, target},
+		{"the flavour of the installed version", "31.1-jre", []string{">=1.0 <32.0.0-android"}, []string{"31.1-jre", "32.0.0-android", "32.0.0-jre", "32.1.0-jre"}, "32.0.0-jre", "major", 0, target},
+		{"a last affected version does not move the target", "1.0", []string{"<1.5", "<=1.6"}, []string{"1.5", "1.6", "1.7"}, "1.5", "minor", 1, target},
+		{"a later range of an advisory with a fix does", "1.0", []string{"<1.5", "<1.2 || >=1.4 <=1.6"}, []string{"1.2", "1.5", "1.6", "1.7"}, "1.7", "minor", 0, target},
+		{"an advisory whose range has no end", "1.0", []string{"<1.5", ">=0.0.0"}, []string{"1.5", "1.6"}, "1.5", "minor", 1, target},
+		{"two ranges hold the version, one with a fix", "1.0", []string{"<1.5 || <=1.6"}, []string{"1.5", "1.6", "1.7"}, "1.7", "minor", 1, target},
+		{"each advisory is left by another release", "1.0", []string{"<2 || >=3", "<3"}, []string{"2", "3"}, "", "unknown", 2, notProvided},
+		{"a pre-release only", "1.0", []string{"<1.5"}, []string{"1.5-rc1"}, "", "unknown", 1, notProvided},
+		{"no release at all", "1.0", []string{"<1.5"}, nil, "", "unknown", 1, notProvided},
+		{"ranges that could not be written", "1.0", []string{""}, []string{"1.5"}, "", "unknown", 1, notNamed},
+	}
+	for _, c := range rows {
+		l := model.Library{Name: "g:a", Version: c.installed}
 		for n, affected := range c.affected {
-			a := model.Advisory{IDs: []string{fmt.Sprint("GHSA-", n)}, Affected: affected}
-			if _, end, ok := strings.Cut(affected, " <"); ok {
-				a.Patched = ">=" + end
-			}
-			l.Advisories = append(l.Advisories, a)
+			l.Advisories = append(l.Advisories, advisoryOf(fmt.Sprint("GHSA-", n), c.installed, affected))
 		}
 		fix := publishedFix(l, c.releases)
-		if fix.Target != c.want || fix.Available != (c.want != "") || (fix.Package != "") != fix.Available || len(fix.Unresolved) != c.unresolved {
+		if fix.Target != c.want || fix.Available != (c.want != "") || (fix.Package != "") != fix.Available || len(fix.Unresolved) != c.unresolved || fix.Change != c.change {
 			t.Errorf("%s: %+v", c.name, fix)
 		}
-		if l.Fix = fix; Unpublished(l) != (c.want == "") {
-			t.Errorf("%s: unpublished is %v", c.name, Unpublished(l))
+		class := notNamed
+		if fix.Target != "" {
+			class = target
+		} else if NamesFix(l) {
+			class = notProvided
 		}
+		if class != c.class {
+			t.Errorf("%s: %s", c.name, class)
+		}
+		counts[class]++
+	}
+	if counts[target]+counts[notProvided]+counts[notNamed] != len(rows) || counts[notProvided] == 0 || counts[notNamed] == 0 {
+		t.Errorf("%v of %d rows", counts, len(rows))
 	}
 }
 
 func TestLibrariesNeedsReleases(t *testing.T) {
 	i := two()
-	i.Releases = i.Releases[1:]
-	if libraries, err := Libraries(scan("t", "d!"), i, "all"); err == nil || !strings.Contains(err.Error(), "releases of g:d") {
-		t.Errorf("%v %v", libraries, err)
+	for _, want := range []string{"g:d, ", "g:d, g:t, "} {
+		i.Releases = i.Releases[1:]
+		if libraries, err := Libraries(scan("t!", "d!"), i, "all"); err == nil || libraries != nil || !strings.Contains(err.Error(), "no list of releases for "+want) {
+			t.Errorf("%v %v", libraries, err)
+		}
 	}
 }

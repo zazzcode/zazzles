@@ -3,6 +3,12 @@
 **Draft for the owner · 2026-12-26 · The remediation Agent, every ecosystem.** Nothing here is approved. It
 records a question that the owner raised on 2026-12-26 and proposes a review before anything is moved.
 
+> **Later than this page (2026-12-27).** [Owner decisions](../specifications/agent/owner-decisions.md) is merged. It
+> adds the rule for a run that nobody attends and four entries for the preferences file. Its section "Scope" lists the
+> sentences of the cards that contradict it. The review proposed here starts from that list. Generating the plan is now
+> the initiative `audit-remediation-planner`, for every ecosystem (on a branch of that name, not merged on that day). The
+> search for Java is one input of it.
+
 [The question](#the-question) · [What exists](#what-exists) · [What was found](#what-was-found-on-2026-12-26) ·
 [Rules to state once](#rules-to-state-once) · [The review](#the-review-that-is-proposed) ·
 [A new ecosystem](#what-a-new-ecosystem-needs) · [Questions](#questions-for-the-owner)
@@ -31,7 +37,7 @@ Three cases from one day of work on Java, each a sign of the same thing:
 |---|---|
 | **A fix younger than 24 hours.** | The rule is complete and has its own card. A proposal for Java was written without it, and its first repair forbade every young release, which would have blocked a fix that attackers already use. The card for choosing a version does not point to the cooldown card; three other places do |
 | **Two options, two pull requests.** | The rule exists in three places and in other words: one sentence in the middle of the strategy card, a section in the card for branches, and the worked case in the cooldown card. None states it as a decision that the Agent makes at named points |
-| **The size and depth of a stack.** | The cards said 70 files where the owner's aim is 50, and "nothing is stacked on an option" where the owner wants an option to be a stack. Both were changed on the owner's word. The default of three dependent layers is still there and can meet a stack of slices |
+| **The size and depth of a stack.** | The cards said 70 files where the owner's aim is 50, and "nothing is stacked on an option" where the owner wants an option to be a stack. The owner decided both on that day. The change of the cards is #754; the card shows whether it is merged. The default of three dependent layers is still there and can meet a stack of slices |
 
 ## Rules to state once
 
@@ -41,10 +47,10 @@ Each of these should have one owner card, and the others link to it:
 |---|---|---|
 | Two options with different benefits or risks give two pull requests; the owner merges one | 2026-12-26 | Three places, as above |
 | Two options, not more: the two best. Others are named with the reason | 2026-12-26, in discussion | Nowhere |
-| An option that is too large is a stack of its own; "merge only one stack" | 2026-12-26 | The card for branches, since the change of that day |
+| An option that is too large is a stack of its own; "merge only one stack" | 2026-12-26 | The card for branches, with #754 |
 | Work that both options need stands below the fork, once | 2026-12-26, in discussion | Follows from "the same parent"; not said |
 | Tests that can fail come before any option | 2026-12-26, in discussion | The card for working tests; not tied to options |
-| Fixes are grouped into fewer pull requests, each under 50 files where possible | 2026-12-26 | The card for branches, since the change of that day |
+| Fixes are grouped into fewer pull requests, each under 50 files where possible | 2026-12-26 | The card for branches, with #754 |
 | A fix under 24 hours old is never lost: the older one is the default, the young one gets a marked draft | Built 2026-12-24 | The cooldown card |
 
 The points where the Agent chooses between two options, as far as they are known: a major line against the
@@ -85,4 +91,4 @@ cards lack.
 | 1 | Run the review before the Java texts are written, or beside them? | Before. The Maven card should be written against the result |
 | 2 | Is "two options, not more" a rule of the framework? | Yes, with the others named in the overview |
 | 3 | Does the default of three dependent layers stay, now that an option can be a stack of slices under 50 files? | Decide after the first Java stack is measured: how deep it is with tests, common upgrades and slices |
-| 4 | Should the upper size, 100 files, also come down, as it is 75 for Zazzles itself? | Not decided. The aim was changed to 50; the upper size was left |
+| 4 | Should the upper size, 100 files, also come down, as it is 75 for Zazzles itself? | Not decided. The aim of 50 comes with #754, which leaves the upper size |

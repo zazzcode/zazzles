@@ -3,6 +3,20 @@
 **Draft for the owner · 2026-12-26 · Dependency Audit and the remediation Agent, every ecosystem.** Nothing
 here is approved or built. It records what the owner asked for on 2026-12-26 and a first design to discuss.
 
+> **Later than this page (2026-12-27).** This is the first version, kept as the record. A longer second version is on
+> the branch `audit-remediation-planner`, not merged on that day. Generating the plan is an initiative of that name now,
+> for every ecosystem. The search for Java is one input of it.
+>
+> - **Is the page a gate?** Decided: no run waits for it.
+>   [Owner decisions](../specifications/agent/owner-decisions.md) has the rule. What a merge can decide, the Agent
+>   prepares as a marked draft of its own, also a forced version, a runtime raise and a migration. What a merge cannot
+>   answer, the plan lists with the line to add to the preferences file. This replaces the recommendation under
+>   "Is it a gate" and the answer to question 1.
+> - **Where does the page live?** On a draft pull request of its own. Whether it is also a tracked file is open.
+> - **The first page for verademo** stays the reference for content and styling, and is not edited. It carries the older
+>   rule for the Java raise and for forced versions: "The Agent does not do this without your word" and "No pull request
+>   of this plan does that". A generated page follows the rule of today.
+
 [What is asked](#what-is-asked) · [Why now](#why-now) · [When it is made](#when-it-is-made) ·
 [What it shows](#what-it-shows) · [The pictures](#the-pictures) · [Is it a gate](#is-it-a-gate) ·
 [Where the data comes from](#where-the-data-comes-from) · [Documents](#documents-that-it-needs) ·
@@ -146,7 +160,8 @@ Agent writes facts and reasons into a record; it does not write HTML.
 Step 2 above is done. [The first page](remediation-plan-for-the-owner/verademo-first-version.html) was made by
 hand on 2026-12-26 for verademo, from the plan that the prototype of the Java planner saved and the Audit run
 of the same day. Open the file in a browser. **The owner accepted it on 2026-12-26 as the MVP for content and
-styling.** A generator must give this page for this run before it changes anything.
+styling.** A generator must give this page for this run before it changes anything, apart from the two sentences
+that the note at the top names.
 
 Nothing on the page was built or tested, and the page says so at its top.
 
@@ -177,7 +192,7 @@ light, and gray for unknown. A statement that is general knowledge and not measu
 verified".
 
 **Made by hand, and not in the prototype's plan:** the grouping into pull requests with the common layer; the
-pull request that raises Java (decision 17 of the [Java proposal](audit-java-remediation-plan.md) is open);
+pull request that raises Java (decision 17 of the [Java proposal](audit-java-remediation-plan.md) was open then);
 the migration and its code changes as one pull request; severity and the known-exploited list, from the Audit
 run; the counts in the sample's sources; the recommendation. These are what the record of the planner and of
 the Agent must carry before Go code can draw the page.
@@ -191,7 +206,8 @@ the Agent must carry before Go code can draw the page.
   the conversation, when the run is interactive. The plan's pull request shows each held decision with the exact line
   to add to the preferences file, and it is the record of who allowed what. This answers questions 1 and 2 above: the
   page is a gate only for what a merge cannot answer, and it lives in a draft pull request of its own in the target
-  repository. The specification is `.zazz/specifications/agent/owner-decisions.md`, on draft pull request #761.
+  repository. The specification is
+  [How the owner answers a decision](../specifications/agent/owner-decisions.md), merged with #761.
 - **For verademo:** the project's Java is OpenJDK 8 from the package of Ubuntu 20.04, a release past its standard
   security maintenance. Whether the tree gets an early pull request below the fork for a maintained Java build is
   proposed and not confirmed.

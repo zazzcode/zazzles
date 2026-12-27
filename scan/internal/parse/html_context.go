@@ -112,10 +112,19 @@ func (h *RenderedHTML) Field(text string, known, escaped bool) {
 	h.Literal(text)
 }
 
+// HTMLOutputContext looks for the last script and style delimiter. A
+// lookalike, or an incomplete delimiter split over multiple fields, can
+// change that answer. Check the assembled text before trusting placement.
+var ambiguousActiveTag = regexp.MustCompile(`(?i)</?(?:script|style)(?:[^\t\n\f\r />]|$)`)
+
 // Prefix returns the emitted prefix only when its placement is usable.
 func (h *RenderedHTML) Prefix() (string, bool) {
 	if h.unresolved {
 		return "", false
 	}
-	return h.text.String(), true
+	prefix := h.text.String()
+	if ambiguousActiveTag.MatchString(prefix) {
+		return "", false
+	}
+	return prefix, true
 }

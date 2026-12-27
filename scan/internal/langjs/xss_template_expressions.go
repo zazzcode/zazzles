@@ -55,6 +55,41 @@ func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceM
 	return m
 }
 
+// silentIteratorStart recognizes the simple collection callback whose
+// parameter templateExpression binds. Require a single opening statement
+// with no computed receiver, extra calls, default arguments or prior code.
+func silentIteratorStart(m *sourceModule, literal string) bool {
+	parts := ejsCode.FindAllStringSubmatchIndex(literal, 2)
+	if len(parts) != 1 {
+		return false
+	}
+	part := parts[0]
+	start := part[4]
+	end := start + len(strings.TrimRight(literal[start:part[5]], " \r\t\n"))
+	node := m.tree.RootNode().NamedChild(0)
+	if node == nil || node.Kind() != "expression_statement" {
+		return false
+	}
+	call := node.NamedChild(0)
+	if call == nil || call.Kind() != "call_expression" || int(call.StartByte()) < start {
+		return false
+	}
+	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+	if fn == nil || fn.Kind() != "member_expression" || args == nil || args.NamedChildCount() != 1 {
+		return false
+	}
+	obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
+	if obj == nil || obj.Kind() != "identifier" || prop == nil || (prop.Utf8Text(m.src) != "forEach" && prop.Utf8Text(m.src) != "map") {
+		return false
+	}
+	callback := args.NamedChild(0)
+	if !isFunction(callback) {
+		return false
+	}
+	params, body := callback.ChildByFieldName("parameters"), callback.ChildByFieldName("body")
+	return params != nil && params.NamedChildCount() == 1 && params.NamedChild(0).Kind() == "identifier" && body != nil && body.Kind() == "statement_block" && int(body.StartByte())+1 == end
+}
+
 func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]value, map[string]string, []analysis.Evidence) {
 	env := map[string]value{}
 	// Only direct literal properties prove emitted bytes. Spreads and

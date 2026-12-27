@@ -19,3 +19,7 @@ Reader and checks in `scan/internal/langjs/xss_templates.go`, `scan/internal/lan
 ## Verification
 
 Reproduce using the new `TestTemplateEmittedHTML` cases before changing the reader. Run the focused test under the race detector, the package, shared parser and documentation tests, vet, the unchanged scan CLI architecture baseline and the draft checks. No paid run. The owner reviews and merges.
+
+## Third attempt after review
+
+The owner authorized reassessment after two attempts. The reader must keep original offsets for evidence, omit comment text from emitted HTML, and decline to infer that executable code is silent. Check delimiters after assembling fields. The new `TestTemplateEmittedHTMLPieces` cases in `scan/internal/langjs/template_output_pieces_test.go` cover all three second-pass findings. Revised estimate 8 counted files.

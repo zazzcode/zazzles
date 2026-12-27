@@ -286,13 +286,19 @@ func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string,
 		mode := file.Text[match[2]:match[3]]
 		raw := file.Text[match[4]:match[5]]
 		expression := strings.TrimSpace(raw)
-		literal := visible[cursor:match[0]]
-		if ext == "ejs" && ejsCode.MatchString(literal) {
-			// A scriptlet can rebind locals or decide whether a field runs.
-			clear(literals)
-			literal = ejsCode.ReplaceAllString(literal, "")
-			if cursor > 0 || strings.Contains(literal, "</") {
-				markup.Field("", false, false)
+		// Source offsets always refer to the original file. Only text that
+		// will actually reach the browser belongs in the placement walk.
+		literal := file.Text[cursor:match[0]]
+		switch ext {
+		case "hbs", "handlebars":
+			literal = handlebarsComment.ReplaceAllString(literal, "")
+		case "ejs":
+			if ejsCode.MatchString(literal) {
+				clear(literals)
+				if cursor != 0 || !silentIteratorStart(m, literal) {
+					markup.Field("", false, false)
+				}
+				literal = ejsCode.ReplaceAllString(literal, "")
 			}
 		}
 		markup.Literal(literal)

@@ -1,8 +1,8 @@
 package langpy
 
 import (
-	"maps"
 	"slices"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -67,7 +67,7 @@ func (s *pythonSet) noteWrite(m *pythonModule, at, object *sitter.Node, name str
 	if fn == nil {
 		return
 	}
-	if start == nil || !ownObject(m, fn, start, object) {
+	if start == nil || !s.ownObject(m, fn, start, object) {
 		s.written["attribute:"+name] = true
 	}
 	key := pyText(m, object)
@@ -93,17 +93,19 @@ func (s *pythonSet) noteWrite(m *pythonModule, at, object *sitter.Node, name str
 	}
 }
 
-// ownObject reports the object of the method fn, as self. No object of a class of the project
-// is read as an application.
-func ownObject(m *pythonModule, fn, start, object *sitter.Node) bool {
-	class := scopeAround(fn)
-	params := fn.ChildByFieldName("parameters")
-	if class == nil || class.Kind() != "class_definition" || fn.Kind() != "function_definition" || len(decorators(fn)) > 0 {
+// ownObject reports the object of the method fn, as self, when it is no application: each base
+// class is read and stands in the project. A class of a package can extend Flask.
+func (s *pythonSet) ownObject(m *pythonModule, fn, start, object *sitter.Node) bool {
+	if fn.Kind() != "function_definition" || len(decorators(fn)) > 0 || !sameNode(start, object) {
 		return false
 	}
 	name := pyText(m, start)
 	bound, _ := m.boundIn(fn, name)
-	return sameNode(start, object) && len(bound) == 1 && pyText(m, params.NamedChild(0)) == name
+	if len(bound) != 1 || pyText(m, fn.ChildByFieldName("parameters").NamedChild(0)) != name {
+		return false
+	}
+	owner := s.methodOwner(pythonDefinition{m, fn})
+	return owner != nil && !owner.outside && owner.doubt == nil
 }
 
 // rebinds reports that an import * gives a name of a file another meaning than the binding before
@@ -125,35 +127,24 @@ func (s *pythonSet) rebinds(m *pythonModule, star pythonImport, name string, ass
 	return true
 }
 
-// unrootedPath is a path record without its framework root, and the functions whose parameters
-// decide the directory of that root.
+// unrootedPath is a path record without its framework root.
 type unrootedPath struct {
-	use analysis.CandidateUse
-	by  []string
+	use       analysis.CandidateUse
+	parameter bool // a parameter decides the directory of that root
 }
 
-// functionsGiving returns the functions on the way to a settled directory when a parameter decides
-// it, and whether this entry followed each call of them so far.
-func (f *pythonFlow) functionsGiving(directory *sitter.Node) (by []string, followed bool) {
-	if f.settledPath(f.module, directory, 0, nil) {
-		return nil, true
+// leavesCall notes that this entry has a call that the reader does not follow. It can reach any
+// function with any argument, so no directory that a parameter decides counts in the entry.
+func (f *pythonFlow) leavesCall() {
+	if f.set.left[f.invocation.ID] {
+		return
 	}
-	by = slices.Collect(maps.Keys(f.stack))
-	return by, !slices.ContainsFunc(by, func(function string) bool { return f.set.left[f.invocation.ID+" "+function] })
-}
-
-// leavesCall notes that the reader does not follow a call of a function in this entry. The
-// framework root of a directory that comes through that function does not count any more.
-func (f *pythonFlow) leavesCall(function string) {
 	if f.set.left == nil {
 		f.set.left = map[string]bool{}
 	}
-	f.set.left[f.invocation.ID+" "+function] = true
-	if len(f.set.unrooted) == 0 {
-		return
-	}
+	f.set.left[f.invocation.ID] = true
 	for i, u := range f.report.Uses {
-		if unrooted, ok := f.set.unrooted[u.ID]; ok && u.InvocationContextID == f.invocation.ID && slices.Contains(unrooted.by, function) {
+		if unrooted := f.set.unrooted[u.ID]; unrooted.parameter && u.InvocationContextID == f.invocation.ID {
 			f.report.Uses[i] = unrooted.use
 		}
 	}
@@ -172,6 +163,9 @@ func (s *pythonSet) onlyCalled(d pythonDefinition) bool {
 	}
 	class := scopeAround(d.node)
 	return !slices.ContainsFunc(s.taken[functionName(d)], func(at pythonDefinition) bool {
+		if at.node.Kind() == "identifier" && sameNode(scopeAround(at.node), class) {
+			return true // it stands where the function is defined
+		}
 		if named, ok := s.definition(at.module, at.node); ok {
 			return named.key() == d.key()
 		}
@@ -183,22 +177,27 @@ func (s *pythonSet) onlyCalled(d pythonDefinition) bool {
 				return true
 			}
 		}
-		imported, _ := at.module.importsStart(at.node)
-		return imported
+		return at.module.canName(at.node, d.node)
 	})
 }
 
-// importsStart reports that an import binds the name that an expression starts with, and whether one
-// inside a function does.
-func (m *pythonModule) importsStart(n *sitter.Node) (imported, inside bool) {
+// canName reports that an expression can stand for a function that it does not certainly name: an import
+// or the function binds the name that it starts with, or nothing that is read binds a plain name.
+func (m *pythonModule) canName(n, fn *sitter.Node) bool {
+	bound := m.startBindings(n)
+	return len(bound) == 0 && n.Kind() == "identifier" || slices.ContainsFunc(bound, func(at *sitter.Node) bool { return isImport(at) || sameNode(at, fn) })
+}
+
+// startBindings returns what binds the name that an expression starts with.
+func (m *pythonModule) startBindings(n *sitter.Node) []*sitter.Node {
 	if start := leftmostName(n); start != nil {
-		for _, bound := range m.bindingsOf(start) {
-			if bound.Kind() == "import_statement" || bound.Kind() == "import_from_statement" {
-				imported, inside = true, inside || scopeAround(bound) != nil
-			}
-		}
+		return m.bindingsOf(start)
 	}
-	return imported, inside
+	return nil
+}
+
+func isImport(at *sitter.Node) bool {
+	return at.Kind() == "import_statement" || at.Kind() == "import_from_statement"
 }
 
 // findTaken lists the places of onlyCalled by the name of the function.
@@ -236,9 +235,12 @@ func (s *pythonSet) findTaken() {
 				continue
 			}
 			use := useOf(n)
+			if strings.HasSuffix(n.Parent().Kind(), "default_parameter") {
+				use = isValue // a default. The parameter itself binds its own name
+			}
 			if use == isCalled && n.Parent().Kind() == "call" {
-				if _, inside := m.importsStart(n); !inside {
-					continue
+				if !slices.ContainsFunc(m.startBindings(n), func(at *sitter.Node) bool { return isImport(at) && scopeAround(at) != nil }) {
+					continue // the reader follows it
 				}
 			}
 			if use != notAUse {

@@ -19,9 +19,9 @@ The framework root counts only for a directory that the files decide before a re
 | A name of the file | no function of the project assigns to it. Code at the top of a file runs before any request |
 | `settings.DIR` | it is a variable of an imported file of the project, and no function of the project assigns to it |
 | A name of the function, or of a function around it | one plain assignment gives it its value where it is read, and that value counts |
-| A parameter | nothing rebinds it, the argument counts in every call that reaches this operation, and the function is only called, by calls that the reader follows |
+| A parameter | nothing rebinds it, the argument counts in every call that reaches this operation, no place takes the function as a value, and the entry has no call at which the reader stops (its limits of depth and number, a function that calls itself) or that it refuses (`*v`, `**v`) |
 | `app.config[key]` | the receiver is the Flask application and the key counts |
-| `app.root_path`, `app.static_folder`, `app.instance_path` | the receiver is the Flask application, each argument of its `Flask(...)` counts, and no function of the project assigns to an attribute with this name |
+| `app.root_path`, `app.static_folder`, `app.instance_path` | the receiver is the Flask application, each argument of its `Flask(...)` counts, and no function of the project assigns to an attribute with this name, for `static_folder` also not to `root_path`, from which Flask joins it at each read |
 | `parent`, `name`, `stem`, `suffix` of an object | the object is a path that the reader read: `Path(...)`, a path made from it, or a name with one assignment to one, also in another file of the project |
 
 The Flask application is the result of `flask.Flask(...)` under a name with one binding, another name for it, the same in
@@ -30,10 +30,19 @@ credits none, and nothing has filled its configuration yet.
 
 `functionWrites` (`settled_uses.go`) is the one record of what a function assigns through an object: each target that Python's
 grammar has (also in a tuple, `for`, `with`, `del`) and `setattr`, with the imports of the file and of the function. A folder is
-looked up by its name alone, whatever the object is, except `self` of a class of the project. A function is only called when
-`onlyCalled` finds no place that stores it, hands it over, returns it or marks another function with it, no mark that can replace it,
-and no call through an import inside a function. A call that the reader stops at (a function that calls itself, more than 3 deep, more
-than 24 in an entry) takes the framework root from each directory that comes through that function. Files of tests do not count.
+looked up by its name alone, whatever the object is, except `self` of a class without base classes, or whose base classes all stand in the
+project and were read. A base class of a package can extend Flask, so `self` can be the application there.
+
+A function is taken as a value when `onlyCalled` finds a place that stores it, hands it over, returns it, has it as a default value or marks
+another function with it, a mark that can replace it, or a call through an import inside a function. A plain name with its spelling
+counts as such a place when no binding of the name is found, as after an `import *`.
+
+**The calls that are not followed belong to the entry, not to a function.** When the reader stops at any call in an entry (a function
+that calls itself, more than 3 deep, more than 24 calls) or refuses one because the function has `*` in its parameters, no directory of
+that entry that comes through a parameter counts. The call could reach any function. Three reviews found one more way in which a record per
+function was wrong, so the [stop rule](../../standards/design-principles.md#4-nothing-fragile) applied and that record is gone.
+
+Files of tests do not count. The name of the file decides that, as everywhere in the reader, also when the application imports it.
 
 An `import *` after a binding counts as one more binding when its file gives the name another meaning.
 
@@ -47,7 +56,7 @@ sources, loses the framework root and gets that gap. The order of the calls does
 
 The guard for a prefix check (`pyConstantPath`) and the resolution of gaps accept what they accepted before, minus a receiver
 that is not the application, a key that is not constant, a called name that is not the import, and an attribute of an object
-that is not a path.
+that is not a path. They also read a called name in brackets, such as `(os.path.join)('/srv', 'x')`, as the base of a check.
 
 ## Acceptance
 
@@ -63,19 +72,22 @@ that is not a path.
 5. A prefix check keeps the gap at a receiver or a key that is not resolved. Test: `TestPythonConfigRootPrefix`.
 6. An open argument in one of several calls removes the framework root. Tests: the cases `second call …`, `first call …` and
    `open argument …` of `TestPythonConfigRoots`.
-7. An open argument of `Flask(...)`, a function that assigns a folder or a name, and a function that is reached in a way that is not
-   followed remove the framework root. Tests: `TestPythonConfigRootNames`, `TestPythonConfigRootUses`.
-8. Of the generated programs, none has the framework root that `stage` does not have.
+7. An open argument of `Flask(...)` and a function that assigns a folder or a name remove the framework root. For a directory that comes
+   through a parameter, so do a function on the way that is taken as a value, and any call of the entry that the reader stops at or
+   refuses. A function that is not on the way that the reader followed is a limit. Tests: `TestPythonConfigRootNames`, `TestPythonConfigRootUses`.
+8. Of the generated programs, none has the framework root that `stage` does not have. One form outside them has it: a called name in
+   brackets, `(join)('/srv', 'x')` or `(os.path.join)('/srv', 'x')`, which `stage` did not read. The files decide that directory, and
+   each part of it still has to count. Test: the cases `called … in brackets` of `TestPythonConfigRootUses`.
 
 ## Verification
 
-- `TestPythonConfigRootNames` generates 3,087 programs: 49 kinds of receiver, 21 lookups and 3 operations. It analyzes each
-  program twice, with two names for the application, and compares everything. It also checks the exact set of programs with the
-  framework root.
+- `TestPythonConfigRootNames` generates 1,365 programs: 49 kinds of receiver with 21 lookups each, and for 8 of the receivers
+  (`rootWide`) also the other two operations. It analyzes the programs of these 8 again with a second name for the application and
+  compares everything. It checks the exact set of programs with the framework root.
 - `TestPythonConfigRoots` has the programs of the issue, the other forms of the table above, and the limits below.
   `TestPythonConfigRootUses` has what the rest of the project can do to a directory. A case whose name starts with "limit:" pins a
   protection that is still wrong.
-- 185 changes of one condition each were run against these tests. 184 make a test fail. The other one is an early return in
+- 204 changes of one condition each were run against these tests. 203 make a test fail. The other one is an early return in
   `leavesCall` that only saves time.
 - Run them under the race detector, then the packages, vet and the documentation checks, by the
   [testing rules](../../standards/testing.md).
@@ -104,6 +116,8 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
 - A folder of an application with an argument that is not in the table, such as `Flask(__name__.split('.')[0])` or a parameter of the
   factory, and a folder that a factory sets itself.
 - A parameter of a function that has a mark of a package or the project (`@login_required`), or that is also used as a value.
+- A parameter in an entry with any call that the reader stops at or refuses, such as a call of `def log(*args)` before or after it.
+- A folder when a class with a base class of a package, such as a `MethodView`, sets `self.root_path` or `self.static_folder`.
 - A field of a class (`Config.DIR`, `self.root`), a dictionary or a list of the file (`DIRS['up']`), the folder of a blueprint
   (`bp.root_path`), `os.environ['DIR']` in the handler, and the result of a function.
 - A method of a path in the handler, such as `Path(__file__).resolve().parent / 'x'`. The same expression at the top of the file
@@ -120,8 +134,15 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
 - A name of the file that is set through `globals()`, and a variable of another file that is set through another name for the
   module (`s = settings`), through its dictionary (`vars(settings)`) or with `setattr(*args)`.
 - A function of a package that the project replaces (`os.path.join = …`), or that an `import *` of a package after its import replaces.
-- A parameter of a function that is also called by its name as text (`globals()['serve']`, `getattr`), or of a method that is also called
-  through an object that the reader does not know.
+- More generally, a write that is neither an assignment to the attribute nor a call of `setattr` by its name: `builtins.setattr`,
+  `__setattr__`, `exec`, `sys.modules[…]`, `app._static_folder`, `vars(app)[…]`, or `app.config = …` as a whole. Two of them have a case.
+- A folder that is set on `self` in a class whose own base classes are not Flask, when an application's class extends that class too.
+- A parameter of a function that is also called by its name as text (`globals()['serve']`, `getattr`), under a name that two imports
+  rename one after the other, or of a method that is also called through an object that the reader does not know.
+- A parameter of a function that is also called by another function which is itself handed over: `g.pool.submit(z, g.x)`,
+  `T = {'a': z}` or `partial(z, g.x)`, where `z(v)` calls `serve(v)`. The question whether a function is taken covers the functions that
+  the reader followed to the operation. Asking it for each other caller needs to know which argument comes from its parameter, or else
+  each view with a URL parameter that calls a helper would lose the protection.
 - A name of the file, or an import from a package that was not read, that stands for an object with a value per request, such as
   a `LocalProxy`.
 

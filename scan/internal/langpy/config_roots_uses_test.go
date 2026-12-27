@@ -23,6 +23,8 @@ func TestPythonConfigRootUses(t *testing.T) {
 	either := func(other string) string {
 		return serve + route + "if g.a:\n        " + other + "\n    return serve('/srv')\n"
 	}
+	const move = "    def move(self, to):\n        self.root_path = to\n"
+	root := route + send("current_app.root_path")
 	type files map[string]string
 	for _, tc := range []struct {
 		name, body, want string
@@ -72,11 +74,25 @@ func TestPythonConfigRootUses(t *testing.T) {
 		{"folder of a parameter of a function inside", "def out():\n    def move(a, to):\n        a.static_folder = to\n    return move\n" + route + send("app.static_folder"), "raw", nil},
 		{"folder in a method without parameters", "class Q:\n    def move():\n        app.static_folder = g.x\n" + route + send("app.static_folder"), "raw", nil},
 		{"folder in a class of a class", "class Q:\n    class P:\n        app.static_folder = '/x'\n" + route + send("app.static_folder"), "raw", nil},
+		{"folder in a class of a class, by a name of it", "class Q:\n    class P:\n        a = app\n        a.static_folder = '/x'\n" + route + send("app.static_folder"), "raw", nil},
 		{"folder in a function without a name", "class Q:\n    move = lambda a, to: setattr(a, 'static_folder', to)\n" + route + send("app.static_folder"), "raw", nil},
 		{"folder of another parameter", "class Q:\n    def move(self, a, to):\n        a.static_folder = to\n" + route + send("app.static_folder"), "raw", nil},
 		{"folder of self that is another object", "class Q:\n    def move(self, to):\n        self = app\n        self.static_folder = to\n" + route + send("app.static_folder"), "raw", nil},
 		{"folder of a part of self", "class Q:\n    def move(self, to):\n        self.app.static_folder = to\n" + route + send("app.static_folder"), "raw", nil},
 		{"folder of an object of the project", "class Q:\n    def __init__(self, to):\n        self.static_folder = to\n" + route + send("app.static_folder"), "guarded", nil},
+		{"folder of a class with read bases", "class P(object):\n    pass\nclass Q(P):\n" + move + root, "guarded", nil},
+		{"folder of an application's class", "class Site(Flask):\n" + move + root, "raw", nil},
+		{"folder of a class of an application's class", "class P(Flask):\n    pass\nclass Site(P):\n" + move + root, "raw", nil},
+		{"folder of an application's class of another file", root, "raw", files{"o.py": "from flask import Flask, request\nclass Site(Flask):\n    def full_dispatch_request(self):\n        self.root_path = request.host\n        return super().full_dispatch_request()\n"}},
+		{"folder of a class with a base of a package", "from flask_openapi3 import OpenAPI\nclass Site(OpenAPI):\n" + move + root, "raw", nil},
+		{"folder of a class with a base that a star can replace", "class P:\n    pass\nfrom o import *\nclass Q(P):\n" + move + root, "raw", files{"o.py": "from flask import Flask as P\n"}},
+		{"limit: folder of a class that an application's class extends too", "class Q:\n" + move + "class Site(Q, Flask):\n    pass\n" + root, "guarded", nil},
+		{"folder that the static folder starts from", route + "app.root_path = request.args['t']\n    " + send("app.static_folder"), "raw", nil},
+		{"folder that does not decide the others", route + "app.root_path = g.x\n    " + send("app.instance_path"), "guarded", nil},
+		{"limit: folder set by setattr of a module", route + "import builtins\n    builtins.setattr(app, 'static_folder', g.x)\n    " + send("app.static_folder"), "guarded", nil},
+		{"limit: configuration replaced as a whole", route + "app.config = g.x\n    " + send("app.config['DIR']"), "guarded", nil},
+		{"called name in brackets", route + send("(join)('/srv', 'x')"), "guarded", nil},
+		{"called attribute in brackets", route + send("(os.path.join)('/srv', 'x')"), "guarded", nil},
 		{"folder at the top of the file", "app.static_folder = '/x'\n" + route + send("app.static_folder"), "guarded", nil},
 		{"other folder", route + "app.static_folder = g.x\n    " + send("app.root_path"), "guarded", nil},
 		// The arguments of the application.
@@ -129,6 +145,9 @@ func TestPythonConfigRootUses(t *testing.T) {
 		{"parameter with the name", serve + "def x(serve):\n    return run(serve)\n" + route + "return serve('/srv')\n", "guarded", nil},
 		{"field of a package with the name", "def path(root):\n    " + send("root") + route + "x = request.path\n    return path('/srv')\n", "guarded", nil},
 		{"field of an unknown object with the name", "def path(root):\n    " + send("root") + route + "a = g.a\n    x = a.path\n    return path('/srv')\n", "guarded", nil},
+		{"field of a package beside the function", route + "def path(root):\n        " + send("root") + "    x = request.path\n    return path('/srv')\n", "guarded", nil},
+		{"field of a choice with the name", "def path(root):\n    " + send("root") + route + "x = (g.a or g.b).path\n    return path('/srv')\n", "guarded", nil},
+		{"parameter with the name and a default", serve + "def x(serve=None):\n    return run(serve)\n" + route + "return serve('/srv')\n", "guarded", nil},
 		{"used by a test", serve + route + "return serve('/srv')\n", "guarded", files{"tests/test_o.py": "from app import serve\ndef test_o(run):\n    run(serve)\n"}},
 		{"mark of the project", "def mark(fn):\n    def w(root):\n        return fn(g.x)\n    return w\n@mark\n" + serve + route + "return serve('/srv')\n", "raw", nil},
 		{"mark of a package", "from flask_login import login_required\n@login_required\n" + serve + route + "return serve('/srv')\n", "raw", nil},
@@ -144,6 +163,27 @@ func TestPythonConfigRootUses(t *testing.T) {
 		{"call that is too deep", serve + "def a(x):\n    return b(x)\ndef b(x):\n    return c(x)\ndef c(x):\n    return serve(x)\n" + route + "page = serve('/srv')\n    a(g.x)\n    return page\n", "raw", nil},
 		{"comment that shifts the arguments", "def serve(e, root='/x'):\n    " + send("root") + route + "return serve( # c\n        '/srv', g.x)\n", "raw", nil},
 		{"comment after the argument", "def serve(root, e):\n    " + send("root") + route + "return serve('/srv', # c\n        2)\n", "guarded", nil},
+		{"deeper than the reader goes", serve + "def d(x):\n    return serve(x)\ndef c(x):\n    return d(x)\ndef b(x):\n    return c(x)\ndef a(x):\n    return b(x)\n" + route + "if request.args.get('q'):\n        return a(request.args['t'])\n    return serve('/srv')\n", "raw", nil},
+		{"deeper than the reader goes, first", serve + "def d(x):\n    return serve(x)\ndef c(x):\n    return d(x)\ndef b(x):\n    return c(x)\ndef a(x):\n    return b(x)\n" + route + "if g.a:\n        return serve('/srv')\n    return a(g.x)\n", "raw", nil},
+		{"after more calls than the reader follows", serve + "def z(a):\n    return a\ndef y(v):\n    return serve(v)\n" + route + "if g.a:\n        return serve('/srv')\n" + strings.Repeat("    z('/a')\n", 30) + "    return y(g.x)\n", "raw", nil},
+		{"variadic function", serve + "def z(*v):\n    return serve(*v)\n" + route + "if g.a:\n        return z(g.x)\n    return serve('/srv')\n", "raw", nil},
+		{"variadic function with names", serve + "def z(**v):\n    return serve(**v)\n" + route + "if g.a:\n        return z(root=g.x)\n    return serve('/srv')\n", "raw", nil},
+		{"variadic function in another entry", serve + "def z(*v):\n    return serve(*v)\n" + route + "return serve('/srv')\n@app.get('/g')\ndef k():\n    return z(g.x)\n", "guarded", nil},
+		{"variadic function, directory of the file", serve + "def z(*v):\n    return v\n" + route + "z(g.x)\n    " + send("ROOT"), "guarded", nil},
+		{"variadic function that has nothing to do with it", serve + "def log(*v):\n    print(*v)\n" + route + "log('a')\n    return serve('/srv')\n", "raw", nil},
+		{"star of the function that is handed over", "from util import *\n" + route + "if g.a:\n        return load(serve)(g.x)\n    return serve('/srv')\n", "raw", files{"util.py": "from flask import request, send_from_directory\n" + serve}},
+		{"star of the function in a dictionary", serve + route + "return serve('/srv')\n", "raw", files{"o.py": "from app import *\nT = {'a': serve}\n"}},
+		{"star of the function in partial", "from util import *\nfrom functools import partial\n" + either("return partial(serve, g.x)()")[len(serve):], "raw", files{"util.py": "from flask import request, send_from_directory\n" + serve}},
+		{"default of another function", serve + "def z(v, fn=serve):\n    return fn(v)\n" + route + "if g.a:\n        return z(g.x)\n    return serve('/srv')\n", "raw", nil},
+		{"default with a type", serve + "def z(v, fn: object = serve):\n    return fn(v)\n" + route + "if g.a:\n        return z(g.x)\n    return serve('/srv')\n", "raw", nil},
+		{"default of a lambda", either("z = lambda v, fn=serve: fn(v)\n        return z(g.x)"), "raw", nil},
+		{"method under another name", "class F:\n    def serve(self, root):\n        " + send("root") + "    go = serve\n" + route + "if g.a:\n        return F().go(g.x)\n    return F().serve('/srv')\n", "raw", nil},
+		{"method under another name beside a function", "class F:\n    def serve(self, root):\n        " + send("root") + "    go = serve\ndef serve(x):\n    pass\n" + route + "if g.a:\n        return F().go(g.x)\n    return F().serve('/srv')\n", "raw", nil},
+		{"method in a dictionary of its class", "class F:\n    def serve(self, root):\n        " + send("root") + "    T = {'a': serve}\n" + route + "if g.a:\n        return F.T['a'](F(), g.x)\n    return F().serve('/srv')\n", "raw", nil},
+		{"limit: caller that is handed over", serve + "def z(v):\n    return serve(v)\n" + route + "if g.a:\n        return g.pool.submit(z, g.x)\n    return serve('/srv')\n", "guarded", nil},
+		{"limit: caller in a dictionary", serve + "def z(v):\n    return serve(v)\nT = {'a': z}\n" + route + "if g.a:\n        return T['a'](g.x)\n    return serve('/srv')\n", "guarded", nil},
+		{"limit: caller in partial", "from functools import partial\n" + serve + "def z(v):\n    return serve(v)\n" + route + "if g.a:\n        return partial(z, g.x)()\n    return serve('/srv')\n", "guarded", nil},
+		{"limit: function that two imports rename", "from o import sv as zz\n" + either("return load(zz)(g.x)"), "guarded", files{"o.py": "from app import serve as sv\n"}},
 		{"limit: function by its name as text", either("return globals()['serve'](g.x)"), "guarded", nil},
 		{"limit: method of an unknown object", "class F:\n    def serve(self, root):\n        " + send("root") + route + "if g.a:\n        return g.files.serve(g.x)\n    return F().serve('/srv')\n", "guarded", nil},
 		// A default is read in the class around, which hides only what it binds.

@@ -322,8 +322,7 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		if f.set.unrooted == nil {
 			f.set.unrooted = map[string]unrootedPath{}
 		}
-		by, _ := f.functionsGiving(root)
-		f.set.unrooted[id], f.report.Uses = unrootedPath{f.report.Uses[last], by}, f.report.Uses[:last]
+		f.set.unrooted[id], f.report.Uses = unrootedPath{f.report.Uses[last], !f.settledPath(m, root, 0, nil)}, f.report.Uses[:last]
 	}
 	var all pythonValue
 	for _, d := range b.deps {
@@ -404,7 +403,7 @@ func (f *pythonFlow) sendRoot(call *sitter.Node, b *pyPathBuilder, open bool) *s
 	case directory == nil || len(f.quiet(directory).deps) > 0:
 		return nil
 	case !open && f.settledPath(f.module, directory, 0, f.settled):
-		if _, followed := f.functionsGiving(directory); followed {
+		if !f.set.left[f.invocation.ID] || f.settledPath(f.module, directory, 0, nil) {
 			return directory
 		}
 	}

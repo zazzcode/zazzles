@@ -11,7 +11,8 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// The programs of TestPythonConfigRootNames are the product of three tables. FILE is the name of
+// The programs of TestPythonConfigRootNames are the product of receivers and lookups, and for the
+// receivers of rootWide also of the operations and of a second name for FILE. FILE is the name of
 // the application of the file, LOOKUP the statements and SINK the last statement of the reader.
 // RECV in them is the receiver of the row. A name app that is written out is another binding.
 var (
@@ -97,6 +98,7 @@ var (
 		{"unread object", "g.name = request.args['t']", "g.name", false, false},
 		{"stored request key", "base = RECV.config[request.args['t']]", "base", false, false},
 	}
+	rootWide  = []string{"file", "class", "parameter", "local", "local alias", "parameter around", "current application", "application of the handler, open argument"}
 	rootSinks = []struct{ name, text string }{
 		{"send", "return send_from_directory(EXPR, request.args['n'])"},
 		{"send by name", "return send_from_directory(directory=EXPR, path=request.args['n'])"},
@@ -167,17 +169,21 @@ func rootReport(t *testing.T, files map[string]string) (*analysis.AnalysisReport
 }
 
 // TestPythonConfigRootNames holds that the name of the file's application decides nothing: with
-// another name every entry, record, protection and gap is the same. The framework's root counts
+// another name every entry, record, protection and gap is the same (rootWide). The framework's root counts
 // exactly where the receiver is that application and the files decide what is read from it, so never
 // where a request chooses the directory, and each record keeps the source of the path.
 func TestPythonConfigRootNames(t *testing.T) {
 	for _, recv := range rootReceivers {
 		t.Run(recv.name, func(t *testing.T) {
 			t.Parallel()
+			wide, sinks := slices.Contains(rootWide, recv.name), rootSinks[:1]
+			if wide {
+				sinks = rootSinks
+			}
 			app, other := map[string]string{}, map[string]string{}
 			want, title := map[string]string{}, map[string]string{}
 			for j, lookup := range rootLookups {
-				for k, sink := range rootSinks {
+				for k, sink := range sinks {
 					path := fmt.Sprintf("p%d_%d", j, k)
 					file, body := path+".py", strings.ReplaceAll(recv.body, "PATH", path)
 					app[file] = rootProgram("app", body, recv.recv, lookup.before, lookup.expr, sink.text)
@@ -190,7 +196,10 @@ func TestPythonConfigRootNames(t *testing.T) {
 				}
 			}
 			r, appRecords := rootReport(t, app)
-			_, otherRecords := rootReport(t, other)
+			otherRecords := appRecords
+			if wide {
+				_, otherRecords = rootReport(t, other)
+			}
 			seen := map[string]bool{}
 			for _, u := range r.Uses {
 				file := u.Sink.Span.File

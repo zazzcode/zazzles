@@ -336,7 +336,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
 	calls, limit := f.calls()
 	if f.depth >= 3 || *calls >= limit || f.stack[key] {
-		f.leavesCall(key)
+		f.leavesCall()
 		if f.budget != nil && (f.depth >= 3 || *calls >= limit) {
 			f.budget.leaveOut(f.module, call)
 		}
@@ -391,6 +391,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	for i := uint(0); !bound && params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
 		if strings.Contains(p.Kind(), "splat") || strings.Contains(pyText(m, p), "*") {
+			f.leavesCall()
 			f.configuredUnfollowed(call, values, named)
 			v := pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_parameter_unresolved", Detail: "variadic helper binding is not modeled", At: parse.Span(m.file, p)}}}
 			for _, arg := range values {

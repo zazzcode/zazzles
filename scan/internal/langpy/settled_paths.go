@@ -173,7 +173,9 @@ func (f *pythonFlow) settledPath(m *pythonModule, n *sitter.Node, depth int, giv
 		}
 		switch name := pyText(m, n.ChildByFieldName("attribute")); name {
 		case "root_path", "static_folder", "instance_path":
-			return !f.set.functionWrites()["attribute:"+name] && f.application(m, n.ChildByFieldName("object"), depth+1, true)
+			// Flask joins static_folder from root_path at each read.
+			writes := f.set.functionWrites()
+			return !writes["attribute:"+name] && !(name == "static_folder" && writes["attribute:root_path"]) && f.application(m, n.ChildByFieldName("object"), depth+1, true)
 		}
 	}
 	parts, read := f.pathParts(m, n)

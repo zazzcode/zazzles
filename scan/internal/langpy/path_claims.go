@@ -114,7 +114,7 @@ func (f *pythonFlow) modeledPathGap(g analysis.Gap) (analysis.Evidence, bool) {
 			return m.evidence("constant_base", decl), true
 		}
 		// The Flask application object itself is not a value dependency.
-		if f.fileFlaskApp(m, node) {
+		if f.fileApplication(m, node) {
 			return analysis.Evidence{}, true
 		}
 	}

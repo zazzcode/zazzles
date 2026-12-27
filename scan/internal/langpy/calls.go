@@ -398,6 +398,9 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
+	h.settled = map[string]bool{}
+	spread, given := hasSplat(call.ChildByFieldName("arguments")), pyArgs(call)
+	self := len(values) - len(given) // the object of a method call is a value and no argument
 	pos := 0
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
@@ -416,15 +419,18 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			h.gaps = append(h.gaps, analysis.Gap{Kind: "python_parameter_unresolved", Detail: "unsupported helper parameter", At: parse.Span(m.file, p)})
 			continue
 		}
-		v := pythonValue{}
+		v, settled := pythonValue{}, false
 		if pos < len(values) {
 			v = pyTransfer(values[pos], m.evidence("argument_to_parameter", p))
+			settled = self >= 0 && pos >= self && f.settledPath(given[pos-self], 0, f.settled)
 		} else if keyword := pyKeywordIn(f.module, call, pyText(m, name)); keyword != nil {
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
+			settled = f.settledPath(keyword, 0, f.settled)
 		} else {
 			v = h.eval(p.ChildByFieldName("value"))
+			settled = h.settledPath(p.ChildByFieldName("value"), 0, nil)
 		}
-		h.env[pyText(m, name)] = v
+		h.env[pyText(m, name)], h.settled[pyText(m, name)] = v, settled && !spread
 		pos++
 	}
 	if plan == nil {

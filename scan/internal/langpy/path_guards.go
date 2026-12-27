@@ -141,154 +141,6 @@ func pyModuleVarDecl(m *pythonModule, name string) *sitter.Node {
 	return v
 }
 
-// safeSendDirectory reports a directory expression for send_from_directory that
-// is neither request-derived nor built from a local helper call, such as a
-// literal, module-level configuration attribute or app.config subscript.
-func (f *pythonFlow) safeSendDirectory(m *pythonModule, n *sitter.Node) bool {
-	if f.pyConstantPath(m, n, 0) {
-		return true
-	}
-	v := f.quiet(n)
-	if len(v.deps) > 0 || v.unnamed != nil || v.openConfig {
-		return false // includes an open enclosing value carried by a local alias
-	}
-	uncertain := false
-	pyWalk(n, func(c *sitter.Node) {
-		// An unresolved receiver may have no known request dependencies.
-		// Do not restore its framework guard through the fallback.
-		if configReceiver(m, c) != nil && !f.pyConstantPath(m, c, 0) {
-			uncertain = true
-		}
-		if c.Kind() == "call" {
-			q := f.set.qualified(m, pyText(m, c.ChildByFieldName("function")))
-			if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
-				uncertain = true
-			}
-		}
-	})
-	return !uncertain
-}
-
-// configReceiver returns the object whose configuration is indexed.
-func configReceiver(m *pythonModule, n *sitter.Node) *sitter.Node {
-	if n.Kind() == "subscript" {
-		if obj := unwrapped(pyField(n, "value")); obj != nil && obj.Kind() == "attribute" && pyText(m, pyField(obj, "attribute")) == "config" {
-			return unwrapped(pyField(obj, "object"))
-		}
-	}
-	return nil
-}
-
-// localBindingsAt returns the nearest function binding the identifier,
-// including the function that reads it. A global resolves at file scope.
-func (m *pythonModule) localBindingsAt(n *sitter.Node) []*sitter.Node {
-	name := pyText(m, n)
-	for p := scopeAround(n); p != nil; p = scopeAround(p) {
-		if p.Kind() == "class_definition" {
-			continue
-		}
-		bound, global := m.boundIn(p, name)
-		if global {
-			break
-		}
-		if len(bound) > 0 {
-			return bound
-		}
-	}
-	return nil
-}
-
-// fileFlaskApp checks the receiver at its use, including gap evidence
-// that can come from a different function than the current flow.
-func (f *pythonFlow) fileFlaskApp(m *pythonModule, n *sitter.Node) bool {
-	if n == nil || n.Kind() != "identifier" {
-		return false
-	}
-	for n != nil && n.Kind() == "identifier" {
-		if bound := m.localBindingsAt(n); len(bound) > 0 {
-			n = m.pathAlias(n, bound)
-			continue
-		}
-		value := m.vars[pyText(m, n)]
-		if value == nil || !f.fileBinding(m, n, value) {
-			return false
-		}
-		n = unwrapped(value)
-	}
-	return n != nil && n.Kind() == "call" && f.set.qualified(m, pyText(m, unwrapped(pyField(n, "function")))) == "flask.Flask"
-}
-
-// pathAlias follows an earlier plain name assignment that dominates the
-// read. A branch, loop mutation or capture with competing writes cannot
-// establish application identity. Each alias step moves back in the file.
-func (m *pythonModule) pathAlias(n *sitter.Node, bound []*sitter.Node) *sitter.Node {
-	var last *sitter.Node
-	for _, at := range bound {
-		if at.Kind() != "assignment" || pyText(m, pyField(at, "left")) != pyText(m, n) {
-			return nil
-		}
-		if at.EndByte() <= n.StartByte() && (last == nil || at.EndByte() > last.EndByte()) {
-			last = at
-		}
-	}
-	if last == nil || last.Parent() == nil || last.Parent().Kind() != "expression_statement" {
-		return nil
-	}
-	block := last.Parent().Parent()
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		if sameNode(p, block) {
-			value := unwrapped(pyField(last, "right"))
-			if value != nil && value.Kind() == "identifier" {
-				return value
-			}
-			return nil
-		}
-		switch p.Kind() {
-		case "function_definition", "lambda", "for_statement", "while_statement":
-			if len(bound) > 1 {
-				return nil
-			}
-		}
-	}
-	return nil
-}
-
-// fileBinding checks each step of an application alias. File initializers
-// can refer only to earlier assignments, which also rules out cycles.
-func (f *pythonFlow) fileBinding(m *pythonModule, n, value *sitter.Node) bool {
-	name := pyText(m, n)
-	if scopeAround(n) == nil && value.EndByte() > n.StartByte() {
-		return false
-	}
-	if m == f.module && scopeAround(n) != nil {
-		if _, local := f.env[name]; local {
-			return false
-		}
-	}
-	single := false
-	for _, at := range m.bindingsIn(nil, name) {
-		if inComprehension(at) {
-			continue
-		}
-		switch at.Kind() {
-		case "nonlocal_statement":
-			continue // applies only to an enclosing function
-		case "global_statement":
-			if owner := scopeAround(at); owner != nil {
-				if writes, _ := m.boundIn(owner, name); len(writes) > 0 {
-					return false
-				}
-			}
-		default:
-			if single || !sameNode(at, value.Parent()) {
-				return false
-			}
-			single = true
-		}
-	}
-	return single
-}
-
 // pyConstantPath reports an expression built only from literals, __file__ and
 // modeled path operations over those: a trusted base.
 func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) bool {
@@ -296,25 +148,6 @@ func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) 
 		return false
 	}
 	switch n.Kind() {
-	case "string":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if c := n.NamedChild(i); c.Kind() == "interpolation" && (c.NamedChildCount() == 0 || !f.pyConstantPath(m, c.NamedChild(0), depth+1)) {
-				return false
-			}
-		}
-		return true
-	case "integer", "float":
-		return true
-	case "parenthesized_expression":
-		return n.NamedChildCount() > 0 && f.pyConstantPath(m, n.NamedChild(0), depth+1)
-	case "binary_operator":
-		return f.pyConstantPath(m, n.ChildByFieldName("left"), depth+1) && f.pyConstantPath(m, n.ChildByFieldName("right"), depth+1)
-	case "attribute":
-		switch pyText(m, n.ChildByFieldName("attribute")) {
-		case "parent", "name", "stem", "suffix", "sep":
-			return f.pyConstantPath(m, n.ChildByFieldName("object"), depth+1) || strings.HasSuffix(pyText(m, n), "os.sep")
-		}
-		return false
 	case "identifier":
 		name := pyText(m, n)
 		if name == "__file__" {
@@ -328,32 +161,61 @@ func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) 
 		}
 		return false
 	case "subscript":
-		if !f.fileFlaskApp(m, configReceiver(m, n)) {
-			return false
-		}
-		key := unwrapped(pyField(n, "subscript"))
-		if key != nil && key.Kind() == "identifier" && m == f.module && scopeAround(key) != nil {
-			if v, ok := f.env[pyText(m, key)]; ok {
-				return v.constant && !v.unknown && len(v.deps) == 0
+		// app.config["X"]: Flask application configuration is not request data.
+		return f.fileApplication(m, configured(m, n)) && f.pyConstantPath(m, n.ChildByFieldName("subscript"), depth+1)
+	}
+	parts, read := f.pathParts(m, n)
+	for _, part := range parts {
+		read = read && f.pyConstantPath(m, part, depth+1)
+	}
+	return read
+}
+
+// pathParts returns the expressions that a literal or a modeled path operation is made of, and
+// whether it is one.
+func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node, bool) {
+	var parts []*sitter.Node
+	switch n.Kind() {
+	case "string":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if c := n.NamedChild(i); c.Kind() == "interpolation" {
+				if c.NamedChildCount() != 1 {
+					return nil, false
+				}
+				parts = append(parts, c.NamedChild(0))
 			}
-			if len(m.localBindingsAt(key)) > 0 {
-				return false
-			}
 		}
-		return f.pyConstantPath(m, key, depth+1)
+		return parts, true
+	case "integer", "float":
+		return nil, true
+	case "parenthesized_expression":
+		return []*sitter.Node{n.NamedChild(0)}, true
+	case "binary_operator":
+		return []*sitter.Node{n.ChildByFieldName("left"), n.ChildByFieldName("right")}, true
+	case "attribute":
+		if strings.HasSuffix(pyText(m, n), "os.sep") {
+			return nil, true
+		}
+		switch pyText(m, n.ChildByFieldName("attribute")) {
+		case "parent", "name", "stem", "suffix", "sep":
+			return []*sitter.Node{n.ChildByFieldName("object")}, true
+		}
 	case "call":
 		q := f.set.qualified(m, pyText(m, n.ChildByFieldName("function")))
 		if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
-			return false
+			return nil, false
 		}
-		for _, a := range pyArgs(n) {
-			if !f.pyConstantPath(m, a, depth+1) {
-				return false
+		args := n.ChildByFieldName("arguments")
+		for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
+			a := args.NamedChild(i)
+			if a.Kind() == "keyword_argument" {
+				a = a.ChildByFieldName("value")
 			}
+			parts = append(parts, a)
 		}
-		return true
+		return parts, true
 	}
-	return false
+	return nil, false
 }
 
 // pythonPathGuards finds statements that dominate or enclose the call and

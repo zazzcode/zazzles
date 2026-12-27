@@ -51,9 +51,6 @@ type pythonValue struct {
 	// not around the handler but the handler itself, or one that it calls. See openEnclosingNames.
 	taken, inner bool
 	made         *sitter.Node
-	// openConfig marks a configuration lookup whose application or key
-	// was not established when read. A later assignment cannot certify it.
-	openConfig bool
 	// file is the name under which the file has this text.
 	file string
 	// unnamed is the gap of a name whose value is not known (noteOpen), when this value comes from
@@ -101,6 +98,7 @@ type pythonFlow struct {
 	invocation    analysis.InvocationContext
 	report        *analysis.AnalysisReport
 	env           map[string]pythonValue
+	settled       map[string]bool // the parameters whose argument is a settled path (settledPath)
 	context       []analysis.Evidence
 	gaps          []analysis.Gap
 	depth         int

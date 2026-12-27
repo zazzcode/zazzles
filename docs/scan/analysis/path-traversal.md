@@ -25,7 +25,7 @@ or independent Findings Review.
 | Python | `pathlib.Path.open/read_text/read_bytes/write_text/write_bytes/unlink` | the `Path` receiver (built by `Path(...)`, a module-level `Path`, or the `/` operator) |
 | Python | `tarfile.open`, `TarFile`, `TarFile.open`, `bz2.open`, `BZ2File`, `gzip.open`, `GzipFile`, `lzma.open`, `LZMAFile` | the file name argument |
 | Python | `os.remove`, `os.unlink` | first argument |
-| Python | Flask `send_file`, `send_from_directory` | `send_file`: first argument; `send_from_directory`: its `path` argument (library `safe_join` against a directory that is not request-derived) |
+| Python | Flask `send_file`, `send_from_directory` | `send_file`: first argument; `send_from_directory`: its `path` argument (library `safe_join`, when the files decide the directory: a text, a name of a file, or the Flask configuration under a fixed key; for any other directory the path stays raw) |
 | Python | Starlette or FastAPI `FileResponse` | response file path |
 | Python | `shutil.copy`, `copy2`, `copyfile`, `move` | source and destination are independent paths |
 | Python | `TarFile.extractall` | archive member provenance and extraction destination. Missing or dynamic filters leave a runtime-policy gap |

@@ -307,6 +307,10 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 			return // several syntactic paths reach one call in one invocation; one record
 		}
 	}
+	var root *sitter.Node
+	if op == "flask.send_from_directory" {
+		root = f.sendRoot(call, b)
+	}
 	var all pythonValue
 	for _, d := range b.deps {
 		all.deps = append(all.deps, d)
@@ -333,24 +337,16 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 	info := parse.NewPathGuardInfo()
 	guards, declEvidence := f.pythonPathGuards(call, u, b.names, info)
 	u.Context = append(u.Context, declEvidence...)
-	if op == "flask.send_from_directory" {
-		// The library joins the path to the directory with safe_join and rejects an
-		// escape; that holds only when the directory is a verified constant base.
-		directory := pyKeywordIn(m, call, "directory")
-		if args := pyArgs(call); directory == nil && len(args) > 0 {
-			directory = args[0]
-		}
-		if directory != nil && f.safeSendDirectory(m, directory) {
-			ev := m.evidence("framework_root", directory)
-			covered := map[int]bool{}
-			for i, d := range u.Dependencies {
-				if d.SinkSlot == analysis.PathSlotFile {
-					covered[i] = true
-				}
+	if root != nil {
+		ev := m.evidence("framework_root", root)
+		covered := map[int]bool{}
+		for i, d := range u.Dependencies {
+			if d.SinkSlot == analysis.PathSlotFile {
+				covered[i] = true
 			}
-			info.Note(ev, analysis.PathGuardFrameworkRoot, covered)
-			guards = append(guards, ev)
 		}
+		info.Note(ev, analysis.PathGuardFrameworkRoot, covered)
+		guards = append(guards, ev)
 	}
 	for i, d := range u.Dependencies {
 		if d.SinkSlot != analysis.PathSlotFile && d.SinkSlot != analysis.PathSlotDestination && d.SinkSlot != analysis.PathSlotArchive {
@@ -380,6 +376,24 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		u.Context = append(u.Context, g)
 	}
 	f.completePythonPath(u, call, all, guards, guardIndex, b.names, info)
+}
+
+// sendRoot returns the directory of send_from_directory when no request can choose it: the library
+// joins the path to it with safe_join and rejects an escape. A directory that is not read, and
+// that shows no request source of its own, leaves a gap.
+func (f *pythonFlow) sendRoot(call *sitter.Node, b *pyPathBuilder) *sitter.Node {
+	directory := pyKeywordIn(f.module, call, "directory")
+	if args := pyArgs(call); directory == nil && len(args) > 0 {
+		directory = args[0]
+	}
+	switch {
+	case directory == nil || len(f.quiet(directory).deps) > 0:
+		return nil
+	case f.settledPath(directory, 0, f.settled):
+		return directory
+	}
+	b.gaps = append(b.gaps, f.gap("python_value_unresolved", "Directory of send_from_directory is not resolved", directory))
+	return nil
 }
 
 // recordTarFilter captures extractall filter= facts. Missing/dynamic filters stay

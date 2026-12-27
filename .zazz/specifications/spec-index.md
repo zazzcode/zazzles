@@ -287,6 +287,7 @@ Layout, tooling and release work that spans modules. The
 | 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |
 | 126 | [Language support guidance](language-guidance.md) | Separate syntax, runner and analyzer verification | 2026-12-25 | In work |
 | 160 | [Standards and agent guidance](standards-and-methodology.md) | Route project rules to their owners and align the Zazzles workflow | 2026-12-27 | In work |
+| 161 | [Skill authoring](skill-authoring.md) | Separate Zazz framework and Remediation skill authoring and preserve target independence | 2026-12-27 | In work |
 
 ## Maintaining this index
 

@@ -6,7 +6,7 @@
 # Code Scan            scan/, cmd/scan/    docs/scan/                        .zazz/specifications/scan/
 # Remediation          agent/              docs/agent/, docs/remediation/    .zazz/specifications/agent/
 #
-# internal/ holds shared packages. .agents/skills/ holds development skills.
+# internal/ holds shared packages. .agents/skills/ holds Zazz skills and local tools.
 # Remediation ships skills from agent/assets/ and separate target project standards
 # from agent/install/standards/. This index governs work on those sources in Zazzles.
 #
@@ -337,22 +337,43 @@ standards:
       measurement or sample run. Covers fixtures, raw output, temporary notes, download caches,
       containers, large files, cleanup and results pages.
 
-  - file: agent-skills.md
+  - file: zazz-framework-skill-authoring.md
     applies_to:
       paths:
         - .agents/skills/
+        - .zazz/standards/zazz-framework-skill-authoring.md
+        - .zazz/specifications/agent/pr-review-fix-loop.md
+        - .zazz/specifications/agent/zazzles-improvement-loop.md
+      activities:
+        - creating, changing, admitting or retiring a Zazz framework skill or local workflow extension
+        - editing a Zazz skill's SKILL.md, YAML, description, scripts, references or assets
+        - reviewing discovery, portability or validation of skills in this repository under .agents/skills/
+    purpose: >-
+      Reusable Zazz framework skills and local extensions to the Zazz workflow. Covers admission,
+      layout, naming, metadata, descriptions, portability, progressive disclosure and validation.
+      Check headers for local tools too. Shipped Remediation skills have a separate standard.
+
+  - file: remediation-skill-authoring.md
+    applies_to:
+      paths:
         - agent/assets/
+        - agent/install/bundle.go
+        - agent/install/repository_skills_test.go
+        - agent/install/skill_index_guidance_test.go
+        - agent/install/spec_builder_test.go
+        - .zazz/standards/remediation-skill-authoring.md
+        - .zazz/specifications/agent/framework-rebuild/08-skills.md
+        - .zazz/specifications/agent/result-outcomes/01-installed-workflow.md
         - .zazz/specifications/agent/skill-index.md
         - .zazz/specifications/agent/skill-organization.md
       activities:
-        - creating or modifying shared agent skills or the shipped remediation skill
-        - editing the shipped target specification skill under agent/assets/zazzles-spec-builder/
-        - editing SKILL.md front matter, descriptions, metadata, scripts, references, or assets
-        - reviewing skill discoverability or cross-harness compatibility
+        - creating or modifying a shipped Remediation skill, including remediate and zazzles-spec-builder
+        - editing a shipped skill's SKILL.md, YAML, description, scripts, references, cards or assets
+        - checking Remediation skill installation, host discovery, portability or target independence
     purpose: >-
-      Development skills and shipped Remediation skills. Both use the naming, front matter,
-      description, body and progressive disclosure rules. Location, admission and the validation
-      command apply to .agents/skills/ only.
+      Remediation skills shipped to target applications. Covers naming, front matter, metadata,
+      descriptions, portable instructions, progressive disclosure, installed copies and validation.
+      The target uses .zazzles/ independently of the Zazz development framework.
 
   - file: contextual-split.md
     applies_to:

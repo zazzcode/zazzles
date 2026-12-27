@@ -1,21 +1,19 @@
 # .zazz/standards/index.yaml
-# Index of zazzles development and agent-behavior standards for the whole repository:
-# Code Scan (cmd/, scan/), Dependency Audit (audit/), Remediation Skills (agent/,
-# including the shipped skill under agent/assets/), user documentation (docs/),
-# repository tools (tools/), CI, and the internal .zazz/ and .agents/skills/ trees.
-# Agents consult this index to decide which standard(s) to inject into context
-# before performing a task.
+# Select standards for work on Zazzles. Paths start at the repository root.
 #
-# Fields:
-#   file        - document filename in this directory
-#   applies_to  - situations where the standard applies
-#     paths       - repository-relative path prefixes, each a directory or a single
-#                   file; a changed file under any listed prefix matches the standard
-#     activities  - task descriptions that match regardless of path
-#   purpose     - concise description of decisions governed by the file, naming
-#                 sections written for only one area where a standard has them
+# Product              Code and assets     User guides                       Specifications
+# Dependency Audit     audit/              docs/audit/                       .zazz/specifications/audit/
+# Code Scan            scan/, cmd/scan/    docs/scan/                        .zazz/specifications/scan/
+# Remediation          agent/              docs/agent/, docs/remediation/    .zazz/specifications/agent/
 #
-# Match a path OR an activity. An empty path list means activity-only. Combine all matches.
+# internal/ holds shared packages. .agents/skills/ holds development skills.
+# Remediation ships skills from agent/assets/ and separate target project standards
+# from agent/install/standards/. This index governs work on those sources in Zazzles.
+#
+# The file field names a standard here. Its purpose identifies the relevant products and decisions.
+# Match any applies_to.paths entry (exact file or directory ending in /) OR any
+# applies_to.activities entry in that scope, even before editing. Empty paths mean activity-only.
+# Combine all matches. For shared directories, use purpose to identify the applicable sections.
 # See contextual-split.md for selection, maintenance and the proposed standards backlog.
 # README.md owns the catalog, curation policy and differences from upstream.
 standards:
@@ -39,23 +37,33 @@ standards:
         - designing, planning, building or reviewing anything
         - writing the brief of an agent that designs, builds or reviews
     purpose: >-
-      The Bitter Lesson, general solutions, shared language rules, simplicity and robustness.
-      Design questions and the stop rule for repeated variants.
+      Every task. The Bitter Lesson, general algorithms independent of libraries, frameworks and
+      databases, and package boundaries for language-specific and SAST code. Includes the design
+      questions, simplicity, robustness and the stop rule for repeated variants.
 
   - file: scan-design.md
     applies_to:
       paths:
+        - cmd/scan/
         - scan/
-        - docs/scan/
-        - .zazz/specifications/scan/
-        - .zazz/specifications/report-shared-code-middleware/
-        - .zazz/specifications/agent/result-outcomes/
-        - internal/scanmeaning/
-        - internal/reportversion/
-        - agent/internal/codescan/
-        - agent/internal/review/
         - agent/assets/remediate/
         - agent/install/
+        - agent/internal/codescan/
+        - agent/internal/review/
+        - internal/reportversion/
+        - internal/scanmeaning/
+        - internal/scanreceipt/
+        - docs/agent/code-scan-evidence.md
+        - docs/remediation/scan/
+        - docs/scan/
+        - .zazz/architecture/decisions.md
+        - .zazz/architecture/evidence-and-claims.md
+        - .zazz/architecture/saved-results.md
+        - .zazz/architecture/trace-judgment.md
+        - .zazz/specifications/agent/result-outcomes/
+        - .zazz/specifications/agent/source-remediation-workflow/
+        - .zazz/specifications/report-shared-code-middleware/
+        - .zazz/specifications/scan/
       activities:
         - changing Code Scan outcomes, review actions or their installed guidance
         - adding or changing detection, records, connectors or facts in Code Scan
@@ -64,9 +72,9 @@ standards:
         - writing recommendations, strategies or strategy cards
         - designing, running or reporting a scanner experiment or paid measurement
     purpose: >-
-      Shared Code Scan rules for facts, outcomes, recall, confidence, experiments, judging and
-      repair guidance. Covers saved report versions, both readers, installed guidance and database
-      naming. Per-family rules live in the analysis guides.
+      Code Scan. Facts, outcomes, confidence, recall, experiments, judging, database naming and repairs.
+      For shared packages and Remediation, use the sections on saved report versions, both readers,
+      review actions and installed Scan guidance. The analysis guides own per-family rules.
 
   - file: html-reports.md
     applies_to:
@@ -74,27 +82,31 @@ standards:
         - scan/internal/report/
         - audit/internal/report/
         - internal/reportview/
-        - .zazz/specifications/report-detail-views.md
+        - .zazz/architecture/saved-results.md
         - .zazz/specifications/audit/20-html-report/
+        - .zazz/specifications/report-detail-views.md
         - .zazz/specifications/report-shared-code-middleware/
+        - .zazz/specifications/scan/human-readable-reports.md
       activities:
         - designing or changing a Code Scan or Dependency Audit HTML report or mockup
         - changing project report layouts, navigation, styling, print or offline behavior
     purpose: >-
-      Shared visual and interaction rules for HTML reports, including accessible outcome labels,
-      amber flags and notes, direct evidence links, responsive detail views and the distinction
-      between Scan and Audit counts.
+      Dependency Audit and Code Scan. Shared HTML layout, navigation, accessible labels,
+      evidence links, responsive views, printing and offline behavior. Use each product's own
+      counts and outcome labels.
 
   - file: general-detection.md
     applies_to:
       paths:
-        - scan/internal/langjs/
-        - scan/internal/langpy/
-        - scan/internal/langphp/
-        - scan/internal/langjava/
-        - scan/internal/parse/
         - scan/internal/analysispacks/
+        - scan/internal/lang/
+        - scan/internal/langjava/
+        - scan/internal/langjs/
+        - scan/internal/langphp/
+        - scan/internal/langpy/
+        - scan/internal/parse/
         - docs/scan/analysis/
+        - docs/scan/detection-capabilities.md
         - docs/scan/detection-capabilities/
         - .zazz/specifications/scan/
         - .zazz/learnings/detection-generalization/
@@ -106,17 +118,18 @@ standards:
         - adding one more form to code that already has a list of forms
         - planning or reviewing a detection change, before its design is fixed
     purpose: >-
-      General patterns before named frameworks or libraries, the order of decisions for a miss,
-      provider coverage and constraints on using sample applications.
+      Code Scan. Read before naming a framework, library, database or driver. Covers general
+      patterns, provider coverage, the order of decisions for a miss and limits on sample-specific fixes.
 
   - file: tracing.md
     applies_to:
       paths:
-        - scan/internal/langjs/
-        - scan/internal/langpy/
-        - scan/internal/langphp/
         - scan/internal/langjava/
+        - scan/internal/langjs/
+        - scan/internal/langphp/
+        - scan/internal/langpy/
         - scan/internal/parse/
+        - .zazz/architecture/evidence-and-claims.md
         - .zazz/specifications/scan/
       activities:
         - following a value, call, helper, module, server or router that the scanner did not follow before
@@ -125,32 +138,38 @@ standards:
         - handling a review that found one more way in which code can do something
         - writing the brief of an agent that changes or reviews detection
     purpose: >-
-      Tracing scope, unread code, protection claims, repeated variants and preservation of earlier
-      records. Include the opening tracing instructions in detection briefs.
+      Code Scan. Tracing scope across languages, unread code, protection claims, repeated variants
+      and preservation of earlier records. Include the opening instructions in detection briefs.
 
   - file: decision-model-requests.md
     applies_to:
       paths:
-        - scan/internal/judge/
-        - scan/internal/analysispacks/
         - scan/internal/analysis/
+        - scan/internal/analysispacks/
         - scan/internal/guidelines/
+        - scan/internal/judge/
         - docs/scan/analysis/
+        - docs/scan/decision-models.md
+        - .zazz/architecture/request-size-and-evidence-relevance.md
+        - .zazz/architecture/trace-judgment.md
         - .zazz/specifications/scan/
       activities:
         - writing or changing a judge request, question, answer choice or contract text
         - deciding what source, facts or notes a request carries
         - measuring a change to a request or question, or comparing decision models
     purpose: >-
-      Request contents, source evidence, saved facts, closed questions and answer choices.
-      Additional measurement requirements for wording changes and model comparisons.
+      Code Scan. Request contents, source evidence, saved facts, closed questions and answer
+      choices. Covers measurements for wording changes and comparisons between decision models.
 
   - file: analyzers.md
     applies_to:
       paths:
         - scan/
         - docs/scan/analysis/
+        - docs/scan/detection-capabilities.md
         - docs/scan/detection-capabilities/
+        - .zazz/architecture/analysis-packs.md
+        - .zazz/architecture/application-security-analyzers.md
         - .zazz/specifications/scan/
       activities:
         - changing or extending an analyzer or its analysis pack
@@ -158,12 +177,25 @@ standards:
         - deciding whether a new analyzer is needed, and creating one
         - merging or removing an analyzer
     purpose: >-
-      Analyzer and analysis pack ownership. Decide whether to change, extend, bind, create,
-      merge or retire an analyzer and identify the required tests, measurements and manual checks.
+      Code Scan. Analyzer and analysis pack ownership. Decide whether to change, extend, bind,
+      create, merge or retire an analyzer and identify required tests, measurements and manual checks.
 
   - file: project-preferences.md
     applies_to:
       paths:
+        - scan/testdata/remediation/
+        - audit/testdata/agent-intake/
+        - agent/
+        - docs/agent/
+        - docs/audit/agents/
+        - docs/dependency-remediation-flow.md
+        - docs/remediation/
+        - .zazz/architecture/remediation-skills.md
+        - .zazz/specifications/agent/
+        - .zazz/specifications/audit/13-agent-ready-output/
+        - .zazz/specifications/audit/38-java-remediation/
+        - .zazz/specifications/scan/remediation-strategies/
+        - .zazz/docs/scan-remediation-iterative-improvement-guide.md
         - .zazz/learnings/
         - .zazz/evaluation/
       activities:
@@ -174,12 +206,11 @@ standards:
         - remediating findings in a target application
         - evaluating Code Scan or comparing scanners
         - spending paid model calls
+        - changing how Remediation handles Dependency Audit advisories or Code Scan items
     purpose: >-
-      The owner's preferences for how work is done: try, measure, keep or revert; where decisions and
-      learnings live; specification first and sequential independent review; separate implementing and
-      reviewing agents; dependency advisory severity, Code Scan triage and attempt limits; evaluation isolation and the
-      scanner comparison shape; small paid counts; plain writing. Links the standard or guide that owns
-      each rule where one exists.
+      Repository-wide. Work method, decision records, review roles, evaluation isolation, paid
+      calls and writing. For Remediation, distinguish Dependency Audit advisory severity from
+      Code Scan triage and attempt limits. For scanner comparisons, check the evaluation rules.
 
   - file: code-structure.md
     applies_to:
@@ -198,10 +229,9 @@ standards:
         - splitting oversized files or agent guides
         - reviewing package layout, module cohesion, duplicated logic, or redundant computation
     purpose: >-
-      File-size thresholds for Go, functions, documents and SKILL.md, contextual splitting, anti-slop
-      structure, and comment and naming discipline apply repository-wide. The package layout
-      (scan/cmd/, scan/cli/, scan/internal/, root cmd/scan/ compatibility wrapper), compute-once
-      guidance, and determinism requirements for graph and path output are written for Code Scan.
+      Repository-wide. File and function sizes, splitting documents and skills, cohesion, naming
+      and comments. Sections 1, 5 and 6 cover Code Scan package layout, computing once and
+      deterministic output.
 
   - file: testing.md
     applies_to:
@@ -219,11 +249,9 @@ standards:
         - protecting existing tests during bug fixes and reviewing requests to change expectations
         - deciding what evidence a change must carry before it lands on stage
     purpose: >-
-      Deterministic, network-free table-driven Go tests, race-detector and parallel-equivalence checks,
-      test commands, and the evidence expected on a PR apply to every Go module area, including
-      edits to shipped agent/assets/ that the installer tests and asset lint cover. Golden-file
-      parsing fixtures, graph fixtures for path tracking, and semantic adapter stubbing are written
-      for Code Scan.
+      Repository-wide. Protect existing tests, choose deterministic Go tests, check concurrency
+      and record PR evidence. Include installer and asset checks for shipped Remediation changes.
+      Sections 4, 5 and 7 cover Code Scan parsing fixtures, graph fixtures and adapter stubs.
 
   - file: bug-fixes.md
     applies_to:
@@ -235,10 +263,9 @@ standards:
         - posting issue progress, recording blockers or handing an unresolved bug to another agent
         - reviewing a bug fix, verifying its evidence before Ready and confirming resolution after merge
     purpose: >-
-      Start here for a bug in any Zazzles component, even before a branch or pull request exists.
-      The lead checks the issue, records attempts and verifies closure. Authors and reviewers
-      follow testing.md for existing tests and pr-process.md for review and alerts.
-      Only Code Scan tracing fixes require the comparison across languages.
+      Repository-wide. Start at issue intake, before the first edit. Covers the contract,
+      attempts, regression evidence, handoff and closure. Only Code Scan tracing fixes require
+      the cross-language comparison.
 
   - file: pr-process.md
     applies_to:
@@ -250,8 +277,9 @@ standards:
         - reviewing or merging PRs into stage
         - preparing release PRs into main
     purpose: >-
-      Scope labels, CVE titles, logical scope, cleanup, test change alerts, drafts, independent
-      review passes, stack order, safe updates and human merge into stage or release promotion to main.
+      Repository-wide. Choose scope labels and CVE titles, keep one logical change, check cleanup
+      and test alerts, run independent draft reviews and verify readiness. Covers stack order,
+      safe updates and human merges into stage or release promotion to main.
 
   - file: pr-slices.md
     applies_to:
@@ -259,15 +287,16 @@ standards:
         - .zazz/settings.yaml
         - .zazz/standards/pr-slices.md
         - tools/prsize/
+        - .github/workflows/ci.yml
       activities:
         - planning how a specification is split into pull requests
         - preparing, pushing or reviewing any draft pull request
         - counting the files of a draft, or a red size check in CI
         - stacking pull requests, or reviewing a stack
     purpose: >-
-      How work is split into pull requests that a reviewer can finish in one pass: the slice table in the
-      specification, what counts as a file, the limits in .zazz/settings.yaml, how an exception is declared, and how
-      stacked slices are counted and reviewed.
+      Zazzles pull requests across all products. Plan slices, count files against the base,
+      apply size settings and exceptions, and review stacks. Target application Remediation
+      uses its own review units.
 
   - file: run-artifacts.md
     applies_to:
@@ -283,27 +312,26 @@ standards:
         - writing or reviewing a results page under .zazz/evaluation/
         - cleaning up after a measurement, and reporting what stays on the computer
     purpose: >-
-      Where everything that a run produces is kept: conclusions and fixtures in Git, raw output in the
-      shared _test-findings folder beside the worktrees, task notes in .zazz/ephemeral/, and download
-      caches, containers, images and copies of samples outside Git, kept no longer than the measurement
-      unless the owner keeps them. Also what a results page must state about its files, the reason a
-      large tracked file needs, and the cleanup and the report at the end of a measurement.
+      Repository-wide. Decide what to commit, keep locally or remove after an audit, scan,
+      measurement or sample run. Covers fixtures, raw output, temporary notes, download caches,
+      containers, large files, cleanup and results pages.
 
   - file: agent-skills.md
     applies_to:
       paths:
         - .agents/skills/
         - agent/assets/
+        - .zazz/specifications/agent/skill-index.md
+        - .zazz/specifications/agent/skill-organization.md
       activities:
         - creating or modifying shared agent skills or the shipped remediation skill
+        - editing the shipped target specification skill under agent/assets/zazzles-spec-builder/
         - editing SKILL.md front matter, descriptions, metadata, scripts, references, or assets
         - reviewing skill discoverability or cross-harness compatibility
     purpose: >-
-      Agent Skills directory shape, portable front matter, metadata placement, description quality,
-      cross-runtime body guidance, progressive disclosure, and validation checks. For the shipped
-      skill under agent/assets/, the front matter, description, body, and progressive-disclosure
-      rules apply; the directory location, validation command, and skill portfolio sections are
-      written for .agents/skills/.
+      Development skills and shipped Remediation skills. Both use the naming, front matter,
+      description, body and progressive disclosure rules. Location, admission and the validation
+      command apply to .agents/skills/ only.
 
   - file: contextual-split.md
     applies_to:
@@ -314,8 +342,8 @@ standards:
         - organizing standards tiers (repo-specific vs generic methodology)
         - adding a standard or reviewing the standards set
     purpose: >-
-      How to combine path and activity matches, maintain one owner per rule, preserve sources
-      and verify the catalog. Includes proposed Code Scan standards outside the active index.
+      Repository-wide. Combine path and activity matches, maintain one owner per rule, preserve
+      sources and verify the catalog. Lists proposed Code Scan standards separately from active ones.
 
   - file: docs-hygiene.md
     applies_to:
@@ -329,6 +357,10 @@ standards:
         - scan/README.md
         - audit/README.md
         - agent/README.md
+        - agent/install/standards/
+        - agent/install/specs/
+        - agent/install/runs/
+        - agent/install/agents-section.md
       activities:
         - promoting a lasting decision from a guide, review or session record
         - creating or editing durable project, architecture, standards, or guide documents
@@ -336,20 +368,21 @@ standards:
         - pruning or archiving stale documentation
         - writing or reviewing cross-document links
     purpose: >-
-      Plain writing, links, cleanup boundaries and limits on transient identifiers. Prescriptive
-      voice, examples, tool and database references apply to internal standards and agent guides.
-      User docs, READMEs and shipped guidance use the cross-document and cleanup rules.
+      Repository-wide. Plain writing, links, cleanup and durable records. Internal standards and
+      agent guides also follow voice, example and tool conventions. Includes the scope for
+      user guides, READMEs and shipped Remediation guidance.
 
   - file: docs-hygiene-reference-structure.md
     applies_to:
       paths:
         - .zazz/standards/
+        - .zazz/docs/
       activities:
         - shaping a standards document
         - adding citations, section ordering, or worked examples to a standard or internal agent guide
     purpose: >-
-      Standard-doc exclusions, citation formats and traceability, section ordering, and a worked structure
-      for a well-formed standards section.
+      Internal standards and agent guides across all products. Decide what to omit, how to cite
+      evidence and how to order sections and worked examples.
 
   - file: spec-hygiene.md
     applies_to:
@@ -359,5 +392,6 @@ standards:
         - authoring or updating deliverable specifications
         - reviewing scope and evidence before implementation or after a contract change
     purpose: >-
-      Tracked deliverable contracts, scope, portability, decisions, acceptance evidence,
-      halt conditions and changes to the contract.
+      Zazzles specifications across all products. Define the contract, scope, portable paths,
+      decisions, acceptance evidence, halt conditions and changes. Check when an issue can serve
+      as the contract.

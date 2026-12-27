@@ -12,8 +12,9 @@ similar agents that load `SKILL.md` files through progressive disclosure.
 a runtime-native location, but a shared skill MUST NOT depend on a particular installation path, tool call, or agent
 brand unless it is explicitly an optional integration skill with a documented fallback.
 
-The remediation skill shipped under `agent/assets/` follows the Front Matter, Description Quality, Cross-Runtime Body
-Guidance, Body Structure, and Progressive Disclosure sections, and its directory name MUST match its `name`. The
+Both Remediation skills shipped under `agent/assets/` (`remediate` and `zazzles-spec-builder`) follow the
+Front Matter, Description Quality, Cross-Runtime Body Guidance, Body Structure and Progressive Disclosure
+sections. Each directory name MUST match its skill's `name`. The
 `.agents/skills/` location rule, the Skill Portfolio and Admission Rules, and the Validation command are written for
 shared skills under `.agents/skills/`.
 

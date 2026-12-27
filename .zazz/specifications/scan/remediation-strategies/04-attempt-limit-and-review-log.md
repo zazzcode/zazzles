@@ -24,7 +24,7 @@ The next run starts from those answers.
   [02 §4.3](02-strategy-cards.md#43-reproduce-first).
 - `agent/cli/cli.go`; `agent/internal/codescan/packet.go`; `scan/internal/analysis/entry_ids.go` (IDs are not stable
   across edits); `agent/install/layout.go` (`.zazzles/runs`); [installing](../../../../docs/agent/installing.md).
-- Standards: [testing](../../../standards/testing.md), [agent skills](../../../standards/agent-skills.md).
+- Standards: [testing](../../../standards/testing.md), [Remediation skill authoring](../../../standards/remediation-skill-authoring.md).
 
 ## 3. Invariants
 

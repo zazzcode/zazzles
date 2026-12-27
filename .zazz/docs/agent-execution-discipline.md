@@ -1,198 +1,89 @@
-# Agent Execution Discipline
+# Agent execution discipline
 
-This document is the default Zazz operating guide for agents executing, verifying,
-reviewing, or packaging work inside a repository. It is intentionally generic. Repo
-`AGENTS.md` files should link here, then declare only repo-specific overrides such as
-integration branch, command wrappers, tracking system, and execution-record location.
+This is a working guide. The [agent execution standard](../standards/agent-execution.md)
+holds the rules. Older contracts link to the sections below.
 
 ## First-Read Rule
 
-At the start of a work session, agents should read:
-
-1. repo `AGENTS.md`
-2. the approved deliverable specification or assigned work item
-3. the current run log or declared execution record when one is used
-4. relevant standards and feature/architecture documents selected through indexes
-
-Do not load every indexed document by default. Load additional docs only when their
-scope applies to the current task.
+Start at [AGENTS.md](../../AGENTS.md#start-here). On resume, open the assigned contract,
+the latest run log entry and the relevant [issue checkpoints](../standards/bug-fixes.md#issue-checkpoints).
 
 ## Worktree Discipline
 
-Active execution happens in an isolated worktree.
-
-Rules:
-
-- treat the integration branch worktree as read-only except for sync
-- do not use the integration worktree for feature work or scratch files
-- create or switch to the active deliverable worktree before editing files
-- confirm current path and branch before edits, tests, commits, or pushes
-- use one active deliverable per worktree by default
-- use one worktree lane for a GH-stack review lane when stacked branches are intentional
-- do not create extra worktrees unless the user, repo policy, or worktree guide asks for it
+Run the [checkout checks](worktree-setup.md#start-or-resume-in-an-existing-worktree).
+Compare the output with the [assignment](../standards/agent-execution.md#worktree-location).
 
 ## Scope Discipline
 
-The active worktree contains the whole repo, but the task is scoped to the intended
-branch diff and approved contract.
-
-Before editing files, running broad linters, or applying auto-fixes, inspect the branch
-scope:
+Inspect the working tree and the committed changes. For a dependent PR substitute the
+pinned parent for `origin/stage`.
 
 ```bash
-git diff <integration-branch> --stat
+git status --short --branch
+git diff --stat
+git diff --cached --stat
+git diff --stat origin/stage...HEAD
 ```
 
-Rules:
-
-- if a file is outside the approved scope, do not modify it
-- if a failing test touches an unmodified file, investigate whether the branch changed a shared dependency
-- do not call failures "pre-existing" without evidence
-- for stacked branches, scope fixes to the current stack slice
-- do not auto-fix, format, or lint parent-slice files unless explicitly asked to change that lower branch
+Compare changed paths with the contract before applying
+[scope and concurrency rules](../standards/agent-execution.md#scope-and-concurrent-work).
 
 ## Integration Branch Health
 
-The methodology assumes the integration branch is the healthy baseline for new work
-unless repo `AGENTS.md` documents a known exception.
-
-Rules:
-
-- treat test failures as caused by the active branch until proven otherwise
-- if the repo has a known integration-branch failure or disabled check, `AGENTS.md` must document it
-- do not dismiss a failure as unrelated because the failing file was not directly edited
+For a failure in an untouched file, compare shared dependencies and the same check on the
+pinned base where practical. Record the evidence under
+[verification](../standards/agent-execution.md#verification).
 
 ## Concurrent Human Work
 
-Developers may edit files while an agent is working. This is normal.
-
-Rules:
-
-- do not treat unexpected file changes as corruption or agent failure
-- if a file changes unexpectedly, ask whether the developer changed it
-- work with concurrent changes instead of overwriting them
-- never revert changes you did not make unless explicitly asked
+For an unexpected edit use the [concurrent work rules](../standards/agent-execution.md#scope-and-concurrent-work).
+For separate assignments see [delegation](../standards/agent-execution.md#delegated-agents).
 
 ## Command Shape Discipline
 
-Use stable command shapes so sessions are reproducible and approval friction stays low.
-
-Rules:
-
-- prefer the repo-declared command wrappers in `AGENTS.md`
-- keep wrapper and argument order stable when rerunning related commands
-- batch related read-only discovery commands when practical
-- do not vary wrappers casually just because a command is technically equivalent
-- use `rg` for search when available
-- use `git status --short --branch` for quick repo-state checks
-
-`AGENTS.md` should declare preferred command shapes for test, lint, format, database,
-and environment-wrapped commands.
+See the [terminal commands](terminal-cheat-sheet.md#index) and
+[contributor checks](../../docs/contributing.md#verification) for the common commands.
 
 ## Execution Records
 
-Use the repo-declared execution-record surface.
-
-Default local paths:
+Use the [record rules](../standards/agent-execution.md#execution-records).
+A useful handoff entry might read as follows.
 
 ```text
-<DOCS_ROOT>/ephemeral/<slug>-run-log.md
-<DOCS_ROOT>/ephemeral/<milestone-or-lane-slug>-run-log.md
+Branch and last verified commit
+Decision or change since the previous entry
+Standards and acceptance criteria checked
+Command, result, evidence location and remaining risk
+Next check and any decision needed
 ```
-
-Allowed surfaces include:
-
-- ignored local file under `<DOCS_ROOT>/ephemeral/`
-- committed support artifact when the repo intentionally tracks execution history
-- Zazz Board note or attachment
-- external tracker entry
-- another repo-declared execution record
-
-Run logs are append-only. Do not rewrite prior entries unless the user explicitly asks.
-
-Record:
-
-- open-question resolutions
-- standards verification
-- phase completions and verifying command results
-- deviations from the specification and Deliverable Owner decisions
-- manual evidence locations
-- QA findings and rework
-- verifier sub-agent summaries
-- handoff notes when another agent or session must continue
 
 ## Verification Discipline
 
-Agents should favor verification over assumption.
-
-Rules:
-
-- verify repo state, file state, and command results directly when practical
-- write or run tests mapped to acceptance criteria
-- keep test coverage proportional to the risk and blast radius
-- cite exact commands and outcomes in final evidence
-- if a test cannot be run, explain why and identify residual risk
-- dispatch independent verification when the specification or repo workflow requires it
+Pair each criterion with [evidence](../standards/testing.md#9-evidence-expected-on-a-pr).
+See [verification](../standards/agent-execution.md#verification) for failures and missing checks.
 
 ## Halt Conditions
 
-Stop and surface to the Deliverable Owner when:
-
-- an open question blocks implementation
-- scope needs to change materially
-- the same test fails repeatedly without a clear path forward
-- a command failure suggests destructive recovery
-- a needed file or service boundary is outside approved scope
-- a standard applies but was not considered in the specification
-- required reference data or external access is unavailable
-- a merge, rebase, or conflict resolution is not clearly safe
+Use the [stop conditions](../standards/agent-execution.md#halt-conditions). Report what
+stopped, what remains safe to do and the smallest decision needed to resume.
 
 ## Database and Environment Safety
 
-Treat shared state as sensitive.
-
-Rules:
-
-- never drop, recreate, truncate, or bulk-delete shared state as a troubleshooting shortcut
-- never run destructive reset or rebuild commands because an error message is confusing
-- prefer logs, configuration checks, connection checks, and read-only queries first
-- if destructive action may be needed, stop and ask the user
+Check [shared state](../standards/agent-execution.md#halt-conditions) before recovery and
+[live permissions](../standards/agent-execution.md#credentials-and-live-model-calls) before
+provider work.
 
 ## Documentation Discipline
 
-When editing methodology, feature, architecture, proposal, standards, or execution docs:
-
-- write for technical decision-making
-- keep prose concise, direct, and specific
-- prefer facts, decisions, status, risk, and verification over background narration
-- avoid duplicating the same point in multiple sections
-- edit documents in place; do not delete and recreate as a shortcut
-- mark resolved items as `Implemented`, `Done`, `Rejected`, or `Deferred`
-- remove obsolete recommendations or rewrite them as completed actions
-- include links, file paths, commands, commit SHAs, and test results when they clarify the record
+See [writing conventions](../standards/docs-hygiene.md) and
+[reference structure](../standards/docs-hygiene-reference-structure.md).
 
 ## PR and Merge Boundaries
 
-Agents may prepare PRs, draft PR bodies, update verification evidence, and respond to
-review feedback inside approved scope.
-
-Agents must not:
-
-- approve their own work
-- merge PRs
-- bypass required human review
-- push directly to the integration branch unless repo policy explicitly allows it
-
-Final approval and merge authority stays with an authorized human.
+See [drafts and human merge](../standards/pr-process.md#draft-first-human-merge)
+and [review passes](../standards/pr-process.md#review-passes-run-in-series).
 
 ## Durable Knowledge Promotion
 
-Execution records are not the final home for product knowledge. When a deliverable
-changes the product or its engineering rules, promote the durable outcome into the
-appropriate tracked surface:
-
-- `project.md`
-- feature requirements document
-- architecture document
-- standards document
-- proposal or proposal pointer when the decision record changes
+Follow the [documentation map](zazzles-agent-orientation.md#documentation-map)
+and [record rules](../standards/agent-execution.md#execution-records).

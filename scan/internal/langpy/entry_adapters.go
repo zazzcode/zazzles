@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 
@@ -42,6 +43,20 @@ func classMethods(c *staticClass, depth int, methods map[string]*pythonStaticVal
 	}
 }
 
+// replaced returns the name of a class or a base class that an import * can replace, or nothing.
+func (v *pythonStaticValue) replaced(depth int) string {
+	c := cmp.Or(v.class, v.instance)
+	if v.doubt != "" || c == nil || depth > 8 {
+		return v.doubt
+	}
+	for _, b := range c.bases {
+		if name := b.replaced(depth + 1); name != "" {
+			return name
+		}
+	}
+	return ""
+}
+
 // staticRoute is a bounded framework route definition built by a verified
 // route constructor (aiohttp web.get, Django url/re_path). It becomes an entry
 // only when a consumer (add_routes, a urlpatterns assignment) registers it.
@@ -57,6 +72,7 @@ type staticRoute struct {
 	// methods are the resource-class methods for a class-based handler.
 	methods map[string]*pythonStaticValue
 	closure map[string]*pythonStaticValue
+	doubt   string
 }
 
 var djangoAnchors = regexp.MustCompile(`^\^|/\?\$$|\$$`)
@@ -83,14 +99,14 @@ func (f *pythonStatic) adapterCall(n *sitter.Node, q string, fn *sitter.Node, ar
 			if strings.HasSuffix(q, "post") {
 				verb = "POST"
 			}
-			return &pythonStaticValue{known: true, route: &staticRoute{m, n, args[1], args[0].text, []string{verb}, "aiohttp", "", nil, nil}}, true
+			return &pythonStaticValue{known: true, route: &staticRoute{m, n, args[1], args[0].text, []string{verb}, "aiohttp", "", nil, nil, ""}}, true
 		}
 		return staticUnknown(), true
 	case "django.urls.re_path", "django.conf.urls.url", "django.urls.path":
 		if len(args) >= 2 && args[0].known && args[1].fn != nil && args[1].module == m {
 			path, ok := djangoPath(args[0].text)
 			if ok {
-				return &pythonStaticValue{known: true, route: &staticRoute{m, n, args[1], path, []string{"GET", "POST"}, "django", "", nil, nil}}, true
+				return &pythonStaticValue{known: true, route: &staticRoute{m, n, args[1], path, []string{"GET", "POST"}, "django", "", nil, nil, ""}}, true
 			}
 			f.gap(n, "Django URL pattern has groups or alternation; route left unexpanded")
 		}
@@ -129,7 +145,7 @@ func (f *pythonStatic) adapterCall(n *sitter.Node, q string, fn *sitter.Node, ar
 			}
 		}
 		if view != nil && view.fn != nil {
-			f.registerAdapter(&staticRoute{m, n, view, args[0].text, verbs, "bottle", "", nil, nil})
+			f.registerAdapter(&staticRoute{m, n, view, args[0].text, verbs, "bottle", "", nil, nil, ""})
 		}
 		return staticUnknown(), true
 	case "falcon.add_route":
@@ -142,7 +158,7 @@ func (f *pythonStatic) adapterCall(n *sitter.Node, q string, fn *sitter.Node, ar
 				if h == nil {
 					continue
 				}
-				f.registerAdapter(&staticRoute{m, n, h, args[0].text, []string{verb}, "falcon", "", methods, closure})
+				f.registerAdapter(&staticRoute{m, n, h, args[0].text, []string{verb}, "falcon", "", methods, closure, args[1].replaced(0)})
 			}
 		}
 		return staticUnknown(), true
@@ -155,7 +171,7 @@ func (f *pythonStatic) adapterCall(n *sitter.Node, q string, fn *sitter.Node, ar
 		name := keyword("route_name")
 		if len(args) >= 1 && args[0].fn != nil && name != nil && name.known {
 			if pattern, ok := base.routes[name.text]; ok {
-				f.registerAdapter(&staticRoute{m, n, args[0], pattern, []string{"GET", "POST"}, "pyramid", "", nil, nil})
+				f.registerAdapter(&staticRoute{m, n, args[0], pattern, []string{"GET", "POST"}, "pyramid", "", nil, nil, ""})
 			}
 		}
 		return staticUnknown(), true
@@ -178,6 +194,9 @@ func (f *pythonStatic) registerAdapter(r *staticRoute) {
 		}
 		reg := pythonRegistration{r.module, r.fn.fn, r.call, r.call, fnNode, recv, "", path, ""}
 		route := f.set.routeFromRegistration(reg, r.fn.fn, verb)
+		if doubt := cmp.Or(r.doubt, r.fn.doubt); doubt != "" {
+			route.gaps = append(route.gaps, importGap(doubt, parse.Span(r.module.file, r.call)))
+		}
 		route.generated = true
 		route.provenance = pythonMergeEvidence(nil, f.provenance)
 		route.closures = map[string]*pythonStaticValue{}

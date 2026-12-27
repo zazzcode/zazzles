@@ -1,11 +1,18 @@
-# Python checks: one check for all languages, Language Adapters where they are needed
+<a id="python-checks-one-check-for-all-languages-language-adapters-where-they-are-needed"></a>
+
+# Python checks across languages
 
 **Draft for the owner · 2026-12-24 · Code Scan.** Nothing here is approved or built.
+
+**Updated 2026-12-27.** The owner [declined the Language Adapters proposal](language-adapters.md#outcome).
+Reassess any future work against the
+[existing package model](../architecture/README.md#language-adapters-and-the-shared-core).
+The other questions in this draft remain separate.
 
 ## Decision requested
 
 1. **Close the Python gap by binding checks that exist or are specified,** before inventing new ones. 89 of the 138 Python weaknesses that have no check fit one of these.
-2. **Build them on [Language Adapters](language-adapters.md),** the one pattern for language-specific parts in every language.
+2. **Withdrawn.** The proposed dependency on Language Adapters was dropped.
 3. **Start with two steps, then measure:** [arguments of a call](#the-order), then settings. Of 20 known Python weaknesses of these two kinds, [8 or 9 can become Confirmed](#what-the-first-two-steps-can-reach).
 4. **Decide separately about checks that no plan has,** above all secrets in the code, which you put out of scope on 2026-12-15.
 
@@ -50,8 +57,9 @@ The largest row is also the one where every other scanner finds nothing. It is t
 
 ## The design
 
-One check, one question and one kind of fact serve all languages. Where a language writes something in its own way, a **Language Adapter** reads it. The architecture, the rules and the place in the code are in the
-[Language Adapters proposal](language-adapters.md) and are not repeated here.
+The draft aimed for a common meaning across languages. Its proposed implementation
+depended on [Language Adapters](language-adapters.md#outcome). That dependency has
+been withdrawn. The examples below preserve the original design discussion.
 
 The same weakness in three languages:
 
@@ -65,7 +73,7 @@ start(app, { debug: true })                      // JavaScript: a key of an obje
 $kernel = new Kernel('prod', debug: true);       // PHP: a named argument
 ```
 
-Three small adapters read three forms. One shared function saves the same fact: *an argument named `debug` with the value true, in this call*. One check asks one question about it. A fourth language later needs
+The earlier draft proposed three small adapters for these forms. One shared function saves the same fact: *an argument named `debug` with the value true, in this call*. One check asks one question about it. A fourth language later needs
 its adapters, and no new question, status or repair advice.
 
 ### Which facts Python lacks
@@ -90,7 +98,7 @@ Smallest and firmest first. Each step ends in a usable state, and you can stop a
 
 | Step | What | Python rows, at most | Needs first | Paid requests, at most |
 |---:|---|---:|---|---:|
-| 1 | **Arguments of a call** (10a, then 10b), in three languages | 10, and 3 in JavaScript | [Issue 328](https://github.com/zazzcode/zazzles/issues/328), still open. Steps 1 to 4 of [Language Adapters](language-adapters.md#how-to-get-there), if you approve them | 250 |
+| 1 | **Arguments of a call** (10a, then 10b), in three languages | 10, and 3 in JavaScript | [Issue 328](https://github.com/zazzcode/zazzles/issues/328), still open. The [adapter prerequisite was withdrawn](language-adapters.md#outcome) | 250 |
 | 2 | **Settings** in code and in deployment files | 10 | Step 1, and the fix [S11](../specifications/scan/detection-parity/standalone-fixes.md#s11-deployment-files-read-in-every-project). The plan also names 16 | 60 |
 | | **Stop and measure,** see below | | Your word on the scan | About 160 |
 | 3 | **Meaning of stored fields,** then password storage and responses | 16 | Issue 445. The plan also names 14 and 15 | 140 |

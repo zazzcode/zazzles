@@ -168,6 +168,15 @@ func scopeAround(n *sitter.Node) *sitter.Node {
 // so does what can change the name from elsewhere: a global or nonlocal statement, and in the
 // module an import * after it.
 func (m *pythonModule) bindingsIn(scope *sitter.Node, name string) []*sitter.Node {
+	found := m.bindingsByScope(name)
+	in := found.in[0]
+	if scope != nil {
+		in = found.in[scope.Id()]
+	}
+	return slices.Concat(in, found.anywhere)
+}
+
+func (m *pythonModule) bindingsByScope(name string) *scopedBindings {
 	if m.scoped == nil {
 		m.scoped = map[string]*scopedBindings{}
 	}
@@ -176,18 +185,15 @@ func (m *pythonModule) bindingsIn(scope *sitter.Node, name string) []*sitter.Nod
 		found = m.scopedBindings(name)
 		m.scoped[name] = found
 	}
-	in := found.in[0]
-	if scope != nil {
-		in = found.in[scope.Id()]
-	}
-	return slices.Concat(in, found.anywhere)
+	return found
 }
 
 // scopedBindings are the bindings of one name by the ID of their function or class, 0 for the
 // module, and those that count in each.
 type scopedBindings struct {
-	in       map[uintptr][]*sitter.Node
-	anywhere []*sitter.Node
+	in        map[uintptr][]*sitter.Node
+	anywhere  []*sitter.Node
+	functions map[uintptr]functionBindings // immutable after the first lexical lookup
 }
 
 func (m *pythonModule) scopedBindings(name string) *scopedBindings {

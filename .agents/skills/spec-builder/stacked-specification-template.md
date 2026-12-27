@@ -1,8 +1,9 @@
 ```text
   TEMPLATE — Stacked Deliverable Specification (spec-builder skill)
 
-  Copy this file to:
-    <DOCS_ROOT>/specifications/<slug>.md
+  Follow the repository's specification layout and index rules. For example:
+    <DOCS_ROOT>/specifications/standalone/<slug>.md
+    <DOCS_ROOT>/specifications/initiatives/<slug>/<slice>.md
 
   The repo operating model decides whether specifications/ is tracked, ignored,
   mirrored to Zazz Board/Jira, or promoted after merge.
@@ -29,7 +30,7 @@
 **Deliverable(s):** {{ deliverable-name-list }}
 **Project Owner:** {{ name-or-role }}
 **Deliverable Owner:** {{ name-or-role }}
-**Specification storage:** {{ <DOCS_ROOT>/specifications/<slug>.md; tracked | ignored | mirrored/promoted to external system }}
+**Specification storage:** {{ repository-relative path; tracked | ignored | mirrored/promoted to external system }}
 **Run log:** {{ `<DOCS_ROOT>/ephemeral/<lane-slug>-run-log.md`, Zazz Board note, external tracker record, or N/A }}
 **Execution record sharing:** {{ local ignored file | Zazz Board centralized record | external tracker record }}
 **Execution tracking:** {{ local run log only | Zazz Board project/deliverable/task IDs | Jira issue key/URL | other tracker reference }}

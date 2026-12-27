@@ -36,8 +36,11 @@ type pythonStaticValue struct {
 	route *staticRoute
 	// class is a statically defined class; instance an instance of one.
 	class, instance *staticClass
-	closure         map[string]*pythonStaticValue
-	evidence        []analysis.Evidence
+	// doubt is the name on the way to this value for which an import * can give another function
+	// or class.
+	doubt    string
+	closure  map[string]*pythonStaticValue
+	evidence []analysis.Evidence
 }
 type pythonStatic struct {
 	proof bool
@@ -63,9 +66,9 @@ type pythonStatic struct {
 // handedOver reports a value that a handler takes along from the call that registers it. Taken
 // along is only what the scan reads as a text, a whole number, True, False or None, or as an
 // object or class of the project. Any other value is not taken along, for example a function, a
-// list, an object of a library or a setting from the environment; its name can still mean the
-// one of the file. A route definition of aiohttp or Django counts as an object. Evidence is
-// needed, for an input cannot have an origin without it.
+// list, an object of a library or a setting from the environment. Its name is not the one of the
+// file all the same (openEnclosingNames). A route definition of aiohttp or Django counts as an
+// object. Evidence is needed, for an input cannot have an origin without it.
 func (v *pythonStaticValue) handedOver() bool {
 	return v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil && len(v.evidence) > 0
 }
@@ -152,12 +155,9 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 	default:
 		return
 	}
-	nodes := pyArgs(call)
 	var pathNode *sitter.Node
-	if len(nodes) > 0 {
+	if nodes := registrationPaths(f.module, call); len(nodes) > 0 {
 		pathNode = nodes[0]
-	} else {
-		pathNode = pyKeywordIn(f.module, call, "path")
 	}
 	path := f.eval(pathNode)
 	if !path.known || !strings.HasPrefix(path.text, "/") {

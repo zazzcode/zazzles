@@ -28,7 +28,7 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 | PHP | `composer_platform`, `lock_platform_override` | `config.platform.php`, `composer.lock` `platform-overrides.php` | `platform` |
 | PHP | `php_version_file` | `.php-version` | `local` |
 | Java | `maven_compiler` | The compiler level of each `pom.xml` of the project: `release`, `target` or `source` of the compiler plugin, and the `maven.compiler.*` properties | `project` |
-| Java | `gradle_toolchain`, `gradle_compatibility` | Literals in the project's `build.gradle` or `build.gradle.kts`: the `languageVersion` of the toolchain, `sourceCompatibility`, `targetCompatibility` | `project` |
+| Java | `gradle_toolchain`, `gradle_compatibility` | Literals in the project's `build.gradle` or `build.gradle.kts`, in [the places that Audit reads](#the-java-line): the `languageVersion` of the toolchain, `sourceCompatibility`, `targetCompatibility` | `project` |
 | Java | `java_version_file`, `sdkmanrc`, `tool_versions` | `.java-version`, `java=` in `.sdkmanrc`, `java` in `.tool-versions` | `local` |
 | Java | `azure_task` | `jdkVersionOption` of a Maven or Gradle task in an `azure-pipelines*.yml` file | `ci` |
 | All | `setup_node`, `setup_python`, `setup_php`, `setup_java` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input | `ci` |
@@ -128,6 +128,14 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
 - **The compiler level is a floor.** It is the oldest Java that the code is built for; a newer one can run it. A
   Gradle toolchain is a line, because Gradle builds and tests with that Java. Each module of a Maven project
   counts, and two levels are no conflict.
+- **Where a Gradle level is read.** At the top level of the build file, in `java { }`, in `java { toolchain { } }`, or
+  in the dotted form of these, such as `java.toolchain.languageVersion`. The value stands on the same line. In any
+  other code, the names `languageVersion`, `sourceCompatibility`, `targetCompatibility`, `jvmToolchain`,
+  `options.release` and `setSourceCompatibility` or `setTargetCompatibility` are recorded with their line and
+  `unsupported_syntax`, and name no Java line. That holds for `subprojects`, a task block or a condition in braces, for
+  example. A name inside a text or a comment is nothing.
+- **An open level beside a known one.** Every level of the build counts. When one of them names no line, the row keeps
+  the lines that are known and is `unknown`, or `eol` when a known line is.
 - **What names a line.** `1.8`, `8` and `8.0` are line 8. A vendor may stand before the number or after it, as in
   `temurin-17.0.9` or `21.0.2-tem`. A Gradle expression, a property that no file sets and a list of versions in one
   `java-version` name no line. Neither does `latest`.

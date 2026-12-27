@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -113,6 +114,13 @@ func TestJavaRowStatus(t *testing.T) {
 		raw.Declarations[0].Normalized = []string{"21"}
 		if Validate(raw, raw.Projects, freshness.Embedded()) == nil {
 			t.Errorf("open level %q: a saved declaration that also names a line is accepted", text)
+		}
+	}
+	// A level that is not known beside a known one: the known line stays, and the row is not supported.
+	for text, status := range map[string]string{"17": "unknown", "22": "eol"} {
+		_, rows := captureJava(t, "maven", assessed, nil, compilerLevel(text), maven.JavaLevel{File: "jobs/pom.xml", Line: 3, Field: "parent", Open: "parent_not_read"})
+		if r := row(t, rows, ".", "project"); r.Status != status || !slices.Equal(rowLines(r), []string{text}) || !slices.Contains(r.Reasons, "unresolved") {
+			t.Errorf("an open level beside %s: %+v", text, r)
 		}
 	}
 	// Modules of two levels are two floors: both lines, and no conflict.
@@ -257,6 +265,58 @@ val launcher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersio
 	_, rows = captureJava(t, "gradle", assessed, map[string]string{"build.gradle": "java { toolchain { languageVersion = JavaLanguageVersion.of(rootProject.jdk) } }\n"})
 	if r := row(t, rows, ".", "project"); r.Status != "unknown" || !slices.Contains(r.Limits, "variable_unresolved") {
 		t.Errorf("expression: %+v", r)
+	}
+}
+
+// TestGradlePlaces: a level is read where a plain script sets it. The name of a setting in other
+// code is recorded at its line without a level, and a name inside a text or a comment is nothing.
+func TestGradlePlaces(t *testing.T) {
+	const quotes = `"""`
+	for _, tc := range []struct{ script, want string }{
+		{"java {\n  toolchain {\n    languageVersion = JavaLanguageVersion.of(21)\n  }\n}", "3 java.toolchain.languageVersion 21"},
+		{"java.toolchain { languageVersion.set(JavaLanguageVersion.of(21)) }", "1 java.toolchain.languageVersion 21"},
+		{"java.toolchain.languageVersion = JavaLanguageVersion.of(21)", "1 java.toolchain.languageVersion 21"},
+		{"plugins { id 'java' }\njava.sourceCompatibility = '11'", "2 java.sourceCompatibility 11"},
+		{"java { targetCompatibility = 11; sourceCompatibility = 9 }", "1 java.targetCompatibility 11, 1 java.sourceCompatibility 9"},
+		{"// it's\nsourceCompatibility 11 // later", "2 sourceCompatibility 11"},
+		// Texts and comments.
+		{`throw new GradleException("set sourceCompatibility = 7")`, ""},
+		{"println 'targetCompatibility 7'", ""},
+		{"description = '''\nsourceCompatibility = 7\n'''", ""},
+		{"val help = " + quotes + "\n java { \"sourceCompatibility\" }\ntargetCompatibility = 7\n" + quotes + "\njava.sourceCompatibility = 11", "5 java.sourceCompatibility 11"},
+		{"def files = '''/*'''\nsourceCompatibility = 11", "2 sourceCompatibility 11"},
+		{"include '**/*.java'\nsourceCompatibility = 11 /* sourceCompatibility = 7 */", "2 sourceCompatibility 11"},
+		// Other places.
+		{"subprojects {\n  sourceCompatibility = 7\n}", "2 sourceCompatibility open"},
+		{"allprojects { java { toolchain { languageVersion = JavaLanguageVersion.of(7) } } }", "1 languageVersion open"},
+		{"sourceCompatibility = 11\ncompileTestJava { sourceCompatibility = 7 }", "1 sourceCompatibility 11, 2 sourceCompatibility open"},
+		{"tasks.withType(JavaCompile) {\n  options.release = 7\n}", "2 options.release open"},
+		{"if (old) sourceCompatibility = 7", "1 sourceCompatibility open"},
+		{"if (old) { sourceCompatibility = 7 }", "1 sourceCompatibility open"},
+		{"configure(\n  sourceCompatibility = 7\n)", "2 sourceCompatibility open"},
+		{"'java' { sourceCompatibility = 7 }", "1 sourceCompatibility open"},
+		// Other forms.
+		{"java {\n  setSourceCompatibility(7)\n}", "2 setSourceCompatibility open"},
+		{"kotlin { jvmToolchain(7) }", "1 jvmToolchain open"},
+		{"java.toolchain.languageVersion.set(\n  JavaLanguageVersion.of(7))", "1 languageVersion open"},
+	} {
+		raw, _ := captureJava(t, "gradle", assessed, map[string]string{"build.gradle": tc.script})
+		var got []string
+		for _, d := range raw.Declarations {
+			line := "open"
+			if len(d.Normalized) > 0 {
+				line = d.Normalized[0]
+			} else if d.Kind != "unresolved" || !slices.Equal(d.Limits, []string{"unsupported_syntax"}) {
+				t.Errorf("%q: %+v", tc.script, d)
+			}
+			got = append(got, fmt.Sprintf("%d %s %s", d.Line, d.Field, line))
+		}
+		slices.Sort(got)
+		want := strings.Split(tc.want, ", ")
+		slices.Sort(want)
+		if strings.Join(got, ", ") != strings.Join(want, ", ") {
+			t.Errorf("%q: %q, want %q", tc.script, got, want)
+		}
 	}
 }
 

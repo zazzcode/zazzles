@@ -109,14 +109,22 @@ func versionEntry(name, line string) (string, bool) {
 }
 
 var (
-	gradleToolchain = regexp.MustCompile(`\btoolchain\s*(?:\{[^{}]*?|\.\s*)\b(languageVersion)\s*(=|\.set\()[ \t]*([^\n;}]+)`)
-	gradleLevel     = regexp.MustCompile(`\b(sourceCompatibility|targetCompatibility)\b(?:[ \t]*(=)|[ \t]|(\.set\())[ \t]*(["'$A-Za-z0-9][^\n;}=]*)`)
-	gradleNumber    = regexp.MustCompile(`^(?:JavaLanguageVersion\.of\(\s*|JavaVersion\.toVersion\(\s*)?["']?([0-9]+(?:\.[0-9]+)*)["']?\s*\)?$`)
-	gradleConstant  = regexp.MustCompile(`^(?:JavaVersion\.)?VERSION_([0-9]+(?:_[0-9]+)?)$`)
+	// gradleSetting is the closed list of names that set a level.
+	gradleSetting = regexp.MustCompile(`\b(?:languageVersion|jvmToolchain|options\.release|(?:s|setS)ourceCompatibility|(?:t|setT)argetCompatibility)\b`)
+	gradleValue   = regexp.MustCompile(`^(?:[ \t]*=|(\.set\()|[ \t])[ \t]*([^\n;}]+)`)
+	gradleQuiet   = regexp.MustCompile(`(?s)//[^\n]*|/\*.*?(?:\*/|\z)|""".*?(?:"""|\z)|'''.*?(?:'''|\z)|` +
+		`"(?:\\.|[^"\\\n])*(?:["\n]|\z)|'(?:\\.|[^'\\\n])*(?:['\n]|\z)`)
+	gradleNumber   = regexp.MustCompile(`^(?:JavaLanguageVersion\.of\(\s*|JavaVersion\.toVersion\(\s*)?["']?([0-9]+(?:\.[0-9]+)*)["']?\s*\)?$`)
+	gradleConstant = regexp.MustCompile(`^(?:JavaVersion\.)?VERSION_([0-9]+(?:_[0-9]+)?)$`)
 )
 
-// gradleLevels reads the literal Java levels of the project's own build file. The toolchain is
-// the Java that Gradle builds and tests with, so it is a line; a compatibility is a floor.
+// gradlePlain are the places where a plain script sets the Java of its project.
+var gradlePlain = []string{"java.toolchain.languageVersion", "java.sourceCompatibility", "java.targetCompatibility",
+	"sourceCompatibility", "targetCompatibility"}
+
+// gradleLevels reads the Java levels of the project's own build file: a literal in a plain place.
+// The toolchain is the Java that Gradle builds and tests with, so it is a line; a compatibility is
+// a floor. The name of a setting anywhere else is recorded without a line.
 func (c *collector) gradleLevels(p model.Project) {
 	for _, name := range []string{"build.gradle", "build.gradle.kts"} {
 		rel := path.Join(p.Dir, name)
@@ -124,23 +132,106 @@ func (c *collector) gradleLevels(p model.Project) {
 		if !ok {
 			continue
 		}
-		text := withoutComments(string(data))
-		add := func(source, field string, at, occurrence int, set bool, value string) {
-			value = strings.TrimSpace(value)
-			if set {
-				value = strings.TrimSpace(strings.TrimSuffix(value, ")"))
+		text, code := gradleText(string(data))
+		for i, place := range gradlePlaces(code) {
+			s := site{project: p, runtime: javaRuntime, source: "gradle_compatibility", file: rel, field: place.name, occurrence: i,
+				line: place.line, environment: "project", binding: "direct"}
+			if place.name == "languageVersion" || place.name == "jvmToolchain" {
+				s.source = "gradle_toolchain"
 			}
-			s := site{project: p, runtime: javaRuntime, source: source, file: rel, field: field, occurrence: occurrence,
-				line: strings.Count(text[:at], "\n") + 1, environment: "project", binding: "direct"}
-			c.add(s, value, func(text string) norm { return gradleNorm(source, text) })
-		}
-		for i, m := range gradleToolchain.FindAllStringSubmatchIndex(text, -1) {
-			add("gradle_toolchain", "java.toolchain.languageVersion", m[2], i, text[m[4]:m[5]] != "=", text[m[6]:m[7]])
-		}
-		for i, m := range gradleLevel.FindAllStringSubmatchIndex(text, -1) {
-			add("gradle_compatibility", text[m[2]:m[3]], m[2], i, m[6] >= 0, text[m[8]:m[9]])
+			var value []string
+			if slices.Contains(gradlePlain, place.path) {
+				value = gradleValue.FindStringSubmatch(text[place.end:])
+			}
+			if value == nil {
+				c.add(s, place.name, func(string) norm { return norm{kind: "unresolved", limits: []string{"unsupported_syntax"}} })
+				continue
+			}
+			s.field = place.path
+			literal := strings.TrimSpace(value[2])
+			if value[1] != "" {
+				literal = strings.TrimSpace(strings.TrimSuffix(literal, ")"))
+			}
+			c.add(s, literal, func(text string) norm { return gradleNorm(s.source, text) })
 		}
 	}
+}
+
+// gradleText returns a Groovy or Kotlin text without its comments, and the same text with its
+// strings blanked too. Both keep every offset and line.
+func gradleText(text string) (kept, code string) {
+	plain, blank := []byte(text), []byte(text)
+	for _, at := range gradleQuiet.FindAllStringIndex(text, -1) {
+		for i := at[0]; i < at[1]; i++ {
+			switch {
+			case text[i] == '\n':
+			case text[at[0]] == '/':
+				plain[i], blank[i] = ' ', ' '
+			default:
+				blank[i] = '"'
+			}
+		}
+	}
+	return string(plain), string(blank)
+}
+
+// gradlePlace is the name of a setting in code. Its path is the headers of the blocks around it
+// and the statement up to the name, so nested blocks and dots give one path.
+type gradlePlace struct {
+	name, path string
+	end, line  int
+}
+
+func gradlePlaces(code string) []gradlePlace {
+	type block struct {
+		path      string
+		statement int // where the statement that opens it begins
+	}
+	var places []gradlePlace
+	names := gradleSetting.FindAllStringIndex(code, -1)
+	open, statement, line := []block{{}}, 0, 1
+	for i := 0; i < len(code) && len(names) > 0; i++ {
+		around := open[len(open)-1].path
+		if i == names[0][0] {
+			end := names[0][1]
+			places = append(places, gradlePlace{name: code[i:end], path: gradlePath(around, code[statement:end]), end: end, line: line})
+			names = names[1:]
+		}
+		switch code[i] {
+		case '{':
+			open, statement = append(open, block{gradlePath(around, code[statement:i]), statement}), i+1
+		case '(', '[':
+			open, statement = append(open, block{notPlain, statement}), i+1
+		case '}', ')', ']':
+			if len(open) > 1 {
+				statement, open = open[len(open)-1].statement, open[:len(open)-1]
+			}
+		case '\n':
+			line++
+			statement = i + 1
+		case ';':
+			statement = i + 1
+		}
+	}
+	return places
+}
+
+const notPlain = "?"
+
+// gradlePath adds a part to the path of a block. A part without a name, or longer than any that
+// is read, makes the path one that is not plain; that also bounds the text that is copied.
+func gradlePath(around, part string) string {
+	if len(part) > 200 || around == notPlain {
+		return notPlain
+	}
+	part = strings.TrimSpace(part)
+	switch {
+	case part == "" || len(around)+len(part) > 200:
+		return notPlain
+	case around == "":
+		return part
+	}
+	return around + "." + part
 }
 
 // gradleNorm reads a literal. Any other expression would have to be run, so it states no line.
@@ -158,44 +249,6 @@ func gradleNorm(source, text string) norm {
 		return versionText(javaRuntime, version)
 	}
 	return javaLevel(version)
-}
-
-// withoutComments blanks the comments of a Groovy or Kotlin text and keeps every offset. A quoted
-// text is kept: "**/*.java" opens no comment.
-func withoutComments(text string) string {
-	out := []byte(text)
-	quote := byte(0)
-	for i := 0; i < len(out); i++ {
-		switch b := out[i]; {
-		case quote != 0:
-			if b == '\\' {
-				i++
-			} else if b == quote || b == '\n' {
-				quote = 0
-			}
-		case b == '"' || b == '\'':
-			quote = b
-		case b == '/' && i+1 < len(out) && (out[i+1] == '/' || out[i+1] == '*'):
-			closing := "\n"
-			if out[i+1] == '*' {
-				closing = "*/"
-			}
-			end := len(out)
-			if at := strings.Index(text[i+2:], closing); at >= 0 {
-				end = i + 2 + at
-				if closing == "*/" {
-					end += 2
-				}
-			}
-			for ; i < end; i++ {
-				if out[i] != '\n' {
-					out[i] = ' '
-				}
-			}
-			i--
-		}
-	}
-	return string(out)
 }
 
 // javaRow adds what only a Java row states: that the vendor was not read, and the pages that the

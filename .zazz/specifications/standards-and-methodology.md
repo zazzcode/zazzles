@@ -29,6 +29,23 @@ index, methodology, orientation, execution, worktree, tool and review guides in 
 where they duplicate or contradict policy. Keep the practical instructions and stable
 destinations for links from older contracts. A guide explains how to apply a rule.
 
+### Planned files
+
+Both branches add this contract (`.zazz/specifications/standards-and-methodology.md`)
+and modify `.zazz/specifications/spec-index.md` for discovery. The remaining files are
+modified in the indicated directory unless marked new.
+
+| Branch | Directory | Files and purpose |
+| --- | --- | --- |
+| Both | `.zazz/standards/` | `README.md`, `index.yaml`, `contextual-split.md` for registration and routing |
+| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for split thresholds, `agent-skills.md` for local versus upstream skills |
+| Discovery | `.zazz/standards/` | `docs-hygiene.md`, `docs-hygiene-reference-structure.md`, `spec-hygiene.md` for writing, sources and contract scope |
+| Discovery | `.zazz/standards/` | `testing.md` and `analyzers.md` for report compatibility, `pr-process.md` and `pr-slices.md` for scope labels and sizing |
+| Workflow | Root | `AGENTS.md` for startup and task routes |
+| Workflow | `.zazz/standards/` | New `agent-execution.md` for cross-task guardrails, `project-preferences.md`, `run-artifacts.md`, `bug-fixes.md` and `pr-process.md` for topic ownership |
+| Workflow | `.zazz/docs/` | `README.md`, `zazz-methodology.md`, `zazzles-agent-orientation.md`, `agent-execution-discipline.md` for navigation and procedures |
+| Workflow | `.zazz/docs/` | `worktree-setup.md`, `agent-tool-integrations.md`, `terminal-cheat-sheet.md` and `human-in-loop-pr-review-strategy.md` for checkout and review instructions |
+
 ## Acceptance and evidence
 
 - For discovery, first compare the files with the YAML and human catalog. At the base

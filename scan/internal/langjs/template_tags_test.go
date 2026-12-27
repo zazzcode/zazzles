@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -56,6 +57,16 @@ func TestTemplateTags(t *testing.T) {
 		{"built-in helper", "hbs", "", "log:'</script>'", "<script>{{{log}}}{{q}}", "{{q}}", "unknown", "unknown"},
 		{"escaped literal", "hbs", "", "title:'<script>'", "<h1>{{title}}</h1><p>{{q}}", "{{q}}", "html_text", "encoded"},
 		{"escaped name of a helper", "hbs", wrap, "wrap:'a'", "{{wrap}}{{q}}", "{{q}}", "unknown", "unknown"},
+		// The field after a value from code that was not read.
+		{"value of a call that was not read", "hbs", "", "r:mark(req.query.r)", "{{r}}{{q}}", "{{q}}", "unknown", "unknown"},
+		{"other spelling of SafeString", "hbs", "", "r:new hbs.SafeString(req.query.r)", "{{r}}{{q}}", "{{q}}", "unknown", "unknown"},
+		{"function as a local", "hbs", "", "r:()=>1", "{{r}}{{q}}", "{{q}}", "unknown", "unknown"},
+		// Issue 804: the field itself has the credit that it has without the
+		// comment, also before this change. A fix of 804 changes both cases.
+		{"issue 804, unread value", "hbs", "", "r:new hbs.SafeString(req.query.r)", "<p>{{r}}</p>", "{{r}}", "html_text", "encoded"},
+		{"issue 804, page with a comment", "hbs", "", "r:new hbs.SafeString(req.query.r)", "{{! user bio }}<p>{{r}}</p>", "{{r}}", "html_text", "encoded"},
+		{"markers inside a tag", "hbs", "", "", "<p>{{~q~}}</p>", "{{~q~}}", "html_text", "encoded"},
+		{"select and style", "ejs", "", "", "<select><style><a title=\"</style><b title='\"><script><%= q %>", "<%= q %>", "unknown", "unknown"},
 		{"helper call on a request value", "hbs", wrap, "r:req.query.r", "{{wrap (r)}}{{q}}", "{{q}}", "unknown", "unknown"},
 		{"escaped request value", "hbs", "", "r:req.query.r", "<b>{{r}}</b>{{q}}", "{{q}}", "html_text", "encoded"},
 		// EJS comments write nothing. Code can write.
@@ -73,6 +84,13 @@ func TestTemplateTags(t *testing.T) {
 		{"raw in that loop", "ejs", "", "rows:req.query.rows", "<% rows.forEach(function(r){ %><p><%- r.x %></p><script><% }) %>", "<%- r.x %>", "html_text", "raw"},
 		{"loop with a raw sibling", "ejs", "", "rows:req.query.rows", "<% rows.forEach(function(r){ %><p><%= r.x %></p><%- r.y %><% }) %>", "<%= r.x %>", "unknown", "unknown"},
 		{"loop that ends where it starts", "ejs", "", "rows:req.query.rows", "<ul><% rows.forEach(function(r){ -%>\n<li title=\"<%= r.x %>\">a</li><% }); -%>\n</ul>", "<%= r.x %>", "html_attribute", "encoded"},
+		{"raw literal in a loop", "ejs", "", "start:'<a title=\"',rows:req.query.rows", "<% rows.forEach(function(r){ %><%- start %><% }) %><script><%= q %>", "<%= q %>", "unknown", "unknown"},
+		{"loop parameter with the name of a literal", "ejs", "", "start:'<p>',rows:req.query.rows", "<% rows.forEach(function(start){ %><%- start %><% }) %><%= q %>", "<%= q %>", "unknown", "unknown"},
+		{"raw output alone in a loop", "ejs", "", "rows:req.query.rows", "<% rows.forEach(function(r){ %><p><%- r.x %></p><% }) %>", "<%- r.x %>", "html_text", "raw"},
+		{"field after that raw output", "ejs", "", "rows:req.query.rows", "<% rows.forEach(function(r){ %><p><%- r.x %></p><% }) %><%= q %>", "<%= q %>", "unknown", "unknown"},
+		{"comment in an output before a loop", "ejs", "", "title:'a',rows:req.query.rows", "<h1><%= /* page heading */ title %></h1><ul><% rows.forEach(function (row) { %><li><%= row.name %></li><% }) %></ul>", "<%= row.name %>", "unknown", "unknown"},
+		{"expression that starts with a slash", "ejs", "", "rows:req.query.rows", "<p><%= /a/.test(q) ? 1 : 0 %></p><% rows.forEach(function(r){ %><b><%= r.x %></b><% }) %>", "<%= r.x %>", "unknown", "unknown"},
+		{"line comment in code", "ejs", "", "", "<% // note %><p><%- q %></p>", "<%- q %>", "html_text", "raw"},
 		{"field after that loop", "ejs", "", "rows:req.query.rows", "<% rows.map((r) => { %><li><%= r.x %></li><% }) %><p><%= q %>", "<%= q %>", "html_text", "encoded"},
 		{"code in a loop", "ejs", "", "rows:req.query.rows", "<% rows.forEach(function(r){ %><p><%= r.x %></p><% if (a) { %><script><% } %><% }) %>", "<%= r.x %>", "unknown", "unknown"},
 	} {
@@ -132,6 +150,41 @@ func TestTemplateUnplacedValues(t *testing.T) {
 				t.Errorf("%s %s: no record", lang, tc.name)
 			}
 		}
+	}
+}
+
+// Two render calls of one page in one route have one record each, and each
+// record has its own place.
+func TestTemplateFieldPerRenderCall(t *testing.T) {
+	for _, lang := range []string{"js", "ts"} {
+		setup := "const express=require('express');"
+		if lang == "ts" {
+			setup = "import express from 'express';"
+		}
+		uses := xssUses(analyzeFiles(t, map[string]string{
+			"app." + lang: setup + "const app=express();app.set('view engine','ejs');app.get('/v0',(req,res)=>{" +
+				"if(req.query.a){res.render('page',{start:'<p>',q:req.query.q})}else{res.render('page',{start:load(),q:req.query.q})}});",
+			"views/page.ejs": "<%- start %><%= q %>",
+		}))
+		got := []string{}
+		for _, u := range uses {
+			got = append(got, u.XSS.OutputContext+" "+u.XSS.Protection)
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, []string{"html_text encoded", "unknown unknown"}) {
+			t.Errorf("%s: got %v", lang, got)
+		}
+	}
+}
+
+// An output that is not in the syntax tree keeps the record of the render call.
+func TestTemplateOutputWithoutExpression(t *testing.T) {
+	uses := xssUses(analyzeFiles(t, map[string]string{
+		"app.js":         "const express=require('express');const app=express();app.set('view engine','ejs');app.get('/v0',(req,res)=>res.render('page',{q:req.query.q}));",
+		"views/page.ejs": "<p><%- /* note */ q %></p>",
+	}))
+	if len(uses) != 1 || uses[0].Sink.Kind != analysis.TemplateRender || uses[0].XSS.Protection != "unknown" || len(uses[0].Dependencies) != 1 {
+		t.Fatalf("got %d records", len(uses))
 	}
 }
 

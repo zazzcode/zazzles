@@ -132,9 +132,6 @@ type moduleSet struct {
 	// credentialAttrs names the model attributes a set accessor fills from a
 	// fast digest (decision D-6); account enumeration reads it to exclude logins.
 	credentialAttrs map[string]bool
-	// unplacedFields has the ID of each template output without a known place in
-	// its page, and whether the engine escapes it (withdrawUnplaced).
-	unplacedFields map[string]bool
 	// owned is the lazily built index of owned models (authorization_reads.go).
 	owned map[string]analysis.Evidence
 	// owner is the lazily built index of owner-reference keys (owner_reference.go).

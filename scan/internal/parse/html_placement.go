@@ -35,7 +35,7 @@ type HTMLPlacement struct {
 	opaqueEnd   string // a part of its closing tag
 	opaqueClean bool   // that closing tag began in text
 
-	foreign bool // a svg or math element was opened
+	foreign bool // a svg, math or select element was opened
 	split   bool // no piece could follow the last character that is not whitespace
 	lost    bool
 }
@@ -223,26 +223,8 @@ func (p *HTMLPlacement) step(c byte) {
 			default:
 				p.attr = htmlAppend(p.attr, c)
 			}
-		case htmlBeforeAttrValue:
-			switch {
-			case htmlSpace(c):
-			case c == '"' || c == '\'':
-				p.state, p.quote = htmlAttrValueQuoted, c
-			case c == '>':
-				p.closeTag()
-			default:
-				p.state = htmlAttrValueUnquoted
-			}
-		case htmlAttrValueQuoted:
-			if c == p.quote {
-				p.state = htmlAfterAttrValue
-			}
-		case htmlAttrValueUnquoted:
-			if htmlSpace(c) {
-				p.state = htmlBeforeAttrName
-			} else if c == '>' {
-				p.closeTag()
-			}
+		case htmlBeforeAttrValue, htmlAttrValueQuoted, htmlAttrValueUnquoted:
+			p.stepAttrValue(c)
 		case htmlAfterAttrValue, htmlSelfClosing:
 			if c == '>' {
 				p.closeTag()
@@ -252,36 +234,65 @@ func (p *HTMLPlacement) step(c byte) {
 			} else {
 				p.state = htmlSelfClosing
 			}
-		case htmlMarkupDecl:
-			switch {
-			case c == '-' && p.decl == "":
-				p.decl = "-"
-			case c == '-':
-				p.state, p.comment, p.tail = htmlComment, 0, ""
-			case c == '[' && p.decl == "":
-				// A CDATA section ends at "]]>" in SVG and MathML, and at
-				// the first ">" in HTML. Which one applies is not read.
-				p.lost = true
-			default:
-				p.state = htmlBogusComment
-				continue
-			}
-		case htmlComment:
-			if c == '>' && (p.comment == 0 || p.comment == 1 && p.tail == "-" || strings.HasSuffix(p.tail, "--") || strings.HasSuffix(p.tail, "--!")) {
-				p.state = htmlData
-				break
-			}
-			p.comment++
-			p.tail = lastBytes(p.tail+string(c), 3)
-		case htmlBogusComment:
-			if c == '>' {
-				p.state = htmlData
-			}
+		case htmlMarkupDecl, htmlComment, htmlBogusComment:
+			p.stepComment(c)
 		case htmlRawText:
 			p.stepRawText(c)
 		}
 		return
 	}
+}
+
+// stepAttrValue reads the value of an attribute, with or without quotes.
+func (p *HTMLPlacement) stepAttrValue(c byte) {
+	switch {
+	case p.state == htmlAttrValueQuoted:
+		if c == p.quote {
+			p.state = htmlAfterAttrValue
+		}
+	case c == '>':
+		p.closeTag()
+	case htmlSpace(c):
+		if p.state == htmlAttrValueUnquoted {
+			p.state = htmlBeforeAttrName
+		}
+	case p.state == htmlBeforeAttrValue && (c == '"' || c == '\''):
+		p.state, p.quote = htmlAttrValueQuoted, c
+	default:
+		p.state = htmlAttrValueUnquoted
+	}
+}
+
+// stepComment reads a comment or a declaration after "<!".
+func (p *HTMLPlacement) stepComment(c byte) {
+	if p.state == htmlMarkupDecl {
+		switch {
+		case c == '-' && p.decl == "":
+			p.decl = "-"
+			return
+		case c == '-':
+			p.state, p.comment, p.tail = htmlComment, 0, ""
+			return
+		case c == '[' && p.decl == "":
+			// A CDATA section ends at "]]>" in SVG and MathML, and at the
+			// first ">" in HTML. Which one applies is not read.
+			p.lost = true
+			return
+		}
+		p.state = htmlBogusComment
+	}
+	if p.state == htmlBogusComment {
+		if c == '>' {
+			p.state = htmlData
+		}
+		return
+	}
+	if c == '>' && (p.comment == 0 || p.comment == 1 && p.tail == "-" || strings.HasSuffix(p.tail, "--") || strings.HasSuffix(p.tail, "--!")) {
+		p.state = htmlData
+		return
+	}
+	p.comment++
+	p.tail = lastBytes(p.tail+string(c), 3)
 }
 
 // closeTag handles the ">" of a tag.
@@ -292,12 +303,13 @@ func (p *HTMLPlacement) closeTag() {
 		return
 	}
 	switch name {
-	case "svg", "math":
+	case "svg", "math", "select":
 		p.foreign = true
 		return
 	case "script", "style", "title", "textarea", "xmp", "iframe", "noembed", "noframes", "noscript":
-		// Inside SVG and MathML their bodies are markup. Where that content
-		// ends is a question for the tree builder, which is not here.
+		// Inside SVG and MathML their bodies are markup, and a select can
+		// ignore their tags. Where these elements end is a question for the
+		// tree builder, which is not here.
 		if p.foreign {
 			p.lost = true
 			return
@@ -341,7 +353,7 @@ func (p *HTMLPlacement) stepRawText(c byte) {
 
 // stepOpaque watches for the closing tag of an element such as title or
 // textarea. Its body is text, but it is markup where the tree builder ignores
-// the element, such as a title in a select, or in noscript without scripts.
+// the element, and in noscript without scripts.
 // The body is read as markup, and both readings must agree where it ends.
 func (p *HTMLPlacement) stepOpaque(c byte) {
 	closes, part := closingTagStep(p.opaqueEnd, p.opaque, c)

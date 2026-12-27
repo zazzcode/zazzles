@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"regexp"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -9,40 +8,13 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var ejsCode = regexp.MustCompile(`<%([=-]?)([\s\S]*?)%>`)
-
-func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceModule {
+// templateModule parses the expressions and the code of a page. It returns nil
+// when they are not a script.
+func (f *flow) templateModule(file analysis.Evidence, page templatePage) *sourceModule {
 	if cached := f.set.modules[file.Span.File]; cached != nil {
 		return cached
 	}
-	visible := readTemplate(file.Text, extension).visible
-	skeleton := []byte(file.Text)
-	for i, ch := range skeleton {
-		if ch != '\n' && ch != '\r' {
-			skeleton[i] = ' '
-		}
-	}
-	pattern := ejsCode
-	if extension == "hbs" || extension == "handlebars" {
-		pattern = handlebarsOutput
-	} else if extension == "pug" || extension == "jade" {
-		pattern = pugOutput
-	}
-	for _, match := range pattern.FindAllStringSubmatchIndex(visible, -1) {
-		start, end := match[4], match[5]
-		expression := strings.TrimSpace(file.Text[start:end])
-		if templateControl(expression, extension) {
-			continue
-		}
-		for end > start && (file.Text[end-1] == '-' || file.Text[end-1] == '_') {
-			end--
-		}
-		copy(skeleton[start:end], file.Text[start:end])
-		if end < len(skeleton) {
-			skeleton[end] = ';'
-		}
-	}
-	tree := f.set.parsers.forPath("template.js").Parse(skeleton, nil)
+	tree := f.set.parsers.forPath("template.js").Parse(page.skeleton(), nil)
 	if tree == nil || tree.RootNode().HasError() {
 		if tree != nil {
 			tree.Close()

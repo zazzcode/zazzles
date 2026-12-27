@@ -4,196 +4,259 @@ import (
 	"regexp"
 	"strings"
 
-	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// templatePage is the text of an EJS or Handlebars page after its tags were
-// read from left to right. visible has the length of the page, so offsets are
-// the same in both. In it, NUL bytes stand for each tag that writes nothing.
+// templatePage is the text of a page and the one list of its tags. The syntax
+// tree, the fields and the loop all use this list, so they cannot disagree.
 type templatePage struct {
-	visible string
-	read    int      // here is the first delimiter that was not read, or code that can write
-	code    [][2]int // the EJS tags with code before that
+	text string
+	ext  string
+	tags []templateTag
+	read int // the first delimiter that was not read; no markup after it is known
 }
 
-var (
-	// The two comment forms of the Handlebars lexer. "{{!--" ends only at
-	// "--}}", and each brace pair can have a whitespace marker.
-	handlebarsComment = regexp.MustCompile(`^\{\{~?!(?:-?--~?\}\}|--[\s\S]*?--~?\}\}|-?\}\}|-?[^-][\s\S]*?\}\})`)
-	// An output or block tag in which each string is complete.
-	handlebarsTag = func() *regexp.Regexp {
-		body := `(?:[^{}'"\[\]\\]|'[^{}'\\]*'|"[^{}"\\]*"|\[[^{}\[\]\\]*\])+`
-		return regexp.MustCompile(`^(?:\{\{\{` + body + `\}\}\}|\{\{` + body + `\}\})`)
-	}()
-	handlebarsNote = regexp.MustCompile(`^\{\{~?!`)
-	ejsLoopEnd     = regexp.MustCompile(`^<%\s*\}\s*\)\s*;?\s*[-_]?%>$`)
-)
+type templateTag struct {
+	kind       templateTagKind
+	start, end int
+	from, to   int  // the expression, without the space and the markers around it
+	escaped    bool // the engine escapes this output
+	repeated   bool // it is in the body of a loop
+}
 
 type templateTagKind uint8
 
 const (
-	unreadTag templateTagKind = iota
-	outputTag                 // also a Handlebars block
-	commentTag
-	codeTag
+	outputTag  templateTagKind = iota
+	codeTag                    // EJS code: it can write
+	controlTag                 // a Handlebars block: what it writes is not read
+	silentTag                  // it writes nothing
 )
 
-// readTemplate reads the tags of a page. It stops at the first delimiter that
-// does not belong to a tag it knows: what follows can be text, a comment or a
-// tag, so nothing after it is taken for a comment.
+var (
+	handlebarsTag = regexp.MustCompile(`^\{\{(\{?)([^{}]+)\}\}\}?`)
+	pugOutput     = regexp.MustCompile(`([!#])\{([^}]+)\}`)
+	// The two comment forms of the Handlebars lexer. "{{!--" ends only at
+	// "--}}", and each brace pair can have a whitespace marker.
+	handlebarsComment = regexp.MustCompile(`^\{\{~?!(?:-?--~?\}\}|--[\s\S]*?--~?\}\}|-?\}\}|-?[^-][\s\S]*?\}\})`)
+	// The inside of a tag in which each string is complete.
+	handlebarsBody = regexp.MustCompile(`^(?:[^{}'"\[\]\\]|'[^{}'\\]*'|"[^{}"\\]*"|\[[^{}\[\]\\]*\])+$`)
+	ejsLoopEnd     = regexp.MustCompile(`^\}\s*\)\s*;?$`)
+)
+
+// readTemplate reads the tags of a page from left to right. ok is false for an
+// engine without a reader. After the first delimiter that does not belong to a
+// known tag the text can be anything: the tags after it are still listed, but
+// none counts as a comment, so no output can disappear in one.
 //
 // A closing delimiter without an opener is text in Handlebars, and inline
 // scripts and styles often have one. EJS removes it from the output, so the
 // text around it joins to something that the page does not show.
-func readTemplate(text, ext string) templatePage {
-	page := templatePage{visible: text, read: len(text)}
-	open, tagAt := "<%", ejsTagAt
+func readTemplate(text, ext string) (page templatePage, ok bool) {
+	page = templatePage{text: text, ext: ext, read: len(text)}
+	open := "<%"
 	switch ext {
 	case "ejs":
 	case "hbs", "handlebars":
-		open, tagAt = "{{", handlebarsTagAt
+		open = "{{"
+	case "pug", "jade":
+		for _, at := range pugOutput.FindAllStringSubmatchIndex(text, -1) {
+			tag := templateTag{start: at[0], end: at[1], from: at[4], to: at[5], escaped: text[at[2]] == '#'}
+			page.tags = append(page.tags, tag.trimmed(text))
+		}
+		return page, true
 	default:
-		return page
+		return page, false
 	}
-	visible := []byte(text)
 	for at := 0; ; {
 		next := strings.Index(text[at:], open)
-		if stray := strings.Index(text[at:], "%>"); ext == "ejs" && stray >= 0 && (next < 0 || stray < next) {
-			page.read = at + stray
-			break
+		if ext == "ejs" {
+			if stray := strings.Index(text[at:], "%>"); stray >= 0 && (next < 0 || stray < next) {
+				page.read = min(page.read, at+stray)
+			}
 		}
 		if next < 0 {
-			break
+			return page, true
 		}
 		at += next
-		kind, size := tagAt(text[at:])
-		if kind == unreadTag || ext != "ejs" && at > 0 && text[at-1] == '\\' {
-			page.read = at
-			break
+		var tag templateTag
+		var found, known bool
+		if ext == "ejs" {
+			if tag, found, known = ejsTagAt(text[at:]); !found {
+				page.read = min(page.read, at) // no tag ends after this
+				return page, true
+			}
+		} else {
+			tag, found, known = handlebarsTagAt(text[at:], page.read == len(text) && !strings.HasSuffix(text[:at], "\\"))
 		}
-		switch kind {
-		case commentTag:
-			clear(visible[at : at+size])
-		case codeTag:
-			page.code = append(page.code, [2]int{at, at + size})
+		if !known {
+			page.read = min(page.read, at)
 		}
-		at += size
+		if !found {
+			at++
+			continue
+		}
+		tag.start, tag.end, tag.from, tag.to = at, at+tag.end, at+tag.from, at+tag.to
+		page.tags = append(page.tags, tag.trimmed(text))
+		at = tag.end
 	}
-	page.visible = string(visible)
-	return page
 }
 
-func ejsTagAt(text string) (templateTagKind, int) {
+// trimmed takes the space around the expression away.
+func (t templateTag) trimmed(text string) templateTag {
+	inside := text[t.from:t.to]
+	t.from += len(inside) - len(strings.TrimLeft(inside, " \t\r\n"))
+	t.to = t.from + len(strings.TrimSpace(inside))
+	return t
+}
+
+// ejsTagAt reads the EJS tag at the start of text. found is false without a
+// closing delimiter; known is false when EJS does not read the tag this way.
+func ejsTagAt(text string) (tag templateTag, found, known bool) {
 	size := strings.Index(text[2:], "%>")
-	if size <= 0 || text[2] == '%' || strings.Contains(text[2:2+size], "<%") {
-		return unreadTag, 0
+	if size < 0 {
+		return tag, false, false
 	}
-	switch text[2] {
-	case '#':
-		return commentTag, size + 4
-	case '=', '-':
-		return outputTag, size + 4
-	}
-	return codeTag, size + 4
-}
-
-func handlebarsTagAt(text string) (templateTagKind, int) {
-	if handlebarsNote.MatchString(text) {
-		if at := handlebarsComment.FindStringIndex(text); at != nil {
-			return commentTag, at[1]
+	tag = templateTag{kind: codeTag, end: size + 4, from: 2, to: size + 2}
+	known = size > 0 && text[2] != '%' && !strings.Contains(text[2:tag.to], "<%")
+	if size > 0 {
+		switch text[2] {
+		case '#':
+			if known {
+				tag.kind = silentTag
+			}
+		case '=', '-':
+			tag.kind, tag.escaped, tag.from = outputTag, text[2] == '=', 3
 		}
-		return unreadTag, 0
 	}
-	if at := handlebarsTag.FindStringIndex(text); at != nil {
-		return outputTag, at[1]
+	if last := text[tag.to-1]; tag.to > tag.from && (last == '-' || last == '_') {
+		tag.to--
 	}
-	return unreadTag, 0
+	return tag, true, known
 }
 
-// templateControl reports a tag that is no output of a value: a block, or a
-// Handlebars comment in a part of the page that was not read.
-func templateControl(expression, ext string) bool {
-	return expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") ||
-		(ext == "hbs" || ext == "handlebars") && strings.HasPrefix(strings.TrimLeft(expression, "~ \t\r\n"), "!")
+// handlebarsTagAt reads the Handlebars tag at the start of text, in the same
+// way. read is false after a delimiter that was not read, a backslash included.
+func handlebarsTagAt(text string, read bool) (tag templateTag, found, known bool) {
+	if read {
+		if at := handlebarsComment.FindStringIndex(text); at != nil {
+			return templateTag{kind: silentTag, end: at[1]}, true, true
+		}
+	}
+	at := handlebarsTag.FindStringSubmatchIndex(text)
+	if at == nil {
+		return tag, false, false
+	}
+	raw := at[2] != at[3]
+	tag = templateTag{end: at[1], from: at[4], to: at[5], escaped: !raw}
+	known = read && raw == strings.HasSuffix(text[:at[1]], "}}}") && handlebarsBody.MatchString(text[at[4]:at[5]])
+	if text[tag.from] == '~' {
+		tag.from++
+	}
+	if tag.to > tag.from && text[tag.to-1] == '~' {
+		tag.to--
+	}
+	switch expression := strings.TrimSpace(text[tag.from:tag.to]); {
+	case strings.HasPrefix(expression, "!"):
+		tag.kind, known = controlTag, false // a comment without its end
+	case expression == "else", strings.HasPrefix(expression, "#"), strings.HasPrefix(expression, "/"):
+		tag.kind = controlTag
+	}
+	return tag, true, known
 }
 
-// write gives the page between two output tags to the placement walk, each run
-// of markup as its own piece.
+// skeleton keeps the expressions and the code of the page at their offsets and
+// blanks the rest, so that it can be parsed as a script. A carriage return ends
+// a line comment in a tag and adds no line.
+func (p templatePage) skeleton() []byte {
+	out := []byte(p.text)
+	for i, c := range out {
+		if c != '\n' && c != '\r' {
+			out[i] = ' '
+		}
+	}
+	for _, tag := range p.tags {
+		if tag.kind != outputTag && tag.kind != codeTag {
+			continue
+		}
+		copy(out[tag.from:tag.to], p.text[tag.from:tag.to])
+		out[tag.to] = ';'
+		if tag.end-1 > tag.to {
+			out[tag.end-1] = '\r'
+		}
+	}
+	return out
+}
+
+// write gives the text between two tags to the placement walk.
 func (p templatePage) write(markup *parse.HTMLPlacement, from, to int) {
 	if to >= p.read {
 		markup.Lose()
+	} else if from < to {
+		markup.Text(p.text[from:to])
+	}
+}
+
+// readLoop finds a first loop over a collection whose body starts and ends in
+// plain text, also when it runs again. Its two tags then write nothing, and
+// each output of the body has one place. All of them must be escaped, or there
+// is only one: a raw output by itself. If its value is protected, each run
+// writes a protected value, and if not, its own record says so.
+func (p templatePage) readLoop(m *sourceModule) {
+	first := 0
+	for first < len(p.tags) && p.tags[first].kind == silentTag {
+		first++
+	}
+	last := first + 1
+	for last < len(p.tags) && p.tags[last].kind != codeTag {
+		last++
+	}
+	if last >= len(p.tags) || p.tags[first].kind != codeTag || !iteratorStart(m, p.tags[first]) || !ejsLoopEnd.MatchString(p.text[p.tags[last].from:p.tags[last].to]) {
 		return
 	}
-	for _, piece := range strings.FieldsFunc(p.visible[from:to], func(r rune) bool { return r == 0 }) {
-		markup.Text(piece)
-	}
-}
-
-// templateField is one output tag.
-type templateField struct {
-	start, end       int
-	mode, expression string
-	node             *sitter.Node // nil when the expression is not in the syntax tree
-}
-
-func fieldAt(m *sourceModule, match []int) templateField {
-	raw := string(m.src[match[4]:match[5]])
-	field := templateField{start: match[0], end: match[1], mode: string(m.src[match[2]:match[3]]), expression: strings.TrimSpace(raw)}
-	start := match[4] + len(raw) - len(strings.TrimLeft(raw, " \t\r\n"))
-	field.node = parse.NodeAt(m.tree.RootNode(), start, start+len(field.expression))
-	return field
-}
-
-// placeCode ends the part of an EJS page that was read at its first code,
-// because code can write. The one exception is a first loop over a collection
-// whose body starts and ends in plain text, also when it runs again. Its two
-// tags write nothing, and each field of the body has one place. A raw output
-// is allowed only by itself: when its value is protected, each run writes a
-// protected value, and when it is not, its own record says so.
-func placeCode(m *sourceModule, page templatePage) templatePage {
-	if len(page.code) > 1 && iteratorStart(m, page.code[0]) && ejsLoopEnd.Match(m.src[page.code[1][0]:page.code[1][1]]) {
-		start, end := page.code[0], page.code[1]
-		fields := ejsOutput.FindAllStringSubmatchIndex(page.visible[:end[0]], -1)
-		var markup parse.HTMLPlacement
-		page.write(&markup, 0, start[0])
-		if markup.Repeats(func(body *parse.HTMLPlacement) {
-			cursor := start[1]
-			for _, match := range fields {
-				page.write(body, cursor, match[0])
-				cursor = match[1]
-				if m.src[match[2]] == '=' || len(fields) == 1 {
-					body.Escaped()
-				} else {
-					body.Lose()
-				}
+	body, outputs, raw := p.tags[first+1:last], 0, 0
+	for _, tag := range body {
+		if tag.kind == outputTag {
+			outputs++
+			if !tag.escaped {
+				raw++
 			}
-			page.write(body, cursor, end[0])
-		}) {
-			visible := []byte(page.visible)
-			clear(visible[start[0]:start[1]])
-			clear(visible[end[0]:end[1]])
-			page.visible, page.code = string(visible), page.code[2:]
 		}
 	}
-	if len(page.code) > 0 {
-		page.read = min(page.read, page.code[0][0])
+	var before parse.HTMLPlacement
+	cursor := 0
+	for _, tag := range p.tags[:first+1] {
+		p.write(&before, cursor, tag.start)
+		cursor = tag.end
 	}
-	return page
+	if raw > 0 && outputs > 1 || !before.Repeats(func(markup *parse.HTMLPlacement) {
+		cursor := p.tags[first].end
+		for _, tag := range p.tags[first+1 : last+1] {
+			p.write(markup, cursor, tag.start)
+			cursor = tag.end
+			if tag.kind == outputTag {
+				markup.Escaped()
+			}
+		}
+	}) {
+		return
+	}
+	p.tags[first].kind, p.tags[last].kind = silentTag, silentTag
+	for i := range body {
+		body[i].repeated = true
+	}
 }
 
 // iteratorStart recognizes the simple collection callback whose parameter
 // templateExpression binds: a single opening statement with no computed
 // receiver, extra calls, default arguments or prior code.
-func iteratorStart(m *sourceModule, tag [2]int) bool {
-	start := tag[0] + len("<%")
-	end := start + len(strings.TrimRight(string(m.src[start:tag[1]-len("%>")]), " \r\t\n-_"))
+func iteratorStart(m *sourceModule, tag templateTag) bool {
 	node := m.tree.RootNode().NamedChild(0)
 	if node == nil || node.Kind() != "expression_statement" {
 		return false
 	}
 	call := node.NamedChild(0)
-	if call == nil || call.Kind() != "call_expression" || int(call.StartByte()) < start {
+	if call == nil || call.Kind() != "call_expression" || int(call.StartByte()) != tag.from {
 		return false
 	}
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
@@ -209,5 +272,5 @@ func iteratorStart(m *sourceModule, tag [2]int) bool {
 		return false
 	}
 	params, body := callback.ChildByFieldName("parameters"), callback.ChildByFieldName("body")
-	return params != nil && params.NamedChildCount() == 1 && params.NamedChild(0).Kind() == "identifier" && body != nil && body.Kind() == "statement_block" && int(body.StartByte())+1 == end
+	return params != nil && params.NamedChildCount() == 1 && params.NamedChild(0).Kind() == "identifier" && body != nil && body.Kind() == "statement_block" && int(body.StartByte())+1 == tag.to
 }

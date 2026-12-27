@@ -173,50 +173,6 @@ distinct from the excluded product capability of scanning target repositories fo
 # and the changelog
 ```
 
-## Bug fixes
-
-For a narrow bug the linked issue MAY serve as the
-[implementation contract](../docs/human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks)
-when it names observed and expected behavior, a reproduction or diagnostic evidence, pass
-criteria, required proof and regression coverage. The lead MUST fill missing details before
-implementation and resolve any product or architecture decision in the governing contract.
-An issue describes the outcome. Repository standards still apply.
-
-The lead MUST post comments on the GitHub issue while the work is in progress.
-
-1. At the start or resumption, record the base, reproduction or investigation plan and scope.
-2. At a change of approach, failed attempt, question or blocker, record what was tried, the
-   observed result, what remains and the next check. Link related defects and the draft.
-3. Before Ready, link the PR and reviewed head, summarize the fix and test results, link any
-   [test decision](testing.md#protect-existing-tests-during-a-repair) and the
-   [reader comparison](scan-design.md#compare-tracing-defects-across-readers) when applicable.
-   The reviewer MUST be able to verify the investigation and evidence from the PR and issue.
-4. After the owner merges, verify the merged revision, PR link and issue state. Record the
-   outcome and close as completed only when the full issue is resolved and closure is authorized.
-   Keep partial work open with a linked next step. A closing keyword alone is not evidence of closure.
-
-For each bug, allow **three implementation attempts** by default, including the initial fix.
-An attempt is a distinct proposed fix evaluated against the reproduction and controls.
-A test rerun, diagnostic probe or independent review alone does not consume one. After two
-unsuccessful attempts the lead MUST reassess the failed assumption and explain the third
-approach. When the same gap repeats, change the approach or narrow the claim without losing
-required behavior. An unmet criterion or regression still blocks Ready.
-
-After three unsuccessful attempts, the lead MUST leave the PR in draft, post the attempts,
-remaining reproducer, results, risk and next approach to the issue, then continue independent
-work. Further attempts require owner direction. The [independent review limits](#review-passes-run-in-series)
-apply separately. A review can verify the third fix without consuming another attempt.
-A limit, hold or unresolved finding cannot waive a required pass.
-
-Missing required evidence or an unauthorized test change is a blocking `[rock]`. The author
-MUST correct it before Ready. A later reconstruction MUST identify itself and any missing facts.
-These checkpoints follow the owner's bug review direction.
-
-### Desired ✅
-
-The issue records the first failure, why a second approach kept the missing input and which
-cases passed on the reviewed head. A reviewer can replay the comparison.
-
 ## Test change alert
 
 The author MUST compare against the pinned base, including test helpers, fixtures, baselines,

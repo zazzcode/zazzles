@@ -65,7 +65,6 @@ standards:
         - agent/assets/remediate/
         - agent/install/
       activities:
-        - fixing or reviewing a SAST tracing defect and checking other language readers
         - changing Code Scan outcomes, review actions or their installed guidance
         - adding or changing detection, records, connectors or facts in Code Scan
         - writing or changing a judge request, question or answer choices
@@ -243,11 +242,26 @@ standards:
       parsing fixtures, graph fixtures for path tracking, and semantic adapter stubbing are written
       for Code Scan.
 
+  - file: bug-fixes.md
+    applies_to:
+      paths: []
+      activities:
+        - taking or resuming a Zazzles bug, reading the issue and confirming the contract before edits
+        - reproducing a defect, adding regression coverage, fixing it or investigating a failed attempt
+        - checking a Code Scan tracing defect against every applicable language reader
+        - posting issue progress, recording blockers or handing an unresolved bug to another agent
+        - reviewing a bug fix, verifying its evidence before Ready and confirming resolution after merge
+    purpose: >-
+      Start here for a bug in any Zazzles component, even before a branch or pull request exists.
+      The lead checks the issue, records attempts and verifies closure. Authors and reviewers
+      follow testing.md for existing tests and pr-process.md for review and alerts.
+      Only Code Scan tracing fixes require the comparison across languages.
+
   - file: pr-process.md
     applies_to:
       paths: []
       activities:
-        - investigating bugs, updating issues, checking fix evidence and verifying closure
+        - preparing or checking the warning for a proposed or actual change to existing tests
         - creating PRs, writing PR titles and bodies
         - reviewing or merging PRs into stage
         - preparing release PRs into main

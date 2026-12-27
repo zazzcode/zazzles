@@ -127,7 +127,7 @@ Check each hold independently before applying the decision table, including on r
 The [PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series) defines review
 limits and what counts as a change.
 
-- **Implementation attempts.** If a Zazzles bug exhausted its [attempts](../../../.zazz/standards/pr-process.md#bug-fixes)
+- **Implementation attempts.** If a Zazzles bug exhausted its [attempts](../../../.zazz/standards/bug-fixes.md)
   and still needs a fix, post the issue handoff. Further fixes need owner direction. A verification
   pass alone consumes no attempt.
 - **Review limit.** If a blocker remains on the last allowed pass or a further required pass would
@@ -158,7 +158,7 @@ starting another pass.
 
 ## Workflow evidence
 
-For Zazzles bugs, verify the [issue updates](../../../.zazz/standards/pr-process.md#bug-fixes)
+For Zazzles bugs, verify the [issue updates](../../../.zazz/standards/bug-fixes.md)
 due at each pass and post the reviewed head and results on the issue before Ready. Read them
 back. For all PRs check the [first-line alert](../../../.zazz/standards/pr-process.md#test-change-alert)
 against the final diff and body. A proposal seeking permission can finish review without a

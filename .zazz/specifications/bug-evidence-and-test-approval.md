@@ -11,6 +11,9 @@ The owner requested one standards and methodology change for Zazzles development
 
 ## Scope and verification
 
-One branch against stage. The Zazz methodology and execution guide cover responsibility. The standards, index and PR skills define and check evidence. The proposal and existing proposal index describe a separate decision. Estimated 14 counted files.
+One branch against stage. The Zazz methodology and execution guide cover responsibility. The standards, index and PR skills define and check evidence. The proposal and existing proposal index describe a separate decision. Originally estimated 14 counted files. The owner requested an independent Zazzles bug standard
+so the PR guidance can be reused. Keep the reader comparison in `bug-fixes.md`. Route agents
+there at intake, on resume, during investigation and review, and after merge. Register it in
+the standards index, types table and context map. Revised estimate 17 counted files.
 
 Run documentation checks, skill front matter and YAML validation, diff and size checks. Review a sample missing comparison, an unauthorized test change and a missing issue comment against the reviewer prompts. Check the proposal index and relative links. Verify the diff contains only this contract, guidance and proposal files. Independent review and CI precede Ready. The owner decides whether to merge.

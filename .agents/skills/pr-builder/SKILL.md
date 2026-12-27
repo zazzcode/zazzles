@@ -278,9 +278,10 @@ A PR package is complete when a human reviewer can quickly answer:
 ## Only in zazzles
 
 - **Title:** a scope label first, as the [PR process](../../../.zazz/standards/pr-process.md#pr-titles--bracketed-scope-labels) says.
-- Follow the [bug checkpoints and test change alert](../../../.zazz/standards/pr-process.md#bug-fixes).
+- Follow the [bug checkpoints](../../../.zazz/standards/bug-fixes.md) and
+  [test change alert](../../../.zazz/standards/pr-process.md#test-change-alert).
   Link the governing contract, which can be a sufficient issue. Verify the issue updates due so far.
-  For tracing bugs include the [reader comparison](../../../.zazz/standards/scan-design.md#compare-tracing-defects-across-readers).
+  For tracing bugs include the [reader comparison](../../../.zazz/standards/bug-fixes.md#compare-tracing-defects-across-readers).
   Compare test coverage with the base, put the applicable warning and decision details above
   the usual links, and preserve the warning when refreshing the body. Identify additions separately.
 - **Size:** run `go run ./tools/prsize` against the PR's pinned base before opening or updating the draft. Give its summary line

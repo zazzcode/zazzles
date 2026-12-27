@@ -11,7 +11,7 @@ methodology repos typically store deliverable specifications in `<DOCS_ROOT>/spe
 tier.
 
 For a Zazzles bug, read the linked issue and comments. Check the
-[bug contract and checkpoints](../../../.zazz/standards/pr-process.md#bug-fixes) due at this
+[bug contract and checkpoints](../../../.zazz/standards/bug-fixes.md) due at this
 pass. Map the reproduction, expected behavior and controls to the evidence. Flag missing
 required evidence as `[rock]`, including when the description alone would otherwise receive a
 lower tier. A separate test proposal asks for a decision. Assess its rationale and risks

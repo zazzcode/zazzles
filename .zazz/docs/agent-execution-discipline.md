@@ -19,7 +19,7 @@ scope applies to the current task.
 
 For a bug, the lead MUST read the report and comments, check the
 [contract criteria](human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks) and record progress
-at the repository's [bug checkpoints](../standards/pr-process.md#bug-fixes).
+at the repository's [bug checkpoints](../standards/bug-fixes.md#issue-checkpoints).
 On resume, the lead MUST verify the last tested revision and outstanding questions against the
 actual diff. Local notes alone cannot satisfy a required tracker update.
 

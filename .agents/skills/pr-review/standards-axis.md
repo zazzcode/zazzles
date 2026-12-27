@@ -25,7 +25,8 @@ of inventing a policy. General review judgment still applies, but repo standards
 
 ## Zazzles bug and test checks
 
-Apply [bug checkpoints and alerts](../../../.zazz/standards/pr-process.md#bug-fixes).
+Apply [bug checkpoints](../../../.zazz/standards/bug-fixes.md) and
+  [test change alert](../../../.zazz/standards/pr-process.md#test-change-alert).
 Compare coverage against the pinned base, including renamed tests, fixtures, helpers and CI
 selection. Check the first line, rationale and approval scope against the actual diff. A
 proposal can request permission before edits. Flag hidden changes, a missing or misleading
@@ -33,7 +34,7 @@ required warning, or unauthorized repair edits as `[rock]`. Distinguish new cove
 
 For a tracing fix, ask **Which other readers can hit the same failure, what did you run, and
 where are the results?** Check the control, evidence per language and the decision about
-shared logic against [scan design](../../../.zazz/standards/scan-design.md#compare-tracing-defects-across-readers).
+shared logic against [the bug standard](../../../.zazz/standards/bug-fixes.md#compare-tracing-defects-across-readers).
 Flag a missing comparison, unverified applicable reader or unsupported exclusion as `[rock]`.
 Name the missing reader and the evidence needed to clear it.
 

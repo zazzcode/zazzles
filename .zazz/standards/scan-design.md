@@ -51,36 +51,7 @@ owner, 2026-11-25).
 Language neutral is the default. A weakness class that exists in only one ecosystem is the exception, and its record or
 card MUST say so (owner direction, 2026-12-15).
 
-## Compare tracing defects across readers
-
-For each static analysis (SAST) tracing fix the author MUST state the failure without language
-syntax. Which input, operation, protection or limit changes or disappears? The author MUST
-reproduce it and pair it with a working control, then compare the equivalent operation in every
-supported reader. A shared reader still needs each applicable language exercised.
-
-The PR MUST point to the tested revision, command or named test and observed evidence per
-language. Compare source and sink, dependencies, context, protection and gaps as applicable.
-A reader without the operation needs a concrete reason. An untested applicable reader MUST
-be identified as unverified and blocks Ready. Offline evidence says nothing about a paid verdict.
-
-The author MUST explain whether a shared rule can consume the same facts from multiple readers.
-Shared code SHOULD operate on proven facts. Syntax, binding and evaluation order belong to the
-reader that can establish them.
-
-Apply the [three-attempt rule](pr-process.md#bug-fixes) separately to each confirmed related
-defect. The author MUST link an issue for each unresolved defect in another reader. The
-handoff MUST include revision, minimal inputs, expected
-and actual evidence, working control, code locations, attempts and their results, remaining
-risk and the next check. A regression or unmet criterion in this PR still blocks it.
-
-### Desired ✅
-
-[Template placement](https://github.com/zazzcode/zazzles/issues/784) depends on what an earlier
-field writes. JS and TS use EJS and Handlebars. [PHP](https://github.com/zazzcode/zazzles/issues/785)
-uses Twig. Compare an emitted script opener with a literal opener and an escaped one. Share
-tracking of emitted markup. Keep each engine's escape rules local. For [a Python closure](https://github.com/zazzcode/zazzles/issues/745),
-compare rebinding after creation in JS and TS with PHP capture by value and by reference.
-Keep Python's lookup timing local when the evidence shows different rules.
+For tracing bugs, use the [comparison across readers](bug-fixes.md#compare-tracing-defects-across-readers).
 
 ## Facts are true of the lines they cite
 

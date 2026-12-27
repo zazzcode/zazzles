@@ -30,7 +30,7 @@ A [detailed bug report](human-in-loop-pr-review-strategy.md#simple-bugs-and-task
 the implementation contract for a narrow correction. The [standards](../standards/index.yaml)
 still govern how the team implements and reviews it. The team MUST keep the investigation and
 proof with the work item, including failed approaches, and link the decision to any exception
-before changing an existing test. The [PR process](../standards/pr-process.md#bug-fixes)
+before changing an existing test. The [bug-fix standard](../standards/bug-fixes.md#issue-checkpoints)
 defines the checkpoints. Human approval of a repair does not authorize a test change.
 
 ## Executive Overview

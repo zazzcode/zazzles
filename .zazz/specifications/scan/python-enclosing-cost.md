@@ -1,16 +1,27 @@
 # Python cost of repeated enclosing lookups
 
-[Issue 769](https://github.com/zazzcode/zazzles/issues/769) covers one repair in `scan/internal/langpy`. Share the immutable lexical binding result across handlers in a module, including the function’s global flag. Keep each route’s values and unresolved locations separate. Avoid rebuilding the accumulated gap set on each individual name read.
-The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go to `parse` unchanged in shape. No new provider, analyzer or judgment rule.
+[Issue 769](https://github.com/zazzcode/zazzles/issues/769) describes repeated classification of the same assignments for every route.
+A module's syntax stays fixed throughout analysis, so the reader can share the ordered binding lists and global flags.
+Values and unresolved locations stay with their route. Entry completion already deduplicates gaps in first-seen order, so individual name reads can append each gap without rebuilding the earlier set.
 
-## Acceptance
+## Scope and exclusions
 
-1. Classify repeated assignments only once per scope and name. Keep lexical shadowing, annotations and global declarations unchanged.
-2. Keep the order, locations and count of distinct unresolved names on each route. Preserve quiet evaluations and repeated reads.
-3. Measure both generated issue programs with identical commands before and after the change. Use semantic assertions and benchmarks without wall-clock test thresholds.
+One PR against `stage`, limited to the four paths below in `scan/internal/langpy` and `.zazz/specifications/scan`.
 
-## Verification
+| Path | Change | Purpose |
+|---|---|---|
+| `.zazz/specifications/scan/python-enclosing-cost.md` | New | Define the contract and verification steps. |
+| `scan/internal/langpy/enclosing_cost_test.go` | New | Check reuse, route evidence and both generated workloads. |
+| `scan/internal/langpy/enclosing_names.go` | Modified | Classify each binding once per name and append individual read gaps in order. |
+| `scan/internal/langpy/unread_calls.go` | Modified | Share the existing module scope index with the lexical reader. |
 
-One PR against `stage`, estimated 4 counted files. Use synthetic programs based on the issue in `TestPythonEnclosingCost`.
-Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
+Excluded are changes to existing tests, fixtures, general value joins, report formats, other languages, detection rules and cross-module caches.
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
+
+## Acceptance and verification
+
+1. Reuse the same list for two lookups of 300 assignments in the same function. Keep lexical shadowing, comprehensions, annotations, global and nonlocal declarations unchanged. Verify with `TestPythonEnclosingCost`, `TestPythonEnclosingCostReads`, `TestEnclosingNames` and `TestEnclosingScopes`.
+2. Keep one unresolved location for one name, or 80 distinct locations in source order for 80 names, on each of four routes. Quiet reads add no gaps and repeated reads of one site leave one gap at entry completion. Verify with `TestPythonEnclosingCost` and `TestPythonEnclosingCostReads`.
+3. Compare both generated programs with the same benchmark file and command on the base production code and the fix. Run `go test ./scan/internal/langpy -run '^$' -bench '^BenchmarkPythonEnclosingCost$' -benchtime=1x -benchmem -count=3`. The assignments case must retain 300 entries and the names case 100, both with zero records. Report median times for each and check for lower repeated lookup cost without a wall-clock assertion.
+
+Run the new tests under the race detector, the Python and documentation suites, the architecture baseline and vet.

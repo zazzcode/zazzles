@@ -67,7 +67,9 @@ Where Audit sees that a level is open, that level names no line, and the report 
 - a Gradle file sets a level in another place, such as `subprojects { }` or `options.release`
 
 Audit cannot know whether such a profile is on. So it works out the level without these profiles, and once more with
-each of them on. When every answer names the same line, the level is known.
+each of them on. When every answer names the same line, the level is known. Under a parent that sets the level only
+in profiles for certain Java versions, such as the Apache parent from version 37 on, the state is unknown though every
+build gives the same line. Give Audit a measured release.
 [The rule and its limits](reference/rules/lifecycle.md#the-java-line)
 
 When a level is open, the state is unknown. When another level of the project is known, that one gives the state, and the report says

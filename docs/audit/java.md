@@ -35,7 +35,8 @@ fix target where one exists. The report also lists what Audit could not check, a
 The fix target is the lowest release on Maven Central that may follow the installed version and that the deciding
 advisories do not affect. [Maven fix targets](reference/rules/ecosystems.md#maven-fix-targets)
 
-A release that is younger than the minimum release age, 24 hours by default, is not the target. Audit names it beside
+**Comes with pull request [#759](https://github.com/zazzcode/zazzles/pull/759); not built before it is merged.** A
+release that is younger than the minimum release age, 24 hours by default, is not the target. Audit names it beside
 the older release that also clears, or says that only a young release clears.
 [Age of a fix target](reference/rules/ecosystems.md#age-of-a-fix-target)
 
@@ -52,7 +53,7 @@ Audit runs nothing. It reads the files of the project.
 |---|---|
 | The Java line, such as 8, 17 or 21 | The compiler level in the `pom.xml` or the Gradle build; `.java-version`, `.sdkmanrc`, `.tool-versions`; the Java setup step of a workflow; the image of a Dockerfile |
 | The vendor, such as Temurin or Corretto | The image name; the `distribution` of the Java setup step; a version file; a package that the image installs, such as `openjdk-8-jdk` |
-| The vendor, when the files do not name it | The image's own record in its registry. Audit sends the public image name and nothing of your project, and saves the answer in the bundle. `--offline` skips it |
+| The vendor, when the files do not name it | The image's own record in its registry, **off by default**. The option `--image-records` of `audit run` turns it on; no file of your project can. Audit then asks only public registries of a fixed list, sends the image name as your Dockerfile states it, and saves the answer in the bundle. `--offline` skips it |
 
 You can also give Audit what `java -version` printed, as a runtime evidence record.
 
@@ -65,8 +66,8 @@ at its own time.
 |---|---|
 | A line that is not long-term, such as 22 or 24 | End of life six months after its release, for every vendor |
 | A line that OpenJDK has retired or archived, such as 9 or 10 | End of life |
-| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it |
-| Java from a distribution's own package, such as `openjdk-8-jdk` on Ubuntu | The end of that distribution release's security maintenance decides |
+| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it. Where the vendor says "at least", the state after the date is unknown until Audit has read the page again |
+| Java from a distribution's own package, such as `openjdk-8-jdk` | Supported upstream. The report names the distribution where your files do, and says that the end depends on it |
 | A long-term line whose vendor Audit could not find | Supported upstream. The report says that the end depends on the vendor, and where Audit looked for it |
 | No line could be read | Unknown, with the file and the reason |
 
@@ -76,8 +77,12 @@ vendors such as Eclipse Temurin still publish builds of it. Whether your Java 8 
 ### What follows from it
 
 - A Java that is end of life appears in the runtime rows of the report, as an end-of-life Node.js does.
-- The remediation Agent then raises Java before the package upgrades that depend on it. The tests are made to work on
-  the Java that the project has first, so that they can show what the raise breaks.
+- The remediation Agent raises Java first when a pipeline, a Gradle toolchain, a version file, an image or a measured
+  release names a line that is end of life. The tests are made to work on the Java that the project has first, so that
+  they can show what the raise breaks.
+- A compiler level that is end of life does not say which Java runs, so the Agent measures first. It also measures when
+  a line is not known; a measured release does not end that state yet
+  ([#830](https://github.com/zazzcode/zazzles/issues/830)). The Agent's guide to runtimes names no Java today.
 - Each Java row links the page that states the support of that line: the vendor's roadmap where the vendor is known,
   and OpenJDK's page otherwise, with the date on which Audit read it. A vendor can extend or end a line later, so
   check the page when the date matters.

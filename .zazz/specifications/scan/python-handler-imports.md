@@ -7,7 +7,7 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 
 1. When a handler imports a project identity function under an escaping helper’s name, keep the raw output. The sibling handler using the file helper stays encoded.
 2. Imported module aliases also hide the file binding. Unresolved local imports cannot borrow the file helper’s encoding.
-3. At an unsupported helper signature or a recursive call, preserve keyword inputs on the unknown output and name the binding or work limit.
+3. At an unsupported helper signature, unpacked argument or recursive call, preserve inputs on the unknown output and name the binding or work limit.
 
 ## Verification
 
@@ -18,3 +18,5 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 ## Implementation and review change log
 
 Pass 1 added criterion 3. A helper reached through an import exposed two fallbacks that lost keyword inputs.
+
+Pass 2 extended criterion 3 to unpacked arguments. A whole dictionary in one positional slot can lose a named input.

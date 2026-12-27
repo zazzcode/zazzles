@@ -242,26 +242,8 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if called.callable != nil || len(called.others) > 0 {
 		return f.wsgiCall(n, called, values, kwValues)
 	}
-	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
-		root, _, _ := strings.Cut(name, ".")
-		_, shadow := f.env[root]
-		switch {
-		case shadow:
-			// An assignment or parameter hides the file helper.
-		case f.localImport(fn, root):
-			// Only a uniquely bound project function can replace the file helper.
-			// Otherwise keep the ordinary unresolved call and its inputs below.
-			if d, ok := f.set.boundTo(m, fn, true); ok && f.imports[root].node != nil &&
-				d.node.Kind() == "function_definition" && f.set.runsAsWritten(d) &&
-				!f.set.staticInvalid[d.module.file+":"+functionName(d)] {
-				return f.helper(n, &pythonBoundCallable{module: d.module, fn: d.node}, values, kwValues)
-			}
-		case !f.set.staticInvalid[m.file+":"+root] && !f.set.staticInvalid[target.file+":"+key]:
-			if callable := f.staticCallable(n); callable != nil {
-				return pythonValue{callable: callable}
-			}
-			return f.helper(n, &pythonBoundCallable{module: target, fn: target.funcs[key], open: f.importOpen(n, fn)}, values, kwValues)
-		}
+	if v, ok := f.declaredCall(n, fn, name, values, kwValues, all); ok {
+		return v
 	}
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
 		return v
@@ -305,6 +287,41 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		v.binding = "tarfile_archive"
 	}
 	return v
+}
+
+// declaredCall resolves a file helper only after accounting for local bindings.
+func (f *pythonFlow) declaredCall(n, fn *sitter.Node, name string, values, kwValues []pythonValue, all pythonValue) (pythonValue, bool) {
+	m := f.module
+	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
+		root, _, _ := strings.Cut(name, ".")
+		_, shadow := f.env[root]
+		switch {
+		case shadow:
+			// An assignment or parameter hides the file helper.
+		case f.localImport(fn, root):
+			if hasSplat(n.ChildByFieldName("arguments")) {
+				// Unpacked inputs can reach any parameter. Binding the entire
+				// container to one positional slot would lose the others.
+				f.configuredUnfollowed(n, values, kwValues)
+				v := pyProtect(all, "unknown")
+				v.gaps = append(slices.Clone(v.gaps), f.gap("python_parameter_unresolved", "Unpacked helper arguments are not bound", n))
+				return pyTransfer(v, m.evidence("call_argument_dependency", n)), true
+			}
+			// Only a uniquely bound project function can replace the file helper.
+			// Otherwise keep the ordinary unresolved call and its inputs below.
+			if d, ok := f.set.boundTo(m, fn, true); ok && f.imports[root].node != nil &&
+				d.node.Kind() == "function_definition" && f.set.runsAsWritten(d) &&
+				!f.set.staticInvalid[d.module.file+":"+functionName(d)] {
+				return f.helper(n, &pythonBoundCallable{module: d.module, fn: d.node}, values, kwValues), true
+			}
+		case !f.set.staticInvalid[m.file+":"+root] && !f.set.staticInvalid[target.file+":"+key]:
+			if callable := f.staticCallable(n); callable != nil {
+				return pythonValue{callable: callable}, true
+			}
+			return f.helper(n, &pythonBoundCallable{module: target, fn: target.funcs[key], open: f.importOpen(n, fn)}, values, kwValues), true
+		}
+	}
+	return pythonValue{}, false
 }
 
 // localImport checks the lexical scope too. An import inside a branch binds

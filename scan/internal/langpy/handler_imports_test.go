@@ -60,3 +60,19 @@ def card():
 		})
 	}
 }
+
+func TestPythonHandlerImportUnpacked(t *testing.T) {
+	const file = aroundFlask + `
+def present(x):
+    return escape(x)
+@app.get('/card')
+def card():
+    from fields import original as present
+    return '<p>' + present(**{'x': request.args['name']})
+`
+	r := pythonReport(t, map[string]string{"app.py": file, "fields.py": "def original(prefix='', x=''):\n    return x\n"})
+	out := usesOf(r, "xss_candidate", "")
+	if len(out) != 1 || out[0].XSS.Protection != "unknown" || !gapKind(out[0].Gaps, "python_parameter_unresolved") {
+		t.Errorf("expected the unpacked input with a binding gap, got %v", readingEntries(t, r))
+	}
+}

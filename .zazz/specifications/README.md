@@ -43,6 +43,7 @@ describe what each one is about.
 
 - [Dependency Audit](audit/README.md) — series of specifications for the `audit` command under `audit/`, which runs the target's own package-manager audit and writes the `zazzles.audit/v1` findings file Remediation Skills read and an HTML report. [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md) (OSV, NIST NVD, CISA KEV, EPSS), [03 Python](audit/03-python.md) and [04 PHP](audit/04-php.md) are merged, with the later evidence, recommendation, comparison and lifecycle specifications that the series lists; 05 documentation is not written. A separate first-release specification then publishes `scan` and `audit` binaries and promotes to `main`.
 
+- [Audit remediation planner](audit-remediation-planner/README.md) is the series for the remediation plan of every ecosystem: the plan's record, the pull requests with two option stacks, and the page for the owner. Started; nothing is specified yet.
 - [Code Scan reporting for remediation](scan/remediation-reporting/README.md) specifies saved evidence, scope and caller-level review through read-only rescan verification.
 - [Remediation evidence](scan/remediation-evidence/README.md) specifies the facts a repair agent needs from a saved scan.
 - [Remediation strategies](scan/remediation-strategies/README.md) specifies the repair strategy of each finding, its installed cards, the attempt limit and shared code.

@@ -70,7 +70,8 @@ func (c *collector) versionFile(rel, runtime string, shared bool) versionFileFac
 		for text := range strings.SplitSeq(content, "\n") {
 			line++
 			text, _, _ = strings.Cut(text, "#")
-			if text = strings.TrimSpace(text); text == "" {
+			text, stated := versionEntry(path.Base(rel), strings.TrimSpace(text))
+			if text == "" || !stated {
 				continue
 			}
 			// Later lines of the same file cannot survive the global cap ahead of these.
@@ -84,6 +85,10 @@ func (c *collector) versionFile(rel, runtime string, shared bool) versionFileFac
 				break
 			}
 		}
+	}
+	if name := path.Base(rel); readable && (name == ".sdkmanrc" || name == ".tool-versions") {
+		// A file of several tools that names no Java does not end the walk up.
+		facts.present = len(facts.values) > 0
 	}
 	if shared {
 		c.versionCache[rel] = facts

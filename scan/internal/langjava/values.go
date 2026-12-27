@@ -29,6 +29,9 @@ type value struct {
 	// of the string is known.
 	texts []heldText
 	gaps  []analysis.Gap
+	// What a name holds on every run. An expression that reads the name gives a
+	// value without it. Only an argument has one on its way to a parameter.
+	fixed fixed
 }
 
 // One way in which an input arrives is enough evidence. A stored value holds an

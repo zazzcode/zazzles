@@ -13,7 +13,9 @@ func (f *flow) arguments(n *sitter.Node) ([]*sitter.Node, []value) {
 	nodes := codeChildren(n.ChildByFieldName("arguments"))
 	args := make([]value, len(nodes))
 	for i, node := range nodes {
+		fixed := f.constant(node) // Before a later argument changes a name in it.
 		args[i] = f.eval(node)
+		args[i].fixed = fixed
 	}
 	return nodes, args
 }
@@ -67,6 +69,7 @@ func (f *flow) enter(n *sitter.Node, target *method, nodes []*sitter.Node, args 
 	}
 	for i, p := range formals {
 		v := f.step(f.step(args[i], "argument", nodes[i]), "parameter", p)
+		v.fixed = v.fixed.as(f.src.kindOf(p))
 		inner.env[f.src.text(p.ChildByFieldName("name"))] = &v
 	}
 	inner.scope(target.body)

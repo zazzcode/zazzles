@@ -48,10 +48,17 @@ func (f *flow) loop(n *sitter.Node) {
 		items = f.eval(n.ChildByFieldName("value"))
 		items.texts = nil
 	}
+	// Everything above runs once, and what follows runs in every round.
+	updates := n.ChildrenByFieldName("update", cursor)
+	f.forget(n.ChildByFieldName("condition"))
+	f.forget(n.ChildByFieldName("body"))
+	for i := range updates {
+		f.forget(&updates[i])
+	}
 	around, first := f.loops, len(f.out.Uses)
 	before := f.leaving()
 	f.loops = append(slices.Clip(around), open)
-	f.round(n, items, n.ChildrenByFieldName("update", cursor))
+	f.round(n, items, updates)
 	f.loops = around
 	// Without work left the rest of the round is not known.
 	if open.changed || f.src.remaining < 0 {

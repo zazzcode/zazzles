@@ -136,7 +136,7 @@ func (s *source) followHandler(w *valueWalk) {
 	f := &flow{valueWalk: w, method: w.handler, env: map[string]*value{}}
 	for _, p := range codeChildren(w.handler.node.ChildByFieldName("parameters")) {
 		_, name := parameterParts(s, p)
-		f.env[name] = &value{}
+		f.env[name] = &value{fixed: fixed{kind: s.kindOf(p)}}
 	}
 	for i := range w.ctx.Inputs {
 		in := &w.ctx.Inputs[i]
@@ -144,7 +144,7 @@ func (s *source) followHandler(w *valueWalk) {
 			f.env[in.Parameter] = &value{request: true}
 			continue
 		}
-		f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}}
+		f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}, fixed: f.env[in.Parameter].fixed}
 	}
 	f.scope(w.handler.body)
 }
@@ -209,14 +209,16 @@ func (w *valueWalk) either(at *sitter.Node, a, b *value) *value {
 		return nil
 	}
 	v := w.join(at, *a, *b)
+	v.fixed = a.fixed.either(b.fixed)
 	return &v
 }
 
 // A name that is not in scope is a field, which holds no input.
-func (f *flow) assign(at *sitter.Node, name string, v value) {
+func (f *flow) assign(at *sitter.Node, name string, v value, given fixed) {
 	if f.env[name] == nil {
 		return
 	}
+	v.fixed = given.as(f.env[name].fixed.kind)
 	f.env[name] = &v
 	for _, l := range f.loops {
 		l.assigned(name, v)
@@ -250,8 +252,11 @@ func (f *flow) statement(n *sitter.Node) {
 	case "local_variable_declaration":
 		for _, child := range codeChildren(n) {
 			if child.Kind() == "variable_declarator" {
-				v := f.eval(child.ChildByFieldName("value"))
-				f.declare(child.ChildByFieldName("name"), f.step(v, "assignment", child))
+				given := child.ChildByFieldName("value")
+				fixed := f.constant(given).as(f.src.kindOf(child))
+				v := f.step(f.eval(given), "assignment", child)
+				v.fixed = fixed
+				f.declare(child.ChildByFieldName("name"), v)
 			}
 		}
 	case "return_statement":

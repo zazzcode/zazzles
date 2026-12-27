@@ -21,7 +21,7 @@ func (f *flow) discard(n *sitter.Node) {
 			f.discard(child)
 		}
 	case "binary_expression", "unary_expression", "instanceof_expression":
-		yes, no := f.condition(n)
+		yes, no := f.answers(n, false)
 		f.merge(n, yes, no)
 	case "ternary_expression":
 		f.arms(n, func(b *flow, arm *sitter.Node) { b.discard(arm) })
@@ -39,23 +39,27 @@ func (f *flow) discard(n *sitter.Node) {
 // condition evaluates a test and gives the state when it is true and the state
 // when it is false. A pattern variable is a name only in the state in which it
 // matched: a merge of the two does not keep it.
-func (f *flow) condition(n *sitter.Node) (yes, no *flow) {
+func (f *flow) condition(n *sitter.Node) (yes, no *flow) { return f.answers(n, true) }
+
+// answers does the work of condition. The answer of a test decides which code runs.
+// One that is only stored or passed on decides nothing, so it leaves both states.
+func (f *flow) answers(n *sitter.Node, test bool) (yes, no *flow) {
 	kind, operator := "", ""
 	if n != nil {
 		kind, operator = n.Kind(), f.src.text(n.ChildByFieldName("operator"))
 	}
 	switch {
 	case kind == "parenthesized_expression":
-		return f.condition(codeChildren(n)[0])
+		return f.answers(codeChildren(n)[0], test)
 	case kind == "unary_expression" && operator == "!":
-		yes, no = f.condition(n.ChildByFieldName("operand"))
+		yes, no = f.answers(n.ChildByFieldName("operand"), test)
 		return no, yes
 	case kind == "binary_expression" && (operator == "&&" || operator == "||"):
 		run, skip := f.condition(n.ChildByFieldName("left"))
 		if operator == "||" {
 			run, skip = skip, run
 		}
-		yes, no = run.condition(n.ChildByFieldName("right"))
+		yes, no = run.answers(n.ChildByFieldName("right"), test)
 		same := no // The answer that the left side gives when the right does not run.
 		if operator == "||" {
 			same = yes
@@ -81,7 +85,11 @@ func (f *flow) condition(n *sitter.Node) (yes, no *flow) {
 	default:
 		f.discard(n)
 	}
-	return f.clone(), f.clone()
+	yes, no = f.clone(), f.clone()
+	if test {
+		f.settle(n, yes, no)
+	}
+	return yes, no
 }
 
 // arms walks both arms of a conditional expression, each in its own state.
@@ -105,6 +113,7 @@ func (f *flow) eval(n *sitter.Node) value {
 			return value{}
 		}
 		v := *held
+		v.fixed = fixed{}
 		v.inputs = slices.Clone(v.inputs)
 		for i := range v.inputs {
 			v.inputs[i].at = n
@@ -129,7 +138,11 @@ func (f *flow) eval(n *sitter.Node) value {
 		return f.eval(n.ChildByFieldName("value"))
 	case "ternary_expression":
 		var parts []value
-		f.arms(n, func(b *flow, arm *sitter.Node) { parts = append(parts, b.eval(arm)) })
+		f.arms(n, func(b *flow, arm *sitter.Node) {
+			if !b.ended {
+				parts = append(parts, b.eval(arm))
+			}
+		})
 		return f.join(n, parts...)
 	case "binary_expression":
 		return f.binary(n)
@@ -228,9 +241,14 @@ func (f *flow) match(pattern *sitter.Node, v value) {
 
 func (f *flow) update(n *sitter.Node) value {
 	child := codeChildren(n)[0]
+	operator, text := "+", f.src.text(n)
+	if strings.HasPrefix(text, "--") || strings.HasSuffix(text, "--") {
+		operator = "-"
+	}
+	given := binary(operator, f.constant(child), integer(fixedInt, 1))
 	v := f.number(n, f.eval(child))
-	if child.Kind() == "identifier" {
-		f.assign(n, f.src.text(child), f.step(v, "assignment", n))
+	if name := f.variable(child); name != "" {
+		f.assign(n, name, f.step(v, "assignment", n), given)
 	}
 	return v
 }
@@ -279,16 +297,18 @@ func (f *flow) binary(n *sitter.Node) value {
 
 func (f *flow) assignment(n *sitter.Node) value {
 	left := n.ChildByFieldName("left")
-	name := ""
+	name := f.variable(left)
 	var before value
-	if left.Kind() == "identifier" {
-		name = f.src.text(left)
-	} else {
+	if name == "" {
 		before = f.eval(left)
 	}
 	operator := f.src.text(n.ChildByFieldName("operator"))
 	if name != "" && operator != "=" {
 		before = f.eval(left)
+	}
+	given := f.constant(n.ChildByFieldName("right"))
+	if operator != "=" {
+		given = binary(strings.TrimSuffix(operator, "="), f.constant(left), given)
 	}
 	v := f.eval(n.ChildByFieldName("right"))
 	switch operator {
@@ -299,7 +319,7 @@ func (f *flow) assignment(n *sitter.Node) value {
 		v = f.number(n, before, v)
 	}
 	if name != "" {
-		f.assign(n, name, f.step(v, "assignment", n))
+		f.assign(n, name, f.step(v, "assignment", n), given)
 	}
 	return v
 }

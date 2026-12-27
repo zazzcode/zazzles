@@ -1,6 +1,10 @@
 # Checking saved bindings
 
-**Proposal for Code Scan and the Remediation Agent · 26 December 2026 · Under consideration**
+**Proposal for Code Scan and the Remediation Agent · 26 December 2026 · Superseded**
+
+**Superseded on 2026-12-26 by an owner decision:** saved readers check structure and do not match excerpts against
+declarations ([what the readers check](../architecture/saved-results.md#what-the-readers-check)). The trial below is not planned. The page stays
+as the record of the problem.
 
 ## Keep one Code Scan report across languages
 

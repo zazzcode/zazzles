@@ -30,7 +30,7 @@ func TestJavaRedirectBudget(t *testing.T) {
  ` + operations
 	full, left := sqlOrderSource(t, response, maxExpansion)
 	// Keep the same methods and calls, but make the middle handler unsupported.
-	control := strings.Replace(response, "HttpServletResponse out", "Object out", 1)
+	control := strings.Replace(response, "public void jump", "protected void jump", 1)
 	ordinary, ordinaryLeft := sqlOrderSource(t, control, maxExpansion)
 	const log, read, sql, cmd, redirect = "log_sink_candidate", "path_traversal_candidate", "sql_query_candidate", "command_execution_candidate", "open_redirect_candidate"
 	want := []string{log, log, read, sql, cmd, redirect, redirect, redirect, log, read, sql, cmd}

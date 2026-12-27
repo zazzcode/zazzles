@@ -190,8 +190,11 @@ func TestJavaPathStringBinding(t *testing.T) {
 		pathImports + strings.Replace(pathHandler, "String résumé", "String[] résumé", 1) + "Files.readString(Path.of(résumé)); }}",
 	} {
 		r := httpReport(t, src)
-		if len(r.Entries) != 0 || len(r.Uses) != 0 {
-			t.Fatal("unproved String parameter became an HTTP source")
+		_, unread := splitUnread(r.Gaps)
+		if len(r.Entries) != 1 || slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "path_traversal_candidate" }) || !slices.ContainsFunc(unread, func(g analysis.Gap) bool {
+			return strings.HasSuffix(src[g.At.StartByte:g.At.EndByte], " résumé")
+		}) || slices.ContainsFunc(r.InvocationContexts[0].Inputs, func(in analysis.InputBinding) bool { return in.Parameter == "résumé" }) {
+			t.Fatalf("unproved String parameter became an HTTP source: %d entries, %d uses, gaps %v", len(r.Entries), len(r.Uses), r.Gaps)
 		}
 	}
 }

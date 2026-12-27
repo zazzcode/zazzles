@@ -24,6 +24,12 @@ import (
 func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
 	g := &generalReader{set: s, taken: map[string]takenPath{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
 	for _, r := range known {
+		// A method supplied only by a factory call says nothing about other calls.
+		// Leave both the site and the handler free for the decorator's own reading.
+		if d := r.decorator; r.generated && d != nil && d.Kind() == "call" && d.Parent().Kind() == "decorator" &&
+			pyKeywordIn(r.module, d, "methods") != nil && len(methodsOfCall(r.module, d)) == 0 {
+			continue
+		}
 		// The reader of a framework knows the methods: without an object no other line adds one.
 		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, []string{r.route.Method}, "")
 		g.read[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true
@@ -35,29 +41,54 @@ func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRo
 		}
 		s.walkModule("finding routes by their shape", m, func(n *sitter.Node) { g.visit(m, n) })
 	}
-	for _, p := range g.later {
-		if g.relativeCall(p.module, p.node) || g.registers[p.module.file+":"+pyText(p.module, p.node.ChildByFieldName("function"))] {
-			g.add(p.module, p.node, p.paths, methodsOfCall(p.module, p.node), []generalHandler{{}})
-		}
-	}
+	g.addLater()
 	if room := max(0, maxGeneralRoutes-len(g.routes)-len(g.unread)); len(g.further) > room {
 		g.tooMany(g.further[room].route.Registration)
 		g.further = g.further[:room]
 	}
 	g.routes = append(g.routes, g.further...)
-	// A note that said "this registration is not read" is no longer true.
-	out.Gaps = slices.DeleteFunc(out.Gaps, func(gap analysis.Gap) bool {
-		return (gap.Kind == "python_registration_unresolved" || gap.Kind == "dynamic_path") && g.read["now:"+fmt.Sprintf("%s:%d", gap.At.File, gap.At.StartByte)]
-	})
+	if len(g.shadowed) > 0 {
+		// A framework can have reported the same site already, or a
+		// followed call can have supplied the real path.
+		seen := map[analysis.Span]bool{}
+		for _, gap := range out.Gaps {
+			if gap.Kind == "dynamic_path" {
+				seen[gap.At] = true
+			}
+		}
+		for _, at := range g.shadowed {
+			if !seen[at] && !g.read[fmt.Sprintf("%s:%d", at.File, at.StartByte)] {
+				out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "An enclosing name hides the file value in the decorator path", At: at})
+				seen[at] = true
+			}
+		}
+	}
+	g.dropRead(out)
 	return g
+}
+
+// addLater adds the calls without a handler that register a route as another call does.
+func (g *generalReader) addLater() {
+	for _, p := range g.later {
+		at := parse.Span(p.module.file, p.node)
+		if !g.read[fmt.Sprintf("now:%s:%d", at.File, at.StartByte)] && (g.relativeCall(p.module, p.node) || g.registers[registrarOf(p)]) {
+			g.add(p.module, p.node, p.paths, methodsOfCall(p.module, p.node), []generalHandler{{}})
+		}
+	}
+}
+
+// registrarOf names what a call registers with, in its file: app.add_route.
+func registrarOf(p unreadCall) string {
+	return p.module.file + ":" + pyText(p.module, p.node.ChildByFieldName("function"))
 }
 
 // maxGeneralRoutes is the limit of routes that are known by their shape.
 const maxGeneralRoutes = 3333
 
 type generalReader struct {
-	set    *pythonSet
-	routes []pythonRoute
+	set      *pythonSet
+	routes   []pythonRoute
+	shadowed []analysis.Span // a decorator path would take a hidden file value
 	// further are the routes of a further method. They come last, so at the limit they take
 	// no place of another handler.
 	further []pythonRoute
@@ -70,6 +101,10 @@ type generalReader struct {
 	read      map[string]bool      // registrations that have been read
 	registers map[string]bool      // what is called by a registration that has been read
 	later     []unreadCall
+	// unhandled are the calls and rows with a path for which no handler is known. stars: they
+	// are read again, through import * (star_routes.go).
+	unhandled []unreadCall
+	stars     bool
 	mounts    []pathMount
 	mountsSet bool
 	full      bool // the limit of routes is reached, and the report says so
@@ -95,7 +130,7 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 	case "function_definition", "class_definition":
 		for _, d := range decorators(n) {
 			if d.Kind() == "call" && !g.set.noRouteCall(m, d) {
-				if paths := g.paths(m, d, pyArgs(d)); len(paths) > 0 {
+				if paths := g.paths(m, d, registrationPaths(m, d)); len(paths) > 0 {
 					g.add(m, d.Parent(), paths, methodsOfCall(m, d), g.handlers(pythonDefinition{m, n}, nil))
 				}
 			}
@@ -110,6 +145,9 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 			return
 		}
 		handlers := g.handlersIn(m, args)
+		if len(handlers) == 0 && g.set.hasStars {
+			g.unhandled = append(g.unhandled, unreadCall{pythonDefinition{m, n}, paths})
+		}
 		if len(handlers) == 0 && len(args) > 1 {
 			if k := args[1].Kind(); (k == "identifier" || k == "attribute" || k == "call") && !g.mountCall(m, args[1]) {
 				g.later = append(g.later, unreadCall{pythonDefinition{m, n}, paths})
@@ -117,18 +155,30 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 			return
 		}
 		g.add(m, n, paths, methodsOfCall(m, n), handlers)
-		g.registers[m.file+":"+pyText(m, n.ChildByFieldName("function"))] = true
+		g.registers[registrarOf(unreadCall{pythonDefinition{m, n}, paths})] = true
 	case "tuple":
-		var items []*sitter.Node
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			items = append(items, n.NamedChild(i))
-		}
-		if len(items) > 1 {
+		if items := tupleItems(n); len(items) > 1 {
 			if paths := g.paths(m, n, items); len(paths) > 0 {
-				g.add(m, n, paths, verbTexts(m, items), g.handlersIn(m, items))
+				handlers := g.handlersIn(m, items)
+				if len(handlers) == 0 && g.set.hasStars {
+					g.unhandled = append(g.unhandled, unreadCall{pythonDefinition{m, n}, paths})
+				}
+				g.add(m, n, paths, verbTexts(m, items), handlers)
 			}
 		}
 	}
+}
+
+// registrationPaths keeps the positional candidates for the general reader.
+// The factory reader uses the first one. Both accept a path given by name.
+func registrationPaths(m *pythonModule, call *sitter.Node) []*sitter.Node {
+	if args := pyArgs(call); len(args) > 0 {
+		return args
+	}
+	if path := pyKeywordIn(m, call, "path"); path != nil {
+		return []*sitter.Node{path}
+	}
+	return nil
 }
 
 // callOperands returns the arguments of a call, those with a name too.
@@ -241,18 +291,18 @@ func verbTable(m *pythonModule, n *sitter.Node) map[string]string {
 // handed finds the function or class in an operand: view, module.view, View.as_view(),
 // Resource(db), login_required(view).
 func (g *generalReader) handed(m *pythonModule, n *sitter.Node, depth int) (pythonDefinition, bool) {
-	if d, ok := g.set.definition(m, n); ok {
+	if d, ok := g.find(m, n); ok {
 		return d, true
 	}
 	if n == nil || n.Kind() != "call" || depth > 2 {
 		return pythonDefinition{}, false
 	}
 	fn := n.ChildByFieldName("function")
-	if d, ok := g.set.definition(m, fn); ok && d.node.Kind() == "class_definition" {
+	if d, ok := g.find(m, fn); ok && d.node.Kind() == "class_definition" {
 		return d, true
 	}
 	if fn.Kind() == "attribute" {
-		if d, ok := g.set.definition(m, fn.ChildByFieldName("object")); ok && d.node.Kind() == "class_definition" {
+		if d, ok := g.find(m, fn.ChildByFieldName("object")); ok && d.node.Kind() == "class_definition" {
 			return d, true
 		}
 	}
@@ -428,6 +478,13 @@ func methodsOfCall(m *pythonModule, call *sitter.Node) []string {
 	last := strings.ToUpper(name[strings.LastIndexAny(name, "._")+1:])
 	if slices.Contains(httpVerbs, last) {
 		return []string{last}
+	}
+	// An endpoint or another option can itself be called "get". Only the
+	// explicit method list describes which requests the decorator accepts.
+	if call.Parent().Kind() == "decorator" {
+		if methods := pyKeywordIn(m, call, "methods"); methods != nil {
+			return verbTexts(m, []*sitter.Node{methods})
+		}
 	}
 	return verbTexts(m, callOperands(call))
 }

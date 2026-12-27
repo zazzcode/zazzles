@@ -256,29 +256,29 @@ func TestJavaRedirectBoundary(t *testing.T) {
 	const helper = `private void forward(String value, HttpServletResponse response) {response.sendRedirect(value);}`
 	for _, tt := range []struct {
 		name, extends, params, body, extra string
-		uses, gaps                         int
+		uses, gaps, unread                 int
 	}{
-		{"no response", "", `@RequestParam("dest") String dest`, direct, "", 0, 1},
-		{"unbound", "", `custom.web.Reply out, @RequestParam("dest") String dest`, direct, "", 0, 1},
-		{"inherited", "extends Parent", param, direct, "", 0, 1},
-		{"unrelated", "", param, "audit.countRedirects(dest);", "", 0, 0},
-		{"missing receiver", "", param, "sendRedirect(dest);", "", 0, 1},
-		{"other type", "", param, "other.sendRedirect(dest);", "", 0, 1},
-		{"project method", "", param, "out.recordRedirect(dest);", "", 0, 1},
-		{"empty argument list", "", param, "out.recordRedirect();", "", 0, 1},
-		{"comment only", "", param, "out.recordRedirect(/* no target */);", "", 0, 1},
-		{"unresolved argument", "", param, "out.recordRedirect(other);", "", 0, 0},
-		{"fixed helper", "", param, `forward("/home",out);`, helper, 0, 0},
-		{"local redirect helper", "", param, `sendRedirect(out,dest);`, `private void sendRedirect(HttpServletResponse result,String target){result.sendRedirect(target);}`, 1, 0},
-		{"explicit local helper", "", param, `this.sendRedirect(out,dest);`, `private void sendRedirect(HttpServletResponse result,String target){result.sendRedirect(target);}`, 1, 0},
-		{"local non-redirect", "", `@RequestParam("dest") String dest`, "sendRedirect(dest);", "private void sendRedirect(String text){}", 0, 0},
-		{"local overloaded", "", param, "sendRedirect(dest);", "private void sendRedirect(String text){} private void sendRedirect(){}", 0, 1},
-		{"same-name helper", "", param, `redirect(dest,out);`, strings.Replace(helper, "forward", "redirect", 1), 1, 0},
-		{"duplicate", "", param + ", HttpServletResponse extra", direct, "", 0, 1},
-		{"over limit", "", param + strings.Repeat(`, @RequestParam("next") String field`, 15), direct, "", 0, 1},
-		{"overload", "", param, `out.sendRedirect(dest, "extra");`, "", 0, 1},
-		{"arg alias", "", param, "out.sendRedirect(other);", "", 0, 1},
-		{"response argument", "", param, "out.sendRedirect(out);", "", 0, 1},
+		{"no response", "", `@RequestParam("dest") String dest`, direct, "", 0, 1, 0},
+		{"unbound", "", `custom.web.Reply out, @RequestParam("dest") String dest`, direct, "", 0, 1, 1},
+		{"inherited", "extends Parent", param, direct, "", 0, 1, 0},
+		{"unrelated", "", param, "audit.countRedirects(dest);", "", 0, 0, 0},
+		{"missing receiver", "", param, "sendRedirect(dest);", "", 0, 1, 0},
+		{"other type", "", param, "other.sendRedirect(dest);", "", 0, 1, 0},
+		{"project method", "", param, "out.recordRedirect(dest);", "", 0, 1, 0},
+		{"empty argument list", "", param, "out.recordRedirect();", "", 0, 1, 0},
+		{"comment only", "", param, "out.recordRedirect(/* no target */);", "", 0, 1, 0},
+		{"unresolved argument", "", param, "out.recordRedirect(other);", "", 0, 0, 0},
+		{"fixed helper", "", param, `forward("/home",out);`, helper, 0, 0, 0},
+		{"local redirect helper", "", param, `sendRedirect(out,dest);`, `private void sendRedirect(HttpServletResponse result,String target){result.sendRedirect(target);}`, 1, 0, 0},
+		{"explicit local helper", "", param, `this.sendRedirect(out,dest);`, `private void sendRedirect(HttpServletResponse result,String target){result.sendRedirect(target);}`, 1, 0, 0},
+		{"local non-redirect", "", `@RequestParam("dest") String dest`, "sendRedirect(dest);", "private void sendRedirect(String text){}", 0, 0, 0},
+		{"local overloaded", "", param, "sendRedirect(dest);", "private void sendRedirect(String text){} private void sendRedirect(){}", 0, 1, 0},
+		{"same-name helper", "", param, `redirect(dest,out);`, strings.Replace(helper, "forward", "redirect", 1), 1, 0, 0},
+		{"duplicate", "", param + ", HttpServletResponse extra", direct, "", 1, 0, 1},
+		{"over limit", "", param + strings.Repeat(`, @RequestParam("next") String field`, 15), direct, "", 0, 1, 0},
+		{"overload", "", param, `out.sendRedirect(dest, "extra");`, "", 0, 1, 0},
+		{"arg alias", "", param, "out.sendRedirect(other);", "", 0, 1, 0},
+		{"response argument", "", param, "out.sendRedirect(out);", "", 0, 1, 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			params := tt.params
@@ -287,7 +287,8 @@ func TestJavaRedirectBoundary(t *testing.T) {
 			}
 			src := prefix + tt.extends + ` { @GetMapping("/route") public void handle(` + params + "){" + tt.body + "}" + tt.extra + "}"
 			r := httpReport(t, src)
-			if len(r.Uses) != tt.uses || len(r.Gaps) != tt.gaps || tt.gaps > 0 && r.Gaps[0].Kind != "java_redirect_unresolved" {
+			gaps, unread := splitUnread(r.Gaps)
+			if len(r.Uses) != tt.uses || len(unread) != tt.unread || len(gaps) != tt.gaps || tt.gaps > 0 && gaps[0].Kind != "java_redirect_unresolved" {
 				t.Fatalf("uses %d gaps %+v", len(r.Uses), r.Gaps)
 			}
 		})

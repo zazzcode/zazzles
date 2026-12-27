@@ -33,6 +33,15 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 			v := values[0]
 			if len(v.deps) > 0 {
 				f.recordXSS(m.evidence("template_source", nodes[0]), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
+			} else if v.unnamed != nil {
+				// The template comes from a name whose value is not known, and it decides whether
+				// the page escapes its data. A number or no content holds no markup in any template.
+				all.deps = slices.DeleteFunc(slices.Clone(all.deps), func(d pythonDep) bool {
+					return d.protection == "numeric" || d.protection == "non_content"
+				})
+				page := pyProtect(all, "unknown")
+				page.gaps = append(slices.Clone(page.gaps), *v.unnamed)
+				f.recordXSS(m.evidence("template_source", nodes[0]), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
 			} else if v.constant {
 				f.renderInline(n, v.literal)
 			}
@@ -212,12 +221,7 @@ func (f *pythonFlow) ssrf(n *sitter.Node, q string, fn *sitter.Node, destination
 			}
 		}
 	}
-	for _, decl := range parse.CollectionDefinitions(conditions, m.src, func(name string) *sitter.Node {
-		if pyConstantCollection(m, name) {
-			return pyModuleVarDecl(m, name)
-		}
-		return nil
-	}) {
+	for _, decl := range parse.CollectionDefinitions(conditions, m.src, f.fileCollection) {
 		u.Context = append(u.Context, m.evidence("allowlist_definition", decl))
 	}
 	f.completePythonOperandClaim(u, n, destination, guards, guardIndex, scan.Derived(u.Dependencies), names, parse.SSRFCompleteness, u.Outbound.Paths)

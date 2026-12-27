@@ -54,8 +54,9 @@ Audit runs nothing. It reads the files of the project.
 | Version files | `.java-version`, `.sdkmanrc`, `.tool-versions` |
 | Pipelines | `actions/setup-java` in a GitHub workflow, also with a matrix; `jdkVersionOption` of a Maven or Gradle task in Azure Pipelines |
 
-Audit names a line only when the files that it read decide it. When a parent POM could not be read, or an execution of
-the compiler plugin sets a level, the state is unknown and the report shows the place. The same holds when a Gradle
+Audit names a line only when the files that it read decide it. When a parent POM could not be read, an execution of
+the compiler plugin sets a level, or a profile with a condition on the JDK, the system or a file sets one, the state is
+unknown and the report shows the place. The same holds when a Gradle
 file sets a level in another place, such as `subprojects { }` or `options.release`. A `java.version` property counts
 when the compiler settings use it, as they do under the Spring Boot parent.
 

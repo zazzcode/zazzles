@@ -27,6 +27,9 @@ func TestJavaLevelOf(t *testing.T) {
 	plugin := func(body string) string {
 		return "<build><plugins><plugin><artifactId>maven-compiler-plugin</artifactId>" + body + "</plugin></plugins></build>"
 	}
+	conditional := func(condition, body string) string {
+		return "<profiles><profile><id>extra</id><activation>" + condition + "</activation>" + body + "</profile></profiles>"
+	}
 	remote := map[string]string{"org/acme/base/3/base-3.pom": parentText("org.acme:base:3",
 		"<properties><java.version>1.8</java.version><maven.compiler.target>${java.version}</maven.compiler.target></properties>")}
 	for _, tc := range []struct {
@@ -76,6 +79,31 @@ func TestJavaLevelOf(t *testing.T) {
 			"pom.xml":     parentText("org.acme:all:1", "\n"+plugin("<inherited>false</inherited><configuration><release>7</release></configuration>")),
 			"svc/pom.xml": pomText(own, parent("org.acme:all:1")+level("release", "17"))},
 			want: JavaLevel{File: "pom.xml", Line: 2, Field: "build.plugins.maven-compiler-plugin.inherited", Text: "false", Open: "unsupported_syntax"}},
+		{name: "a plugin that is not inherited and states no level", files: map[string]string{"pom.xml": pomText(own,
+			level("release", "17")+plugin("<inherited>false</inherited><configuration><parameters>true</parameters></configuration>"))},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.release", Text: "17"}},
+		{name: "a profile with a JDK condition beside a level", files: map[string]string{"pom.xml": pomText(own, level("target", "17")+"\n"+conditional("<jdk>[9,)</jdk>", level("release", "7")))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "profiles.properties.maven.compiler.release", Text: "7", Open: "unsupported_syntax"}},
+		{name: "such a profile as the only place", files: map[string]string{"pom.xml": pomText(own, "\n"+conditional("<jdk>!1.8</jdk>", level("source", "17")))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "profiles.properties.maven.compiler.source", Text: "17", Open: "unsupported_syntax"}},
+		{name: "a profile with a system condition and the plugin", files: map[string]string{"pom.xml": pomText(own, level("release", "17")+"\n"+
+			conditional("<os><family>windows</family></os>", plugin("<configuration><target>11</target></configuration>")))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "profiles.build.plugins.maven-compiler-plugin.target", Text: "11", Open: "unsupported_syntax"}},
+		{name: "a profile with a file condition and the plugin management", files: map[string]string{"pom.xml": pomText(own, level("release", "17")+"\n"+
+			conditional("<file><exists>legacy.txt</exists></file>", "<build><pluginManagement>"+compilerPluginText("<release>9</release>")+"</pluginManagement></build>"))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "profiles.build.pluginManagement.plugins.maven-compiler-plugin.release", Text: "9", Open: "unsupported_syntax"}},
+		{name: "such a profile with an execution", files: map[string]string{"pom.xml": pomText(own, level("release", "17")+"\n"+
+			conditional("<jdk>21</jdk>", plugin("<executions><execution><id>mr</id><configuration><release>21</release></configuration></execution></executions>")))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "profiles.build.plugins.maven-compiler-plugin.executions.release", Text: "21", Open: "unsupported_syntax"}},
+		{name: "such a profile in a parent", files: map[string]string{
+			"pom.xml":     parentText("org.acme:all:1", "\n"+conditional("<jdk>[11,)</jdk>", level("release", "11"))),
+			"svc/pom.xml": pomText(own, parent("org.acme:all:1")+level("target", "1.7"))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "profiles.properties.maven.compiler.release", Text: "11", Open: "unsupported_syntax"}},
+		{name: "such a profile without a level", files: map[string]string{"pom.xml": pomText(own, level("release", "17")+conditional("<jdk>[9,)</jdk>",
+			"<properties><report.release>7</report.release></properties><build><plugins><plugin><artifactId>maven-jar-plugin</artifactId><configuration><release>7</release></configuration></plugin></plugins></build>"))},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.release", Text: "17"}},
+		{name: "a profile whose condition is not met", files: map[string]string{"pom.xml": pomText(own, level("release", "17")+conditional("<property><name>legacy</name></property>", level("release", "7")))},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.release", Text: "17"}},
 		{name: "java.version alone", files: map[string]string{"pom.xml": pomText(own, "<properties><java.version>17</java.version></properties>")}, none: true},
 		{name: "packaging pom", files: map[string]string{"pom.xml": parentText(own, level("release", "7"))}, none: true},
 		{name: "a parent in the target", files: map[string]string{

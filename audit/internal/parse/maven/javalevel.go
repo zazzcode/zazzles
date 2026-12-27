@@ -24,7 +24,7 @@ type JavaLevel struct {
 
 const (
 	parentNotRead     = "parent_not_read"    // a parent that was not read can set another level
-	settingNotModeled = "unsupported_syntax" // an execution of the plugin sets it, or a plugin is not inherited
+	settingNotModeled = "unsupported_syntax" // see notModeled
 )
 
 // Held answers from the documents that h has read. It sends no request, also when h is nil.
@@ -151,12 +151,46 @@ func (c compiler) states(element *element, field string) stated {
 	return stated{pom: c.pom, element: element, text: element.text, field: c.field + "." + field}
 }
 
+// level finds a level that the plugin states in its configuration.
+func (c compiler) level() (stated, bool) { return c.levelAt("") }
+
+// executionLevel finds a level that an execution of the plugin states.
+func (c compiler) executionLevel() (stated, bool) {
+	return c.levelAt("executions.", "executions", "execution")
+}
+
+func (c compiler) levelAt(field string, at ...string) (stated, bool) {
+	for _, holder := range c.element.all(at...) {
+		for _, part := range levelParts {
+			for _, setting := range holder.all("configuration", part) {
+				if setting.text != "" {
+					return c.states(setting, field+part), true
+				}
+			}
+		}
+	}
+	return stated{}, false
+}
+
+var compilerPlaces = [][]string{{"build", "plugins", "plugin"}, {"build", "pluginManagement", "plugins", "plugin"}}
+
+// compilersIn lists the compiler plugin of a POM or of a profile in one of the compilerPlaces.
+func compilersIn(p *pom, section *element, place []string) []compiler {
+	var found []compiler
+	for _, plugin := range section.all(place...) {
+		if plugin.childText("artifactId") == compilerPlugin {
+			found = append(found, compiler{p, plugin, strings.Join(place[:len(place)-1], ".") + "." + compilerPlugin})
+		}
+	}
+	return found
+}
+
 // findCompilers lists the places of the compiler plugin, the nearest POM first and an active profile
 // before the main part. As in Maven, the plugins of every POM go before the plugin management of
 // any.
 func (l levelReader) findCompilers() []compiler {
 	var found []compiler
-	for _, list := range [][]string{{"build", "plugins", "plugin"}, {"build", "pluginManagement", "plugins", "plugin"}} {
+	for _, place := range compilerPlaces {
 		for _, layer := range l.m.layers {
 			project := l.tree(layer.pom)
 			var sections []*element
@@ -167,11 +201,7 @@ func (l levelReader) findCompilers() []compiler {
 			}
 			slices.Reverse(sections)
 			for _, section := range append(sections, project) {
-				for _, plugin := range section.all(list...) {
-					if plugin.childText("artifactId") == compilerPlugin {
-						found = append(found, compiler{layer.pom, plugin, strings.Join(list[:len(list)-1], ".") + "." + compilerPlugin})
-					}
-				}
+				found = append(found, compilersIn(layer.pom, section, place)...)
 			}
 		}
 	}
@@ -179,17 +209,48 @@ func (l levelReader) findCompilers() []compiler {
 }
 
 // notModeled finds a setting that can decide the level by rules of Maven that are not followed
-// here: a level inside an execution, or a plugin that its modules may not inherit.
+// here: a level inside an execution, a level of a plugin that its modules may not inherit, or a level
+// in a profile whose condition the files do not answer.
 func (l levelReader) notModeled() (stated, bool) {
 	for _, c := range l.compilers {
-		if inherited := c.element.child("inherited"); inherited != nil && inherited.text != "" && inherited.text != "true" {
+		if s, ok := c.executionLevel(); ok {
+			return s, true
+		}
+		_, states := c.level()
+		if inherited := c.element.child("inherited"); states && inherited != nil && inherited.text != "" && inherited.text != "true" {
 			return c.states(inherited, "inherited"), true
 		}
-		for _, part := range levelParts {
-			for _, setting := range c.element.all("executions", "execution", "configuration", part) {
-				if setting.text != "" {
-					return c.states(setting, "executions."+part), true
+	}
+	for _, layer := range l.m.layers {
+		for i, profile := range l.tree(layer.pom).all("profiles", "profile") {
+			if i < len(layer.profiles) && (layer.profiles[i].verdict == noJavaLevel || layer.profiles[i].verdict == notRead) {
+				if s, ok := levelIn(layer.pom, profile); ok {
+					s.field = "profiles." + s.field
+					return s, true
 				}
+			}
+		}
+	}
+	return stated{}, false
+}
+
+// levelIn finds a level that a profile states itself, by a property or in the compiler plugin.
+func levelIn(p *pom, profile *element) (stated, bool) {
+	for _, part := range levelParts {
+		name := "maven.compiler." + part
+		for _, setting := range profile.all("properties", name) {
+			if setting.text != "" {
+				return stated{pom: p, element: setting, text: setting.text, field: "properties." + name}, true
+			}
+		}
+	}
+	for _, place := range compilerPlaces {
+		for _, c := range compilersIn(p, profile, place) {
+			if s, ok := c.level(); ok {
+				return s, true
+			}
+			if s, ok := c.executionLevel(); ok {
+				return s, true
 			}
 		}
 	}

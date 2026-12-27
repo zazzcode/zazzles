@@ -149,8 +149,10 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
 - **Parents.** Audit takes a level from a parent of Maven Central when the audit of the packages read that parent.
   When a parent was not read, the level is open, because that parent can set another one. The declaration then keeps
   the level that the POM states, names no line and has `parent_not_read`. No request is added.
-- **Parts of the plugin that Audit does not follow.** When an `<execution>` of the compiler plugin sets a level, or
-  `<inherited>` is not `true`, in the POM or in a parent, the declaration names no line and has `unsupported_syntax`.
+- **Parts of Maven that Audit does not follow.** In three cases, in the POM or in a parent, the declaration names no line
+  and has `unsupported_syntax`: an `<execution>` of the compiler plugin sets a level; a compiler plugin that sets a level
+  has an `<inherited>` that is not `true`; or a profile sets a level and Audit cannot judge its condition, as with a JDK,
+  an operating system or a file. The declaration then points at that setting. It is open also when both levels are equal.
 - **A POM with packaging `pom`** compiles no code, so it states no level. A module that inherits its level names
   the place that writes it.
 - **Azure pipelines.** A pipeline is read for Java only. One that is over 1 MiB or cannot be read is

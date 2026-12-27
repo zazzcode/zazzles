@@ -375,7 +375,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 
 		f.configuredUnfollowed(call, values, named)
 		v := pythonValue{}
-		for _, a := range values {
+		for _, a := range slices.Concat(values, named) {
 			v = pyCombine(v, a)
 		}
 		v = pyProtect(v, "unknown")
@@ -419,7 +419,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		if strings.Contains(p.Kind(), "splat") || strings.Contains(pyText(m, p), "*") {
 			f.configuredUnfollowed(call, values, named)
 			v := pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_parameter_unresolved", Detail: "variadic helper binding is not modeled", At: parse.Span(m.file, p)}}}
-			for _, arg := range values {
+			for _, arg := range slices.Concat(values, named) {
 				v = pyCombine(v, arg)
 			}
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))

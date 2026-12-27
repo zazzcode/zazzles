@@ -37,3 +37,26 @@ def local_page():
 		})
 	}
 }
+
+func TestPythonHandlerImportKeywordLimits(t *testing.T) {
+	const file = aroundFlask + `
+def present(x):
+    return escape(x)
+@app.get('/card')
+def card():
+    from fields import original as present
+    return '<p>' + present(x=request.args['name'])
+`
+	for _, tc := range []struct{ gap, helper string }{
+		{"python_parameter_unresolved", "def original(x, **kwargs):\n    return x\n"},
+		{"work_limit", "def original(x):\n    return original(x=x)\n"},
+	} {
+		t.Run(tc.gap, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"app.py": file, "fields.py": tc.helper})
+			out := usesOf(r, "xss_candidate", "")
+			if len(out) != 1 || out[0].XSS.Protection != "unknown" || !gapKind(out[0].Gaps, tc.gap) {
+				t.Errorf("expected unknown HTML output with %s, got %v", tc.gap, readingEntries(t, r))
+			}
+		})
+	}
+}

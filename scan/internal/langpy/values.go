@@ -16,12 +16,14 @@ const pyKeepOnceAbove = 64
 
 func pyCombine(a, b pythonValue) pythonValue {
 	choice := wsgiCombine(&a, &b)
+	unread := a.unreadText || b.unreadText
+	partial := a.partialFields || b.partialFields || a.fields != nil && b.fields != nil
 	if pyEmpty(a) || pyEmpty(b) {
-		unread := a.unreadText || b.unreadText
 		if pyEmpty(a) {
 			a = b
 		}
 		a.unreadText = unread
+		a.partialFields = partial
 		a.others, a.replaced = choice.others, choice.replaced
 		return a
 	}
@@ -45,7 +47,8 @@ func pyCombine(a, b pythonValue) pythonValue {
 		a.file = ""
 	}
 	a.guessed = a.guessed || b.guessed
-	a.unreadText = a.unreadText || b.unreadText
+	a.unreadText = unread
+	a.partialFields = partial
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {
@@ -297,11 +300,22 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	case "dictionary":
 		v := pythonValue{fields: map[string]pythonValue{}}
 		var constants []analysis.Evidence
+		var partial bool
 		plain := true // each value so far is a constant
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			pair := n.NamedChild(i)
+			if pair.IsExtra() {
+				continue
+			}
 			key, ok := pyLiteral(m, pair.ChildByFieldName("key"))
-			value := f.eval(pair.ChildByFieldName("value"))
+			if _, duplicate := v.fields[key]; !ok || duplicate || strings.Contains(key, "\\") {
+				partial = true
+			}
+			input := pair.ChildByFieldName("value")
+			if pair.Kind() == "dictionary_splat" {
+				input = pair
+			}
+			value := f.eval(input)
 			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
 				// In a long table one more constant only adds the place where it stands.
 				constants = append(constants, value.evidence...)
@@ -312,6 +326,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 				v.fields[key] = value
 			}
 		}
+		v.partialFields = partial
 		return withEvidence(v, constants)
 	case "set_comprehension":
 		return f.comprehension(n)

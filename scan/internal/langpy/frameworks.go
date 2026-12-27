@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"html"
 	"slices"
 	"strings"
 
@@ -49,6 +50,17 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		return pythonValue{rendered: true}, true
 	case "markupsafe.escape", "html.escape":
 		result := all
+		// Keep the text after encoding. An escaped closing tag passed to a
+		// later raw output cannot end a script.
+		if result.constant {
+			if len(values) == 1 && pyKeywordIn(m, n, "quote") == nil && !strings.Contains(result.literal, "\\") {
+				if q == "html.escape" || !pythonMarkupPath(result.evidence) {
+					result.literal = html.EscapeString(result.literal)
+				}
+			} else {
+				result.unreadText = true
+			}
+		}
 		result.deps = append([]pythonDep{}, all.deps...)
 		for i := range result.deps {
 			d := &result.deps[i]

@@ -35,7 +35,7 @@ func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, va
 	}
 	locals := map[string]pythonValue{}
 	for _, value := range values {
-		if value.fields == nil && len(value.deps) > 0 {
+		if value.partialFields || value.unreadText || value.fields == nil && len(value.deps) > 0 {
 			return unknown("Jinja render mapping is not resolved")
 		}
 		for key, v := range value.fields {
@@ -102,6 +102,9 @@ func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, va
 			continue
 		}
 		for _, key := range path[1:] {
+			if v.partialFields {
+				return unknown("A page field may come from more than one dictionary entry.")
+			}
 			v = f.projectValue(v, key, call)
 		}
 		gaps := len(v.gaps)

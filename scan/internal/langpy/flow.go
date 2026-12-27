@@ -37,6 +37,7 @@ type pythonValue struct {
 	deps            []pythonDep
 	gaps            []analysis.Gap
 	fields          map[string]pythonValue
+	partialFields   bool // a missing or repeated key makes this view incomplete
 	literal         string
 	constant        bool
 	choices         []string // the texts of a constant with no single one (constantLookup)

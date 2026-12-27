@@ -251,16 +251,18 @@ func jinjaDirective(tag string) string {
 // one substitution. A constructed template uses its own environment.
 func (f *pythonFlow) jinjaOutput(call *sitter.Node, text string, at int, filters []string, v pythonValue, auto, configUnknown bool) (pythonValue, string, bool) {
 	escaped := auto
+	// Django spells its switches on/off. In Jinja those are variable names.
+	django := strings.HasPrefix(f.qualified(pyText(f.module, pyField(call, "function"))), "django.")
 	stack := []bool{}
 	unsupported := false
 	context := parse.HTMLOutputContext(text[:at])
 	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(text[:at], -1) {
 		command := jinjaDirective(tag[1])
 		switch {
-		case command == "autoescape false" || command == "autoescape off":
+		case command == "autoescape false" || command == "autoescape off" && django:
 			stack = append(stack, escaped)
 			escaped = false
-		case command == "autoescape true" || command == "autoescape on":
+		case command == "autoescape true" || command == "autoescape on" && django:
 			stack = append(stack, escaped)
 			escaped = true
 		case command == "endautoescape":
@@ -268,7 +270,7 @@ func (f *pythonFlow) jinjaOutput(call *sitter.Node, text string, at int, filters
 				escaped = stack[len(stack)-1]
 				stack = stack[:len(stack)-1]
 			}
-		case strings.HasPrefix(command, "autoescape "):
+		case strings.HasPrefix(command, "autoescape"):
 			unsupported = true
 		case strings.HasPrefix(command, "extends "):
 			// The output is written where the parents place its block.

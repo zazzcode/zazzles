@@ -22,6 +22,7 @@ type pythonBoundCallable struct {
 	fn       *sitter.Node
 	closure  map[string]pythonValue
 	evidence []analysis.Evidence
+	indirect bool // the call does not show all arguments
 	open     bool // another import can give another function (importOpen)
 }
 

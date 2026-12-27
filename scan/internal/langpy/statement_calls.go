@@ -1,7 +1,9 @@
 package langpy
 
 import (
+	"encoding/json"
 	"maps"
+	"regexp"
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -51,13 +53,58 @@ func (f *pythonFlow) readRest(since int, before map[string]pythonValue, parts ..
 	for _, part := range parts {
 		done := uint(0)
 		for _, call := range f.module.callsIn(part) {
-			if call.StartByte() < done || f.read.at[call.Id()] >= since {
+			if f.read.at[call.Id()] >= since {
 				continue
 			}
-			done = call.EndByte()
-			f.readAlone(call, before)
+			f.markRead(call) // also a call in one that is noted: that one reads it
+			if call.StartByte() >= done {
+				done = call.EndByte()
+				f.readAlone(call, before)
+			}
 		}
 	}
+}
+
+// blockInMatch reads the statements of a match case. The reading of the values takes them as parts
+// of one expression, and each statement has its own state before it.
+func (f *pythonFlow) blockInMatch(n *sitter.Node) pythonValue {
+	var v pythonValue
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		part := n.NamedChild(i)
+		since, before := f.begin(), f.valuesBefore(part)
+		v = pyCombine(v, f.eval(part))
+		f.readRest(since, before, part)
+	}
+	return v
+}
+
+// contextPlaces are the numbers with which a record points into its own context.
+var contextPlaces = regexp.MustCompile(`"context":\[[0-9,]*\]`)
+
+// apartFromCall is what a record says without the call in the entry that leads to it: its values,
+// the conditions around it and its gaps. Two such calls that agree in it need one record. What a
+// later step derives from these is left out.
+func apartFromCall(u analysis.CandidateUse) string {
+	if len(u.CallPath) == 0 {
+		return ""
+	}
+	// The operation itself is named too when an earlier call has run it with the same value.
+	ofCall := func(at analysis.Span) bool { return inSpan(at, u.CallPath[0].Span) || at == u.Sink.Span }
+	u.ID, u.InvocationContextID, u.Added = "", "", false
+	u.InputFacts, u.Components, u.Completeness, u.ControlEdges, u.Check = nil, nil, nil, nil, nil
+	u.Dependencies = slices.Clone(u.Dependencies)
+	for i, d := range u.Dependencies {
+		u.Dependencies[i].Transfers = slices.DeleteFunc(slices.Clone(d.Transfers), func(e analysis.Evidence) bool { return ofCall(e.Span) })
+	}
+	u.Context = slices.DeleteFunc(slices.Clone(u.Context), func(e analysis.Evidence) bool {
+		return ofCall(e.Span) || e.Kind == "helper_definition" || e.Kind == "call_binding" // how other calls were read
+	})
+	u.Gaps = slices.DeleteFunc(slices.Clone(u.Gaps), func(g analysis.Gap) bool { return ofCall(g.At) })
+	text, err := json.Marshal(u)
+	if err != nil {
+		return ""
+	}
+	return contextPlaces.ReplaceAllString(string(text), "")
 }
 
 // readAlone reads one call with a copy of the state, for its records alone. A function that is

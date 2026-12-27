@@ -56,7 +56,14 @@ func TestKnownValuesDecideABranch(t *testing.T) {
 		{"handed on in a loop", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nfor c in w:\n    h(w, n)\n    n += 1", read},
 		{"handed on", "def h(v, n):\n    if n == 'b':\n        os.system(v)\nh(w, 'a')", leftOut},
 		{"set in a loop of another function", "def h(v):\n    m = 'a'\n    for c in v:\n        thing(m)\n        m = 'b'\nh(w)\nm = 'a'\nif m == 'b':\n    os.system(w)", leftOut},
-		{"default value", "def h(v, n='a'):\n    if n == 'b':\n        os.system(v)\nh(w)", read},
+		{"default value", "def h(v, n='a'):\n    if n == 'b':\n        os.system(v)\nh(w)", leftOut},
+		{"default value beside a star", "def h(v, n='a'):\n    if n == 'b':\n        os.system(v)\nh(w, *thing())", read},
+		{"default value beside named values", "def h(v, n='a'):\n    if n == 'b':\n        os.system(v)\nh(w, **thing())", read},
+		{"after a star", "def h(v, n, k):\n    if n:\n        os.system(v)\nq = (w, 1)\nh(*q, 0)", read},
+		{"name of a lambda", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nsorted(w, key=lambda n: h(w, n))", read},
+		{"set after a lambda", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nk = lambda: h(w, n)\nn = 1\nk()", read},
+		{"set after a generator", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nk = (h(w, n) for c in w)\nn = 1\nlist(k)", read},
+		{"set once around a lambda", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nsorted(w, key=lambda c: h(w, n))", leftOut},
 		{"handed on in a function that calls itself", "def h(v, n):\n    if n == 'b':\n        os.system(v)\n    else:\n        h(v, 'b')\nh(w, 'a')", read},
 		{"unpacked around a function", "m, k = 'ab'\ndef h():\n    if m == 'a':\n        os.system(w)\nh()", read},
 		{"escape", "m = '\\x62'\nif m == 'b':\n    os.system(w)", read},
@@ -109,6 +116,57 @@ func TestKnownValueOfTheStaticReader(t *testing.T) {
 	}{{"False", staticBool(false), false}, {"True", staticBool(true), true}, {"text False", staticText("False"), true}, {"empty text", staticText(""), false}, {"0", number, false}, {"text 0", staticText("0"), true}} {
 		if truth, ok := c.value.value().truth(); truth != c.truth || !ok {
 			t.Errorf("%s: %v, known %v", c.name, truth, ok)
+		}
+	}
+}
+
+// A name of the file, or of a function around the handler, is known when it is set once.
+func TestKnownValuesAroundAHandler(t *testing.T) {
+	const top = "import os\nfrom flask import Flask, request\nfrom elsewhere import thing\nsite = Flask(__name__)\n"
+	view := "        if m == 'b':\n            os.system(request.args['w'])\n        return 'x'\n"
+	inFile := func(after string) string {
+		return top + "m = 'a'\ndef make(name):\n    def view():\n" + view + "    site.add_url_rule('/' + name, name, view)\nmake('x')\n" + after
+	}
+	inFactory := func(after string) string {
+		return top + "def make(name, m):\n    def view():\n" + view + "    site.add_url_rule('/' + name, name, view)\n" + after + "make('x', 'a')\n"
+	}
+	for _, c := range []struct {
+		name, source string
+		want         bool
+	}{
+		{"file, set once", inFile(""), false},
+		{"file, set again", inFile("m = 'b'\n"), true},
+		{"file, set when it starts", inFile("if __name__ == '__main__':\n    m = 'b'\n    site.run()\n"), true},
+		{"file, set in a loop", inFile("for q in thing():\n    m = q\n"), true},
+		{"file, imported in a try", inFile("try:\n    from settings import m\nexcept ImportError:\n    pass\n"), true},
+		{"file, set in a function", inFile("def change():\n    global m\n    m = 'b'\n"), true},
+		{"factory, set again", inFactory("    m = 'b'\n"), true},
+		{"factory, set in a loop", inFactory("    for q in thing():\n        m = q\n"), true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got, _ := routeCommands(t, map[string]string{"main.py": c.source}); strings.Contains(got, "request.args") != c.want {
+				t.Errorf("%s\na command gets %s", c.source, got)
+			}
+		})
+	}
+}
+
+// Code that the scan does not read can call a marked function, or one of a thread, with another
+// value than the default.
+func TestDefaultValueThatOtherCodeCanSet(t *testing.T) {
+	for _, c := range []struct {
+		mark, call string
+		want       bool
+	}{
+		{"", "job(w)", false},
+		{"@staticmethod\n", "job(w)", false},
+		{"@thing\n", "job(w)", true},
+		{"", "threading.Thread(target=job, args=(w,), kwargs=thing()).start()", true},
+	} {
+		files := inView(c.call)
+		files["main.py"] = "import threading\n" + files["main.py"] + "\n" + c.mark + "def job(v, n='a'):\n    if n == 'b':\n        os.system(v)\n"
+		if got, _ := routeCommands(t, files); strings.Contains(got, "request.args") != c.want {
+			t.Errorf("%s%s: a command gets %s", c.mark, c.call, got)
 		}
 	}
 }

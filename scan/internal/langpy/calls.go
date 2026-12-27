@@ -342,8 +342,12 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 		if f.closedSummaryCall(call, callable, values) {
 			return pythonValue{}
 		}
-		if v, ok := f.applyWitness(call, callable, values); ok {
-			return v
+		// The limit of what statement_calls.go reads holds for all ways into a function.
+		spent := f.alone && *calls >= limit
+		if !spent {
+			if v, ok := f.applyWitness(call, callable, values); ok {
+				return v
+			}
 		}
 
 		f.configuredUnfollowed(call, values, named)
@@ -398,7 +402,8 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
-	pos, recursive := 0, m.callsItself(fn)
+	pos, unsure := 0, hasSplat(call.ChildByFieldName("arguments")) || m.callsItself(fn)
+	otherDefaults := callable.indirect || !f.set.runsAsWritten(pythonDefinition{m, fn})
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
 		if p.Kind() == "keyword_separator" {
@@ -423,9 +428,11 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
 		} else {
 			v = h.eval(p.ChildByFieldName("value"))
-			v.known = "" // code that is not read can give another
+			if otherDefaults {
+				v.known = "" // code that is not read can give another
+			}
 		}
-		if recursive {
+		if unsure {
 			v.known = ""
 		}
 		h.env[pyText(m, name)] = v

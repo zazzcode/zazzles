@@ -240,12 +240,13 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 		values, _ := json.Marshal(u.Dependencies)
 		return path{u.EntryID, u.Kind, u.Sink.Span, string(values), analysis.CallPathKey(u.CallPath)}
 	}
-	invocations, known := map[string]bool{}, map[path]bool{}
+	invocations, known, places := map[string]bool{}, map[path]bool{}, map[string]bool{}
 	for _, c := range out.InvocationContexts {
 		invocations[c.ID] = true
 	}
 	for _, u := range out.Uses {
 		known[pathOf(u)] = true
+		places[apartFromCall(u)] = true
 	}
 	gaps := map[analysis.Gap]bool{}
 	for _, g := range out.Gaps {
@@ -278,8 +279,15 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 			c.flow.budget.leaveOut(c.flow.module, c.call)
 			continue
 		}
+		alone := c.alone
 		found := s.runNoted(c, out.Entries)
 		for _, u := range found.Uses {
+			if key := apartFromCall(u); alone && key != "" {
+				if places[key] {
+					continue
+				}
+				places[key] = true
+			}
 			text, err := json.Marshal(u)
 			if known[pathOf(u)] || err != nil || same[string(text)] {
 				continue

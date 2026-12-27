@@ -94,7 +94,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "function_definition":
 		closure := map[string]pythonValue{}
 		for k, v := range f.env {
-			closure[k] = pyTransfer(f.captured(n, k, v), f.module.evidence("closure_capture", n))
+			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
 		}
 		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure}}
 		f.readRest(since, nil, n)

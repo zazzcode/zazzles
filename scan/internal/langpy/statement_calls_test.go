@@ -336,3 +336,52 @@ func TestParsePythonReadsTheFunctionOfACall(t *testing.T) {
 		py.close()
 	}
 }
+
+// Each statement of a match case has the values from before it.
+func TestCallsOfAMatchCase(t *testing.T) {
+	for _, line := range []string{"kept[os.system(c)] = 1", "y = {**go(c)}", "y = go(c)"} {
+		lines := "match thing():\n    case 'a':\n        c = 'ls ' + w\n        " + line + "\n    case _:\n        c = None"
+		if got, _ := routeCommands(t, inView(lines)); got != "request.args" {
+			t.Errorf("%s: a command gets %s", line, got)
+		}
+	}
+}
+
+// Calls with the same values under the same conditions give one record, others their own.
+func TestEqualCallsGiveOneRecord(t *testing.T) {
+	for _, c := range []struct {
+		lines string
+		want  int
+	}{
+		{"kept[go(w)] = 1\nkept[go(w)] = 2\ny = {**go(w)}", 1},
+		{"y = go(w)\nkept[go(w)] = 1", 1},
+		{"kept[go(w)] = 1\nkept[go(request.args['z'])] = 1", 2},
+		{"if thing(w):\n    kept[go(w)] = 1\nkept[go(w)] = 1", 2},
+	} {
+		if n := commandRecords(t, c.lines); n != c.want {
+			t.Errorf("%s\n%d records, want %d", c.lines, n, c.want)
+		}
+	}
+}
+
+// After the limit no function is entered by any way.
+func TestNoFunctionAfterTheLimitOfCallsReadAlone(t *testing.T) {
+	var lines strings.Builder
+	for i := range methodCalls + 6 {
+		fmt.Fprintf(&lines, "kept[go(request.args['q%d'])] = 1\n", i)
+	}
+	if n := commandRecords(t, lines.String()); n != methodCalls {
+		t.Errorf("%d calls are followed, want %d", n, methodCalls)
+	}
+}
+
+// commandRecords counts the records of commands that the route has with these lines.
+func commandRecords(t *testing.T, lines string) (n int) {
+	_, r := routeCommands(t, inView(lines))
+	for _, u := range r.Uses {
+		if u.Kind == "command_execution_candidate" && slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool { return e.HTTP != nil && e.ID == u.EntryID }) {
+			n++
+		}
+	}
+	return n
+}

@@ -68,7 +68,7 @@ func (f *pythonFlow) knownAt(n *sitter.Node) (pythonValue, bool) {
 		return pythonValue{}, false
 	}
 	v := f.env[pyText(f.module, n)]
-	return v, v.known != "" && f.module.boundPlainly(scopeAround(n), pyText(f.module, n))
+	return v, v.known != "" && f.module.plainAt(n)
 }
 
 // plainPlaces are the places of an assignment that the flow reads in the order in which they
@@ -80,13 +80,13 @@ type nameIn struct {
 	name  string
 }
 
-// boundPlainly reports a name of a function that only its parameters and assignments in plain
-// places bind. The value that the flow has for such a name is the one at run time.
+// boundPlainly reports a name of a function, or of the file with nil, that only parameters and
+// assignments in plain places bind. The value that the flow has for such a name is the one at run time.
 func (m *pythonModule) boundPlainly(scope *sitter.Node, name string) bool {
-	if scope == nil {
-		return false
+	key := nameIn{0, name}
+	if scope != nil {
+		key.scope = scope.Id()
 	}
-	key := nameIn{scope.Id(), name}
 	if plain, ok := m.plain[key]; ok {
 		return plain
 	}
@@ -98,7 +98,7 @@ func (m *pythonModule) boundPlainly(scope *sitter.Node, name string) bool {
 		default:
 			return true
 		}
-		for p := b.Parent(); p != nil && p.Id() != scope.Id(); p = p.Parent() {
+		for p := b.Parent(); p != nil && p.Kind() != "module" && p.Id() != key.scope; p = p.Parent() {
 			if !plainPlaces[p.Kind()] {
 				return true
 			}
@@ -112,13 +112,25 @@ func (m *pythonModule) boundPlainly(scope *sitter.Node, name string) bool {
 	return plain
 }
 
-// captured is the value that a function in a function has of a name around it. The function can
-// run later, so a name with more than one binding is not known in it.
-func (f *pythonFlow) captured(fn *sitter.Node, name string, v pythonValue) pythonValue {
-	if around := scopeAround(fn); v.known != "" && (!f.module.boundPlainly(around, name) || len(f.module.bindingsIn(around, name)) != 1) {
-		v.known = ""
+// plainAt reports whether a name has where it stands the value that the flow has for it. In the
+// function that binds it, each binding must be plain. A function, lambda or generator in that
+// function can run later, so there the name must have one binding, and so must a name of the
+// file. Who calls a lambda sets its names: they are not known.
+func (m *pythonModule) plainAt(n *sitter.Node) bool {
+	name, later, scope := pyText(m, n), false, scopeAround(n)
+	for p := n.Parent(); p != nil && !sameNode(p, scope); p = p.Parent() {
+		later = later || p.Kind() == "generator_expression"
 	}
-	return v
+	for ; scope != nil; scope = scopeAround(scope) {
+		if later && scope.Kind() == "class_definition" {
+			continue // a function does not see the names of the class around it
+		}
+		if b := m.bindingsIn(scope, name); len(b) > 0 {
+			return scope.Kind() != "lambda" && m.boundPlainly(scope, name) && (!later || len(b) == 1)
+		}
+		later = true
+	}
+	return len(m.bindingsIn(nil, name)) == 1 && m.boundPlainly(nil, name)
 }
 
 // callsItself reports a function that uses its own name. Its inner call is not entered, so what

@@ -68,7 +68,7 @@ confirmed, and says little about safe code.
 
 | Application | Java HTTP entries | Java inputs | Java SQL records | `java_call_unread` gaps |
 |---|---|---|---|---|
-| BenchmarkJava-test | 3 → 5,483 | 0 → 5,480 | 0 → 1,064 | 0 → 14,206 |
+| BenchmarkJava-test | 3 → 5,483 | 0 → 5,480 | 0 → 1,064 | 0 → 15,534 |
 | WebGoat-test | 259 → 259 | 191 → 191 | 20 → 20 | 472 → 472 |
 | VulnerableApp-test | 10 → 10 | 3 → 3 | 0 → 0 | 2 → 2 |
 

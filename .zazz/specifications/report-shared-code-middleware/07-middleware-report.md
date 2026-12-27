@@ -159,7 +159,7 @@ Prior contracts · [06-middleware](06-middleware.md#2-invariants-and-cross-branc
 (its section 4, the Owner bar and the change log), and [05-agent-packet](05-agent-packet.md#4-decisions).
 Read [registered functions](design.md#24-registered-functions), [impact](design.md#impact-what-to-repair-first),
 [page requirements](design.md#4-the-report-for-people), [packet](design.md#agent-packet)
-and [guidance structure](../../standards/agent-skills.md#progressive-disclosure).
+and [Remediation guidance structure](../../standards/remediation-skill-authoring.md#progressive-disclosure).
 
 ## 2. Invariants and cross-branch contract
 

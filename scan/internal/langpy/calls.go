@@ -437,17 +437,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
-	if hasSplat(pyField(call, "arguments")) {
-		// An unpacked value can reach any slot. Still read the body for
-		// operations such as logging that do not depend on its return.
-		input := f.unboundInputs(call, values, named, "This call passes a group of values together. Check which of those values the function uses and how it handles them.")
-		for _, key := range pyParameterNames(m, params) {
-			if key != "" {
-				h.env[key] = input
-			}
-		}
-		h.gaps = pythonMergeGaps(h.gaps, input.gaps)
-	} else if !f.bindHelperInputs(h, call, params, values, named) {
+	if !f.bindHelperInputs(h, call, params, values, named) {
 		f.configuredUnfollowed(call, values, named)
 		return f.unboundInputs(call, values, named, "The values supplied here do not match the function definition. Check which function runs and which values it receives.")
 	}
@@ -468,7 +458,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	}
 	f.mergeGuards(h)
 	f.context = pythonMergeEvidence(f.context, h.context)
-	h.returns.gaps = append(h.returns.gaps, h.gaps...)
+	h.returns.gaps = pythonMergeGaps(h.returns.gaps, h.gaps)
 	if pythonSummaryShadow != nil {
 		pythonSummaryShadow(f, call, callable, values, h.returns, len(f.report.Uses)-usesBefore)
 	}
@@ -480,6 +470,8 @@ func (f *pythonFlow) unboundInputs(call *sitter.Node, values, named []pythonValu
 	for _, arg := range slices.Concat(values, named) {
 		v = pyCombine(v, arg)
 	}
+	// An arbitrary field map from one argument cannot describe the others.
+	v.fields = nil
 	v.gaps = append(slices.Clip(v.gaps), f.gap("python_parameter_unresolved", reason, call))
 	return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 }
@@ -491,6 +483,22 @@ func (f *pythonFlow) bindHelperInputs(h *pythonFlow, call, params *sitter.Node, 
 	m := h.module
 	root := leftmostName(pyField(call, "function"))
 	check := root != nil && f.imports[pyText(f.module, root)].node != nil
+	// Values before the first unpacking (including a bound receiver) and
+	// explicit keywords still have certain slots. Read the body with the
+	// remaining dependencies for each slot the unpacking could supply.
+	var unpacked *pythonValue
+	if hasSplat(pyField(call, "arguments")) {
+		nodes := pyArgs(call)
+		for i, arg := range nodes {
+			if arg.Kind() == "list_splat" || arg.Kind() == "dictionary_splat" {
+				first := min(len(values), max(0, len(values)-len(nodes))+i)
+				input := f.unboundInputs(call, values[first:], nil, "This call passes a group of values together. Check which of those values the function uses and how it handles them.")
+				unpacked = &input
+				values = values[:first]
+				break
+			}
+		}
+	}
 	pos, used := 0, 0
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
@@ -533,6 +541,8 @@ func (f *pythonFlow) bindHelperInputs(h *pythonFlow, call, params *sitter.Node, 
 			if keyword := pyKeywordIn(f.module, call, key); keyword != nil {
 				v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
 				used++
+			} else if unpacked != nil {
+				v = pyTransfer(*unpacked, m.evidence("argument_to_parameter", p))
 			} else if value := pyField(p, "value"); value != nil {
 				v = h.eval(value)
 			} else if check {

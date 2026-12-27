@@ -3,8 +3,11 @@
 Source: [Feature #157](https://github.com/zazzcode/zazzles/issues/157). The shared 70/100 pilot
 thresholds come from [Feature #150](https://github.com/zazzcode/zazzles/issues/150).
 
-Changed 2026-12-26 by the owner: the aim is 50 counted files, before 70. An option may be a stack
-of its own slices. The upper size, 100 files, is unchanged.
+Changed 2026-12-26 by the owner: the aim is 50 counted files, before 70, because the owner wants
+fixes grouped into fewer pull requests that each stay small enough to review, with a larger piece
+as a stack of slices. No other reason for the number was recorded. An option may be a stack of its
+own slices, because an option can be too large for one draft. The upper size, 100 files, is
+unchanged.
 
 ## Scope
 
@@ -80,6 +83,8 @@ Owner decisions (2026-12-13):
    - The refactor sequence and worked example keep caller groups in their own layers unless
      the groups and the adapter together fit one review pass.
    - The target specification template and index ask for and pin the review-unit plan.
+   - An option that is too large for one draft is a stack of its own slices. Each draft names the
+     option and its place and says "merge only one stack". No other work stands on an option.
 5. User documentation: a `docs/agent` page explains planning, checkpoints, advisory limits,
    counting, exceptions, the pre-review reflection, last-resort slicing and a worked example. The
    remediation guide index and the draft-PR steps link it. Installed copies match.

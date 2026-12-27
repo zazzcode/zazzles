@@ -17,6 +17,9 @@ func (g *gen) block(size int) *genNode {
 		if last := n.parts[len(n.parts)-1]; len(last.parts) > 1 && !genEnds(last) && g.chance(30) {
 			n.parts = append(n.parts, g.after())
 		}
+		if last := n.parts[len(n.parts)-1]; len(last.parts) > 1 && !genEnds(last) && g.chance(20) {
+			n.parts = append(n.parts, g.probe())
+		}
 	}
 	g.close(mark)
 	return n
@@ -31,6 +34,33 @@ func (g *gen) after() *genNode {
 		first = g.field()
 	}
 	return g.mark(first, g.variable())
+}
+
+// probe is a call behind a test on a number, which a statement above can have changed.
+func (g *gen) probe() *genNode {
+	return &genNode{kind: "if", parts: []*genNode{g.compare(), {kind: "block", parts: []*genNode{g.mark(g.variable())}}, nil}}
+}
+
+// disturb changes a number in the body of a loop or in a part of a try, where the
+// change can come late, twice or not at all. A probe in front sees a later round.
+func (g *gen) disturb(body *genNode) *genNode {
+	if !g.chance(50) {
+		return body
+	}
+	if body.kind == "empty" {
+		body = &genNode{kind: "block"}
+	} else if body.kind != "block" {
+		body = &genNode{kind: "block", parts: []*genNode{body}}
+	}
+	last := len(body.parts)
+	if last > 0 && genEnds(body.parts[last-1]) {
+		last--
+	}
+	body.parts = slices.Insert(body.parts, g.r.IntN(last+1), g.change())
+	if g.chance(50) {
+		body.parts = slices.Insert(body.parts, 0, g.probe())
+	}
+	return body
 }
 
 func (g *gen) mark(args ...*genNode) *genNode {
@@ -95,6 +125,8 @@ func (g *gen) statement() *genNode {
 		}
 	case pick < 26:
 		return &genNode{kind: "assign", parts: []*genNode{g.variable(), g.expression(2)}, flag: g.chance(25)}
+	case pick < 31:
+		return g.change()
 	case pick < 44:
 	case pick < 47:
 		return &genNode{kind: "drop", parts: []*genNode{g.conditional(2)}}
@@ -121,7 +153,7 @@ func (g *gen) statement() *genNode {
 			return n
 		}
 	case pick < 92:
-		n := &genNode{kind: "try", parts: []*genNode{g.block(2), nil, nil}}
+		n := &genNode{kind: "try", parts: []*genNode{g.disturb(g.block(2)), nil, nil}}
 		if last := g.leave(); last != nil && g.chance(70) && !genEnds(n.parts[0]) {
 			// The way out takes what the finally block changes.
 			n.parts[0] = &genNode{kind: "block", parts: []*genNode{n.parts[0], last}}
@@ -131,7 +163,7 @@ func (g *gen) statement() *genNode {
 			return n
 		}
 		if g.chance(60) {
-			n.parts[1] = g.block(2)
+			n.parts[1] = g.disturb(g.block(2))
 		}
 		if n.parts[1] == nil || g.chance(50) {
 			n.parts[2] = g.block(2)
@@ -206,7 +238,7 @@ func (g *gen) loop() *genNode {
 				return n
 			}
 		}
-		return g.body(3, false)
+		return g.disturb(g.body(3, false))
 	}
 	var yes, no []genName
 	switch kind {
@@ -269,6 +301,9 @@ func (g *gen) label() string {
 func (g *gen) choose(value bool) *genNode {
 	g.budget--
 	n := &genNode{kind: "switch", flag: value}
+	if g.chance(50) {
+		n.selector = g.number(1)
+	}
 	mark := len(g.scope)
 	loops, breaks, yields, taken := g.loops, g.breaks, g.yields, g.taken
 	defer func() {
@@ -294,6 +329,13 @@ func (g *gen) choose(value bool) *genNode {
 		group := &genNode{kind: "case", name: g.label(), flag: i == count-1 && g.chance(50)}
 		if i > 0 && g.chance(40) {
 			group.parts = append(group.parts, g.after())
+		}
+		// A name that a group above declared is in scope, and this group can set it.
+		if above := g.taken[len(taken):]; len(above) > 0 && g.chance(60) {
+			v := above[g.r.IntN(len(above))]
+			set := &genNode{kind: "assign", parts: []*genNode{{kind: "name", name: v.name, slot: v.slot}, g.variable()}}
+			group.parts = append(group.parts, set)
+			g.scope = append(g.scope, v)
 		}
 		for range 1 + g.r.IntN(3) {
 			if len(group.parts) > 0 && genEnds(group.parts[len(group.parts)-1]) {

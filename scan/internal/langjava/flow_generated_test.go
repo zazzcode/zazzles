@@ -45,7 +45,7 @@ func genRecords(uses []analysis.CandidateUse, starts map[int]int) map[string]gen
 			r.loop = slices.ContainsFunc(u.Completeness.Judged, func(g analysis.Gap) bool { return g.Kind == loopGap })
 			for _, d := range u.Dependencies {
 				if at := d.Transfers[len(d.Transfers)-1].Span; at.StartByte >= arg.Span.StartByte && at.EndByte <= arg.Span.EndByte {
-					r.inputs |= map[bool]int{true: genInputA, false: genInputB}[strings.HasSuffix(d.Source.Text, " a")]
+					r.inputs |= map[byte]int{'a': genInputA, 'b': genInputB, 'c': genInputC}[d.Source.Text[len(d.Source.Text)-1]]
 				}
 			}
 			records[genKey(path, i)] = r
@@ -56,7 +56,7 @@ func genRecords(uses []analysis.CandidateUse, starts map[int]int) map[string]gen
 
 // genProblem compares the runs with the records. An empty result means that they
 // agree.
-func genProblem(arrived map[string][2]int, complete bool, records map[string]genRecord, gaps []analysis.Gap, starts map[int]int) string {
+func genProblem(arrived map[string]genArrival, complete bool, records map[string]genRecord, gaps []analysis.Gap, starts map[int]int) string {
 	cut := map[string]bool{} // Calls that are too long for a record.
 	for _, g := range gaps {
 		if g.Kind == "java_value_walk_failed" {
@@ -70,9 +70,11 @@ func genProblem(arrived map[string][2]int, complete bool, records map[string]gen
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(arrived)) {
-		any, once := arrived[key][0], arrived[key][1]
+		any, once := arrived[key].any, arrived[key].once
 		r, recorded := records[key]
 		switch {
+		case any&genInputC&^r.inputs != 0 && !cut[genCall(key)]:
+			return fmt.Sprintf("%s: the call runs, and no record has the witness", key)
 		case !recorded && once != 0 && !cut[genCall(key)]:
 			return fmt.Sprintf("%s: no record, and %b arrives in one round", key, once)
 		case recorded && once&^r.inputs != 0:
@@ -83,8 +85,8 @@ func genProblem(arrived map[string][2]int, complete bool, records map[string]gen
 	}
 	if complete {
 		for _, key := range slices.Sorted(maps.Keys(records)) {
-			if r := records[key]; !r.limited && r.inputs&^arrived[key][0] != 0 {
-				return fmt.Sprintf("%s: the record has %b without a limit, and only %b arrives", key, r.inputs, arrived[key][0])
+			if r := records[key]; !r.limited && r.inputs&^arrived[key].allowed != 0 {
+				return fmt.Sprintf("%s: the record has %b without a limit, and only %b arrives", key, r.inputs, arrived[key].allowed)
 			}
 		}
 	}
@@ -110,12 +112,13 @@ func genLooped(n *genNode, looped *bool) bool {
 type genTally struct {
 	records, limited, whole, failures int
 	reached, loops                    int // Programs with a record, and with a call in or after a loop.
+	settled                           int // Tests that the walk has to settle.
 	shortest                          string
 }
 
 func (c *genTally) add(o genTally) {
 	c.records, c.limited, c.whole, c.failures = c.records+o.records, c.limited+o.limited, c.whole+o.whole, c.failures+o.failures
-	c.reached, c.loops = c.reached+o.reached, c.loops+o.loops
+	c.reached, c.loops, c.settled = c.reached+o.reached, c.loops+o.loops, c.settled+o.settled
 	c.fail(o.shortest)
 }
 
@@ -147,6 +150,13 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 		if len(u.Completeness.Judged) > 0 {
 			c.limited++
 		}
+	}
+	for _, m := range methods {
+		genVisit(m.body, func(n *genNode) {
+			if n.settled {
+				c.settled++
+			}
+		})
 	}
 	if complete {
 		c.whole++
@@ -195,9 +205,9 @@ func TestJavaValueWalkGenerated(t *testing.T) {
 	if all.failures > 0 {
 		t.Errorf("%d programs fail. The shortest is %s", all.failures, all.shortest)
 	}
-	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit",
-		programs, first, all.whole, all.reached, all.loops, all.records, all.limited)
-	if programs >= 20000 && (all.records < 40000 || all.whole < 8000 || all.limited*3 > all.records*2) {
+	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle",
+		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled)
+	if programs >= 20000 && (all.settled < 10000 || all.records < 40000 || all.whole < 8000 || all.limited*3 > all.records*2) {
 		t.Error("the programs test too little")
 	}
 }

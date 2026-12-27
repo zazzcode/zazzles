@@ -4,12 +4,17 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"strconv"
 )
 
 const (
 	genInputA = 1 << iota
 	genInputB
+	genInputC // The witness.
 )
+
+// The place of the witness beside the variables, which count from 1. A field has 0.
+const genWitness = -1
 
 // genRun runs a program once. Every condition takes the next choice.
 type genRun struct {
@@ -20,11 +25,19 @@ type genRun struct {
 	random  *rand.Rand
 	work    int
 	later   bool // A second round of some loop has begun.
+	// The run took a way that Java does not take, and that the walk need not know to
+	// be closed.
+	unreal  bool
 	path    []int
-	arrived map[string][2]int // Per path and argument: in any run, and in one round.
+	arrived map[string]genArrival // Per path and argument.
 }
 
-type genStop struct{ rounds bool }
+// genArrival holds inputs. A record must have those that arrive. It can also have
+// those that only arrive on a way that the walk need not know to be closed.
+type genArrival struct{ any, once, allowed int }
+
+// genStop ends a run that is too long to finish.
+type genStop struct{}
 
 func (r *genRun) choose(n int) int {
 	if r.work++; r.work > 4000 {
@@ -44,12 +57,13 @@ func (r *genRun) choose(n int) int {
 type genFrame struct {
 	*genRun
 	env   map[int]int
+	nums  [2]int32
 	try   int
 	given int // The value of a return or yield on its way.
 }
 
 // eval gives the inputs that a value holds. It returns "throw" when a switch or a
-// method in it ends that way.
+// method in it ends that way, and "endless" when a loop in it goes on past the bound.
 func (f *genFrame) eval(n *genNode) (value int, how string) {
 	switch n.kind {
 	case "name":
@@ -58,6 +72,11 @@ func (f *genFrame) eval(n *genNode) (value int, how string) {
 		return 0, ""
 	case "test":
 		return f.choose(2), ""
+	case "compare":
+		if f.compare(n) {
+			return f.answer(n.settled, 1, 2), ""
+		}
+		return f.answer(n.settled, 0, 2), ""
 	case "?":
 		test, how := f.eval(n.parts[0])
 		if how != "" {
@@ -109,11 +128,11 @@ func (f *genFrame) eval(n *genNode) (value int, how string) {
 	}
 	if n.kind == "invoke" {
 		f.path = append(f.path, n.id)
-		inner := &genFrame{genRun: f.genRun, env: map[int]int{1: values[0], 2: values[1]}, try: f.try}
+		inner := &genFrame{genRun: f.genRun, env: map[int]int{genWitness: f.env[genWitness], 1: values[0], 2: values[1]}, try: f.try}
 		m := f.methods[slices.IndexFunc(f.methods, func(m *genMethod) bool { return m.name == n.name })]
 		how := inner.run(m.body)
 		f.path = f.path[:len(f.path)-1]
-		if how == "throw" {
+		if how == "throw" || how == "endless" {
 			if m.overridable && f.choose(2) == 1 {
 				return 0, "" // The method of a subclass can return.
 			}
@@ -157,6 +176,10 @@ func (f *genFrame) effect(n *genNode) string {
 	switch n.kind {
 	case "block":
 		return f.sequence(n.parts)
+	case "declare number":
+		f.nums[n.slot] = f.number(n.parts[0])
+	case "change":
+		f.change(n)
 	case "declare":
 		v, how := f.eval(n.parts[0])
 		f.env[n.slot] = v
@@ -184,12 +207,15 @@ func (f *genFrame) effect(n *genNode) string {
 			}
 			values[i] = v
 		}
-		for i, v := range values {
+		for i, v := range append(values, f.env[genWitness]) {
 			key := genKey(append(slices.Clone(f.path), n.id), i)
 			seen := f.arrived[key]
-			seen[0] |= v
-			if !f.later {
-				seen[1] |= v
+			seen.allowed |= v
+			if !f.unreal {
+				seen.any |= v
+				if !f.later {
+					seen.once |= v
+				}
 			}
 			f.arrived[key] = seen
 		}
@@ -208,6 +234,9 @@ func (f *genFrame) effect(n *genNode) string {
 			how = f.run(n.parts[1])
 		}
 		f.try--
+		if how == "endless" {
+			return how // Nothing after it runs, also not the finally block.
+		}
 		given := f.given
 		if last := f.run(n.parts[2]); last != "" {
 			return last
@@ -233,7 +262,17 @@ func (f *genFrame) effect(n *genNode) string {
 }
 
 func (f *genFrame) pick(n *genNode) string {
-	at := f.choose(len(n.parts) + 1)
+	at := 0
+	if n.selector == nil {
+		at = f.choose(len(n.parts) + 1)
+	} else {
+		// The label of a group is its place, but a default arm has none.
+		at = int(f.number(n.selector) & 3)
+		if at >= len(n.parts) || n.parts[at].flag {
+			at = len(n.parts)
+		}
+		at = f.answer(n.settled, at, len(n.parts)+1)
+	}
 	if at == len(n.parts) {
 		at-- // No case fits. Only a default arm runs then.
 		if !n.parts[at].flag {
@@ -282,6 +321,11 @@ func (f *genFrame) loop(n *genNode) string {
 			}
 			f.env[n.slot] = items[f.choose(2)] // Nor does it know the order.
 		} else if n.kind != "do" {
+			// The walk lets a loop end after a round, whatever its test says.
+			if round > 0 && genHas(test, "compare") && f.choose(2) == 1 {
+				f.unreal = true
+				return ""
+			}
 			if v, how := f.eval(test); how != "" || v == 0 {
 				return how
 			}
@@ -304,29 +348,28 @@ func (f *genFrame) loop(n *genNode) string {
 			}
 		}
 	}
-	panic(genStop{rounds: true}) // More rounds than the bound.
+	return "endless" // More rounds than the bound.
 }
 
 func genKey(path []int, argument int) string { return fmt.Sprint(path, argument) }
 
 // genArrivals runs a program with every choice, or with many random ones when
 // there are too many. The second result says that it saw every run.
-func genArrivals(methods []*genMethod, seed uint64) (map[string][2]int, bool) {
+func genArrivals(methods []*genMethod, seed uint64) (map[string]genArrival, bool) {
 	const limit = 120
-	r := &genRun{methods: methods, arrived: map[string][2]int{}}
+	r := &genRun{methods: methods, arrived: map[string]genArrival{}}
 	complete := true
 	once := func() {
 		defer func() {
 			if cause := recover(); cause != nil {
-				stop, ok := cause.(genStop)
-				if !ok {
+				if _, ok := cause.(genStop); !ok {
 					panic(cause)
 				}
-				complete = complete && stop.rounds
+				complete = false
 			}
 		}()
-		r.next, r.work, r.later, r.path = 0, 0, false, nil
-		f := &genFrame{genRun: r, env: map[int]int{1: genInputA, 2: genInputB}}
+		r.next, r.work, r.later, r.unreal, r.path = 0, 0, false, false, nil
+		f := &genFrame{genRun: r, env: map[int]int{genWitness: genInputC, 1: genInputA, 2: genInputB}}
 		f.run(methods[len(methods)-1].body)
 	}
 	for range limit {
@@ -348,4 +391,102 @@ func genArrivals(methods []*genMethod, seed uint64) (map[string][2]int, bool) {
 		once()
 	}
 	return r.arrived, false
+}
+
+// answer is what a test on numbers gives. When the walk need not know the numbers,
+// each other answer is tried too, on a way that is not real.
+func (f *genFrame) answer(settled bool, real, width int) int {
+	if settled {
+		return real
+	}
+	given := f.choose(width)
+	f.unreal = f.unreal || given != real
+	return given
+}
+
+func (f *genFrame) compare(n *genNode) bool {
+	a, b := f.number(n.parts[0]), f.number(n.parts[1])
+	switch n.name {
+	case "<":
+		return a < b
+	case ">":
+		return a > b
+	case "<=":
+		return a <= b
+	case ">=":
+		return a >= b
+	case "==":
+		return a == b
+	case "!=":
+		return a != b
+	}
+	panic(n.name)
+}
+
+// number computes with the int of Java, which is the int32 of Go but for the count
+// of a shift.
+func (f *genFrame) number(n *genNode) int32 {
+	switch n.kind {
+	case "number":
+		return f.nums[n.slot]
+	case "unknown number":
+		return []int32{0, 1, 200}[f.choose(3)]
+	case "integer":
+		if n.name == "'A'" {
+			return 65
+		}
+		v, err := strconv.ParseInt(n.name, 0, 32)
+		if err != nil {
+			panic(err)
+		}
+		return int32(v)
+	}
+	return genCompute(n.name, f.number(n.parts[0]), f.number(n.parts[1]))
+}
+
+func genCompute(operator string, a, b int32) int32 {
+	count := uint(b & 31)
+	switch operator {
+	case "+":
+		return a + b
+	case "-":
+		return a - b
+	case "*":
+		return a * b
+	case "/":
+		return a / b
+	case "%":
+		return a % b
+	case "&":
+		return a & b
+	case "|":
+		return a | b
+	case "^":
+		return a ^ b
+	case "<<":
+		return a << count
+	case ">>":
+		return a >> count
+	case ">>>":
+		return int32(uint32(a) >> count)
+	}
+	panic(operator)
+}
+
+func (f *genFrame) change(n *genNode) {
+	held := &f.nums[n.slot]
+	switch n.name {
+	case "++":
+		*held++
+	case "--":
+		*held--
+	case "=":
+		*held = f.number(n.parts[0])
+	default:
+		*held = genCompute(n.name[:1], *held, f.number(n.parts[0]))
+	}
+}
+
+func genHas(n *genNode, kind string) bool {
+	return n != nil && (n.kind == kind || slices.ContainsFunc(n.parts, func(p *genNode) bool { return genHas(p, kind) }))
 }

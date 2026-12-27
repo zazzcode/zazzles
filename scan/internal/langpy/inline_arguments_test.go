@@ -378,7 +378,7 @@ func TestPythonInlineArgumentsWrittenText(t *testing.T) {
 }
 
 // The reader has the source text of a literal. It is known when the escapes in it change no tag of
-// the template, and do not take an output out of plain HTML. By position the record is the one of
+// the template, and leave each output in the same place of the HTML. By position the record is the one of
 // the text as it is spelled, as before, and the gap says that Python can have another one.
 func TestPythonInlineArgumentsEscapedText(t *testing.T) {
 	const encoded, unknown = "GET /v0 xss=encoded", "GET /v0 xss=unknown"
@@ -389,18 +389,23 @@ func TestPythonInlineArgumentsEscapedText(t *testing.T) {
 		{"end of a line", `'<p>{{ q }}</p>\n'`, encoded, true},
 		{"space before a tag", `'<p>\n\t{{ q }}\n</p>'`, encoded, true},
 		{"quotes", `'<a class=\"x\">it\'s {{ q }}</a>'`, encoded, true},
-		{"quotes around an output", `'<a class=\"{{ q }}\">x</a>'`, unknown, true},
+		{"attribute on a new line", `'<a\nclass="{{ q }}">x</a>'`, encoded, true},
 		{"character", `'<p>\u2014 \xa9 {{ q }}</p>'`, encoded, true},
 		{"backslash", `'<p>C:\\x {{ q }}</p>'`, encoded, true},
 		{"no escape", `'<p>\d {{ q }}</p>'`, encoded, true},
+		{"no escape in what looks like a tag", `'{\% autoescape false %}{{ q }}'`, encoded, true},
 		{"line that goes on", "'''\\\n<p>{{ q }}</p>\\n'''", encoded, true},
 		{"raw literal", `r'{{ q }}\x7b\x7b q|safe \x7d\x7d'`, encoded, true},
+		{"raw literal, upper case", `R'{{ q }}\x7b\x7b q|safe \x7d\x7d'`, encoded, true},
 		{"joined", `'<p>\n' + '{{ q }}</p>\n'`, encoded, true},
 		{"output after the others", `'{{ q }}\x7b\x7b q|safe \x7d\x7d'`, encoded, false},
 		{"output with one escape", `'{{ q }}\u007b{ q|safe }}'`, encoded, false},
 		{"octal", `'{{ q }}\173{ q|safe }}'`, encoded, false},
 		{"tag", `'{\x25 autoescape false %}{{ q }}'`, encoded, false},
 		{"tag over two lines", "'{\\\n% autoescape false %}{{ q }}'", encoded, false},
+		{"tag over two lines with CR LF", "'{\\\r\n% autoescape false %}{{ q }}'", encoded, false},
+		{"attribute", `'\x3ca title="{{ q }}">x</a>'`, encoded, false},
+		{"attribute, other escape", `'\u003ca title="{{ q }}">x</a>'`, encoded, false},
 		{"filter", `'{{ q|s\x61fe }}'`, unknown, false},
 		{"in the second of two", `'{{ q }}' + '\x7b{ q|safe }}'`, encoded, false},
 		{"half of a tag in the first of two", `'\N{LEFT CURLY BRACKET}' + '{ q|safe }}{{ q }}'`, encoded, false},
@@ -409,6 +414,8 @@ func TestPythonInlineArgumentsEscapedText(t *testing.T) {
 		// Limits: the page is the same, and the reader does not say so.
 		{"character by its name", `'<p>\N{COPYRIGHT SIGN} {{ q }}</p>'`, encoded, false},
 		{"short octal", `'<p>\0 {{ q }}</p>'`, encoded, false},
+		{"line that goes on with CR LF", "'<p>\\\r\n{{ q }}</p>'", encoded, false},
+		{"quotes around an output", `'<a class=\"{{ q }}\">x</a>'`, unknown, false},
 		{"quotes in a tag", `'<a href="{{ url_for(\'home\') }}">{{ q }}</a>'`, encoded, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -427,6 +434,20 @@ func TestPythonInlineArgumentsEscapedText(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A value that is escaped for text is not escaped for an attribute, which an escape can hide.
+func TestPythonInlineArgumentsHiddenAttribute(t *testing.T) {
+	for _, text := range []string{`'\x3ca title="{{ s|safe }}">x</a>'`, `'\u003ca title="{{ s|safe }}">x</a>'`} {
+		for _, args := range []string{text + ", s=s", "source=" + text + ", **{'s': s}", "**{'source': " + text + ", 's': s}"} {
+			r := pythonReport(t, map[string]string{"app.py": "import html\n" + aroundFlask + "@app.get('/v0')\ndef v0():\n    s = html.escape(request.args['q'], quote=False)\n    return render_template_string(" + args + ")\n"})
+			if !slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
+				return e.Name == "GET /v0" && gapKind(e.Gaps, "template_parse_unresolved")
+			}) || (len(usesOf(r, "template_injection_candidate", "")) == 1) == strings.HasPrefix(args, text) {
+				t.Errorf("%s: want the gap, and the template record next to a text by name: %q", args, readingEntries(t, r))
+			}
+		}
 	}
 }
 

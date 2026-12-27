@@ -57,8 +57,8 @@ What follows from "keep and add":
 
 The reader has a literal as the source spells it, so an escape could hide a tag. A literal that is not raw and has
 a backslash is known only when the text that Python has shows the same page: every `{{ … }}` and `{% … %}` is
-the same, character by character, and no output that the source shows in plain HTML stands in a script, an event
-handler or another place where escaping is not enough. An escape that the reader does not decode is not known.
+the same, character by character, and every output stands in the same place of the HTML (text, attribute, script, …)
+in both. An escape that the reader does not decode is not known.
 
 A text cannot change, so reads do not count. Every form that is not known to only read a name is a binding, so
 there is no list of ways to set one. The value that the reader has is not asked: it can be one of several texts
@@ -96,7 +96,9 @@ Those of the text are gaps too, pinned in `TestPythonInlineArgumentsWrittenText`
   and an f-string without values are constant and not accepted either.
 - A name of the file is not known when the file has an `import *` anywhere, also when an unconditional `T = '…'` follows it.
 - An escape inside a tag is not accepted, also when the page is the same: `{{ url_for(\'home\') }}` in a text with single
-  quotes. Nor is a character by its name (`\N{…}`) or an octal escape of one or two digits. By position the record stays the one of `stage`.
+  quotes. Nor are escaped quotes around an output, `<a class=\"{{ q }}\">`: the reader does not see the attribute in the
+  source spelling. Nor is a character by its name (`\N{…}`), an octal escape of one or two digits, or a line that goes on
+  (`\` at its end) in a file with CR LF. By position the record stays the one of `stage`.
 - A name that is set through a namespace object (`setattr(pages, 'CARD', …)`, `sys.modules[…].__dict__`) or through an
   alias of `exec` or `globals` is not seen.
 
@@ -195,3 +197,5 @@ an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 561 fail on `
   known only where it is written in the code, by the rule of the mapping.
 - Pass 7 found an `import *` before a conditional assignment and an escape that hides a tag. Both were credited as
   known, outside of what the owner accepted. The `import *` now counts wherever it stands, and an escape may not change the page.
+- Pass 8 found an escape that moves an output from text into an attribute. Each output must now stand in the same place
+  in both spellings. Escaped quotes around an output are a limit since then.

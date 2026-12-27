@@ -177,20 +177,16 @@ func joinedLiterals(m *pythonModule, n *sitter.Node) (string, bool) {
 	return text, ok && samePage(text, read.String())
 }
 
-// samePage reports that two spellings of a template have the same tags, and that no output
-// stands in plain HTML, where escaping is enough, in the first one only.
+// samePage reports that two spellings of a template have the same tags, and that each output
+// stands in the same place of the HTML in both.
 func samePage(spelled, read string) bool {
 	if !slices.Equal(pythonJinjaTag.FindAllString(spelled, -1), pythonJinjaTag.FindAllString(read, -1)) ||
 		!slices.Equal(pythonJinjaOutput.FindAllString(spelled, -1), pythonJinjaOutput.FindAllString(read, -1)) {
 		return false
 	}
-	plain := func(text string, at []int) bool {
-		context := parse.HTMLOutputContext(text[:at[0]])
-		return context == "html_text" || context == "html_attribute"
-	}
 	outputs := pythonJinjaOutput.FindAllStringIndex(read, -1)
 	for i, at := range pythonJinjaOutput.FindAllStringIndex(spelled, -1) {
-		if plain(spelled, at) && !plain(read, outputs[i]) {
+		if parse.HTMLOutputContext(spelled[:at[0]]) != parse.HTMLOutputContext(read[:outputs[i][0]]) {
 			return false
 		}
 	}
@@ -198,7 +194,8 @@ func samePage(spelled, read string) bool {
 }
 
 // literalValue returns the text that Python has for a literal. An escape that Go does not read
-// in the same way is not known: a character by its name, an octal number of one or two digits.
+// in the same way is not known: a character by its name, an octal number of one or two digits,
+// a line that goes on in a file with CR LF.
 func literalValue(m *pythonModule, n *sitter.Node) (string, bool) {
 	text, ok := pyLiteral(m, n)
 	if source := pyText(m, n); !ok || strings.ContainsAny(source[:strings.IndexAny(source, `"'`)], "rR") {

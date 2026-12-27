@@ -6,7 +6,7 @@
 
 ## Runtime lifecycle
 
-For every recognized npm, pnpm, Python and PHP project, Audit reads the runtime declarations
+For every recognized npm, pnpm, Yarn, Python, PHP, Maven and Gradle project, Audit reads the runtime declarations
 below and states the support status of each line they name, at the assessment instant and on the
 schedule snapshot saved in `raw/run.json`. It runs nothing to read them: no package manager,
 interpreter, build hook or plugin, and no network request. Each file is a regular file inside
@@ -27,7 +27,11 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 | PHP | `composer_require` | `composer.json` `require.php` | `project` |
 | PHP | `composer_platform`, `lock_platform_override` | `config.platform.php`, `composer.lock` `platform-overrides.php` | `platform` |
 | PHP | `php_version_file` | `.php-version` | `local` |
-| All | `setup_node`, `setup_python`, `setup_php` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input | `ci` |
+| Java | `maven_compiler` | The compiler level of each `pom.xml` of the project: `release`, `target` or `source` of the compiler plugin, and the `maven.compiler.*` properties | `project` |
+| Java | `gradle_toolchain`, `gradle_compatibility` | Literals in the project's `build.gradle` or `build.gradle.kts`, in [the places that Audit reads](#the-java-line): the `languageVersion` of the toolchain, `sourceCompatibility`, `targetCompatibility` | `project` |
+| Java | `java_version_file`, `sdkmanrc`, `tool_versions` | `.java-version`, `java=` in `.sdkmanrc`, `java` in `.tool-versions` | `local` |
+| Java | `azure_task` | `jdkVersionOption` of a Maven or Gradle task in an `azure-pipelines*.yml` file | `ci` |
+| All | `setup_node`, `setup_python`, `setup_php`, `setup_java` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input | `ci` |
 | All | `container_stage` | A `node`, `python` or `php` image in a Dockerfile stage, Compose service or workflow container | `build`, `runtime`, `ci` |
 | All | `runtime_evidence` | A `--runtime-evidence` or `--php-runtime-evidence` record | `observed:<environment>` |
 
@@ -58,7 +62,8 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   `unsupported_implementation`. A distribution image such as `ubuntu:24.04` yields no line, and a
   distribution suffix such as `-slim-bookworm` never changes the upstream line's status.
 - **Upstream schedules only.** The status is the upstream project's schedule. A distribution or
-  vendor that backports fixes to an end-of-life line is not modeled.
+  vendor that backports fixes to an end-of-life line is not modeled. Java rows say this in
+  `vendor`; see [the Java line](#the-java-line).
 - **Suggestion.** `suggested` is the runtime baseline's recommendation from the row's highest
   governing line, never below the project row's lowest line.
 - **Coverage limits.** `deployment_unobserved` marks a project without a `runtime` or
@@ -68,7 +73,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   records one measured release:
   ``{"schema": "zazzles.audit.runtime-observation/v1", "project": "services/api", "environment": "production", "runtime": "python", "version": "3.11.9"}``.
   The project must be recognized, of the runtime's ecosystem and not excluded by `--ecosystems`,
-  and `version` an exact release.
+  and `version` an exact release. For Java it is the version number that `java -version` prints, also `25` or
+  `21+35`, the first release of a line, without a word such as `-internal` and without a distribution's build such as
+  `+9-Ubuntu-122.04`.
   A project, runtime and environment may be measured once across `--runtime-evidence` and
   `--php-runtime-evidence`, whose `php` value also yields this row.
 - **Replay.** Replay derives the rows again from the saved declarations, snapshot and
@@ -100,6 +107,90 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   companion and `raw/run.json`; it computes no status of its own, and `evidence.json` and
   `audit compare` hold no lifecycle field. Runtime maintenance, package deprecation, abandoned
   packages and advisories keep separate labels and `data-category` values in the report.
+
+### The Java line
+
+OpenJDK says which lines it maintains and gives no end date. Every vendor ends its own builds at its own
+time. Audit does not read the vendor yet, so a Java row states what OpenJDK does with the line.
+
+| The line | Status | Reason |
+|---|---|---|
+| OpenJDK lists it as retired or archived, or closed its project: 7, 9, 10, 13 to 16, 18 to 20, 22 to 24 | `eol` | `upstream_retired` |
+| It is not long-term, its release is six months ago, and the snapshot has the next feature release | `eol` | `not_long_term` |
+| OpenJDK maintains it: 8, 11, 17, 21, 25, and the newest feature release | `supported` | `upstream_only` |
+| Older than 7 | `eol` | `older_than_oldest_listed_eol` |
+| Newer than the snapshot, or no line could be read | `unknown` | The reason of the declaration or the schedule |
+
+- **Never `ending`.** Without an end date there is no warning before the end. `upstream_only` says that the
+  end depends on the vendor. Check the vendor's roadmap.
+- **The six months come before OpenJDK's list.** The list of active update releases still has 26 after the
+  release of 27. Such a row links the page with the release dates instead.
+- **The source.** `sources` has the page that the status rests on and the day on which the snapshot read it.
+  `vendor` is `not_read`. A row without a line links the list of update releases.
+- **What the build files state, and no more.** The line of a `project` row is what the build files state in the places
+  that Audit reads. Another script (the `subprojects` block of a root script, a convention plugin), a plugin, a compiler
+  argument or the command line (also `.mvn/maven.config`) can set another level, and Audit does not see that. A measured
+  release decides which Java runs.
+- **The compiler level is a floor.** It is the oldest Java that the code is built for; a newer one can run it. A
+  Gradle toolchain is a line, because Gradle builds and tests with that Java. Each module of a Maven project
+  counts, and two levels are no conflict.
+- **Where a Gradle level is read.** At the top level of the build file, in `java { }`, in `java { toolchain { } }`, or
+  in the dotted form of these, such as `java.toolchain.languageVersion`. The value stands on the same line. In any
+  other code, the names `languageVersion`, `sourceCompatibility`, `targetCompatibility`, `jvmToolchain`,
+  `options.release` and `setSourceCompatibility` or `setTargetCompatibility` are recorded with their line and
+  `unsupported_syntax`, and name no Java line, when a value follows the name: after `=`, in `.set(` or in brackets, or
+  after a space. That holds for `subprojects`, a task block or a condition, for example, also when the body of the
+  condition stands on the next line. A name that is only read, as in `println sourceCompatibility`, is no setting, and a
+  name inside a text or a comment is nothing. In `targetCompatibility = sourceCompatibility` the left name is a setting
+  whose value is an expression. Kotlin has a `languageVersion` of its own; the name counts
+  for Java only in a toolchain.
+- **An open level beside a known one.** As for every runtime, the lines that are known decide the status. The row also
+  has the reason `unresolved` and the limit of the open level. Read them: the open level can be an older line. The
+  texts that show no reasons, `digest.md` and the first lines of `summary.md` and the report, say "a level that is not
+  known" beside the status.
+- **What names a line.** `1.8`, `8` and `8.0` are line 8. A vendor may stand before the number or after it, as in
+  `temurin-17.0.9` or `21.0.2-tem`, when the name is on Audit's list of names whose number is Java's version. The list
+  has SDKMAN's suffixes and the prefixes of asdf-java, also with a packaging word such as `-jre` or `-musl`; it stands in
+  [the table of vendors](../../../../.zazz/specifications/audit/37-java/37h-java-runtime-support.md#the-vendor-d-3).
+  Beside any other name the number can be a product's: `23.1.13.1+1-nik` holds Java 21. So `nik`, `mandrel`, `graalvm-`
+  and every name that is not listed, such as jEnv's `openjdk64-`, name no line and have `unsupported_syntax`. A measured
+  release with such a name is refused.
+- **What else names no line.** A Gradle expression, a property that no file sets and a list of versions in one
+  `java-version` name no line. Neither does `latest`.
+- **Which Maven setting decides.** `release`, then `target`, then `source`. For each, the plugin's configuration goes
+  before the property, the plugins before the plugin management, and an active profile before the main part. The first
+  one that is set gives the line. If it has no known value, the POM names no line. `java.version` counts only when one of
+  these settings uses it, as in the Spring Boot parent.
+- **Version files.** A `.sdkmanrc` or `.tool-versions` that names no Java does not end the walk up to an ancestor.
+- **Parents.** Audit takes a level from a parent of Maven Central when the audit of the packages read that parent.
+  When a parent was not read, the level is open, because that parent can set another one. The declaration then keeps
+  the level that the POM states, names no line and has `parent_not_read`. No request is added. For a project with a
+  supplied inventory, Audit reads the project's own `pom.xml` and its parents in the repository. It reads no documents of
+  Maven Central for such a project, so a parent there counts as read only when another project of the run needed it.
+- **Parts of Maven that Audit does not follow.** In two cases, in the POM or in a parent, the declaration names no line
+  and has `unsupported_syntax`: an `<execution>` of the compiler plugin sets a level, or a compiler plugin that sets a
+  level has an `<inherited>` that is not `true`. The declaration then points at that setting.
+- **A Maven profile that the files do not decide.** Audit cannot judge a condition about the JDK, the operating system
+  or a file. It works out the level with all such profiles off, and then once for each of them, with that profile on.
+  When every answer names the same line, that is the level; `1.8` and `8` are the same line. So a profile of a parent
+  changes nothing when the project's own setting goes before it. When one answer differs, the declaration names no
+  line and has `unsupported_syntax`. It points at the setting of that answer, or at the profile when that answer has no
+  level.
+- **The limits of that rule.** When a POM and its parents have more than 32 such profiles, the level is open. Audit
+  does not see two such profiles that change the level only together. The first answer has every such profile off.
+  When a project leaves its level to a parent that sets it only in profiles for certain Java versions, as the Apache
+  parent does from version 37 on, that answer has no level. The level is then open, also when every build gives the
+  same one. A project that sets `release` itself is not affected. A measured release shows which Java runs. It gets a
+  row of its own, and this level stays open.
+- **A Gradle convention.** A toolchain that is set with `convention(...)` is passed over.
+- **A POM with packaging `pom`** compiles no code, so it states no level. A module that inherits its level names
+  the place that writes it.
+- **Azure pipelines.** A pipeline is read for Java only. One that is over 1 MiB or cannot be read is
+  `runtime_declaration_unreadable:<file>` for a Java project, and changes nothing for a project without Java.
+- **Images are not read for Java.** Every Java `project` row says so with `image_java_not_read`, also beside
+  `deployment_unobserved` or a measured release.
+- **No suggestion.** A Java row names no line to move to.
+- **Older bundles.** A bundle whose snapshot has no Java gets no Java row.
 
 **What we recommend.** Upgrade `eol` and `ending` lines first where they run: the `runtime` and `observed` rows. Read a
 floor row as the oldest line the project still admits, not the line it runs. Supply a measured

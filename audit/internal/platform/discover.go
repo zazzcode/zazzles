@@ -43,9 +43,13 @@ type RuntimeSites struct {
 	Steps   []RuntimeStep
 	Aliases []StageAlias
 	Bases   []ImageText
+	// Unreadable are the Azure Pipelines files that are too large, cannot be read or are no single
+	// YAML document. They are no platform limit: the walk reads such a file for a runtime version only.
+	Unreadable []string
 }
 
-// RuntimeStep is a GitHub Actions setup-node, setup-python or setup-php step. Input names the
+// RuntimeStep is a GitHub Actions setup-node, setup-python, setup-php or setup-java step, or,
+// with AzureTask, a Maven or Gradle task of Azure Pipelines. Input names the
 // `with` key read (node-version or node-version-file, for example) and Value its scalar text.
 // Matrix holds the finite list of the matrix key Value names; Include marks a key that
 // matrix.include entries also set, so the list alone, or no list, does not hold every value.
@@ -53,7 +57,7 @@ type RuntimeStep struct {
 	File, Job, Runtime, Input, Value string
 	Line                             int
 	Matrix                           []string
-	Include                          bool
+	Include, AzureTask               bool
 }
 
 // StageAlias names the image of the stage a Dockerfile stage_alias stage builds from, and the
@@ -78,7 +82,7 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 		return d.images, nil, []string{"platform_target_unavailable"}, d.sites
 	}
 	defer root.Close()
-	remaining, visited := discoveryBytes, 0
+	remaining, pipelines, visited := discoveryBytes, discoveryBytes, 0
 	if err := fs.WalkDir(root.FS(), ".", func(relative string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			d.limits = append(d.limits, "platform_discovery_incomplete")
@@ -99,12 +103,22 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 		if kind == "" || !entry.Type().IsRegular() || !safeSourcePath(relative) {
 			return nil
 		}
-		data, err := readPlatformDeclaration(root, relative, min(remaining, declarationBytes))
+		// A pipeline is read for its Java only. It has a budget of its own and no platform limit, so
+		// it changes nothing in the report of a project without Java.
+		budget, pipeline := &remaining, kind == "azure_pipelines"
+		if pipeline {
+			budget = &pipelines
+		}
+		data, err := readPlatformDeclaration(root, relative, min(*budget, declarationBytes))
+		if err != nil && pipeline {
+			d.sites.Unreadable = append(d.sites.Unreadable, relative)
+			return nil
+		}
 		if err != nil {
 			d.limits = append(d.limits, "platform_declaration_unavailable")
 			return nil
 		}
-		remaining -= len(data)
+		*budget -= len(data)
 		d.read(relative, kind, data)
 		return nil
 	}); err != nil {
@@ -165,6 +179,9 @@ func declarationKind(relative string) string {
 		return "compose"
 	case path.Dir(relative) == ".github/workflows":
 		return "github_actions"
+	case strings.HasPrefix(stem, "azure-pipelines"):
+		// After the workflows: a GitHub workflow may carry this name and stays a workflow.
+		return "azure_pipelines"
 	case stem == "doctrine_mongodb" && symfonyProject(relative) != "":
 		return "symfony"
 	default:
@@ -173,8 +190,12 @@ func declarationKind(relative string) string {
 }
 
 func (d *discovery) read(relative, kind string, data []byte) {
-	if kind == "dockerfile" {
+	switch kind {
+	case "dockerfile":
 		d.readDockerfile(relative, data)
+		return
+	case "azure_pipelines":
+		d.readAzurePipelines(relative, data)
 		return
 	}
 	d.readConfiguration(relative, kind, data)

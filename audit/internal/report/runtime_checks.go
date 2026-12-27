@@ -49,6 +49,12 @@ var runtimeReasonText = map[string]string{
 	"platform_check_disabled":        "platform check turned off",
 	"matrix_include_unsupported":     "matrix include entries not read",
 	"marker_conflict":                "environment markers that disagree",
+	"upstream_only":                  "OpenJDK maintains the line; the end depends on the vendor, which Audit did not read",
+	"upstream_retired":               "OpenJDK no longer updates the line",
+	"upstream_unknown":               "no page of OpenJDK says whether it updates the line",
+	"not_long_term":                  "not a long-term line, and six months have passed since its release",
+	"parent_not_read":                "a parent POM Audit could not read",
+	"image_java_not_read":            "the Java of an image is not read yet",
 	"dockerfile_incomplete":          "a Dockerfile Audit could not read completely",
 	"declaration_oversized":          "a declaration too long to read",
 	"no_maintained_line":             "no maintained line on the schedule",
@@ -86,6 +92,8 @@ func runtimeName(runtime string) string {
 		return "Node.js"
 	case "php":
 		return "PHP"
+	case "java":
+		return "Java"
 	case "python":
 		return "Python"
 	}
@@ -254,7 +262,7 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 		return
 	}
 	for _, pr := range p.Projects {
-		if !observed[projectKey{pr.Dir, pr.Ecosystem}] && model.RuntimeOfEcosystem(pr.Ecosystem) != "" {
+		if !observed[projectKey{pr.Dir, pr.Ecosystem}] && runtimeRecorded(f, pr.Ecosystem) {
 			p.Badges = append(p.Badges, runtimeBadge{pr.Label + " · deployed version", "unknown"})
 		}
 	}

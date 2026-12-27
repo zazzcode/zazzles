@@ -1,0 +1,39 @@
+{
+  "transcription": "Java lines transcribed as facts from OpenJDK's pages, retrieved 2026-12-26. A release is the General Availability date. Upstream is maintained for an active update release, retired for a retired, archived or dissolved one, and unknown for a line that no page of update releases lists. The long-term lines are available_lts_releases of the Adoptium API; the pages of JDK 17, 21 and 25 also call them long-term support releases from most vendors. The file identities are in sources.json.",
+  "retrieved": "2026-12-26",
+  "pages": {
+    "updates": "https://openjdk.org/projects/jdk-updates/",
+    "archive": "https://openjdk.org/projects/jdk-updates/archive.html",
+    "jdk8u": "https://wiki.openjdk.org/display/jdk8u/Main",
+    "jdk7u": "https://openjdk.org/projects/jdk7u/",
+    "releases": "https://openjdk.org/projects/jdk/",
+    "jdk7": "https://openjdk.org/projects/jdk7/",
+    "jdk8": "https://openjdk.org/projects/jdk8/",
+    "jdk9": "https://openjdk.org/projects/jdk9/",
+    "long_term": "https://api.adoptium.net/v3/info/available_releases"
+  },
+  "long_term": ["8", "11", "17", "21", "25"],
+  "lines": [
+    {"line": "7", "release": "2011-07-28", "release_page": "jdk7", "upstream": "retired", "upstream_page": "jdk7u"},
+    {"line": "8", "release": "2014-03-18", "release_page": "jdk8", "upstream": "maintained", "upstream_page": "jdk8u"},
+    {"line": "9", "release": "2017-09-21", "release_page": "jdk9", "upstream": "retired", "upstream_page": "archive"},
+    {"line": "10", "release": "2018-03-20", "release_page": "releases", "upstream": "retired", "upstream_page": "archive"},
+    {"line": "11", "release": "2018-09-25", "release_page": "releases", "upstream": "maintained", "upstream_page": "updates"},
+    {"line": "12", "release": "2019-03-19", "release_page": "releases", "upstream": "unknown", "upstream_page": "updates"},
+    {"line": "13", "release": "2019-09-17", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "14", "release": "2020-03-17", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "15", "release": "2020-09-15", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "16", "release": "2021-03-16", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "17", "release": "2021-09-14", "release_page": "releases", "upstream": "maintained", "upstream_page": "updates"},
+    {"line": "18", "release": "2022-03-22", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "19", "release": "2022-09-20", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "20", "release": "2023-03-21", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "21", "release": "2023-09-19", "release_page": "releases", "upstream": "maintained", "upstream_page": "updates"},
+    {"line": "22", "release": "2024-03-19", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "23", "release": "2024-09-17", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "24", "release": "2025-03-18", "release_page": "releases", "upstream": "retired", "upstream_page": "updates"},
+    {"line": "25", "release": "2025-09-16", "release_page": "releases", "upstream": "maintained", "upstream_page": "updates"},
+    {"line": "26", "release": "2026-03-17", "release_page": "releases", "upstream": "maintained", "upstream_page": "updates"},
+    {"line": "27", "release": "2026-09-15", "release_page": "releases", "upstream": "maintained", "upstream_page": "updates"}
+  ]
+}

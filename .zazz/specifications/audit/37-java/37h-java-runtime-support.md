@@ -1,6 +1,6 @@
 # Audit 37h — The support state of a project's Java
 
-[Plan](README.md) · **Branch:** `audit-java-runtime-support`, on `stage`.
+[Plan](README.md) · **Branch:** `audit-java-runtime-support`, on `stage`; slice 1 on `audit-37h-java-line`, on top of it.
 **Size:** estimated for each slice in section 5. **Evaluator change:** none. No
 model is called. The owner's directions of 2026-12-26 and 2026-12-27 are recorded in section 4.
 
@@ -24,6 +24,7 @@ model is called. The owner's directions of 2026-12-26 and 2026-12-27 are recorde
 - [5. Scope](#5-scope)
 - [6. Acceptance criteria](#6-acceptance-criteria)
 - [7. Halt conditions](#7-halt-conditions)
+- [8. Where shared code branches on Java](#8-where-shared-code-branches-on-java)
 
 ## 0. Capability
 
@@ -226,8 +227,8 @@ names every vendor with its line in an optional list.
    name, or a name of the table whose number is Java's. Any other name, also one that the table does not have, gives no
    line: the declaration is `unsupported_syntax`, with its place and its text as it stands, and its row is `unknown`
    when nothing else names a line. A measured release with such a name is refused. A word of the version or of its
-   packaging is no name: `ea`, `LTS`, a build such as `b10`, `fx` and `crac` after the number. Every other word is
-   treated as a name. *Why the rule and not a longer list:*
+   packaging is no name: `ea`, `LTS`, a build of digits such as `b10`, `fx` and `crac` after the number. Every other
+   word is treated as a name, also one that is joined to the digits of a build. *Why the rule and not a longer list:*
    products are added, and a number that is read wrongly makes a supported Java `eol` and the raise `required`. A name
    that is missing here can only make a row `unknown`. From slice 2 on a listed name also gives the vendor, also when its
    number is the product's.
@@ -473,3 +474,31 @@ Stop and ask the owner when one of these is true.
    anonymous token and three reads (index, manifest, configuration) for one image. A first try that is refused, and a
    redirect inside the list, count with the read that they belong to.
 5. The existing golden files of another ecosystem change.
+
+## 8. Where shared code branches on Java
+
+Slice 1 adds these branches to code that every runtime shares. Each row says why the shared code makes the choice and
+what stays the same. A row with an end is temporary. Lists that only register Java (the runtime of an ecosystem, the
+names of `--runtime`, the setup actions, the runtimes of a snapshot, the label "Java") are not branches and are not
+listed.
+
+| Kind | Place | What it does for Java | Why here, and what stays the same | Ends with |
+|---|---|---|---|---|
+| Routes to a reader | `lifecycle.Discover` | Calls the Java reader for a Maven or Gradle project | Each runtime has its reader; the records it fills are the shared ones | — |
+| Routes to a reader | `lifecycle.versionText`, `freshness.LineKey`, `lifecycle.normalizeText` | Ask `freshness.JavaLine` how a text names a line. `normalizeText` picks the Java reader by the source of a saved declaration, such as `maven_compiler` | Java writes versions in its own way (`1.8`, `8u292`, a vendor before or after). One function owns the mapping, with the one list of names whose number is Java's (D-3, step 3); beside any other name it gives no line. Both callers use it | — |
+| Routes to a reader | `cli.exactRelease` | Checks a measured Java release with `JavaLine`, not as a semantic version. A release with a name that is not in the list is refused | What `java -version` prints is no semantic version. The record and the row are the shared ones | — |
+| Reads one form | `platform.readSetupSteps` | Keeps several versions of one `java-version` apart | `setup-java` takes several lines. The same loss of line breaks exists for `node-version` and `python-version` and is not repaired here | A repair for every runtime |
+| Checks data | `Snapshot.Validate` and its helpers | A snapshot without Java is valid; a Java line is a whole number, has an upstream state and a page, and may lack an end date; lines have no gap from the oldest | The schedule of Java has another shape than the others: OpenJDK states a state and no date. Older bundles hold no Java. The checks of the other runtimes are unchanged | — |
+| Decides, by data | `freshness.lineStatus` | A line with an upstream state gets its status from that state and is never `ending`: `supported` with `upstream_only` while OpenJDK maintains it and no end date of the six-month rule has passed; `eol` with `not_long_term` after that date; `eol` with `upstream_retired` when it is retired, whatever its date; `unknown` with `upstream_unknown` when no page of OpenJDK states its state and no end date has passed | The branch asks for the field, not for the runtime. Only Java's schedule has the field. A line without the field follows the shared rule | Vendor dates (slice 2) add `ending` |
+| Adds a fact | `lifecycle.derive` | Every Java `project` row has the limit `image_java_not_read` beside the shared limits | Images are not read for Java yet; the row must say so. No shared limit is replaced | Slice 2 |
+| Adds a fact, defers a capability | `lifecycle.deriveRow` | A Java row gets `vendor` and `sources`, and no suggested line | The suggested line depends on the vendor (D-6). The status rule is the shared one | Slice 2 |
+| Owner's exception in presentation | `RuntimeRow.OpenLevel`, used by the digest and the summary | Says for a Java row that a level is not known beside a known one | Owner, 2026-12-27: for Java alone for now. The status is the shared one for every runtime | The decision on mixed evidence for every runtime |
+| Decides a limit | `platform.DiscoverRuntimes` with `lifecycle.Discover` | An Azure pipeline has a byte budget of its own. One that is too large or cannot be read gives no platform limit and, for a Java project only, `runtime_declaration_unreadable:<file>` | The pipeline is read for Java only, so a project without Java must not change (criterion 7). The limit's name and meaning are the shared ones | A shared reader of pipelines for every runtime |
+| Reads one form | `lifecycle.versionFile` | A `.sdkmanrc` or `.tool-versions` that names no Java does not end the walk up | These files list several tools and are read for Java only | A shared reader that takes the tool's name |
+| Checks saved data | `lifecycle.openLevel` | A saved `maven_compiler` declaration may name no line though its text is a plain level | The text alone does not say that a parent was not read or that a part of Maven that is not followed can decide; the kind and the limit say it. Every other source is checked as before | — |
+| Routes to a reader | `cli.captureRuntimes` | Reads the Maven levels before `lifecycle.Discover` | The Maven reader needs the files and parents of the resolution, which the command holds | — |
+| Adds text | `digest.javaCondition`, `report.RuntimeAvailability`, `report.attentionRow`, `report.newRuntimeSection` and `report.html` | The lines, the vendor and the pages of a Java row; another sentence on what is not built when the bundle has Java rows | D-8: every Java row links its source. The texts of the other runtimes do not change | The vendor slices change the sentence |
+| Reads older bundles | `lifecycle.RuntimeOf`, used by `lifecycle.Discover`, `cli.captureRuntimes` and `cli.lifecycleProjects` | A project whose runtime the snapshot does not list gets no lifecycle rows | The branch asks for the schedule, not for the runtime. Only Java can be missing from a valid snapshot. The other runtimes are always listed, so nothing changes for them | — |
+| Names the source | `lifecycle.setupSteps` | A step with `AzureTask` is recorded as `azure_task` with `inputs.<name>`, not as `setup_java` with `with.<name>` | Only the Java reader of Azure pipelines sets the flag. The environment, the binding and the reading of the value are the shared ones | A shared reader of pipelines for every runtime |
+| Builds the data | `freshness.GenerateSnapshot` with `javaLines` | Gives a line that is not long-term an end date six months after its release, once the next line is out, and chooses the page of the line | OpenJDK publishes a release model and no end dates, so the date is worked out from the model (D-4, D-5). It runs when the snapshot is built, never in an audit | — |
+| Reads older bundles | `report.runtimeRecorded` | A Java project counts for the lifecycle views only when its bundle has Java rows | Lifecycle capture began before Java was on the schedule. Other runtimes are unchanged | — |

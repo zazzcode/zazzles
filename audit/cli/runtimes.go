@@ -2,17 +2,21 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 )
 
 // runtimeDeclarationLimit bounds each runtime declaration file lifecycle discovery reads.
@@ -61,10 +65,17 @@ func (b *bundle) captureRuntimes(f model.Findings, target string, walk platformW
 		markers[i] = p.Markers
 	}
 	schedule := b.runtimeSnapshot()
+	levels := map[int][]maven.JavaLevel{}
+	for i, p := range f.Projects {
+		if p.Ecosystem == model.EcosystemMaven && p.Status != "excluded" && lifecycle.RuntimeOf(p.Ecosystem, schedule) != "" {
+			levels[i] = b.javaLevels(p.Dir, files)
+		}
+	}
 	raw, err := lifecycle.Discover(lifecycle.Input{
 		Projects: f.Projects, Images: walk.images, Steps: walk.sites.Steps, Aliases: walk.sites.Aliases,
-		Bases: walk.sites.Bases, PlatformLimits: walk.limits, Observed: observed, Markers: markers, Files: files,
-		Schedule: schedule, AssessedAt: now, CapturedBy: capturedBy,
+		Bases: walk.sites.Bases, PlatformLimits: walk.limits, Observed: observed, Markers: markers, Files: files, JavaLevels: levels,
+		Unreadable: walk.sites.Unreadable,
+		Schedule:   schedule, AssessedAt: now, CapturedBy: capturedBy,
 	})
 	if err != nil {
 		return err
@@ -75,11 +86,41 @@ func (b *bundle) captureRuntimes(f model.Findings, target string, walk platformW
 	return nil
 }
 
-// lifecycleProjects lists the manifest's recognized projects as a lifecycle object records them.
-func lifecycleProjects(m manifest) []lifecycle.Project {
+// javaLevels reads the Java level of each POM file of a Maven project from the files of the target
+// and from the parents that the resolution already read. It sends no request. A project
+// with a supplied inventory has one POM file, its pom.xml.
+func (b *bundle) javaLevels(dir string, read func(string) ([]byte, error)) []maven.JavaLevel {
+	input := b.maven[dir]
+	options := maven.Options{Files: input.Files, Parsed: maven.NewParsed()}
+	for _, m := range input.Project.Members {
+		options.Members = append(options.Members, m.File)
+	}
+	members := options.Members
+	if len(members) == 0 {
+		file := path.Join(dir, "pom.xml")
+		if members = []string{file}; input.Files[file] == nil {
+			data, err := read(file)
+			if err != nil {
+				return nil
+			}
+			options.Files = map[string][]byte{file: data}
+		}
+	}
+	var levels []maven.JavaLevel
+	for _, file := range members {
+		if level, ok := maven.JavaLevelOf(context.Background(), b.mavenRegistry.Held(), file, options); ok {
+			levels = append(levels, level)
+		}
+	}
+	return levels
+}
+
+// lifecycleProjects lists the manifest's recognized projects as a lifecycle object records them:
+// those whose runtime the schedule lists.
+func lifecycleProjects(m manifest, schedule *freshness.Snapshot) []lifecycle.Project {
 	projects := []lifecycle.Project{}
 	for _, p := range m.Projects {
-		if model.RuntimeOfEcosystem(p.Project.Ecosystem) != "" && p.Project.Status != "excluded" {
+		if lifecycle.RuntimeOf(p.Project.Ecosystem, schedule) != "" && p.Project.Status != "excluded" {
 			projects = append(projects, lifecycle.Project{Project: p.Project.Dir, Ecosystem: p.Project.Ecosystem, Status: "recognized"})
 		}
 	}
@@ -102,7 +143,7 @@ func (b *bundle) restoreLifecycle() error {
 			schedule = embedded
 		}
 	}
-	if err := lifecycle.Validate(*raw, lifecycleProjects(b.Manifest), schedule); err != nil {
+	if err := lifecycle.Validate(*raw, lifecycleProjects(b.Manifest, schedule), schedule); err != nil {
 		return err
 	}
 	b.lifecycleSchedule = schedule

@@ -157,7 +157,7 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 - In a function that is read without a route, these calls run at once in the second walk, because such an entry exists only when it has a record. The function that it calls keeps its own record, and where only four functions get a record of one operation, the old ones go first.
 - Limits for each entry, with one `work_limit` gap that names the limit: 256 such calls, 24 functions entered with depth 3 (after them none is entered in any other way either), 8 comprehensions around one call.
 
-**The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`. The file is parsed once more with a space for such a star, so every reader gets the name, and no place moves. For `(go)(w)` the readers of a call take the name in the parentheses.
+**The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`. The file is parsed once more with a space for such a star, and no place moves. Only the second walk and the search for dangerous calls read this tree; every other reader keeps the tree of `stage`. For `(go)(w)` the second walk takes the name in the parentheses.
 The `else` of a loop and `except*` were not read at all. The second walk reads them.
 
 **3. An operation has one record for each way of calls that leads to it in an entry.** In Python, commands and file paths had one for each place, and a function without a route had one for each place of any kind. So a checked call hid one that is not checked, `rd(int(name))` before `rd(name)`, and a branch that is read now could hide a record of `stage`.
@@ -166,14 +166,15 @@ SQL under a route, JavaScript and PHP had this rule already. The owner decided i
 **Two walks keep the one rule.** The owner decided this on 2026-12-27, after six reviews. Code that was read now used up a limit, an order or a place that a record of `stage` needed, and each repair of one form left another one. It is the design of the [parity contract](detection-parity/contract.md#1-invariants), without its saved list of added sources.
 
 1. The first walk reads an entry with the conditions and calls that it read before slice 5. Its records, gaps and IDs stay as they are.
-2. Where it meets a condition that rule 1 decides in another way, a call of rule 2, the `else` of a loop or `except*`, a second walk reads the whole entry again with both rules. It has a report and limits of its own. A method call of slice 1 is walked again in the same way.
-3. A record of the second walk is added when the first one has no record with the same ID and the same calls. Nothing is replaced. When a branch that was left out gives one more source, there is a second record beside the old one.
-4. A function that only the second walk reaches keeps its own entry. An uncertain import that only the second walk finds goes to the entry, as in slice 2, and a limit that it meets goes to the report.
+2. Where it meets a condition that rule 1 decides in another way, a call of rule 2, a call behind a star or in parentheses, the `else` of a loop or `except*`, a second walk reads the whole entry again with both rules. It has a report and limits of its own. A method call of slice 1 is walked again in the same way.
+3. A record of the second walk is added when the first one has no record with the same ID, the same calls and all its values. Nothing is replaced. When a branch that was left out gives one more source, there is a second record beside the old one.
+4. The report is linked (pages with outputs, stored values with pages) without the added records. These are linked with a copy of it, so no old record changes.
+5. A function that only the second walk reaches keeps its own entry. An uncertain import that only the second walk finds goes to the entry, as in slice 2, and a limit that it meets goes to the report.
 
 What this costs: a condition that is decided now, and was not before, takes no old record away; and most of an entry is read twice where the second walk runs.
 `TestSecondWalkOnlyAdds` compares 30 random programs with the second walk off and on, line by line.
 
-**What changes in old records:** rule 3 adds records in the first walk, and the star and the parentheses can give a call a target that it did not have. Everything else is added.
+**What changes in old records:** rule 3 adds records in the first walk. A new record can bring a condition that its entry did not have. Then the ID of the invocation is another one, and so are the IDs of the records of that entry. Everything else is added.
 
 **Not done:** a value that only the second walk sees going into a database is not linked to the page that shows it, as with a method; the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; two functions that call each other, where only the inner call takes the branch.
 A lambda or a comprehension that the old path reads still uses the outer value of a name that it binds itself. It decides no branch any more, but the record can name a source that is not the right one, and removing it would change old records.
@@ -181,7 +182,7 @@ A function that only such a call reaches keeps its old gap "its value flow did n
 What `stage` misses too and this slice leaves to [issue 772](https://github.com/zazzcode/zazzles/issues/772): a `for`, `with` or function inside a `case`, and the names that a `case` binds, have no values there; an argument of a function whose decorator is not known counts as known; a default value that has the name of an earlier parameter gets its value.
 
 **The five questions:** (1) A call runs, and the reader did not look there or took its branch for dead. (2) The two rules; a key, a decorator and `while` for the second, a table, a call and a loop for the first.
-(3) The question is the same in every language. Nobody has measured JavaScript, TypeScript and PHP for it. (4) The simplest version repairs the table and the ten places that the issue names. Of the small programs written for this slice, stage missed 31 conditions and 30 places; that version leaves 22 and 20 of them.
+(3) The question is the same in every language. Of 19 small programs in each language, JavaScript, TypeScript and PHP miss four each: [issue 789](https://github.com/zazzcode/zazzles/issues/789). (4) The simplest version repairs the table and the ten places that the issue names. Of the small programs written for this slice, stage missed 31 conditions and 30 places; that version leaves 22 and 20 of them.
 (5) A call that cannot be followed is as before: the function keeps its own record. A limit is a gap.
 
 ## Files

@@ -39,6 +39,8 @@ type pythonModule struct {
 	src                   []byte
 	hash                  string
 	tree                  *sitter.Tree
+	plainTree             *sitter.Tree          // the file without the stars of starred, or nil
+	starred               map[uint]*sitter.Node // by the end of the call; see called_names.go
 	imports               map[string]pythonImport
 	stars                 []pythonImport // each import *, without a name
 	starFiles             []starFile     // the files of stars, by starsOf
@@ -158,7 +160,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 			s.gaps = append(s.gaps, analysis.Gap{Kind: "work_limit", Detail: "Python source exceeds 2 MiB", At: analysis.Span{File: file, StartLine: 1}})
 			continue
 		}
-		tree := parsePython(p, src)
+		tree := p.Parse(src, nil)
 		if tree == nil {
 			continue
 		}
@@ -169,6 +171,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 			continue
 		}
 		m.declarations(tree.RootNode(), true)
+		m.readStarred(p)
 		s.hasStars = s.hasStars || len(m.stars) > 0
 	}
 	s.indexStaticMutations()
@@ -176,7 +179,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 }
 func (s *pythonSet) close() {
 	for _, m := range s.modules {
-		m.tree.Close()
+		m.close()
 	}
 	s.parser.Close()
 }
@@ -522,8 +525,10 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	if err := s.browserTemplates(out, nil); err != nil {
 		return nil, err
 	}
+	added := s.takeAdded(out, 0)
 	s.linkStorage(out)
 	parse.AssembleXSSClaims(out)
+	out.Uses = append(out.Uses, added...)
 	if err := s.starRoutes(out, general); err != nil {
 		return nil, err
 	}

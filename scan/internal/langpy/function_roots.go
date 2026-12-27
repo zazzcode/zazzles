@@ -359,7 +359,7 @@ func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 		}
 	}
 	for _, t := range taken {
-		if sameWay(t.use, f.use) || t.use.EntryID != f.use.EntryID && carries(t.use, f) {
+		if sameWay(t.use, f.use) && (!f.use.Added || bringsNothing(f.use, t.use)) || t.use.EntryID != f.use.EntryID && carries(t.use, f) {
 			return true
 		}
 	}

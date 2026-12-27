@@ -29,23 +29,28 @@ var (
 
 // readCalls notes when a call was read: the number of the statement that ran last.
 type readCalls struct {
-	at  map[uintptr]int
+	at  map[callSite]int
 	now int
 }
 
 // begin starts a statement, or a part of one that runs by itself, and returns its number.
 func (f *pythonFlow) begin() int {
 	if f.read == nil {
-		f.read = &readCalls{at: map[uintptr]int{}}
+		f.read = &readCalls{at: map[callSite]int{}}
 	}
 	f.read.now++
 	return f.read.now
 }
 
+// endOf names a call by the place where it ends, which is the same without a star before it.
+func (f *pythonFlow) endOf(call *sitter.Node) callSite {
+	return callSite{f.module.file, 0, call.EndByte()}
+}
+
 // markRead notes that a call is read now.
 func (f *pythonFlow) markRead(call *sitter.Node) {
 	if f.read != nil {
-		f.read.at[call.Id()] = f.read.now
+		f.read.at[f.endOf(call)] = f.read.now
 	}
 }
 
@@ -58,7 +63,7 @@ func (f *pythonFlow) readRest(since int, before map[string]pythonValue, parts ..
 	for _, part := range parts {
 		done := uint(0)
 		for _, call := range f.module.callsIn(part) {
-			if f.read.at[call.Id()] >= since {
+			if f.read.at[f.endOf(call)] >= since {
 				continue
 			}
 			if !f.secondOnly() {

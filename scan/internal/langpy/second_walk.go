@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"maps"
+	"reflect"
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -113,13 +114,49 @@ func (s *pythonSet) walkAgain(out *analysis.AnalysisReport, r pythonRoute, at in
 	}
 	for _, u := range again.Uses {
 		if !slices.ContainsFunc(out.Uses, func(o analysis.CandidateUse) bool {
-			return o.ID == u.ID && o.EntryID == u.EntryID && analysis.SameCallPath(o.CallPath, u.CallPath)
+			return sameWay(o, u) && (o.ID == u.ID || s.sameWithStar(o, u)) && bringsNothing(u, o)
 		}) {
 			u.Added = true
 			out.Uses = append(out.Uses, u)
 		}
 	}
 	s.completeUses = len(out.Uses)
+}
+
+// sameWithStar reports two records of one call that has a star before its function. The first walk
+// has the call with the star, so only the end of the place is the same.
+func (s *pythonSet) sameWithStar(a, b analysis.CandidateUse) bool {
+	m := s.modules[b.Sink.Span.File]
+	return m != nil && m.starred[uint(b.Sink.Span.EndByte)] != nil && a.Kind == b.Kind && a.Sink.Span.File == b.Sink.Span.File && a.Sink.Span.EndByte == b.Sink.Span.EndByte
+}
+
+// bringsNothing reports a record whose values another one has too, each on the same way.
+func bringsNothing(u, by analysis.CandidateUse) bool {
+	return !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool {
+		return !slices.ContainsFunc(by.Dependencies, func(o analysis.Dependency) bool { return reflect.DeepEqual(d, o) })
+	})
+}
+
+// takeAdded takes the added records from this place on out of the report and returns them
+// linked with all the others. The report is linked without them, so none of its records changes.
+func (s *pythonSet) takeAdded(out *analysis.AnalysisReport, from int) []analysis.CandidateUse {
+	old := func(u analysis.CandidateUse) bool { return !u.Added }
+	if !slices.ContainsFunc(out.Uses[from:], func(u analysis.CandidateUse) bool { return u.Added }) {
+		return nil
+	}
+	all := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts, Uses: slices.Clone(out.Uses[from:])}
+	for i := range all.Uses {
+		u := &all.Uses[i]
+		u.Context, u.Gaps, u.Dependencies = slices.Clone(u.Context), slices.Clone(u.Gaps), slices.Clone(u.Dependencies)
+		if u.XSS != nil {
+			xss := *u.XSS
+			u.XSS = &xss
+		}
+	}
+	out.Uses = append(out.Uses[:from], slices.DeleteFunc(out.Uses[from:], func(u analysis.CandidateUse) bool { return u.Added })...)
+	s.linkStorage(all)
+	parse.AssembleXSSClaims(all)
+	return slices.DeleteFunc(all.Uses, old)
 }
 
 // inSecondWalk is a noted call as the second walk runs it, with limits of that walk.

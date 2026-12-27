@@ -305,7 +305,7 @@ func TestCallsReadAloneAtTheLastDepth(t *testing.T) {
 }
 
 // The marks around the function of a call are no part of its name, and no place moves.
-func TestParsePythonReadsTheFunctionOfACall(t *testing.T) {
+func TestTheFunctionOfACallHasNoMarks(t *testing.T) {
 	for _, c := range []struct{ line, want string }{
 		{"[*go(w)]", "go"}, {"{*a.b(w)}", "a.b"}, {"[*a[0](w)]", "a[0]"}, {"(go)(w)", "go"}, {"((a.b))(w)", "a.b"}, {"[*(go)(w)]", "go"},
 		{"(a or b)(w)", "(a or b)"}, {"(go\n)(w)", "go"}, {"[*\n go(w)]", "go"}, {"*go(w), 1", "*go"}, {"[*go, f(w)]", "f"},
@@ -321,7 +321,7 @@ func TestParsePythonReadsTheFunctionOfACall(t *testing.T) {
 			if n.Kind() != "call" {
 				return
 			}
-			fn := calledFunction(n)
+			fn := calledFunction(m.withoutStar(n))
 			got = append(got, pyText(m, fn))
 			if int(fn.StartByte()) != strings.Index(c.line, c.want) {
 				t.Errorf("%s: the function starts at %d", c.line, fn.StartByte())

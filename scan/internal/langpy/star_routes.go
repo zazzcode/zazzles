@@ -89,9 +89,11 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 	if err := s.browserTemplates(out, files); err != nil {
 		return err
 	}
+	more := s.takeAdded(out, uses)
 	added := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts, Uses: out.Uses[uses:]}
 	s.linkStorage(added)
 	parse.AssembleXSSClaims(added)
+	out.Uses = append(out.Uses, more...)
 	return nil
 }
 

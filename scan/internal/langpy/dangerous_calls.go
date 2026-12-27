@@ -118,7 +118,7 @@ func (s *pythonSet) dangerousFunctions() (holds map[string]bool, sites map[strin
 			found := false
 			switch n.Kind() {
 			case "call":
-				found = s.dangerousName(m, calledFunction(n)) || s.sensitiveLogCall(m, n)
+				found = s.dangerousName(m, calledFunction(m.withoutStar(n))) || s.sensitiveLogCall(m, n)
 			case "string":
 				found = !docstring(n) && statementWords.MatchString(pyText(m, n))
 			case "aliased_import": // from subprocess import run as r, inside of a function

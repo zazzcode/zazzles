@@ -3,6 +3,7 @@ package langpy
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,9 +11,12 @@ import (
 )
 
 // newlyRead is code around a handler whose branches the first walk leaves out.
-const newlyRead = `import os
+const newlyRead = `import html
+import os
 from flask import Flask, request
+from jinja2 import Environment, FileSystemLoader
 site = Flask(__name__)
+pages = Environment(loader=FileSystemLoader('pages'))
 KINDS = {'1': 'full', '2': 'short'}
 kept = {}
 def keep(v):
@@ -70,6 +74,8 @@ func TestNewlyReadCodeTakesNoCallOfALimit(t *testing.T) {
 		{"method in a branch before others", "", branch + "    Report().publish(w)\n" + lines(24, "Report().row(w)"), "keep(w)"},
 		{"method that holds the only branch", "", "Report().choose(w)", "keep(w)"},
 		{"keys", "", lines(30, "kept[keep(w)] = 1"), "run(w)"},
+		{"behind a star", "", lines(30, "y = [*keep(w)]"), "run(w)"},
+		{"in parentheses", "", lines(30, "(keep)(w)"), "run(w)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			body := "    " + strings.ReplaceAll(strings.TrimRight(c.lines, "\n")+"\n"+c.last, "\n", "\n    ")
@@ -78,6 +84,61 @@ func TestNewlyReadCodeTakesNoCallOfALimit(t *testing.T) {
 				t.Errorf("a command gets %s", got)
 			}
 		})
+	}
+}
+
+// An added record stands beside the old ones: it takes no page from them, and it is there when
+// a branch gives a further value.
+func TestAddedRecordsStandBesideTheOld(t *testing.T) {
+	for _, c := range []struct {
+		name, lines string
+		old, added  int
+	}{
+		{"a page that a branch escapes", "body = pages.get_template('list.html').render(q=w)\nif kind == 'full':\n    return '<pre>' + html.escape(body) + '</pre>'\nshow(body)\nreturn 'x'", 1, 1},
+		{"a branch without the check", "q = html.escape(w)\nif kind == 'full':\n    q = w\nreturn '<p>' + q + '</p>'", 1, 1},
+		{"a branch with the same value", "q = '<p>' + w\nif kind == 'full':\n    print(q)\nreturn q", 1, 0},
+		{"a call behind a star", "y = [*os.popen(w)]\nreturn 'x'", 0, 1},
+		{"a command in a branch", "c = 'ls ' + str(int(w))\nif kind == 'full':\n    c = 'ls ' + w\nos.system(c)", 1, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, r := methodRecords(t, map[string]string{"pages/list.html": "<p>{{ q }}</p>", "main.py": newlyRead + "@site.get('/x')\ndef view():\n    w = request.args['w']\n    kind = KINDS[request.args['kind']]\n    " + strings.ReplaceAll(c.lines, "\n", "\n    ") + "\n"})
+			old, added := 0, 0
+			for _, u := range r.Uses {
+				if e := u.Kind; e != "xss_candidate" && e != "command_execution_candidate" || !strings.HasPrefix(u.Dependencies[0].Source.Text, "request") {
+					continue
+				}
+				if u.Added {
+					added++
+				} else {
+					old++
+				}
+			}
+			if old != c.old || added != c.added {
+				t.Errorf("%d old and %d added records, want %d and %d", old, added, c.old, c.added)
+			}
+		})
+	}
+}
+
+// A statement behind a star has one record, although only the second walk knows its call.
+func TestAStarGivesNoSecondRecord(t *testing.T) {
+	_, r := methodRecords(t, map[string]string{"main.py": "import sqlite3\n" + newlyRead + "@site.get('/x')\ndef view():\n    w = request.args['w']\n    conn = sqlite3.connect('a.db')\n    rows = [*conn.execute(\"select * from users where n='\" + w + \"'\")]\n    return 'x'\n"})
+	if n := len(slices.DeleteFunc(slices.Clone(r.Uses), func(u analysis.CandidateUse) bool { return u.Kind != "sql_query_candidate" })); n != 1 {
+		t.Errorf("%d records of the statement, want 1", n)
+	}
+}
+
+// The same for a function that no entry leads to.
+func TestAddedRecordOfAFunction(t *testing.T) {
+	_, r := methodRecords(t, map[string]string{"main.py": newlyRead + "def export(w, form):\n    kind = KINDS[form]\n    c = 'ls ' + str(int(w))\n    if kind == 'full':\n        c = 'ls ' + w\n    os.system(c)\n"})
+	var got []bool
+	for _, u := range r.Uses {
+		if u.Sink.Text == "os.system(c)" {
+			got = append(got, u.Added)
+		}
+	}
+	if fmt.Sprint(got) != "[false true]" {
+		t.Errorf("records of the command, added or not: %v", got)
 	}
 }
 
@@ -119,7 +180,7 @@ func TestSecondWalkOnlyAdds(t *testing.T) {
 	first, added := 0, 0
 	for seed := range uint64(30) {
 		source := randomProgram(rand.New(rand.NewPCG(seed, 736)))
-		_, r := methodRecords(t, map[string]string{"main.py": source})
+		_, r := methodRecords(t, map[string]string{"main.py": source, "pages/list.html": "<p>{{ q }}</p>"})
 		if t.Failed() {
 			t.Fatalf("program %d:\n%s", seed, source)
 		}
@@ -134,7 +195,7 @@ func TestSecondWalkOnlyAdds(t *testing.T) {
 // randomProgram has routes and functions that call each other, near the limits of calls.
 func randomProgram(r *rand.Rand) string {
 	pick := func(of ...string) string { return of[r.IntN(len(of))] }
-	calls := []string{"keep(w)", "run(w)", "run(str(int(w)))", "Report().row(w)", "Report().rows(w)", "Report().publish(w)", "named(v=w)", "open('/d/' + w)", "kept[run(w)] = 1", "kept[keep(w)] = 1", "eval(w)", "w = w.strip()", "kind = KINDS[w]"}
+	calls := []string{"keep(w)", "run(w)", "run(str(int(w)))", "Report().row(w)", "Report().rows(w)", "Report().publish(w)", "named(v=w)", "open('/d/' + w)", "kept[run(w)] = 1", "kept[keep(w)] = 1", "y = [*keep(w)]", "y = [*run(w), 1]", "(keep)(w)", "(run)(w)", "body = pages.get_template('list.html').render(q=w)", "show(body)", "eval(w)", "w = w.strip()", "kind = KINDS[w]"}
 	var block func(indent string, depth int) string
 	block = func(indent string, depth int) string {
 		var b strings.Builder
@@ -153,7 +214,7 @@ func randomProgram(r *rand.Rand) string {
 					b.WriteString(indent + "else:\n" + block(in, depth-1))
 				}
 			case 2:
-				b.WriteString(indent + "if " + pick("kind != 'full'", "not flag", "not w") + ":\n" + in + "return " + pick("w", "'x'", "keep(w)") + "\n")
+				b.WriteString(indent + "if " + pick("kind != 'full'", "not flag", "not w") + ":\n" + in + "return " + pick("w", "'x'", "keep(w)", "'<p>' + html.escape(body)", "body") + "\n")
 			case 3:
 				b.WriteString(indent + "try:\n" + block(in, depth-1) + indent + pick("except ValueError", "except* ValueError") + ":\n" + in + pick("pass", "run(w)", "flag = True") + "\n")
 			case 4:
@@ -176,7 +237,7 @@ func randomProgram(r *rand.Rand) string {
 		source += fmt.Sprintf("def other%d(w, flag=False, kind='a'):\n", i) + block("    ", 2)
 	}
 	for i := range 2 {
-		source += fmt.Sprintf("@site.get('/r%d')\ndef view%d():\n    w = request.args['w']\n    flag, kind = False, KINDS[w]\n", i, i) + block("    ", 3) + "    return 'x'\n"
+		source += fmt.Sprintf("@site.get('/r%d')\ndef view%d():\n    w = request.args['w']\n    flag, kind, body = False, KINDS[w], w\n", i, i) + block("    ", 3) + "    return 'x'\n"
 	}
 	return source
 }

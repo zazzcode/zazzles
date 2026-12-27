@@ -12,7 +12,10 @@ import (
 
 func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	m := f.module
-	fn := calledFunction(n)
+	if plain := m.withoutStar(n); plain != n && f.secondOnly() {
+		n = plain
+	}
+	fn := f.called(n)
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {

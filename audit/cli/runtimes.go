@@ -87,8 +87,8 @@ func (b *bundle) captureRuntimes(f model.Findings, target string, walk platformW
 }
 
 // javaLevels reads the Java level of each POM file of a Maven project from the files of the target
-// and from the parents that the resolution already read. It sends no request. For a project with a
-// supplied inventory only its own pom.xml is read.
+// and from the parents that the resolution already read. It sends no request. A project
+// with a supplied inventory has one POM file, its pom.xml.
 func (b *bundle) javaLevels(dir string, read func(string) ([]byte, error)) []maven.JavaLevel {
 	input := b.maven[dir]
 	options := maven.Options{Files: input.Files, Parsed: maven.NewParsed()}
@@ -98,11 +98,13 @@ func (b *bundle) javaLevels(dir string, read func(string) ([]byte, error)) []mav
 	members := options.Members
 	if len(members) == 0 {
 		file := path.Join(dir, "pom.xml")
-		data, err := read(file)
-		if err != nil {
-			return nil
+		if members = []string{file}; input.Files[file] == nil {
+			data, err := read(file)
+			if err != nil {
+				return nil
+			}
+			options.Files = map[string][]byte{file: data}
 		}
-		options.Files, members = map[string][]byte{file: data}, []string{file}
 	}
 	var levels []maven.JavaLevel
 	for _, file := range members {

@@ -153,7 +153,9 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
 - **Version files.** A `.sdkmanrc` or `.tool-versions` that names no Java does not end the walk up to an ancestor.
 - **Parents.** Audit takes a level from a parent of Maven Central when the audit of the packages read that parent.
   When a parent was not read, the level is open, because that parent can set another one. The declaration then keeps
-  the level that the POM states, names no line and has `parent_not_read`. No request is added.
+  the level that the POM states, names no line and has `parent_not_read`. No request is added. For a project with a
+  supplied inventory, Audit reads the project's own `pom.xml` and its parents in the repository. It reads no documents of
+  Maven Central for such a project, so a parent there counts as read only when another project of the run needed it.
 - **Parts of Maven that Audit does not follow.** In three cases, in the POM or in a parent, the declaration names no line
   and has `unsupported_syntax`: an `<execution>` of the compiler plugin sets a level; a compiler plugin that sets a level
   has an `<inherited>` that is not `true`; or a profile sets a level and Audit cannot judge its condition, as with a JDK,

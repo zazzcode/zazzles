@@ -139,6 +139,32 @@ func TestJavaOpenLevelInText(t *testing.T) {
 	}
 }
 
+// TestJavaLevelWithSuppliedInventory: a parent in the repository is read for a project with a
+// supplied inventory too, also when no project of the run is resolved by Audit.
+func TestJavaLevelWithSuppliedInventory(t *testing.T) {
+	useSnapshot(t, freshness.Embedded())
+	document := get(t, filepath.Join(suppliedData, "small.json"))
+	for _, supplied := range [][]string{{"routes"}, {".", "routes", "drivers"}} {
+		target, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+		put(t, filepath.Join(target, "pom.xml"), []byte(fleetPom))
+		for _, name := range []string{"routes", "drivers"} {
+			put(t, filepath.Join(target, name, "pom.xml"), []byte(modulePom(name, "")))
+		}
+		args := []string{"run", "--target", target, "--out", out}
+		for _, dir := range supplied {
+			args = append(args, "--java-inventory", dir+"="+suppliedInventory(t, document))
+		}
+		mavenScanner(t, cleanScan("org.example:text@1.2", "org.example:io@3.0"), 0)
+		invoke(releaseLists(t, nil), args...)
+		f := findings(t, out)
+		row := runtimeRow(t, f, "routes", "project", "")
+		if d := rowDeclarations(f, row); row.Status != "supported" || !slices.Equal(rowLines(row), []string{"17"}) || len(d) != 1 || d[0].File != "pom.xml" ||
+			d[0].Line != 3 || d[0].Binding != "inherited" {
+			t.Errorf("supplied %v: %+v %+v", supplied, row, d)
+		}
+	}
+}
+
 // TestOlderBundleWithoutJava: a bundle whose snapshot has no Java replays on a build that has it,
 // and its Java project still has no row.
 func TestOlderBundleWithoutJava(t *testing.T) {

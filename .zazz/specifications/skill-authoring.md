@@ -7,9 +7,10 @@ the development framework. The authoring rules live in Zazzles and can evolve in
 ## Delivery and scope
 
 One PR on `zazz-skill-authoring` in the assigned `zazz-framework-improvements` worktree,
-estimated 20 files. Start from the reviewed [standards catalog](https://github.com/zazzcode/zazzles/pull/796).
-Integrate after the [workflow changes](https://github.com/zazzcode/zazzles/pull/797).
-Check both versions of the methodology and catalog when bringing the branches together.
+estimated 21 counted files including both paths of the rename. Base the draft on
+`zazz-agent-guidance` after [discovery](https://github.com/zazzcode/zazzles/pull/796)
+and [workflow](https://github.com/zazzcode/zazzles/pull/797). Keep the workflow's plan
+terminology, worktree rules and Markdown exceptions when updating the links.
 The owner reviews and merges. Keep the existing target installation, code, tests, settings,
 upstream framework and other worktrees unchanged.
 
@@ -57,4 +58,17 @@ rule or conflicting reference against its source before publishing.
 
 ## Implementation and review change log
 
-No contract changes.
+### 2026-12-27 17:09 UTC — Review order
+
+**Source.** The owner requested the split in a separate PR after the standards changes.
+
+**Changed section.** [Delivery and scope](#delivery-and-scope).
+
+**Rationale.** The changes share the methodology and catalog. Review the authoring rules
+on top of the final workflow so reviewers can see exactly which skill references changed.
+
+**Summary.** Use the workflow branch as the base. Count the paths of the rename under
+the base's size rules.
+
+**Verification impact.** Compare the old sections with the reviewed parent. Repeat
+routing, references, metadata and size checks against that parent.

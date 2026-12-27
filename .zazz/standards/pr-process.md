@@ -106,6 +106,9 @@ Before implementation, plan dependent and independent deliverables under
 [checkpoint](pr-slices.md#limits-and-checkpoints), [exception](pr-slices.md#declare-generated-output-and-exceptions)
 and [review](pr-slices.md#review-of-a-draft-pull-request) rules there.
 
+Check [document length, exemptions and navigation](markdown-structure.md#document-length)
+separately from the PR file count. A document exemption does not change how a PR is counted.
+
 ## No transitional cruft on merge
 
 Transitional types, parameters, and interfaces added "for the migration" are removed in the same PR if
@@ -210,10 +213,36 @@ in verification and needs no alert. Editing an existing assertion in a new file 
   check that its base reads `stage` before merging it.
 - To test a pull request against `stage` itself, merge `stage` into its branch and push, or close and reopen it.
   Re-running the jobs keeps the old base.
-- Feature/deliverable PRs target `stage`; human release promotion alone targets `main`.
+- All fixes go through `stage`. Standalone and bottom PRs target `stage`. For dependent PRs
+  use [stack bases](pr-slices.md#stacks). Human release promotion alone targets `main`.
 - **Agents do not merge PRs.** A human reviewer approves and merges.
 - Do not merge locally into `stage`; the PR is the integration path.
 - Release promotion (`stage` → `main` plus a version tag) is human-operated.
+
+## Evidence and human review
+
+Each draft MUST link the [contract](agent-execution.md#authorization-and-delivery) and
+show which acceptance criteria have automated or manual evidence, missing checks and risk.
+Include reviewer instructions with the areas that need attention, steps and expected results,
+standards checked, provenance affecting trust, and any clarification to the contract.
+For broad changes explain the decomposition. For a stack include the order, parent assumptions
+and checks per layer. Apply [test change alerts](#test-change-alert) first.
+
+Use the [review strategy](../docs/human-in-loop-pr-review-strategy.md#risk-signals) to recommend
+the level of human review and explain why. These tiers come from that guide. Changing the
+tier requires a visible explanation. Every tier retains independent passes and human approval.
+Prefer an owner with relevant domain knowledge. Reviewers can raise or lower the tier to
+reflect actual risk.
+
+| Tier | Human review |
+| --- | --- |
+| Automated | A human verifies low-risk, well-tested mechanical work or documentation with the help of deterministic checks. |
+| Standard | Normal behavior changes need complete evidence and one human approval. Bring in a module owner for specialized or fragile areas. |
+| Critical | Significant data, production, security or external contract risk requires owner or CODEOWNER approval, stronger regression evidence and another reviewer or domain lead for wide impact. |
+| Large exception | Explain why a split is impractical, get reviewer consent and supply a review map, hotspots and stronger tests and runtime evidence. Follow the separate [size exception rules](pr-slices.md#declare-generated-output-and-exceptions) when applicable. |
+
+Before merge the human verifies approvals, current base or equivalent validation, resolution
+of blocking feedback and rollback or monitoring plans where relevant.
 
 ## Review passes run in series
 
@@ -240,7 +269,7 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   tells the owner in a few lines what is open and why, and proposes a way on: split the change, simplify it, or fix it and
   do one more pass. Fixes and further passes wait for the owner's word. A pull request with an open `[boulder]`, `[rock]`
   or `[pebble]` is never called ready, whatever the number of passes.
-- **An independent agent reviews.** It also says whether the approach is right, not only whether the code is.
+- **A fresh independent agent reviews each pass.** It also says whether the approach is right, not only whether the code is.
   [Models for each role](project-preferences.md#models-for-each-role) says which model reviews, builds and fixes. That table
   takes precedence over a model named in an older specification.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
@@ -273,6 +302,9 @@ Pass 3 at commit C: checks the fix and finds nothing that needs a change. Nothin
 - A pull request is ready for the owner when its review passes ended as [Review passes run in series](#review-passes-run-in-series)
   says, every `[boulder]`, `[rock]` and `[pebble]` is fixed and checked or its rejection is accepted by the owner, each proposed
   extension has a linked issue, its gates passed and it has no conflict. Say which is missing.
+
+Only the lead completing the [review and fix loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#ready)
+may mark a verified draft Ready. A green check or a single review cannot do that alone.
 
 ## Codex contribution credit
 

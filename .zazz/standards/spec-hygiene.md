@@ -6,17 +6,24 @@ last_updated_at: 2026-12-27
 
 This standard covers the quality of a Zazzles implementation contract. Use
 [docs hygiene](docs-hygiene.md) for writing and [reference structure](docs-hygiene-reference-structure.md)
-for citations.
+for citations. Follow [Markdown structure](markdown-structure.md#proposals-specifications-and-implementation-plans)
+for long specifications and their length exemption.
 
 ## Where the contract lives
 
 Zazzles tracks specifications in [`.zazz/specifications/`](../specifications/README.md#storage-policy).
 A branch can carry a contract before it lands. Record its entry in the
 [specification index](../specifications/spec-index.md#maintaining-this-index).
+
 A sufficiently detailed [bug report](bug-fixes.md#define-the-contract) or
 [simple task](../docs/human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks) can serve as
 the tracked contract for narrow work. A run log is working history. Reviewers must be able
 to verify the contract from a different checkout.
+
+For a **work bundle**, link each specification to the relevant part of its
+[implementation plan](implementation-planning.md#one-plan-per-outcome). Name the
+slice and the [supporting material](implementation-planning.md#supporting-material)
+that informs its acceptance checks. Keep shared decisions in the plan.
 
 ## Paths are repository-relative, never absolute
 
@@ -46,7 +53,7 @@ needs. A superseded contract provides history. Copying it forward can reinstate 
 ### Desired ✅
 
 ```markdown
-Use [file size thresholds, section 2](../standards/code-structure.md#2-file-size-thresholds)
+Use [document length](markdown-structure.md#document-length)
 when splitting the reference guide.
 ```
 

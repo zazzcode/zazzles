@@ -48,4 +48,5 @@ PHP, Maven and Gradle. An ecosystem differs only in how its upgrade steps are fo
 
 ## Specifications
 
-None yet. The first one names the record of a plan and the order of its pull requests for every ecosystem.
+None yet. The [proposed outline](series-outline.md) lists nine specifications in the order to write them, with a
+measurement on saved bundles before the first. The owner has not approved it.

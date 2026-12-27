@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
@@ -471,6 +472,41 @@ func TestMavenMinimumOfCleanProject(t *testing.T) {
 	listed := inventory.Inventory{Releases: []inventory.Releases{{Name: "g:a", Versions: []string{"1"}}}}
 	if got := b.inventoryAgeCondition(listed); got != "" {
 		t.Errorf("releases without a time: %q", got)
+	}
+}
+
+// A registry that does not answer for the page of a release, or asks to wait an hour, costs a run 30 seconds and one
+// request. The clock is that of synctest, so the test waits for nothing.
+func TestMavenFolderTimeout(t *testing.T) {
+	names := []string{"g:a", "g:b", "g:c"}
+	for _, kind := range []string{"no answer", "503"} {
+		synctest.Test(t, func(t *testing.T) {
+			asked := 0
+			b := bundle{minReleaseAge: 24 * time.Hour, mavenRegistry: maven.NewHTTPRegistry("t", adviceTransport(func(r *http.Request) (*http.Response, error) {
+				if !strings.HasSuffix(r.URL.Path, "/") {
+					reply := listReply(*releaseListText("1", "2"))
+					reply.Header.Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
+					return reply, nil
+				}
+				if asked++; kind == "503" {
+					return &http.Response{StatusCode: http.StatusServiceUnavailable, Header: http.Header{"Retry-After": {"3600"}}, Body: http.NoBody}, nil
+				}
+				<-r.Context().Done()
+				return nil, r.Context().Err()
+			}))}
+			b.Manifest.GeneratedAt = time.Now().UTC().Format(time.RFC3339Nano)
+			packages, rows := inventory.Inventory{}, []string{}
+			for _, name := range names {
+				packages.Releases = append(packages.Releases, inventory.Releases{Name: name, Versions: []string{"1", "2"}})
+				rows = append(rows, `{"package":{"name":"`+name+`","version":"1","ecosystem":"Maven"},"vulnerabilities":[{"id":"GHSA-2222-2222-2222","affected":[{"package":{"ecosystem":"Maven","name":"`+
+					name+`"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"2"}]}]}]}]}`)
+			}
+			start := time.Now()
+			b.readReleaseAges(t.Context(), &packages, []byte(`{"results":[{"source":{"type":"sbom"},"packages":[`+strings.Join(rows, ",")+`]}]}`))
+			if took := time.Since(start); took != 30*time.Second || asked != 1 || !b.releaseTimesFailed {
+				t.Errorf("%s: %v and %d requests, failed %v; want 30s and 1", kind, took, asked, b.releaseTimesFailed)
+			}
+		})
 	}
 }
 

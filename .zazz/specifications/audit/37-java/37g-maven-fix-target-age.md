@@ -139,7 +139,7 @@ Tests are in `audit/cli` unless a package is named. Times come from a stub of th
 | 12 | The reason beside a package does not say that no release clears what the young one clears, and the text about it stays short | `TestFixReasonBesideYoungRelease` in `internal/report`, `TestTooNewRowsAreBounded` in `internal/model`, `TestMavenNextReleaseAge` |
 | 13 | A release that is too young does not change the answer among the others, on random ranges that overlap and end in both ways; one that would be the target is named; the times that were read are enough to give it again | `TestYoungReleasesChangeNothing` in `internal/parse/maveninv`, `TestMavenYoungReleaseTakesNoTarget` |
 | 14 | An `enrich` step changes no target of a Java project. A comparison reports no change of its minimum after such a step, or when all its packages were repaired | `TestMavenMinimumAfterEnrich`, `TestMavenMinimumOfCleanProject` |
-| 15 | After the first failed read, no other release is asked | `TestMavenFailedTimeEndsTheQuestions` |
+| 15 | After the first failed read, no other release is asked. A registry that does not answer, or asks to wait an hour, costs a run 30 seconds and one request | `TestMavenFailedTimeEndsTheQuestions`, `TestMavenFolderTimeout` |
 
 ## 7. Halt conditions
 

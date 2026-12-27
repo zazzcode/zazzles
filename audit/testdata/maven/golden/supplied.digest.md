@@ -13,7 +13,7 @@ Publishers' own advisories: not checked. Audit does not ask the publishers of Gr
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (gradle): tool `osv-scanner 2.7.1`, Gradle packages from the supplied inventory `bom.json` `sha256:874e0e31`; copies not computed (not built yet for Gradle).
+- Project `.` (gradle): tool `osv-scanner 2.7.1`, Gradle packages from the supplied inventory `bom.json` `sha256:874e0e31`; copies not computed (not built yet for Gradle). Release age: declared none; effective 1440 minutes (`zazzles-floor`).
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
 - Publisher advisories: not checked; Audit does not ask the publishers of Gradle packages yet.
 - Usage scan: not assessed.

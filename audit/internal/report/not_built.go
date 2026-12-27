@@ -28,13 +28,15 @@ func newNotBuilt(projects []model.Project) notBuilt {
 
 // fixReason says why a vulnerable package has no fix target, or why its target leaves advisories open, and
 // names at most one later release. It is "" for an ecosystem whose reader does not decide the target.
-// Rule: it prints the facts of maveninv.FactsOf and concludes nothing itself.
-func fixReason(ecosystem string, l model.Library, releases map[string][]string) string {
+// Rule: it prints the facts of maveninv.FactsOf and concludes nothing itself. So what a release clears or leaves is said
+// from the saved release list and the ranges, whether the release is young or old. It follows model.FixAgeText, which names
+// a release for each advisory that only young ones clear, and does not repeat those. age gives the state of a release, and is nil without saved times.
+func fixReason(ecosystem string, l model.Library, releases map[string][]string, age func(name, version string) string) string {
 	if !model.EcosystemOf(ecosystem).ReaderFix || len(l.Advisories) == 0 || l.Fix.Target != "" && len(l.Fix.Unresolved) == 0 {
 		return ""
 	}
 	f := maveninv.FactsOf(l, releases)
-	if l.Fix.Target == "" && f.Named > 0 {
+	if l.Fix.Target == "" && f.Named > 0 && !f.Together {
 		text := "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories."
 		if f.OtherKind {
 			text += " " + sameKind
@@ -42,10 +44,31 @@ func fixReason(ecosystem string, l model.Library, releases map[string][]string) 
 		return text
 	}
 	here, text := "this version", "No advisory states a fix for the range that holds this version. Of the advisories, "
-	if l.Fix.Target != "" {
+	switch {
+	case l.Fix.Target != "" && len(l.Fix.TooNew) > 0: // The text before says what the target clears.
+		here, text = "the target", "Of the unresolved advisories, "
+	case l.Fix.Target != "":
 		here, text = "the target", "The target is the lowest release that clears the other advisories. Of the unresolved, "
+	case f.Untold > 0:
+		text = "Of the advisories, "
+	case f.Named > 0: // One young release clears all that name a fixed version, and the text before speaks of those.
+		text = "Of the other advisories, "
 	}
-	return text + strings.Join(openCases(f, here), "; ") + ". " + nextRelease(f, here)
+	cases := openCases(f, here)
+	if len(cases) == 0 {
+		return ""
+	}
+	text += strings.Join(cases, "; ") + ". " + nextRelease(f, here)
+	if f.Next == "" || age == nil {
+		return text
+	}
+	switch age(l.Name, f.Next) {
+	case "ineligible":
+		text += " It is younger than the minimum release age."
+	case "unknown":
+		text += " Audit does not know its age, and it can be younger than the minimum release age."
+	}
+	return text
 }
 
 // openCases gives a clause for each case of the open advisories.
@@ -60,7 +83,8 @@ func openCases(f maveninv.Facts, here string) []string {
 		{f.Unread, "gives", "give", " no version range that Audit can read"},
 		{f.Outside, "has", "have", " ranges that do not hold " + here + ", but the whole record does not confirm that " + here + " is clear"},
 		{f.Later, "names", "name", " a fixed version only for a later range of versions"},
-		{f.Named, "is", "are", " cleared by no later stable release of the same kind"},
+		{f.Untold, "names", "name", " a fixed version"},
+		{f.Named - f.Cleared, "is", "are", " cleared by no later stable release of the same kind"},
 	} {
 		if c.n > 0 {
 			parts = append(parts, pluralize(c.n, c.one, c.many)+c.rest)

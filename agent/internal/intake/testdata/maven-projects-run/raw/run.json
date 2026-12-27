@@ -28,6 +28,7 @@
       "max_age": "24h0m0s",
       "remediation_facts": false,
       "inspect_artifacts": false,
+      "min_release_age": "24h0m0s",
       "package_freshness": false,
       "package_freshness_include": [],
       "timeout": "5m0s",
@@ -40,6 +41,7 @@
       "--max-age=24h0m0s",
       "--remediation-facts=false",
       "--inspect-artifacts=false",
+      "--min-release-age=24h0m0s",
       "--package-freshness=false",
       "--timeout=5m0s",
       "--no-input=false"

@@ -53,7 +53,7 @@ Audit a repository with npm, pnpm, Yarn, pinned Python inputs, Composer lockfile
 A Gradle project needs an [inventory that its build writes](docs/audit/guides/running.md#java-inventory-from-the-build).
 Dependency Audit reports affected versions, advisory sources, dependency paths,
 production and development scope, and possible fix targets. It also reports
-Node.js, Python and PHP runtime lifecycle evidence from repository declarations
+Node.js, Python, PHP and Java runtime lifecycle evidence from repository declarations
 and supplied observations. Check project coverage and unresolved evidence before
 acting on the totals. Audit does not check GitHub Actions or scan container images
 ([known limitations](docs/audit/README.md#known-limitations)).

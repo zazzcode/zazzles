@@ -25,11 +25,14 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	if pythonStatementHook != nil {
 		pythonStatementHook(f.module, n)
 	}
+	since := f.begin()
 	switch n.Kind() {
 	case "expression_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			expr := n.NamedChild(i)
+			before := f.valuesBefore(expr)
 			v := f.eval(expr)
+			f.readRest(since, before, expr)
 			f.markGuard(expr, v)
 		}
 	case "return_statement":
@@ -39,6 +42,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 				recorded = len(f.report.Uses)
 			}
 			v := f.eval(expr)
+			f.readRest(since, nil, expr)
 			f.returns = pyCombine(f.returns, f.keepLate(v))
 			if f.depth == 0 && !v.rendered && f.general() && f.route.function == nil && fromOutside(v) && hasMarkup(v) && !f.otherContent(expr, expr) && !returnsData(expr) {
 				f.recordXSS(f.module.evidence(namedHTMLKind, expr), v, "html_text", nil)
@@ -54,6 +58,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		return true
 	case "raise_statement":
 		f.evalChildren(n)
+		f.readRest(since, nil, n)
 		return true
 	case "if_statement":
 		return f.conditional(n)
@@ -66,12 +71,18 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		if n.Kind() == "for_statement" {
 			items = f.eval(n.ChildByFieldName("right")) // it runs once, whether the body runs or not
 		}
+		f.readRest(since, nil, n.ChildByFieldName("left"), n.ChildByFieldName("right"), n.ChildByFieldName("condition"))
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
 		b.loopItems(n.ChildByFieldName("left"), items)
 		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)
+		if last := n.ChildByFieldName("alternative"); last != nil && f.secondOnly() { // it runs when no break ends the loop
+			e := f.clone()
+			e.block(pyBody(last))
+			f.merge(f.clone(), e)
+		}
 	case "import_statement", "import_from_statement":
 		// Local imports are resolved with lexical shadowing checks at their use sites.
 		temp := *f.module
@@ -86,6 +97,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
 		}
 		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure}}
+		f.readRest(since, nil, n)
 		return false
 	case "decorated_definition":
 		if fn := n.ChildByFieldName("definition"); fn != nil && fn.Kind() == "function_definition" {
@@ -93,11 +105,12 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			f.env[pyText(f.module, fn.ChildByFieldName("name"))] = pythonValue{unknown: true, gaps: []analysis.Gap{gap}}
 			f.gaps = append(f.gaps, gap)
 		}
-		return false
+		f.readRest(since, nil, n)
 	case "class_definition":
-		return false
+		f.readRest(since, nil, n)
 	default:
 		f.evalChildren(n)
+		f.readRest(since, nil, n)
 	}
 	return false
 }
@@ -159,8 +172,10 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		open = open || i == 1 && failed != nil
 		rest.late = late || i > 1 || open
 		test := clause.ChildByFieldName("condition")
+		since := rest.begin()
 		rest.eval(test)
-		outcome, known := rest.constantCondition(test)
+		rest.readRest(since, nil, test)
+		outcome, known := rest.decided(test)
 		if known && outcome {
 			rest.late = late || i > 1
 			rest.under("branch_precondition", test, true)
@@ -225,11 +240,13 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 }
 
 func (f *pythonFlow) withBlock(n *sitter.Node) bool {
+	since := f.begin()
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		c := n.NamedChild(i)
 		if c.Kind() == "with_clause" {
 			for j := uint(0); j < c.NamedChildCount(); j++ {
 				item := c.NamedChild(j)
+				before := f.valuesBefore(item)
 				v := item.ChildByFieldName("value")
 				if v == nil && item.NamedChildCount() > 0 {
 					v = item.NamedChild(0)
@@ -243,6 +260,7 @@ func (f *pythonFlow) withBlock(n *sitter.Node) bool {
 				} else {
 					f.eval(v)
 				}
+				f.readRest(since, before, item)
 			}
 		}
 	}
@@ -292,11 +310,16 @@ func (f *pythonFlow) tryBlock(n *sitter.Node) bool {
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		c := n.NamedChild(i)
-		if c.Kind() != "except_clause" {
+		if c.Kind() != "except_clause" && (c.Kind() != "except_group_clause" || !f.secondOnly()) {
 			continue
 		}
 		branch := base.clone()
 		branch.context = append(branch.context, f.module.evidence("exception_precondition", c))
+		for j, since := uint(0), branch.begin(); j < c.NamedChildCount(); j++ {
+			if part := c.NamedChild(j); part.Kind() != "block" {
+				branch.readRest(since, nil, part)
+			}
+		}
 		if branch.block(pyBody(c)) {
 			f.returns = pyCombine(f.returns, branch.returns)
 		} else {

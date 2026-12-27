@@ -24,6 +24,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-27 | Project | [Standards and agent guidance](standards-and-methodology.md) | In work |
 | 2026-12-26 | Remediation | [The installer connects AGENTS.md and CLAUDE.md](agent/agent-files.md) | In review |
 | 2026-12-26 | Remediation | [Coding guidelines for Python in target applications](agent/coding-guidelines-python.md) | In review |
+| 2026-12-26 | Remediation | [How the owner answers a decision](agent/owner-decisions.md) | Specified, not built |
 | 2026-12-26 | Code Scan | [Java account enumeration](scan/java-account-enumeration.md) | Planned |
 | 2026-12-26 | Code Scan | [Java record authorization](scan/java-authorization.md) | Planned |
 | 2026-12-26 | Code Scan | [Java session cookie settings](scan/java-configuration.md) | Planned |
@@ -41,6 +42,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-26 | Code Scan | [Java reflected HTML output](scan/java-xss.md) | Planned |
 | 2026-12-26 | Code Scan | [Python scope of decorator paths](scan/python-decorator-paths.md) | — |
 | 2026-12-26 | Code Scan | [Python cost of repeated enclosing lookups](scan/python-enclosing-cost.md) | — |
+| 2026-12-26 | Code Scan | [Python inline template arguments](scan/python-inline-arguments.md) | In review (PR #779) |
 | 2026-12-26 | Code Scan | [Python route methods supplied by a call](scan/python-route-methods.md) | — |
 | 2026-12-26 | Code Scan | [Python type names in enclosing functions](scan/python-type-bindings.md) | — |
 | 2026-12-25 | Audit | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | In work |
@@ -68,7 +70,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-25 | Code Scan | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | In review (PR #663) |
 | 2026-12-25 | Code Scan | [PHP reader layout](scan/php-reader-layout.md) | In work |
 | 2026-12-25 | Code Scan | [Python call and route context](scan/python-call-context.md) | In work |
-| 2026-12-25 | Code Scan | [Python reading repairs](scan/python-reading-repairs.md) | In work: slice 1 of 4 merged (PR #668) |
+| 2026-12-25 | Code Scan | [Python reading repairs](scan/python-reading-repairs.md) | In work: slices 1 and 2 merged (PR #668, #739), slice 5 in review (PR #771) |
 | 2026-12-25 | Code Scan | [Python value collection by responsibility](scan/python-value-layout.md) | In work |
 | 2026-12-25 | Code Scan | [JavaScript and Python reader files](scan/reader-file-layout.md) | In work |
 | 2026-12-25 | Code Scan | [Runner names and single-entry reports](scan/runner-ownership.md) | In work |
@@ -430,7 +432,8 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Java dependency support
 
-- 2026-12-26 · [Audit 37g — The age of a Java fix target](audit/37-java/37g-maven-fix-target-age.md) · In review ([#759](https://github.com/zazzcode/zazzles/pull/759))
+- 2026-12-26 · [Audit 37g — The age of a Java fix target](audit/37-java/37g-maven-fix-target-age.md) · Merged ([#759](https://github.com/zazzcode/zazzles/pull/759))
+- 2026-12-26 · [Audit 37h — The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) · Slice 1 in review ([#803](https://github.com/zazzcode/zazzles/pull/803)); slices 2 and 3 specified
 - 2026-12-25 · [Audit 37a — One ecosystem table, and honest answers for an unknown ecosystem](audit/37-java/37a-ecosystem-table.md)
 - 2026-12-25 · [Audit 37b — Resolve a `pom.xml` to a graph, as Maven does](audit/37-java/37b-maven-resolver.md)
 - 2026-12-25 · [Audit 37c — A saved run can name an inventory that Audit wrote](audit/37-java/37c-saved-inventory.md)

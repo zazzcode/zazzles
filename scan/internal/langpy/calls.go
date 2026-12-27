@@ -12,7 +12,10 @@ import (
 
 func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	m := f.module
-	fn := n.ChildByFieldName("function")
+	if plain := m.withoutStar(n); plain != n && f.secondOnly() {
+		n = plain
+	}
+	fn := f.called(n)
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	var given []pythonValue
@@ -21,7 +24,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 		defer func() { out = f.underOpenName(fn, out, given, own) }()
 	}
 	if q == "flask.render_template" {
-		f.set.followedCall(m, n)
+		f.followedCall(n)
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}
 		locals := f.renderTemplate(n)
@@ -52,7 +55,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
 	f.noteMethod(n, values, kwValues, false)
 	if givenValues(values) && givenValues(kwValues) {
-		f.set.followedCall(m, n)
+		f.followedCall(n)
 	}
 	given, own = slices.Concat(values, kwValues), len(f.report.Uses)
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
@@ -64,6 +67,10 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	}
 	if len(values) == 1 && (q == "urllib.parse.urlparse" || q == "urllib.parse.urlsplit") && len(values[0].configuration) > 0 {
 		return pythonValue{binding: "configuration_url", configuration: values[0].configuration.Transfer(m.evidence("configuration_url_parse", n), "")}
+	}
+	if q == "flask.render_template_string" {
+		f.inlineTemplate(n, fn, nodes, values, all, kwNodes, kwValues)
+		return pythonValue{rendered: true}
 	}
 	f.interpreterOperation(n, fn, nodes, values)
 	f.deserializationOperation(n, fn, nodes, values)
@@ -347,13 +354,17 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	calls, limit := f.calls()
 	if f.depth >= 3 || *calls >= limit || f.stack[key] {
 		if f.budget != nil && (f.depth >= 3 || *calls >= limit) {
-			f.budget.leaveOut(f.module, call)
+			f.budget.leaveOut(f.module, call, f.budget.functionLimit())
 		}
 		if f.closedSummaryCall(call, callable, values) {
 			return pythonValue{}
 		}
-		if v, ok := f.applyWitness(call, callable, values); ok {
-			return v
+		// The limit of what statement_calls.go reads holds for all ways into a function.
+		spent := f.alone && *calls >= limit
+		if !spent {
+			if v, ok := f.applyWitness(call, callable, values); ok {
+				return v
+			}
 		}
 
 		f.configuredUnfollowed(call, values, named)
@@ -396,6 +407,9 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	h.limitOpenNames(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
+	if f.route.module == m && sameNode(fn, f.route.fn) {
+		h.path = nil // the function calls itself, which is no other way to its operations
+	}
 	params := fn.ChildByFieldName("parameters")
 	bound := f.bindsKeywordOnly(call, callable, values, named)
 	for i := uint(0); !bound && params != nil && i < params.NamedChildCount(); i++ {
@@ -409,7 +423,8 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
-	pos := 0
+	pos, unsure := 0, hasSplat(call.ChildByFieldName("arguments")) || m.callsItself(fn)
+	otherDefaults := callable.indirect || !f.set.runsAsWritten(pythonDefinition{m, fn})
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
 		if p.Kind() == "keyword_separator" {
@@ -434,6 +449,12 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
 		} else {
 			v = h.eval(p.ChildByFieldName("value"))
+			if otherDefaults {
+				v.known = "" // code that is not read can give another
+			}
+		}
+		if unsure {
+			v.known = ""
 		}
 		h.env[pyText(m, name)] = v
 		pos++

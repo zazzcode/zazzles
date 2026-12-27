@@ -95,7 +95,7 @@ upgrade plans are not computed for Maven yet.
 
 With `--java-inventory`, Audit reads the packages from the CycloneDX file that the build of a Gradle or
 Maven project wrote, and does not work them out. The rest is the same.
-[Maven setup](install-tools.md#maven) · [Supply an inventory](guides/running.md#java-inventory-from-the-build) · [Maven rules](reference/rules/ecosystems.md#maven)
+[Audit for Java](java.md) · [Maven setup](install-tools.md#maven) · [Supply an inventory](guides/running.md#java-inventory-from-the-build) · [Maven rules](reference/rules/ecosystems.md#maven)
 
 ## PHP audits
 
@@ -268,16 +268,18 @@ production already uses a newer line. Check the measured versions in development
 production before using the plan. **Verification required** means the evidence cannot
 establish support. Review the declaration separately if the deployed version meets the target.
 
-Every run also reads each recognized project's Node, Python and PHP declarations, without
+Every run also reads each recognized project's Node, Python, PHP and Java declarations, without
 executing anything: `engines.node`, `.nvmrc`, `.node-version`, `requires-python`, Python
 lockfile metadata, `.python-version`, `require.php`, `config.platform.php`, `.php-version`,
 GitHub Actions setup steps and the `node`, `python` and `php` images the platform inventory
 finds. `findings.runtimes` states the support status of every line in use, one row per
 project, environment and deployable, on the schedule snapshot saved in the bundle. A floating
-alias or an unresolved variable stays `unknown`. Lifecycle evidence changes no count, exit code
+alias or an unresolved variable stays `unknown`. For Java, Audit reads the compiler level, version
+files and pipelines, and states [what OpenJDK does with the line](reference/rules/lifecycle.md#the-java-line).
+Lifecycle evidence changes no count, exit code
 or `--fail-on`.
 
-Each row suggests a target and fallback from the saved schedule and its governing line.
+Each Node.js, Python and PHP row suggests a target and fallback from the saved schedule and its governing line.
 With recommendations, the companion adds the project's target and reason after checking locked
 Node.js or PHP constraints or running the bounded Python projection. The target starts at the
 newest maintained Node.js LTS, Python stable line or PHP supported branch. Audit records why it
@@ -352,7 +354,7 @@ counted from the snapshot's retrieval date. An assessment more than 90 days afte
 limit `schedule_stale:<runtime>`, and the block says the schedule is stale.
 
 `audit query runtime` prints the same rows as JSON lines in summary order. Filter with
-`--project`, `--runtime node|python|php` and `--environment`; add `--declarations` to expand
+`--project`, `--runtime node|python|php|java` and `--environment`; add `--declarations` to expand
 each row's declarations. [Query a saved audit](query.md#runtime)
 
 ### Saved capture

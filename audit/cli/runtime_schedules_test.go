@@ -117,13 +117,27 @@ func replayEnv(t *testing.T, at time.Time) Env {
 	return env
 }
 
+// withoutJava is a snapshot as builds saved it before Java was recorded.
+func withoutJava(t *testing.T, s *freshness.Snapshot) *freshness.Snapshot {
+	t.Helper()
+	older := *s
+	older.Runtimes = slices.DeleteFunc(slices.Clone(s.Runtimes), func(rt freshness.RuntimeSchedule) bool { return rt.Runtime == "java" })
+	loaded, err := freshness.LoadSnapshot(freshness.Canonical(&older))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loaded
+}
+
 func TestHarnessSnapshotMatchesEmbedded(t *testing.T) {
-	harness, real := get(t, harnessSchedulePath), freshness.Embedded().Bytes()
+	// The harness has no Java, as every snapshot before Java was recorded, so the goldens of the
+	// other runtimes keep the identity of their schedule. Java tests use the embedded snapshot.
+	harness, real := get(t, harnessSchedulePath), withoutJava(t, freshness.Embedded()).Bytes()
 	retrieved := `"retrieved":"` + *freshness.Embedded().Retrieved + `"`
 	want := strings.Replace(strings.Replace(string(real), `"id":"`+freshness.Embedded().ID+`"`, `"id":"runtime-schedules-harness"`, 1),
 		retrieved, `"retrieved":"2026-11-29"`, 1)
 	if string(harness) != want {
-		t.Fatal("the harness snapshot differs from the embedded one beyond its id and retrieval date")
+		t.Fatal("the harness snapshot differs from the embedded one beyond its id, its retrieval date and Java")
 	}
 	if got := embeddedSnapshot(); got.ID != "runtime-schedules-harness" || *got.Retrieved != fixedTime.Format(time.DateOnly) {
 		t.Fatalf("harness not installed: %s", got.ID)

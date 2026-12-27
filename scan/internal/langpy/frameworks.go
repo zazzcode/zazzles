@@ -28,22 +28,6 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 	case "flask.render_template":
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}, true
-	case "flask.render_template_string":
-		if len(values) > 0 {
-			v := values[0]
-			if len(v.deps) > 0 {
-				f.recordXSS(m.evidence("template_source", nodes[0]), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
-			} else if v.unnamed != nil {
-				// The template comes from a name whose value is not known, and it decides whether
-				// the page escapes its data. A number or no content holds no markup in any template.
-				page := pyProtect(withoutNumbers(all), "unknown")
-				page.gaps = append(slices.Clone(page.gaps), *v.unnamed)
-				f.recordXSS(m.evidence("template_source", nodes[0]), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
-			} else if v.constant {
-				f.renderInline(n, v.literal)
-			}
-		}
-		return pythonValue{rendered: true}, true
 	case "markupsafe.escape", "html.escape":
 		result := all
 		result.deps = append([]pythonDep{}, all.deps...)

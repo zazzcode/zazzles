@@ -90,7 +90,7 @@ func (c JavaCatalog) Invocation(id string) bool {
 		return false
 	}
 	h.invoked = true
-	h.lastEnd = max(h.mapping.End, h.method.Start)
+	h.lastEnd = h.mapping.End
 	return true
 }
 

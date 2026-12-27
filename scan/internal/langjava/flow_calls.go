@@ -28,9 +28,10 @@ func (f *flow) call(n *sitter.Node, discard bool) value {
 		return value{}
 	}
 	if receiver.request {
-		if read, known := requestMethods[f.src.text(n.ChildByFieldName("name"))]; read {
+		switch method := requestMethods[f.src.text(n.ChildByFieldName("name"))]; {
+		case method.read:
 			return f.requestRead(n, receiver)
-		} else if known {
+		case method.holdsNothing():
 			return value{}
 		}
 	}

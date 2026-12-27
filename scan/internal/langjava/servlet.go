@@ -102,48 +102,69 @@ func classInstance(c *class) string {
 	return fmt.Sprintf("java:%s:%s:%d", c.src.file.Span.File, c.src.file.SHA256, c.node.StartByte())
 }
 
-// requestMethods is every method of ServletRequest and HttpServletRequest, in javax
-// and jakarta, through Servlet 6. The value says whether a call is a read: its result
-// holds text that the sender wrote, also inside an object. In doubt it is one: a missed
-// read loses a weakness, and an extra one gives the model a record to judge. Another
-// name is a method of a wider type or of Object, and such a call is not read.
-var requestMethods = map[string]bool{
-	"getParameter": true, "getParameterValues": true, "getParameterMap": true, "getParameterNames": true,
-	"getHeader": true, "getHeaders": true, "getHeaderNames": true, "getTrailerFields": true,
-	"getContentType": true, "getCookies": true, "getRequestedSessionId": true,
-	"getQueryString": true, "getRequestURI": true, "getRequestURL": true, "getPathInfo": true, "getPathTranslated": true,
-	"getServletPath": true, "getServerName": true,
-	"getInputStream": true, "getReader": true, "getPart": true, "getParts": true,
-	"getCharacterEncoding":  true, // The charset of the Content-Type header, as written.
-	"getLocale":             true, // Built from Accept-Language. A variant is free text.
-	"getLocales":            true,
-	"getContextPath":        true, // Not decoded: the start of the URL as the sender wrote it.
-	"getHttpServletMapping": true, // Its match value is a part of the URL.
-	"getMethod":             true, // A caller of doGet can pass any verb.
-	"getProtocol":           true, // A word of the request line.
-	"getScheme":             true, // Behind a proxy a container can take it from a header.
-	"getRemoteAddr":         true, // The same, from X-Forwarded-For.
-	"getRemoteHost":         true, // A name that the owner of the address chose in DNS.
-	"getRemoteUser":         true, // The name that the user logged in with.
-	"getUserPrincipal":      true,
-	"getAuthType":           true, // A container can pass on the word of the header.
-	"getRealPath":           true, // Holds its argument, which can be a request value.
-	"newPushBuilder":        true, // Starts with the headers and query of the request.
+// A requestMethod says what a method of the request interface returns, and whether a
+// call is a read: its result holds text that the sender wrote, also inside an object.
+type requestMethod struct {
+	returns returnKind
+	read    bool
+}
 
-	// Numbers, dates and truth values.
-	"getContentLength": false, "getContentLengthLong": false, "getIntHeader": false, "getDateHeader": false,
-	"getServerPort": false, "getRemotePort": false, "getLocalPort": false,
-	"isSecure": false, "isAsyncStarted": false, "isAsyncSupported": false, "isTrailerFieldsReady": false, "isUserInRole": false,
-	"isRequestedSessionIdValid": false, "isRequestedSessionIdFromCookie": false,
-	"isRequestedSessionIdFromURL": false, "isRequestedSessionIdFromUrl": false,
-	// Stored values.
-	"getAttribute": false, "getAttributeNames": false, "setAttribute": false, "removeAttribute": false,
-	"getSession": false, "changeSessionId": false,
-	// The server, its objects and its actions.
-	"getLocalAddr": false, "getLocalName": false, "getServletContext": false, "getRequestDispatcher": false, "getDispatcherType": false,
-	"startAsync": false, "getAsyncContext": false, "upgrade": false,
-	"authenticate": false, "login": false, "logout": false, "setCharacterEncoding": false,
-	"getRequestId": false, "getProtocolRequestId": false, "getServletConnection": false,
+type returnKind uint8
+
+const (
+	objectResult returnKind = iota // Also for a method that the table lacks.
+	primitiveResult
+	noResult
+)
+
+// holdsNothing is a fact of the declaration: a number or a truth value can hold neither
+// text nor the request. Any other result that is no read can lead back to the request,
+// as that of startAsync does.
+func (m requestMethod) holdsNothing() bool { return m.returns != objectResult }
+
+// requestMethods is every method of ServletRequest and HttpServletRequest, in javax
+// and jakarta, through Servlet 6. In doubt a method is a read: a wrong "no read" costs
+// the source and leaves a gap, and a wrong read gives the model a record to judge.
+var requestMethods = map[string]requestMethod{
+	"getParameter": {objectResult, true}, "getParameterValues": {objectResult, true}, "getParameterMap": {objectResult, true},
+	"getParameterNames": {objectResult, true}, "getHeader": {objectResult, true}, "getHeaders": {objectResult, true},
+	"getHeaderNames": {objectResult, true}, "getTrailerFields": {objectResult, true}, "getContentType": {objectResult, true},
+	"getCookies": {objectResult, true}, "getRequestedSessionId": {objectResult, true}, "getQueryString": {objectResult, true},
+	"getRequestURI": {objectResult, true}, "getRequestURL": {objectResult, true}, "getPathInfo": {objectResult, true},
+	"getPathTranslated": {objectResult, true}, "getServletPath": {objectResult, true}, "getServerName": {objectResult, true},
+	"getInputStream": {objectResult, true}, "getReader": {objectResult, true}, "getPart": {objectResult, true},
+	"getParts":              {objectResult, true},
+	"getCharacterEncoding":  {objectResult, true}, // The charset of the Content-Type header, as written.
+	"getLocale":             {objectResult, true}, // Built from Accept-Language. A variant is free text.
+	"getLocales":            {objectResult, true},
+	"getContextPath":        {objectResult, true}, // Not decoded: the start of the URL as the sender wrote it.
+	"getHttpServletMapping": {objectResult, true}, // Its match value is a part of the URL.
+	"getMethod":             {objectResult, true}, // A caller of doGet can pass any verb.
+	"getProtocol":           {objectResult, true}, // A word of the request line.
+	"getScheme":             {objectResult, true}, // Behind a proxy a container can take it from a header.
+	"getRemoteAddr":         {objectResult, true}, // The same, from X-Forwarded-For.
+	"getRemoteHost":         {objectResult, true}, // A name that the owner of the address chose in DNS.
+	"getRemoteUser":         {objectResult, true}, // The name that the user logged in with.
+	"getUserPrincipal":      {objectResult, true},
+	"getAuthType":           {objectResult, true}, // A container can pass on the word of the header.
+	"getRealPath":           {objectResult, true}, // Holds its argument, which can be a request value.
+	"newPushBuilder":        {objectResult, true}, // Starts with the headers and query of the request.
+
+	"getAttribute": {objectResult, false}, "getAttributeNames": {objectResult, false}, "getSession": {objectResult, false},
+	"changeSessionId": {objectResult, false}, "getServletContext": {objectResult, false}, "getRequestDispatcher": {objectResult, false},
+	"getDispatcherType": {objectResult, false}, "startAsync": {objectResult, false}, "getAsyncContext": {objectResult, false},
+	"upgrade": {objectResult, false}, "getLocalAddr": {objectResult, false}, "getLocalName": {objectResult, false},
+	"getRequestId": {objectResult, false}, "getProtocolRequestId": {objectResult, false}, "getServletConnection": {objectResult, false},
+
+	"getContentLength": {primitiveResult, false}, "getContentLengthLong": {primitiveResult, false}, "getIntHeader": {primitiveResult, false},
+	"getDateHeader": {primitiveResult, false}, "getServerPort": {primitiveResult, false}, "getRemotePort": {primitiveResult, false},
+	"getLocalPort": {primitiveResult, false}, "isSecure": {primitiveResult, false}, "isAsyncStarted": {primitiveResult, false},
+	"isAsyncSupported": {primitiveResult, false}, "isTrailerFieldsReady": {primitiveResult, false}, "isUserInRole": {primitiveResult, false},
+	"isRequestedSessionIdValid": {primitiveResult, false}, "isRequestedSessionIdFromCookie": {primitiveResult, false}, "isRequestedSessionIdFromURL": {primitiveResult, false},
+	"isRequestedSessionIdFromUrl": {primitiveResult, false}, "authenticate": {primitiveResult, false},
+
+	"setAttribute": {noResult, false}, "removeAttribute": {noResult, false}, "setCharacterEncoding": {noResult, false},
+	"login": {noResult, false}, "logout": {noResult, false},
 }
 
 // requestRead gives the value of a read. It is a source of its own. The same call has

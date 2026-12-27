@@ -216,7 +216,17 @@ func TestJavaRequestReads(t *testing.T) {
 		{name: "record pattern", body: `if (request instanceof Pair(HttpServletRequest r, String s)) { $(r.getHeader("x"), request.getHeader("x")); }`,
 			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "Pair(HttpServletRequest r, String s)"}},
 		{name: "other object", body: `Mail request2 = port.mail(); $(request2.getHeader("x")); $(getHeader("x")); $(response.getHeader("x"));`},
-		{name: "method outside the table", body: `$(request.getSession()); $(request.getContentLength()); $(request.getAttribute("x"), request.getSession().getValue("x"));`},
+		{name: "numbers and truth values", body: `$(request.getContentLength()); $(request.isSecure(), request.getIntHeader("x"));`},
+		{name: "stored values", body: `$(request.getSession().getAttribute("x"), request.getHeader("x")); $(request.getAttribute("x"));`,
+			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "request.getSession()", unread + `request.getAttribute("x")`}},
+		{name: "stored value in the statement", body: `$("x" + request.getSession().getAttribute("x") + request.getHeader("x"));`,
+			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "request.getSession()"}},
+		{name: "request of a started context", body: `AsyncContext c = request.startAsync(request, response); HttpServletRequest r = (HttpServletRequest) c.getRequest(); $("x" + r.getParameter("x"));`,
+			gaps: []string{unread + "request.startAsync(request, response)"}},
+		{name: "chain on a started context", body: `$(request.startAsync().getRequest().getParameter("x"));`, gaps: []string{unread + "request.startAsync()"}},
+		{name: "chain on the open context", body: `$(request.getAsyncContext().getRequest().getParameter("x"));`, gaps: []string{unread + "request.getAsyncContext()"}},
+		{name: "read in a started task", body: `AsyncContext c = request.startAsync(); c.start(() -> { $(c.getRequest().getParameter("x"), request.getHeader("x")); });`,
+			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "request.startAsync()"}},
 		{name: "statement given to the request", body: `request.setAttribute("SELECT * FROM t WHERE x = ?", request.getHeader("x"));`},
 		{name: "request as text", body: `$("x" + request);`, gaps: []string{unread + `"x" + request`}},
 		{name: "method of a wider type", body: `Multi m = (Multi) request; $("x" + m.getFile("f").getOriginalFilename());`, gaps: []string{unread + `m.getFile("f")`}},
@@ -278,45 +288,51 @@ func TestJavaRequestReads(t *testing.T) {
 }
 
 // The methods of ServletRequest and HttpServletRequest, in javax and jakarta, through
-// Servlet 6: those whose result holds text of the sender, and the others.
+// Servlet 6, by the declared type of the result. The first list returns text of the
+// sender, or an object that holds it.
 const (
-	requestReadNames = `getParameter getParameterMap getParameterNames getParameterValues getHeader getHeaders getHeaderNames
- getTrailerFields getContentType getCookies getRequestedSessionId getQueryString getRequestURI getRequestURL getPathInfo
- getPathTranslated getServletPath getServerName getInputStream getReader getPart getParts getCharacterEncoding getLocale getLocales
- getContextPath getHttpServletMapping getMethod getProtocol getScheme getRemoteAddr getRemoteHost getRemoteUser getUserPrincipal
- getAuthType getRealPath newPushBuilder`
-	requestOtherNames = `getContentLength getContentLengthLong getIntHeader getDateHeader getServerPort getRemotePort getLocalPort
- isSecure isAsyncStarted isAsyncSupported isTrailerFieldsReady isUserInRole isRequestedSessionIdValid isRequestedSessionIdFromCookie
- isRequestedSessionIdFromURL isRequestedSessionIdFromUrl getLocalAddr getLocalName getAttribute getAttributeNames setAttribute
- removeAttribute getSession changeSessionId getServletContext getRequestDispatcher getDispatcherType startAsync getAsyncContext
- upgrade authenticate login logout setCharacterEncoding getRequestId getProtocolRequestId getServletConnection`
+	requestReadNames = `getAuthType getCharacterEncoding getContentType getContextPath getCookies getHeader getHeaderNames getHeaders
+ getHttpServletMapping getInputStream getLocale getLocales getMethod getParameter getParameterMap getParameterNames
+ getParameterValues getPart getParts getPathInfo getPathTranslated getProtocol getQueryString getReader getRealPath
+ getRemoteAddr getRemoteHost getRemoteUser getRequestURI getRequestURL getRequestedSessionId getScheme getServerName
+ getServletPath getTrailerFields getUserPrincipal newPushBuilder`
+	// String, an enum, an interface or a type parameter.
+	requestObjectNames = `changeSessionId getAsyncContext getAttribute getAttributeNames getDispatcherType getLocalAddr getLocalName
+ getProtocolRequestId getRequestDispatcher getRequestId getServletConnection getServletContext getSession startAsync
+ upgrade`
+	// int, long or boolean.
+	requestPrimitiveNames = `authenticate getContentLength getContentLengthLong getDateHeader getIntHeader getLocalPort getRemotePort getServerPort
+ isAsyncStarted isAsyncSupported isRequestedSessionIdFromCookie isRequestedSessionIdFromURL isRequestedSessionIdFromUrl
+ isRequestedSessionIdValid isSecure isTrailerFieldsReady isUserInRole`
+	requestVoidNames = `login logout removeAttribute setAttribute setCharacterEncoding`
 )
 
-// A read is a source, another method of the interface is nothing, and a name that the
-// interface does not have is a call that is not read.
+// A read is a source, a number, a truth value or void is nothing, and every other call
+// is one that is not read, also when the interface does not have its name.
 func TestJavaRequestReadTable(t *testing.T) {
-	check := func(name string, calls, gaps []string) {
-		src := servletBody(`$(request.` + name + `("x"));`)
-		r := loggingReport(t, src)
-		if got := markedReads(t, r); !slices.Equal(got, calls) || !slices.Equal(gapsAt(src, r.Gaps), gaps) {
-			t.Errorf("%s: %q, gaps %v", name, got, r.Gaps)
-		}
-	}
+	const source, nothing, gap = "source", "nothing", "gap"
 	listed := map[string]bool{}
-	for _, group := range []struct {
-		read  bool
-		names string
-	}{{true, requestReadNames}, {false, requestOtherNames}} {
+	for _, group := range []struct{ outcome, names string }{
+		{source, requestReadNames}, {gap, requestObjectNames}, {nothing, requestPrimitiveNames}, {nothing, requestVoidNames},
+		{gap, "findParam getRequest toString hashCode equals getClass"},
+	} {
 		for _, name := range strings.Fields(group.names) {
-			if read, known := requestMethods[name]; listed[name] || !known || read != group.read {
-				t.Errorf("%s: listed before %t, in the table %t, read %t, want %t", name, listed[name], known, read, group.read)
+			if listed[name] {
+				t.Errorf("%s is listed twice", name)
 			}
 			listed[name] = true
-			var calls []string
-			if group.read {
+			var calls, gaps []string
+			switch group.outcome {
+			case source:
 				calls = []string{"GET request." + name + `("x"):`}
+			case gap:
+				gaps = []string{"java_call_unread request." + name + `("x")`}
 			}
-			check(name, calls, nil)
+			src := servletBody(`$(request.` + name + `("x"));`)
+			r := loggingReport(t, src)
+			if got := markedReads(t, r); !slices.Equal(got, calls) || !slices.Equal(gapsAt(src, r.Gaps), gaps) {
+				t.Errorf("%s: %q, gaps %v, want %s", name, got, r.Gaps, group.outcome)
+			}
 		}
 	}
 	for name := range requestMethods {
@@ -324,7 +340,12 @@ func TestJavaRequestReadTable(t *testing.T) {
 			t.Errorf("%s is in the table and not in the interface", name)
 		}
 	}
-	for _, name := range []string{"findParam", "getRequest", "toString", "hashCode", "equals", "getClass"} {
-		check(name, nil, []string{"java_call_unread request." + name + `("x")`})
+	for group, returns := range map[string]returnKind{requestReadNames: objectResult, requestObjectNames: objectResult,
+		requestPrimitiveNames: primitiveResult, requestVoidNames: noResult} {
+		for _, name := range strings.Fields(group) {
+			if method, known := requestMethods[name]; !known || method.returns != returns || method.read != (group == requestReadNames) {
+				t.Errorf("%s: %+v in the table, known %t", name, method, known)
+			}
+		}
 	}
 }

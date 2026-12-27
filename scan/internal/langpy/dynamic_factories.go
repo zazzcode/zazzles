@@ -102,7 +102,7 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 	case "return_statement":
 		if n.NamedChildCount() > 0 {
 			f.returned = f.eval(n.NamedChild(0))
-			if f.conditional {
+			if f.conditional || f.alternativeReturn {
 				f.returned = f.returned.captureView(&captureWindow{})
 			}
 		} else {
@@ -142,7 +142,8 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 			v := f.eval(clause.ChildByFieldName("condition"))
 			// Keep discovering the same routes. Values assigned or returned
 			// under an uncertain choice cannot establish a constant.
-			if v.rebound != nil && !f.conditional {
+			if (v.rebound != nil || !v.known && f.depth > 0) && !f.conditional {
+				f.branchEffects(n)
 				f.conditional = true
 				defer func() { f.conditional = false }()
 			}
@@ -181,6 +182,9 @@ func (f *pythonStatic) invoke(call *sitter.Node, v *pythonStaticValue, args []*p
 	h.closeBoundNames(v.fn)
 	h.depth++
 	h.returned = nil
+	// A conditional call still supplies its own arguments when it runs.
+	// The callee has its own return paths. The caller checks the result.
+	h.conditional, h.alternativeReturn = false, false
 	h.provenance = append(append([]analysis.Evidence{}, f.provenance...), f.evidence("factory_call", call), v.module.evidence("factory_definition", v.fn))
 	params := v.fn.ChildByFieldName("parameters")
 	if params != nil && int(params.NamedChildCount()) != len(args) {

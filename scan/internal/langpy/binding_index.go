@@ -61,6 +61,12 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 						base = p
 					}
 					p := base.Parent()
+					if p != nil && p.Kind() == "comparison_operator" && sameNode(base, p.NamedChild(1)) {
+						switch pyText(m, pyField(p, "operators")) {
+						case "in", "not in":
+							return // Membership only reads the namespace.
+						}
+					}
 					if p != nil && p.Kind() == "attribute" && sameNode(base, pyField(p, "object")) {
 						if c := p.Parent(); c != nil && c.Kind() == "call" && sameNode(p, pyField(c, "function")) {
 							switch pyText(m, pyField(p, "attribute")) {

@@ -49,8 +49,9 @@ type pythonStaticValue struct {
 	evidence []analysis.Evidence
 }
 type pythonStatic struct {
-	conditional bool // current branch depends on a name that can change
-	proof       bool
+	conditional       bool // current branch depends on a name that can change
+	alternativeReturn bool // another branch may return before this one
+	proof             bool
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool

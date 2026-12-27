@@ -110,7 +110,7 @@ func (m *pythonModule) possibleWrites(scope *sitter.Node, name string) []uint {
 		// Only global declarations can redirect a nested write here.
 		places := m.bindingsByScope(name)
 		for _, at := range places.anywhere {
-			if at.Kind() == "global_statement" {
+			if at.Kind() == "global_statement" && places.writesThrough(at) {
 				return nil
 			}
 		}
@@ -125,7 +125,7 @@ func (m *pythonModule) possibleWrites(scope *sitter.Node, name string) []uint {
 	positions := make([]uint, 0, len(writes))
 	for _, at := range writes {
 		if at.Kind() == "global_statement" || at.Kind() == "nonlocal_statement" {
-			return nil
+			continue // Declarations were checked against writes in their own scope.
 		}
 		positions = append(positions, at.StartByte())
 	}
@@ -133,12 +133,20 @@ func (m *pythonModule) possibleWrites(scope *sitter.Node, name string) []uint {
 	return positions
 }
 
+// A global or nonlocal declaration changes lookup, not the stored value.
+func (s *scopedBindings) writesThrough(declaration *sitter.Node) bool {
+	scope := scopeAround(declaration)
+	return scope != nil && slices.ContainsFunc(s.in[scope.Id()], func(at *sitter.Node) bool {
+		return !inComprehension(at)
+	})
+}
+
 // A nonlocal declaration can skip any number of enclosing functions without
 // a binding of their own. Classes do not bind a name for nested functions.
 func (m *pythonModule) nonlocalWrite(scope *sitter.Node, name string) bool {
 	places := m.scoped[name] // populated by boundIn
 	for _, at := range places.anywhere {
-		if at.Kind() != "nonlocal_statement" {
+		if at.Kind() != "nonlocal_statement" || !places.writesThrough(at) {
 			continue
 		}
 		inner := scopeAround(at)
@@ -158,4 +166,33 @@ func (m *pythonModule) nonlocalWrite(scope *sitter.Node, name string) bool {
 		}
 	}
 	return false
+}
+
+// Assignments already have lexical write records. Returns and changes made
+// through collection methods also affect the result after the branch, even
+// if discovery follows the other arm. Inspect syntax without executing it.
+func (f *pythonStatic) branchEffects(n *sitter.Node) {
+	if n == nil || !f.tick(n) {
+		return
+	}
+	switch n.Kind() {
+	case "function_definition", "lambda", "class_definition":
+		return
+	case "return_statement":
+		f.alternativeReturn = true
+	case "call":
+		fn := pyField(n, "function")
+		if obj := pyField(fn, "object"); obj != nil {
+			if v := f.env[pyText(f.module, obj)]; v != nil && (v.fields != nil || v.items != nil) {
+				switch pyText(f.module, pyField(fn, "attribute")) {
+				case "items", "keys", "values", "get", "copy":
+				default:
+					v.rebound = &captureWindow{}
+				}
+			}
+		}
+	}
+	for i := uint(0); i < n.NamedChildCount() && *f.work <= staticWorkLimit; i++ {
+		f.branchEffects(n.NamedChild(i))
+	}
 }

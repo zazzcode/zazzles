@@ -6,8 +6,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-func (f *invocation) attachSQLSource(m *method, u *analysis.CandidateUse) {
-	s := m.class.src
+func (s *source) attachSQLSource(u *analysis.CandidateUse) {
 	if s.sqlSource == nil {
 		file := parse.SourceFile{Root: s.root, Bindings: &parse.Bindings{}, Src: s.raw, Hash: s.file.SHA256, Name: func(n *sitter.Node, parent, field string) bool {
 			return n.Kind() == "identifier" && field != "name" && field != "field"

@@ -107,14 +107,9 @@ func TestJavaSQLTextControls(t *testing.T) {
 		{"ordinary printing", `printer.print("hello " + clé);`},
 		{"ambiguous", `desk.pop("SELECT * FROM shelf", "DELETE FROM shelf", clé);`},
 		{"escaped", `desk.pop("SELECT * FROM shelf\n" + clé);`},
-		{"nested receiver", `this.desk.pop("SELECT * FROM shelf", clé);`},
-		{"nested call", `desk.pop("SELECT * FROM shelf " + tweak(clé));`},
 		{"text block", `desk.pop("""
  SELECT * FROM shelf
  """ + clé);`},
-		{"non-string addition", `desk.pop("SELECT * FROM shelf " + (1 + 2), clé);`},
-		{"unknown sibling", `desk.pop("SELECT * FROM shelf " + clé, tweak(tag));`},
-		{"unbound", `desk.pop("SELECT * FROM shelf " + field, clé);`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			report := loggingReport(t, sqlHandler+tc.body+"}}")

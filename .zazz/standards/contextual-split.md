@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-25
+last_updated_at: 2026-12-27
 ---
 
 # Standards contextual split
@@ -8,6 +8,10 @@ This note explains how the standards are split and how the team maintains that s
 humans. `index.yaml` is the machine-readable source agents use to decide which standards to load.
 
 ## Why split standards
+
+[Agent execution](agent-execution.md) covers the rules needed across tasks, from authorization
+through verification. Read it at startup alongside [design principles](design-principles.md).
+Keep task-specific detail with its topic.
 
 Standards have to be usable during implementation and review. When one file covers too many topics,
 agents load rules unrelated to the task, humans scan too much text, and edits to unrelated rules collide

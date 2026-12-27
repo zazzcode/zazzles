@@ -141,7 +141,8 @@ wt -C .bare remove "<repo-container>/review-123" --foreground
 
 ## Two agents on one PR
 
-If the agents take turns, let them share one worktree. If they work at the same time, give each its own worktree.
+For subagents, follow [delegation](../standards/agent-execution.md#delegated-agents).
+The second-checkout example below applies only to separately assigned independent sessions.
 `<pr-branch>` is the branch of the pull request on GitHub.
 
 ### Take turns in one worktree
@@ -154,7 +155,8 @@ git status --short --branch
 
 ### Give the second agent its own worktree
 
-Run these from the container. The second agent gets a local branch of its own, and both push to `<pr-branch>`.
+Only for an independent session explicitly assigned a second sibling by the owner.
+A delegated agent stays in the original checkout. Run these from the container.
 
 ```bash
 git -C .bare fetch origin
@@ -178,16 +180,17 @@ cp stage/.env my-review/.env
 
 ### Get the work of the other agent
 
-Inside your worktree, before you start and before each push. Commit first.
+Inside the assigned worktree, before starting and before each push. Commit first.
+If the branches have diverged, inspect the differences and follow the
+[update rules](../standards/pr-process.md#review-before-stacking).
 
 ```bash
-git pull --rebase
+git pull --ff-only
 ```
 
 ### Push to the shared branch
 
-Inside your worktree. If Git refuses, pull again and then push. Never force-push. Do not edit the same files at the same
-time.
+Inside the assigned checkout. If Git refuses, check for divergence before trying again.
 
 ```bash
 git push origin HEAD:<pr-branch>
@@ -340,7 +343,9 @@ gh run view <run> --job <job> --log-failed
 ## Stacked pull requests
 
 For pull requests that build on each other. Run these inside the worktree of the stack. [Using
-gh-stack](using-gh-stack.md) owns the workflow.
+gh-stack](using-gh-stack.md) gives the commands. Check the
+[review order and update restrictions](../standards/pr-process.md#review-before-stacking)
+before adding branches or publishing drafts.
 
 ### Show the stack
 
@@ -386,7 +391,7 @@ gh stack submit --auto
 
 ### Carry a change to the branches above
 
-This rewrites branches. [Read this first](using-gh-stack.md).
+Only for never-pushed branches. [Read this first](using-gh-stack.md).
 
 ```bash
 gh stack rebase --upstack
@@ -394,7 +399,8 @@ gh stack rebase --upstack
 
 ### Sync the stack with GitHub
 
-This rewrites branches and pushes them. [Read this first](using-gh-stack.md).
+This rewrites branches and pushes them. For published branches follow
+[review before stacking](../standards/pr-process.md#review-before-stacking) instead.
 
 ```bash
 gh stack sync

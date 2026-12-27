@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-23
+last_updated_at: 2026-12-27
 ---
 
 # Project preferences
@@ -54,13 +54,12 @@ Write it with the change that passes, not before (owner direction, 2026-11-25).
 
 ## Specifications and review
 
-- A specification comes first: scope and acceptance are recorded in a tracked contract before implementation
-  ([AGENTS.md](../../AGENTS.md#authorization-and-delivery); [spec hygiene](spec-hygiene.md)).
-- Review, stacking, drafts, merging and pushing follow [PR process](pr-process.md#review-before-stacking).
-- [Review passes run in series](pr-process.md#review-passes-run-in-series) (owner direction, 2026-12-15).
-- **Every review finding but sand is fixed in the same pull request; an extension becomes a Feature issue** (owner, 2026-12-17;
-  [PR process](pr-process.md#review-passes-run-in-series)). The rule below is for limits outside the change, never for a
-  defect of it.
+- Work starts with a [tracked contract](agent-execution.md#authorization-and-delivery).
+- [PR process](pr-process.md#review-passes-run-in-series) owns review passes and findings,
+  including which findings must be resolved in the PR and which extensions need a Feature
+  issue (owner, 2026-12-15 and 2026-12-17). See also [stacking and updates](pr-process.md#review-before-stacking).
+  The following rule covers limits outside the change.
+
 - **A known gap is fixed or has an issue.** A limit that a pull request, a review or a specification names and does not fix gets a GitHub
   issue before the pull request is called ready, and the pull request links it. The issue has the type Feature, or Bug when something
   that should work does not, and the labels `enhancement` and `code scan`. It shows small examples that were checked with the current
@@ -71,7 +70,7 @@ Write it with the change that passes, not before (owner direction, 2026-11-25).
 Implementation and review are done by different agents. An independent review of real code paths found defects that
 tests and implementers missed in almost every slice
 ([working with agents](../learnings/remediation-framework/working-with-agents.md)). Every agent's model is visible
-([AGENTS.md](../../AGENTS.md#delegated-agents)).
+([delegation](agent-execution.md#delegated-agents)).
 
 ### Models for each role
 
@@ -89,7 +88,7 @@ Rules and briefs MUST name the family only, never a version number. A report of 
 - The lead MAY call in the model of the last column for a part of the work that is stuck. An application agent of the
   improvement loop MAY do so when the scope that the owner confirmed includes it. Any other agent that is stuck tells its lead.
 - This table is no permission for paid calls. The models that judge findings in Code Scan are a separate choice
-  ([live model calls](../../AGENTS.md#credentials-and-live-model-calls)).
+  ([live model calls](agent-execution.md#credentials-and-live-model-calls)).
 
 ## Remediation
 
@@ -119,9 +118,8 @@ Rules and briefs MUST name the family only, never a version number. A report of 
 
 ## Paid model calls
 
-Keep paid request counts small and explicit
-([AGENTS.md](../../AGENTS.md#credentials-and-live-model-calls)). An approval the owner gives for one session is not a
-standing rule.
+Use [live permissions](agent-execution.md#credentials-and-live-model-calls) for authorization,
+model choice and retries. A session-specific approval ends with that session.
 
 **Real scans always use a decision model** (owner, 2026-12-21). A scan without a model is a development tool:
 free comparisons, parity checks and tests. Judge a design by its result in a judged scan. That a change also

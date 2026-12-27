@@ -242,6 +242,22 @@ standards:
       parsing fixtures, graph fixtures for path tracking, and semantic adapter stubbing are written
       for Code Scan.
 
+  - file: agent-execution.md
+    applies_to:
+      paths:
+        - AGENTS.md
+        - .zazz/docs/
+        - .zazz/standards/agent-execution.md
+      activities:
+        - every task, at the start of every session
+        - accepting work, resuming it, delegating, checking scope or handing off
+        - selecting a worktree, changing branches, committing or pushing
+        - handling credentials, requesting a live check or recovering shared state
+        - verifying work, recording evidence or deciding when to stop
+    purpose: >-
+      Required session rules for authorization, human decisions, isolation, credentials,
+      live permissions, execution records, verification and safe recovery.
+
   - file: bug-fixes.md
     applies_to:
       paths: []
@@ -261,6 +277,7 @@ standards:
     applies_to:
       paths: []
       activities:
+        - choosing a review tier, determining human sign-off or documenting reviewer evidence
         - preparing or checking the warning for a proposed or actual change to existing tests
         - creating PRs, writing PR titles and bodies
         - reviewing or merging PRs into stage
@@ -291,6 +308,7 @@ standards:
         - .zazz/ephemeral/
         - .gitignore
       activities:
+        - working with reference samples, verifying pins or choosing an output directory
         - running a scan, an audit, a measurement or a trial program, and saving what it produces
         - building or running a sample application or a tool, also in a container
         - deciding whether a file is committed, kept beside the worktrees or deleted

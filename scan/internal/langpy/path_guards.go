@@ -149,19 +149,83 @@ func (f *pythonFlow) safeSendDirectory(m *pythonModule, n *sitter.Node) bool {
 		return true
 	}
 	v := f.quiet(n)
-	if len(v.deps) > 0 {
-		return false
+	if len(v.deps) > 0 || v.unnamed != nil {
+		return false // includes an open enclosing value carried by a local alias
 	}
-	hasCall := false
+	uncertain := false
 	pyWalk(n, func(c *sitter.Node) {
+		// An unresolved receiver may have no known request dependencies.
+		// Do not restore its framework guard through the fallback.
+		if root := configReceiver(m, c); root != nil && !f.fileFlaskApp(m, root) {
+			uncertain = true
+		}
 		if c.Kind() == "call" {
 			q := f.set.qualified(m, pyText(m, c.ChildByFieldName("function")))
 			if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
-				hasCall = true
+				uncertain = true
 			}
 		}
 	})
-	return !hasCall
+	return !uncertain
+}
+
+// configReceiver returns the object whose configuration is indexed.
+func configReceiver(m *pythonModule, n *sitter.Node) *sitter.Node {
+	if n.Kind() == "subscript" {
+		if obj := unwrapped(pyField(n, "value")); obj != nil && obj.Kind() == "attribute" && pyText(m, pyField(obj, "attribute")) == "config" {
+			return unwrapped(pyField(obj, "object"))
+		}
+	}
+	return nil
+}
+
+// fileFlaskApp checks the receiver at its use, including gap evidence
+// that can come from a different function than the current flow.
+func (f *pythonFlow) fileFlaskApp(m *pythonModule, n *sitter.Node) bool {
+	if n == nil || n.Kind() != "identifier" {
+		return false
+	}
+	name := pyText(m, n)
+	value := m.vars[name]
+	if value == nil || value.Kind() != "call" || f.set.qualified(m, pyText(m, pyField(value, "function"))) != "flask.Flask" {
+		return false
+	}
+	if m == f.module && scopeAround(n) != nil {
+		if _, local := f.env[name]; local {
+			return false
+		}
+	}
+	for p := scopeAround(n); p != nil; p = scopeAround(p) {
+		if p.Kind() == "class_definition" {
+			continue
+		}
+		bound, global := m.boundIn(p, name)
+		if global {
+			break
+		}
+		if len(bound) > 0 {
+			return false
+		}
+	}
+	single := false
+	for _, at := range m.bindingsIn(nil, name) {
+		switch at.Kind() {
+		case "nonlocal_statement":
+			continue // applies only to an enclosing function
+		case "global_statement":
+			if owner := scopeAround(at); owner != nil {
+				if writes, _ := m.boundIn(owner, name); len(writes) > 0 {
+					return false
+				}
+			}
+		default:
+			if single || !sameNode(at, value.Parent()) {
+				return false
+			}
+			single = true
+		}
+	}
+	return single
 }
 
 // pyConstantPath reports an expression built only from literals, __file__ and
@@ -203,15 +267,7 @@ func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) 
 		}
 		return false
 	case "subscript":
-		// app.config["X"]: Flask application configuration is not request data.
-		if obj := n.ChildByFieldName("value"); obj != nil && obj.Kind() == "attribute" && pyText(m, obj.ChildByFieldName("attribute")) == "config" {
-			if root := obj.ChildByFieldName("object"); root != nil && root.Kind() == "identifier" {
-				if v := m.vars[pyText(m, root)]; v != nil && v.Kind() == "call" && f.set.qualified(m, pyText(m, v.ChildByFieldName("function"))) == "flask.Flask" {
-					return true
-				}
-			}
-		}
-		return false
+		return f.fileFlaskApp(m, configReceiver(m, n))
 	case "call":
 		q := f.set.qualified(m, pyText(m, n.ChildByFieldName("function")))
 		if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {

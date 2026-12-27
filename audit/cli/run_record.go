@@ -56,8 +56,11 @@ func (b *bundle) recordOrigin(command string, common commonFlags, detail enrichm
 		PackageFreshnessInclude: append([]string{}, slices.Sorted(maps.Keys(freshness.include))...),
 		NoInput:                 noInput, Pretty: detail.pretty,
 	}
-	if slices.ContainsFunc(b.Manifest.Projects, func(p projectRun) bool { return p.Inventory != nil }) {
-		options.MinReleaseAge = detail.minReleaseAge.String() // It decides the fix targets of such a project.
+	// It decides the fix targets of a project with an inventory. One that failed before its inventory was saved has it too.
+	if slices.ContainsFunc(b.Manifest.Projects, func(p projectRun) bool {
+		return model.EcosystemOf(p.Project.Ecosystem).Inventory && p.Project.Status != "excluded"
+	}) {
+		options.MinReleaseAge = detail.minReleaseAge.String()
 	}
 	if noInput != nil {
 		options.Timeout = timeout.String()

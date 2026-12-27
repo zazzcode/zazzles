@@ -164,8 +164,8 @@ func (b bundle) savedMinimumAge() time.Duration {
 }
 
 // inventoryAgeCondition is the release-age policy of a project with an inventory, for a comparison, "" when the
-// run had none for it. A project without a vulnerable package asked for no release and saved no time, and the minimum of the run
-// holds for it as well. Releases without a time are of an earlier build, which applied no minimum to them.
+// run had none for it. A project without a vulnerable package, or one that failed before its inventory was saved, has no
+// release and no time, and the minimum of the run holds for it as well. Releases without a time are of an earlier build, which applied no minimum to them.
 func (b bundle) inventoryAgeCondition(packages inventory.Inventory) string {
 	minimum := b.savedMinimumAge()
 	if minimum <= 0 || packages.ReleasesAt == "" && len(packages.Releases) > 0 {

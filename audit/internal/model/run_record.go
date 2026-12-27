@@ -28,7 +28,7 @@ type AdvisoryOptions struct {
 	RemediationFacts *bool    `json:"remediation_facts,omitempty"`
 	InspectArtifacts *bool    `json:"inspect_artifacts,omitempty"`
 	// MinReleaseAge is Audit's own minimum release age floor, recorded with remediation facts, and by a run
-	// that audited a project from an inventory.
+	// with a Maven or Gradle project, also one that failed.
 	// A saved run without it applied no floor.
 	MinReleaseAge string `json:"min_release_age,omitempty"`
 }

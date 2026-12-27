@@ -252,7 +252,7 @@ The summary is one JSON object (`kind` `summary`) of at most 16 KiB:
 - `coverage` lists `detection`, `graph`, `member_reach`, `release_evidence`, `enrichment`,
   `candidate_evaluation` and `source`, each `complete`, `partial`, `changed` or `unavailable`.
   A changed minimum release age of the recommendations is the `policy` row `min_release_age`. For a Maven or Gradle project the minimum of
-  `audit run` decides, so it is the project's own row `release_age_policy`, also when the project has no vulnerable package, and an `audit enrich` step does not change it. A run saved before
+  `audit run` decides, so it is the project's own row `release_age_policy`, also when the project has no vulnerable package or failed, and an `audit enrich` step does not change it. A run saved before
   Audit read publish times for these projects has none, and a comparison with a newer run shows that row.
 - `movement_counts`, up to eight `example_row_ids` per category, one line per project (omitted
   first when the summary would pass its cap, counted in `projects_omitted`), and `detail_count`

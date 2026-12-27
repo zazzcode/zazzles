@@ -452,7 +452,7 @@
           "type": "boolean"
         },
         "min_release_age": {
-          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run that audited a project from an inventory.",
+          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run with a Maven or Gradle project, also one that failed.",
           "type": "string"
         }
       },
@@ -2726,7 +2726,7 @@
           "type": "boolean"
         },
         "min_release_age": {
-          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run that audited a project from an inventory.",
+          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run with a Maven or Gradle project, also one that failed.",
           "type": "string"
         },
         "package_freshness": {

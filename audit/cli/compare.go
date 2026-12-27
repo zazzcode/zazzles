@@ -395,11 +395,13 @@ func loadManifestSide(dir string, q *queryBundle, f model.Findings, side *compar
 		}
 		sp := sideProject(p, findingsRef, &m.Projects[i])
 		readGraph(b, i, p, f.Scope, &sp)
-		if saved := m.Projects[i].Inventory; saved != nil {
-			// An inventory that cannot be read has failed the checks above, or its project.
-			if packages, err := inventory.Decode(b.Raw[saved.Path]); err == nil {
-				sp.ReleaseAge = b.inventoryAgeCondition(packages)
+		if model.EcosystemOf(p.Ecosystem).Inventory && p.Status != "excluded" {
+			// A project that failed early has no inventory, and one that cannot be read has failed its project. The minimum of the run holds for both.
+			var packages inventory.Inventory
+			if saved := m.Projects[i].Inventory; saved != nil {
+				packages, _ = inventory.Decode(b.Raw[saved.Path])
 			}
+			sp.ReleaseAge = b.inventoryAgeCondition(packages)
 		}
 		sp.PublisherClear = publisherClear(answers, p.Ecosystem)
 		side.Projects = append(side.Projects, sp)

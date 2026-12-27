@@ -495,6 +495,46 @@ func TestMavenMinimumOfCleanProject(t *testing.T) {
 	}
 }
 
+// A project that failed before its inventory was saved has the minimum of its run too, as an npm project that failed has its policy.
+func TestMavenMinimumOfFailedProject(t *testing.T) {
+	parallel(t)
+	run := func(broken bool, minimum string) string {
+		target, out, exit := mavenTarget(t), filepath.Join(t.TempDir(), "out"), 0
+		mavenScanner(t, probeScan(t), 1)
+		if broken {
+			put(t, filepath.Join(target, "pom.xml"), []byte("not XML"))
+			exit = 3
+		}
+		expect(t, exit, mavenCentral(t, nil), "run", "--target", target, "--out", out, "--min-release-age", minimum)
+		if saved := runManifest(t, out).Projects[0].Inventory; (saved == nil) != broken {
+			t.Fatalf("broken %v, inventory %v", broken, saved)
+		}
+		return out
+	}
+	failed, good := run(true, "24h"), run(false, "24h")
+	for _, c := range []struct {
+		name, before, after string
+		changed             bool
+	}{{"failed, then good", failed, good, false}, {"good, then failed", good, failed, false}, {"both failed, another minimum", failed, run(true, "48h"), true}, {"failed, then good with another", failed, run(false, "48h"), true}} {
+		r := invoke(ownEnv(t, testEnv()), append(compareArgs(c.before, c.after), "--format", "jsonl")...)
+		if r.code != 0 {
+			t.Fatalf("%s: exit %d: %s", c.name, r.code, r.stderr)
+		}
+		if got := strings.Contains(r.stdout, "release_age_policy_changed"); got != c.changed {
+			t.Errorf("%s: a changed policy %v, want %v", c.name, got, c.changed)
+		}
+	}
+	// A project outside the requested ecosystems brings no minimum into the options of the run.
+	for status, want := range map[string]string{"failed": "24h0m0s", "excluded": ""} {
+		b := bundle{}
+		b.Manifest.Projects = []projectRun{{Project: model.Project{Dir: ".", Ecosystem: model.EcosystemMaven, Status: status}}}
+		b.recordOrigin("run", commonFlags{}, enrichmentFlags{minReleaseAge: 24 * time.Hour}, freshnessFlags{}, 0, nil, nil, testEnv())
+		if got := b.Manifest.Run.Options.MinReleaseAge; got != want {
+			t.Errorf("%s: recorded %q, want %q", status, got, want)
+		}
+	}
+}
+
 // A registry that does not answer for the page of a release, or asks to wait an hour, costs a run 30 seconds and one
 // request. The clock is that of synctest, so the test waits for nothing.
 func TestMavenFolderTimeout(t *testing.T) {

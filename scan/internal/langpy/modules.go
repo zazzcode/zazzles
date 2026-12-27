@@ -294,7 +294,8 @@ func pyArgs(n *sitter.Node) []*sitter.Node {
 	if a != nil {
 		for i := uint(0); i < a.NamedChildCount(); i++ {
 			c := a.NamedChild(i)
-			if c.Kind() != "keyword_argument" {
+			// A comment or line continuation never occupies an argument slot.
+			if !c.IsExtra() && c.Kind() != "keyword_argument" {
 				out = append(out, c)
 			}
 		}

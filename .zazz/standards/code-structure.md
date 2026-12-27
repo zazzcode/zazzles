@@ -1,7 +1,8 @@
 # Code Structure
 
-Use this standard for authored Go code, tests and scripts in Zazzles. Sections 1, 5 and 6
-cover Code Scan. For document organization, use [Markdown structure](markdown-structure.md).
+Use this standard for authored code, tests and scripts. [Imports](#8-imports-and-library-dependencies)
+apply across languages. Sections 1, 5 and 6 cover Code Scan. For document organization,
+use [Markdown structure](markdown-structure.md).
 
 ## 1. Package layout
 
@@ -37,23 +38,6 @@ Rules:
 - Interfaces are declared by the consumer, not the producer, and stay small — one or two methods.
   Define an interface when there is a second real implementation (for example, a stubbed semantic adapter in
   tests), not in anticipation of one.
-
-### Imports and library dependencies
-
-In authored source and scripts, put imports and library declarations at file scope near
-the top, after the language's required preamble, module documentation or package declaration.
-Prefer ordinary, unconditional imports. Use a conditional, local or deferred import only
-when a concrete constraint requires it, such as an optional dependency or a platform-specific
-library. Explain the constraint where it affects loading. Never defer an import to hide
-a dependency cycle (owner direction, 2026-12-27).
-
-#### Desired ✅
-
-The [PR size tool](../../tools/prsize/main.go) puts imports directly after its package
-declaration. For platform-specific Go code, keep the import with the implementation
-selected by the build. The [Linux installer file](../../agent/install/publish_linux.go)
-imports `runtime` at file scope. The [Darwin file](../../agent/install/publish_darwin.go)
-needs no such import.
 
 ## 2. File size thresholds
 
@@ -120,3 +104,34 @@ depend on a stable graph.
 - Comments explain *why*, not *what*. A comment restating the code is noise.
 - Do not cite specifications, task IDs, or PR numbers in source comments — those live in the
   specification and the PR, not in code that outlives them.
+
+## 8. Imports and library dependencies
+
+Keep dependencies visible where readers expect to find them. Declare library imports
+at the top of the file or module, after any required header, module documentation or
+package declaration. Follow the language's syntax and use ordinary, unconditional
+imports by default (owner direction, 2026-12-27).
+
+- When a language permits conditional imports, use one only for a concrete constraint.
+  If the condition is known at load time, keep the conditional with the other imports.
+- Defer an import to first use only when early loading would break a requirement,
+  such as making an optional feature's dependency mandatory for everyone.
+- Explain the reason for an exception beside the import. Never hide a dependency
+  cycle with a local import. Correct the boundary between modules.
+
+### Go example
+
+Imports MUST follow the `package` clause and precede other declarations.
+Go does not allow conditional, function-local or deferred imports
+([Go source file organization](https://go.dev/ref/spec#Source_file_organization)).
+For platform-specific dependencies use a file selected by its name or by a
+[build constraint](https://pkg.go.dev/cmd/go#hdr-Build_constraints).
+Keep imports at the top of that file, immediately after `package`.
+
+### Desired ✅
+
+The [PR size tool](../../tools/prsize/main.go) puts imports directly after its package
+declaration. For platform-specific Go code, keep the import with the implementation
+selected by the build. The [Linux installer file](../../agent/install/publish_linux.go)
+imports `runtime` at file scope. The [Darwin file](../../agent/install/publish_darwin.go)
+needs no such import.

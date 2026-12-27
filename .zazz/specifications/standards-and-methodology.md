@@ -121,6 +121,6 @@ against that parent.
 
 **Rationale.** Dependency direction alone does not tell contributors where to declare imports.
 
-**Summary.** Cover file-level imports and justified exceptions in the code standard.
+**Summary.** Define portable import rules and justified exceptions. Keep Go syntax and examples separate.
 
 **Verification impact.** Check the task route and compare the examples with authored Go files.

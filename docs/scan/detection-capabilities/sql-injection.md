@@ -39,8 +39,8 @@ a statement in `doPost` gives one record for each of the two entries.
 
 A request value starts at a call on the request object whose result holds text that the sender wrote, such as
 parameters, headers, cookies, the URL and its parts, the body, uploads, the locale and the name of the user. The table
-`requestMethods` in `scan/internal/langjava/servlet.go` says for each method of the request interface whether it is
-read. Numbers, stored values and facts about the server are not. An element taken from an array, a map or an enumeration, as in `request.getParameterValues("x")[0]`, keeps
+`requestMethods` in `scan/internal/langjava/servlet.go` lists every method of the request interface and says which ones
+are read. An element taken from an array, a map or an enumeration, as in `request.getParameterValues("x")[0]`, keeps
 the value and leaves the gap `java_call_unread`. The reader does not know which element is taken.
 
 These are not read:
@@ -51,10 +51,13 @@ These are not read:
 | No `doGet` or `doPost` with the two parameters in the class itself, for example because a superclass has it | Gap `java_servlet_unread` at the annotation |
 | A class with `@WebServlet` inside another class | Nothing |
 | The request object given to another class, as in `new Helper(request)`, or put into an array | Gap `java_call_unread` when the result is used. No request value starts there |
-| A method that the request interface does not have, such as `getFile` after a cast to a wider type, or `toString` | Gap `java_call_unread` when the result is used. No request value starts there |
+| Any other call on the request object that returns an object, such as `getSession`, `getAttribute`, `startAsync`, `toString`, or `getFile` after a cast to a wider type | Gap `java_call_unread` when the result is used. No request value starts there |
+| A call on the request object that returns a number, a truth value or nothing, such as `getIntHeader` | Nothing |
 | A servlet that only `web.xml` or `addServlet` maps | Nothing |
 | `service`, `doPut`, `doDelete` and the other methods, beside `doGet` or `doPost` | Nothing |
-| Values stored in the session or in request attributes | Nothing |
+| Values stored in the session or in request attributes | Gap `java_call_unread` where they are read. No request value starts there |
+| The parameters of a lambda, as in `request.getParameterMap().forEach((k, v) -> …)`, and the body of an anonymous class | Nothing |
+| The request object stored in a field, in an element of an existing array, or in another object by a call such as `helper.setRequest(request)` | Nothing |
 
 ## Recorded and decidable
 

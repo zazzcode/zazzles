@@ -47,9 +47,10 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
    needs its own reader for the annotation and the method names, because no shared code reads them.
 4. **Simplest version.** One input per handler, one table of reads, one new dispatch mechanism in the shared reader check.
    Lost: servlets that are mapped elsewhere or to several paths, and reads made in another class.
-5. **How it fails.** The request interface is fixed, and a table gives each of its methods a class. A method outside it, of a wider
-   type or a later version, gives no value, so a weakness can be missed, and a gap says so. A read that the table wrongly calls no read is
-   missed without a gap. A mapping that is not read leaves a gap on the class.
+5. **How it fails.** The request interface is fixed, and a table says what each of its methods returns. A call on the object is a source,
+   a number or truth value, or code that is not read; the last leaves a gap. A method that is wrongly called no read loses the source
+   and still leaves the gap, so no judgment about a method makes the scan silent. What stays silent is in the stated limits.
+   A mapping that is not read leaves a gap on the class.
 
 ## Decisions
 
@@ -85,12 +86,12 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
      field. JavaScript, Python and PHP save it in `input_facts`, which the scanner refuses for Java today
      (`scan/internal/analysispacks/select.go`). SQL does not use it. The redirect and outbound analyzers do, so it comes
      when they move to the new walk.
-4. **Reads.** A call on a request object gives request text when its name is in the table of reads. The table classifies the
-   whole interface: every method of `ServletRequest` and `HttpServletRequest`, in `javax` and `jakarta` through Servlet 6, is
-   a read or not in `requestMethods` (`scan/internal/langjava/servlet.go`), with the reason for each doubtful one. A method is a
+4. **Reads.** A call on a request object gives request text when the table of the interface calls its method a read. The table is
+   `requestMethods` (`scan/internal/langjava/servlet.go`): every method of `ServletRequest` and `HttpServletRequest`, in `javax` and `jakarta`
+   through Servlet 6, with what it returns (an object, a primitive or nothing) and whether it is a read. A method is a
    read when its result holds text that the sender wrote, also inside an object that the caller then reads. In doubt it
-   is a read: a missed read loses a weakness, and an extra one gives the model a record to judge. The argument does not have
-   to be a literal. The third column is the name that the other languages use for the part; it is not saved.
+   is a read: a missed read loses the source, and an extra one gives the model a record to judge. The table gives the reason for each
+   doubtful one. The argument does not have to be a literal. These are the reads. The third column is the name that the other languages use for the part; it is not saved.
 
    | Method | What it gives | Part | Files in BenchmarkJava |
    |---|---|---|---:|
@@ -113,13 +114,21 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
      code does next (`values[0]`, `map.get(k)`, `headers.nextElement()`, `cookie.getValue()`) is an unread call or
      expression that already keeps its inputs, with a gap `java_call_unread`. Leaving them out would lose 147 of
      the 196 weak cases. *Gives up:* the walk does not know which element is taken, so names and values of one map are not told apart.
-   - **Three outcomes.** A read gives a source. A method of the interface that is no read gives nothing. Any other name is code that
-     is not read and that got the request object, so Decision 5 applies: no input, and the gap `java_call_unread` when the result is used. A cast
-     or a type pattern keeps the mark, so the receiver can be a wider type, as in `((MultipartHttpServletRequest) request).getFile("f")`.
+   - **The outcome follows from the declaration.**
+
+     | Call on the request object | Outcome |
+     |---|---|
+     | A read | A source |
+     | Returns a primitive or nothing: `getIntHeader`, `isSecure`, `setAttribute` | No input and no gap. A number or a truth value can hold neither text nor the request |
+     | Any other method of the interface: `getSession`, `getAttribute`, `startAsync`, `getServletContext` | Code that is not read and that got the request object (Decision 5): no input, and the gap `java_call_unread` when the result is used |
+     | A name that the interface does not have | The same |
+
+     Two earlier versions listed methods as harmless, and a wrong entry was silent: `request.startAsync().getRequest()` is the request again.
+     Now only the return type, a fact of the interface, can make a call silent.
+   - Values stored in the session or in request attributes are not followed. The gap stands where they are read.
+   - A cast or a type pattern keeps the mark, so the receiver can be a wider type, as in `((MultipartHttpServletRequest) request).getFile("f")`.
      `toString`, `hashCode`, `equals` and `getClass` are not in the interface and have no exception: the string of a request can hold its URL.
-   - The methods that are no read give:
-     server facts, numbers, parsed dates and stored values. Values stored in the session or in request
-     attributes are a stated limit, like fields and databases.
+     The table goes by name, so an overload that a wider type adds to a method with a primitive result is taken for that method.
    - The table holds method names of an interface and no provider. A name counts only on a value that is known to be the request object.
 5. **The request object in the walk.** It is a mark on the value, without an input of its own. A declaration, an assignment, a
    cast, a parenthesis and an argument of an entered same-class method keep the mark. A join keeps it when
@@ -127,7 +136,8 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
    a value with a new source; the same call read twice by the walk has one source.
    - **One rule for the rest.** Wherever the request object goes into an expression or a join that does not keep the mark, the result
      carries one gap `java_call_unread`: something of the request can be in it. That holds for an array, a `+`, a record pattern
-     and a call alike, also a call on the object whose name the interface does not have. A test such as `request == null` gives a truth value and no gap. A read from an object that carries gaps keeps them.
+     and a call alike, also a call on the object itself that is no read and returns an object. The gap stands at the place where the object is lost,
+     also when a later step drops the result, as in `request.getSession().setAttribute("q", x)`. A test such as `request == null` gives a truth value and no gap. A read from an object that carries gaps keeps them.
      An object stored in a field, or put into an existing array by an assignment, is not followed, like every other value.
    - Handing the object to code that is not entered (`new Helper(request)`, `util.find(request)`) gives no input, and one gap
      `java_call_unread` when the result is used. *Why no input:* nothing of the request was read there. Measured, an input
@@ -146,7 +156,7 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
      rejected.
    - *Input.* Role `http.query` or `http.header` with one non-empty projection, as today, or `http.request`
      with none. Everything else stays: external origin, kind `input_source`, inside the method of the entry,
-     unique name, source order. The order starts at the later of the end of the mapping and the start of the method.
+     unique name, source order.
    - A read in `doPost` below the entry `doGet` needs no rule, because it is no input. Path and source of a record are checked as
      for every Java SQL record today.
    - *No longer caught:* a class-mapped dispatch that points to a later method of the same file, also one of another class. The
@@ -158,7 +168,7 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
 ## Java-specific branches in shared code
 
 `internal/scanreceipt/java_http.go` is shared by both saved readers and holds only checks for Java entries. This
-change touches four conditions there. The rule that needs the justification is
+change touches three conditions there. The rule that needs the justification is
 [design principle 2](../../standards/design-principles.md#2-one-rule-for-every-programming-language).
 
 | Branch | Language difference | Why shared code chooses | What stays the same |
@@ -166,7 +176,6 @@ change touches four conditions there. The rule that needs the justification is
 | `reaches`: mechanism `java_class_handler` beside `java_http_handler` | A Java annotation is source text with a place. On a method it lies inside the handler; on a class it lies before it. The other languages register a route by a call, which the readers check as a call. | Both readers must apply the same structural check, and the Agent cannot import the scanner's Java package. The mechanism is a saved fact, so the reader selects the check by that fact and not by reading source. | File, digest, range and order are checked for every entry. An entry of another language never takes this branch: `JavaCatalog` holds only entries whose mapping is a Java file. |
 | `javaInput`: role `http.request` without a projection, beside `http.query` and `http.header` with one | Java names a query or header field on the parameter, so those inputs carry the field. A request object carries none, as in JavaScript. | The Java check alone restricts roles and projections, because it joins the input to the method's range. Without the branch it would refuse the role that the other languages already save. | The role names and their meaning are those of every language. Origin, evidence kind, order and uniqueness are unchanged. |
 | `Dispatch` for an entry that is not Java: refuses `java_class_handler` as well as `java_http_handler` | Both mechanisms say how a Java annotation reaches its method. No other language saves either. | The check needs the entry and its dispatch together, and only the shared catalog sees both. Without it an entry of another language could claim a Java check that never ran for it. | Every other mechanism of the other languages is accepted as before. |
-| `Invocation`: the order of the inputs starts at the later of the end of the mapping and the start of the method | A mapping on the class ends before the method, so its end alone says nothing about the parameters. | The order is one rule of the shared check, and the start is its only part that depends on where the mapping stands. | For a mapping on the method the start is its end, as before. For one on the class, `Input` also requires that the parameter is inside the method. |
 
 No other condition on Java in shared code changes in this layer.
 
@@ -202,9 +211,10 @@ other classes; values put into an object by a call; the shared SQL recognizer; t
    - `HttpServlet` without the annotation, and `service` or `doPut` beside `doGet`: nothing for them, and the scan goes on;
    - `--routes` and the analysis list the same entries.
 2. **Reads.** `TestJavaRequestReads` asserts source, steps and gaps of a marked call:
-   - `TestJavaRequestReadTable`: each method of the interface, as a read or as none, without a gap; a name outside it, also `toString`,
-     `hashCode`, `equals` and `getClass`: no source, and the gap. It fails for a method of the table that its list of the interface lacks, and
-     the reverse;
+   - `TestJavaRequestReadTable`: its own list of the interface by return type, and for each method the outcome from a scan: a read is a
+     source, a primitive or nothing gives nothing, any other object gives the gap; a name outside the interface, also `toString`,
+     `hashCode`, `equals` and `getClass`: the gap. It fails for a method of the table that the list lacks, and the reverse;
+   - the request again through `startAsync` and `getAsyncContext`, also in a lambda; a session or request attribute in the statement: the gap;
    - a method of a wider type after a cast and after a type pattern, `getRequest` of a wrapper: the gap; beside a read in one
      statement: the record has the gap;
    - a read inside a `+`: the saved `sql_argument` is the call, not the whole expression;
@@ -267,6 +277,13 @@ protected. A confirmed safe case is a false alarm; a protected weak case is the 
 records, up to as many requests, because GET and POST each have their own and some calls only print the statement. The
 check runs on the owner's word and is no part of this step.
 
+**Lost without a gap.** The walk does not follow these for any value, so nothing says that a request value was there:
+
+- the parameters of a lambda, as in `request.getParameterMap().forEach((k, v) -> run(v[0]))`;
+- the body of an anonymous class, as in `new Runnable() { public void run() { … } }`;
+- the request object stored in a field, in an element of an existing array, or in another object by a call whose result is not used, as in
+  `helper.setRequest(request)`. What is read from there later has no mark.
+
 **Likely first extension.** `import javax.servlet.http.*;` gives no entry and the gap `java_servlet_unread`, because a wildcard import
 does not say where a name comes from. It is common in servlets that are written by hand; BenchmarkJava has none.
 
@@ -294,4 +311,9 @@ request object loses its mark, and a join with `null` keeps it (Decision 5). `/`
 pull request targets its parent `scan-java-value-walk`.
 
 2026-12-27. Fix pass 2. A call on the request object with a name that the interface does not have is unread code and leaves the gap
-(Decisions 4 and 5). The table with every method is in production code. The section on Java branches lists all four conditions.
+(Decisions 4 and 5). The table with every method is in production code. The section on Java branches lists every condition.
+
+2026-12-27. Fix pass 3. The approach to calls on the request object changed. Three passes each found the request lost without a gap,
+because a person judged method by method which results are harmless and a wrong judgment was silent. Now only a primitive or no result is silent,
+and every other call that is no read leaves the gap (Decisions 4 and 5). The input order in the shared reader check is as before this
+contract: the added start changed no result. Forms that are lost without a gap are in the stated limits.

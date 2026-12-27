@@ -1,4 +1,4 @@
-# Separate development and Remediation skill authoring
+# Separate Zazz framework and Remediation skill authoring
 
 The owner requested this change on 2026-12-27. People who write skills in Zazzles need
 the right guidance before editing. A target team can use Remediation without adopting
@@ -16,18 +16,20 @@ upstream framework and other worktrees unchanged.
 
 | Directory | Files and change |
 | --- | --- |
-| `.zazz/standards/` | Rename the combined standard to `development-skill-authoring.md` for repository skills. Add `remediation-skill-authoring.md` for shipped skills. Modify `README.md`, `index.yaml` and `docs-hygiene-reference-structure.md` for discovery and validation. |
+| `.zazz/standards/` | Rename the combined standard to `zazz-framework-skill-authoring.md` for reusable Zazz skills and local extensions. Add `remediation-skill-authoring.md` for shipped skills. Modify `README.md`, `index.yaml` and `docs-hygiene-reference-structure.md` for discovery and validation. |
 | `.zazz/docs/` | Modify `zazz-methodology.md` to route both kinds of authoring. |
-| `.agents/skills/zazzles-improvement-loop/references/` | Modify `zazzles.md` to link development validation. |
+| `.agents/skills/zazzles-improvement-loop/references/` | Modify `zazzles.md` to link Zazz framework skill validation. |
 | `.zazz/specifications/` | Add this contract, register it in `spec-index.md` and update the ownership pointer in `standards-and-methodology.md`. |
-| `.zazz/specifications/agent/` | Update development references in `pr-review-fix-loop.md` and `zazzles-improvement-loop.md`. Update installed skill references in `framework-rebuild/implementation.md` and `result-outcomes/01-installed-workflow.md`. |
+| `.zazz/specifications/agent/` | Update Zazz framework references in `pr-review-fix-loop.md` and `zazzles-improvement-loop.md`. Update installed skill references in `framework-rebuild/implementation.md` and `result-outcomes/01-installed-workflow.md`. |
 | `.zazz/specifications/report-shared-code-middleware/` | Update installed guidance links in `05-agent-packet.md` and `07-middleware-report.md`. |
 | `.zazz/specifications/scan/` | Update installed asset links in `document-scope-1-filter-facts.md`, `remediation-evidence/01-work-item-packet.md`, `remediation-strategies/02-strategy-cards.md` and `remediation-strategies/04-attempt-limit-and-review-log.md`. |
 
 ## Decisions and required reading
 
-Use the [development](../standards/development-skill-authoring.md) and
+Use the [Zazz framework](../standards/zazz-framework-skill-authoring.md) and
 [Remediation](../standards/remediation-skill-authoring.md) standards independently.
+A local extension can participate in Zazz without being published upstream. Directory
+membership alone establishes neither framework ownership nor permission to publish.
 Shared format rules appear in both because an upstream methodology change must never
 silently change a shipped product requirement. The owner chose two independent standards
 over one generic authoring guide. Follow [catalog maintenance](../standards/contextual-split.md#maintenance-rules),
@@ -39,6 +41,9 @@ over one generic authoring guide. Follow [catalog maintenance](../standards/cont
 - Compare each former section against both owners. Retain portable naming, YAML, discovery,
   body and reference rules in both. Keep development admission, location and validation
   separate. Check the exact required and optional fields against both skill trees.
+- Trace a reusable Zazz skill, a local extension and a standalone utility. Distinguish
+  shared installed files from a skill's own companions and verify both copies. Preserve
+  the exception for instructions needed on every activation.
 - Compare disk, catalog and YAML. Match development, installed, mixed and unrelated paths
   and activities independently. Check every migrated link and fragment, including references
   in historical specifications. An unrelated project document with a similar name stays intact.
@@ -57,6 +62,24 @@ installer change, leave product behavior intact and obtain a scope decision. Res
 rule or conflicting reference against its source before publishing.
 
 ## Implementation and review change log
+
+### 2026-12-27 17:14 UTC — Name the framework and verify installed paths
+
+**Source.** Owner discussion of framework and local skills. Independent review of the
+installed reference rules in [PR 806](https://github.com/zazzcode/zazzles/pull/806#issuecomment-8125923672).
+
+**Changed sections.** [Scope](#delivery-and-scope), [decisions](#decisions-and-required-reading)
+and [acceptance](#acceptance-and-evidence).
+
+**Rationale.** A generic development label obscures which framework the standard serves.
+Reusable skills and Zazzles extensions can coexist with local utilities. The installed
+builder and the remediation entry resolve shared references from different locations.
+
+**Summary.** Identify Zazz framework skills by purpose, explain the role of local tools
+and distinguish companion paths from shared files. Retain instructions needed on every run.
+
+**Verification impact.** Check both reference roots, all skill routes and links, rename
+coverage and all previous checks. Repeat independent review of the full change.
 
 ### 2026-12-27 17:09 UTC — Review order
 

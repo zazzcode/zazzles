@@ -15,7 +15,7 @@ The [Remediation architecture](../architecture/remediation-skills.md) describes 
 **The installed Remediation Framework MUST work without the Zazz development framework.**
 Shipped instructions MUST NOT require `.zazz/`, development skills, development specifications
 or tooling from the Zazzles checkout, even if the target also uses Zazz for development.
-A change to development skill conventions does not change this standard (owner, 2026-12-27).
+A change to Zazz framework skill conventions does not change this standard (owner, 2026-12-27).
 
 Use the target's `.zazzles/` for Remediation guidance, settings, policies, specifications,
 run records and supporting files. Direct the agent to the project's
@@ -36,7 +36,7 @@ The installer manages the shipped guides and refuses to overwrite local changes 
 Host-specific skill locations MAY provide discovery. The [installer](../../agent/install/bundle.go)
 writes identical guide and discovery copies. The guides MUST also work for a host that
 reads only the [installed documentation](../../docs/agent/installing.md#use-the-installed-tools).
-The development skills under `.agents/skills/` in the Zazzles repository stay in that repository.
+The Zazz framework skills under `.agents/skills/` in the Zazzles repository stay in that repository.
 
 ### Desired ✅
 
@@ -136,14 +136,22 @@ Do not cargo-cult headings from another provider's example when the headings do 
 
 `SKILL.md` SHOULD focus on activation, routing and the minimum workflow. Follow the
 [size guidance](code-structure.md#2-file-size-thresholds). Move detailed checklists,
-templates, tool recipes, review criteria and long examples into the installed references.
-Use relative paths from the skill root and say when to open each file. Check that each
-reference is reachable in both installed copies. Only use paths the installer delivers.
+templates, tool recipes, review criteria and long examples into the installed references
+when they are not needed on every activation. Keep required entry steps in the workflow.
+
+Say when to open each file. Only use paths the installer delivers. Check each reference
+from both installed copies.
+
+- For a skill's own companions, use paths relative to the skill root. Both copies of
+  `remediate` have `references/prepare-text.md` beside their entry file.
+- For a shared file under `.zazzles/`, give the path from the application root.
+  Both copies of [zazzles-spec-builder](../../agent/assets/zazzles-spec-builder/SKILL.md)
+  use `.zazzles/docs/remediation/references/prepare-text.md`. The builder has no
+  private copy of that reference.
 
 The [installed skill index contract](../specifications/agent/skill-index.md) defines the
-entry sequence and card layout. For example, the [entry guide](../../agent/assets/remediate/SKILL.md)
-links the first preparation step to `references/prepare-text.md`. Keep the procedure in
-that card so the entry guide and both copies lead to the same instructions.
+entry sequence and card layout. Keep the procedure in the card so all readers follow
+the same instructions.
 
 ## Validation
 
@@ -170,5 +178,5 @@ before shipping. A new installed path needs an agreed installer contract.
 
 This page is for Zazzles authors. It does not ship to the target. The application team owns
 its [editable standards](../../agent/install/standards/README.md). The portfolio, location
-and validation rules for [development skills](development-skill-authoring.md) apply only
+and validation rules for [Zazz framework skills](zazz-framework-skill-authoring.md) apply only
 to work on those skills.

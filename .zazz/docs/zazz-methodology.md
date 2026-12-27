@@ -99,8 +99,9 @@ direction can reopen the proposal or plan.
 ## Skills
 
 The [local skills](../../.agents/skills/) implement the workflow. For a particular task
-use the [startup table](../../AGENTS.md#load-context-by-task). For `.agents/skills/` in this checkout,
-follow [development skill authoring](../standards/development-skill-authoring.md).
+use the [startup table](../../AGENTS.md#load-context-by-task). For reusable Zazz skills and local extensions
+like `zazzles-improvement-loop`, follow
+[Zazz framework skill authoring](../standards/zazz-framework-skill-authoring.md).
 For skills shipped from `agent/assets/`, follow [Remediation skill authoring](../standards/remediation-skill-authoring.md),
 including [independence in the target](../standards/remediation-skill-authoring.md#independence-from-the-development-framework).
 

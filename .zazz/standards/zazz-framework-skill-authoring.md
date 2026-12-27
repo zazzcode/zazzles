@@ -2,13 +2,21 @@
 last_updated_at: 2026-12-27
 ---
 
-# Development skill authoring
+# Authoring skills for the Zazz framework
 
-Use this standard for the skills that help people and agents develop Zazzles under
-`.agents/skills/` in this repository. They follow the open Agent Skills format so that Codex,
-Claude Code, Cursor and similar hosts can discover and load them as needed.
-For the skills distributed from `agent/assets/`, use [Remediation skill authoring](remediation-skill-authoring.md).
-Each standard owns its own rules. A change here applies only to development skills.
+Use this standard when creating or maintaining a reusable Zazz skill or a local skill
+that extends the Zazz workflow. For example, [spec-builder](../../.agents/skills/spec-builder/SKILL.md)
+is reusable. [zazzles-improvement-loop](../../.agents/skills/zazzles-improvement-loop/SKILL.md)
+applies the workflow specifically to Zazzles. A local extension can stay local.
+
+The repository checks the format of every skill under `.agents/skills/` so Codex, Claude
+Code, Cursor and similar hosts can discover it. A standalone utility in that directory
+still needs a valid header. Its location alone neither makes it a Zazz workflow nor
+authorizes publishing it upstream.
+
+For skills shipped from `agent/assets/`, use [Remediation skill authoring](remediation-skill-authoring.md).
+Even when a target host discovers those skills under `.agents/skills/`, their authoring
+rules stay with Remediation. A change to this standard does not change that product contract.
 
 `.agents/skills/` is the canonical, tool-neutral source. A consuming repository may copy or map selected skills into
 a runtime-native location, but a shared skill MUST NOT depend on a particular installation path, tool call, or agent
@@ -231,8 +239,8 @@ The not-desired form does not tell the agent which file matters or when to load 
 
 ## Validation
 
-Before committing development skill changes, validate the front matter of every development
-skill in this checkout. Check the [format requirements](#front-matter) as well as the command
+Before committing skill changes, validate the front matter of every skill under
+`.agents/skills/` in this checkout. Check the [format requirements](#front-matter) as well as the command
 output. Record the checks in the PR. Resolve a failure or an unclear authoring scope before delivery.
 
 ```bash

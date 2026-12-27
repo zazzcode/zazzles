@@ -6,7 +6,7 @@
 # Code Scan            scan/, cmd/scan/    docs/scan/                        .zazz/specifications/scan/
 # Remediation          agent/              docs/agent/, docs/remediation/    .zazz/specifications/agent/
 #
-# internal/ holds shared packages. .agents/skills/ holds development skills.
+# internal/ holds shared packages. .agents/skills/ holds Zazz skills and local tools.
 # Remediation ships skills from agent/assets/ and separate target project standards
 # from agent/install/standards/. This index governs work on those sources in Zazzles.
 #
@@ -337,21 +337,21 @@ standards:
       measurement or sample run. Covers fixtures, raw output, temporary notes, download caches,
       containers, large files, cleanup and results pages.
 
-  - file: development-skill-authoring.md
+  - file: zazz-framework-skill-authoring.md
     applies_to:
       paths:
         - .agents/skills/
-        - .zazz/standards/development-skill-authoring.md
+        - .zazz/standards/zazz-framework-skill-authoring.md
         - .zazz/specifications/agent/pr-review-fix-loop.md
         - .zazz/specifications/agent/zazzles-improvement-loop.md
       activities:
-        - creating, changing, admitting or retiring a Zazzles development skill
-        - editing a development skill's SKILL.md, YAML, description, scripts, references or assets
-        - reviewing discovery, portability or validation of development skills in this repository
+        - creating, changing, admitting or retiring a Zazz framework skill or local workflow extension
+        - editing a Zazz skill's SKILL.md, YAML, description, scripts, references or assets
+        - reviewing discovery, portability or validation of skills in this repository under .agents/skills/
     purpose: >-
-      Zazz development skills for work on Zazzles. Covers directory layout, naming, front matter,
-      metadata, descriptions, portable instructions, progressive disclosure, admission and validation.
-      Applies to the development checkout only.
+      Reusable Zazz framework skills and local extensions to the Zazz workflow. Covers admission,
+      layout, naming, metadata, descriptions, portability, progressive disclosure and validation.
+      Check headers for local tools too. Shipped Remediation skills have a separate standard.
 
   - file: remediation-skill-authoring.md
     applies_to:

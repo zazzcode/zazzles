@@ -10,7 +10,7 @@ been done once by instruction in chat.
 
 ## 2. Required reading
 
-- [Development skill authoring](../../standards/development-skill-authoring.md), [docs hygiene](../../standards/docs-hygiene.md) and the
+- [Zazz framework skill authoring](../../standards/zazz-framework-skill-authoring.md), [docs hygiene](../../standards/docs-hygiene.md) and the
   [PR process](../../standards/pr-process.md).
 - [AGENTS.md](../../../AGENTS.md): authorization, worktrees, delegated agents, live model calls.
 - [Code Scan pilot guide](../../docs/scan-remediation-iterative-improvement-guide.md), the authority for Code Scan
@@ -55,7 +55,7 @@ been done once by instruction in chat.
 
 | Check | Requirement |
 |---|---|
-| The [development skill front matter check](../../standards/development-skill-authoring.md#validation) passes | 1 |
+| The [Zazz framework skill front matter check](../../standards/zazz-framework-skill-authoring.md#validation) passes | 1 |
 | A fresh agent sees the descriptions of this skill and of `remediate`, and chooses the right one for requests of both kinds | 2 |
 | `TestInstallLeavesRepositorySkillsOut` installs from this checkout and finds only the two shipped skills | 11 |
 | A fresh agent gets only the skill and an invented list of three recommendations. It writes its first two messages to the owner and one builder brief. Each message asks one question, the second presents one recommendation, and the brief keeps the limits | 3, 5, 7, 9 |

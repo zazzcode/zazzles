@@ -37,7 +37,7 @@ Each file has one type. Put a new rule into the type that matches the question i
 | Implementation planning | How to organize initiatives, work bundles, plans, supporting material and dependent slices | [`implementation-planning.md`](implementation-planning.md) |
 | Documents and specifications | How to organize and cite documents, use YAML front matter and check length exemptions | [`markdown-structure.md`](markdown-structure.md), [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
 | Agent execution | Session guardrails and authority | [`agent-execution.md`](agent-execution.md) |
-| Development skills | Authoring skills for work in this repository under `.agents/skills/` | [`development-skill-authoring.md`](development-skill-authoring.md) |
+| Zazz framework skills | Authoring reusable Zazz skills and local workflow extensions in `.agents/skills/` | [`zazz-framework-skill-authoring.md`](zazz-framework-skill-authoring.md) |
 | Remediation skills | Authoring skills for installation into applications from `agent/assets/` | [`remediation-skill-authoring.md`](remediation-skill-authoring.md) |
 
 A rule about what the scanner records or recommends goes into `scan-design.md`, and one about what is sent to the
@@ -84,7 +84,7 @@ Recorded so that a future upstream sync does not overwrite them:
 - **`docs-hygiene.md`** and **`docs-hygiene-reference-structure.md`** keep the portable writing,
   citation and section conventions. Examples from other stacks illustrate writing conventions only.
 
-An upstream refresh of the development skill rules MUST leave the product's Remediation
+An upstream refresh of the Zazz framework skill rules MUST leave the product's Remediation
 authoring rules independent. Their file formats can agree without sharing a release cycle.
 
 ## Adding a standard

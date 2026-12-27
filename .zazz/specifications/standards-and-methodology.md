@@ -41,7 +41,7 @@ modified in the indicated directory unless marked new.
 | Branch | Directory | Files and purpose |
 | --- | --- | --- |
 | Both | `.zazz/standards/` | `README.md`, `index.yaml`, `contextual-split.md` for registration and routing |
-| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for imports, Go size guidance and the route to Markdown rules, the former combined skill standard for local versus upstream skills, now split into [development](../standards/development-skill-authoring.md) and [Remediation](../standards/remediation-skill-authoring.md) authoring |
+| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for imports, Go size guidance and the route to Markdown rules, the former combined skill standard for local versus upstream skills, now split into [Zazz framework](../standards/zazz-framework-skill-authoring.md) and [Remediation](../standards/remediation-skill-authoring.md) authoring |
 | Discovery | `.zazz/standards/` | `docs-hygiene.md`, `docs-hygiene-reference-structure.md`, `spec-hygiene.md` for writing, sources and contract scope. Add `markdown-structure.md` for topic boundaries, length and approvals. |
 | Discovery | `.zazz/standards/` | `testing.md` and `analyzers.md` for report compatibility, `pr-process.md` and `pr-slices.md` for scope labels and sizing |
 | Workflow | `.zazz/specifications/` | Update this contract for the owner's document review decisions. |

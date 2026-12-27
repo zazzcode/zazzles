@@ -106,18 +106,21 @@ the tags of the page from left to right and follows the output as long as it kno
 - An engine can remove the whitespace next to a tag, and a comment writes nothing. So two pieces join only in text, inside a
   quoted attribute value and in the body of a script or style element. A tag, a comment or a closing delimiter that is split
   over two pieces gives no placement.
-- After output that was not read, no later field has a placement. Such output is a raw value from a call, an include, a block,
-  EJS code, or a delimiter that is not part of a tag that the scanner knows, such as `\{{`, `<%%` or a
-  stray `%>`. A `}}` without an opener is plain text in Handlebars.
-- The first loop of an EJS page (`rows.forEach(function (r) { … })`) is followed when its body starts and ends in plain text
-  and has only escaped outputs, or one raw output. A body that opens a script gives its fields no placement, because the
-  body runs again.
-- Some markup has two readings. A script, style, title or similar element after a `<svg>` or `<math>`, a script with an
-  HTML comment opener and then `<script`, and a CDATA section give no placement.
+- After output that was not read, no later escaped field has a placement. Such output is a raw value from a call, an include, a
+  block, EJS code, a helper, an escaped Handlebars value from code that was not read, or a delimiter that is not part of a tag that
+  the scanner knows, such as `\{{`, `<%%` or a stray `%>`. A `}}` without an opener is plain text in Handlebars.
+- The first loop of an EJS page (`rows.forEach(function (r) { … })`) is followed when no output comes before it, its body starts
+  and ends in plain text, and it has only escaped outputs. A raw output that is alone in the body has its own place, and no field after it has one. A
+  body that opens a script gives its fields no placement, because the body runs again.
+- Some markup has two readings. A script, style, title or similar element after a `<svg>`, `<math>` or `<select>`, a script
+  with an HTML comment opener and then `<script`, and a CDATA section give no placement.
 
 An escaped or sanitized field without a placement keeps its input and its place in the file. Its context is `unknown`, it has
 the limit `render_protection_unresolved`, and no escaping is credited. A raw field that nothing protects stays raw, because no
 place in a page protects it. Its context is then the one that the text of the page shows.
+
+The placement does not check the value itself: an escaped Handlebars field in a known place counts as encoded, also when its value
+comes from code that was not read and can be a SafeString ([issue 804](https://github.com/zazzcode/zazzles/issues/804)).
 
 Verified imports for `entities`/`he` HTML encoders, `escape-html`, `sanitize-html` and DOMPurify
 sanitization supply bounded protection contracts for appropriate contexts. Plain `dompurify` is trusted only in

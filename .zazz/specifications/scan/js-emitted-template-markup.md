@@ -16,12 +16,14 @@ One branch `fix-784-js-emitted-template-markup` against `stage`. The package `sc
 |---|---|
 | `scan/internal/parse/html_placement.go` | the walk over the emitted markup |
 | `scan/internal/parse/html_context.go` | the meaning of an attribute name, shared by the walk and `HTMLOutputContext` |
-| `scan/internal/langjs/template_tags.go` | which text is a tag, what writes nothing, the loop |
+| `scan/internal/langjs/template_tags.go` | the one list of the tags of a page, and the loop |
 | `scan/internal/langjs/xss_templates.go`, `xss_template_expressions.go` | the fields, their values and their records |
-| `scan/internal/langjs/modules.go`, `analysis.go` | the fields without a place, and the call that settles them |
+| `scan/internal/langjs/analysis.go` | the call that settles the fields without a place |
+| `scan/internal/langjs/xss_vue.go` | the pattern for the outputs of a Vue template, which only Vue uses now |
 | `scan/internal/parse/core_api.go` | index of the shared functions |
 
-Tests: `html_placement_test.go` in `scan/internal/parse`, and `template_emitted_html_test.go`, `template_output_pieces_test.go` and `template_tags_test.go` in `scan/internal/langjs`.
+Tests: `html_placement_test.go` in `scan/internal/parse`, and `template_emitted_html_test.go`, `template_output_pieces_test.go`,
+`template_tags_test.go` and `template_generated_test.go` in `scan/internal/langjs`.
 
 ## Verification
 
@@ -32,7 +34,8 @@ Reproduce using the new `TestTemplateEmittedHTML` cases before changing the read
 Three attempts added a guard for each form that a review found. The [stop rule](../../standards/pr-process.md#review-passes-run-in-series)
 applies, and the owner asked for a general rule that every template reader can share (2026-12-27). The fourth attempt replaced the
 guards by the walk. Its review (pass 4) found that the reader still gave source text to the walk when it misread a tag, and that
-the walk joined pieces in two places where it should not. The rules below answer that review.
+the walk joined pieces in two places where it should not. Review pass 5 found that older patterns still read the page a second time
+and disagreed with the reader, which stopped the scan for one form. Now the page is read once. The rules below answer both reviews.
 
 **The walk.** `parse.HTMLPlacement` reads emitted markup with the tokenizer states of the HTML standard. It knows no template
 language. A reader gives it one call per piece of output: `Text` for known characters, `Escaped` for a value without markup
@@ -41,13 +44,14 @@ characters, `Lose` for output that was not read.
 - Two pieces join only in text, inside a quoted attribute value and in a script or style body, and only when no tag, closing tag
   or comment opener is half read. This must also hold without the whitespace at the end of the piece, because an engine can remove it.
 - In every other state the placement of all later fields is unknown.
-- After a `<svg` or `<math` start tag, the next start tag of `script`, `style`, `title`, `textarea`, `xmp`, `iframe`, `noembed`,
-  `noframes` or `noscript` loses the placement. Inside SVG and MathML their bodies are markup, and only the tree builder knows
-  where that content ends.
+- After a `<svg`, `<math` or `<select` start tag, the next start tag of `script`, `style`, `title`, `textarea`, `xmp`, `iframe`, `noembed`,
+  `noframes` or `noscript` loses the placement. Inside SVG and MathML their bodies are markup, and a select can ignore their
+  tags. Only the tree builder knows where these elements end.
 - A script with an HTML comment opener and a later `<script` loses the placement at its closing tag. Any other script or style body ends at its
   closing tag.
 
-**The reader.** `readTemplate` reads the delimiters of a page from left to right. Text reaches the walk only while every delimiter
+**The reader.** `readTemplate` reads the delimiters of a page once, from left to right, and makes one list of tags. The syntax tree of
+the expressions, the fields and the loop all use that list. Text reaches the walk only while every delimiter
 before it belongs to a tag that the reader knows. At the first other one, the reader calls `Lose`: an escaped mustache (`\{{`), a
 raw block, a brace inside a string, a comment without its end, `<%%`, or a stray `%>`. From there on it also takes
 nothing for a comment, so no field can disappear in one. The fields are still recorded.
@@ -55,18 +59,23 @@ nothing for a comment, so no field can disappear in one. The fields are still re
 - A `}}` without an opener is plain text: the Handlebars lexer looks only for `{{` there, and inline scripts and styles have it.
   EJS removes a stray `%>` from the output (checked with 3.1.10: `<scr%>ipt>` writes a script opener), so it ends the known part.
 - A comment writes nothing. Handlebars comments follow its lexer, with the `~` markers. `<%# %>` is the EJS form.
-- EJS code can write, so it ends the known part of the page. A first loop `rows.forEach(function (r) { … })` or `rows.map` is the
-  exception when its body starts and ends in plain text, also when it runs again (`HTMLPlacement.Repeats`). This is decided before
-  a field of the body is recorded. A raw output is allowed in the body only when it is the only output there. Tests on `stage`
-  need the loop: an escaped field in it is `encoded`, and one raw output of a value that was encoded before is `sanitized`.
+- EJS code can write, so it ends the known part of the page. The exception is a first loop `rows.forEach(function (r) { … })` or
+  `rows.map` with no output before it, whose body starts and ends in plain text, also when it runs again
+  (`HTMLPlacement.Repeats`). This is decided before a field of the body is recorded. Tests on `stage` need the exception. All outputs of
+  the body must be escaped. A single raw output that is alone in the body keeps its own place, because a stage test needs
+  `sanitized` for a value that was encoded before. It is never read as a literal, and it ends the known part of the page.
 - A raw EJS field with a literal in the render call writes that literal. A render option wins over `app.locals` and `res.locals`.
 - In Handlebars a helper wins over a render local, and a helper can be registered anywhere. A raw field is never read as a literal.
-  An escaped field counts as escaped only for a plain name or path with a known local, when the project has no helper of that name.
+  An escaped field counts as escaped for the fields after it only when it is a plain name or path, the project has no helper of
+  that name, and its value is a literal or a request value without any limit. A limit says that some code was not read, and that
+  code can return a SafeString. This decides the place of later fields, not the credit of the field itself.
+- `/`, `#` and `else` are control words only in Handlebars. In EJS an expression can start with a comment or a regular expression.
+- When an output has no expression in the syntax tree, such as `<%- /* note */ q %>`, the render call keeps its own `unknown` record.
 
-**The record.** `withdrawUnplaced` settles a field without a place after the writes of stored values are linked. No encoder and no
+**The record.** `settleFields` settles a field without a place after the writes of stored values are linked. No encoder and no
 sanitizer is credited there: the context is `unknown`, with the limit `render_protection_unresolved`. No place protects a raw value.
 So a value that is raw, that has a bypassed sanitizer, or that a raw output writes after a call that was not read, keeps the
-context and the protection that `stage` gives it.
+context and the protection that `stage` gives it. The limit is on the record itself, so two render calls of one page do not mix.
 
 **The five questions.**
 
@@ -81,15 +90,21 @@ context and the protection that `stage` gives it.
 5. Where the reader stops, the record has the context `unknown` and the limit, which the report shows.
 
 **Claims of this pull request that changed.** A Handlebars field after a raw literal opener has no known place now; before, it was
-in a script. A `<title>` in an SVG gives no placement. A script with only an HTML comment keeps it. No test that was on `stage` changes.
+in a script. A `<title>` in an SVG, and a script after a select, give no placement. A script with only an HTML comment keeps it. No test that was on `stage` changes.
 
 ## Limits
 
 - A page that starts with an include, a block or EJS code has no placement for its escaped fields. On `stage` they were `encoded`.
 - A stray `%>` in an EJS page, or a `{{` that opens no known tag in a Handlebars page, ends the known part of the page.
 - A Handlebars page has no placement after a field whose value is not read, such as `{{title}}` with a value from a call.
+- An escaped Handlebars field keeps the credit that `stage` gives it, also when its value comes from code that was not read and can
+  be a SafeString ([issue 804](https://github.com/zazzcode/zazzles/issues/804)). `stage` could not parse some pages, for example with a
+  prose comment, and had one `unknown` record for the render call. Such a page is now read field by field, so this field gets the
+  credit that `stage` gives it on the same page without the comment. This is the one known wrong credit where a record is closer to Protected than on `stage`.
+- A request value that no field of a page names has no record, although a layout or a partial can write it. On `stage` this is the
+  same for `{{#> layout}}<p>{{q}}</p>{{/layout}}`.
 - Only the first loop of an EJS page is read, and only before any other output or code. Its callback needs one parameter in parentheses.
-- A `{{~name}}` field, a helper call and a path with `/` or `-` end the known part of a Handlebars page after them.
+- A helper call and a path with `/` or `-` end the known part of a Handlebars page after them.
 - A page with a tag that does not parse as an expression, such as `{{> part}}` or `<%% %>`, has one `unknown` record for the
   render call, as on `stage`.
 - A helper that wins over an escaped local is seen only when the project defines it.
@@ -97,6 +112,14 @@ in a script. A `<title>` in an SVG gives no placement. A script with only an HTM
   encoded value in a loop is not read either.
 - An engine with other delimiters, a character set that the browser reads in another way, an element that the tree builder ignores
   (other than the text elements above), and a page that a script rewrites are not followed.
+
+## Generated checks
+
+`TestTemplateGeneratedPages` builds 1,200 pages from a fixed seed, in JavaScript and TypeScript: markup, script, style, comments, SVG,
+select, each tag form of the reader, stray and escaped delimiters, outputs that start with a slash, loops, and literal, request and
+unread values. It checks that no page stops the reader, that each record has its request value and its tag, that nothing after an
+unread piece is credited, that a raw output of the request value stays raw, and that both languages agree. It does not know the real output of an engine, so it
+cannot say that a credited place is right. A local comparison with the real engines did that, and its numbers are in the pull request.
 
 ## Comparison with the other readers
 

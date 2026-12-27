@@ -24,6 +24,12 @@ import (
 func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
 	g := &generalReader{set: s, taken: map[string]takenPath{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
 	for _, r := range known {
+		// A method supplied only by a factory call says nothing about other calls.
+		// Leave both the site and the handler free for the decorator's own reading.
+		if d := r.decorator; r.generated && d != nil && d.Kind() == "call" && d.Parent().Kind() == "decorator" &&
+			pyKeywordIn(r.module, d, "methods") != nil && len(methodsOfCall(r.module, d)) == 0 {
+			continue
+		}
 		// The reader of a framework knows the methods: without an object no other line adds one.
 		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, []string{r.route.Method}, "")
 		g.read[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true

@@ -40,8 +40,19 @@ var providerSkips = []string{"metadata_missing", "metadata_limit"}
 // one written before lifecycle capture.
 func lifecycleMissing(f model.Findings) bool {
 	return f.Runtimes == nil && slices.ContainsFunc(f.Projects, func(p model.Project) bool {
-		return p.Status != "excluded" && model.RuntimeOfEcosystem(p.Ecosystem) != ""
+		return p.Status != "excluded" && runtimeRecorded(f, p.Ecosystem)
 	})
+}
+
+// runtimeRecorded reports a project whose runtime the lifecycle of this bundle covers. Lifecycle
+// capture began before Java was on the schedule, so a Java project counts only when it has a row.
+func runtimeRecorded(f model.Findings, ecosystem string) bool {
+	runtime := model.RuntimeOfEcosystem(ecosystem)
+	return runtime != "" && (runtime != "java" || javaRecorded(f))
+}
+
+func javaRecorded(f model.Findings) bool {
+	return f.Runtimes != nil && slices.ContainsFunc(f.Runtimes.Summary, func(row model.RuntimeRow) bool { return row.Runtime == "java" })
 }
 
 // RuntimeAvailability lists the availability statements that apply, in a fixed order: what the
@@ -51,7 +62,11 @@ func RuntimeAvailability(f model.Findings) []string {
 	var out []string
 	names, only := model.InventoryEcosystems(f.Projects)
 	if len(names) > 0 {
-		out = append(out, "the support of the Java version and the age of the packages (not built yet for "+strings.Join(names, " and ")+")")
+		missing := "the support of the Java version and the age of the packages"
+		if javaRecorded(f) {
+			missing = "the vendor of the Java build and the age of the packages"
+		}
+		out = append(out, missing+" (not built yet for "+strings.Join(names, " and ")+")")
 	}
 	if only {
 		return out // No option of the run adds anything.
@@ -109,6 +124,9 @@ func runtimeTallyLine(r *model.Runtimes) []segment {
 			}
 		}
 		line = append(line, words(" of "+quantity(t.Rows, "row")+")"))
+		if t.Open > 0 {
+			line = append(line, words(", with a level that is not known in "+quantity(t.Open, "row")))
+		}
 	}
 	return append(line, words("."))
 }
@@ -330,6 +348,12 @@ func attentionRow(row model.RuntimeRow, declarations map[string]model.RuntimeDec
 			line = append(line, words(" until "), code(row.FallbackEnd))
 		}
 	}
+	if row.Vendor != "" {
+		line = append(line, words("; vendor "+vendorText(row.Vendor)))
+	}
+	for _, page := range row.Sources {
+		line = append(line, words("; status from "+page.URL+", read "), code(page.Retrieved))
+	}
 	var sources []string
 	for _, id := range row.Declarations {
 		if d, ok := declarations[id]; ok {
@@ -368,6 +392,9 @@ func attentionRow(row model.RuntimeRow, declarations map[string]model.RuntimeDec
 	return append(line, words("."))
 }
 
+// vendorText is a row's vendor code in words.
+func vendorText(vendor string) string { return strings.ReplaceAll(vendor, "_", " ") }
+
 // firstOf is a label, the first item and a count of the rest, or nothing for no item.
 func firstOf(label string, items []string) []segment {
 	if len(items) == 0 {
@@ -392,12 +419,15 @@ type runtimeSection struct {
 // runtimeRowView is one summary row as the section shows it: the key, the status with its
 // reasons, the governing lines' ends, the suggested line with its reason and the fallback, the
 // declarations collapsed to the first, the project's evaluation runtime with the baseline's
-// target and fallback, its blockers, and the row's limits.
+// target and fallback, its blockers, and the row's limits. A Java row also has its vendor and
+// the pages that its status rests on.
 type runtimeRowView struct {
 	Project, Runtime, Environment, Context, Status string
 	Conflict                                       bool
 	Reasons, Ends, Limits                          []string
 	Suggested, SuggestedReason, Fallback           string
+	Vendor                                         string
+	Pages                                          []model.RuntimeSource
 	Sources                                        capped[string]
 	Evaluation                                     string
 	Blockers                                       capped[string]
@@ -417,7 +447,8 @@ func newRuntimeSection(f model.Findings) runtimeSection {
 	rows := make([]runtimeRowView, 0, len(r.Summary))
 	for _, row := range r.Summary {
 		view := runtimeRowView{Project: row.Project, Runtime: row.Runtime, Environment: row.Environment, Context: row.Context,
-			Status: row.Status, Conflict: row.Conflict, Reasons: row.Reasons, Limits: row.Limits}
+			Status: row.Status, Conflict: row.Conflict, Reasons: row.Reasons, Limits: row.Limits,
+			Vendor: vendorText(row.Vendor), Pages: row.Sources}
 		for _, line := range row.Lines {
 			view.Ends = append(view.Ends, lineEnd(line.Line, line.End, line.Precision, line.Provisional))
 		}

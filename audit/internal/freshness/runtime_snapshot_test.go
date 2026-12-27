@@ -110,7 +110,7 @@ func TestRuntimeSnapshotGenerated(t *testing.T) {
 		}
 	})
 	t.Run("identity", func(t *testing.T) {
-		for _, name := range []string{"node-schedule-facts.json", "php-facts.json", "pep-0790.rst", "python-releases.toml"} {
+		for _, name := range []string{"node-schedule-facts.json", "php-facts.json", "java-facts.json", "pep-0790.rst", "python-releases.toml"} {
 			files := sourceFS(t)
 			changed := bytes.Clone(files[name].Data)
 			changed[len(changed)/2] ^= 0x01
@@ -128,6 +128,8 @@ func TestRuntimeSnapshotGenerated(t *testing.T) {
 			{"php-facts.json", `"security_end": "2027-12-31"`, `"security_end": "2027-12-30"`, "php 8.3"},
 			{"php-facts.json", `"date": "2024-11-21"`, `"date": "2024-11-22"`, "php 8.4 date override"},
 			{"php-facts.json", `"security": "2019-01-10"`, `"security": "2023-01-10"`, "php 7.0 security override"},
+			{"java-facts.json", `"17", "21", "25"]`, `"17", "21", "35"]`, "long-term line 35"},
+			{"java-facts.json", `"release": "2026-09-15"`, `"release": "2027-01-15"`, "java 27"},
 		} {
 			files := sourceFS(t)
 			data := bytes.Replace(files[tc.file].Data, []byte(tc.old), []byte(tc.new), 1)
@@ -484,7 +486,7 @@ func TestRuntimeScheduleSnapshotLines(t *testing.T) {
 	if line, _, _ := s.Recommend("php", "", later); s.Status("php", "8.3", later).Status != "ending" || line != "8.4" {
 		t.Errorf("php one second later: 8.3 %s, recommended %s", s.Status("php", "8.3", later).Status, line)
 	}
-	if s.ID != "runtime-schedules-2026-12-12" || s.Retrieved == nil || *s.Retrieved != "2026-12-12" || len(s.limits(instant)) != 0 {
+	if s.ID != "runtime-schedules-2026-12-26" || s.Retrieved == nil || *s.Retrieved != "2026-12-12" || len(s.limits(instant)) != 0 {
 		t.Errorf("snapshot identity %s %v limits %v", s.ID, s.Retrieved, s.limits(instant))
 	}
 	if got := Precision("2027-10"); got != "month" {

@@ -53,8 +53,8 @@ A file that mixes independent responsibilities should split even when it is shor
 - **`SKILL.md`:** keep the always-loaded body under 200 lines; push detail into `references/`.
 
 Explain justified exceptions such as generated tables or golden fixtures in a comment
-so the next reader knows why they stay together. For guides, standards and specifications,
-follow [Markdown structure](markdown-structure.md#document-length).
+so the next reader knows why they stay together. For documentation, follow
+[Markdown structure](markdown-structure.md#document-length).
 
 ## 3. Contextual splitting
 

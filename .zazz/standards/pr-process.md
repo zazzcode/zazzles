@@ -106,9 +106,8 @@ Before implementation, plan dependent and independent deliverables under
 [checkpoint](pr-slices.md#limits-and-checkpoints), [exception](pr-slices.md#declare-generated-output-and-exceptions)
 and [review](pr-slices.md#review-of-a-draft-pull-request) rules there.
 
-For Markdown guides, standards and specifications, check
-[document length and recorded approvals](markdown-structure.md#document-length)
-separately from the PR file count.
+Check [document length, exemptions and navigation](markdown-structure.md#document-length)
+separately from the PR file count. A document exemption does not change how a PR is counted.
 
 ## No transitional cruft on merge
 

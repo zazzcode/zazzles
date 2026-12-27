@@ -14,7 +14,7 @@ tests, installed guidance, product rules, paid permissions or the upstream frame
 | Deliverable | Branch | Base | Estimated files | Prerequisites | Boundary check |
 | --- | --- | --- | ---: | --- | --- |
 | Standards and discovery | zazz-standards-routing | stage | 16 | None | All existing standards discoverable, one source per rule |
-| Agent workflow | zazz-agent-guidance | zazz-standards-routing | 17 | Standards and discovery | Every moved guardrail reachable at the point of use |
+| Agent workflow | zazz-agent-guidance | zazz-standards-routing | 28 | Standards and discovery | Every moved guardrail reachable at the point of use |
 
 Read [startup](../../AGENTS.md#start-here), the [document map](../docs/zazzles-agent-orientation.md#documentation-map),
 the [index](../standards/index.yaml), [maintenance rules](../standards/contextual-split.md#maintenance-rules)
@@ -28,6 +28,9 @@ the standards that own project preferences, artifacts, bugs and reviews. Edit th
 index, methodology, orientation, execution, worktree, tool and review guides in `.zazz/docs/`
 where they duplicate or contradict policy. Keep the practical instructions and stable
 destinations for links from older contracts. A guide explains how to apply a rule.
+The workflow layer clarifies how agents organize long proposals, specifications and plans.
+It defines the shared vocabulary for initiatives, work bundles and slices. It connects
+the planning, specification and implementation skills to the assignment and review rules.
 
 ### Planned files
 
@@ -41,6 +44,10 @@ modified in the indicated directory unless marked new.
 | Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for imports, Go size guidance and the route to Markdown rules, `agent-skills.md` for local versus upstream skills |
 | Discovery | `.zazz/standards/` | `docs-hygiene.md`, `docs-hygiene-reference-structure.md`, `spec-hygiene.md` for writing, sources and contract scope. Add `markdown-structure.md` for topic boundaries, length and approvals. |
 | Discovery | `.zazz/standards/` | `testing.md` and `analyzers.md` for report compatibility, `pr-process.md` and `pr-slices.md` for scope labels and sizing |
+| Workflow | `.zazz/specifications/` | Update this contract for the owner's document review decisions. |
+| Workflow | `.zazz/standards/` | Update `markdown-structure.md` for metadata, grouping and exemptions. Align `code-structure.md`, `docs-hygiene.md`, `docs-hygiene-reference-structure.md` and `spec-hygiene.md` with that rule. |
+| Workflow | `.zazz/standards/` | Add `implementation-planning.md` for multi-deliverable plans and work bundles. |
+| Workflow | `.agents/skills/` | Modify `implementation-planner/SKILL.md` and `implementation-planner/references/plan-template.md` for the shared plan, `spec-builder/SKILL.md` for each slice and `spec-driven/SKILL.md` for execution. |
 | Workflow | Root | `AGENTS.md` for startup and task routes |
 | Workflow | `.zazz/standards/` | New `agent-execution.md` for cross-task guardrails, `project-preferences.md`, `run-artifacts.md`, `bug-fixes.md` and `pr-process.md` for topic ownership |
 | Workflow | `.zazz/docs/` | `README.md`, `zazz-methodology.md`, `zazzles-agent-orientation.md`, `agent-execution-discipline.md` for navigation and procedures |
@@ -55,7 +62,7 @@ modified in the indicated directory unless marked new.
   measurement and authorization. Compare rule changes and source references to the base.
   Verify an ordinary wording fix avoids unrelated structural guidance and each standard has a distinct topic.
   Check the [Markdown length rule](../standards/markdown-structure.md#document-length) at 600 and
-  601 lines, including existing long pages that grow, shrink or stay the same length.
+  601 lines, including guides that grow, shrink or stay the same length.
   Verify the approval fields, renewal conditions and reviewer route. Check that the Go file
   review range follows architectural boundaries and that function and skill guidance stays intact.
   Check ordinary imports, justified conditional loading and the existing rule on cycles.
@@ -63,6 +70,14 @@ modified in the indicated directory unless marked new.
   Trace an explicit request, a resume, an issue, a paid check and a draft from startup
   through the index. Verify the same restrictions, stop conditions, records, test protections,
   reviewer independence and human decisions still apply. Check the local skill list on disk.
+  Trace a standalone specification, a work bundle and an initiative spanning two bundles.
+  Check discovery before a file exists, plan ownership, one or several assigned worktrees,
+  parent order, shared changes, verification and handoff. Compare the methodology and
+  all three skills to the planning standard. Validate development skill front matter.
+  Trace an HTML mockup and illustrative sample data to the decision or check they support.
+  Distinguish these materials from test fixtures, raw runs and private evidence.
+  Check proposals, specifications and both project and work bundle plans can grow without
+  front matter or length approval. Verify navigation, guide exceptions and review instructions.
 - For each draft check relative links and anchors, inspect `git diff --check`, run
   `go run ./tools/mdlint` and `go run ./tools/prsize` against the pinned base, and run
   `go test -count=1 ./tools/docguard`. Check the two drafts together for conflicts.
@@ -82,6 +97,39 @@ run the acceptance checks and open the draft. Give each fresh reviewer the pinne
 ask them to trace the old requirements to the new owners and report any loss or ambiguity.
 
 ## Implementation and review change log
+
+### 2026-12-27 17:01 UTC — Work bundle terminology
+
+**Source.** The owner requested the same terms in the standards, skills and methodology.
+
+**Changed sections.** [Scope](#scope-and-review), [planned files](#planned-files)
+and [acceptance](#acceptance-and-evidence).
+
+**Rationale.** The existing planner distinguishes an optional initiative from a work bundle,
+but an agent starting from the index could miss both the planner and its template.
+
+**Summary.** Give the terminology one owner. Connect the three development skills, record
+how independent work and stacks differ, and preserve existing plan filenames. Include supporting materials such as mockups and
+sample data in the plan and template, following the owner’s clarification.
+
+**Verification impact.** Check the template, skill metadata and paths, sample plans, task
+selection and the full workflow comparison. The change stays local to Zazzles.
+
+### 2026-12-27 16:59 UTC — Metadata and grouped specifications
+
+**Source.** Owner guidance on length exemptions, front matter and implementation plans.
+
+**Changed sections.** [Scope](#scope-and-review), [planned files](#planned-files)
+and [acceptance](#acceptance-and-evidence).
+
+**Rationale.** A work bundle can keep several contracts together. Readers need a way to
+navigate long documents without requiring an individual approval for every plan.
+
+**Summary.** Apply the exception by type in the workflow layer. Explain the purpose of
+front matter, correct the directory wording and link the existing planning workflow.
+
+**Verification impact.** Check the different document types and worktree assignments,
+repeat catalog and link checks and review the updated stack against its parent.
 
 ### 2026-12-27 16:48 UTC — Separate document and Go file review
 

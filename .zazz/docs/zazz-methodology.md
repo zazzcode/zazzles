@@ -26,6 +26,25 @@ captures the expected result, updates the guide and checks its links on the same
 The reviewer follows the old links and verifies that each still reaches the right rule.
 The owner can review the contract and change together.
 
+## From an initiative to a work bundle
+
+Consider **Java support** as an initiative. A team first needs a usable dependency report.
+It then needs a plan for updating those dependencies. [Audit 37](../specifications/audit/37-java/README.md)
+and [Audit 38](../specifications/audit/38-java-remediation/README.md) organize these outcomes
+as two work bundles. Each README serves as the bundle's implementation plan.
+
+To follow one slice, open the first plan and find
+[37c, saved inventory](../specifications/audit/37-java/37c-saved-inventory.md). The plan
+shows why the slice depends on 37a and 37b. The specification describes the change and
+its checks. The plan shows what the next slice can rely on.
+
+A bundle can also bring a decision to life. The
+[report bundle](../specifications/report-shared-code-middleware/README.md#how-to-read-this-work-bundle)
+includes [HTML mockups](../specifications/report-shared-code-middleware/mockups/section-layouts.html).
+A reviewer can compare layouts, then use sample data and the relevant specification
+to check the chosen behavior. See [implementation planning](../standards/implementation-planning.md)
+for the terms, document layout and choice of worktrees.
+
 ## Bug fixes
 
 A narrow bug can start with the [issue itself](../standards/bug-fixes.md#define-the-contract).
@@ -57,6 +76,7 @@ Follow the row for the decision at hand. The last column gives a local procedure
 | --- | --- | --- |
 | Which solution fits the project? | [Design principles](../standards/design-principles.md) | [Architecture map](../architecture/README.md) |
 | Who authorized this work and where can it happen? | [Agent execution](../standards/agent-execution.md#authorization-and-delivery) | [Worktree setup](worktree-setup.md#start-or-resume-in-an-existing-worktree) |
+| How do related specifications fit together? | [Implementation planning](../standards/implementation-planning.md) and [Markdown structure](../standards/markdown-structure.md#document-length) | [Implementation planner](../../.agents/skills/implementation-planner/SKILL.md) and [plan template](../../.agents/skills/implementation-planner/references/plan-template.md) |
 | What belongs in the contract? | [Spec hygiene](../standards/spec-hygiene.md) | [Specification index](../specifications/spec-index.md) and `spec-builder` |
 | What happens when feedback changes the contract? | [Scope and authority](../standards/agent-execution.md#authorization-and-delivery) | [Change protocol](../../.agents/skills/spec-driven/SKILL.md#change-protocol) |
 | What proves the result? | [Testing](../standards/testing.md#9-evidence-expected-on-a-pr), [execution records](../standards/agent-execution.md#execution-records) | [Contributor checks](../../docs/contributing.md#verification), `doc-check` |

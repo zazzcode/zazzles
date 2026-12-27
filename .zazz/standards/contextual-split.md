@@ -46,7 +46,7 @@ together. Leave a direct link where an agent could otherwise miss the rule.
 ## Curation policy
 
 The [standards README](README.md#curation-policy) records the two tiers and local changes.
-The [document thresholds](markdown-structure.md#document-length) apply when splitting by concern.
+Check the [rules for the document type](markdown-structure.md#document-length) before splitting by length.
 
 ## Standards
 

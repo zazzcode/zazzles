@@ -141,9 +141,7 @@ wt -C .bare remove "<repo-container>/review-123" --foreground
 
 ## Two agents on one PR
 
-For subagents, follow [delegation](../standards/agent-execution.md#delegated-agents).
-The second-checkout example below applies only to separately assigned independent sessions.
-`<pr-branch>` is the branch of the pull request on GitHub.
+[Subagents share one checkout](../standards/agent-execution.md#delegated-agents). `<pr-branch>` is the PR branch.
 
 ### Take turns in one worktree
 
@@ -155,8 +153,7 @@ git status --short --branch
 
 ### Give the second agent its own worktree
 
-Only for an independent session explicitly assigned a second sibling by the owner.
-A delegated agent stays in the original checkout. Run these from the container.
+From the container, only for an independent session the owner assigned a second sibling.
 
 ```bash
 git -C .bare fetch origin
@@ -180,9 +177,8 @@ cp stage/.env my-review/.env
 
 ### Get the work of the other agent
 
-Inside the assigned worktree, before starting and before each push. Commit first.
-If the branches have diverged, inspect the differences and follow the
-[update rules](../standards/pr-process.md#review-before-stacking).
+Commit first. Pull before starting and before each push. For divergence, inspect the differences
+and follow the [update rules](../standards/pr-process.md#review-before-stacking).
 
 ```bash
 git pull --ff-only
@@ -342,10 +338,8 @@ gh run view <run> --job <job> --log-failed
 
 ## Stacked pull requests
 
-For pull requests that build on each other. Run these inside the worktree of the stack. [Using
-gh-stack](using-gh-stack.md) gives the commands. Check the
-[review order and update restrictions](../standards/pr-process.md#review-before-stacking)
-before adding branches or publishing drafts.
+Run [gh-stack commands](using-gh-stack.md) in the stack's worktree. Check the
+[review order and update restrictions](../standards/pr-process.md#review-before-stacking) first.
 
 ### Show the stack
 

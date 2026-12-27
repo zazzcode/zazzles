@@ -59,8 +59,9 @@ standard and can hold the exclusions against it.
 
 A standard does not need a section per source PR. A single section may consolidate three PR comments that all converge
 on the same convention; a single PR comment may motivate two sections if it touched two distinct sub-topics. Group by
-what the reader needs to look up, not by where the rule came from. The front-matter, the citations, and
-the repo-declared ephemeral findings files together provide the provenance audit trail.
+what the reader needs to look up, not by where the rule came from. Use [YAML front matter](markdown-structure.md#yaml-front-matter)
+for document metadata and citations for the source of a rule. Local findings can help an author
+trace a decision. Keep the evidence a reviewer needs in the tracked text or a linked decision.
 
 ## Worked example: a well-formed section
 

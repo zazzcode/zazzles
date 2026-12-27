@@ -308,6 +308,7 @@ standards:
         - .github/workflows/ci.yml
       activities:
         - planning how a specification is split into pull requests
+        - planning a work bundle with multiple specifications, dependencies or worktrees
         - preparing, pushing or reviewing any draft pull request
         - counting the files of a draft, or a red size check in CI
         - stacking pull requests, or reviewing a stack
@@ -323,6 +324,7 @@ standards:
         - .zazz/ephemeral/
         - .gitignore
       activities:
+        - deciding where to keep sample data, mockups or evidence for a work bundle
         - working with reference samples, verifying pins or choosing an output directory
         - running a scan, an audit, a measurement or a trial program, and saving what it produces
         - building or running a sample application or a tool, also in a container
@@ -369,13 +371,15 @@ standards:
       paths:
         - .zazz/standards/markdown-structure.md
       activities:
-        - creating, organizing or splitting Markdown guides, standards or specifications
+        - creating, organizing or splitting Markdown guides, standards, proposals or specifications
+        - documenting YAML front matter for a standard, guide, proposal, specification or implementation plan
+        - organizing a long proposal, specification or implementation plan with a linked table of contents
         - deciding whether a standard covers one topic or needs separate task routes
         - reviewing document length or recording and verifying a length exception
     purpose: >-
-      Markdown guides, standards and specifications across all products. Choose topic
-      boundaries, keep context small and check when growth needs a split or a recorded
-      human approval. Routine wording edits use docs-hygiene.md.
+      All products. Choose one topic per standard, explain YAML front matter and check
+      length approvals for standards and guides. Proposals, specifications and implementation
+      plans are exempt by type. Check navigation on long documents. Use docs-hygiene.md for wording.
 
   - file: docs-hygiene.md
     applies_to:
@@ -416,14 +420,32 @@ standards:
       Internal standards and agent guides across all products. Decide what to omit, how to cite
       evidence and how to order sections and worked examples.
 
+  - file: implementation-planning.md
+    applies_to:
+      paths:
+        - .zazz/standards/implementation-planning.md
+        - .agents/skills/implementation-planner/
+      activities:
+        - organizing an initiative or creating or revising a work bundle
+        - creating or revising an implementation plan for a series of deliverables
+        - planning a work bundle with multiple specifications, dependencies or worktrees
+        - selecting HTML mockups, sample data, diagrams or research to support a work bundle
+        - coordinating changes or verifying an outcome across several specifications
+    purpose: >-
+      Across Audit, Code Scan and Remediation development. Distinguish the project roadmap,
+      initiative, work bundle, plan, slice and specification. Map supporting material,
+      dependencies, review order, worktrees and verification to a shared outcome.
+      Use spec-hygiene.md for an individual contract.
+
   - file: spec-hygiene.md
     applies_to:
       paths:
         - .zazz/specifications/
       activities:
         - authoring or updating deliverable specifications
+        - planning a work bundle with multiple specifications, dependencies or worktrees
         - reviewing scope and evidence before implementation or after a contract change
     purpose: >-
-      Zazzles specifications across all products. Define the contract, scope, portable paths,
-      decisions, acceptance evidence, halt conditions and changes. Check when an issue can serve
-      as the contract.
+      Zazzles specifications across all products. Connect work bundles to their plans.
+      Define the contract, scope, portable paths, decisions, acceptance evidence, halt
+      conditions and changes. Check when an issue can serve as the contract.

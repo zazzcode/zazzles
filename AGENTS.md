@@ -45,6 +45,7 @@ For Go navigation, follow the [LSP and fallback rules](.zazz/standards/agent-exe
 | Find the code that decides a status, confidence, answer meaning or repair strategy | [How a status is decided](.zazz/architecture/decisions.md) |
 | Change a saved field, a report reader, the run manifest, HTML or SARIF | [Saved results](.zazz/architecture/saved-results.md) |
 | Graph structure or outbound service paths | [Repository graph design](.zazz/architecture/repository-graph.md), then relevant architecture sections |
+| Plan a work bundle or an initiative spanning several bundles | [Implementation planning](.zazz/standards/implementation-planning.md) and `implementation-planner` |
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |
 | Take, resume, review or close a Zazzles bug | [Bug fixes](.zazz/standards/bug-fixes.md), starting with the issue and any prior comments |
 | Implement, test, resume, or verify work | Assigned contract and local run log, [execution guide](.zazz/docs/agent-execution-discipline.md), `spec-driven`, and matched [standards](.zazz/standards/index.yaml) |

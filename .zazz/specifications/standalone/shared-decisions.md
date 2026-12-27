@@ -44,6 +44,8 @@ upstream publication and approval of any proposed adapter structure or runtime p
   Verify that the evidence guidance covers partial readings, discriminating assertions,
   unaffected controls, independent inputs and agreement across affected views. Check
   grouped reasons, indirect conditions and prior approval against the Audit example.
+  Distinguish ordinary registration data from a change to behavior, including a rule
+  expressed in a table. Check that unrelated file edits require no retrospective list.
 - Follow the Java examples back to [the review](https://github.com/zazzcode/zazzles/pull/803)
   and distinguish the owner's decision for that slice from an open general question.
   Check the architecture against the package map on `stage` at `a292a47c1`.
@@ -109,3 +111,18 @@ reader rules within the same 22 files. Retain the existing finding sizes and sco
 
 **Verification impact.** Trace the worked example and owner decisions to the cited
 review. Check the new cases above and give reproducible commands on the PR.
+
+### 2026-12-27 — Bound the review to affected choices
+
+**Source.** [Agreement on review scope and registration](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127587063).
+
+**Changed section.** [Verification](#acceptance-and-verification).
+
+**Rationale.** An unrelated edit should not trigger an inventory of an entire file.
+Moving a choice to data can still change behavior.
+
+**Summary.** Clarified the scope of design principle 2 without changing the
+justification requirement or the 22-file boundary.
+
+**Verification impact.** Compare an unchanged branch, a plain listing and an
+entry that changes which behavior runs. Repeat the independent review.

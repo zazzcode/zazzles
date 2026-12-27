@@ -38,6 +38,14 @@ that only one language can set under the schema, validation or implementation.
 Seeing it in just one sample does not establish such a restriction. See the
 [Audit contract example](../learnings/audit-java/shared-decisions.md#grouping-the-rationale).
 
+Each contract covers the conditionals the change introduces, modifies or affects
+indirectly. An unrelated edit in the same file requires no retrospective inventory.
+
+A plain registration entry is data. Justify the selection rule once at its owner.
+When an entry changes which behavior runs, name that effect in the contract and
+cite the applicable rationale. A policy exception in a table still needs the same
+justification as a branch in code.
+
 For a shared policy decision, hold the typed facts, reference data, policy and any
 model answer constant. Changing the language name alone MUST NOT change a status,
 confidence, limit, reason, ordering or recommendation. Compare deterministic decisions

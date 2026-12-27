@@ -16,3 +16,7 @@ Reproduce the failure first, then run the regression under the race detector, th
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
 
 The sixth file stores a scan-local index of mapping names that could change. Keep a route gap when a name is written through or escapes.
+
+## Implementation and review change log
+
+Pass 1 now indexes possible mutations by dictionary definition. Two handlers and a nested local can use the same name independently. A nested call that hands on the outer dictionary keeps its gap.

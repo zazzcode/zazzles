@@ -245,11 +245,10 @@ func (f *pythonFlow) inlineMapping(splat *sitter.Node, v pythonValue) bool {
 	}
 	n := splat.NamedChild(0)
 	if n != nil && n.Kind() == "identifier" {
-		given := f.given(n)
-		if len(given) != 1 || f.module.inlineMapChanges(pyText(f.module, n)) {
+		n = f.module.inlineDefinition(n)
+		if n == nil || f.module.inlineMapChanges(n) {
 			return false
 		}
-		n = given[0]
 	}
 	if n == nil || n.Kind() != "dictionary" {
 		return false
@@ -266,25 +265,79 @@ func (f *pythonFlow) inlineMapping(splat *sitter.Node, v pythonValue) bool {
 	return true
 }
 
-// inlineMapChanges checks for stores, escapes or unsupported uses of a
-// mapping name. Index once for the file, as for other mutation checks.
-func (m *pythonModule) inlineMapChanges(name string) bool {
+// inlineDefinition returns the single dictionary assigned to this
+// lexical binding. A use in a child can refer to the same dictionary,
+// but a parameter or local assignment in that child hides it.
+func (m *pythonModule) inlineDefinition(id *sitter.Node) *sitter.Node {
+	name := pyText(m, id)
+	for scope := scopeAround(id); ; scope = scopeAround(scope) {
+		var places []*sitter.Node
+		if scope == nil {
+			places = m.bindingsIn(nil, name)
+		} else {
+			if scope.Kind() == "class_definition" {
+				continue
+			}
+			var global bool
+			places, global = m.boundIn(scope, name)
+			if global {
+				return nil
+			}
+		}
+		var definition *sitter.Node
+		for _, at := range places {
+			if at.Kind() == "dictionary_splat" {
+				continue
+			}
+			if definition != nil || at.Kind() != "assignment" || pyText(m, pyField(at, "left")) != name {
+				return nil
+			}
+			definition = pyField(at, "right")
+			if definition == nil || definition.Kind() != "dictionary" {
+				return nil
+			}
+		}
+		if definition != nil || scope == nil {
+			return definition
+		}
+	}
+}
+
+// Index escaping and mutable references by their definition. Within one
+// scope a name has the same binding at all these uses.
+func (m *pythonModule) inlineMapChanges(definition *sitter.Node) bool {
 	if m.inlineMapOpen == nil {
-		m.inlineMapOpen = map[string]bool{}
+		m.inlineMapOpen = map[uintptr]bool{}
+		type local struct {
+			scope uintptr
+			name  string
+		}
+		seen := map[local]bool{}
 		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
 			if n.Kind() != "identifier" {
 				return
 			}
 			p := n.Parent()
-			if p == nil || p.Kind() == "dictionary_splat" || p.Kind() == "assignment" && sameNode(pyField(p, "left"), n) {
+			if p == nil || p.Kind() == "dictionary_splat" ||
+				p.Kind() == "assignment" && sameNode(pyField(p, "left"), n) ||
+				p.Kind() == "attribute" && sameNode(pyField(p, "attribute"), n) ||
+				p.Kind() == "keyword_argument" && sameNode(pyField(p, "name"), n) ||
+				pyTableRead(m, n, false) {
 				return
 			}
-			if !pyTableRead(m, n, false) {
-				m.inlineMapOpen[pyText(m, n)] = true
+			key := local{name: pyText(m, n)}
+			if scope := scopeAround(n); scope != nil {
+				key.scope = scope.Id()
+			}
+			if !seen[key] {
+				seen[key] = true
+				if def := m.inlineDefinition(n); def != nil {
+					m.inlineMapOpen[def.Id()] = true
+				}
 			}
 		})
 	}
-	return m.inlineMapOpen[name]
+	return m.inlineMapOpen[definition.Id()]
 }
 
 func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, locals map[string]pythonValue, auto bool) {

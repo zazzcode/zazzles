@@ -75,3 +75,25 @@ func TestPythonInlineArgumentsMutation(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonInlineArgumentsScope(t *testing.T) {
+	const setup = "    ctx = {'q': request.args['q']}\n"
+	const end = "    return render_template_string('{{ q|safe }}', **ctx)\n"
+	source := aroundFlask + "@app.get('/a')\ndef changed():\n" + setup + "    edit(ctx)\n" + end +
+		"@app.get('/b')\ndef stable():\n" + setup + end +
+		"@app.get('/c')\ndef outer():\n" + setup + "    def child():\n        ctx = {}\n        edit(ctx)\n" + end +
+		"@app.get('/d')\ndef shared():\n" + setup + "    def edit_local():\n        edit(ctx)\n    edit_local()\n" + end
+	r := pythonReport(t, map[string]string{"app.py": source})
+	want := map[string]bool{"GET /a": true, "GET /b": false, "GET /c": false, "GET /d": true}
+	for _, e := range r.Entries {
+		if open, ok := want[e.Name]; ok {
+			if gapKind(e.Gaps, "template_binding_unresolved") != open {
+				t.Errorf("%s should have gap = %v", e.Name, open)
+			}
+			delete(want, e.Name)
+		}
+	}
+	if len(want) > 0 {
+		t.Errorf("missing routes %v", want)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -166,54 +167,48 @@ func (f *pythonFlow) templateLocals(n *sitter.Node) map[string]pythonValue {
 	return locals
 }
 
-// inlineTemplate reads arguments once. The compiler and the HTML reader
-// must see the same source, independent of keyword order and unpacking.
+// inlineTemplate reads the arguments once, so that the template compiler and the HTML
+// output have the same text, whether it is given by position, by name or in a mapping.
 func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, all pythonValue, keywords []*sitter.Node, named []pythonValue) {
 	m := f.module
 	var source *sitter.Node
 	var v pythonValue
 	locals := map[string]pythonValue{}
-	unresolved := false
+	open := false
 	for i, node := range nodes {
-		switch {
-		case node.IsExtra():
-		case node.Kind() == "dictionary_splat":
-			ctx := values[i]
-			open := !f.inlineMapping(node, ctx)
-			unresolved = unresolved || open
-			for name, value := range ctx.fields {
-				if open {
-					value.unknown = true
-				}
+		if node.IsExtra() {
+			continue
+		}
+		first := source == nil
+		if first {
+			source, v = node, values[i]
+		}
+		switch node.Kind() {
+		case "list_splat":
+			open = true
+		case "dictionary_splat":
+			read := m.readMapping(node, values[i])
+			open = open || !read
+			for name, value := range values[i].fields {
+				value.unknown = value.unknown || !read
 				locals[name] = value
 			}
-		case node.Kind() == "list_splat":
-			// Keep the earlier broad source flow when the first argument
-			// is expanded from a sequence.
-			unresolved = true
-			if source == nil {
-				source, v = node, values[i]
+			// A mapping that is not read stays the possible template text as a whole.
+			if text, ok := locals["source"]; ok && first && read {
+				v = text
+				delete(locals, "source")
 			}
-		case source == nil:
-			source, v = node, values[i]
 		}
 	}
 	for i, node := range keywords {
-		key := pyText(m, node.Parent().ChildByFieldName("name"))
-		if key == "source" {
+		if name := pyText(m, node.Parent().ChildByFieldName("name")); name == "source" {
 			source, v = node, named[i]
 		} else {
-			locals[key] = named[i]
+			locals[name] = named[i]
 		}
 	}
-	if source == nil {
-		if value, ok := locals["source"]; ok {
-			source, v = n, value
-			delete(locals, "source")
-		}
-	}
-	if unresolved || source == nil {
-		f.keepGaps([]analysis.Gap{f.gap("template_binding_unresolved", "Inline template argument mapping is not resolved", n)})
+	if open || source == nil {
+		f.openMapping(n)
 	}
 	if source == nil {
 		return
@@ -237,135 +232,91 @@ func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, va
 	}
 }
 
-// inlineMapping requires a visible set of string keys. Keep available
-// fields even when an unpacked or computed key leaves the mapping open.
-func (f *pythonFlow) inlineMapping(splat *sitter.Node, v pythonValue) bool {
-	if v.fields == nil || v.unknown || len(v.gaps) > 0 {
+func (f *pythonFlow) openMapping(call *sitter.Node) {
+	f.keepGaps([]analysis.Gap{f.gap("template_binding_unresolved", "Inline template argument mapping is not resolved", call)})
+}
+
+// readMapping reports that the fields of v are all that **mapping gives: it is a dictionary
+// written with literal keys, in the call or as the only value of a name (onlyDictionary).
+func (m *pythonModule) readMapping(splat *sitter.Node, v pythonValue) bool {
+	dict := splat.NamedChild(0)
+	if dict != nil && dict.Kind() == "identifier" {
+		dict = m.onlyDictionary(dict)
+	}
+	if dict == nil || dict.Kind() != "dictionary" {
 		return false
 	}
-	n := splat.NamedChild(0)
-	if n != nil && n.Kind() == "identifier" {
-		n = f.module.inlineDefinition(n)
-		if n == nil || f.module.inlineMapChanges(n) {
-			return false
-		}
-	}
-	if n == nil || n.Kind() != "dictionary" {
-		return false
-	}
-	for i := uint(0); i < n.NamedChildCount(); i++ {
-		item := n.NamedChild(i)
+	for i := uint(0); i < dict.NamedChildCount(); i++ {
+		item := dict.NamedChild(i)
 		if item.IsExtra() {
 			continue
 		}
-		if key, ok := pyLiteral(f.module, pyField(item, "key")); !ok || strings.Contains(key, "\\") {
+		key, ok := pyLiteral(m, pyField(item, "key"))
+		if _, held := v.fields[key]; !ok || !held || strings.Contains(key, "\\") {
 			return false
 		}
 	}
 	return true
 }
 
-// inlineScope starts lookup where the expression runs. A parameter name
-// belongs to its function, but its default uses the defining namespace.
-// Resolve this before grouping references to a mapping by scope.
-func inlineScope(n *sitter.Node) *sitter.Node {
-	for child := n; child != nil; {
-		p := child.Parent()
-		if p == nil {
+// onlyDictionary returns the dictionary that a name stands for when the function around has
+// the name in two forms only: one statement name = {...}, and **name, which copies it. The
+// value does not say who else holds the dictionary, and code that is not run here (a class
+// body, a function inside) can. So any other occurrence of the name, in whatever scope,
+// leaves it open: that can cost precision and never hides a change.
+func (m *pythonModule) onlyDictionary(id *sitter.Node) *sitter.Node {
+	fn := scopeAround(id)
+	if fn == nil || m.bindingIndex().dynamic {
+		return nil
+	}
+	var dict *sitter.Node
+	for _, use := range m.usesIn(fn, pyText(m, id)) {
+		p := use.Parent()
+		if p.Kind() == "dictionary_splat" {
+			continue
+		}
+		if dict != nil || p.Kind() != "assignment" || !sameNode(pyField(p, "left"), use) || p.Parent().Kind() != "expression_statement" {
 			return nil
 		}
-		switch p.Kind() {
-		case "function_definition", "lambda", "class_definition":
-			return p
-		case "default_parameter", "typed_default_parameter":
-			if sameNode(child, pyField(p, "value")) {
-				child = scopeAround(p)
-				continue
-			}
-		}
-		child = p
-	}
-	return nil
-}
-
-// inlineDefinition returns the single dictionary assigned to this
-// lexical binding. A use in a child can refer to the same dictionary,
-// but a parameter or local assignment in that child hides it.
-func (m *pythonModule) inlineDefinition(id *sitter.Node) *sitter.Node {
-	name := pyText(m, id)
-	for scope := inlineScope(id); ; scope = inlineScope(scope) {
-		var places []*sitter.Node
-		if scope == nil {
-			places = m.bindingsIn(nil, name)
-		} else {
-			if scope.Kind() == "class_definition" {
-				continue
-			}
-			var global bool
-			places, global = m.boundIn(scope, name)
-			if global {
-				return nil
-			}
-		}
-		var definition *sitter.Node
-		for _, at := range places {
-			if at.Kind() == "dictionary_splat" {
-				continue
-			}
-			if definition != nil || at.Kind() != "assignment" || pyText(m, pyField(at, "left")) != name {
-				return nil
-			}
-			definition = pyField(at, "right")
-			if definition == nil || definition.Kind() != "dictionary" {
-				return nil
-			}
-		}
-		if definition != nil || scope == nil {
-			return definition
+		if dict = pyField(p, "right"); dict == nil || dict.Kind() != "dictionary" {
+			return nil
 		}
 	}
+	// The dictionary holds a list as it was then; an append after it is in the list only.
+	grows := false
+	pyWalk(dict, func(n *sitter.Node) {
+		if n.Kind() != "identifier" || !m.bindingIndex().list(pyText(m, n)) {
+			return
+		}
+		uses := m.usesIn(fn, pyText(m, n))
+		grows = grows || uses[len(uses)-1].StartByte() >= dict.EndByte()
+	})
+	if grows {
+		return nil
+	}
+	return dict
 }
 
-// Index escaping and mutable references by their definition. Within one
-// scope a name has the same binding at all these uses.
-func (m *pythonModule) inlineMapChanges(definition *sitter.Node) bool {
-	if m.inlineMapOpen == nil {
-		m.inlineMapOpen = map[uintptr]bool{}
-		type local struct {
-			scope uintptr
-			name  string
-		}
-		seen := map[local]bool{}
+// usesIn returns the identifiers with a text inside a node, in the order of the file.
+func (m *pythonModule) usesIn(around *sitter.Node, name string) []*sitter.Node {
+	if m.identifiers == nil {
+		m.identifiers = map[string][]*sitter.Node{}
 		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
-			if n.Kind() != "identifier" {
-				return
-			}
-			p := n.Parent()
-			if p == nil || p.Kind() == "dictionary_splat" ||
-				p.Kind() == "assignment" && sameNode(pyField(p, "left"), n) ||
-				p.Kind() == "attribute" && sameNode(pyField(p, "attribute"), n) ||
-				p.Kind() == "keyword_argument" && sameNode(pyField(p, "name"), n) ||
-				pyTableRead(m, n, false) {
-				return
-			}
-			key := local{name: pyText(m, n)}
-			if scope := inlineScope(n); scope != nil {
-				key.scope = scope.Id()
-			}
-			if !seen[key] {
-				seen[key] = true
-				if def := m.inlineDefinition(n); def != nil {
-					m.inlineMapOpen[def.Id()] = true
-				}
+			if n.Kind() == "identifier" {
+				m.identifiers[pyText(m, n)] = append(m.identifiers[pyText(m, n)], n)
 			}
 		})
 	}
-	return m.inlineMapOpen[definition.Id()]
+	all := m.identifiers[name]
+	from := sort.Search(len(all), func(i int) bool { return all[i].StartByte() >= around.StartByte() })
+	to := sort.Search(len(all), func(i int) bool { return all[i].StartByte() >= around.EndByte() })
+	return all[from:to]
 }
 
 func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, locals map[string]pythonValue, auto bool) {
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)
 	configUnknown := f.rendererUnknown()
+	unpacks := file.Kind == "inline_template" && hasSplat(call.ChildByFieldName("arguments"))
 	for _, match := range matches {
 		expr := pyTagCommand(file.Text[match[2]:match[3]]) // {{- q -}} is {{ q }}
 		parts := strings.Split(expr, "|")
@@ -378,18 +329,22 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		}
 		keys := strings.Split(field, ".")
 		v, ok := locals[keys[0]]
+		mapped := unpacks && pyKeywordIn(f.module, call, keys[0]) == nil
 		if ok && f.templateUsed != nil {
 			f.templateUsed[keys[0]] = true
 		}
+		if ok {
+			for _, key := range keys[1:] {
+				v = f.projectValue(v, key, call)
+			}
+			ok = !mapped || v.constant || len(v.deps) > 0 // else nothing is known of the entry
+		}
 		if !ok {
-			if file.Kind == "inline_template" && hasSplat(call.ChildByFieldName("arguments")) {
-				f.keepGaps([]analysis.Gap{f.gap("template_binding_unresolved", "Inline template argument mapping is not resolved", call)})
+			if mapped {
+				f.openMapping(call)
 			}
 			f.report.Gaps = append(f.report.Gaps, analysis.Gap{Kind: "template_binding_unresolved", Detail: "No supported render-local/loop/global binding for " + keys[0], At: parse.TextRange(file, match[0], match[1], "template_output").Span})
 			continue
-		}
-		for _, key := range keys[1:] {
-			v = f.projectValue(v, key, call)
 		}
 		if len(v.deps) == 0 {
 			continue

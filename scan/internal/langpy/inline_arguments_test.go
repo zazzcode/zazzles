@@ -1,6 +1,12 @@
 package langpy
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
 
 func TestPythonInlineArguments(t *testing.T) {
 	const start = aroundFlask + "@app.get('/v0')\ndef v0():\n"
@@ -59,68 +65,125 @@ func TestPythonInlineArguments(t *testing.T) {
 	}
 }
 
-func TestPythonInlineArgumentsMutation(t *testing.T) {
-	const start = aroundFlask + "@app.get('/v0')\ndef v0():\n    data = {'q': 'fixed'}\n"
-	const end = "\n    return render_template_string(source='{{ q|safe }}', **data)\n"
-	for _, change := range []string{"data.update(q=request.args['q'])", "data['q'] = request.args['q']", "edit(data)"} {
-		r := pythonReport(t, map[string]string{"app.py": start + "    " + change + end})
-		found := false
-		for _, e := range r.Entries {
-			if e.Name == "GET /v0" && gapKind(e.Gaps, "template_binding_unresolved") {
-				found = true
+// inlineRoute is a handler that builds ctx, does what body says and renders it.
+func inlineRoute(body, template, args string) string {
+	return aroundFlask + "@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + body + "    return render_template_string('" + template + "', " + args + ")\n"
+}
+
+func inlineOpen(r *analysis.AnalysisReport, route string) bool {
+	return slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
+		return e.Name == route && gapKind(e.Gaps, "template_binding_unresolved")
+	})
+}
+
+// A dictionary is read when its name is only assigned once and unpacked. Any other use of the
+// name keeps the values that were read and opens the mapping: raw stays raw, and an output
+// that escapes is not settled.
+func TestPythonInlineArgumentsOnlyDictionary(t *testing.T) {
+	const ctx = "    ctx = {'q': q}\n"
+	for _, tc := range []struct {
+		name, body string
+		open       bool
+	}{
+		{"only unpacked", ctx, false},
+		{"unpacked twice", ctx + "    log(**ctx)\n", false},
+		{"annotated", "    ctx: dict = {'q': q}\n", false},
+		{"in a branch", "    if q:\n        ctx = {'q': q}\n    else:\n        abort(404)\n", false},
+		{"update", ctx + "    ctx.update(load())\n", true},
+		{"entry set", ctx + "    ctx['q'] = load()\n", true},
+		{"entry changed inside", ctx + "    ctx['q']['name'] = load()\n", true},
+		{"entry read", ctx + "    print(ctx['q'])\n", true}, // limit: it can hand on what the entry holds
+		{"handed on", ctx + "    edit(ctx)\n", true},
+		{"second name", ctx + "    other = ctx\n    other.clear()\n", true},
+		{"second target", "    other = ctx = {'q': q}\n    other.clear()\n", true},
+		{"merged", ctx + "    ctx |= load()\n", true},
+		{"assigned twice", ctx + "    ctx = {'q': q}\n", true},
+		{"deleted entry", ctx + "    del ctx['q']\n", true},
+		{"loop target", ctx + "    for ctx['q'] in load():\n        pass\n", true},
+		{"function inside", ctx + "    def change():\n        ctx['q'] = load()\n    change()\n", true},
+		{"default value", ctx + "    def child(ctx=edit(ctx)): pass\n", true},
+		{"typed default value", ctx + "    def child(ctx: str=edit(ctx)): pass\n", true},
+		{"lambda default value", ctx + "    child = lambda ctx=edit(ctx): 1\n", true},
+		{"reached by text", ctx + "    locals()['ctx']['q'] = load()\n", true},
+		// Limits: the name is another variable there, and the reader does not say so.
+		{"class body", ctx + "    class Page:\n        ctx = {}\n        edit(ctx)\n", true},
+		{"local of a function inside", ctx + "    def child():\n        ctx = {}\n        edit(ctx)\n", true},
+		{"parameter of a function inside", ctx + "    def child(ctx): edit(ctx)\n", true},
+		{"comprehension", ctx + "    [edit(ctx) for ctx in load()]\n", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// The record is the one of the same value given by name. A call that gets the value and
+			// is not read can be a check of it, so that one can be unknown for both.
+			named := pythonReport(t, map[string]string{"app.py": inlineRoute(tc.body, "{{ q|safe }}", "q=q")})
+			entries := slices.DeleteFunc(readingEntries(t, named), func(e string) bool { return !strings.HasPrefix(e, "GET ") })
+			if len(entries) != 1 || !strings.Contains(entries[0], " xss=") {
+				t.Fatalf("control %q", entries)
 			}
-		}
-		if !found {
-			t.Errorf("mutation %q lost the mapping gap", change)
-		}
+			raw := checkEntries(t, inlineRoute(tc.body, "{{ q|safe }}", "**ctx"), entries...)
+			if got := inlineOpen(raw, "GET /v0"); got != tc.open {
+				t.Errorf("mapping gap = %v, want %v", got, tc.open)
+			}
+			want := "GET /v0 xss=encoded"
+			if tc.open || tc.name == "in a branch" { // no value is known where the branch is not taken
+				want = "GET /v0 xss=unknown"
+			}
+			checkEntries(t, inlineRoute(tc.body, "{{ q }}", "**ctx"), want)
+		})
 	}
 }
 
-func TestPythonInlineArgumentsScope(t *testing.T) {
+// Another handler with a dictionary of the same name has no part in it.
+func TestPythonInlineArgumentsOtherHandler(t *testing.T) {
 	const setup = "    ctx = {'q': request.args['q']}\n"
 	const end = "    return render_template_string('{{ q|safe }}', **ctx)\n"
-	source := aroundFlask + "@app.get('/a')\ndef changed():\n" + setup + "    edit(ctx)\n" + end +
-		"@app.get('/b')\ndef stable():\n" + setup + end +
-		"@app.get('/c')\ndef outer():\n" + setup + "    def child():\n        ctx = {}\n        edit(ctx)\n" + end +
-		"@app.get('/d')\ndef shared():\n" + setup + "    def edit_local():\n        edit(ctx)\n    edit_local()\n" + end
-	r := pythonReport(t, map[string]string{"app.py": source})
-	want := map[string]bool{"GET /a": true, "GET /b": false, "GET /c": false, "GET /d": true}
-	for _, e := range r.Entries {
-		if open, ok := want[e.Name]; ok {
-			if gapKind(e.Gaps, "template_binding_unresolved") != open {
-				t.Errorf("%s should have gap = %v", e.Name, open)
-			}
-			delete(want, e.Name)
-		}
-	}
-	if len(want) > 0 {
-		t.Errorf("missing routes %v", want)
+	r := pythonReport(t, map[string]string{"app.py": aroundFlask + "@app.get('/a')\ndef changed():\n" + setup + "    edit(ctx)\n" + end +
+		"@app.get('/b')\ndef stable():\n" + setup + end})
+	if !inlineOpen(r, "GET /a") || inlineOpen(r, "GET /b") {
+		t.Error("only the handler that hands its dictionary on has a gap")
 	}
 }
 
-func TestPythonInlineArgumentsDefaults(t *testing.T) {
-	const head = aroundFlask + "@app.get('/v0')\ndef v0():\n    ctx = {'q': request.args['q']}\n"
-	const end = "\n    return render_template_string('{{ q|safe }}', **ctx)\n"
+// What a dictionary holds is not always known where it is unpacked.
+func TestPythonInlineArgumentsEntries(t *testing.T) {
+	nothing := []string{"GET /v0"}
 	for _, tc := range []struct {
-		declaration string
-		open        bool
+		name, body, args string
+		want             []string
+		open             bool
 	}{
-		{"def child(ctx=edit(ctx)): pass", true},
-		{"def child(ctx: str=edit(ctx)): pass", true},
-		{"def child(ctx=None): edit(ctx)", false},
-		{"def child(ctx): edit(ctx)", false},
-		{"child = lambda ctx=edit(ctx): 1", true},
-		{"child = lambda ctx=None: edit(ctx)", false},
+		{"value not known", "", "**{'q': load()}", nothing, true},
+		{"value in a value not known", "", "**{'q': {'name': load()}}", nothing, true},
+		{"other value not known", "", "**{'q': q, 'user': load()}", []string{"GET /v0 xss=raw"}, false},
+		{"constant", "", "**{'q': 'fixed'}", nothing, false},
+		{"unpacked inside", "", "**{'q': q, **load()}", []string{"GET /v0 xss=raw"}, true},
+		{"list filled before", "    items = [q]\n    items.append(q)\n    ctx = {'q': items}\n", "**ctx", []string{"GET /v0 xss=raw"}, false},
+		{"empty list filled after", "    items = []\n    ctx = {'q': items}\n    items.append(q)\n", "**ctx", nothing, true},
+		{"escaped list filled after", "    items = [escape(q)]\n    ctx = {'q': items}\n    items.append(q)\n", "**ctx", []string{"GET /v0 xss=unknown"}, true},
+		{"in the function around", "    ctx = {'q': q}\n    def page():\n        return render_template_string('{{ q|safe }}', **ctx)\n    return page()\n", "**ctx", []string{"GET /v0 xss=raw"}, true},
+		{"parameter", "    def page(ctx):\n        return render_template_string('{{ q|safe }}', **ctx)\n    return page({'q': q})\n", "**{}", []string{"GET /v0 xss=raw"}, true},
 	} {
-		r := pythonReport(t, map[string]string{"app.py": head + "    " + tc.declaration + end})
-		var got bool
-		for _, e := range r.Entries {
-			if e.Name == "GET /v0" {
-				got = gapKind(e.Gaps, "template_binding_unresolved")
+		t.Run(tc.name, func(t *testing.T) {
+			if got := inlineOpen(checkEntries(t, inlineRoute(tc.body, "{{ q|safe }}", tc.args), tc.want...), "GET /v0"); got != tc.open {
+				t.Errorf("mapping gap = %v, want %v", got, tc.open)
 			}
+		})
+	}
+}
+
+// A mapping that is not read can hold the template text, so it stays the template as a whole.
+func TestPythonInlineArgumentsOpenSource(t *testing.T) {
+	for _, args := range []string{"**request.args", "**(request.args)"} {
+		r := checkEntries(t, aroundFlask+"@app.get('/v0')\ndef v0():\n    return render_template_string("+args+")\n", "GET /v0 xss=raw")
+		if len(usesOf(r, "template_injection_candidate", "")) != 1 || !inlineOpen(r, "GET /v0") {
+			t.Errorf("%s: want one template record and a gap", args)
 		}
-		if got != tc.open {
-			t.Errorf("%q mapping gap = %v, want %v", tc.declaration, got, tc.open)
-		}
+	}
+}
+
+// The gap is about the mapping: a value given by name keeps what it has without one.
+func TestPythonInlineArgumentsNamedBeside(t *testing.T) {
+	r := checkEntries(t, inlineRoute("", "{{ q|safe }}{{ user }}", "user=load(), **{'q': q}"), "GET /v0 xss=raw")
+	if inlineOpen(r, "GET /v0") {
+		t.Error("a value given by name opens the mapping")
 	}
 }

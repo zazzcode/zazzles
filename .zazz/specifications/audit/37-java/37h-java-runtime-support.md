@@ -2,7 +2,29 @@
 
 [Plan](README.md) · **Branch:** `audit-java-runtime-support`, on `stage`; slice 1 on `audit-37h-java-line`, on top of it.
 **Size:** estimated for each slice in section 5. **Evaluator change:** none. No
-model is called. **State:** slice 1 built, slices 2 and 3 specified. The owner's direction of 2026-12-26 is recorded in section 4.
+model is called. The owner's directions of 2026-12-26 and 2026-12-27 are recorded in section 4.
+
+## Contents
+
+- [0. Capability](#0-capability)
+- [1. Required reading](#1-required-reading)
+- [2. What the sources say](#2-what-the-sources-say)
+- [3. The five questions](#3-the-five-questions)
+- [4. Decisions](#4-decisions)
+  - [Java in the shared lifecycle (D-1)](#java-in-the-shared-lifecycle-d-1)
+  - [Where the line is read (D-2)](#where-the-line-is-read-d-2)
+  - [The vendor (D-3)](#the-vendor-d-3)
+  - [The status rule (D-4)](#the-status-rule-d-4)
+  - [The sources of the schedule (D-5)](#the-sources-of-the-schedule-d-5)
+  - [The target (D-6)](#the-target-d-6)
+  - [What is saved (D-7)](#what-is-saved-d-7)
+  - [The link in every row (D-8)](#the-link-in-every-row-d-8)
+  - [Who decides the raise (D-9)](#who-decides-the-raise-d-9)
+  - [A vendor that is not known (D-10)](#a-vendor-that-is-not-known-d-10)
+- [5. Scope](#5-scope)
+- [6. Acceptance criteria](#6-acceptance-criteria)
+- [7. Halt conditions](#7-halt-conditions)
+- [8. Where shared code branches on Java](#8-where-shared-code-branches-on-java)
 
 ## 0. Capability
 
@@ -15,9 +37,9 @@ changes nothing in the Agent.
 
 | What the rows say | What the Agent does |
 |---|---|
-| A pipeline, a Gradle toolchain, a version file or a measured release names a line that is end of life; from slice 2 on, also an image | Its intake requires the upgrade: Java goes first |
+| A pipeline, a Gradle toolchain, a version file or a measured release names a line that is end of life. From slice 2 on, also an image, and also a line that ends within a year (`ending`) | Its intake requires the upgrade: Java goes first |
 | Only a compiler level is end of life | It measures first. The level is a floor and does not say which Java runs |
-| A line is `unknown` | It measures first (`unverified`). A measured release does not end that state yet ([#830](https://github.com/zazzcode/zazzles/issues/830)) |
+| A line is `unknown` | It measures first (`unverified`). A measured release does not end that state yet ([#830](https://github.com/zazzcode/zazzles/issues/830)). From slice 2 on, this is also a line whose vendor's "at least" date has passed; a measurement does not end that either |
 
 The Agent's runtime card names Node.js, Python and PHP, and no Java. Its text is a change of its own, with the owner's
 approval, and not part of this specification.
@@ -90,10 +112,14 @@ Read on 2026-12-26. Each is a public page of the publisher.
 
 ## 4. Decisions
 
+### Java in the shared lifecycle (D-1)
+
 **D-1. Java is a runtime in the shared lifecycle.** The runtime name is `java`. It gets rows in
 `findings.runtimes.summary` for every recognized Maven and Gradle project, with the existing statuses `supported`,
 `ending`, `eol` and `unknown`. *Why:* one rule for every language. The Agent's intake
 reads these rows as it reads those of the other runtimes (section 0).
+
+### Where the line is read (D-2)
 
 **D-2. Where the Java line is read.** Audit runs nothing to read it.
 
@@ -109,13 +135,15 @@ The compiler level is the level that the code is built for, not the Java that ru
 has no exact release, as a floor does for Node.js. `1.8` is line 8. A value that is a property Audit cannot resolve, or a
 Gradle expression, states no line.
 
+### The vendor (D-3)
+
 **D-3. The vendor is read where the project names it, and asked for where it does not.** *Owner, 2026-12-26: Audit
 determines the vendor however it can, in Go, and may call internet sources.* A vendor belongs to the declaration that
 names it and to the row of that declaration. It is never carried to another row. The row records which step named it:
 
 | Row | Where its vendor comes from |
 |---|---|
-| `project` | It has none. The row says "a compiler level names no vendor", or the same of a toolchain, and keeps the upstream state |
+| `project` | A compiler level names no vendor. The row says so and keeps the upstream state. A Gradle toolchain has a vendor when `vendor` stands beside `languageVersion` as a `JvmVendorSpec` constant, by the table in step 3. Any other form, such as `matching(...)`, is not read, and the row says so |
 | `ci`, from a setup step | Step 2. An Azure Pipelines task names no vendor |
 | `local` | Step 3 |
 | An image (`build`, `runtime`, `ci`) | Steps 1, 4 and 5, in this order. The first that answers decides |
@@ -123,39 +151,80 @@ names it and to the row of that declaration. It is never carried to another row.
 
 *Why never carried:* a project that is compiled for 11 can run on Temurin 21. The end date of the one says nothing about
 the other. When two declarations of one row name two vendors, such as the container of a job and its setup step, each
-line gets the status of its own vendor, and the row shows the most severe one, as it does for two lines today.
+declaration has the status of its own vendor, also when both name the same line. The row shows the most severe one, and
+names every vendor with its line in an optional list.
+
+*Stages.* A stage that begins from an earlier stage of the same Dockerfile has the image and the packages of that stage.
 
 1. **The image name.** A table from repository to vendor and to where the line stands. It is data with a source for each
-   row, and closed: a repository whose publisher's page does not show the form is left out.
+   row, and closed: a repository whose publisher's page does not show the form is left out. `openjdk` is the one
+   exception: it is kept though its publisher removed the released lines, because old Dockerfiles still name it. The
+   row says that the image is deprecated. The sources were read on 2026-12-27.
 
-   | Repository | Vendor | Where the line stands |
-   |---|---|---|
-   | `eclipse-temurin` | Temurin | The number at the start of the tag |
-   | `amazoncorretto`, also under `public.ecr.aws/amazoncorretto/` | Corretto | The same |
-   | `azul/zulu-openjdk` | Zulu | The same |
-   | `mcr.microsoft.com/openjdk/jdk` | Microsoft | The same |
-   | `sapmachine` | SapMachine | The same |
-   | `ibm-semeru-runtimes` | Semeru | The number after `open-` in the tag |
-   | `registry.access.redhat.com/ubi<release>/openjdk-<n>`, also with `-runtime` | Red Hat | The number after `openjdk-` in the name of the repository |
-   | `openjdk` | Not found: the name says only OpenJDK | The number at the start of the tag |
+   | Repository | Vendor | Where the line stands | Source |
+   |---|---|---|---|
+   | `eclipse-temurin` | Temurin | The number at the start of the tag | Its tags on Docker Hub |
+   | `amazoncorretto`, also as `public.ecr.aws/amazoncorretto/amazoncorretto` | Corretto | The same | Its tags on Docker Hub; Amazon's Corretto guide, "Docker" |
+   | `azul/zulu-openjdk` | Zulu | The same | Its page on Docker Hub, which lists the tags and calls the image deprecated |
+   | `mcr.microsoft.com/openjdk/jdk` | Microsoft | The same | The registry's list of tags; Microsoft's page on container images |
+   | `sapmachine` | SapMachine | The same | Its tags on Docker Hub |
+   | `ibm-semeru-runtimes` | Semeru | The number after `open-` in the tag | Its page on Docker Hub |
+   | `registry.access.redhat.com/ubi<release>/openjdk-<n>`, also with `-runtime` | Red Hat | The number after `openjdk-` in the name of the repository | Red Hat's container catalog |
+   | `openjdk` | Not found: the name says only OpenJDK | The number at the start of the tag | The deprecation notice on its page on Docker Hub |
 
    A tag without the number, such as `latest`, gives a row with no line. An image whose repository is not in the table,
    such as `maven:3.9-eclipse-temurin-21`, `tomcat:10-jdk21` or `postgres:16`, gives no Java row by its name, as such an
    image gives none for Node.js. When it is the base of the final stage of a Dockerfile of the project, and step 4 finds
    no package either, the `project` row has a limit that names the file and the image.
-2. **CI.** The `distribution` input of `actions/setup-java`.
-3. **A version file.** The vendor suffix of an SDKMAN identifier, such as `21.0.2-tem`.
+2. **CI.** The `distribution` input of `actions/setup-java`, by the table in step 3. `jdkfile` and an expression name no
+   vendor. A matrix of distributions, as a finite list, is reported as several vendors.
+3. **A version file.** The vendor suffix of an SDKMAN identifier, such as `21.0.2-tem`. The prefix of `.tool-versions` and
+   `.java-version`, such as `temurin-21.0.2+13`, counts as the suffix of SDKMAN does. The longest listed prefix counts,
+   and a word between it and the number, such as `-jre` or `-musl`, changes nothing. One closed table has the names for
+   the setup step, the version files and the Gradle toolchain:
+
+   | Vendor | `distribution` | SDKMAN suffix | Prefix | `JvmVendorSpec` |
+   |---|---|---|---|---|
+   | Temurin | `temurin` | `tem` | `temurin` | `ADOPTIUM` |
+   | AdoptOpenJDK, the project before Temurin | `adopt`, `adopt-hotspot`, `adopt-openj9` | — | `adoptopenjdk` | `ADOPTOPENJDK` |
+   | Corretto | `corretto` | `amzn` | `corretto` | `AMAZON` |
+   | Zulu | `zulu` | `zulu` | `zulu` | `AZUL` |
+   | Microsoft | `microsoft` | `ms` | `microsoft` | `MICROSOFT` |
+   | SapMachine | `sapmachine` | `sapmchn` | `sapmachine` | `SAP` |
+   | Semeru | `semeru` | `sem` | `semeru` | — |
+   | Liberica | `liberica` | `librca` | `liberica` | — |
+   | Liberica Native Image Kit | `liberica-nik` | — | — | — |
+   | Dragonwell | `dragonwell` | `dragonwell`, `albba` | `dragonwell` | — |
+   | Kona | `kona` | `kona` | `kona` | `TENCENT` |
+   | JetBrains Runtime | `jetbrains` | `jbr` | `jetbrains` | `JETBRAINS` |
+   | Red Hat | `redhat` | — | — | — |
+   | Oracle JDK | `oracle` | `oracle` | `oracle` | — |
+   | Oracle's OpenJDK builds | `oracle-openjdk` | `open` | `openjdk` | — |
+   | Oracle GraalVM | `graalvm` | `graal` | `oracle-graalvm` | — |
+   | GraalVM Community | `graalvm-community` | `graalce` | `graalvm-community` | — |
+
+   The source of each name is that of its column, read on 2026-12-27:
+
+   - **`distribution`:** the README of `actions/setup-java`. The three `adopt` names are in the README of its version 5;
+     version 6 removed them.
+   - **SDKMAN suffix:** SDKMAN's list of Java versions. `dragonwell` and `albba` are not in that list today; they come from
+     the guide "Advanced usage" of `setup-java`, which lists the suffixes that the action reads.
+   - **Prefix:** the release list of the asdf plugin for Java (`halcyon/asdf-java`).
+   - **`JvmVendorSpec`:** Gradle's API page of that class. `ORACLE`, `IBM`, `BELLSOFT`, `GRAAL_VM`, `APPLE` and
+     `HEWLETT_PACKARD` name a company or a product with more than one build. The row names them as they stand.
+
+   A name that is not in the table is named as it stands, with "no schedule known".
 4. **A package that the image installs,** in a Dockerfile `RUN` line of `apt-get`, `apk`, `dnf`, `yum` or `microdnf`.
    The package name gives the vendor, never the manager. The list is closed:
 
-   | Package name | Vendor | Line |
-   |---|---|---|
-   | `openjdk-<n>-jdk`, `openjdk-<n>-jre`, also with `-headless` | The distribution | `<n>` |
-   | `openjdk<n>`, `openjdk<n>-jdk`, `openjdk<n>-jre`, `openjdk<n>-jre-headless` | The distribution | `<n>` |
-   | `java-<n>-openjdk`, also with `-devel` or `-headless`; `java-1.8.0-openjdk` in the same forms | The distribution | `<n>`; 8 |
-   | `default-jdk`, `default-jre`, also with `-headless` | The distribution | None: the name has no number |
-   | `temurin-<n>-jdk`, `temurin-<n>-jre` | Temurin | `<n>` |
-   | `java-<n>-amazon-corretto`, also with `-jdk`, `-devel` or `-headless`; `java-1.8.0-amazon-corretto` in the same forms | Corretto | `<n>`; 8 |
+   | Package name | Vendor | Line | Source, read on 2026-12-27 |
+   |---|---|---|---|
+   | `openjdk-<n>-jdk`, `openjdk-<n>-jre`, also with `-headless` | The distribution | `<n>` | Debian's package tracker, `openjdk-17` |
+   | `openjdk<n>`, `openjdk<n>-jdk`, `openjdk<n>-jre`, `openjdk<n>-jre-headless`; `openjdk8-jre-base` | The distribution | `<n>`; 8 | Alpine's package list for 3.22 |
+   | `java-<n>-openjdk`, also with `-devel` or `-headless`; `java-1.8.0-openjdk` in the same forms | The distribution | `<n>`; 8 | The package sources of CentOS Stream 9 |
+   | `default-jdk`, `default-jre`, also with `-headless` | The distribution | None: the name has no number | Debian's package tracker, `java-common` |
+   | `temurin-<n>-jdk`, `temurin-<n>-jre` | Temurin | `<n>` | Adoptium's page on Linux packages |
+   | `java-<n>-amazon-corretto`, also with `-jdk`, `-devel` or `-headless`; `java-1.8.0-amazon-corretto`, also with `-jdk` or `-devel` | Corretto | `<n>`; 8 | Amazon's Corretto guides for 21 and 8, "Linux" and "Amazon Linux" |
 
    A version after the name, such as `=17.0.9`, is not read. Two lines in one stage give no line, with a limit. Two
    vendors in one stage give no vendor. Every other form is unknown and is not extended in review.
@@ -172,22 +241,31 @@ line gets the status of its own vendor, and the row shows the most severe one, a
      registry is not followed.
    - **What is sent.** The image reference as the file states it, and the token scope for it. Audit uses no account and
      reads no saved login. A name without a host is a Docker Hub name, so a private image that is written without its
-     host is asked for there too. The help of the option says this.
+     host is asked for there too. The help of the option and the user page say this.
+   - **How much.** One run asks for at most 20 different images. The rest are named in a limit.
    - **What is read.** The image's configuration: the declared environment (`JAVA_VERSION`, `JAVA_HOME`) and a vendor
      label. For an image with several platforms it is the platform of the `FROM` line, and `linux/amd64` without one.
      The saved answer names the platform. A record that names Java gives the image a row of its own.
    - **When the registry refuses.** An answer 401 that names the token address of the list is followed once, for an
      anonymous token. A refusal after that means "needs credentials", and Audit stops there.
+   - **When it fails in another way.** Any other answer, such as 404 or 429, a timeout, an answer that cannot be read and
+     one over 4 MiB give no row and a limit with the reason. Nothing is repeated for a 429.
 
    `--offline` skips the request. The answer is saved in the bundle. *Why off by default:* it is the only place where
    Audit calls a host because of a name in the audited repository. A default run sends no image name anywhere.
 6. **Nothing answered:** the vendor is "not found", and the row lists where Audit looked.
 
 **A distribution's own OpenJDK package** (step 4). The vendor is the distribution, by name, and the line is `<n>`. The
-name comes from a `FROM` line with the distribution's own image, such as `debian:12`. On any other image the row says "a
-distribution's package" and that the files do not name the distribution. Its end is not worked out: the row has the
+name comes from a `FROM` line with the distribution's own image. That list is closed too: on Docker Hub `debian`, `ubuntu`,
+`alpine`, `fedora`, `rockylinux`, `almalinux`, `oraclelinux`, `amazonlinux`, `centos` and `redhat/ubi<release>`; under
+`registry.access.redhat.com`, `ubi<release>`, also with `-minimal`, `-init` or `-micro`, and `ubi<release>/ubi`, also with
+`-minimal`. The source is the page of each on Docker Hub and Red Hat's container catalog. The `ubi` names mean Red Hat.
+On any other image the row says "a distribution's package" and that the files do not name the distribution.
+Its end is not worked out: the row has the
 status of a vendor without a schedule (D-4, `upstream_only`) and says that the end depends on the distribution. Where
-the image section knows the release, the row links that entry. Example: verademo installs `openjdk-8-jdk-headless` on
+the image section knows the release, the row links that entry. This holds also when the snapshot has a schedule for a
+vendor of that name, such as Red Hat; the row then links that vendor's page and takes no date from it.
+Example: verademo installs `openjdk-8-jdk-headless` on
 `mariadb:10.6.2`. The row has line 8, "a distribution's package", and is `supported` with `upstream_only`. A comment in
 that Dockerfile says "Ubuntu 20.04"; a comment is no evidence. *Why no date:* the end of the release is not the end of
 its Java. Red Hat ends a Java line on a date of its own, and Alpine keeps some Java packages in a part that ends before
@@ -198,29 +276,37 @@ A vendor that is named and has no schedule in the snapshot is reported by name w
 to be complete for the result to be right. *Why this order:* the files of the project are evidence that a replay has;
 a request is evidence only once it is saved.
 
+### The status rule (D-4)
+
 **D-4. The status rule.** The schedule snapshot gets Java in two parts: the upstream state of each line, and for each
-vendor that has a published roadmap, the end date of each line.
+vendor that has a published roadmap, the end date of each line. The first row that fits decides.
 
 | What is known | Status |
 |---|---|
 | The line is not long-term, and the snapshot has the release date of the next feature release | `eol` from six months after its own release, for every vendor. This is OpenJDK's release model, and it does not depend on the lagging list (finding 1) |
 | Such a line before that date | `supported`, with the reason `upstream_only` |
-| Upstream has retired or archived the line | `eol` |
 | A long-term line, the vendor is known and states when the line ends | The vendor's date decides: `supported`, `ending` within a year of it, `eol` after it. The row says that the date is the vendor's |
-| A long-term line, the vendor is known and gives its date as "at least" | `supported`, and `ending` within a year of the date. After it `unknown`, with the reason `vendor_minimum_passed`, until the page is read again: "at least" does not say that fixes stop then. The row says "at least" |
+| A long-term line, the vendor is known and gives its date as "at least" | `supported` until the date, never `ending` (owner, 2026-12-27): the vendor promised no end. After it `unknown`, with the reason `vendor_minimum_passed`, until the page is read again: "at least" does not say that fixes stop then. The row has the date and says "at least" |
+| Upstream has retired or archived the line, and no vendor's date decides | `eol` |
 | A long-term line that upstream maintains, the vendor not found, without a schedule or a distribution, or a row that has no vendor | `supported`, with the reason `upstream_only`: OpenJDK maintains the line, and the end depends on the vendor. Never `ending` |
 | Line 8 | As any long-term line. Its upstream state comes from the JDK 8 Updates project, read from a source that states activity (halt condition 2) |
 | No line could be read | `unknown`, with the existing reasons |
+
+A line before 9 counts as long-term here, because OpenJDK's six-month releases began after it.
 
 *Why upstream is the base:* the lifecycle rule "upstream schedules only" holds for every runtime, and it gives one fact
 for every vendor. *Why a vendor's date may override it:* for Java the vendor is the publisher of the build that runs,
 and upstream publishes no dates. This is the one place where Java departs from "upstream only"; the lifecycle page
 says so in its Java section.
 
+### The sources of the schedule (D-5)
+
 **D-5. The schedule's sources.** OpenJDK's two pages, the Adoptium support page, and the roadmap pages of the vendors in
 the image table, each committed as a transcription with its digest and retrieval date, as PHP's pages are. The
 generator (`runtime_snapshot_generate.go`) gets a Java case. A date that only `endoflife.date` has is not entered.
 The dates in section 2 are what was read on one day; the snapshot is built from the pages, not from this table.
+
+### The target (D-6)
 
 **D-6. The target.** The suggested line is the newest long-term line that the vendor of the row supports, or that
 upstream maintains when the vendor is not found or has no schedule; the fallback is the earliest such line with at least
@@ -231,20 +317,30 @@ Audit does not check whether the project's packages run on it: that is the plann
 part (the Java level of a step) and the Agent's trial. The row says so. *Why:* the existing target rule, without a
 claim that nothing here can support.
 
+### What is saved (D-7)
+
 **D-7. What is saved.** The declarations, the vendor with its source, the option `--image-records`, any registry answer,
 and the schedule snapshot go into the bundle as the other runtimes' do. A replay asks nothing.
 
+### The link in every row (D-8)
+
 **D-8. Every Java row links its source.** *Owner, 2026-12-26.* The row in `report.html`, `digest.md` and `findings.json`
 names the page that states the support of that line, and the date on which the snapshot read it: the vendor's roadmap
-where the vendor's date decides, and OpenJDK's page of update releases otherwise (the JDK 8 Updates page for line 8). A
-row whose vendor was not found links OpenJDK's page and says that no vendor's page was read. *Why:* a vendor can extend
-or end a line after the snapshot, and the reader must be able to check the state today with one click.
+where the vendor's date decides, and otherwise the page of OpenJDK that the state rests on: the list of update releases
+or its archive, the page of the line's own project (7 and 8), or the page with the release dates when the six-month rule
+ends the line. A row whose vendor was not found links OpenJDK's page and says that no vendor's page was read. *Why:* a
+vendor can extend or end a line after the snapshot, and the reader must be able to check the state today with one
+click.
+
+### Who decides the raise (D-9)
 
 **D-9. Who decides the raise.** Audit states the line, the vendor, the status and a suggested line. Whether the runtime
 is raised, and to which line, is the owner's decision, answered as
 [How the owner answers a decision](../../agent/owner-decisions.md) says: a standing default in the project's
 preferences, the pull request of the plan, or the conversation. It is the same entry, "Runtime raise", for every
 runtime. *Why:* one rule for every language, and a record of who allowed the raise.
+
+### A vendor that is not known (D-10)
 
 **D-10. A row whose vendor is not known says so in the digest.** *Owner, 2026-12-27.* The run conditions of
 `digest.md` say for a Java row that the vendor is not known. In slice 1 that is "vendor not read" in the Java condition
@@ -277,9 +373,10 @@ and optional fields, and older bundles stay valid. The estimates are plans. A sl
 | Path | Slice | Change | Reason |
 |---|---:|---|---|
 | `audit/internal/freshness/runtime-schedules.json`, `runtime_snapshot.go`, `runtime_snapshot_generate.go`, `runtime_schedule.go` | 2 | Modified | The vendors' schedules and the status rule of D-4 |
-| `audit/internal/lifecycle/java-images.json` | 2 | New | The tables of images and packages (D-3, steps 1 and 4) |
+| `audit/internal/lifecycle/java-images.json` | 2 | New | The tables of images, vendor names and packages (D-3, steps 1 to 4) |
 | `audit/internal/lifecycle/containers.go`, `java.go`, `derive.go`, `validate.go` | 2, 3 | Modified | The vendor of each row, the image rows and the target |
 | `audit/internal/platform/discover_docker.go` | 2 | Modified | The package names in a `RUN` line |
+| `audit/internal/platform/discover_yaml.go` | 2 | Modified | The `distribution` of a setup step |
 | `audit/internal/imagerecord/` | 3 | New | The registry request and its closed list of registries |
 | `audit/cli/run.go`, `runtimes.go`, `audit/internal/model/run_record.go` | 3 | Modified | The option and its record |
 | `audit/internal/model/runtimes.go`, `audit/internal/digest/`, `audit/internal/report/`, `audit/schema/` and its mirrors | 2, 3 | Modified | The new facts in the rows and the reports |
@@ -291,7 +388,7 @@ and optional fields, and older bundles stay valid. The estimates are plans. A sl
 | Branch | Slice | Why the shared code makes the choice | What stays the same | Ends with |
 |---|---:|---|---|---|
 | The image tables name Java for a repository | 2 | A Java image is named after its vendor and not after the runtime, as `node` is, and one table must hold the vendor too | The stages, environments and contexts of an image row | — |
-| Package names in a `RUN` line are read for Java only | 2 | A Java from a distribution is ordinary, and the other runtimes give no row for one today | How a Dockerfile is walked | One reader of installed packages for every runtime |
+| Package names in a `RUN` line are read for Java only | 2 | A Java from a distribution is ordinary, and the other runtimes give no row for one today. The owner allows this as a deferral (2026-12-27): a Node.js, Python or PHP from a package stays without a row until then, as today | How a Dockerfile is walked | One shared reader of installed packages for every runtime |
 | A vendor's date goes before the upstream state | 2 | Upstream gives no dates. The branch asks whether the row has a vendor with a schedule, not for the runtime | The statuses, and the rule for a line without a vendor | — |
 | A target without a vendor's schedule comes from the upstream state | 2 | The shared target needs end dates, and upstream gives none for Java | The choice of the newest line, and the twelve months of the fallback | — |
 | Only a Dockerfile of a Java project leads to a registry request | 3 | Only for Java does the publisher of a build change the end date | No other runtime makes the request | — |
@@ -318,22 +415,22 @@ Each names the slice. Tests set the assessment time and the registry's answers; 
 | 6 | 1 | A replay of the bundle without a network gives the same runtime rows with a later clock, and equal bytes at the clock of the run. A report states the time at which it was written, so its bytes differ at another clock | A replay test |
 | 7 | 1 | The runtime rows and reports of an npm, Python and PHP project do not change | The existing golden files, unchanged |
 | 8 | 2 | `eclipse-temurin:21-jre` gives vendor Temurin, line 21, from the image name; the same line from `amazoncorretto:21` gives another vendor and that vendor's date | A test for each, and one with a repository that the table does not have |
-| 9 | 2 | A Dockerfile that installs `openjdk-8-jdk` on `debian:12` gives line 8, the vendor Debian, `supported` with `upstream_only`, and says that the end depends on the distribution. On `mariadb:10.6.2` the row says "a distribution's package" and names no distribution, also when a comment does | A test for each, also with `apk add openjdk17` on `alpine:3.22` |
-| 10 | 2 | A long-term line whose end the row's vendor states is `eol` after it though upstream maintains the line; within a year of the vendor's date it is `ending`; the row names the vendor's page as the source | A test with times before, near and after one date |
-| 11 | 2 | Two environments with two vendors give two rows, each with its own status. A job whose container and setup step name two vendors gives one row with the most severe status | Two tests |
+| 9 | 2 | A Dockerfile that installs `openjdk-8-jdk` on `debian:12` gives line 8, the vendor Debian, `supported` with `upstream_only`, and says that the end depends on the distribution. On `mariadb:10.6.2` the row says "a distribution's package" and names no distribution, also when a comment does. `java-17-openjdk` on `registry.access.redhat.com/ubi9` names Red Hat, links Red Hat's page when the snapshot has a schedule for it, and has no date from it | A test for each, also with `apk add openjdk17` on `alpine:3.22` and `openjdk-17-jre` on `ubuntu:22.04` |
+| 10 | 2 | A long-term line whose end the row's vendor states is `eol` after it though upstream maintains the line; within a year of the vendor's date it is `ending`; the row names the vendor's page as the source. A long-term line that upstream has retired is `supported` while its vendor states a later end | A test with times before, near and after one date, and one with a retired line |
+| 11 | 2 | Two environments with two vendors give two rows, each with its own status. A job whose container and setup step name two vendors gives one row with the most severe status and both vendors, each with its line, also when both name the same line | Three tests; the last with `eclipse-temurin:17` as the container and `zulu` 17 in the setup step |
 | 12 | 2 | A vendor that is named and has no schedule is reported by name, status as for "vendor not found" | A test |
-| 13 | 3 | With `--image-records`, an image whose name is in no table gets its row, vendor and line from the saved registry answer, also when the registry first answers 401 with its token address, and for an image with several platforms. With `--offline`, and for a registry that refuses after the token, there is no such row, and the `project` row has a limit with the reason | Tests against a local registry stub |
+| 13 | 3 | With `--image-records`, an image whose name is in no table gets its row, vendor and line from the saved registry answer, also when the registry first answers 401 with its token address, and for an image with several platforms. With `--offline`, and for a registry that refuses after the token, there is no such row, and the `project` row has a limit with the reason. The same holds for 404, 429, a timeout, an answer that cannot be read and one over the size limit; a 429 is not repeated. Of 21 different images, one is not asked for and is named in a limit | Tests against a local registry stub; a table test for the failures |
 | 14 | 3 | The requests hold the image reference as the file states it, the token scope for it, and nothing else of the project | A test that records the requests of the stub |
 | 15 | all | Every `java` row has the URL of the page that its status rests on and the date it was read; a row with a vendor's date links that vendor's page, and no row links a third party | A test over the rows of criteria 1, 8 and 10, and the link in `report.html` |
 | 16 | all | Each rule's test fails when the rule is taken out | The pull request shows it for every reading and status rule of the slice |
 | 17 | all | The verademo sample (`pom.xml` without a stated level under a Spring Boot 2.3 parent, a Dockerfile that installs `openjdk-8-jdk`, a pipeline with JDK 1.8) gives rows that a person can check against its files | The rows, saved under `<container>/_test-findings/` and quoted in the pull request |
-| 18 | 1, 2 | `remediate coverage` gives this `runtime_layer.state` for a Java project whose other rows are `supported`: `required` for an `eol` pipeline line, toolchain, version file or measured release, and from slice 2 on for an `eol` image row; `unverified` for an `eol` compiler level alone; `unverified` for an `unknown` row; `none` when every row is `supported`. Today an `unknown` row gives `unverified` also beside a measured release that is `supported`; issue #830 decides whether that stays, and this criterion follows the decision | Slice 1: the three runs recorded in pull request #803, with both commands built from its branch. Slice 2: a table test in `agent/cli/` over saved bundles |
-| 19 | 2 | A compiler level 11 beside an `eclipse-temurin:21-jre` image: the `project` row names no vendor, has no vendor's date and says that a compiler level names none; the image row has Temurin's date | A test |
+| 18 | 1, 2 | `remediate coverage` gives this `runtime_layer.state` for a Java project whose other rows are `supported`: `required` for an `eol` pipeline line, toolchain, version file or measured release, and from slice 2 on for an `eol` image row and for an `ending` toolchain, version file, pipeline line or image row; `unverified` for an `eol` compiler level alone; `unverified` for an `unknown` row, also one with `vendor_minimum_passed`; `none` when every row is `supported`. Today an `unknown` row gives `unverified` also beside a measured release that is `supported`; issue #830 decides whether that stays, and this criterion follows the decision | Slice 1: the runs recorded in pull request #803 and in issue #830, for all rows `supported`, a compiler level alone, a pipeline line and an `unknown` row. The other cases come with the table test of slice 2, in `agent/cli/` over saved bundles |
+| 19 | 2 | A compiler level 11 beside an `eclipse-temurin:21-jre` image: the `project` row names no vendor, has no vendor's date and says that a compiler level names none; the image row has Temurin's date. A Gradle toolchain with `languageVersion` 17 and `vendor = JvmVendorSpec.ADOPTIUM` gives the `project` row Temurin and its date; with `JvmVendorSpec.matching("x")` the row names no vendor and says that the form is not read | A test for each |
 | 20 | 2 | A Java image gives a `build` row as an earlier stage, a `runtime` row as the final stage and as a Compose service, and a `ci` row as a workflow container. `maven:3.9-eclipse-temurin-21` as the final stage gives no image row and a limit that names the file; `postgres:16` in Compose gives neither | A table test |
-| 21 | 2 | Every form in the two tables of D-3 gives its vendor and its line. `temurin-21-jdk` gives Temurin under each manager. `default-jdk` and two packages with two lines give no line. A name that is not listed gives nothing | A table test over the data, and one with names that are not listed |
-| 22 | 2 | The `distribution` input of `actions/setup-java` gives the vendor of that `ci` row and of no other row | A test with two jobs and two distributions |
-| 23 | 2 | An SDKMAN suffix gives the vendor of the `local` row; a suffix that no table has is named as it stands, with "no schedule known" | A test for each |
-| 24 | 2 | After a date that the vendor gives as "at least", the row is `unknown` with `vendor_minimum_passed`, never `eol` | A test on both sides of the date |
+| 21 | 2 | Every form in the two tables of D-3 gives its vendor and its line. `temurin-21-jdk` gives Temurin under each manager. `default-jdk` and two packages with two lines give no line. A name that is not listed gives nothing. A final stage `FROM base` has the image and the packages of the earlier stage `base` | A table test over the data, one with names that are not listed, and one with a package installed in the earlier stage |
+| 22 | 2 | The `distribution` input of `actions/setup-java` gives the vendor of that `ci` row and of no other row, for every name in the table of D-3. `jdkfile` and an expression give none. A matrix of two distributions gives both | A test with two jobs and two distributions, and a table test over the data |
+| 23 | 2 | An SDKMAN suffix, and a prefix in `.tool-versions` or `.java-version`, gives the vendor of the `local` row, for every name in the table of D-3; a name that the table does not have is named as it stands, with "no schedule known" | A table test over the data, and one for a name that is not listed |
+| 24 | 2 | Before a date that the vendor gives as "at least", also in the last year, the row is `supported` and never `ending`. After it the row is `unknown` with `vendor_minimum_passed`, never `eol` | A test a day after the date, a day before it and half a year before it |
 | 25 | 2 | The target is the newest long-term line that the row's vendor supports, and the one that upstream maintains without a vendor's schedule. The fallback has at least twelve months, and there is none without a date. A row without a line has no target. A distribution's row says that the base image may have to be raised first | A table test |
 | 26 | 2 | A replay of a bundle with vendors gives the same rows with a later clock and no network | A replay test |
 | 27 | 3 | A run without `--image-records` makes no registry request, also when `.zazzles/settings.yaml` of the project has an entry of that name. The saved run records whether the option was given | A test that counts the requests of the stub |

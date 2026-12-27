@@ -35,7 +35,8 @@ fix target where one exists. The report also lists what Audit could not check, a
 The fix target is the lowest release on Maven Central that may follow the installed version and that the deciding
 advisories do not affect. [Maven fix targets](reference/rules/ecosystems.md#maven-fix-targets)
 
-A release that is younger than the minimum release age, 24 hours by default, is not the target. Audit names it beside
+**Comes with pull request [#759](https://github.com/zazzcode/zazzles/pull/759); not built before it is merged.** A
+release that is younger than the minimum release age, 24 hours by default, is not the target. Audit names it beside
 the older release that also clears, or says that only a young release clears.
 [Age of a fix target](reference/rules/ecosystems.md#age-of-a-fix-target)
 
@@ -101,15 +102,15 @@ later, so check the page, and the roadmap of your vendor, when the date matters.
 | Audit will read | From |
 |---|---|
 | The Java line of an image | The image of a Dockerfile, a Compose service or a workflow container |
-| The vendor, such as Temurin or Corretto | The image name; the `distribution` of the Java setup step; a version file; a package that the image installs, such as `openjdk-8-jdk` |
-| The vendor, when the files do not name it | The image's own record in its registry, **off by default**. The option `--image-records` of `audit run` turns it on; no file of your project can. Audit then asks only public registries of a fixed list, sends the image name as your Dockerfile states it, and saves the answer in the bundle. `--offline` skips it |
+| The vendor, such as Temurin or Corretto | The image name; the `distribution` of the Java setup step; a version file; the `vendor` of a Gradle toolchain; a package that the image installs, such as `openjdk-8-jdk` |
+| The vendor, when the files do not name it | The image's own record in its registry, **off by default**. The option `--image-records` of `audit run` turns it on; no file of your project can. Audit then asks only public registries of a fixed list, sends the image name as your Dockerfile states it, and saves the answer in the bundle. An image name without a host is asked for at Docker Hub, also when it is private. `--offline` skips it |
 
 Java differs from Node.js: one upstream project, OpenJDK, and many vendors that build from it. Each vendor ends a line
 at its own time.
 
 | The project's Java | State with a vendor |
 |---|---|
-| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it. Where the vendor says "at least", the state after the date is unknown until Audit has read the page again |
+| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it. Where the vendor says "at least", the line is supported until the date, and the report shows the date; after it the state is unknown until Audit has read the page again |
 | Java from a distribution's own package, such as `openjdk-8-jdk` | Supported upstream. The report names the distribution where your files do, and says that the end depends on it |
 | A long-term line whose vendor Audit could not find | Supported upstream. The report says that the end depends on the vendor, and where Audit looked for it |
 
@@ -117,10 +118,11 @@ at its own time.
 
 - A Java that is end of life appears in the runtime rows of the report, as an end-of-life Node.js does.
 - The remediation Agent's check of a report requires the raise when a pipeline, a Gradle toolchain, a version file or a
-  measured release names a line that is end of life. An image will count too, once Audit reads images for Java.
+  measured release names a line that is end of life. An image will count too, once Audit reads images for Java,
+  and so will a line that its vendor ends within a year.
 - A compiler level that is end of life does not say which Java runs, so the Agent measures first. It also measures when
   a line is not known; a measured release does not end that state yet
-  ([#830](https://github.com/zazzcode/zazzles/issues/830)).
+  ([#830](https://github.com/zazzcode/zazzles/issues/830)). The same will hold after a vendor's "at least" date.
 - Planned: the Agent's guide to runtimes names no Java today. With it, the tests are made to work on the Java that the
   project has first, so that they can show what the raise breaks.
 - Whether Java is raised, and to which line, is your decision. You can set it once for the project, answer on the pull

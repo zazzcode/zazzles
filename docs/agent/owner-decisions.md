@@ -28,10 +28,12 @@ whenever it is out of support answers "Raise first, to the line that Audit sugge
 
 **2. On the pull request of the plan.** When a run has nobody to ask and you have set no default, the agent opens the
 remediation plan as a draft pull request. For each open decision it shows what each answer would change and the exact
-line to add to your preferences file. Commit that line, there or on your default branch, or answer in a comment. The next
-run reads the file on your default branch first, then the file on the branch of the plan, then the comments. A comment
-answers this plan only. It counts only when its author may write to the repository, and never when an agent or a bot
-wrote it.
+line to add to your preferences file. Commit that line, there or on your default branch, or answer in a comment. The
+next run reads the file on your default branch first, then the file on the branch of the plan, then the comments. On
+the branch of the plan only a line that you added there counts, so an answer that you take back on your default branch
+is taken back. A pull request from a fork is never the plan. In a comment, write the line that the plan shows, or the
+name of the decision with one of its choices; the plan names any other comment as not read. A comment answers this
+plan only. It counts only when its author may write to the repository, and never when an agent or a bot wrote it.
 
 **3. In the conversation.** When you work with the agent at your desk, it asks you, one decision at a time, and asks
 whether your answer is for this run or for the project.
@@ -42,15 +44,18 @@ whether your answer is for this run or for the project.
 - **There is a record.** The commit or the comment shows who allowed what and when, beside what was asked. Each pull
   request that depends on an answer says which answer it used and where it stands.
 - **No answer lets the agent merge, hide a finding or skip a check.**
-- **Nothing waits in an unattended run.** Without an answer the agent prepares what it can as a draft marked "needs
-  your word" and goes on with the rest.
+- **Nothing waits in an unattended run.** What a merge can decide, the agent prepares as a draft of its own, marked
+  "needs your word", and builds nothing on it. Your merge is your word. What a merge cannot answer, the plan lists with
+  the line to add. The agent goes on with the rest.
+- **"Never" and "Only by my word" are answers too.** With them the agent prepares nothing for that decision. A runtime
+  that is out of support, and the work that needs a newer one, then stay open, and the plan names them.
 - **A marked pull request for a fix under 24 hours old never waits for these answers.**
 
 ## Without an answer
 
 | Decision | What the agent does |
 |---|---|
-| Runtime raise | Prepares the raise as a draft pull request marked "needs your word" |
-| Forced version | A version inside what the library says it accepts is an ordinary step. One outside is not applied; the plan names it with what it would clear. A library that names one version and no range, as is usual in Maven, is taken to accept the major line of that version |
+| Runtime raise | Prepares the raise as a draft pull request marked "needs your word". Nothing stands on it: the plan names the work that needs it. When Audit suggests no line, the plan asks you for one and no raise is prepared |
+| Forced version | A version inside what the library says it accepts is an ordinary step. One outside is prepared and tested in a draft of its own, marked "needs your word", never below other work. Most of the overrides that Audit suggests are of this kind, also a patch over an exact version. A library that names one version and no range, as is usual in Maven, is taken to accept the major line of that version |
 | A younger release that fixes nothing more | Takes the older one and names the younger with its publish time |
-| Migration | Prepares both options, the compatible upgrades and the migration, and you merge one |
+| Migration | Prepares both options, the compatible upgrades and the migration, and you merge one. Once a default size is set, a larger migration is reported and not prepared |

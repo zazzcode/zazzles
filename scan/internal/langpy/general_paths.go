@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // relativePaths names the calls whose path has no slash at the start, and mounts the
@@ -23,6 +24,12 @@ func (g *generalReader) paths(m *pythonModule, at *sitter.Node, items []*sitter.
 		if !ok {
 			continue
 		}
+		// A decorator runs before entering its handler. Keep a gap when
+		// the only path we found would take a hidden value from the file.
+		if d := at.Parent(); d != nil && d.Kind() == "decorator" && (relative && i == 0 || isPath(text)) && m.pathUsesLocal(n) {
+			g.shadowed = append(g.shadowed, parse.Span(m.file, d))
+			continue
+		}
 		if relative {
 			if i == 0 {
 				for _, prefix := range g.prefixesAt(m, at, 0) {
@@ -34,6 +41,52 @@ func (g *generalReader) paths(m *pythonModule, at *sitter.Node, items []*sitter.
 		}
 	}
 	return out
+}
+
+// pathUsesLocal checks references in a decorator operand, including
+// interpolation, lookup keys and the object of an attribute access.
+func (m *pythonModule) pathUsesLocal(n *sitter.Node) bool {
+	around := scopeAround(n)
+	if around == nil {
+		return false
+	}
+	found := false
+	pyWalk(n, func(id *sitter.Node) {
+		if found || id.Kind() != "identifier" {
+			return
+		}
+		if p := id.Parent(); p != nil && p.Kind() == "attribute" && sameNode(pyField(p, "attribute"), id) {
+			return
+		}
+		name := pyText(m, id)
+		for p := around; p != nil; p = scopeAround(p) {
+			if p != around && p.Kind() == "class_definition" {
+				continue // A class supplies names to its body only.
+			}
+			bound, global := m.boundIn(p, name)
+			if global {
+				return
+			}
+			if len(bound) == 0 {
+				continue
+			}
+			if p.Kind() == "class_definition" {
+				// A class namespace fills as its body runs. A later
+				// binding or a bare annotation leaves a lookup of this
+				// class-local name to the module at this point.
+				for _, at := range bound {
+					if at.StartByte() < n.StartByte() && !declaresOnly(at) {
+						found = true
+						break
+					}
+				}
+				return
+			}
+			found = true
+			return
+		}
+	})
+	return found
 }
 
 // relativeCall reports path('a/', f): its path has no slash at the start, and it is always

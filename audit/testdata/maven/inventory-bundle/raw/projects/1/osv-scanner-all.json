@@ -1,0 +1,52 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "inventory.cdx.json",
+        "type": "sbom"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.example:zz-api",
+            "version": "5.0.0",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.example/zz-api@5.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "org.example:zz-core",
+            "version": "1.4.0",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.example/zz-core@1.4.0"
+          }
+        },
+        {
+          "package": {
+            "name": "org.example:zz-log",
+            "version": "2.0.9",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.example/zz-log@2.0.9"
+          }
+        },
+        {
+          "package": {
+            "name": "org.example:zz-test",
+            "version": "4.13.2",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.example/zz-test@4.13.2"
+          }
+        },
+        {
+          "package": {
+            "name": "org.example:zz-web",
+            "version": "3.1.0",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.example/zz-web@3.1.0"
+          }
+        }
+      ]
+    }
+  ]
+}

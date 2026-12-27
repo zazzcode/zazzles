@@ -13,6 +13,9 @@ import (
 
 // source and its symbol tables live only while the syntax tree is open.
 type source struct {
+	packageName   string
+	root          *sitter.Node
+	sqlSource     *parse.SourceFile
 	raw           []byte
 	file          analysis.Evidence
 	fields        *sensitivefields.List
@@ -22,7 +25,9 @@ type source struct {
 	registrations *registrationCollector
 	// Invocations grouped by top-level declaration, only for files with method references.
 	invocations map[uint][]*sitter.Node
-	pending     []pendingRead
+	pending     []pendingCall
+	// Direct calls that the walk of their handler has decided, by position.
+	walked map[uint]bool
 
 	wildcardImport bool
 	unicodeEscape  bool
@@ -34,18 +39,21 @@ type importBinding struct {
 }
 
 type class struct {
-	shadows map[string]bool
-	src     *source
-	node    *sitter.Node
-	http    *controllerInfo
-	methods map[string]*method
+	inherited bool
+	shadows   map[string]bool
+	src       *source
+	node      *sitter.Node
+	http      *controllerInfo
+	methods   map[string]*method
 }
 
 type method struct {
-	shadows    map[string]bool
-	class      *class
-	node, body *sitter.Node
-	callable   analysis.Callable
+	helper                *helperDeclaration
+	checkedStatic, static bool
+	shadows               map[string]bool
+	class                 *class
+	node, body            *sitter.Node
+	callable              analysis.Callable
 }
 
 func (s *source) text(n *sitter.Node) string {
@@ -112,6 +120,15 @@ func excerpt(raw []byte, start, end uint) string {
 // Only direct children of the compilation unit contribute file-wide names.
 func (s *source) declare(n *sitter.Node) {
 	switch n.Kind() {
+	case "package_declaration":
+		for _, part := range codeChildren(n) {
+			switch part.Kind() {
+			case "identifier", "scoped_identifier":
+				var name strings.Builder
+				packageIdentifier(&name, s, part)
+				s.packageName = name.String()
+			}
+		}
 	case "import_declaration":
 		var path *sitter.Node
 		static, wildcard := false, false
@@ -148,6 +165,38 @@ func (s *source) declare(n *sitter.Node) {
 	}
 }
 
+// Read the package once, without whitespace, comments or annotations.
+// Keep the prefix separate so a large package name is never copied per type.
+func packageIdentifier(name *strings.Builder, s *source, n *sitter.Node) {
+	if n.Kind() == "identifier" {
+		if name.Len() > 0 {
+			name.WriteByte('.')
+		}
+		name.WriteString(s.text(n))
+		return
+	}
+	for _, part := range codeChildren(n) {
+		packageIdentifier(name, s, part)
+	}
+}
+
+// The first segment after this unit's package can be a project type.
+// If so, the suffix could name a nested member of that type. Neither
+// a qualified reference nor an explicit import proves the library API.
+func (s *source) declaresType(qualified string) bool {
+	rest := qualified
+	if s.packageName != "" {
+		after, ok := strings.CutPrefix(qualified, s.packageName)
+		if !ok || len(after) < 2 || after[0] != '.' {
+			return false
+		}
+		rest = after[1:]
+	}
+	first, _, _ := strings.Cut(rest, ".")
+	binding, found := s.imports[first]
+	return found && binding.node == nil
+}
+
 func (s *source) resolve(name string) string {
 	if first, _, ok := strings.Cut(name, "."); ok {
 		if _, shadow := s.imports[first]; shadow || strings.ContainsAny(name, " \r\n\t/") {
@@ -165,6 +214,7 @@ func (s *source) resolve(name string) string {
 }
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {
+	s.root = root
 	s.unicodeEscape = bytes.Contains(s.raw, []byte(`\u`))
 	byStart := make(map[int]analysis.Callable, len(defs))
 	for i := range defs {
@@ -177,13 +227,15 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	if s.invocations != nil {
 		s.registrations.collect(s, root, byStart)
 	}
+	var unbound []*method
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
 			continue
 		}
 		c := &class{src: s, node: n, methods: make(map[string]*method)}
+		c.inherited = n.ChildByFieldName("superclass") != nil || n.ChildByFieldName("interfaces") != nil
 		c.http = readController(c)
-		if c.http.namespace == "" {
+		if c.http.mark == nil {
 			continue
 		}
 		var ordered []*method
@@ -205,9 +257,12 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		}
 		var members classFields
 		for _, m := range ordered {
-			h, ok := httpHandler(m)
+			h, ok := httpHandler(m, out)
 			if !ok {
 				continue
+			}
+			if len(h.hidden) > 0 {
+				unbound = append(unbound, m)
 			}
 			if routes != nil {
 				*routes = append(*routes, h.route)
@@ -216,18 +271,23 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if s.registrations != nil {
 				s.registrations.handler(m, h)
 			}
+			out.Gaps = append(out.Gaps, h.gaps...)
 			entry := parse.HTTPEntry(h.route, h.registration, h.instance)
 			ctx := parse.RegisterKnownInvocation(out, entry, m.callable, "java_http_handler", h.inputs)
-			if len(ctx.Inputs) == 0 {
-				continue
-			}
 			if members == nil {
 				members = indexFields(c)
 			}
-			m.analyze(out, ctx, members)
+			m.analyze(out, ctx, members, h)
 		}
 	}
-	s.resumeReads(out)
+	s.resume(out, fileReads)
+	s.resume(out, statementsSQL)
+	s.resume(out, launches)
+	s.resume(out, responseHandlers)
+	s.resume(out, fixedHandlers)
+	for _, m := range unbound {
+		m.unboundOperations(out)
+	}
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

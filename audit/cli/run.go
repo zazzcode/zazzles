@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,7 +37,11 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
 	usageScan := fs.String("usage-scan", "auto", "auto scans npm and pnpm project files for references to declared dependencies; off skips it")
 	contextFile := fs.String("comparison-context", "", "opt-in comparison context declaration to capture with the bundle")
-	var phpSources, runtimeSources, imageReports []string
+	var phpSources, runtimeSources, imageReports, suppliedInventories []string
+	fs.Func("java-inventory", "CycloneDX JSON that the project's own Gradle or Maven build wrote, as dir=file (repeatable)", func(value string) error {
+		suppliedInventories = append(suppliedInventories, value)
+		return nil
+	})
 	bindPHPRuntimes(fs, &phpSources)
 	bindRuntimeObservations(fs, &runtimeSources)
 	bindImageReports(fs, &imageReports)
@@ -87,7 +92,11 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return operational(stderr, err)
 	}
-	d := run.Detect(target, out)
+	inventories, err := javaInventories(suppliedInventories, out)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
+	d := run.Detect(target, out, slices.Collect(maps.Keys(inventories))...)
 	phpRuntimes, err := readPHPRuntimes(phpSources, d.Projects)
 	if err != nil {
 		return usage(stderr, err.Error())
@@ -96,6 +105,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	// runtime lifecycle's assessed_at.
 	now := rc.assessmentTime(env)
 	b := newBundle(target, options, d, now, "run")
+	if err := b.supplyInventories(inventories); err != nil {
+		return usage(stderr, err.Error())
+	}
 	b.vars = env.vars
 	b.reportView = view
 	// Measured releases are checked against the bundle's projects, after --ecosystems marked
@@ -198,6 +210,12 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 		// Yarn is never run, so a missing yarn.lock is not offered for generation (D-11 of 01).
 		if p.Project.Status == "" {
 			b.runYarn(i, target, env, stderr, timeout)
+		}
+		return
+	}
+	if model.EcosystemOf(p.Project.Ecosystem).Inventory {
+		if p.Project.Status == "" {
+			b.runInventory(i, target, env, stderr, timeout)
 		}
 		return
 	}

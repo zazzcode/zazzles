@@ -11,6 +11,7 @@ See [code injection](code-injection.md) and [cross-site scripting](cross-site-sc
 
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
+| [Java inline source](../analysis/code-injection.md#java-inline-templates) | A query or header string reaches `Handlebars.compileInline(String)` | Follow the inline source directly or through one same-class helper. Resource names and render data do not establish this operation. |
 | Python template source | A request string reaches Jinja2 `Template`, Flask `render_template_string` or Mako `Template` | A complete raw source path can be a Confirmed vulnerability |
 | Node and PHP template source | A verified Node compile/render operation or Twig `createTemplate` receives request-dependent source text | Assess the template source operand with its engine contract |
 | Enforced restriction on source | A complete, verified grammar or type control constrains what reaches compilation | May be Protected when the assessed restriction covers every path |

@@ -98,6 +98,10 @@ func EvaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 // the evaluator for archived version 08 companions.
 func EvaluateRecommendations(graph Graph, project model.Project, copies ProjectCopies, scope string,
 	source CandidateSource, policy VersionPolicy) ProjectCandidates {
+	if !policy.Known() {
+		return ProjectCandidates{Dir: project.Dir, Ecosystem: project.Ecosystem, Status: "unsupported", Reasons: []string{"ecosystem"},
+			Assessments: []CandidateAssessment{}, Groups: []CandidateGroup{}, EdgeGaps: new([]EdgeGap{}), Recommendations: new([]Recommendation{})}
+	}
 	return evaluateCandidates(graph, project, copies, scope, source, policy.Match, &policy)
 }
 
@@ -591,6 +595,9 @@ func registryConstraint(name, selector string) (actual, constraint string) {
 }
 
 // VersionPolicy isolates ecosystem-specific release rules from graph reasoning.
+//
+// The zero policy belongs to an ecosystem without one. It decides nothing: check Known, or read a
+// version with Reads, before a call to one of the functions.
 type VersionPolicy struct {
 	NPM        bool
 	Match      rangeMatcher
@@ -599,6 +606,12 @@ type VersionPolicy struct {
 	Stable     func(string) bool
 	ChangeSize func(from, to string) string
 }
+
+// Known reports whether the ecosystem has a policy.
+func (p VersionPolicy) Known() bool { return p.Match != nil }
+
+// Reads reports whether the policy exists and can order the version.
+func (p VersionPolicy) Reads(version string) bool { return p.Valid != nil && p.Valid(version) }
 
 func (s *candidateSearch) validVersion(version string) bool {
 	if s.policy != nil {

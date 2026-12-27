@@ -157,6 +157,7 @@ func TestFinalDataExposure(t *testing.T) {
 		{"header, logger known by its name", changed(logRecord(notRun, header), gapOf(analysis.OperationFromName)), weak, weak, headerTitle, rule},
 		{"request line, route known by its form", changed(logRecord(notRun, line), gapOf("framework_unknown")), weak, weak, lineTitle, rule},
 		{"header, wrapper not read", changed(logRecord(notRun, header), gapOf("unresolved_wrapper")), weak, weak, headerTitle, rule},
+		{"header, another import can give a called function", changed(logRecord(notRun, header), gapOf(analysis.ImportUncertain)), exposed, weak, headerTitle, rule},
 		{"header, function that nobody calls", changed(logRecord(notRun, header), gapOf(analysis.FunctionOriginGap)), weak, weak, headerTitle, rule},
 		{"header, blocked answer", logRecord(blocked(unsure), header), weak, weak, headerTitle, rule},
 		{"request line, blocked answer", logRecord(blocked(unsure), line), weak, weak, lineTitle, rule},

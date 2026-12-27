@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // A request through a client object, such as requests.Session().get(url) or
@@ -225,4 +226,50 @@ func (f *pythonFlow) clientMaker(object *sitter.Node, depth int) ([]analysis.Evi
 		}
 	}
 	return nil, false
+}
+
+func (f *pythonFlow) outbound(q string) bool {
+	for _, p := range []string{"requests.", "httpx."} {
+		if strings.HasPrefix(q, p) {
+			switch strings.TrimPrefix(q, p) {
+			case "get", "post", "put", "patch", "delete", "head", "request":
+				return true
+			}
+		}
+	}
+	return q == "urllib.request.urlopen"
+}
+
+// pyNetworkClients are the network clients of the standard library whose names do not say
+// HTTP. Their meaning is fixed, so they are listed and not known by a name rule: the first
+// argument, or the keyword given here, is the host or the URL that they connect to.
+var pyNetworkClients = map[string]string{
+	"ftplib.FTP": "host", "ftplib.FTP_TLS": "host",
+	"smtplib.SMTP": "host", "smtplib.SMTP_SSL": "host", "smtplib.LMTP": "host",
+	"poplib.POP3": "host", "poplib.POP3_SSL": "host",
+	"imaplib.IMAP4": "host", "imaplib.IMAP4_SSL": "host",
+	"telnetlib.Telnet":          "host",
+	"socket.create_connection":  "address", // a (host, port) pair
+	"asyncio.open_connection":   "host",
+	"xmlrpc.client.ServerProxy": "uri", "xmlrpc.client.Server": "uri",
+	"urllib.robotparser.RobotFileParser": "url", // read() requests it
+}
+
+// networkClient records a network client of the standard library when a value from
+// outside selects its host or URL.
+func (f *pythonFlow) networkClient(n, fn *sitter.Node, q string, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+	key, listed := pyNetworkClients[q]
+	if !listed || f.set.commandTampered(f.module, strings.Split(q, ".")[0]) {
+		return
+	}
+	var destination pythonValue
+	if len(values) > 0 {
+		destination = values[0]
+	}
+	if keyword, value := pythonKeywordValue(f.module, n, kwNodes, kwValues, key); keyword != nil {
+		destination = value
+	}
+	if fromOutside(destination) {
+		f.ssrf(n, q, fn, destination, analysispacks.PythonNetworkClientContract, nil)
+	}
 }

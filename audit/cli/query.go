@@ -71,6 +71,8 @@ type queryOptions struct {
 type queryError struct {
 	exit   int
 	object object
+	// lines is the answer that a note stands beside.
+	lines []outLine
 	// report holds validate's per-file lines, written to standard error with exit 3.
 	report []outLine
 }
@@ -111,6 +113,11 @@ func queryCommand(args []string, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 		return qe.exit
+	}
+	if len(qe.lines) > 0 {
+		if err := writeLines(stdout, qe.lines, options); err != nil {
+			return operational(stderr, err)
+		}
 	}
 	fmt.Fprintln(stderr, qe.Error())
 	return qe.exit
@@ -390,14 +397,14 @@ func limited(lines []outLine, limit int) []outLine {
 func querySchema(o queryOptions) ([]outLine, error) {
 	names := map[string]string{
 		"findings": schema.Findings, "remediation": schema.Remediation, "run": schema.Run,
-		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage,
+		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage, "inventory": schema.Inventory,
 		"comparison": schema.Comparison, "comparison-objective": schema.ComparisonObjective, "comparison-context": schema.ComparisonContext,
 		"evidence": schema.Evidence, "comparison-evidence": schema.ComparisonEvidence, "runtime-evidence": schema.RuntimeObservation,
 	}
 	name, ok := names[o.args[0]]
 	if !ok {
 		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_schema"}, {"schema", o.args[0]},
-			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, comparison, comparison-objective, comparison-context, evidence, comparison-evidence, runtime-evidence"}}}
+			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, inventory, comparison, comparison-objective, comparison-context, evidence, comparison-evidence, runtime-evidence"}}}
 	}
 	data, err := schema.Raw(name)
 	if err != nil {

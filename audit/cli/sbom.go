@@ -2,8 +2,10 @@ package cli
 
 import (
 	"io"
+	"path"
 	"path/filepath"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/sbom"
 )
@@ -20,7 +22,7 @@ func (b bundle) writeSBOM(stage string, f model.Findings) error {
 	return writeArtifact(filepath.Join(stage, sbom.Filename), func(w io.Writer) error { return sbom.Write(w, f.Target, f.TargetRevision, f.Scope, inputs) })
 }
 
-// inventoryInputs returns the saved lockfiles of one project, as the inventory readers take them.
+// inventoryInputs returns the saved lockfiles, or the inventory, of one project, as the inventory readers take them.
 func (b bundle) inventoryInputs(i int, scope string) []sbom.Input {
 	pr := b.Manifest.Projects[i]
 	p := pr.Project
@@ -48,6 +50,15 @@ func (b bundle) inventoryInputs(i int, scope string) []sbom.Input {
 	}
 	if p.Lockfile != nil {
 		in.Source = p.Lockfile.Path
+	}
+	if pr.Inventory != nil {
+		in.Data, in.Source = b.Raw[pr.Inventory.Path], path.Join(p.Dir, model.EcosystemOf(p.Ecosystem).Manifest)
+		// No file of the target was read when the owner supplied the inventory.
+		if packages, err := inventory.Decode(in.Data); err == nil {
+			if name, digest := packages.SuppliedFile(); name != "" {
+				in.Source, in.SHA256 = "supplied inventory "+name, digest
+			}
+		}
 	}
 	return []sbom.Input{in}
 }

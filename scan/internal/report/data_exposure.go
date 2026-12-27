@@ -43,8 +43,12 @@ func disclosureClaim(u analysis.CandidateUse) bool {
 // a model that confirms it.
 func provenLogDisclosure(u analysis.CandidateUse) bool {
 	return u.Kind == "log_sink_candidate" && !analysis.ConfiguredLog(u) && !contradictedLog(u.Assessment) &&
-		len(analysis.LogEvidenceMissing(u)) == 0 && len(analysis.UnreadAround(u)) == 0 && !blockedBeyondRecord(u)
+		len(analysis.LogEvidenceMissing(u)) == 0 && !slices.ContainsFunc(analysis.UnreadAround(u), barsDisclosure) && !blockedBeyondRecord(u)
 }
+
+// barsDisclosure leaves out an import that can give another function: it bars Protected only.
+// A value that goes through that function has its own gap, and the rule does not prove it.
+func barsDisclosure(g analysis.Gap) bool { return g.Kind != analysis.ImportUncertain }
 
 // contradictedLog reports a completed assessment that speaks against the
 // rule's claim, which is that sensitive content is written without redaction.

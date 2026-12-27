@@ -1,0 +1,29 @@
+{
+  "groupId": "t.cases.system",
+  "artifactId": "a",
+  "version": "1.0.0",
+  "type": "jar",
+  "scope": "",
+  "classifier": "",
+  "optional": "false",
+  "children": [
+    {
+      "groupId": "t.local",
+      "artifactId": "tool",
+      "version": "1.0",
+      "type": "jar",
+      "scope": "system",
+      "classifier": "",
+      "optional": "false"
+    },
+    {
+      "groupId": "commons-io",
+      "artifactId": "commons-io",
+      "version": "2.11.0",
+      "type": "jar",
+      "scope": "compile",
+      "classifier": "",
+      "optional": "false"
+    }
+    ]
+}

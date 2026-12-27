@@ -77,7 +77,8 @@ These stay as strict as they are, also when you change text beside them:
 
 Do not touch these at all:
 
-- Generated files, lockfiles, licence texts and installed Zazzles files.
+- Generated files, lockfiles, licence texts, installed Zazzles files, and the
+  Zazzles section in `AGENTS.md` and `CLAUDE.md`.
 - The team's own files in `.zazzles/standards/`.
 - Text that a test, a snapshot or a hash covers.
 

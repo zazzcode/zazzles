@@ -10,63 +10,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// Every field can shadow a type, including one declared later in the class.
-// Only a unique verified logger has a non-nil declaration. The index lives
-// until the reader finishes the class.
-type classFields map[string]*sitter.Node
-
-func indexFields(c *class) classFields {
-	fields := make(classFields)
-	type candidate struct {
-		name, namespace string
-		decl            *sitter.Node
-	}
-	var candidates []candidate
-	// Collect names before resolving initializers. A field can shadow the
-	// factory receiver even when declared after the logger.
-	for _, field := range parse.Children(c.node.ChildByFieldName("body")) {
-		if field.Kind() != "field_declaration" {
-			continue
-		}
-		typ := c.resolve(c.src.text(field.ChildByFieldName("type")))
-		namespace, ok := strings.CutSuffix(typ, ".Logger")
-		eligible := ok && namespace != "" && finalLoggerField(field)
-		for _, decl := range parse.Children(field) {
-			if decl.Kind() != "variable_declarator" {
-				continue
-			}
-			name := c.src.text(decl.ChildByFieldName("name"))
-			if _, duplicate := fields[name]; duplicate {
-				fields[name] = nil
-			} else if eligible && decl.ChildByFieldName("dimensions") == nil {
-				fields[name] = decl
-				candidates = append(candidates, candidate{name, namespace, decl})
-			} else {
-				fields[name] = nil
-			}
-		}
-	}
-	for _, item := range candidates {
-		if fields[item.name] != nil && !loggerFactory(c, item.decl.ChildByFieldName("value"), item.namespace, fields) {
-			fields[item.name] = nil
-		}
-	}
-	return fields
-}
-
-func finalLoggerField(field *sitter.Node) bool {
-	modifiers := modifiersOf(field)
-	if modifiers == nil {
-		return false
-	}
-	for i := uint(0); i < modifiers.ChildCount(); i++ {
-		if modifiers.Child(i).Kind() == "final" {
-			return true
-		}
-	}
-	return false
-}
-
 func loggerFactory(c *class, call *sitter.Node, namespace string, fields classFields) bool {
 	src := c.src
 	if call == nil || call.Kind() != "method_invocation" || src.text(call.ChildByFieldName("name")) != "getLogger" || call.ChildByFieldName("type_arguments") != nil {
@@ -119,20 +62,7 @@ func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
 	if receiver == nil || call.ChildByFieldName("type_arguments") != nil {
 		return
 	}
-	var decl *sitter.Node
-	switch receiver.Kind() {
-	case "identifier":
-		id := src.text(receiver)
-		if _, shadowed := f.values[id]; shadowed {
-			return
-		}
-		decl = f.members[id]
-	case "field_access":
-		object := receiver.ChildByFieldName("object")
-		if object != nil && object.Kind() == "this" {
-			decl = f.members[src.text(receiver.ChildByFieldName("field"))]
-		}
-	}
+	decl := f.receiverField(src, receiver).logger
 	if decl == nil {
 		return
 	}

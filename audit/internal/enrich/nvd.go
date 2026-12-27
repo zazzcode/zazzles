@@ -180,6 +180,7 @@ func (r *nvdRecord) detail(ecosystem, pkg, version string) model.NVDDetail {
 		}
 	}
 	d.Mechanism = mechanism(english, descriptionField)
+	versions := model.VersionsOf(ecosystem)
 	var applicable []nvdVersion
 	products := map[string]bool{}
 	confirmed := false
@@ -194,14 +195,14 @@ func (r *nvdRecord) detail(ecosystem, pkg, version string) model.NVDDetail {
 				applicable = append(applicable, namedNPMVersions(ecosystem, pkg, version, english, product)...)
 				continue
 			}
-			match, known := product.applies(version)
+			match, known := product.applies(versions, version)
 			if !match {
 				continue
 			}
 			if known {
 				confirmed = true
 				for _, v := range product.Versions {
-					if v.covers(version) && v.statusAt(version) == "affected" {
+					if v.covers(versions, version) && v.statusAt(versions, version) == "affected" {
 						applicable = append(applicable, v)
 					}
 				}
@@ -218,7 +219,7 @@ func (r *nvdRecord) detail(ecosystem, pkg, version string) model.NVDDetail {
 		}
 	}
 	d.AffectedSymbols = sortedSymbols(d.AffectedSymbols)
-	if fixed := exactFixedRelease(english, pkg, version, applicable, len(products) == 1); fixed != "" {
+	if fixed := exactFixedRelease(versions, english, pkg, version, applicable, len(products) == 1); fixed != "" {
 		d.FixedRelease = &model.FixedRelease{Version: fixed, SourceField: descriptionField}
 	}
 	return d
@@ -235,6 +236,7 @@ func namedNPMVersions(ecosystem, pkg, installed, description string, product nvd
 		!strings.EqualFold(description[:len(pkg)], pkg) || description[len(pkg)] != ' ' {
 		return nil
 	}
+	versions := model.VersionsOf(ecosystem)
 	var intervals []nvdVersion
 	for _, v := range product.Versions {
 		m := nvdNPMInterval.FindStringSubmatch(v.Version)
@@ -246,7 +248,7 @@ func namedNPMVersions(ecosystem, pkg, installed, description string, product nvd
 			lower = "0"
 		}
 		interval := nvdVersion{Version: lower, LessThan: m[2], Status: v.Status}
-		if interval.covers(installed) {
+		if interval.covers(versions, installed) {
 			if v.Status != "affected" {
 				return nil
 			}
@@ -272,15 +274,15 @@ func matchesCollection(ecosystem, collection string) bool {
 	}
 }
 
-func (p nvdProduct) applies(version string) (match, known bool) {
+func (p nvdProduct) applies(versions *model.VersionScheme, version string) (match, known bool) {
 	if len(p.Versions) == 0 {
 		return p.DefaultStatus == "" || p.DefaultStatus == "affected", false
 	}
 	for _, v := range p.Versions {
-		if !v.covers(version) {
+		if !v.covers(versions, version) {
 			continue
 		}
-		if v.statusAt(version) != "affected" {
+		if v.statusAt(versions, version) != "affected" {
 			return false, true
 		}
 		match = true
@@ -288,41 +290,43 @@ func (p nvdProduct) applies(version string) (match, known bool) {
 	return match, true
 }
 
-func (v nvdVersion) covers(installed string) bool {
-	if !model.IsVersion(installed) {
+// covers reports whether the entry holds the installed version. versions is nil for an ecosystem whose
+// versions Audit cannot order: no entry holds one then.
+func (v nvdVersion) covers(versions *model.VersionScheme, installed string) bool {
+	if versions == nil || !versions.Valid(installed) {
 		return false
 	}
 	if v.LessThan != "" || v.LessThanOrEqual != "" {
-		if !atOrAbove(v.Version, installed) {
+		if !atOrAbove(versions, v.Version, installed) {
 			return false
 		}
 		if v.LessThan != "" {
-			return v.LessThan == "*" || model.IsVersion(v.LessThan) && model.CompareVersions(installed, v.LessThan) < 0
+			return v.LessThan == "*" || versions.Valid(v.LessThan) && versions.Compare(installed, v.LessThan) < 0
 		}
-		return v.LessThanOrEqual == "*" || model.IsVersion(v.LessThanOrEqual) && model.CompareVersions(installed, v.LessThanOrEqual) <= 0
+		return v.LessThanOrEqual == "*" || versions.Valid(v.LessThanOrEqual) && versions.Compare(installed, v.LessThanOrEqual) <= 0
 	}
-	if model.IsVersion(v.Version) {
-		return model.CompareVersions(v.Version, installed) == 0
+	if versions.Valid(v.Version) {
+		return versions.Compare(v.Version, installed) == 0
 	}
 	return v.Version == "*"
 }
 
-func (v nvdVersion) statusAt(installed string) string {
+func (v nvdVersion) statusAt(versions *model.VersionScheme, installed string) string {
 	status, latest := v.Status, ""
 	for _, change := range v.Changes {
-		if !model.IsVersion(change.At) {
+		if !versions.Valid(change.At) {
 			return ""
 		}
-		if model.CompareVersions(installed, change.At) >= 0 && (latest == "" || model.CompareVersions(change.At, latest) > 0) {
+		if versions.Compare(installed, change.At) >= 0 && (latest == "" || versions.Compare(change.At, latest) > 0) {
 			latest, status = change.At, change.Status
 		}
 	}
 	return status
 }
 
-func atOrAbove(minimum, installed string) bool {
+func atOrAbove(versions *model.VersionScheme, minimum, installed string) bool {
 	return minimum == "0" || minimum == "*" ||
-		model.IsVersion(minimum) && model.CompareVersions(installed, minimum) >= 0
+		versions.Valid(minimum) && versions.Compare(installed, minimum) >= 0
 }
 
 var functionStatement = regexp.MustCompile(`(?i)\b(?:the )?affected function (?:is )?\x60?([a-z_$][a-z0-9_$]*(?:(?:\.|::|#)[a-z_$][a-z0-9_$]*)*)\x60?`)
@@ -348,7 +352,7 @@ func namedFunction(text string) string {
 var fixedStatement = regexp.MustCompile(`(?i)\b(?:vulnerability|issue|flaw|bug) (?:is|was) fixed in (?:version |release )?(v?[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9.-]+)?)(?:\b|$)`)
 var ambiguousRelease = regexp.MustCompile(`(?i)^\s*(?:[.,;]\s*v?[0-9]|\(|/|\+|\band\b|\bor\b|\bthrough\b|\bto\b|\bprior\b|\bbefore\b)`)
 
-func exactFixedRelease(text, pkg, installed string, applicable []nvdVersion, singleProduct bool) string {
+func exactFixedRelease(versions *model.VersionScheme, text, pkg, installed string, applicable []nvdVersion, singleProduct bool) string {
 	if len(applicable) == 0 {
 		return ""
 	}
@@ -367,20 +371,20 @@ func exactFixedRelease(text, pkg, installed string, applicable []nvdVersion, sin
 	}
 	m := matches[0]
 	fixed := text[m[2]:m[3]]
-	if ambiguousRelease.MatchString(text[m[1]:]) || !model.IsVersion(fixed) ||
-		model.VersionChange(installed, fixed) == "unknown" {
+	if ambiguousRelease.MatchString(text[m[1]:]) || !versions.Valid(fixed) ||
+		versions.Change(installed, fixed) == "unknown" {
 		return ""
 	}
 	for _, v := range applicable {
 		// The observed affected interval must end at the explicit release,
 		// or the release must be in the same major and minor line.
 		if v.LessThan != "" && v.LessThan != "*" {
-			if model.CompareVersions(fixed, v.LessThan) == 0 {
+			if versions.Compare(fixed, v.LessThan) == 0 {
 				return fixed
 			}
 			continue
 		}
-		if model.VersionChange(installed, fixed) == "patch" {
+		if versions.Change(installed, fixed) == "patch" {
 			return fixed
 		}
 	}

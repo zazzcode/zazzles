@@ -75,8 +75,8 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 	back := slices.DeleteFunc(slices.Clone(report.Uses), func(u analysis.CandidateUse) bool { return !held(&u) })
 	for i := range report.Uses {
 		call := &report.Uses[i]
-		if call.Sink.Kind != analysis.TemplateRender || call.XSS == nil {
-			continue
+		if call.Sink.Kind != analysis.TemplateRender || call.XSS == nil || earlier(call) {
+			continue // the record of one earlier value stands beside the output, which can have more of them
 		}
 		written := ValueOrigins{}
 		for j := range report.Uses {
@@ -141,8 +141,16 @@ func throughCall(out, call *analysis.CandidateUse) ValueOrigins {
 	return through
 }
 
-// held reports a record about which nothing is asked.
-func held(u *analysis.CandidateUse) bool { return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) }
+// held reports a record whose values are not certain to reach the page: nothing is asked about them, or only in
+// their own record.
+func held(u *analysis.CandidateUse) bool {
+	return slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) || earlier(u)
+}
+
+func earlier(u *analysis.CandidateUse) bool {
+	_, _, ok := analysis.EarlierValue(*u)
+	return ok
+}
 
 // showPage adds the page of a call to the record of an output, and the code that names the page: a
 // decorator or the like, or else the call. Of a render that the reader knows, nobody has to ask

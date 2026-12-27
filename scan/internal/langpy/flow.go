@@ -22,6 +22,7 @@ type pythonBoundCallable struct {
 	fn       *sitter.Node
 	closure  map[string]pythonValue
 	evidence []analysis.Evidence
+	open     bool // another import can give another function (importOpen)
 }
 
 type pythonValue struct {
@@ -45,6 +46,19 @@ type pythonValue struct {
 	evidence        []analysis.Evidence
 	built, rendered bool
 	unknown         bool
+	// taken marks a name that a function around binds, so that it is not the one of the file; made
+	// is the expression or the def that alone sets it there, and inner says that this function is
+	// not around the handler but the handler itself, or one that it calls. See openEnclosingNames.
+	taken, inner bool
+	made         *sitter.Node
+	// file is the name under which the file has this text.
+	file string
+	// unnamed is the gap of a name whose value is not known (noteOpen), when this value comes from
+	// it: the name itself, what a call that names it returns, or a value that has such a part.
+	unnamed *analysis.Gap
+	// guessed: the text comes from a function that another import can replace. It rules out no
+	// branch, and an output of the template that it names is recorded also when it escapes.
+	guessed bool
 	// methods resolves self.<name>() for a class-based resource handler.
 	methods map[string]*pythonBoundCallable
 	// thread is a threading.Thread whose target runs on start().
@@ -185,11 +199,13 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	work, lateWork := 0, 0
 	followed := wsgiFollowed{}
 	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
+	defer f.closeEntry()
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
 	f.imports = map[string]pythonImport{}
 	f.context = append(f.context, s.formPolicies(r)...)
+	f.openEnclosingNames(r.fn)
 	keys := []string{}
 	for k := range r.closures {
 		keys = append(keys, k)
@@ -197,7 +213,20 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		v := r.closures[k]
-		f.env[k] = pythonValue{literal: v.text, constant: true, evidence: v.evidence}
+		taken := f.env[k].taken
+		if !v.isText() && taken {
+			continue // an object gives its name no value, and openEnclosingNames took the name
+		}
+		if !v.isText() {
+			// The name is taken, so it is neither an empty text nor the name of the file.
+			f.env[k] = pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_value_unresolved", Detail: "Value definition is not resolved: " + k, At: v.evidence[0].Span}}}
+			continue
+		}
+		value := pythonValue{literal: v.text, constant: true, evidence: v.evidence}
+		if !taken {
+			value.file = k
+		}
+		f.env[k] = value
 		f.invocation.Closures = append(f.invocation.Closures, analysis.InputBinding{Constant: &v.text, Role: "closure", Parameter: k, Origin: analysis.InputOrigin{Kind: "constant", Evidence: v.evidence}})
 	}
 	f.context = append(f.context, r.provenance...)
@@ -215,9 +244,14 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.dispatch != nil && !followed.run {
 		f.gaps = append(f.gaps, analysis.Gap{Kind: "python_dispatch_unresolved", Detail: "The call of the function that the request path selects is not followed", At: r.route.Registration})
 	}
-	for i := range out.Entries {
-		if out.Entries[i].ID == entry.ID {
-			out.Entries[i].Gaps = pythonMergeGaps(pythonMergeGaps(out.Entries[i].Gaps, f.gaps), *f.entryGaps)
+}
+
+// closeEntry gives the entry the gaps of its reading. It runs also when the reading fails: the
+// records until then are kept.
+func (f *pythonFlow) closeEntry() {
+	for i := range f.report.Entries {
+		if e := &f.report.Entries[i]; e.ID == f.invocation.EntryID {
+			e.Gaps = pythonMergeGaps(pythonMergeGaps(e.Gaps, f.gaps), *f.entryGaps)
 		}
 	}
 }

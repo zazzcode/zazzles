@@ -13,18 +13,10 @@ import (
 const noAdvisoryLookups = "none to look up: no advisories found"
 
 func recordCandidateSources(record *facts.ProjectCandidates, project model.Project, run *model.RunRecord) {
-	record.Tool = project.Tool.Name
-	switch record.Tool {
-	case "npm", "pnpm", "composer":
-		record.Tool += " audit"
-	}
-	switch {
-	case model.NodeEcosystem(project.Ecosystem):
-		record.Registry = "npm registry"
-	case project.Ecosystem == "python":
-		record.Registry = "PyPI"
-	case project.Ecosystem == "php":
-		record.Registry = "Packagist"
+	row := model.EcosystemOf(project.Ecosystem)
+	record.Tool, record.Registry = project.Tool.Name, row.Registry
+	if row.AuditCommand != "" && slices.Contains(row.Tools, project.Tool.Name) {
+		record.Tool = row.AuditCommand
 	}
 	if run == nil {
 		return

@@ -7,20 +7,26 @@ const DeserializationProtocol = "deserialization-components-v1"
 
 // Contract identifiers of the verified deserializer operations.
 const (
-	PythonPickle     = "python-pickle-v1"
-	PythonYAML       = "python-yaml-v1"
-	PythonJSONPickle = "python-jsonpickle-v1"
-	NodeSerialize    = "node-serialize-v1"
-	JSYAML           = "js-yaml-v1"
-	PHPUnserialize   = "php-unserialize-v1"
-	PHPSymfonyYAML   = "php-symfony-yaml-v1"
+	JavaDeserializationContract = "java-xstream-string-v1"
+	PythonPickle                = "python-pickle-v1"
+	PythonYAML                  = "python-yaml-v1"
+	PythonJSONPickle            = "python-jsonpickle-v1"
+	NodeSerialize               = "node-serialize-v1"
+	JSYAML                      = "js-yaml-v1"
+	PHPUnserialize              = "php-unserialize-v1"
+	PHPSymfonyYAML              = "php-symfony-yaml-v1"
 )
 
-var deserializationContracts = []string{PythonPickle, PythonYAML, PythonJSONPickle, NodeSerialize, JSYAML, PHPUnserialize, PHPSymfonyYAML}
+var deserializationContracts = []string{PythonPickle, PythonYAML, PythonJSONPickle, NodeSerialize, JSYAML, PHPUnserialize, PHPSymfonyYAML, JavaDeserializationContract}
 
 // DeserializationContract returns the semantics of a verified deserializer
 // operation, or nil for an unknown identifier.
 func DeserializationContract(id string) *analysis.APIModel {
+	if id == JavaDeserializationContract {
+		return &analysis.APIModel{ID: id, Library: "com.thoughtworks.xstream.XStream",
+			Reference: "https://x-stream.github.io/javadoc/com/thoughtworks/xstream/XStream.html",
+			Semantics: "XStream.fromXML(String) takes serialized data in its sole argument. The declaration leaves the installed version, converters, type permissions and integrity checks unresolved."}
+	}
 	semantics := map[string]string{
 		PythonPickle:     "pickle, _pickle, cPickle, dill and cloudpickle load, loads and Unpickler(...).load deserialize data with code execution by format design.",
 		PythonYAML:       "PyYAML load and load_all use their verified loader or exact-version default; unsafe_load and unsafe_load_all allow code execution by format design, full_load and full_load_all have restricted types, and safe and base loaders produce plain data.",
@@ -60,4 +66,24 @@ func deserializationChoices(question string) []string {
 	default:
 		return []string{"none", "adequate", "inadequate", "unknown"}
 	}
+}
+
+func validJavaDeserialization(use analysis.CandidateUse) bool {
+	f := use.Deserialization
+	if f == nil || f.Operation != "XStream.fromXML" || f.ContractID != JavaDeserializationContract ||
+		f.Capability != analysis.DeserializationUnresolved || f.OptionGap != "version_unknown" ||
+		f.Option != "" || f.Version != "" || len(f.Controls) != 0 || len(f.Paths) != 1 ||
+		len(use.Dependencies) != 1 || use.Dependencies[0].SinkSlot != "data" {
+		return false
+	}
+	p := f.Paths[0]
+	if p.Operand != "data" || p.Dependency != 0 || len(p.Controls) != 0 || p.Protection != "raw" && p.Protection != "unknown" {
+		return false
+	}
+	for _, gap := range use.Gaps {
+		if gap.Kind == "java_deserialization_type_policy" && gap.At == use.Sink.Span {
+			return true
+		}
+	}
+	return false
 }

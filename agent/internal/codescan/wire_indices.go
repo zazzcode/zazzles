@@ -1,5 +1,9 @@
 package codescan
 
+import (
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
+)
+
 type savedControlEdge struct {
 	From evidence `json:"from"`
 	To   evidence `json:"to"`
@@ -13,8 +17,11 @@ type savedInputValue struct {
 }
 
 type savedControlOperand struct {
-	Dependencies []int `json:"dependencies"`
-	Context      []int `json:"context"`
+	Slot         string `json:"slot"`
+	Dependencies []int  `json:"dependencies"`
+	Context      []int  `json:"context"`
+	Constant     string `json:"constant"`
+	Dynamic      bool   `json:"dynamic"`
 }
 type savedPathGuard struct {
 	Kind    string `json:"kind"`
@@ -37,6 +44,7 @@ type savedPathFacts struct {
 	Extractor *savedPathExtractor   `json:"extractor"`
 }
 type savedCommandFacts struct {
+	EffectiveShellMode string `json:"effective_shell_mode"`
 	controlFacts
 	Operands []savedControlOperand `json:"operands"`
 }
@@ -45,6 +53,10 @@ type savedUploadFacts struct {
 	TypeControls []savedUploadControl `json:"type_controls"`
 }
 type savedDeserializationFacts struct {
+	Capability string `json:"capability"`
+	OptionGap  string `json:"option_gap"`
+	Version    string `json:"version"`
+	Option     string `json:"option"`
 	controlFacts
 	Controls []savedDeserializationControl `json:"controls"`
 }
@@ -158,14 +170,41 @@ func validateNativeUseIndices(u scanUse) error {
 			return referenceError("path extractor evidence index out of bounds")
 		}
 	}
-	if f := u.Command; f != nil && !validOperandIndices(f.Operands, dependencies, context) {
-		return referenceError("command operand dependency or evidence index out of bounds")
+	if f := u.Command; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		if !scanreceipt.CommandBinding(u.Sink.Span.File, f.Operation, f.Contract, id, library) {
+			return referenceError("command source, operation and API contract disagree")
+		}
+		if !validOperandIndices(f.Operands, dependencies, context) {
+			return referenceError("command operand dependency or evidence index out of bounds")
+		}
+		if f.Contract == scanreceipt.JavaRuntimeVector && !validJavaCommandVector(u) {
+			return referenceError("command.operands: Java vector evidence disagrees with position")
+		}
+	}
+	if u.Code != nil {
+		if problem := checkSavedCode(u); problem != "" {
+			return referenceError(problem)
+		}
+	}
+	if u.Redirect != nil {
+		if problem := savedRedirect(u).Check(); problem != "" {
+			return referenceError(problem)
+		}
 	}
 	if f := u.Upload; f != nil {
 		for _, c := range f.TypeControls {
 			if !validIndex(c.Context, context) {
 				return referenceError("upload control evidence index out of bounds")
 			}
+		}
+	}
+	if u.Deserialization != nil || u.Kind == "deserialization_candidate" {
+		if problem := checkSavedDecoder(u); problem != "" {
+			return referenceError(problem)
 		}
 	}
 	if f := u.Deserialization; f != nil {

@@ -1,0 +1,76 @@
+{
+  "schema": "zazzles.audit.inventory/v1",
+  "level": "resolved",
+  "modules": [
+    {
+      "path": ".",
+      "manifest": "pom.xml",
+      "manifest_sha256": "bfa5290379ee96ae30bf9d4b548ca54c15ca835c87f0068c71f9562dbe048d42",
+      "name": "g:root",
+      "version": "1",
+      "packages": [],
+      "edges": []
+    },
+    {
+      "path": "app",
+      "manifest": "app/pom.xml",
+      "manifest_sha256": "b010ac5b73f03ab3c0da31c865d6192f3f68965eec4594c57ad8319ae7771dcf",
+      "name": "g:app",
+      "version": "1",
+      "packages": [
+        {
+          "name": "org.yaml:snakeyaml",
+          "version": "1.33",
+          "scope": "compile",
+          "dev": false,
+          "direct": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "",
+          "to": "org.yaml:snakeyaml@1.33",
+          "requirement": "1.33",
+          "scope": "compile"
+        }
+      ]
+    },
+    {
+      "path": "lib",
+      "manifest": "lib/pom.xml",
+      "manifest_sha256": "f1a3c25bb42f93c51524166300b9f3864c07142a3093948d137421c3330e4b36",
+      "name": "g:lib",
+      "version": "1",
+      "packages": [],
+      "edges": []
+    }
+  ],
+  "limits": [
+    {
+      "kind": "modules_not_read",
+      "subjects": [
+        "pom.xml: dist"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "dist/pom.xml",
+      "state": "absent"
+    },
+    {
+      "path": "gone/pom.xml",
+      "state": "absent"
+    },
+    {
+      "path": "other/base.xml",
+      "state": "read",
+      "sha256": "6a1fd293f4ecddef56942a18636435bf9a329128abff0c01d4544f1725cada1f"
+    },
+    {
+      "path": "parent/base.xml",
+      "state": "read",
+      "sha256": "06be3405426e5cc0f9b3513e8a7d40abd841bf137b4fd6a3ae1904c0928144dc"
+    }
+  ]
+}

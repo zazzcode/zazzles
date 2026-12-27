@@ -63,7 +63,7 @@ func setRecords(t *testing.T, out string, records []depdigest.Record) []byte {
 func TestQuerySchemaAndValidate(t *testing.T) {
 	parallel(t)
 	for kind, name := range map[string]string{"findings": schema.Findings, "remediation": schema.Remediation, "run": schema.Run,
-		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage} {
+		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage, "inventory": schema.Inventory} {
 		want, err := schema.Raw(name)
 		if err != nil {
 			t.Fatal(err)

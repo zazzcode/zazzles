@@ -1,0 +1,20 @@
+{
+  "groupId": "t.c38.rootproperty",
+  "artifactId": "a",
+  "version": "1.0.0",
+  "type": "jar",
+  "scope": "",
+  "classifier": "",
+  "optional": "false",
+  "children": [
+    {
+      "groupId": "commons-codec",
+      "artifactId": "commons-codec",
+      "version": "1.15",
+      "type": "jar",
+      "scope": "compile",
+      "classifier": "",
+      "optional": "false"
+    }
+    ]
+}

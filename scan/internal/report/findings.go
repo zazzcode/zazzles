@@ -41,8 +41,14 @@ func enrichFindings(r *analysis.AnalysisReport) {
 	}
 	r.Findings = make([]analysis.Finding, 0, len(r.Uses))
 	present := map[string]bool{}
-	javaRead := false
+	javaRead, javaLaunch, javaDecoder := false, false, false
 	for _, u := range r.Uses {
+		if u.Deserialization != nil && u.Deserialization.ContractID == analysispacks.JavaDeserializationContract {
+			javaDecoder = true
+		}
+		if u.Command != nil && u.Command.ContractID == analysispacks.JavaRuntimeContract {
+			javaLaunch = true
+		}
 		if u.Path != nil && u.Path.ContractID == analysispacks.JavaReadStringContract {
 			javaRead = true
 		}
@@ -52,8 +58,14 @@ func enrichFindings(r *analysis.AnalysisReport) {
 			present[id] = true
 		}
 	}
+	if javaDecoder {
+		describeJavaDecoder(r.FindingTypes)
+	}
 	if javaRead {
-		includeJavaRead(r.FindingTypes)
+		includeJavaOperation(r.FindingTypes, "path-traversal", " and Java Files.readString(Path.of(value)) reads")
+	}
+	if javaLaunch {
+		includeJavaOperation(r.FindingTypes, "command-injection", " and Java Runtime.exec(String[]) with an inline vector")
 	}
 	for _, t := range append(append(append([]analysis.FindingType{}, applicationFindingTypes...), accountFindingTypes...), configurationFindingTypes...) {
 		if present[t.ID] {

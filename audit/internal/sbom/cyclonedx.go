@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -14,7 +15,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
@@ -26,10 +29,13 @@ const Filename = "sbom.cdx.json"
 type Input struct {
 	Project, Ecosystem, Source, Scope string
 	Data                              []byte
+	// Data is the saved lockfile, or the inventory that Audit wrote where there is none.
 	// Declarations are a Yarn project's saved yarn-declarations.json, which scope the lockfile.
 	Declarations []byte
-	Members      []string
-	Markers      *model.PythonMarkers
+	// SHA256 is the digest of the source where Data is not its content, and else empty.
+	SHA256  string
+	Members []string
+	Markers *model.PythonMarkers
 	// NotListed counts requirement lines whose package the data does not hold.
 	NotListed int
 }
@@ -124,10 +130,13 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 				status += " · " + strings.Join(gaps, ", ")
 			}
 		}
-		h := sha256.Sum256(in.Data)
+		digest := in.SHA256
+		if digest == "" {
+			digest = fmt.Sprintf("%x", sha256.Sum256(in.Data))
+		}
 		label := fmt.Sprintf("%s · %s · %s · %s", in.Project, in.Ecosystem, in.Source, status)
 		if len(in.Data) > 0 {
-			label += fmt.Sprintf(" · sha256 %x", h)
+			label += " · sha256 " + digest
 		}
 		d.Metadata.Properties = append(d.Metadata.Properties, property{"zazzles:input", label})
 	}
@@ -143,6 +152,10 @@ var safeVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+!~-]*$`)
 var composerBranch = regexp.MustCompile(`^dev-[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$`)
 
 func library(in Input, pkg model.LockedPackage) (component, bool) {
+	if model.PackageURLType(in.Ecosystem) == "maven" {
+		// Maven writes group:artifact where the others write group/name.
+		pkg.Name = strings.Replace(pkg.Name, ":", "/", 1)
+	}
 	if !safeName.MatchString(pkg.Name) || !(safeVersion.MatchString(pkg.Version) || in.Ecosystem == "php" && composerBranch.MatchString(pkg.Version)) {
 		return component{}, false
 	}
@@ -206,12 +219,23 @@ func sourceComponents(in Input, scope string) []maybe {
 }
 
 // Inventory lists the registry packages of one saved input, and the reasons why it can miss some.
+// Input of an ecosystem without a reader is an error, so it never reads as a project without packages.
 func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) {
 	if len(in.Data) == 0 {
 		return nil, nil, nil
 	}
 	var out []model.LockedPackage
 	var gaps []string
+	if model.EcosystemOf(in.Ecosystem).Inventory {
+		packages, err := inventory.Decode(in.Data)
+		if err != nil {
+			return nil, nil, err
+		}
+		if packages.Incomplete() {
+			gaps = append(gaps, "dependencies that could not be read")
+		}
+		return maveninv.Packages(packages, scope), gaps, nil
+	}
 	switch in.Ecosystem {
 	case "npm":
 		packages, err := npm.Inventory(in.Data, in.Members, scope)
@@ -268,6 +292,8 @@ func Inventory(in Input, scope string) ([]model.LockedPackage, []string, error) 
 			}
 			out = append(out, model.LockedPackage{Name: n.Name, Version: n.Version, Scope: n.Scope})
 		}
+	default:
+		return nil, nil, errors.New("no inventory reader for this ecosystem")
 	}
 	return out, gaps, nil
 }

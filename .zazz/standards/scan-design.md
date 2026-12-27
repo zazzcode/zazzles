@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-19
+last_updated_at: 2026-12-27
 ---
 
 # Scan design
@@ -50,6 +50,8 @@ owner, 2026-11-25).
 
 Language neutral is the default. A weakness class that exists in only one ecosystem is the exception, and its record or
 card MUST say so (owner direction, 2026-12-15).
+
+For tracing bugs, use the [comparison across readers](bug-fixes.md#compare-tracing-defects-across-readers).
 
 ## Facts are true of the lines they cite
 

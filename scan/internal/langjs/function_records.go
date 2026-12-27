@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -34,6 +35,7 @@ type recordPicker struct {
 	spent      map[string]int
 	all        int
 	charged    map[string]bool
+	places     map[string]int // the number of records found at a call (pageCallPlace)
 	overBudget int
 	overAt     analysis.Span
 	dropped    map[string]bool // the calls of the records left out by the budget
@@ -55,11 +57,14 @@ var (
 	maxScanEvidence  = 16 << 20
 )
 
-// evidenceText is the text of the evidence of a record.
+// evidenceText is the text of the evidence of a record. The code around an earlier value is a part of the function, which the record
+// has already.
 func evidenceText(u analysis.CandidateUse) int {
 	n := len(u.Sink.Text)
 	for _, e := range u.Context {
-		n += len(e.Text)
+		if e.Kind != analysis.PageValueBefore && e.Kind != analysis.PageValueCode {
+			n += len(e.Text)
+		}
 	}
 	for _, d := range u.Dependencies {
 		n += len(d.Source.Text)
@@ -84,7 +89,7 @@ type foundRecord struct {
 }
 
 func newRecordPicker(out *analysis.AnalysisReport, function func(entry string) bool) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, function: function, spent: map[string]int{}, charged: map[string]bool{}, dropped: map[string]bool{}}
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, function: function, spent: map[string]int{}, charged: map[string]bool{}, places: map[string]int{}, dropped: map[string]bool{}}
 	for _, u := range out.Uses {
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
@@ -109,20 +114,59 @@ func (p *recordPicker) add(u analysis.CandidateUse, phase, round int, outside bo
 	f := foundRecord{use: u, phase: phase, round: round, outside: outside, question: p.question, uncovered: p.uncovered}
 	if at := u.EntryID + "|" + call; p.function(u.EntryID) && !p.charged[at] {
 		f.size = evidenceText(u)
-		if p.spent[u.EntryID]+f.size > maxEntryEvidence || p.all+f.size > maxScanEvidence {
-			if p.overBudget++; p.overBudget == 1 {
-				p.overAt = u.Sink.Span
+		for room := p.places[pageCallPlace(u)] == 0 && f.size <= min(maxEntryEvidence, maxScanEvidence); room; {
+			switch {
+			case p.spent[u.EntryID]+f.size > maxEntryEvidence:
+				room = p.giveWay(u.EntryID)
+			case p.all+f.size > maxScanEvidence:
+				room = p.giveWay("")
+			default:
+				room = false
 			}
-			p.dropped[call] = true
+		}
+		if p.spent[u.EntryID]+f.size > maxEntryEvidence || p.all+f.size > maxScanEvidence {
+			p.leftOut(u)
 			return
 		}
 		p.charged[at] = true
 		p.spent[u.EntryID] += f.size
 		p.all += f.size
 	}
+	p.places[pageCallPlace(u)]++
 	f.n = p.next
 	p.found = append(p.found, f)
 	p.next++
+}
+
+// pageCallPlace is the page call of a record about an earlier value, and of the records beside it: one entry, one place.
+func pageCallPlace(u analysis.CandidateUse) string {
+	return u.EntryID + "|" + operationPlace(u)
+}
+
+// operationPlace is the dangerous call of a record without the value that the record is about: one page call has a record for each value.
+func operationPlace(u analysis.CandidateUse) string {
+	return fmt.Sprintf("%s|%s:%d-%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte)
+}
+
+// giveWay takes back the last record about an earlier value whose page call has another record, for a call that has none. One page call
+// has a record for each value, and they would use the budget of the other calls. entry limits it to one entry, "" does not.
+func (p *recordPicker) giveWay(entry string) bool {
+	for _, f := range slices.Backward(p.found) {
+		if _, _, earlier := analysis.EarlierValue(f.use); earlier && f.size > 0 && (entry == "" || f.use.EntryID == entry) && p.places[pageCallPlace(f.use)] > 1 {
+			p.remove(func(g foundRecord) bool { return g.n == f.n })
+			p.leftOut(f.use)
+			return true
+		}
+	}
+	return false
+}
+
+// leftOut counts a record that the budget leaves out.
+func (p *recordPicker) leftOut(u analysis.CandidateUse) {
+	if p.overBudget++; p.overBudget == 1 {
+		p.overAt = u.Sink.Span
+	}
+	p.dropped[dangerousCall(u)] = true
 }
 
 // remove takes back the records found that drop reports, and gives back their text.
@@ -131,6 +175,7 @@ func (p *recordPicker) remove(drop func(foundRecord) bool) {
 		if !drop(f) {
 			return false
 		}
+		p.places[pageCallPlace(f.use)]--
 		if f.size > 0 {
 			p.spent[f.use.EntryID] -= f.size
 			p.all -= f.size

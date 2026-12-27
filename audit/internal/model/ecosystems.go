@@ -1,15 +1,196 @@
 package model
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
-// Node package managers. These helpers are the only place that lists them: a check that means
-// "a Node project" or "a location is a name and version" asks a helper, not a manager's name.
-// A check that means one manager's own command or lockfile detail keeps its name.
+// Node package managers. A check that means "a Node project" or "a location is a name and version"
+// asks a helper of this file, not a manager's name. A check that means one manager's own command or
+// lockfile detail keeps its name.
 const (
 	EcosystemNPM  = "npm"
 	EcosystemPNPM = "pnpm"
 	EcosystemYarn = "yarn"
 )
+
+// The ecosystems of the JVM whose projects are audited. They have no lockfile that Audit reads: it
+// writes an inventory. A check that means either of them asks for the Inventory cell, not for a name.
+const (
+	EcosystemMaven = "maven" // a pom.xml describes the project
+	// EcosystemGradle is a project with a Gradle build file and an inventory that its build wrote.
+	// Without one the project is "jvm".
+	EcosystemGradle = "gradle"
+)
+
+// Ecosystem is what Audit knows about one ecosystem. An empty cell means that Audit cannot do that
+// for the ecosystem, and a reader then refuses or says that it did not evaluate.
+type Ecosystem struct {
+	Name string
+	// Display is the name for a reader, where it is not Name.
+	Display string
+	// GraphName is the name in lockfile graph nodes and registry lookups, where it is another one.
+	// No project carries it.
+	GraphName string
+	// OSV and PackageURL are the OSV ecosystem and the package URL type of the packages.
+	OSV, PackageURL string
+	// Lockfile is the one lockfile that is read. Python has several, which run.PythonLock lists.
+	Lockfile string
+	// Inventory is set when the evidence of a project is an inventory that Audit wrote, not a lockfile.
+	Inventory bool
+	// InventoryOption is the option that gives a project an inventory that its build wrote.
+	InventoryOption string
+	// Unread is set when a project can be audited only from such an inventory. It says what Audit does not read.
+	Unread string
+	// Tools are the audit tools. A Python project's inputs decide which of its two runs.
+	Tools []string
+	// AuditCommand is how a report names the tool, where that is not the tool's own name.
+	AuditCommand string
+	// Manifest is the file that declares the dependencies when no other one is known.
+	Manifest string
+	// OtherManifest is the file that takes its place in a project without it.
+	OtherManifest string
+	// Feed is GitHub's name of the ecosystem and Registry the name of its public registry.
+	Feed, Registry string
+	// KeepsFailed is set when a failed project keeps the libraries that were found.
+	KeepsFailed bool
+	// ReaderFix is set when the fix of a library is the one that the reader of the audit tool's output
+	// chose. Advisory detail then neither sets nor changes it.
+	ReaderFix bool
+	// Versions reads and orders versions.
+	Versions *VersionScheme
+}
+
+// VersionScheme is how the versions of an ecosystem are read and ordered.
+type VersionScheme struct {
+	Compare func(a, b string) int
+	Valid   func(version string) bool
+	// Minimum returns the lowest version that a range text names, or "" when it names none.
+	Minimum func(rng string) string
+	// Change returns the size of the change between two versions, "unknown" when it cannot.
+	Change func(from, to string) string
+}
+
+var semanticVersions = &VersionScheme{Compare: CompareVersions, Valid: IsVersion, Minimum: ExactMinimum, Change: VersionChange}
+
+const javaInventory = "--java-inventory"
+
+// ecosystems is the one table of ecosystems. The rows without tools are recognized and not audited.
+var ecosystems = []Ecosystem{
+	{Name: EcosystemNPM, OSV: "npm", PackageURL: "npm", Lockfile: "package-lock.json", Tools: []string{"npm"}, AuditCommand: "npm audit",
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions},
+	{Name: EcosystemPNPM, OSV: "npm", PackageURL: "npm", Lockfile: "pnpm-lock.yaml", Tools: []string{"pnpm"}, AuditCommand: "pnpm audit",
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions},
+	{Name: "python", OSV: "PyPI", PackageURL: "pypi", Tools: []string{"pip-audit", "osv-scanner"},
+		Manifest: "requirements.txt", Feed: "pip", Registry: "PyPI", KeepsFailed: true, Versions: semanticVersions},
+	// Yarn is never run: OSV-Scanner reads its lockfile.
+	{Name: EcosystemYarn, OSV: "npm", PackageURL: "npm", Lockfile: "yarn.lock", Tools: []string{"osv-scanner"},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", KeepsFailed: true, Versions: semanticVersions},
+	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
+		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
+	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},
+		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
+	{Name: EcosystemGradle, Display: "Gradle", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},
+		Manifest: "build.gradle", OtherManifest: "build.gradle.kts", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
+	{Name: "bun", Manifest: "package.json"},
+	// Advisory records of Go modules are read, although no Go project is audited.
+	{Name: "go", Versions: semanticVersions},
+	{Name: "rust"},
+	{Name: "ruby"},
+	{Name: "jvm", Display: "Gradle", InventoryOption: javaInventory, Unread: "Audit does not read Gradle build files"},
+	{Name: "dotnet"},
+}
+
+// NeedsInventory reports whether an inventory is the only evidence of a project's packages: one that Audit
+// wrote or was given, or one that the owner can still supply for a project that Audit does not read.
+func (e Ecosystem) NeedsInventory() bool { return e.Inventory || e.Unread != "" }
+
+// InventoryEcosystems names the ecosystems of a run whose packages come only from an inventory. Audit has no
+// installed copies, recommendations, publishers, archives or lifecycle for them yet. only is set when no
+// other project of the run has an audit tool, so that an option for such a part does nothing in the run.
+func InventoryEcosystems(projects []Project) (names []string, only bool) {
+	others := false
+	for _, p := range projects {
+		row := EcosystemOf(p.Ecosystem)
+		switch {
+		case p.Status == "excluded":
+		case row.NeedsInventory():
+			if !slices.Contains(names, row.Display) {
+				names = append(names, row.Display)
+			}
+		case len(row.Tools) > 0:
+			others = true
+		}
+	}
+	return names, len(names) > 0 && !others
+}
+
+// ReaderReason is why a project was not audited, as a report says it. The saved reason of a project that
+// needs an inventory names an ecosystem that no reader knows.
+func ReaderReason(p Project) string {
+	if text := EcosystemOf(p.Ecosystem).Unread; text != "" && p.Status == "unsupported" {
+		return text
+	}
+	return p.Reason
+}
+
+// Ecosystems returns the rows of the table in its order.
+func Ecosystems() []Ecosystem { return slices.Clone(ecosystems) }
+
+// EcosystemOf returns the row of a project's ecosystem, or an empty row for an unknown name.
+func EcosystemOf(name string) Ecosystem {
+	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return e.Name == name }); i >= 0 {
+		return ecosystems[i]
+	}
+	return Ecosystem{}
+}
+
+// ProjectEcosystem returns the ecosystem that a graph node or a saved name stands for, as a project
+// names it. An empty name means npm: Node graphs leave it empty, and so did the first Audit versions.
+// Only a reader that took it for npm asks this function; to the others an empty name is unknown.
+func ProjectEcosystem(name string) string {
+	if name == "" {
+		return EcosystemNPM
+	}
+	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return e.GraphName == name }); i >= 0 {
+		return ecosystems[i].Name
+	}
+	return name
+}
+
+// NPMPackages reports whether the packages come from the npm registry and follow its rules.
+func NPMPackages(ecosystem string) bool { return NodeEcosystem(ProjectEcosystem(ecosystem)) }
+
+// VersionsOf returns the version scheme of an ecosystem, named as a project, a graph node or OSV
+// names it. It is nil for an ecosystem whose versions Audit cannot order.
+func VersionsOf(name string) *VersionScheme { return namedRow(name).Versions }
+
+// KeepsReaderFix reports whether advisory detail leaves the fixes of an ecosystem, named as for
+// VersionsOf, as the reader of the audit tool chose them.
+func KeepsReaderFix(name string) bool { return namedRow(name).ReaderFix }
+
+func namedRow(name string) Ecosystem {
+	name = ProjectEcosystem(name)
+	if i := slices.IndexFunc(ecosystems, func(e Ecosystem) bool { return strings.EqualFold(e.Name, name) || strings.EqualFold(e.OSV, name) }); i >= 0 {
+		return ecosystems[i]
+	}
+	return Ecosystem{}
+}
+
+// ToolLockName returns the lockfile of the one ecosystem that a tool audits, or "" when it audits
+// several or has no single lockfile.
+func ToolLockName(tool string) string {
+	name, found := "", 0
+	for _, e := range ecosystems {
+		if slices.Contains(e.Tools, tool) {
+			name, found = e.Lockfile, found+1
+		}
+	}
+	if found != 1 {
+		return ""
+	}
+	return name
+}
 
 // NodeEcosystem reports whether a project's ecosystem is a Node package manager.
 func NodeEcosystem(ecosystem string) bool {
@@ -28,22 +209,17 @@ func KeyedLayout(ecosystem string) bool {
 
 // NodeLockName returns the lockfile name of a Node manager, or "" for another ecosystem.
 func NodeLockName(ecosystem string) string {
-	switch ecosystem {
-	case EcosystemNPM:
-		return "package-lock.json"
-	case EcosystemPNPM:
-		return "pnpm-lock.yaml"
-	case EcosystemYarn:
-		return "yarn.lock"
+	if !NodeEcosystem(ecosystem) {
+		return ""
 	}
-	return ""
+	return EcosystemOf(ecosystem).Lockfile
 }
 
 // NodeLockEcosystem returns the Node manager whose lockfile has this file name, or "" for none.
 func NodeLockEcosystem(name string) string {
-	for _, ecosystem := range []string{EcosystemNPM, EcosystemPNPM, EcosystemYarn} {
-		if NodeLockName(ecosystem) == name {
-			return ecosystem
+	for _, e := range ecosystems {
+		if name != "" && NodeLockName(e.Name) == name {
+			return e.Name
 		}
 	}
 	return ""
@@ -54,29 +230,21 @@ func NodeLockEcosystem(name string) string {
 func ComposerEcosystem(ecosystem string) bool { return ecosystem == "php" }
 
 // OSVEcosystem returns the OSV ecosystem name of a project's packages, or "" when unknown.
-func OSVEcosystem(ecosystem string) string {
-	switch {
-	case NodeEcosystem(ecosystem):
-		return "npm"
-	case ecosystem == "python":
-		return "PyPI"
-	case ecosystem == "php":
-		return "Packagist"
-	}
-	return ""
-}
+func OSVEcosystem(ecosystem string) string { return EcosystemOf(ecosystem).OSV }
 
 // PackageURLType returns the package URL type of a project's packages, or "" when unknown.
-func PackageURLType(ecosystem string) string {
-	switch {
-	case NodeEcosystem(ecosystem):
-		return "npm"
-	case ecosystem == "python":
-		return "pypi"
-	case ecosystem == "php":
-		return "composer"
-	}
-	return ""
+func PackageURLType(ecosystem string) string { return EcosystemOf(ecosystem).PackageURL }
+
+// auditTool reports whether a tool audits one of the ecosystems.
+func auditTool(name string) bool {
+	return slices.ContainsFunc(ecosystems, func(e Ecosystem) bool { return slices.Contains(e.Tools, name) })
+}
+
+// SameRegistry reports whether the packages of two ecosystems come from one registry, so that one
+// name is one package. An unknown ecosystem shares a registry with none.
+func SameRegistry(a, b string) bool {
+	kind := PackageURLType(a)
+	return kind != "" && kind == PackageURLType(b)
 }
 
 // RangeMatcher reports whether a version satisfies an npm range, and whether the range was
@@ -96,16 +264,22 @@ func PerVersionPatched(a Advisory) bool { return a.Source == "osv-scanner" }
 // is only a lower bound, so the target is checked against those advisories' affected ranges:
 // while one holds the target, the target is raised to the exclusive end of the interval that
 // holds it. An advisory whose interval holding the target has no exclusive end ("<=X", open, or
-// not understood as an interval) is unresolved.
-func NodeFix(l Library, match RangeMatcher) Fix {
+// not understood as an interval) is unresolved. Without a matcher or a version scheme every advisory is.
+func NodeFix(l Library, match RangeMatcher, versions *VersionScheme) Fix {
 	fix := Fix{Source: "tool", Change: "unknown", Unresolved: []string{}}
+	if match == nil || versions == nil {
+		for _, advisory := range l.Advisories {
+			fix.Unresolved = append(fix.Unresolved, advisory.IDs[0])
+		}
+		return fix
+	}
 	intervals := 0
 	for _, advisory := range l.Advisories {
-		candidate := ExactMinimum(advisory.Patched)
+		candidate := versions.Minimum(advisory.Patched)
 		switch {
 		case candidate == "":
 			fix.Unresolved = append(fix.Unresolved, advisory.IDs[0])
-		case CompareVersions(candidate, fix.Target) > 0:
+		case versions.Compare(candidate, fix.Target) > 0:
 			fix.Target = candidate
 		}
 		intervals += strings.Count(advisory.Affected, "||") + 1
@@ -117,10 +291,10 @@ func NodeFix(l Library, match RangeMatcher) Fix {
 	for range intervals {
 		raised := false
 		for _, advisory := range l.Advisories {
-			if !checkedAgainstAffected(advisory) {
+			if !checkedAgainstAffected(advisory, versions) {
 				continue
 			}
-			if end := intervalEnd(fix.Target, advisory.Affected, match); end != "" && CompareVersions(end, fix.Target) > 0 {
+			if end := intervalEnd(fix.Target, advisory.Affected, match, versions); end != "" && versions.Compare(end, fix.Target) > 0 {
 				fix.Target, raised = end, true
 			}
 		}
@@ -129,7 +303,7 @@ func NodeFix(l Library, match RangeMatcher) Fix {
 		}
 	}
 	for _, advisory := range l.Advisories {
-		if !checkedAgainstAffected(advisory) {
+		if !checkedAgainstAffected(advisory, versions) {
 			continue
 		}
 		if affected, understood := match(fix.Target, advisory.Affected); affected && understood {
@@ -138,17 +312,17 @@ func NodeFix(l Library, match RangeMatcher) Fix {
 	}
 	fix.Package = l.Name
 	fix.Available = true
-	fix.Change = VersionChange(l.Version, fix.Target)
+	fix.Change = versions.Change(l.Version, fix.Target)
 	return fix
 }
 
-func checkedAgainstAffected(a Advisory) bool {
-	return PerVersionPatched(a) && ExactMinimum(a.Patched) != "" && a.Affected != ""
+func checkedAgainstAffected(a Advisory, versions *VersionScheme) bool {
+	return PerVersionPatched(a) && versions.Minimum(a.Patched) != "" && a.Affected != ""
 }
 
 // intervalEnd returns the exclusive end X of a "<X" bound in the interval of affected that holds
 // version, the highest when several do, or "" when none holds it or one that does has no such end.
-func intervalEnd(version, affected string, match RangeMatcher) string {
+func intervalEnd(version, affected string, match RangeMatcher, versions *VersionScheme) string {
 	end := ""
 	for part := range strings.SplitSeq(affected, "||") {
 		if holds, understood := match(version, part); !holds || !understood {
@@ -156,14 +330,14 @@ func intervalEnd(version, affected string, match RangeMatcher) string {
 		}
 		bound := ""
 		for _, field := range strings.Fields(part) {
-			if rest, ok := strings.CutPrefix(field, "<"); ok && !strings.HasPrefix(rest, "=") && IsVersion(rest) {
+			if rest, ok := strings.CutPrefix(field, "<"); ok && !strings.HasPrefix(rest, "=") && versions.Valid(rest) {
 				bound = rest
 			}
 		}
 		if bound == "" {
 			return ""
 		}
-		if end == "" || CompareVersions(bound, end) > 0 {
+		if end == "" || versions.Compare(bound, end) > 0 {
 			end = bound
 		}
 	}

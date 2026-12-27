@@ -95,6 +95,7 @@ The digest's verdict as one object: `unit` (`affected_copies`), `total`, `prod`,
 and `evaluator`. `limits` holds the items of the digest's `Limits` run condition, run-level and
 project-level, with the same text in the same order. `complete` is false when copies of unknown status exist, when a project's copies
 are partial, or when a project's copies were not computed.
+For each Maven or Gradle project, `limits` also says that the totals leave the project out, and why: Audit does not count its copies yet, the project failed, or it was not audited.
 
 `--units` adds `units` with the other counting units of the digest's run conditions:
 `affected_package_versions`, `advisories` (distinct primary IDs), `advisory_id_sets`,
@@ -178,7 +179,11 @@ that do not clear, as `from` and `range`). A copy reached through two installs o
 has two lines, which can differ. Lines are sorted by `copy`, `action` and `at`. An evaluation
 trace is not needed and not read. Release checks need installed copies, so only npm, pnpm and
 Yarn projects are checked; a bundle or `--project` without one exits 3 with
-`{"error":"copies_not_computed"}`. For Composer and Python, read the assessments in
+`{"error":"copies_not_computed"}`. `copy`, `why` and `release` give the same answer for a Maven or Gradle project, because Audit does not count its
+copies yet; read its vulnerable packages, with their paths and fix targets, in `findings.json`. The message also says when no vulnerable package was found, or when the project failed or was not audited. `deps` and `residual` have no line for such a
+project. They print the lines of the other projects, exit 0 and write `{"note":"copies_not_computed"}` with a message to stderr. In a run
+that also has other projects, `copy` and `why` give `copies_not_computed` for a package that the inventory of a Maven or Gradle project
+names, and `unknown_id` for any other unknown name. For Composer and Python, read the assessments in
 `remediation.json` or capture with `--evaluation-trace`.
 
 ### `evidence`
@@ -231,7 +236,7 @@ and a bundle whose saved lifecycle does not reproduce `findings.json` exits 3.
 ### `schema <kind>`
 
 The embedded JSON Schema, byte for byte: `findings`, `remediation`, `run`, `candidate-inputs`,
-`dependency`, `usage`, `comparison`, `comparison-objective`, `comparison-context`, `evidence`,
+`dependency`, `usage`, `inventory`, `comparison`, `comparison-objective`, `comparison-context`, `evidence`,
 `comparison-evidence` or `runtime-evidence`, the measured-release record of `--runtime-evidence`
 (`zazzles.audit.runtime-observation/v1`).
 
@@ -240,8 +245,11 @@ The embedded JSON Schema, byte for byte: `findings`, `remediation`, `run`, `cand
 One line per file: `file`, `schema`, `mode` (`current` or `legacy`) and `result` (`valid`,
 `valid-legacy`, `invalid` or `absent`), with `error` naming the JSON pointer of the first broken
 rule. It checks `raw/run.json`, `findings.json`, `remediation.json`, the decompressed candidate
-inputs, every `usage.json` and every line of `dependencies.jsonl`; an invalid record line also
-has `line`. Beyond the schema, a record line is invalid with a `reason` when it exceeds the
+inputs, every `usage.json`, every `inventory.json` and every line of `dependencies.jsonl`; an invalid
+record line also has `line`. An `inventory.json` must also follow
+[its own rules](reference/manifest.md#project-passes-and-raw-evidence), such as the order of its lists
+and that every edge names a listed package, and its modules must equal the project's `workspaces`.
+Beyond the schema, a record line is invalid with a `reason` when it exceeds the
 4,096-byte base allowance or the 64 KiB limit for lines with complete workspace member lists, both without the support dates (`record_over_cap`), repeats the ID of an earlier line (`duplicate_id`) or is not valid
 UTF-8 (`invalid_utf8`); `deps` and `dep` exit 3 on such a file. A file listed in `raw/run.json` must match its recorded digest. When any file is invalid the
 command exits 3 and prints its report on standard error instead of standard output, so automated readers must check the exit code before parsing output.

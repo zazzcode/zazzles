@@ -38,6 +38,9 @@ type projectOutcome struct {
 	advisories map[string]string
 	// versions holds each affected package version once.
 	versions map[string]bool
+	// targets counts the packages with a fix target, leaving those of them whose target leaves advisories
+	// open, and left these advisories, once for each package.
+	targets, leaving, left int
 	// recommended is set when remediation.json holds a recommendation for the project.
 	recommended bool
 }
@@ -47,13 +50,23 @@ type projectOutcome struct {
 const (
 	maxOutcomeProjects = 5
 	maxReason          = 300
+	// The reason of a project with an inventory names up to five packages or files, which the reader
+	// needs in full to supply what is missing.
+	maxInventoryReason = 2000
 )
 
 func newProjectOutcome(in Input, p model.Project) projectOutcome {
-	o := projectOutcome{status: p.Status, reason: p.Reason, advisories: map[string]string{}, versions: map[string]bool{},
+	o := projectOutcome{status: p.Status, reason: model.ReaderReason(p), advisories: map[string]string{}, versions: map[string]bool{},
 		some: slices.ContainsFunc(p.Libraries, model.Library.FromAudit) || slices.ContainsFunc(p.PythonInputs, func(i model.PythonInput) bool { return i.Status == "audited" || i.Status == "partial" })}
 	ordered := model.EnrichedDetails(in.Findings.AdvisoryDetails)
 	for _, l := range p.Libraries {
+		if l.Fix.Target != "" {
+			o.targets++
+			if n := len(l.Fix.Unresolved); n > 0 {
+				o.leaving++
+				o.left += n
+			}
+		}
 		for _, a := range l.Advisories {
 			band := a.Severity
 			if ordered {
@@ -326,6 +339,9 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 	switch {
 	case h.companionUnread:
 		o.Open += " Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`."
+	case !slices.ContainsFunc(projects, func(p ProjectHeader) bool { return !ofInventory(p.Ecosystem) }):
+		o.Open += " Audit does not build recommendations for " + andList(labels) + " yet. " + targetsText(projects) +
+			"The advisories and the fix targets are in " + FindingsPlace + "."
 	case len(recommended) == 0:
 		o.Open += " Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
 	case len(recommended) == len(projects):
@@ -334,6 +350,32 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 		o.Open += " Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
 	}
 	return o
+}
+
+// FindingsPlace is where the paragraph on projects without a plan sends the reader. report.html, which is
+// one of the two, words it for itself.
+const FindingsPlace = "`report.html` and `findings.json`"
+
+// targetsText counts the fix targets, and those that leave advisories of the installed version open. An open
+// one can still be cleared by the target: the evidence only does not show it.
+func targetsText(projects []ProjectHeader) string {
+	targets, leaving, left := 0, 0, 0
+	for _, p := range projects {
+		targets, leaving, left = targets+p.outcome.targets, leaving+p.outcome.leaving, left+p.outcome.left
+	}
+	if targets == 0 {
+		return ""
+	}
+	text := pluralWas(targets, "package has", "packages have") + " a fix target"
+	switch {
+	case leaving == 0:
+		return text + ", which clears the known advisories of the installed version. "
+	case targets == 1:
+		text += ". For it, "
+	default:
+		text += ". For " + strconv.Itoa(leaving) + " of them, "
+	}
+	return text + pluralWas(left, "match of a package and an advisory is", "matches of a package and an advisory are") + " not shown to be cleared by the target. "
 }
 
 func pluralIt(n int) string {
@@ -365,7 +407,7 @@ func ecosystemName(ecosystem string) string {
 	case model.EcosystemYarn:
 		return "Yarn"
 	}
-	return codeText(ecosystem)
+	return codeText(cmp.Or(model.EcosystemOf(ecosystem).Display, ecosystem))
 }
 
 // plannedOutcomes speaks for the counted copies when no line of Left open does: once for the
@@ -480,8 +522,12 @@ func unauditedText(projects []ProjectHeader, several bool) string {
 			if reason == "" {
 				reason = p.outcome.status
 			}
-			if r := []rune(reason); len(r) > maxReason {
-				reason = string(r[:maxReason]) + "…"
+			limit := maxReason
+			if ofInventory(p.Ecosystem) {
+				limit, reason = maxInventoryReason, strings.TrimSuffix(reason, ".")
+			}
+			if r := []rune(reason); len(r) > limit {
+				reason = string(r[:limit]) + "…"
 			}
 			line := span(reason)
 			if several {
@@ -494,23 +540,43 @@ func unauditedText(projects []ProjectHeader, several bool) string {
 		}
 		text += group.head + ": " + strings.Join(parts, "; ") + ". "
 	}
-	return text + "This is not a clean result."
+	text += "This is not a clean result."
+	var wrong []ProjectHeader
+	for _, p := range projects {
+		if p.state.NotRead {
+			wrong = append(wrong, p)
+		}
+	}
+	if len(wrong) > 0 {
+		text += " " + correctFiles(wrong)
+	}
+	if way := wayOut(projects); way != "" {
+		text += " " + way
+	}
+	return text
 }
 
 // uncountedLine is the console's text for a report without any counted copy: what was found, not
 // a zero that reads as clean.
 func (h Header) uncountedLine() string {
-	var parts, labels []string
+	var parts, labels, notBuilt []string
 	for _, o := range outcomes(h, nil) {
 		parts = append(parts, o.Found)
 		for _, p := range o.Projects {
-			if label := noPlanLabel(p); !slices.Contains(labels, label) {
-				labels = append(labels, label)
+			list := &labels
+			if ofInventory(p.Ecosystem) {
+				list = &notBuilt
+			}
+			if label := noPlanLabel(p); !slices.Contains(*list, label) {
+				*list = append(*list, label)
 			}
 		}
 	}
 	if len(labels) > 0 {
 		parts = append(parts, "Audit counted no installed copies for "+andList(labels)+".")
+	}
+	if len(notBuilt) > 0 {
+		parts = append(parts, "Audit does not count installed copies for "+andList(notBuilt)+" yet.")
 	}
 	return strings.Join(parts, " ")
 }

@@ -3,47 +3,12 @@ package langjava
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
-
-// Only the already bound formal parameters can be locals on the straight-line
-// prefix. Inherited and on-demand static members have no local declaration.
-func (f *invocation) pathBinding(m *method, call *sitter.Node, simple string) ([]analysis.Evidence, bool) {
-	c := m.class
-	s := c.src
-	receiver := call.ChildByFieldName("object")
-	if receiver == nil || call.ChildByFieldName("type_arguments") != nil ||
-		s.wildcardImport || s.unicodeEscape || c.node.ChildByFieldName("superclass") != nil || c.node.ChildByFieldName("interfaces") != nil {
-		return nil, false
-	}
-	raw := s.text(receiver)
-	qualified := "java.nio.file." + simple
-	if (raw != simple && raw != qualified) || m.resolve(raw) != qualified {
-		return nil, false
-	}
-	first, _, _ := strings.Cut(raw, ".")
-	if _, shadowed := f.values[first]; shadowed {
-		return nil, false
-	}
-	// The field index includes non-logger declarations and duplicate names.
-	if _, shadowed := f.members[first]; shadowed {
-		return nil, false
-	}
-	evidence := []analysis.Evidence{s.rangeEvidence("sink_binding", receiver, call.ChildByFieldName("name"))}
-	if raw == simple {
-		imported, ok := s.importEvidence(simple)
-		if !ok {
-			return nil, false
-		}
-		evidence = append(evidence, imported)
-	}
-	return evidence, true
-}
 
 // A fully resolved read can continue the prefix, including a literal with
 // no request source. Keep nested calls out of the ordinary argument reader.
@@ -78,7 +43,7 @@ func (f *invocation) recordPath(m *method, call *sitter.Node) bool {
 		call *sitter.Node
 		name string
 	}{{call, "Files"}, {operand, "Path"}} {
-		evidence, ok := f.pathBinding(m, binding.call, binding.name)
+		evidence, ok := f.staticBinding(m, binding.call, binding.call, "java.nio.file."+binding.name)
 		if !ok {
 			return f.pathGap(call, "java_path_unresolved")
 		}
@@ -103,6 +68,7 @@ func (f *invocation) recordPath(m *method, call *sitter.Node) bool {
 	}
 	context = append(context, helper...)
 	f.addPath(call, arg, context, s.rangeEvidence("invoked_callable", f.handler.node, params))
+	f.noteCall(call, arg.node, nil, arg, true)
 	return true
 }
 
@@ -159,20 +125,6 @@ func (s *source) pathPrior(use *analysis.CandidateUse, prior *priorCall) []analy
 	const detail = "A preceding call received this input. Its effect on reaching the file read is unresolved."
 	use.Path.Paths[0].Protection = "unknown"
 	use.Path.Paths[0].Reason = detail
-	at := parse.Span(s.file.Span.File, prior.call)
-	use.Gaps = []analysis.Gap{{Kind: "java_path_prior_call", At: at, Detail: detail}}
-	var evidence []analysis.Evidence
-	if at.EndByte-at.StartByte <= maxExcerptBytes {
-		evidence = append(evidence, s.evidence("prior_call", prior.call))
-	} else {
-		// Show the exact operand and the method name when the complete call
-		// would be truncated. Mark the omitted context explicitly.
-		evidence = append(evidence, s.evidence("prior_input", prior.input))
-		if name := prior.method; name != nil && name.EndByte()-name.StartByte() <= maxExcerptBytes {
-			evidence = append(evidence, s.evidence("prior_method", name))
-		}
-		use.Gaps = append(use.Gaps, analysis.Gap{Kind: "work_limit", At: at, Detail: "The preceding Java call exceeds the excerpt limit."})
-	}
-	use.Context = append(use.Context, evidence...)
+	evidence := s.priorEvidence(use, prior, "java_path_prior_call", detail)
 	return append(evidence, use.Sink)
 }

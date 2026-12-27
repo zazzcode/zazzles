@@ -40,6 +40,20 @@ The adapter uses supported HTTP, Next.js server, GraphQL and unary gRPC input pa
 | Transfers | Base64, URL, hex and gzip-family decoding, `stripslashes`, `trim` and string casts retain origin. |
 | Controls | A branch can cite a keyed comparison, HMAC or Sodium verification. MD5, SHA-1, `hash` and CRC checks supply unkeyed-hash evidence. A rejecting branch counts when its last statement exits, returns or throws. A test that only checks presence, emptiness, type or the request method (`isset`, `empty`, `is_string`, a comparison with `null`) is not a control, so the path stays raw. |
 
+## Java HTTP strings
+
+A supported [Java HTTP handler](../running-scans.md#java-scan-scope-and-coverage) can pass
+a named query or header string to [XStream.fromXML(String)](https://x-stream.github.io/javadoc/com/thoughtworks/xstream/XStream.html).
+The reader binds one argument and a unique final instance field declared as
+`com.thoughtworks.xstream.XStream`. It follows the value directly or through one
+same-class helper using the [receiver and invocation rules](code-injection.md#java-script-source).
+
+The record stays in **Review**. The declared type identifies the operation. The installed
+version, converters and permitted types remain unknown. A separate gap records that
+unverified type policy. An earlier call on the same HTTP field adds its own uncertainty.
+An XML parser, a literal, another overload or an unresolved receiver cannot establish
+this path. Files, streams and URLs are outside the string binding.
+
 ## Outcomes and limits
 
 An unguarded request path with a verified code-execution or object-injection capability can

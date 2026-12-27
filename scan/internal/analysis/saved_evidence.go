@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanreceipt"
 )
 
 type savedEvidenceIndex struct {
@@ -102,6 +104,11 @@ func savedDischargeBlockers(u CandidateUse) map[Gap]bool {
 
 func validateSavedControlIndices(u CandidateUse) error {
 	context := len(u.Context)
+	if u.Kind == "outbound_http_candidate" || u.Outbound != nil {
+		if err := u.ValidateObservation(); err != nil {
+			return err
+		}
+	}
 	if u.Outbound.Validate(len(u.Dependencies), context) != nil {
 		return errors.New("outbound: invalid destination origin, path or control reference")
 	}
@@ -126,6 +133,14 @@ func validateSavedControlIndices(u CandidateUse) error {
 		}
 	}
 	if f := u.Command; f != nil {
+		var id, library string
+		if u.APIModel != nil {
+			id, library = u.APIModel.ID, u.APIModel.Library
+		}
+		if !scanreceipt.CommandBinding(u.Sink.Span.File, f.Operation, f.ContractID, id, library) {
+			return errors.New("command: source, operation and API contract disagree")
+		}
+
 		for i, path := range f.Paths {
 			if !savedIndicesInRange(path.Controls, context) {
 				return fmt.Errorf("command.paths[%d].controls: evidence index out of bounds", i)
@@ -136,12 +151,30 @@ func validateSavedControlIndices(u CandidateUse) error {
 				return fmt.Errorf("command.operands[%d].context: evidence index out of bounds", i)
 			}
 		}
+		if f.ContractID == scanreceipt.JavaRuntimeVector && !validJavaCommandVector(u) {
+			return errors.New("command.operands: Java vector evidence disagrees with position")
+		}
+	}
+	if u.Code != nil {
+		if problem := checkSavedCode(u); problem != "" {
+			return errors.New(problem)
+		}
+	}
+	if u.Redirect != nil {
+		if problem := savedRedirect(u).Check(); problem != "" {
+			return errors.New(problem)
+		}
 	}
 	if f := u.Upload; f != nil {
 		for i, control := range f.TypeControls {
 			if control.Context < 0 || control.Context >= context {
 				return fmt.Errorf("upload.type_controls[%d].context: evidence index out of bounds", i)
 			}
+		}
+	}
+	if u.Deserialization != nil || u.Kind == DeserializationKind {
+		if problem := checkSavedDecoder(u); problem != "" {
+			return errors.New(problem)
 		}
 	}
 	if f := u.Deserialization; f != nil {

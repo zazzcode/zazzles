@@ -1,0 +1,68 @@
+{
+  "schema": "zazzles.audit.run/v1",
+  "audit_version": "dev",
+  "generated_at": "2026-12-25T12:00:00Z",
+  "target": "zz-maven",
+  "mode": "run",
+  "scope": "all",
+  "layout": "workspace",
+  "ecosystems": [
+    "maven"
+  ],
+  "ecosystem_filter": [],
+  "limits": [],
+  "projects": [
+    {
+      "project": {
+        "dir": ".",
+        "name": "zz-parent",
+        "language": "Java",
+        "ecosystem": "maven",
+        "workspaces": [
+          ".",
+          "app",
+          "lib"
+        ],
+        "tool": {
+          "name": "osv-scanner",
+          "version": "2.7.1"
+        },
+        "status": "",
+        "inputs": [
+          {
+            "path": "raw/projects/1/osv-scanner-all.json",
+            "sha256": "c05612163f28d8aab0271f0c3734d944bfb5fe87ab74824e5aa54ba0d69313f4",
+            "scope": "all"
+          }
+        ],
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "moderate": 0,
+          "low": 0,
+          "info": 0,
+          "unknown": 0,
+          "libraries": 0
+        },
+        "libraries": []
+      },
+      "outcome": "audited",
+      "inventory": {
+        "path": "raw/projects/1/inventory.json",
+        "sha256": "3e8248b4c772a168c2e0e3bba505e20d2c1975fe7a28ed961b07e579b297ea6a",
+        "scope": "inventory"
+      },
+      "passes": [
+        {
+          "scope": "all",
+          "exit": 0,
+          "input": {
+            "path": "raw/projects/1/osv-scanner-all.json",
+            "sha256": "c05612163f28d8aab0271f0c3734d944bfb5fe87ab74824e5aa54ba0d69313f4",
+            "scope": "all"
+          }
+        }
+      ]
+    }
+  ]
+}

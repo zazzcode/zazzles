@@ -460,12 +460,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 			}
 		}
 	}
-	for _, decl := range parse.CollectionDefinitions(conditions, f.module.src, func(name string) *sitter.Node {
-		if pyConstantCollection(f.module, name) {
-			return pyModuleVarDecl(f.module, name)
-		}
-		return nil
-	}) {
+	for _, decl := range parse.CollectionDefinitions(conditions, f.module.src, f.fileCollection) {
 		u.Context = append(u.Context, f.module.evidence("allowlist_definition", decl))
 	}
 	base = len(u.Context)
@@ -666,7 +661,7 @@ func (f *pythonFlow) threadValue(n *sitter.Node) pythonValue {
 	if module == nil || module.funcs[key] == nil || f.set.staticInvalid[module.file+":"+key] {
 		return pythonValue{}
 	}
-	t := &pythonThread{callable: &pythonBoundCallable{module: module, fn: module.funcs[key], evidence: []analysis.Evidence{m.evidence("thread_target", target)}}, node: n}
+	t := &pythonThread{callable: &pythonBoundCallable{module: module, fn: module.funcs[key], open: f.importOpen(target, target), evidence: []analysis.Evidence{m.evidence("thread_target", target)}}, node: n}
 	if argsNode := pyKeywordIn(m, n, "args"); argsNode != nil && (argsNode.Kind() == "tuple" || argsNode.Kind() == "list") {
 		for i := uint(0); i < argsNode.NamedChildCount(); i++ {
 			t.args = append(t.args, pyTransfer(f.eval(argsNode.NamedChild(i)), m.evidence("thread_argument", argsNode.NamedChild(i))))

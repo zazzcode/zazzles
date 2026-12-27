@@ -63,8 +63,7 @@ type publisherCheck struct {
 
 // publisherNote follows a sentence that would read as clean. It is empty after a complete check.
 func publisherNote(f model.Findings) string {
-	c := f.PublisherAdvisories
-	return digest.PublisherText{Asked: c != nil, Complete: c != nil && c.State == "done"}.Note()
+	return digest.NewPublisherText(f).Note()
 }
 
 func newPublisherCheck(f model.Findings) publisherCheck {

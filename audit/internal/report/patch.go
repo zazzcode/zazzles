@@ -41,19 +41,39 @@ type affectedRange struct {
 	tool                            string
 }
 
-// contains reports whether a version is inside the range, and whether that could be decided.
-func (r affectedRange) contains(version string) (inside, known bool) {
-	if r.tool != "" {
-		return npm.MatchRange(version, r.tool)
+// toolRangeMatcher reads the range that an audit tool writes, or is nil for an ecosystem without a
+// reader. npm's reader also reads those of pip-audit and Composer. The list is here and not in the
+// ecosystem table, because the reader is in a package that imports model.
+func toolRangeMatcher(ecosystem string) model.RangeMatcher {
+	switch {
+	case model.NPMPackages(ecosystem) || ecosystem == "python" || ecosystem == "php":
+		return npm.MatchRange
+	case model.VersionsOf(ecosystem) == model.MavenVersions:
+		return model.MavenMatchRange
 	}
-	if r.introduced != "" && r.introduced != "0" && model.CompareVersions(version, r.introduced) < 0 {
+	return nil
+}
+
+// contains reports whether a version is inside the range, and whether that could be decided.
+func (r affectedRange) contains(ecosystem, version string) (inside, known bool) {
+	if r.tool != "" {
+		if match := toolRangeMatcher(ecosystem); match != nil {
+			return match(version, r.tool)
+		}
+		return false, false
+	}
+	versions := model.VersionsOf(ecosystem)
+	if versions == nil {
+		return false, false
+	}
+	if r.introduced != "" && r.introduced != "0" && versions.Compare(version, r.introduced) < 0 {
 		return false, true
 	}
 	switch {
 	case r.fixed != "":
-		return model.CompareVersions(version, r.fixed) < 0, true
+		return versions.Compare(version, r.fixed) < 0, true
 	case r.lastAffected != "":
-		return model.CompareVersions(version, r.lastAffected) <= 0, true
+		return versions.Compare(version, r.lastAffected) <= 0, true
 	}
 	return true, true
 }
@@ -299,13 +319,35 @@ func codes(m *markup, values []string) {
 	}
 }
 
+// disagreements compares the fixed versions of an advisory apart for each version scheme, because
+// projects of two ecosystems can share the advisory. The order of the projects does not matter.
+func disagreements(occurrences []occurrence) []template.HTML {
+	var out []template.HTML
+	var done []*model.VersionScheme
+	for _, row := range model.Ecosystems() {
+		if row.Versions == nil || slices.Contains(done, row.Versions) {
+			continue
+		}
+		done = append(done, row.Versions)
+		_, fixed := patchSources(slices.DeleteFunc(slices.Clone(occurrences), func(o occurrence) bool {
+			return model.VersionsOf(o.ecosystem) != row.Versions
+		}))
+		for _, warning := range disagreement(row.Versions, fixed) {
+			if !slices.Contains(out, warning) {
+				out = append(out, warning)
+			}
+		}
+	}
+	return out
+}
+
 // disagreement is the warning when NVD names a fixed version the advisory database does not.
-func disagreement(v fixedVersions) []template.HTML {
+func disagreement(versions *model.VersionScheme, v fixedVersions) []template.HTML {
 	var database []string
 	for _, fixed := range v.database {
 		database = append(database, fixed...)
 	}
-	disagreeing, stated := evidence.DisagreeingFixes(database, v.nvd)
+	disagreeing, stated := evidence.DisagreeingFixes(versions, database, v.nvd)
 	var out []template.HTML
 	for _, fixed := range disagreeing {
 		var m markup
@@ -319,10 +361,10 @@ func disagreement(v fixedVersions) []template.HTML {
 
 // applicableFixed is the stated fixed version for an installed version: the lowest fixed
 // version above it, which is the fix of the line it is in.
-func applicableFixed(fixed []string, installed string) string {
+func applicableFixed(versions *model.VersionScheme, fixed []string, installed string) string {
 	best := ""
 	for _, f := range fixed {
-		if model.CompareVersions(f, installed) > 0 && (best == "" || model.CompareVersions(f, best) < 0) {
+		if versions.Compare(f, installed) > 0 && (best == "" || versions.Compare(f, best) < 0) {
 			best = f
 		}
 	}
@@ -356,12 +398,16 @@ func confirmations(copies []digest.CopyState, v fixedVersions) (lines, warnings 
 // Rule: a target is called fixed only when it is outside every affected range the sources state
 // for its package, naming the fixed version of the line it is on (the highest range fix at or
 // below it). A target inside a range is a warning. Without any stated range the stated fixed
-// version of the copy's line is compared.
+// version of the copy's line is compared. Nothing is said about a version that Audit cannot order.
 func targetStatement(m *markup, c digest.CopyState, v fixedVersions) (warning bool) {
+	versions := model.VersionsOf(c.Ecosystem)
+	if versions == nil {
+		return false
+	}
 	ranges := v.ranges[c.Name]
 	decided := len(ranges) > 0
 	for _, r := range ranges {
-		inside, known := r.contains(c.Target)
+		inside, known := r.contains(c.Ecosystem, c.Target)
 		if known && inside {
 			m.text(", inside the affected range ").code(r.text)
 			return true
@@ -373,7 +419,7 @@ func targetStatement(m *markup, c digest.CopyState, v fixedVersions) (warning bo
 		line := ""
 		for _, r := range ranges {
 			for _, fixed := range append([]string{r.fixed}, v.tool[c.Name]...) {
-				if fixed != "" && model.CompareVersions(fixed, c.Target) <= 0 && (line == "" || model.CompareVersions(fixed, line) > 0) {
+				if fixed != "" && versions.Compare(fixed, c.Target) <= 0 && (line == "" || versions.Compare(fixed, line) > 0) {
 					line = fixed
 				}
 			}
@@ -383,11 +429,11 @@ func targetStatement(m *markup, c digest.CopyState, v fixedVersions) (warning bo
 		}
 		return false
 	}
-	fixed := applicableFixed(v.forPackage(c.Name), c.Version)
+	fixed := applicableFixed(versions, v.forPackage(c.Name), c.Version)
 	switch {
 	case fixed == "":
 		m.text("; no affected range or fixed version stated")
-	case model.CompareVersions(c.Target, fixed) >= 0:
+	case versions.Compare(c.Target, fixed) >= 0:
 		m.text("; no affected range stated, at or above the fixed version ").code(fixed)
 	default:
 		m.text(", below the fixed version ").code(fixed)

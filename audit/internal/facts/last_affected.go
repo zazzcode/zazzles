@@ -11,7 +11,7 @@ import (
 // entry is missing or undecided, or when no range below version ends in last_affected.
 func AboveLastAffected(policy VersionPolicy, entries []model.OSVAffected, version string) string {
 	s := &candidateSearch{policy: &policy}
-	if len(entries) == 0 || !policy.Valid(version) {
+	if len(entries) == 0 || !policy.Reads(version) {
 		return ""
 	}
 	last := ""

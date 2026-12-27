@@ -114,6 +114,8 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		{"entry not established", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: "unresolved_handler"}}, "needs_evidence", "unknown"},
 		{"wrapper not read, operator", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "confirmed_vulnerability", "vulnerable"},
 		{"wrapper not read, data only", "database_query", "data_only", 0.99, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
+		{"another import can apply, operator", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: analysis.ImportUncertain}}, "confirmed_vulnerability", "vulnerable"},
+		{"another import can apply, data only", "database_query", "data_only", 0.99, nil, []analysis.Gap{{Kind: analysis.ImportUncertain}}, "needs_evidence", "unknown"},
 		{"wrapper not read, stored, data only", "stores_document", "data_only", 0.99, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
 	} {
 		use := documentUse()

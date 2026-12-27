@@ -100,17 +100,12 @@ func addDrift(g *Graph, dir string, drift []Drift) {
 
 // lockEcosystem names the package manager of a Node lockfile by its name.
 func lockEcosystem(lockPath string) string {
-	switch path.Base(lockPath) {
-	case "package-lock.json":
-		return "npm"
-	case "pnpm-lock.yaml":
-		return "pnpm"
-	case "yarn.lock":
-		return "yarn"
-	case "bun.lock", "bun.lockb":
+	name := path.Base(lockPath)
+	if name == "bun.lock" || name == "bun.lockb" {
+		// Bun's lockfiles are recognized and not read, so the table does not name them.
 		return "bun"
 	}
-	return ""
+	return model.NodeLockEcosystem(name)
 }
 
 // Link adds the observations of separately audited bundles to each excluded lock. A linked

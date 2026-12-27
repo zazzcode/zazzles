@@ -472,7 +472,7 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 	s.linkStoredOnlySessions(out)
 	parse.AssembleXSSClaims(out)
 	s.functionRoots(out, entry)
-	keepUnreadAround(out)
+	analysis.KeepUnreadAround(out)
 	if len(checks) > 0 {
 		s.attachChecks(out, checks)
 	}

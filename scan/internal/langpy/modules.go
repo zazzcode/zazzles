@@ -24,6 +24,7 @@ import (
 type pythonImport struct {
 	module, name string
 	node         *sitter.Node
+	before       *pythonImport // the import of the same name before this one
 }
 type pythonModule struct {
 	scoped                map[string]*scopedBindings // by name; see bindingsIn
@@ -36,6 +37,10 @@ type pythonModule struct {
 	hash                  string
 	tree                  *sitter.Tree
 	imports               map[string]pythonImport
+	stars                 []pythonImport // each import *, without a name
+	starFiles             []starFile     // the files of stars, by starsOf
+	starFilesReady        bool
+	exports               *exportedNames // by exported
 	vars, funcs           map[string]*sitter.Node
 	// mounts is the lazily built list of possible blueprint/router mount calls;
 	// see mountCalls.
@@ -54,6 +59,8 @@ type pythonModule struct {
 	owners map[uintptr]*pythonOwner
 	// clients is lazily built; see clientObjects.
 	clients map[string]bool
+	// certain is filled by certain, by name.
+	certain map[string]bool
 }
 type pythonSet struct {
 	// defsIn keeps, while functionUses walks, what a name resolves to in a function
@@ -101,6 +108,10 @@ type pythonSet struct {
 	pageSetups   map[bool]*pageSetup
 	// methods are the calls that only followed_methods.go resolves; see there.
 	methods followedMethods
+	// hasStars reports an import * in the project. starredNames keeps what starredAt found.
+	hasStars     bool
+	waysOf       map[pythonPlace]pythonWays // by ways
+	starredNames map[pythonPlace]starred
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }
@@ -153,6 +164,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 			continue
 		}
 		m.declarations(tree.RootNode(), true)
+		s.hasStars = s.hasStars || len(m.stars) > 0
 	}
 	s.indexStaticMutations()
 	return s, nil
@@ -341,6 +353,9 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 			if from != "" && c.Id() == n.ChildByFieldName("module_name").Id() {
 				continue
 			}
+			if c.Kind() == "wildcard_import" {
+				m.stars = append(m.stars, pythonImport{module: from, node: n})
+			}
 			if c.Kind() != "dotted_name" && c.Kind() != "aliased_import" {
 				continue
 			}
@@ -356,9 +371,9 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 					alias = strings.Split(name, ".")[0]
 					mod = alias
 				}
-				m.imports[alias] = pythonImport{mod, "", n}
+				m.addImport(alias, pythonImport{module: mod, node: n})
 			} else {
-				m.imports[alias] = pythonImport{from, name, n}
+				m.addImport(alias, pythonImport{module: from, name: name, node: n})
 			}
 		}
 		return
@@ -462,7 +477,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	logging, checks := analysis.SplitLoggingChecks(checks)
 	routes := s.routeEntries()
 	dynamic := s.dynamicRouteEntries()
-	routes = append(routes, dynamic...)
+	routes = joinReadings(routes, dynamic)
 	resolvedSites := map[string]bool{}
 	for _, r := range dynamic {
 		resolvedSites[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true
@@ -491,7 +506,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		}
 		s.analyzeEntry(out, r)
 	}
-	s.generalEntries(out, routes, entry)
+	general := s.generalEntries(out, routes, entry)
 	// A limit or a failure that the steps above noted belongs in the report too. Other notes
 	// of a later step, such as those of a static reading, stay where they were.
 	for _, g := range s.gaps[before:] {
@@ -499,16 +514,23 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 			out.Gaps = append(out.Gaps, g)
 		}
 	}
-	if err := s.browserTemplates(out); err != nil {
+	if err := s.browserTemplates(out, nil); err != nil {
 		return nil, err
 	}
 	s.linkStorage(out)
 	parse.AssembleXSSClaims(out)
+	if err := s.starRoutes(out, general); err != nil {
+		return nil, err
+	}
 	if len(checks) > 0 {
 		s.attachChecks(out, checks)
 	}
 	s.assemblePythonInputs(out)
 	s.followMethods(out)
+	s.doubtHandlers(out, routes)
+	s.doubtHandlers(out, general.routes)
+	doubtStored(out)
+	analysis.KeepUnreadAround(out)
 	for _, file := range s.files {
 		if m := s.modules[file]; m != nil {
 			e := m.evidence("file", m.tree.RootNode())

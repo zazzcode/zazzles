@@ -26,6 +26,9 @@ type SupportText struct {
 	Unknown  []string
 	// Dated is set when an installed or proposed version has fixes for more than twelve months.
 	Dated bool
+	// NotBuilt is set for a project of an ecosystem whose support dates Audit does not look up. Only
+	// Basis is set then, and says so.
+	NotBuilt bool
 	// OtherUnknown counts the packages outside Lines with an unknown end. Unread is set when an
 	// input or a line of it is missing or could not be read, so that its packages are not listed.
 	OtherUnknown int
@@ -43,6 +46,13 @@ func SupportTexts(projects []Project, code func(string) string) []SupportText {
 		t := SupportText{Dir: p.Dir, Ecosystem: p.Ecosystem, Basis: supportBasis(*p.Support), Unread: p.Support.Reason != ""}
 		skipped := unlistedLines(p)
 		t.Unread = t.Unread || skipped > 0
+		if row := EcosystemOf(p.Ecosystem); row.NeedsInventory() {
+			// Rule: the recorded reason speaks of a file that such a project does not need. No date was
+			// looked up, so the day of the dates does not concern it.
+			t.Basis, t.Unread, t.NotBuilt = "Audit does not look up support dates for "+row.Display+" packages yet. Unknown does not mean supported.", false, true
+			out = append(out, t)
+			continue
+		}
 		var others []string
 		dated, indirect := 0, false
 		for _, row := range p.Support.Packages {

@@ -36,6 +36,9 @@ func destinationStart(use analysis.CandidateUse) bool {
 					origin = v.Origin
 				}
 			}
+		} else if suppliedHTTPField(use, use.Dependencies[p.Dependency].Source) {
+			// The invocation already establishes a named query or header value.
+			return false
 		}
 		if p.Protection == "raw" {
 			return analysispacks.CanHoldOwnPath(origin)
@@ -47,6 +50,27 @@ func destinationStart(use analysis.CandidateUse) bool {
 }
 
 const scriptNote = "No line registers this code. The server runs this file for a request whose path starts with the path of the file, and can be set up to run it for other paths too. A value that holds the path of the running script starts with the path of this file in both cases; a value that holds the path or URL as the sender wrote it does so only in the first case."
+
+// Readers without separate input facts can bind each HTTP field at the
+// invocation. Only a unique match on the original declaration rules out
+// the request's own path. A parameter name alone cannot do that.
+func suppliedHTTPField(use analysis.CandidateUse, source analysis.Evidence) bool {
+	ctx := use.InvocationFacts
+	if ctx == nil || use.EntryKind != "http" || ctx.ID == "" || ctx.EntryID == "" || ctx.ID != use.InvocationContextID || ctx.EntryID != use.EntryID {
+		return false
+	}
+	found := false
+	for _, in := range ctx.Inputs {
+		if !slices.Contains(in.Origin.Evidence, source) {
+			continue
+		}
+		if found || len(in.Origin.Evidence) != 1 || in.Origin.Kind != "external" || in.Constant != nil || in.Parameter == "" || len(in.Projection) != 1 || in.Projection[0] == "" || (in.Role != "http.query" && in.Role != "http.header") {
+			return false
+		}
+		found = true
+	}
+	return found
+}
 
 // startNeedsFlow reports such a redirect that no path reaches raw, so that a flow question has
 // to say whether the value arrives. With a raw path the question would only distract.

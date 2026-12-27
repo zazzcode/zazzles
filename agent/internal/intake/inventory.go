@@ -85,6 +85,7 @@ type committedSnapshot struct {
 	read    func(limit int, args ...string) ([]byte, error)
 	objects map[string]gitTreeObject
 	blobs   map[string]committedBlob
+	folded  map[string][]string // the paths of objects by their folded form, made by the first use
 	size    int
 }
 
@@ -160,7 +161,11 @@ func (s *committedSnapshot) inventory(revision string) (string, []Project, error
 		return "", nil, err
 	}
 	if len(projects) == 0 {
-		return "", nil, fmt.Errorf("Git revision has no supported locked npm, pnpm or Yarn project")
+		hint := ""
+		if starts, _ := s.mavenFiles(); len(starts) != 0 {
+			hint = ". Its Maven projects are read with `remediate coverage`"
+		}
+		return "", nil, fmt.Errorf("Git revision has no supported locked npm, pnpm or Yarn project%s", hint)
 	}
 	return treeID, projects, nil
 }

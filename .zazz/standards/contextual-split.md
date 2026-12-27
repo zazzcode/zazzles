@@ -88,6 +88,9 @@ The [README](README.md#types) gives each file one type. The map below groups the
   evidence expected on a PR for every module, plus the Code Scan golden-file parsing fixtures,
   graph-fixture tests for path tracking, and stubbed semantic adapters. Use when writing or reviewing any
   test.
+- [`bug-fixes.md`](bug-fixes.md) covers the issue contract, updates, attempts and evidence.
+  Load it at bug intake, on resume, during repair and review, and when confirming closure.
+  For Code Scan tracing defects include its comparison across applicable readers.
 - `pr-process.md`: PR title scope labels, one logical change per PR, no transitional cruft on merge, CVE
   identifiers in titles, and the draft-first human-merge workflow. Use when opening, titling, or scoping a
   PR.

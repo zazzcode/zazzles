@@ -1,8 +1,70 @@
 # Adding languages to Code Scan
 
-For current work use [the architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer),
-[Java after logging](#java-after-the-first-logging-binding) and the [entry and analyzer checks](#entry-and-analyzer-checks).
+For current work use [the Java MVP order](#java-mvp-order-and-finish-line), [the architecture guide](../architecture/README.md#changing-a-language-reader-or-analyzer)
+and the [entry and analyzer checks](#entry-and-analyzer-checks). [Java after logging](#java-after-the-first-logging-binding) lists the analyzers
+and their contracts; the order in that table no longer applies.
 The original delivery sequence below records how the runners, Java reader and Python controls were introduced.
+
+## Java MVP: order and finish line
+
+Owner direction, 2026-12-26. This section takes precedence over the order of the tables below.
+
+**What a first scan of real code showed.** An offline scan without a decision model, built from
+[#722](https://github.com/zazzcode/zazzles/pull/722) at `754554117`, read the three sample applications that
+[evidence and ownership](#evidence-and-ownership) names:
+
+| Application | Java files | Handlers in the source | Java HTTP entries found | Java records |
+|---|---:|---|---:|---:|
+| WebGoat-test `06a8609b3` | 716 | about 350 Spring mapping annotations | 4 | 0 |
+| BenchmarkJava-test `86d670ff5` | 2,767 | 2,740 servlets with `@WebServlet` | 0 | 0 |
+| VulnerableApp-test `694994d26` | 232 | 197 mappings of its own annotation, about 45 of Spring | 0 | 0 |
+
+The reader lists the methods of every file, about 12,400. It took almost none of them as an HTTP handler, so
+no analyzer got an input to follow. Every Java analyzer on `stage` recorded nothing.
+
+**After step 2** ([handlers in their ordinary forms](../specifications/scan/java-handler-forms.md)):
+
+| Application | Java HTTP entries | Java inputs | Java records | Unread-parameter gaps |
+|---|---|---|---|---|
+| WebGoat-test | 4 → 259 | 0 → 191 | 0 → 0 | 0 → 215 |
+| BenchmarkJava-test | 0 → 3 | 0 → 0 | 0 → 0 | 0 → 8 |
+| VulnerableApp-test | 0 → 10 | 0 → 3 | 0 → 0 | 0 → 5 |
+
+There is still no Java record: the walk of a handler body stops at the first statement that it does not follow.
+In WebGoat-test 108 walks stop at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
+statements. BenchmarkJava-test needs servlets.
+
+**Order of work.**
+
+1. Finish [#722](https://github.com/zazzcode/zazzles/pull/722) as groundwork for the client binding.
+2. Widen entry and input recognition with the
+   [general rule first](../standards/design-principles.md#1-general-before-specific): mapping annotations in their ordinary
+   forms ([specification](../specifications/scan/java-handler-forms.md)). The annotation of VulnerableApp is its own and is out.
+3. Let the walk of a handler body go past a local variable declaration and into an `if` and a `try`, and follow a
+   call whose result is assigned or used in a chain. This helps every Java analyzer.
+4. Read servlet `doGet` and `doPost` with `getParameter`, then path variables and request bodies, in the order
+   of the counts on the samples.
+5. Measure the analyzers on `stage` on the samples and widen those that should have recorded something.
+   BenchmarkJava has an expected result for each test case.
+6. Publish further analyzers from the table below in the order in which the samples have code for them.
+   An analyzer that nothing in the samples would reach comes last.
+
+**Finish line.** The MVP is done when a stated share of the handlers and inputs of the three samples is read and the
+analyzers record what the samples contain. The owner sets the numbers after step 2 shows what can be reached.
+A count of analyzers is no finish line.
+
+**Rules for this work.**
+
+- Measure each change that reads Java on the three samples, offline, and give the counts before and after in the
+  pull request. Fixtures alone do not show that real code is read.
+- Both saved readers check structure only ([what the readers check](../architecture/saved-results.md#what-the-readers-check)).
+  An analyzer that parses the text of a report excerpt is changed before it is published.
+- [At most four review passes](../standards/pr-process.md#review-passes-run-in-series), and a change of approach when a
+  third pass finds one more form of the same problem. A review asks: does the scanner record the right thing on real
+  code, do both readers accept every report of the scanner, and do they reject each change on the closed list of the
+  specification?
+- Build each analyzer once, on its real parent, when it is its turn. Do not keep a stack of unpublished changes
+  in step with every change below it.
 
 ## Delivery order
 
@@ -84,6 +146,25 @@ Use [the slice rules](../standards/pr-slices.md#plan-the-slices-before-implement
 | [SQL text](../specifications/scan/java-sql-text.md) | `scan-java-sql-text` | 14–30 | Verify the merged invocation and source contracts. Reject a swapped caller even with equal operation counts. |
 | [Command arguments](../specifications/scan/java-command.md) | `scan-java-command` | 18–28 | Reuse the integrated traversal. Verify the launch contract and every vector position, including the executable. |
 | [Redirect destination](../specifications/scan/java-redirect.md) | `scan-java-redirect` | 18–26 | Admit a response separately from the input. Compare destination transfers from two callers. |
+| [Script source](../specifications/scan/java-code.md) | `scan-java-code` | 21–29 | Use a declared instance field. Verify that adding one code operation leaves the template row unchanged. |
+| [Template source](../specifications/scan/java-template.md) | `scan-java-template` | 16–24 | Reuse the script field lookup. Separate inline compilation from the values a template receives. |
+| [Object deserialization](../specifications/scan/java-deserialization.md) | `scan-java-deserialization` | 20–29 | Verify the object decoder independently of its type policy. Unverified configuration stays in Review. |
+| [Outbound observations](../specifications/scan/java-outbound.md) | `scan-java-outbound` | 18–28 | Record a literal destination with no questions. Retain caller ownership and invocation order. |
+| [Request destinations](../specifications/scan/java-ssrf.md) | `scan-java-ssrf` | 20–30 | Use the same client proof. Verify that a request destination and a fixed sibling keep their own records. |
+| [Document operations](../specifications/scan/java-document.md) | `scan-java-document` | 22–34 | Check the declared collection and parsed string. Keep the two document questions separate from the older driver questions. |
+| [Multipart writes](../specifications/scan/java-upload.md) | `scan-java-upload` | 24–36 | Follow a named file part independently of the original name, destination and serving policy. |
+| [Declared field validation](../specifications/scan/java-validation.md) | `scan-java-validation` | 22–36 | Separate the annotated field, required policy, tested local and normal use. |
+| [Session cookie settings](../specifications/scan/java-configuration.md) | `scan-java-configuration` | 22–36 | Trace each explicit setting to the cookie added to the owning response. |
+| [Request-selected fields](../specifications/scan/java-mass-assignment.md) | `scan-java-mass-assignment` | 24–38 | Verify the local target and keep a dynamic field name separate from its value. |
+| [Record authorization](../specifications/scan/java-authorization.md) | `scan-java-authorization` | 24–38 | Preserve the lookup, exact operation and unresolved access in both saved forms. |
+| [Password storage](../specifications/scan/java-password-hash.md) | `scan-java-password-hash` | 24–38 | Bind an account and an independent password update before accepting the digest basis. |
+| [Account enumeration](../specifications/scan/java-account-enumeration.md) | `scan-java-account-enumeration` | 24–38 | Verify both responses and preserve unresolved access. |
+| [Recovery delivery](../specifications/scan/java-recovery-delivery.md) | `scan-java-recovery-delivery` | 24–38 | Follow one generated value through the update and delivery of one message. |
+| [HTTP access declarations](../specifications/scan/java-http-access.md) | `scan-java-http-access` | 22–36 | Preserve the registration and unresolved declaration without granting access credit. |
+| [Reflected HTML output](../specifications/scan/java-xss.md) | `scan-java-xss` | 24–36 | Verify the response writer and HTML type before assigning the output context. |
+| [Diagnostic response output](../specifications/scan/java-exposure.md) | `scan-java-exposure` | 22–34 | Require the diagnostic operation and the writer to belong to the same HTTP invocation. |
+| [GraphQL resolvers](../specifications/scan/java-graphql.md) | `scan-java-graphql` | 24–38 | Bind the controller, field coordinate and named argument. Verify logging independently of HTTP. |
+| [Unary gRPC methods](../specifications/scan/java-grpc.md) | `scan-java-grpc` | 24–38 | Join a service definition to a separate callback. Verify one request field and its logging path. |
 
 ### Entry and analyzer checks
 

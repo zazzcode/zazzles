@@ -23,6 +23,15 @@ const (
 	Packagist = "repo.packagist.org"
 )
 
+// CandidateEcosystem reports whether the client reads the registry of a graph node's ecosystem. Ask
+// it before an empty RegistryCandidateKey is read as "an npm package". It is an explicit list,
+// because each registry needs its own reader here.
+func CandidateEcosystem(ecosystem string) bool {
+	return model.NPMPackages(ecosystem) || ecosystem == "python" || ecosystem == "composer"
+}
+
+// RegistryCandidateKey returns the evidence key of a PyPI or Packagist package. It is empty for an
+// npm package, which is kept by its name, and for an ecosystem without a reader.
 func RegistryCandidateKey(ecosystem, name string) string {
 	switch {
 	case ecosystem == "python" && name != "" && model.PythonPackage(name) == name:

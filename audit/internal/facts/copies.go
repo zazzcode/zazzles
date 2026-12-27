@@ -426,15 +426,22 @@ func describeEdges(incoming []Edge, version string, match rangeMatcher) []Edge {
 	return describeEcosystemEdges(incoming, version, "", match)
 }
 
+// describeEcosystemEdges states which declared ranges pin the version. The rules are listed here,
+// because a pin is an exact version of the ecosystem's own rules and not of its version scheme in the
+// ecosystem table. An edge of an ecosystem without a rule states no pin.
 func describeEcosystemEdges(incoming []Edge, version, ecosystem string, match rangeMatcher) []Edge {
-	exactVersion := model.IsVersion
-	switch ecosystem {
-	case "python":
-		exactVersion = model.IsPythonVersion
-	case "composer":
-		exactVersion = model.IsComposerStable
-	}
 	edges := append([]Edge{}, incoming...)
+	var exactVersion func(string) bool
+	switch {
+	case ecosystem == "python":
+		exactVersion = model.IsPythonVersion
+	case ecosystem == "composer":
+		exactVersion = model.IsComposerStable
+	case model.NPMPackages(ecosystem):
+		exactVersion = model.IsVersion
+	default:
+		return edges
+	}
 	for i := range edges {
 		declared := strings.TrimSpace(edges[i].Range)
 		if alias, ok := strings.CutPrefix(declared, "npm:"); ok {

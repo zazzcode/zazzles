@@ -101,7 +101,7 @@ func Read(data []byte) ([]model.Library, []string, error) {
 	var limits []string
 	unknownChange := false
 	for i := range libraries {
-		libraries[i].Fix = model.NodeFix(libraries[i], npm.MatchRange)
+		libraries[i].Fix = model.NodeFix(libraries[i], npm.MatchRange, model.VersionsOf(model.EcosystemPNPM))
 		unknownChange = unknownChange || libraries[i].Fix.Target != "" && libraries[i].Fix.Change == "unknown"
 	}
 	if unknownChange {

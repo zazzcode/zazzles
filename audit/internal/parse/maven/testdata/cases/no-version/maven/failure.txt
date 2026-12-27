@@ -1,0 +1,4 @@
+[ERROR] [ERROR] Some problems were encountered while processing the POMs:
+[ERROR] 'dependencies.dependency.version' for commons-io:commons-io:jar is missing. @ line 12, column 17
+[ERROR]   The project t.cases.noversion:app:1.0.0 (/cases/no-version/pom.xml) has 1 error
+[ERROR]     'dependencies.dependency.version' for commons-io:commons-io:jar is missing. @ line 12, column 17

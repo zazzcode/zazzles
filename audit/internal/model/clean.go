@@ -3,6 +3,7 @@ package model
 import (
 	"math"
 	"net/url"
+	"path"
 	"regexp"
 	"strings"
 	"unicode"
@@ -16,6 +17,13 @@ var filePathToken = regexp.MustCompile(`(?i)(^|[[:space:]'"=([{>,;\x60])(?:/[^/[
 // HasFilePath reports whether text exposes a local absolute path.
 func HasFilePath(text string) bool {
 	return filePathToken.MatchString(text)
+}
+
+// SafeRelative reports whether a slash path is relative, clean and inside the folder it starts from. A
+// backslash or a colon would lead out of it on Windows.
+func SafeRelative(p string) bool {
+	return p != "" && !path.IsAbs(p) && path.Clean(p) == p && p != ".." && !strings.HasPrefix(p, "../") &&
+		!strings.ContainsAny(p, "\\:\x00")
 }
 
 // CleanText strips nonprinting runes and bounds the length of a display label.

@@ -29,9 +29,20 @@ view.set('q', 'all')
 view.show('list')
 ```
 
-Whether the page `list` shows `q` or `all` depends on the library, and the scanned code does not say it. The scanner follows the value, reports the finding as Review, and names the gap `page_value_unresolved`. It does the same for a map that the code mentions more than twice, as in `data = { q }; fill(data); view.show('list', data)`, because one of the other lines can have changed it. A question to the model was
-tried here. It confirmed safe code even where it chose the right call, because the facts beside the question were about the whole call and not about one name
-([what we tried and why it failed](../../../.zazz/learnings/page-calls/README.md)).
+Whether the page `list` shows `q` or `all` depends on the library, and the scanner does not decide it. It makes one finding for each value that one line gives, shows all code from that line to the page call, and asks the model whether this value is still there when the page is shown. Only then can the finding be Confirmed. Here the
+answer is `replaced`, and the finding stays Review. The same holds for a field, as in `ctx.state.q = q; ctx.render('list')`.
+
+Nothing is asked when the program cannot get from the line to the page call, because the line stands in a branch that has ended, or when the code does not show enough. A function such as `rows.forEach((row) => { … })` runs again, so an ended branch in it is asked about when the object comes from outside of it.
+
+The code does not show enough when:
+
+- other code gets the object in between, `prepare(view)`, or the scanner cannot follow the object to a variable, `load(id).view`;
+- there is too much code between the two lines, or more than 30 such values reach one page call;
+- the name stands inside of other data, `set('user', { q })`;
+- a map is mentioned more than twice, as in `data = { q }; fill(data); view.show('list', data)`.
+
+Then the finding is Review with the gap `page_value_unresolved`. An earlier question about the whole call confirmed safe
+code even where the answer was right, because the other questions were about one name ([what we tried and why it failed](../../../.zazz/learnings/page-calls/README.md)).
 
 ### The results
 
@@ -51,7 +62,8 @@ you](../interpreting-results.md#what-review-means-for-you)).
 
 Protected says that every way from the entry to the call is safe. A gap says that part of that way was not read: the code before the handler
 of an unknown framework (`framework_unknown`), a wrapper around it (`unresolved_wrapper`), the caller of a function
-(`function_origin_unread`) or the inside of a package (`operation_from_name`). A login, a check or a change of the value could be there, or
+(`function_origin_unread`), the inside of a package (`operation_from_name`) or, in Python, which of two imports of a called function applies
+(`import_uncertain`). A login, a check or a change of the value could be there, or
 be missing. So such a record is sent to the model, an unsafe answer can be a Confirmed vulnerability because the model saw the unsafe code, and a safe
 answer gives Review.
 

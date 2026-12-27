@@ -383,6 +383,7 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 	if left == nil {
 		return v
 	}
+	f.pageField(n, left, v)
 	switch left.Kind() {
 	case "member_access_expression":
 		f.propertyWrite(left, v)

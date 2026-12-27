@@ -380,7 +380,7 @@ func (s *pythonSet) stableWitnessReference(m *pythonModule, name string) bool {
 		return false
 	}
 	target, key := s.resolve(m, name, 0)
-	return target == nil || !target.unsafeWitnessBindings() && !s.staticInvalid[target.file+":"+key] && !s.staticInvalid[target.file+":"+strings.Split(key, ".")[0]]
+	return target == nil || s.certainFunction(m, name) && !target.unsafeWitnessBindings() && !s.staticInvalid[target.file+":"+key] && !s.staticInvalid[target.file+":"+strings.Split(key, ".")[0]]
 }
 
 func joinPythonFinite(a, b *pythonFiniteValue) *pythonFiniteValue {

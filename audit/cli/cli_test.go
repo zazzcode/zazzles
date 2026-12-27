@@ -83,6 +83,12 @@ func expect(t *testing.T, want int, env Env, args ...string) cliResult {
 	if got.code != want {
 		t.Fatalf("audit %v: exit %d want %d\nstdout: %s\nstderr: %s", args, got.code, want, got.stdout, got.stderr)
 	}
+	// Every kind of limit that a run writes has words.
+	if n := slices.Index(args, "--out"); n >= 0 && n+1 < len(args) {
+		if data, err := os.ReadFile(filepath.Join(args[n+1], "findings.json")); err == nil && bytes.Contains(data, []byte(model.LimitWithoutWords)) {
+			t.Fatalf("audit %v: findings.json has a limit without words", args)
+		}
+	}
 	return got
 }
 

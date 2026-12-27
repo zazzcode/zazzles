@@ -105,7 +105,7 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 	candidates := map[spanKey]analysis.Evidence{}
 	consider := func(e analysis.Evidence, decisiveRole bool) {
 		k := keyOf(e)
-		if decisiveRole || controlKinds[e.Kind] {
+		if decisiveRole || controlKinds[e.Kind] || analysis.PageValueFact(e) {
 			keep[k] = true
 			return
 		}

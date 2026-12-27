@@ -9,7 +9,22 @@ import (
 	"strings"
 )
 
+// lookup reads a name. A function or a class that an import * can replace keeps that doubt.
 func (f *pythonStatic) lookup(name string) *pythonStaticValue {
+	v := f.named(name)
+	if v.fn == nil && v.class == nil || !f.set.hasStars {
+		return v
+	}
+	m, key := f.set.resolve(f.module, name, 0)
+	if m == nil || !f.set.starReplaces(pythonPlace{m, key}, pythonPlace{f.module, name}) {
+		return v
+	}
+	copy := *v
+	copy.doubt = name
+	return &copy
+}
+
+func (f *pythonStatic) named(name string) *pythonStaticValue {
 	if f.set.staticInvalid[f.module.file+":"+name] {
 		// A framework receiver bound by an earlier statement is exact at this
 		// program point when every other assignment comes textually later
@@ -31,6 +46,9 @@ func (f *pythonStatic) lookup(name string) *pythonStaticValue {
 	m, key := f.set.resolve(f.module, name, 0)
 	if m == nil || f.set.staticInvalid[m.file+":"+key] {
 		return staticUnknown()
+	}
+	if f.guessed != nil && *f.guessed == "" && !f.set.certain(f.module, name) {
+		*f.guessed = name
 	}
 	if key == "" {
 		return &pythonStaticValue{module: m, known: true}

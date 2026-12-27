@@ -57,7 +57,7 @@ func (x *rootSearch) unreached() []*openCall {
 				}
 				if sink := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte); sink != nil {
 					if fn := functionAround(sink); fn != nil && x.counts(m, fn, u) {
-						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}, params: dependedParameters(m, fn, u.Dependencies), page: u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract}
+						c := &openCall{key: key, call: operationPlace(u), place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}, params: dependedParameters(m, fn, u.Dependencies), page: u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract}
 						x.started[key], x.sinks[spanPlace(u.Sink.Span)] = c, true
 						open = append(open, c)
 					}

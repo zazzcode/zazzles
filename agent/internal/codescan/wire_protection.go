@@ -9,6 +9,9 @@ import (
 )
 
 type controlFacts struct {
+	ExecutionContext  string        `json:"execution_context"`
+	Shape             string        `json:"shape"`
+	Constraint        string        `json:"constraint"`
 	RelatedUse        string        `json:"related_use"`
 	Operation         string        `json:"operation"`
 	Type              string        `json:"type"`

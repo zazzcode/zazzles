@@ -65,9 +65,15 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 | `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
 | `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
+| Each saved `inventory.json` | [`zazzles.audit.inventory.v1.schema.json`](schema/zazzles.audit.inventory.v1.schema.json) |
 | Each saved `usage.json` | [`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json) |
 | `runtime_lifecycle` in `raw/run.json` | [`zazzles.audit.runtime-lifecycle.v1.schema.json`](schema/zazzles.audit.runtime-lifecycle.v1.schema.json) |
 | `--runtime-evidence` input | [`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json) |
+
+An inventory names the files of the target that decided it: the manifests with their digests, and in `files`
+every other path that was read or looked for, with what was found there. A path that no saved run can hold is
+not in the list; `files_not_named` counts those.
+[How a reader compares them with a commit](reference/manifest.md) is in the reference of the run manifest.
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
@@ -330,7 +336,7 @@ not record it. That does not mean that the versions are supported.
 |---|---|
 | `as_of` | Day for which every status was computed, in UTC |
 | `snapshot`, `retrieved`, `stale` | The snapshot's identifier, the oldest day on which one of its sources was read, and `true` when it was more than 90 days old |
-| `reason` | `no_lockfile`, or `lockfile_not_readable` when the lockfile or an input was not saved or its format is not supported. Without `packages`, no dependency could be listed; with them, a Python project has another input that could not be read |
+| `reason` | `no_lockfile`, or `lockfile_not_readable` when the lockfile or an input was not saved or its format is not supported. A Maven or Gradle project always has this value: Audit does not look up support dates for its packages yet, and the reports say so. Without `packages`, no dependency could be listed; with them, a Python project has another input that could not be read |
 | `packages` | One row for each direct dependency and installed version: `name` (the real one, also for an npm alias), `version`, `scope` and `support`. A declared dependency without an installed version has no `version` |
 | `directness_unknown` | `true` when the input does not say which packages are direct, such as a requirements file, or when a Python lockfile's `pyproject.toml` was not saved, which needs `--remediation-facts`. Every installed package is then listed |
 | `proposed` | Versions Audit proposes for this package: `version`, `role` (`fix` from the record, `recommended` and `alternative` from `remediation.json`) and `support`. An npm fix that updates a direct parent is listed under the parent; with several installed versions of it, under those below the fix |
@@ -371,7 +377,7 @@ saved JSON when available. Both references use evidence `path`, `sha256`, and `s
 A failed Python project can still have findings from completed inputs. The run exits 3 when
 coverage is incomplete.
 
-Python library records set `directness_unknown` when the evidence gives no reliable direct
+Python and Java library records set `directness_unknown` when the evidence gives no reliable direct
 dependency status. pip-audit advisories can carry exact `fix_versions`. The library candidate
 uses PEP 440 and, for OSV-Scanner, checks known affected intervals.
 

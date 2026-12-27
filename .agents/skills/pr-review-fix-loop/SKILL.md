@@ -19,8 +19,8 @@ standard wins.
 Choose the models from [models for each role](../../../.zazz/standards/project-preferences.md#models-for-each-role), unless
 the owner named others for the current work. Pass each model explicitly and show it, as
 [AGENTS.md](../../../AGENTS.md#delegated-agents) says. A loop that does not close is difficult work: there the lead may call
-in the reserved model of that table. A loop does not close when the first or second row of the
-[decision table](#decide-what-comes-next) fits.
+in the reserved model of that table. A loop does not close when the review limit or repeated-finding condition in the
+[decision table](#decide-what-comes-next) applies.
 
 ## Start
 
@@ -73,7 +73,8 @@ in the reserved model of that table. A loop does not close when the first or sec
    evidence or criteria table. If unavailable, have a fresh reviewer redo the whole unfinished pass under the same number.
 3. **Findings on the pull request.** The reviewer posts them, or the lead posts them unchanged.
    Include reviewer label, model and both commits.
-4. **Fix.** Look at the first two rows of the [table](#decide-what-comes-next) before any fix. If neither fits, the fixer uses
+4. **Fix.** Before any fix check [all holds](#decide-what-comes-next), including the attempt and review
+   limits and repeated findings. Once the applicable checks permit a fix, the fixer uses
    `pr-fix-findings`: reproduce, fix with a failing test first, run the checks, push normally. It checks base and head
    before it writes, and stops if they moved unexpectedly. Rejected findings go to the owner, and
    extensions become issues, as that skill says.
@@ -122,15 +123,31 @@ Next: pass 2 checks C, then reviews the whole change.
 
 ## Decide what comes next
 
-The first row that fits wins. The least and the greatest number of passes, and what counts as a change, stand in the
-[PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series). If "another pass" would be one more than the
-greatest number, do not start it: post the question on the pull request and go on as the first row says. After the last allowed
-pass leave a `[sand]` as it is.
+Check each hold independently before applying the decision table, including on resume.
+The [PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series) defines review
+limits and what counts as a change.
+
+- **Implementation attempts.** If a Zazzles bug exhausted its [attempts](../../../.zazz/standards/bug-fixes.md)
+  and still needs a fix, post the issue handoff. Further fixes need owner direction. A verification
+  pass alone consumes no attempt.
+- **Review limit.** If a blocker remains on the last allowed pass or a further required pass would
+  exceed the limit, post the open findings, impact and proposal on the PR. Offer a split,
+  simplification or a further fix and review. Tell the owner and wait for their decision on
+  that PR. Leave final-pass `[sand]` unchanged.
+- **Repeated finding.** When a third pass finds another variant of the same problem, post a
+  change of approach before any fix. If it changes contract scope, ask the owner on the PR
+  and wait for explicit agreement before proceeding.
+
+When holds coincide, complete **all** applicable reports. For example, an unsuccessful third
+attempt at the review limit requires both the issue handoff and the PR proposal to the owner.
+Keep the draft and continue independent work. Verify the scope of each release on resume.
+A decision about one limit does not lift another or waive a check for [Ready](#ready).
+
+Once holds are resolved, take the first applicable action below. Recheck the limits before
+starting another pass.
 
 | Situation | Next step |
 |---|---|
-| The last allowed pass or a later one found a `[boulder]`, `[rock]` or `[pebble]` and the owner has not chosen a response | Stop before fixing. Post the open findings, impact and proposal to split, simplify or fix with another pass. Tell the owner. Leave the draft and report if unanswered. Record and follow the owner's choice when it arrives. It cannot waive the checks for [Ready](#ready) |
-| A third pass found one more form of the same problem, and the approach has not changed yet | Do not fix that form. Change the approach: a simpler rule, less scope or a split. Post the decision. If it changes the scope of the contract, post it as a question to the owner and wait as the first row says. Otherwise another pass follows |
 | A finding is neither fixed, nor rejected with evidence, nor waiting for the owner, or a comment, push or check is unfinished | Finish it. Do not start a pass |
 | A finding that a halt condition of `pr-fix-findings` stopped waits for the owner | Resolve the other findings, then wait. The comment on the pull request is the question; if nobody answers, end with your report. No pass starts before the owner has answered and the finding is fixed or rejected |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
@@ -140,6 +157,13 @@ pass leave a `[sand]` as it is.
 | None of these | Check readiness |
 
 ## Workflow evidence
+
+For Zazzles bugs, verify the [issue updates](../../../.zazz/standards/bug-fixes.md)
+due at each pass and post the reviewed head and results on the issue before Ready. Read them
+back. For all PRs check the [first-line alert](../../../.zazz/standards/pr-process.md#test-change-alert)
+against the final diff and body. A proposal seeking permission can finish review without a
+test edit. Only the decision sought by a proposal-only PR can remain pending on that PR at Ready.
+Ready never grants permission to edit. Missing required evidence holds the draft.
 
 On resume and before promotion, identify the workflow from the PR and handoff. Only PRs from
 [zazzles-improvement-loop](../zazzles-improvement-loop/SKILL.md#8-finish) require phase 8 evidence. For those PRs,
@@ -154,7 +178,7 @@ alone never authorize that change. Check each PR separately.
 
 1. **Verify.** Confirm the last pass required no change, all findings and outcomes are posted, and each criterion has
    current evidence. Check every [condition for ready](../../../.zazz/standards/pr-process.md#review-before-stacking).
-   Wait for running checks. A missing or failed required check, conflict, unresolved blocker or pending owner decision
+   Wait for running checks. A missing or failed required check, conflict, unresolved blocker or pending owner decision outside the proposal-only exception
    keeps the draft. Check [workflow evidence](#workflow-evidence) and owner holds. Report anything missing.
 2. **Prepare.** Use `pr-builder` to bring the title, description, passes and checks up to date and remove draft notes.
    A routine summary update needs no pass. Fixing a finding about the description does.

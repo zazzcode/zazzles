@@ -1,12 +1,13 @@
 # Zazzles proposal index
 
-**Updated 2026-12-26.** Start here to compare proposals and find the decision each one needs.
+**Updated 2026-12-27.** Start here to compare proposals and find the decision each one needs.
 The [implementation plan](../project/implementation-plan.md) records delivery status.
 
 ## Under consideration
 
 | Proposal | Summary | Next decision |
 | --- | --- | --- |
+| [Reviewing test changes during unattended remediation](remediation-test-review.md) · 2026-12-27 | Preserve the original suite, add regression coverage and give any proposed test change its own early review in the stack. Keep unrelated repairs moving while the owner considers the request. | Decide who marks a proposal Ready, how approval is recorded, and when an intentional demonstration can run only on the original version. |
 | [Reducing agent context costs](agent-context-tools.md) | Claude Code, Codex and Antigravity share one persistent QMD index in each of three active worktrees. Refresh changed documents automatically across 5–10 stacked PRs and prioritize each layer's active specs and standards. | Start with gopls, pilot QMD in one stack, then expand to all three. Measure tokens per correct task before deciding on Graphicle. |
 | [Language Module Hybrid Architecture](language-module-hybrid-architecture/README.md) | Share equivalent analyzer rules and keep language semantics in the existing readers. | Test one rule with Python, JS, TS and PHP. Require real-application parity, lower duplication and complexity, and independent review before expanding. |
 | [Checking saved bindings](saved-binding-validation.md) | Check the relationship between a declaration, a call and the value it uses once for both saved readers. Keep the installed Agent independent of the scanner. | None. Superseded on 2026-12-26: saved readers check structure ([what the readers check](../architecture/saved-results.md#what-the-readers-check)). |

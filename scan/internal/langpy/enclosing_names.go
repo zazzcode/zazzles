@@ -123,7 +123,11 @@ func (f *pythonFlow) noteOpen(n *sitter.Node) *analysis.Gap {
 		return nil
 	}
 	gap := f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)
-	f.keepGaps([]analysis.Gap{gap})
+	// closeEntry keeps the first occurrence of each gap. Avoid joining the
+	// whole entry so far for each individual name read.
+	if f.entryGaps != nil {
+		*f.entryGaps = append(*f.entryGaps, gap)
+	}
 	return &gap
 }
 
@@ -164,39 +168,80 @@ func (m *pythonModule) enclosingBindings(fn *sitter.Node, name string) (*sitter.
 	return nil, nil
 }
 
-// boundIn returns what binds a name in a function, and whether a global statement of the
-// function gives the name to the file. It reads bindingsIn, for which a use that is not known
-// to only read the name binds it. A nonlocal statement of a function inside, which Python allows
-// only when a function around has the name, and a type without a value count too.
-func (m *pythonModule) boundIn(fn *sitter.Node, name string) (bound []*sitter.Node, global bool) {
-	for _, at := range m.bindingsIn(fn, name) {
-		switch kind := at.Kind(); {
-		case kind == "global_statement":
-			global = global || sameNode(scopeAround(at), fn)
-		case kind == "nonlocal_statement":
-			around := scopeAround(at)
-			if around != nil {
-				around = scopeAround(around)
+type functionBindings struct {
+	bound  []*sitter.Node
+	global bool
+}
+
+// boundIn returns the read-only binding list for one name in a function,
+// and whether the function declares it global. Classify each place once
+// per module, even for names shared by many handlers.
+func (m *pythonModule) boundIn(fn *sitter.Node, name string) ([]*sitter.Node, bool) {
+	byScope := m.bindingsByScope(name)
+	if byScope.functions == nil {
+		declared := (pyLine{f: &pythonFlow{module: m}}).bindings().Declared(name)
+		byScope.functions = byScope.functionBindings(declared)
+	}
+	b := byScope.functions[fn.Id()]
+	return b.bound, b.global
+}
+
+// functionBindings groups the same candidates as bindingsIn, excluding
+// comprehension locals. Each global or nonlocal affects just one scope.
+func (s *scopedBindings) functionBindings(declared []*sitter.Node) map[uintptr]functionBindings {
+	out := map[uintptr]functionBindings{}
+	for id, places := range s.in {
+		if id == 0 {
+			continue
+		}
+		var b functionBindings
+		for _, at := range places {
+			if !inComprehension(at) {
+				b.bound = append(b.bound, at)
 			}
-			for around != nil && around.Kind() == "class_definition" {
-				around = scopeAround(around)
-			}
-			if sameNode(around, fn) {
-				bound = append(bound, at)
-			}
-		case !inComprehension(at):
-			bound = append(bound, at)
+		}
+		if len(b.bound) > 0 {
+			out[id] = b
 		}
 	}
-	if len(bound) > 0 {
-		return bound, global
-	}
-	for _, at := range (pyLine{f: &pythonFlow{module: m}}).bindings().Declared(name) {
-		if sameNode(scopeAround(at), fn) {
-			bound = append(bound, at)
+	for _, at := range s.anywhere {
+		fn := scopeAround(at)
+		if fn == nil {
+			continue
+		}
+		if at.Kind() == "global_statement" {
+			b := out[fn.Id()]
+			b.global = true
+			out[fn.Id()] = b
+			continue
+		}
+		// A nonlocal statement counts at the function around its own.
+		fn = scopeAround(fn)
+		for fn != nil && fn.Kind() == "class_definition" {
+			fn = scopeAround(fn)
+		}
+		if fn != nil {
+			b := out[fn.Id()]
+			b.bound = append(b.bound, at)
+			out[fn.Id()] = b
 		}
 	}
-	return bound, global
+	// Type-only declarations count only in scopes without a value.
+	var types map[uintptr][]*sitter.Node
+	for _, at := range declared {
+		if fn := scopeAround(at); fn != nil && len(out[fn.Id()].bound) == 0 {
+			if types == nil {
+				types = map[uintptr][]*sitter.Node{}
+			}
+			types[fn.Id()] = append(types[fn.Id()], at)
+		}
+	}
+	for id, places := range types {
+		b := out[id]
+		b.bound = places
+		out[id] = b
+	}
+	return out
 }
 
 // inComprehension reports a place in a comprehension, which has a scope of its own: of all that

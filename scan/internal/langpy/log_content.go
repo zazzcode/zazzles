@@ -51,7 +51,7 @@ func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument bool) bool {
 	}
 	if fn.Kind() == "identifier" { // print, or a function of the module logging
 		if name := pyText(m, fn); name == "print" {
-			return l.builtin(name)
+			return l.builtin(name, fn)
 		}
 		return l.imported(fn)
 	}
@@ -89,7 +89,7 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 		return l.paths.FactAt(parse.Span(m.file, n))
 	case "identifier":
 		name := pyText(m, n)
-		if (name == "__name__" || name == "__file__") && l.builtin(name) {
+		if (name == "__name__" || name == "__file__") && l.builtin(name, n) {
 			return true
 		}
 		b := l.once(n)
@@ -101,7 +101,7 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 			return l.harmless(b.Parent.ChildByFieldName("right"), names+1)
 		case "for_statement":
 			right := b.Parent.ChildByFieldName("right")
-			return right != nil && right.Kind() == "call" && pyText(m, right.ChildByFieldName("function")) == "range" && l.builtin("range")
+			return right != nil && right.Kind() == "call" && pyText(m, right.ChildByFieldName("function")) == "range" && l.builtin("range", right)
 		}
 	case "call":
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
@@ -122,9 +122,9 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 		}
 		switch name := pyText(m, fn); {
 		case name == "len" || name == "bool" || name == "isinstance":
-			return l.builtin(name)
+			return l.builtin(name, fn)
 		case name == "str":
-			return l.builtin(name) && arguments()
+			return l.builtin(name, fn) && arguments()
 		case fn.Kind() == "attribute" && pyText(m, fn.ChildByFieldName("attribute")) == "format":
 			object := fn.ChildByFieldName("object")
 			return object.Kind() == "string" && l.harmless(object, names) && arguments()
@@ -180,7 +180,7 @@ func (l pyLine) imported(n *sitter.Node) bool {
 	if n == nil || m.bindingIndex().dynamic {
 		return false
 	}
-	all := l.bindings().All(pyText(m, n))
+	all := l.bindings().Visible(pyText(m, n), n.StartByte())
 	if len(all) == 1 && all[0].Parent.Kind() == "aliased_import" {
 		return true
 	}
@@ -199,9 +199,9 @@ func (l pyLine) bindings() *parse.Bindings {
 	return m.names
 }
 
-// builtin reports a builtin whose name this file binds nowhere.
-func (l pyLine) builtin(name string) bool {
-	return l.f.builtin(name) && len(l.bindings().All(name)) == 0 && !l.f.module.bindingIndex().dynamic
+// builtin reports a builtin with no competing binding at the read.
+func (l pyLine) builtin(name string, at *sitter.Node) bool {
+	return l.f.builtin(name) && len(l.bindings().Visible(name, at.StartByte())) == 0 && !l.f.module.bindingIndex().dynamic
 }
 
 // once returns the one binding of a name that is read at n.
@@ -214,6 +214,31 @@ func (l pyLine) once(n *sitter.Node) *parse.Binding {
 	return b
 }
 
+// typeBinding follows only the declared name through type wrappers. The
+// right side of an alias, bounds and generic arguments are uses. The type
+// parameters of an alias are scoped to that alias, not to its function.
+func typeBinding(name, parent *sitter.Node) bool {
+	for parent != nil {
+		switch parent.Kind() {
+		case "type", "generic_type", "constrained_type", "splat_type":
+			for prev := name.PrevNamedSibling(); prev != nil; prev = prev.PrevNamedSibling() {
+				if !prev.IsExtra() {
+					return false
+				}
+			}
+		case "type_alias_statement":
+			return sameNode(parent.ChildByFieldName("left"), name)
+		case "type_parameter":
+			fn := parent.Parent()
+			return fn != nil && fn.Kind() == "function_definition" && sameNode(fn.ChildByFieldName("type_parameters"), parent)
+		default:
+			return false
+		}
+		name, parent = parent, parent.Parent()
+	}
+	return false
+}
+
 var pyBindingForms = parse.BindingForms{
 	Names:     func(kind, _ string) bool { return kind == "identifier" },
 	Functions: map[string]bool{"function_definition": true, "lambda": true},
@@ -224,7 +249,7 @@ var pyBindingForms = parse.BindingForms{
 		switch parent {
 		case "argument_list", "binary_operator", "boolean_operator", "comparison_operator", "not_operator", "unary_operator", "interpolation",
 			"conditional_expression", "return_statement", "set", "pair", "subscript", "slice", "if_statement",
-			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "relative_import", "expression_statement", "type", "generic_type", "union_type":
+			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "relative_import", "expression_statement", "type", "generic_type", "splat_type", "union_type":
 			return true
 		case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
 			return field == "right"
@@ -250,6 +275,7 @@ var pyBindingForms = parse.BindingForms{
 		}
 		return false
 	},
+	Scoped:   typeBinding,
 	Declares: declaresOnly,
 }
 

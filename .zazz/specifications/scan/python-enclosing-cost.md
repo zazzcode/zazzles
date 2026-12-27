@@ -5,7 +5,7 @@ A module's syntax stays fixed throughout analysis, so the reader can share the o
 Values and unresolved locations stay with their route. Entry completion already deduplicates gaps in first-seen order, so individual name reads can append each gap without rebuilding the earlier set.
 
 The `scan/internal/langpy` package owns Python syntax and keeps its binding index within the module.
-The shared consumer `parse.Assemble` in `scan/internal/parse` receives the `*analysis.AnalysisReport` from `langpy.Run` through the pipeline.
+The pipeline passes the Python reader’s `*analysis.AnalysisReport` to the shared consumer `parse.Assemble` in `scan/internal/parse`.
 The report keeps the existing `analysis.EntryPoint`, `analysis.Gap` and `analysis.CandidateUse` records. No syntax nodes cross this boundary.
 
 ## Scope and exclusions

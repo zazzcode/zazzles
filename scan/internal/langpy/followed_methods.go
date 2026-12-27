@@ -12,11 +12,12 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// This file follows a call to the method of a project class, and a call of a function with a
-// bare * among its parameters. It only adds records: a call is noted with the state at the call
-// while an entry is read as before, and the noted calls run when every other record of the
-// report is finished. So nothing that they find can change a value, a gap, a limit or a record
-// of the earlier reading. The contract is .zazz/specifications/scan/python-reading-repairs.md.
+// This file follows a call to the method of a project class, a call of a function with a bare *
+// among its parameters, and a call that only an import * resolves (star_imports.go). It only
+// adds records: a call is noted with the state at the call while an entry is read as before, and
+// the noted calls run when every other record of the report is finished. So nothing that they
+// find can change a value, a gap, a limit or a record of the earlier reading. The contract is
+// .zazz/specifications/scan/python-reading-repairs.md.
 
 // methodCalls is the limit of calls that one entry follows here. The depth is that of boundHelper.
 const methodCalls = 24
@@ -25,13 +26,23 @@ const methodCalls = 24
 var followMethodsOff bool
 
 type followedMethods struct {
-	noted   []notedCall
-	budgets map[string]*methodBudget // by invocation
+	noted []notedCall
+	// starred are the noted calls that go through a star. They run after all others.
+	starred []notedCall
+	budgets map[budgetOf]*methodBudget
+	beyond  []analysis.Span // calls of a name that the search through the stars did not finish
 	targets map[callSite]*methodTarget
 	facts   *classFacts
 }
 
+// budgetOf is one limit of an entry: calls through a star have their own, with all that runs in them.
+type budgetOf struct {
+	invocation string
+	star       bool
+}
+
 type methodBudget struct {
+	star        bool
 	noted, work int
 	cut         *analysis.Span // the first call that was left out
 }
@@ -47,16 +58,25 @@ type notedCall struct {
 }
 
 // methodTarget is the function that a call runs. bound: it gets the object or the class first.
+// star: only an import * gives the function or the class.
 type methodTarget struct {
-	callable *pythonBoundCallable
-	bound    bool
+	callable    *pythonBoundCallable
+	bound, star bool
 }
 
-// noteMethod notes a call of a method that the flow itself does not enter.
+// noteMethod notes a call of a method, or of a function that only a star gives. The flow itself
+// does not enter them.
 // unread: the earlier reading did not read its arguments.
 func (f *pythonFlow) noteMethod(call *sitter.Node, values, named []pythonValue, unread bool) {
 	fn := unwrapped(pyField(call, "function"))
-	if !f.notes(call) || fn == nil || fn.Kind() != "attribute" {
+	if !f.notes(call) || fn == nil {
+		return
+	}
+	if t := f.starredFunction(call, fn); t != nil {
+		f.note(notedCall{call: call, target: *t, values: values, named: named, unread: unread})
+		return
+	}
+	if fn.Kind() != "attribute" {
 		return
 	}
 	object, name := pyField(fn, "object"), pyText(f.module, pyField(fn, "attribute"))
@@ -127,12 +147,13 @@ func (f *pythonFlow) notes(call *sitter.Node) bool {
 func (f *pythonFlow) note(c notedCall) {
 	m := &f.set.methods
 	if m.budgets == nil {
-		m.budgets = map[string]*methodBudget{}
+		m.budgets = map[budgetOf]*methodBudget{}
 	}
-	b := m.budgets[f.invocation.ID]
+	key := budgetOf{f.invocation.ID, c.target.star || f.budget != nil && f.budget.star}
+	b := m.budgets[key]
 	if b == nil {
-		b = &methodBudget{}
-		m.budgets[f.invocation.ID] = b
+		b = &methodBudget{star: key.star}
+		m.budgets[key] = b
 	}
 	if b.noted >= methodCalls || f.depth >= 3 {
 		b.leaveOut(f.module, c.call)
@@ -146,7 +167,31 @@ func (f *pythonFlow) note(c notedCall) {
 	s.entryGaps, s.configuredLogs, s.followed = &[]analysis.Gap{}, &parse.ConfiguredLogging{}, &wsgiFollowed{}
 	s.templateUsed, s.sqlWork, s.sqlDepth = nil, nil, 0
 	c.flow, s.budget = s, b
+	if b.star {
+		m.starred = append(m.starred, c)
+		return
+	}
 	m.noted = append(m.noted, c)
+}
+
+// starredFunction returns the function that a call runs when only an import * gives it, or
+// gives another one than the import by name that the flow follows.
+func (f *pythonFlow) starredFunction(call, fn *sitter.Node) *methodTarget {
+	root, _, _ := strings.Cut(pyText(f.module, fn), ".")
+	if f.set.staticInvalid[f.module.file+":"+root] {
+		return nil
+	}
+	found := f.set.starredAt(f.module, fn)
+	if found.full {
+		f.set.methods.beyond = append(f.set.methods.beyond, parse.Span(f.module.file, call))
+	}
+	if !found.star || found.node == nil || found.node.Kind() != "function_definition" || f.set.staticInvalid[found.module.file+":"+functionName(found.pythonDefinition)] {
+		return nil
+	}
+	if m, key := f.set.resolve(f.module, pyText(f.module, fn), 0); m != nil && m.funcs[key] != nil && m.funcs[key].Id() == found.node.Id() {
+		return nil
+	}
+	return &methodTarget{star: true, callable: &pythonBoundCallable{module: found.module, fn: found.node, open: !found.sure}}
 }
 
 func (b *methodBudget) leaveOut(m *pythonModule, call *sitter.Node) {
@@ -157,7 +202,8 @@ func (b *methodBudget) leaveOut(m *pythonModule, call *sitter.Node) {
 }
 
 // followMethods runs the noted calls, also those that they note themselves, and adds the
-// records that the entries do not have. Every other record of the report is finished.
+// records that the entries do not have. Every other record of the report is finished. The calls
+// through a star run after the others.
 func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	type path struct {
 		entry, kind   string
@@ -179,9 +225,21 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	for _, g := range out.Gaps {
 		gaps[g] = true
 	}
+	leftOut := func(g analysis.Gap) {
+		if !gaps[g] {
+			gaps[g] = true
+			out.Gaps = append(out.Gaps, g)
+		}
+	}
 	writes := maps.Clone(s.writes)
 	added, same := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts}, map[string]bool{}
-	for i := 0; i < len(s.methods.noted); i++ {
+	for i := 0; ; i++ {
+		if i == len(s.methods.noted) {
+			s.methods.noted, s.methods.starred = append(s.methods.noted, s.methods.starred...), nil
+		}
+		if i == len(s.methods.noted) {
+			break
+		}
 		c := s.methods.noted[i]
 		s.methods.noted[i] = notedCall{} // its state is not needed again
 		if !invocations[c.flow.invocation.ID] {
@@ -202,16 +260,22 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 			added.Uses = append(added.Uses, u)
 		}
 		for _, g := range found.Gaps {
-			if !gaps[g] {
-				gaps[g] = true
-				out.Gaps = append(out.Gaps, g)
-			}
+			leftOut(g)
 		}
 	}
 	for _, c := range out.InvocationContexts {
-		if b := s.methods.budgets[c.ID]; b != nil && b.cut != nil {
-			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("An entry calls more methods than are followed: the limit is %d calls and a depth of 3", methodCalls), At: *b.cut})
+		for _, star := range []bool{false, true} {
+			if b := s.methods.budgets[budgetOf{c.ID, star}]; b != nil && b.cut != nil {
+				what := "methods"
+				if star {
+					what = "functions of an import *"
+				}
+				leftOut(analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("An entry calls more %s than are followed: the limit is %d calls and a depth of 3", what, methodCalls), At: *b.cut})
+			}
 		}
+	}
+	if len(s.methods.beyond) > 0 {
+		leftOut(analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("A name leads through more than %d places of an import *, and its function is not followed", maxImportPlaces), At: s.methods.beyond[0]})
 	}
 	s.writes = writes // what the methods store is not linked to a page
 	s.linkStorage(added)
@@ -249,6 +313,9 @@ func (s *pythonSet) runNoted(c notedCall, entries []analysis.EntryPoint) (out *a
 		// self or cls. It has no source of its own: what an object holds is not read here.
 		values = append([]pythonValue{{unknown: true}}, values...)
 	}
+	if c.target.callable.open {
+		f.openGap(c.call, pyText(f.module, c.call.ChildByFieldName("function")))
+	}
 	f.boundHelper(c.call, c.target.callable, values, c.named...)
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	return out
@@ -268,15 +335,24 @@ func (s *pythonSet) methodCalled(m *pythonModule, call *sitter.Node) *methodTarg
 	s.methods.targets[site] = nil
 	fn := unwrapped(call.ChildByFieldName("function"))
 	name := pyText(m, fn.ChildByFieldName("attribute"))
-	r, ok := s.receiverOf(m, unwrapped(fn.ChildByFieldName("object")))
-	if !ok {
+	object, star := unwrapped(fn.ChildByFieldName("object")), false
+	open := false // an import * can give another class
+	r, ok := s.receiverOf(m, object, func(m *pythonModule, n *sitter.Node) (pythonDefinition, bool) {
+		d, ok := s.boundOnce(m, n)
+		open = open || ok && s.replacedHere(m, n)
+		return d, ok
+	})
+	if !ok && s.hasStars {
+		r, star = s.receiverOf(m, object, s.starredOnce)
+	}
+	if !ok && !star {
 		return nil
 	}
 	method := s.methodIn(r.class, name)
 	if method.unsure || method.node == nil || r.below && s.overridden(r.class, name, method) {
 		return nil
 	}
-	t := &methodTarget{callable: &pythonBoundCallable{module: method.module, fn: method.node}}
+	t := &methodTarget{star: star, callable: &pythonBoundCallable{module: method.module, fn: method.node, open: open || s.ownerOf(r.class).doubt != nil}}
 	switch marks := decoratorNames(method.module, method.node); {
 	case slices.Contains(marks, "staticmethod"):
 	case slices.Contains(marks, "classmethod"):
@@ -295,7 +371,23 @@ type methodReceiver struct {
 	isClass, below bool
 }
 
-func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node) (methodReceiver, bool) {
+// lookup finds what a name stands for when it has one binding.
+type lookup func(*pythonModule, *sitter.Node) (pythonDefinition, bool)
+
+func (s *pythonSet) boundOnce(m *pythonModule, n *sitter.Node) (pythonDefinition, bool) {
+	return s.boundTo(m, n, false)
+}
+
+// starredOnce finds a name in a file with an import * too, when only one statement can give it.
+func (s *pythonSet) starredOnce(m *pythonModule, n *sitter.Node) (pythonDefinition, bool) {
+	if d, ok := s.boundOnce(m, n); ok {
+		return d, true
+	}
+	found := s.starredAt(m, n)
+	return found.pythonDefinition, found.sure && found.once
+}
+
+func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node, look lookup) (methodReceiver, bool) {
 	if object == nil {
 		return methodReceiver{}, false
 	}
@@ -303,12 +395,12 @@ func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node) (methodRece
 	if object.Kind() != "call" {
 		if object.Kind() == "identifier" {
 			if bindings := m.bindingsOf(object); len(bindings) == 1 {
-				if r, ok := s.receiverParameter(m, bindings[0], pyText(m, object)); ok {
+				if r, ok := s.receiverParameter(m, bindings[0], pyText(m, object), look); ok {
 					return r, true
 				}
 			}
 		}
-		d, ok := s.boundTo(m, object, false)
+		d, ok := look(m, object)
 		if ok && d.node.Kind() == "class_definition" {
 			return methodReceiver{class: d, isClass: true}, true
 		}
@@ -317,16 +409,16 @@ func (s *pythonSet) receiverOf(m *pythonModule, object *sitter.Node) (methodRece
 		}
 		made = d
 	}
-	class, ok := s.boundTo(made.module, unwrapped(made.node.ChildByFieldName("function")), false)
+	class, ok := look(made.module, unwrapped(made.node.ChildByFieldName("function")))
 	return methodReceiver{class: class}, ok && class.node.Kind() == "class_definition"
 }
 
 // receiverParameter reads the class of a parameter: its declared type, or for the first one of
 // a method the class around it.
-func (s *pythonSet) receiverParameter(m *pythonModule, binding *sitter.Node, name string) (methodReceiver, bool) {
+func (s *pythonSet) receiverParameter(m *pythonModule, binding *sitter.Node, name string, look lookup) (methodReceiver, bool) {
 	switch binding.Kind() {
 	case "typed_parameter", "typed_default_parameter":
-		class, ok := s.declaredClass(m, binding.ChildByFieldName("type"), 0)
+		class, ok := s.declaredClass(m, binding.ChildByFieldName("type"), look, 0)
 		if ok && slices.ContainsFunc(s.basesOf(class), func(b classBase) bool { return b.kind == harmlessBase && b.name == "Protocol" }) {
 			ok = false // a class that fits a protocol does not name it
 		}
@@ -345,7 +437,7 @@ func (s *pythonSet) receiverParameter(m *pythonModule, binding *sitter.Node, nam
 
 // declaredClass reads a type that names one class: X, "X", mod.X, Optional[X], X | None and
 // Annotated[X, ...].
-func (s *pythonSet) declaredClass(m *pythonModule, n *sitter.Node, depth int) (pythonDefinition, bool) {
+func (s *pythonSet) declaredClass(m *pythonModule, n *sitter.Node, look lookup, depth int) (pythonDefinition, bool) {
 	n = unwrapped(n)
 	if n == nil || depth > 8 {
 		return pythonDefinition{}, false
@@ -354,10 +446,10 @@ func (s *pythonSet) declaredClass(m *pythonModule, n *sitter.Node, depth int) (p
 	ok := false
 	switch n.Kind() {
 	case "type":
-		return s.declaredClass(m, n.NamedChild(0), depth+1)
+		return s.declaredClass(m, n.NamedChild(0), look, depth+1)
 	case "identifier", "attribute":
-		if d, ok = s.boundTo(m, n, false); ok && (d.node.Kind() == "subscript" || d.node.Kind() == "generic_type") {
-			return s.declaredClass(d.module, d.node, depth+1) // Dep = Annotated[X, ...]
+		if d, ok = look(m, n); ok && (d.node.Kind() == "subscript" || d.node.Kind() == "generic_type") {
+			return s.declaredClass(d.module, d.node, look, depth+1) // Dep = Annotated[X, ...]
 		}
 	case "string":
 		text, _ := pyLiteral(m, n)
@@ -375,15 +467,15 @@ func (s *pythonSet) declaredClass(m *pythonModule, n *sitter.Node, depth int) (p
 		}
 		switch s.qualified(m, pyText(m, head)) {
 		case "typing.Optional", "typing.Annotated", "typing_extensions.Annotated":
-			return s.declaredClass(m, inner, depth+1)
+			return s.declaredClass(m, inner, look, depth+1)
 		}
 	case "binary_operator", "union_type":
 		if n.NamedChildCount() == 2 {
 			left, right := n.NamedChild(0), n.NamedChild(1)
 			if pyText(m, right) == "None" {
-				return s.declaredClass(m, left, depth+1)
+				return s.declaredClass(m, left, look, depth+1)
 			} else if pyText(m, left) == "None" {
-				return s.declaredClass(m, right, depth+1)
+				return s.declaredClass(m, right, look, depth+1)
 			}
 		}
 	}

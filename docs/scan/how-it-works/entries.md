@@ -268,17 +268,38 @@ A Flask, FastAPI or Quart decorator with a literal path inside a function can be
 through a followed call. Not every decorator is read both ways
 ([issue 725](https://github.com/zazzcode/zazzles/issues/725)). When both ways give the same method and path, the entry read
 where the decorator stands stays. The entry of the call is left out when the handler uses no name which the call hands over
-and no mount is read through the call only. When the methods are known only through the call, a call that is not followed can
-be missing without a gap ([issue 735](https://github.com/zazzcode/zazzles/issues/735)).
+and no mount is read through the call only. When only the call supplies the methods, the decorator keeps its own
+`ALL` entry alongside the specific method. This keeps the handler’s other branches visible even when a second call is missed.
 
 Taken along is only what the scan reads as a text, a whole number, `True`, `False` or `None`, or as an object or class of the
 project. Any other value is not taken along, for example a function, a list, an object of a library or a setting from the
-environment; its name can still mean the one of the file ([issue 696](https://github.com/zazzcode/zazzles/issues/696)). An
-object or a class takes its name in the handler, and its value is not known; a route definition of aiohttp or Django counts as
+environment. The value of an object or a class is not known in the handler; a route definition of aiohttp or Django counts as
 an object.
 
-This holds for the arguments of the call, for the names that the function assigns before the decorator, and for those that the
-file assigns above the function. With `DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` can have two
+When a function around the handler has a name as a parameter, by an assignment, a loop, a `with` statement, a `def` or a `class`,
+the handler does not get the value that the file has under that name; `global` gives the name back to the file. The value is
+known when a followed call hands it over. Limit: when the function or the file sets the name again, the entry of the call can
+keep the first text ([issue 745](https://github.com/zazzcode/zazzles/issues/745)).
+
+So with `page = '<p>{{ q }}</p>'` in the file and a handler inside `def setup(page):`, the entry read where the decorator stands
+does not count the output of `render_template_string(page, q=request.args['q'])` as escaped. Its protection is not known, and
+the record names `page`.
+
+- An import in the function is read as an import. When it hides a name that the scan knows, such as a function of the file or
+  `request`, the route has the gap below. A function of a project file that is imported there is not followed
+  ([issue 758](https://github.com/zazzcode/zazzles/issues/758)).
+- A text of the file that is handed over under its own name, as in `wire(card)` with `def wire(card)`, is not known in the handler
+  when the handler gives `card` to a function of a package, such as `render_template_string`.
+- A call on a logger, a Jinja environment, a path object or the application of the file is still recorded under a parameter of
+  that name.
+- A function of the file that is handed over under its own name, as in `setup(run)`, is not followed under the route. In the same
+  way a parameter `request` hides the `request` of Flask.
+- Where the handler calls, reads or hands on such a name in a statement that is read, and its value is not known, the route has
+  the gap `python_value_unresolved` with the name. An object that the function gets from a package, as in `app = Flask(__name__)`,
+  leaves no gap, unless its name is also one of the file or of the language, as in `print = functools.partial(print)`.
+
+A call hands over its arguments, the names that the function assigns before the decorator, and those that the file assigns
+above the function. With `DB = 'd'` above the function, a handler that runs `sqlite3.connect(DB)` can have two
 entries with the same finding ([issue 702](https://github.com/zazzcode/zazzles/issues/702)).
 
 ## Limits and nuances

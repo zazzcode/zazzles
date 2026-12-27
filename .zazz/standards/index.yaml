@@ -233,6 +233,7 @@ standards:
         - .github/workflows/
       activities:
         - writing or reviewing Go unit, golden-file, graph-fixture, or end-to-end tests
+        - protecting existing tests during bug fixes and reviewing requests to change expectations
         - deciding what evidence a change must carry before it lands on stage
     purpose: >-
       Deterministic, network-free table-driven Go tests, race-detector and parallel-equivalence checks,
@@ -241,10 +242,26 @@ standards:
       parsing fixtures, graph fixtures for path tracking, and semantic adapter stubbing are written
       for Code Scan.
 
+  - file: bug-fixes.md
+    applies_to:
+      paths: []
+      activities:
+        - taking or resuming a Zazzles bug, reading the issue and confirming the contract before edits
+        - reproducing a defect, adding regression coverage, fixing it or investigating a failed attempt
+        - checking a Code Scan tracing defect against every applicable language reader
+        - posting issue progress, recording blockers or handing an unresolved bug to another agent
+        - reviewing a bug fix, verifying its evidence before Ready and confirming resolution after merge
+    purpose: >-
+      Start here for a bug in any Zazzles component, even before a branch or pull request exists.
+      The lead checks the issue, records attempts and verifies closure. Authors and reviewers
+      follow testing.md for existing tests and pr-process.md for review and alerts.
+      Only Code Scan tracing fixes require the comparison across languages.
+
   - file: pr-process.md
     applies_to:
       paths: []
       activities:
+        - preparing or checking the warning for a proposed or actual change to existing tests
         - creating PRs, writing PR titles and bodies
         - reviewing or merging PRs into stage
         - preparing release PRs into main

@@ -24,7 +24,7 @@ const (
 // their shape (general_routes.go), then functions that the project does not call
 // (function_roots.go). Both work without the name of a framework, so a record says that
 // the code around the handler was not read, and it is never Protected.
-func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonRoute, entry string) {
+func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
 	g := s.generalRoutes(out, known, entry)
 	s.noteEntries(g.routes)
 	for _, r := range g.routes {
@@ -40,12 +40,18 @@ func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonR
 	used := s.functionRoots(out, g.classes, append(slices.Clone(known), g.routes...), entry)
 	for _, r := range g.unread {
 		if !used[r.route.ID] {
-			registration := r.site.evidence("entry_registration", r.decorator)
-			e := parse.HTTPEntry(r.route, registration, generalInstance(r.site))
-			e.Gaps = r.gaps
-			parse.RegisterInvocation(out, e, nil, "decorator_registration", nil, r.gaps)
+			r.registerUnread(out)
 		}
 	}
+	return g
+}
+
+// registerUnread adds the entry of a route whose handler is not read.
+func (r pythonRoute) registerUnread(out *analysis.AnalysisReport) {
+	registration := r.site.evidence("entry_registration", r.decorator)
+	e := parse.HTTPEntry(r.route, registration, generalInstance(r.site))
+	e.Gaps = r.gaps
+	parse.RegisterInvocation(out, e, nil, "decorator_registration", nil, r.gaps)
 }
 
 // handlerName is the name of the handler of a route that is known by its form, as the
@@ -182,6 +188,8 @@ type pythonOwner struct {
 	// names are the methods and fields that the classes of the project define.
 	names   map[string]bool
 	methods map[string]*pythonBoundCallable
+	// doubt: an import * can put another class in the place of a base class that was read.
+	doubt *analysis.Gap
 }
 
 // pythonDefinition is a function, a lambda or a class with the module it stands in.
@@ -236,6 +244,10 @@ func (s *pythonSet) owner(class pythonDefinition) *pythonOwner {
 				continue
 			}
 			if d, ok := s.definition(c.module, b); ok && d.node.Kind() == "class_definition" {
+				if o.doubt == nil && s.replacedHere(c.module, b) {
+					gap := importGap(pyText(c.module, b), parse.Span(c.module.file, b))
+					o.doubt = &gap
+				}
 				read(d)
 			} else if !plainBases[strings.Split(s.qualified(c.module, pyText(c.module, b)), ".")[0]] {
 				o.outside = true

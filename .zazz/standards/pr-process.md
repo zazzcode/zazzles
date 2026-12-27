@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-23
+last_updated_at: 2026-12-27
 ---
 
 # PR process
@@ -172,6 +172,35 @@ distinct from the excluded product capability of scanning target repositories fo
 # no CVE identifier; remediation context is invisible in PR lists
 # and the changelog
 ```
+
+## Test change alert
+
+The author MUST compare against the pinned base, including test helpers, fixtures, baselines,
+runner configuration and CI selection. For a proposed or actual change to existing tests the
+**first line of the PR body** MUST be the matching warning below. Keep scope labels in the title.
+The warning MUST precede the usual links and summary, including after every PR body refresh.
+
+- **🚨 Test change requested — owner approval required** for a proposal before edits.
+- **🚨 Existing tests changed — additional review required** for a diff that changes existing coverage.
+
+Immediately below it, the author MUST identify affected tests, old and proposed expectations or
+selection, why, evidence, risks and replacement coverage. Link the owner decision or explicitly
+say approval is pending. The reviewer MUST compare the notice to the diff, verify authorization
+where required and report an absent or misleading warning as a blocking `[rock]`. An unapproved
+repair edit MUST be held under [testing](testing.md#protect-existing-tests-during-a-repair).
+An owner decision sought by a proposal-only draft MAY remain pending at Ready for that
+proposal. The repair MUST wait for any decision that affects its acceptance. After approval
+the author MUST return the proposal to draft before editing, update the alert and renew review
+and checks on the changed head. A warning grants no permission. A PR adding only new cases SHOULD identify them as new coverage
+in verification and needs no alert. Editing an existing assertion in a new file still counts.
+
+### Desired ✅
+
+> **🚨 Test change requested — owner approval required**
+>
+> The invoice case expects another customer's record. The report requires a refusal. The
+> reproduction shows access today. Keep a control for the owner to catch denial to both users.
+> Approval pending. This draft contains only the request.
 
 ## Draft-first, human merge
 

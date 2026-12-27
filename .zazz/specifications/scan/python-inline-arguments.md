@@ -27,27 +27,30 @@ Any other occurrence of the name in that function leaves the mapping open, in wh
 stands. There is no lookup of scopes and no list of ways to change a dictionary.
 
 The same check holds for **what the dictionary is made of**. A variable that is written in the
-dictionary and occurs again before the call ends leaves the mapping open, whatever its type: the
-dictionary holds the object, and any use can change it. Occurrences in a function inside always count.
-So do those in the same statement of the function as the call, because a loop can run them first.
-Imports, functions and builtins are no variables here.
+dictionary and occurs again where it can run before the call leaves the mapping open, whatever its type:
+the dictionary holds the object, and any use can change it. That is up to the end of the statement of the
+call, or of the `for` or `while` around it, and anywhere in a function inside. An `else` branch, an
+`except` and code after the call do not count. Imports, functions and builtins are no variables here.
+
+Such a use changes an object and not which object the entry is. So an output that escapes the **whole**
+entry (`{{ q }}`, no field, no `|safe`, autoescape on) stays escaped, with the gap. The page escapes the
+text of the object, whatever is in it: a text and a number cannot change, and of a list or a dictionary
+the text of the container is escaped, also when an element is markup. An object of a call that is not
+read can say itself that it is markup (`__html__`), so it becomes `unknown`. So does every entry when the
+name of the mapping has another use, because an entry can then be replaced.
 
 What follows from "keep and add":
 
-- An output of a name that no read mapping holds takes the value of the open mapping itself.
+- An output of a name that no read mapping holds takes the value of the open mapping itself. A name that is a field of
+  an open mapping also gets what the mapping holds beyond its fields: `{'q': ''} | request.args`.
 - "Open" is applied where the output is recorded, so it holds for a field at any depth.
-- An entry of which nothing is known (no source, no constant) gives the gap where the template writes it.
+- An entry of which nothing is known (no source, no constant) gives the gap where the template writes it. A name
+  that is in no mapping, such as `request.path` or a loop variable, says nothing about a mapping that is read.
 - `source` is taken from any read mapping. A mapping whose text is not known, or that is not read, stays the possible template text as a whole.
-- Request data next to a text that is not known gives the gap `template_parse_unresolved` on the route, also in the plain form.
-
-**When a record of `stage` is replaced.** `stage` takes the first argument for the template text, also when
-it is `**data` and the text is given as `source=` or as a key. Its `template_injection_candidate` and raw
-XSS record are replaced only when the text is a known constant **and** the outputs of that text are
-recorded with every source of the first argument. Those records name the same request data at the same
-call. They say how the template writes it: raw with `|safe`, escaped as for `q=q`, or `unknown` with the
-gap when the mapping is open. A text that is known and given by name cannot come from the data. In every
-other case (unknown text, an expression, a loop, a value that is not written) the record of `stage` stays.
-A kept XSS record never says `encoded`: that nothing escapes a template text is all that is known there.
+- **The text itself.** It is known only as a constant that no unread call got. The reader gives the constant
+  argument of such a call as its value, so `layout('<p>{{ q }}</p>')`, `gettext(...)` and `open('page.html').read()`
+  look like constants. A mark on the value (`passed`) says so. The outputs of that text are recorded, the
+  records of `stage` stay, and the route gets the gap `template_parse_unresolved`, also in the plain form.
 
 **Why a check of the name and not of the value.** The value at the call has the fields, but not who else
 holds the dictionary. The reader does not run class bodies, functions that it does not call, or unread
@@ -73,17 +76,41 @@ Those that open a mapping are gaps, pinned in `TestPythonInlineArgumentsOnlyDict
   same function. The mapping is reported as open although it did not change (review 3 found the class body).
 - The function only reads an entry, `ctx['q']`. What it reads can be changed through that.
 - The name is only the name of an argument, `log(ctx=1)`, or the mapping is grouped, `**(ctx)`.
-- A variable in the dictionary is only read between the dictionary and the end of the call, as in `log(q)`.
-  In 16,928 Python files of a local package installation, 47 dictionaries pass the name rule. Any later
-  occurrence of any name would open 22 of them, and this rule about 5 (11 %), measured with a script
-  that approximates it. The rule does not ask whether the value is a text: none of the 5 was one that a
-  literal or a conversion shows, and the scanner does not tell a list of request values from one value.
-- The dictionary is a parameter, belongs to the function around or to the module, or is built by a call, a
-  merge or several assignments. The assignment has to be in the function of the call itself.
-- The module calls `exec`, `eval`, `globals`, `locals`, `vars` or `setattr`. A change through a frame object is not seen.
+- A variable in the dictionary is only read between the dictionary and the call, as in `log(q)`. The route has
+  the gap, and only an output that does not escape the whole entry becomes `unknown`. In 16,928 Python files
+  of a local package installation, 47 dictionaries pass the name rule, and this opens about 5 of them (11 %),
+  measured with a script that approximates the rule.
+- A mapping unpacked inside another one, `{'q': '', **request.args}`: the reader does not have its value, so there is the gap and no record.
 - An object in the dictionary that changes through another name is missed, as it is for `q=value`.
 - A request value that a known text does not write keeps the template record of `stage` when the mapping is
   the first argument. That is a false record that `stage` has too.
+- A helper of the project with `**kw` in its signature is outside this change ([issue 805](https://github.com/zazzcode/zazzles/issues/805)).
+
+## Exception for the owner
+
+"None moves closer to Protected" does not hold by the letter here. It needs the owner's explicit acceptance.
+
+`stage` takes the first argument for the template text, also when it is `**data` and the text is a known
+constant given as `source=` or as a key. This change removes the `template_injection_candidate` there, and
+the XSS record says what the template does with the data. Over the 780 generated programs, counted per
+record and request read:
+
+| Record of `stage` | Now | Count |
+|---|---|---|
+| XSS, raw | `encoded` | 36 |
+| XSS, raw | `unknown`, with the gap | 42 |
+| XSS, `unknown` | `encoded` | 8 |
+| XSS, `encoded` | `unknown` | 104 |
+| Template injection | removed, in 286 programs | – |
+
+Every request read of `stage` is still in an XSS record of the same call. The correction is right for a
+text that is really known: Flask takes `source` for the template and nothing else, so the data cannot be
+in the template text, and `{{ q }}` escapes it as it does for `q=q`. For any other text the records of `stage` stay.
+
+The new route gaps have two effects outside the record: coverage of an authored check needs a route
+without gaps (`scan/internal/analysis/coverage_python.go`), so such a route no longer counts as covered,
+and the gaps go to the decision model as `entry_gaps` (`scan/internal/judge/entry_context.go`). Both were
+found by reading, not measured in a live scan.
 
 ## Cross-reader comparison
 
@@ -108,15 +135,18 @@ How arguments are written stays with each reader.
 
 ## Verification
 
-One PR against `stage`, 9 counted files. Synthetic programs based on the issue in `TestPythonInlineArguments*`.
+One PR against `stage`, 10 counted files. Synthetic programs based on the issue in `TestPythonInlineArguments*`.
 Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
 
-`TestPythonInlineArgumentsAgreeWithNamedForm` searches instead of listing. It builds 567 programs: 21 ways
-to give the data, 9 texts (7 known, 2 not known) and 3 places for the text. Each is compared with the program
+`TestPythonInlineArgumentsAgreeWithNamedForm` searches instead of listing. It builds 780 programs: 26 ways
+to give the data, 10 texts (7 known, 3 not known) and 3 places for the text. Each is compared with the program
 that gives the text by position and the data by name. No program may credit an escape that the named form
-does not have, lose a raw value or a source without the gap at the call, or leave nothing. 213 fail on
-`stage`, 80 on `0ae5486fc`, none now. `TestPythonInlineArgumentsKeepsTemplateRecord` holds the rule for the records of `stage`.
+does not have, lose a raw value without the gap at the call, lose a request read, or leave nothing. A text that is
+not known must have the gap in both. One way to give the data is exempt from the third property:
+`{'q': '', **request.args}`, which the reader does not have. For a text by position, a gap of the report for
+an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 397 fail on `stage`, 130 on `568285d47`, none now.
+`TestPythonInlineArgumentsKeepsTemplateRecord` holds the rule for the records of `stage`.
 
 ## Implementation and review change log
 
@@ -124,3 +154,5 @@ does not have, lose a raw value or a source without the gap at the call, or leav
 - Pass 3 found another scope. The lookup is removed and the rule above replaces it.
 - Pass 4 kept the name rule and found lost records, nested fields, `+=` on a list and an inner assignment.
   The check now covers what the dictionary is made of, and records of `stage` stay unless they are replaced as stated.
+- Pass 5 found that a text from an unread call counted as known. "Keep and add" now holds for the text too,
+  request reads beyond the fields are kept, and a use that cannot run before the call opens nothing.

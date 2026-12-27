@@ -112,6 +112,7 @@ func TestPythonInlineArgumentsOnlyDictionary(t *testing.T) {
 		{"comprehension", ctx + "    [edit(ctx) for ctx in load()]\n", true},
 		{"name of an argument", ctx + "    log(ctx=1)\n", true},
 		{"value used since", ctx + "    log(q)\n", true}, // a list could have changed; the reader does not say what q is
+		{"value used since in a loop", "    items = [q]\n    ctx = {'q': items}\n    while load():\n        items.append(q)\n", true},
 		// What cannot change the dictionary leaves it read.
 		{"value used before", "    log(q)\n" + ctx, false},
 		{"import used since", "    ctx = {'q': request.args['q']}\n    log(request.method)\n", false},
@@ -129,7 +130,9 @@ func TestPythonInlineArgumentsOnlyDictionary(t *testing.T) {
 				t.Errorf("mapping gap = %v, want %v", got, tc.open)
 			}
 			want := "GET /v0 xss=encoded"
-			if tc.open || tc.name == "in a branch" { // no value is known where the branch is not taken
+			if strings.HasPrefix(tc.name, "value used since") {
+				want = "GET /v0 xss=encoded" // the entry is the same object, and the page escapes its text
+			} else if tc.open || tc.name == "in a branch" { // no value is known where the branch is not taken
 				want = "GET /v0 xss=unknown"
 			}
 			checkEntries(t, inlineRoute(tc.body, "{{ q }}", "**ctx"), want)
@@ -223,5 +226,74 @@ func TestPythonInlineArgumentsKeepsTemplateRecord(t *testing.T) {
 				t.Errorf("%d template records, want one = %v", n, tc.kept)
 			}
 		})
+	}
+}
+
+// A use of a value after the dictionary is built can change the object and not which object the
+// entry is. An output that escapes the whole entry stays escaped, with the gap. An object of a
+// call that is not read can say itself that it is markup, so that one does not.
+func TestPythonInlineArgumentsChangedObject(t *testing.T) {
+	const list, object = "    v = [q]\n    ctx = {'q': v}\n    fill(v)\n", "    v = build(q)\n    ctx = {'q': v}\n    v.__html__ = load()\n"
+	for _, tc := range []struct{ name, body, output, want string }{
+		{"text", "    ctx = {'q': q}\n    log(q)\n", "{{ q }}", "encoded"},
+		{"number", "    v = int(q)\n    ctx = {'q': v}\n    log(v)\n", "{{ q }}", "encoded"},
+		{"list", list, "{{ q }}", "encoded"},
+		{"dictionary", "    v = {'name': q}\n    ctx = {'q': v}\n    fill(v)\n", "{{ q }}", "encoded"},
+		{"object of a call that is not read", object, "{{ q }}", "unknown"},
+		{"field of the entry", "    v = {'name': escape(q)}\n    ctx = {'q': v}\n    fill(v)\n", "{{ q.name }}", "unknown"},
+		{"not escaped", "    v = [escape(q)]\n    ctx = {'q': v}\n    fill(v)\n", "{{ q|safe }}", "unknown"},
+		{"entry set too", list + "    ctx['q'] = load()\n", "{{ q }}", "unknown"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if r := checkEntries(t, inlineRoute(tc.body, tc.output, "**ctx"), "GET /v0 xss="+tc.want); !inlineOpen(r, "GET /v0") {
+				t.Error("no gap at the call")
+			}
+		})
+	}
+}
+
+// Request data next to a text that is not known gives a gap, in the plain form too. What a call
+// that is not read gets is not what it returns: a layout, a translation, the file of that name.
+func TestPythonInlineArgumentsUnknownText(t *testing.T) {
+	const plain, layout = "GET /v0", "layout('<p>{{ q }}</p>')"
+	for _, tc := range []struct {
+		name, body, args, want string
+		known                  bool
+	}{
+		{"call", "", "load(), q=q", plain, false},
+		{"file", "", "open('page.html').read(), q=q", plain, false},
+		{"file by name", "", "source=open('page.html').read(), q=q", plain, false},
+		{"file in with", "    with open('page.html') as fh:\n        t = fh.read()\n", "t, q=q", plain, false},
+		{"file and a mapping", "    ctx = {'q': q}\n", "open('page.html').read(), **ctx", plain, false},
+		{"layout", "", layout + ", q=q", "GET /v0 xss=encoded", false},
+		{"layout by name", "", "source=" + layout + ", **{'q': q}", "GET /v0 xss=encoded xss=raw", false},
+		{"layout in a name", "    T = " + layout + "\n    ctx = {'q': q}\n", "source=T, **ctx", "GET /v0 xss=encoded xss=raw", false},
+		{"layout in the mapping", "", "**{'source': " + layout + ", 'q': q}", "GET /v0 xss=encoded xss=raw", false},
+		{"other letters", "", "'<p>{{ q }}</p>'.lower(), q=q", "GET /v0 xss=encoded", false},
+		{"no outer space", "", "' <p>{{ q }}</p> '.strip(), q=q", "GET /v0 xss=encoded", true},
+		{"constant", "", "'<p>{{ q }}</p>', q=q", "GET /v0 xss=encoded", true},
+		{"no request data", "", "load(), q=1", plain, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := aroundFlask + "from pages import layout\n@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + tc.body + "    return render_template_string(" + tc.args + ")\n"
+			r := checkEntries(t, source, tc.want)
+			if got := !slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
+				return e.Name == plain && gapKind(e.Gaps, "template_parse_unresolved")
+			}); got != tc.known {
+				t.Errorf("text known = %v, want %v", got, tc.known)
+			}
+			if kept := strings.Contains(tc.want, "xss=raw"); kept != (len(usesOf(r, "template_injection_candidate", "")) == 1) {
+				t.Errorf("want one template record = %v", kept)
+			}
+		})
+	}
+}
+
+// A template name that no mapping holds says nothing about a mapping that is read.
+func TestPythonInlineArgumentsOtherNames(t *testing.T) {
+	for _, output := range []string{"{{ request.path }}", "{% for i in [1] %}{{ i }}{% endfor %}", "{% set t = 1 %}{{ t }}"} {
+		if r := checkEntries(t, inlineRoute("", output, "**{'q': q}"), "GET /v0"); inlineOpen(r, "GET /v0") {
+			t.Errorf("%s: a gap for a mapping that is read", output)
+		}
 	}
 }

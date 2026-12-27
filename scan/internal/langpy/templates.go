@@ -169,7 +169,6 @@ func (f *pythonFlow) templateLocals(n *sitter.Node) map[string]pythonValue {
 func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, locals map[string]pythonValue, auto bool) {
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)
 	configUnknown := f.rendererUnknown()
-	data := f.unpacked
 	for _, match := range matches {
 		expr := pyTagCommand(file.Text[match[2]:match[3]]) // {{- q -}} is {{ q }}
 		parts := strings.Split(expr, "|")
@@ -181,27 +180,11 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 			continue
 		}
 		keys := strings.Split(field, ".")
-		v, ok := locals[keys[0]]
-		open, mapped := false, data != nil && !ok
-		if data != nil && ok {
-			open, mapped = data.open[keys[0]]
-		} else if mapped && len(data.rest.deps) > 0 {
-			v, ok, open = f.projectValue(data.rest, keys[0], call), true, true
-		}
+		v, ok, open, entry := f.unpackedOutput(call, locals, keys)
 		if ok && f.templateUsed != nil {
 			f.templateUsed[keys[0]] = true
 		}
-		if ok {
-			for _, key := range keys[1:] {
-				v = f.projectValue(v, key, call)
-			}
-			ok = !mapped || v.constant || len(v.deps) > 0 // else nothing is known of the entry
-			v.unknown = v.unknown || open                 // at any depth
-		}
 		if !ok {
-			if mapped {
-				f.openMapping(call)
-			}
 			f.report.Gaps = append(f.report.Gaps, analysis.Gap{Kind: "template_binding_unresolved", Detail: "No supported render-local/loop/global binding for " + keys[0], At: parse.TextRange(file, match[0], match[1], "template_output").Span})
 			continue
 		}
@@ -269,6 +252,7 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 				}
 			}
 		}
+		v.unknown = v.unknown || open && !(entry && escaped)
 		if unsupported || configUnknown {
 			v = pyProtect(v, "unknown")
 			v.gaps = append(v.gaps, f.gap("render_configuration_unresolved", "custom Jinja settings, tags or filters require review", call))

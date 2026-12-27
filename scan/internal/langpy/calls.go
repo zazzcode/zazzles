@@ -231,7 +231,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return pyTransfer(v, m.evidence("string_construction", n))
 	}
 	if method == "strip" || method == "lower" || method == "upper" || method == "split" {
-		return pyTransfer(pyCombine(receiver, all), m.evidence("string_transform", n))
+		v := pyCombine(receiver, all)
+		v.passed = v.passed || method != "strip"
+		return pyTransfer(v, m.evidence("string_transform", n))
 	}
 	if q == "logging.getLogger" {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
@@ -263,7 +265,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 
 	v := pyCombine(receiver, all)
-	v.file = ""
+	v.file, v.passed = "", true
 	if v.binding == wsgiItemBinding {
 		// What an unknown call makes of the selected function is not that function.
 		v.binding, v.callable = "", nil

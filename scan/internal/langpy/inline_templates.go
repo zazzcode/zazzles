@@ -9,28 +9,42 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// unpackedData is what the mappings of a render call give to the template.
-type unpackedData struct {
-	open map[string]bool // by name: the mapping that holds it is not fully read
-	rest pythonValue     // what the open mappings hold under any other name
+// unpackedField is what the reader knows of one entry of a mapping, next to its value.
+type unpackedField struct {
+	open    bool        // the mapping is not fully read
+	replace bool        // the entry can be another object, not only a changed one
+	more    pythonValue // what the mapping holds beyond its fields: the entry can be that too
 }
 
-// inlineTemplate reads the arguments once, so that the template compiler and the HTML
-// output have the same text, whether it is given by position, by name or in a mapping.
-func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, all pythonValue, keywords []*sitter.Node, named []pythonValue) {
-	m := f.module
-	var first, source, openAt *sitter.Node // openAt is the first mapping that is not read
-	var whole, v, unread pythonValue
-	locals, data, inMapping := map[string]pythonValue{}, &unpackedData{open: map[string]bool{}}, false
+// unpackedData is what the mappings of a render call give to the template.
+type unpackedData struct {
+	fields map[string]unpackedField
+	rest   pythonValue // what the open mappings hold under any other name
+}
+
+// inlineArguments are the arguments of a render call at their parameters.
+type inlineArguments struct {
+	first, source *sitter.Node // the first argument, and the one with the template text
+	whole, text   pythonValue  // their values
+	inMapping     bool         // the text is an entry of a mapping that is read
+	unknownText   bool         // that entry is a text that the reader does not have
+	locals        map[string]pythonValue
+	data          *unpackedData // nil without a mapping
+}
+
+func (f *pythonFlow) inlineArguments(n *sitter.Node, nodes []*sitter.Node, values []pythonValue, keywords []*sitter.Node, named []pythonValue) inlineArguments {
+	a := inlineArguments{locals: map[string]pythonValue{}}
+	var openAt *sitter.Node // the first mapping that is not read
+	var unread pythonValue
 	for i, node := range nodes {
 		if node.IsExtra() {
 			continue
 		}
-		if first == nil {
-			first, whole = node, values[i]
+		if a.first == nil {
+			a.first, a.whole = node, values[i]
 		}
 		if node.Kind() != "dictionary_splat" {
-			source, v = node, values[i]
+			a.source, a.text = node, values[i]
 			if node.Kind() == "list_splat" {
 				f.openMapping(n)
 			}
@@ -41,60 +55,91 @@ func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, va
 		if node.Kind() != "dictionary_splat" {
 			continue
 		}
-		f.unpacked = data
-		read := f.readMapping(node, n, values[i])
-		for name, value := range values[i].fields {
-			locals[name], data.open[name] = value, !read
+		if a.data == nil {
+			a.data = &unpackedData{fields: map[string]unpackedField{}}
 		}
+		read, changed := f.readMapping(node, n, values[i])
+		field := unpackedField{open: !read, replace: !read && !changed}
 		if !read {
 			f.openMapping(n)
+			field.more = beyondFields(values[i])
 			if openAt == nil {
 				openAt, unread = node, values[i]
 				unread.unknown = true
 			}
 			rest := values[i]
 			rest.fields = nil
-			data.rest = pyCombine(data.rest, rest)
-		} else if text, ok := locals["source"]; ok && source == nil {
-			source, v, inMapping = node, text, true
-			delete(locals, "source")
-			if !text.constant || len(text.deps) > 0 {
-				v, inMapping = values[i], false // the text is not known: any part can be in it
-				v.unknown = true
+			a.data.rest = pyCombine(a.data.rest, rest)
+		}
+		for name, value := range values[i].fields {
+			a.locals[name], a.data.fields[name] = value, field
+		}
+		if text, ok := a.locals["source"]; ok && read && a.source == nil {
+			a.source, a.text, a.inMapping = node, text, true
+			delete(a.locals, "source")
+			if !text.constant || len(text.deps) > 0 { // any part of the mapping can be in it
+				a.text, a.inMapping, a.unknownText = values[i], false, len(text.deps) == 0
+				a.text.unknown = true
 			}
 		}
 	}
-	defer func() { f.unpacked = nil }()
 	for i, node := range keywords {
-		if name := pyText(m, node.Parent().ChildByFieldName("name")); name == "source" {
-			source, v, inMapping = node, named[i], false
+		if name := pyText(f.module, node.Parent().ChildByFieldName("name")); name == "source" {
+			a.source, a.text, a.inMapping, a.unknownText = node, named[i], false, false
 		} else {
-			locals[name] = named[i]
-			delete(data.open, name)
+			a.locals[name] = named[i]
+			if a.data != nil {
+				delete(a.data.fields, name)
+			}
 		}
 	}
-	if source == nil {
-		source, v = first, whole
-		if openAt != nil {
-			source, v = openAt, unread
-		} else {
-			f.openMapping(n)
+	if a.source == nil && openAt != nil {
+		a.source, a.text = openAt, unread
+	} else if a.source == nil {
+		a.source, a.text = a.first, a.whole
+		f.openMapping(n)
+	}
+	return a
+}
+
+// beyondFields is what a mapping holds that none of its fields has.
+func beyondFields(v pythonValue) pythonValue {
+	held := map[analysis.Span]bool{}
+	for _, field := range v.fields {
+		for _, d := range field.deps {
+			held[d.dep.Source.Span] = true
 		}
 	}
-	if source == nil {
+	v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d pythonDep) bool { return held[d.dep.Source.Span] })
+	v.fields = nil
+	return v
+}
+
+// inlineTemplate reads the arguments once, so that the template compiler and the HTML
+// output have the same text, whether it is given by position, by name or in a mapping.
+func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, all pythonValue, keywords []*sitter.Node, named []pythonValue) {
+	m, a := f.module, f.inlineArguments(n, nodes, values, keywords, named)
+	if a.source == nil {
 		return
 	}
+	v, whole := a.text, a.whole
+	f.unpacked = a.data
+	defer func() { f.unpacked = nil }()
 	// The first argument can be the template text. It stays one next to a text given in
-	// another way, until outputs of that text are recorded with all of its sources.
-	kept := (inMapping || !sameNode(first, source)) && len(whole.deps) > 0
+	// another way, until outputs of a known text are recorded with all of its sources.
+	kept := (a.inMapping || !sameNode(a.first, a.source)) && len(whole.deps) > 0
 	text := v
 	if kept && len(v.deps) > 0 {
 		text = pyCombine(v, whole)
 	}
 	recorded := len(f.report.Uses)
-	f.interpreterOperation(n, fn, []*sitter.Node{source}, []pythonValue{text})
+	known := v.constant && !v.built && !v.passed && !v.guessed && len(v.choices) == 0 && len(v.gaps) == 0
+	if !known && len(all.deps) > 0 && (len(v.deps) == 0 || a.unknownText) {
+		f.keepGaps([]analysis.Gap{f.gap("template_parse_unresolved", "The text of the inline template is not known", n)})
+	}
+	f.interpreterOperation(n, fn, []*sitter.Node{a.source}, []pythonValue{text})
 	if len(v.deps) > 0 {
-		f.recordXSS(m.evidence("template_source", source), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
+		f.recordXSS(m.evidence("template_source", a.source), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
 	} else if v.unnamed != nil {
 		// The template comes from a name whose value is not known, and it decides whether
 		// the page escapes its data. A number or no content holds no markup in any template.
@@ -103,27 +148,59 @@ func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, va
 		})
 		page := pyProtect(all, "unknown")
 		page.gaps = append(slices.Clone(page.gaps), *v.unnamed)
-		f.recordXSS(m.evidence("template_source", source), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
+		f.recordXSS(m.evidence("template_source", a.source), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
 	} else if v.constant {
-		at := source
-		if inMapping {
+		at := a.source
+		if a.inMapping {
 			at = n
 		}
 		file := m.evidence("inline_template", at)
 		file.Text = v.literal
-		f.templateOutputs(n, file, locals, true)
-		kept = kept && !f.recordedFrom(recorded, whole)
-	} else if len(all.deps) > 0 {
-		f.keepGaps([]analysis.Gap{f.gap("template_parse_unresolved", "The text of the inline template is not known", n)})
+		f.templateOutputs(n, file, a.locals, true)
+		kept = kept && !(known && f.recordedFrom(recorded, whole))
 	}
 	if !kept {
 		return
 	}
 	whole.unknown = true // raw stays raw, and nothing here escapes a template text
 	if len(v.deps) == 0 {
-		f.interpreterOperation(n, fn, []*sitter.Node{first}, []pythonValue{whole})
+		f.interpreterOperation(n, fn, []*sitter.Node{a.first}, []pythonValue{whole})
 	}
-	f.recordXSS(m.evidence("template_source", first), whole, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
+	f.recordXSS(m.evidence("template_source", a.first), whole, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
+}
+
+// unpackedOutput is the value of a template name, with what an open mapping can hold there.
+// open reports that it can be another value too, whole that it is a whole entry that no
+// code replaces: what changes the object changes the text that the page then escapes.
+func (f *pythonFlow) unpackedOutput(call *sitter.Node, locals map[string]pythonValue, keys []string) (v pythonValue, ok, open, whole bool) {
+	project := func(v pythonValue, keys []string) pythonValue {
+		for _, key := range keys {
+			v = f.projectValue(v, key, call)
+		}
+		return v
+	}
+	v, ok = locals[keys[0]]
+	if f.unpacked == nil {
+		return project(v, keys[1:]), ok, false, false
+	}
+	field, mapped := f.unpacked.fields[keys[0]]
+	switch {
+	case mapped:
+		// An object of a call that is not read can say itself that it is markup, so a change
+		// of it can end the escape.
+		whole = !field.replace && len(keys) == 1 && len(v.gaps) == 0 && !v.unknown && v.binding == ""
+		v = project(v, keys[1:])
+		if len(field.more.deps) > 0 {
+			v = pyCombine(v, project(field.more, keys))
+		}
+		if ok = v.constant || len(v.deps) > 0; !ok { // nothing is known of the entry
+			f.openMapping(call)
+		}
+		return v, ok, field.open, whole
+	case !ok && len(f.unpacked.rest.deps) > 0:
+		return project(f.unpacked.rest, keys), true, true, false
+	}
+	return project(v, keys[1:]), ok, false, false
 }
 
 // recordedFrom reports that the HTML outputs recorded since a place have each source of v.
@@ -143,13 +220,16 @@ func (f *pythonFlow) openMapping(call *sitter.Node) {
 
 // readMapping reports that the fields of v are all that **mapping gives: it is a dictionary
 // written with literal keys, in the call or as the only value of a name (onlyDictionary).
-func (f *pythonFlow) readMapping(splat, call *sitter.Node, v pythonValue) bool {
+// changed reports that only the objects in it can be others inside (usedSince).
+func (f *pythonFlow) readMapping(splat, call *sitter.Node, v pythonValue) (read, changed bool) {
 	dict := splat.NamedChild(0)
 	if dict != nil && dict.Kind() == "identifier" {
-		dict = f.onlyDictionary(dict, call)
+		name := dict
+		dict = f.onlyDictionary(name)
+		changed = dict != nil && f.usedSince(scopeAround(name), dict, call)
 	}
 	if dict == nil || dict.Kind() != "dictionary" {
-		return false
+		return false, false
 	}
 	for i := uint(0); i < dict.NamedChildCount(); i++ {
 		item := dict.NamedChild(i)
@@ -158,19 +238,18 @@ func (f *pythonFlow) readMapping(splat, call *sitter.Node, v pythonValue) bool {
 		}
 		key, ok := pyLiteral(f.module, pyField(item, "key"))
 		if _, held := v.fields[key]; !ok || !held || strings.Contains(key, "\\") {
-			return false
+			return false, false
 		}
 	}
-	return true
+	return !changed, changed
 }
 
 // onlyDictionary returns the dictionary that a name stands for when the function around has
 // the name in two forms only: one statement name = {...} of its own, and **name, which copies
 // it. The value does not say who else holds the dictionary, and code that is not run here (a
 // class body, a function inside) can. So any other occurrence of the name, in whatever scope,
-// leaves it open: that can cost precision and never hides a change. The same holds for what
-// the dictionary is made of (usedSince).
-func (f *pythonFlow) onlyDictionary(id, call *sitter.Node) *sitter.Node {
+// leaves it open: that can cost precision and never hides a change.
+func (f *pythonFlow) onlyDictionary(id *sitter.Node) *sitter.Node {
 	m, fn := f.module, scopeAround(id)
 	if fn == nil || m.bindingIndex().dynamic {
 		return nil
@@ -188,20 +267,20 @@ func (f *pythonFlow) onlyDictionary(id, call *sitter.Node) *sitter.Node {
 			return nil
 		}
 	}
-	if dict == nil || f.usedSince(fn, dict, call) {
-		return nil
-	}
 	return dict
 }
 
-// usedSince reports that a variable written in the dictionary occurs again before the call
-// ends: the dictionary holds the object, and any use can change it. What stands in a function
-// inside can run at any time, and what stands in the same statement of fn as the call can run
-// before it, in a loop.
+// usedSince reports that a variable written in the dictionary occurs again where it can run
+// before the call: the dictionary holds the object, and any use can change it. That is up to
+// the end of the statement of the call, or of the loop around it. What stands in a function
+// inside can run at any time.
 func (f *pythonFlow) usedSince(fn, dict, call *sitter.Node) bool {
-	m, last := f.module, call
-	for p := last.Parent(); p != nil && !sameNode(p.Parent(), fn); p = p.Parent() {
-		last = p
+	m, last, stated := f.module, call, false
+	for p := call; p != nil && !sameNode(p, fn); p = p.Parent() {
+		if loop := p.Kind() == "for_statement" || p.Kind() == "while_statement"; loop || !stated {
+			last = p
+		}
+		stated = stated || p.Parent() != nil && p.Parent().Kind() == "block"
 	}
 	used := false
 	pyWalk(dict, func(n *sitter.Node) {

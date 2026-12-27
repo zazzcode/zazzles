@@ -24,6 +24,12 @@ import (
 func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
 	g := &generalReader{set: s, taken: map[string]takenPath{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
 	for _, r := range known {
+		// A method supplied only by a factory call says nothing about other calls.
+		// Leave both the site and the handler free for the decorator's own reading.
+		if d := r.decorator; r.generated && d != nil && d.Kind() == "call" && d.Parent().Kind() == "decorator" &&
+			pyKeywordIn(r.module, d, "methods") != nil && len(methodsOfCall(r.module, d)) == 0 {
+			continue
+		}
 		// The reader of a framework knows the methods: without an object no other line adds one.
 		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, []string{r.route.Method}, "")
 		g.read[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true
@@ -107,7 +113,7 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 	case "function_definition", "class_definition":
 		for _, d := range decorators(n) {
 			if d.Kind() == "call" && !g.set.noRouteCall(m, d) {
-				if paths := g.paths(m, d, pyArgs(d)); len(paths) > 0 {
+				if paths := g.paths(m, d, registrationPaths(m, d)); len(paths) > 0 {
 					g.add(m, d.Parent(), paths, methodsOfCall(m, d), g.handlers(pythonDefinition{m, n}, nil))
 				}
 			}
@@ -144,6 +150,18 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 			}
 		}
 	}
+}
+
+// registrationPaths keeps the positional candidates for the general reader.
+// The factory reader uses the first one. Both accept a path given by name.
+func registrationPaths(m *pythonModule, call *sitter.Node) []*sitter.Node {
+	if args := pyArgs(call); len(args) > 0 {
+		return args
+	}
+	if path := pyKeywordIn(m, call, "path"); path != nil {
+		return []*sitter.Node{path}
+	}
+	return nil
 }
 
 // callOperands returns the arguments of a call, those with a name too.
@@ -443,6 +461,13 @@ func methodsOfCall(m *pythonModule, call *sitter.Node) []string {
 	last := strings.ToUpper(name[strings.LastIndexAny(name, "._")+1:])
 	if slices.Contains(httpVerbs, last) {
 		return []string{last}
+	}
+	// An endpoint or another option can itself be called "get". Only the
+	// explicit method list describes which requests the decorator accepts.
+	if call.Parent().Kind() == "decorator" {
+		if methods := pyKeywordIn(m, call, "methods"); methods != nil {
+			return verbTexts(m, []*sitter.Node{methods})
+		}
 	}
 	return verbTexts(m, callOperands(call))
 }

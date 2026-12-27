@@ -3,6 +3,9 @@
 Source: [Feature #157](https://github.com/zazzcode/zazzles/issues/157). The shared 70/100 pilot
 thresholds come from [Feature #150](https://github.com/zazzcode/zazzles/issues/150).
 
+Changed 2026-12-26 by the owner: the aim is 50 counted files, before 70. An option may be a stack
+of its own slices. The upper size, 100 files, is unchanged.
+
 ## Scope
 
 Teach the installed remediation guidance to plan substantive target-application changes as small,
@@ -27,7 +30,7 @@ Owner decisions (2026-12-13):
   live in `.zazz/standards/`.
 - When small layers and the three-layer depth conflict, chain small layers and record a `depth`
   exception. Never fold caller groups into one layer. No `estimate` field in the plan file.
-- At 70 counted files the agent starts considering a split into siblings or a stack. Staying
+- At 50 counted files the agent starts considering a split into siblings or a stack. Staying
   under 100 files is desired, but not at the expense of overcomplicating the implementation.
   A split that adds adapters, throwaway intermediate states or fragile ordering only to meet the
   number is worse than one larger, coherent draft with a recorded reason.
@@ -50,8 +53,8 @@ Owner decisions (2026-12-13):
    fields keep their current result. Readback still compares only the four edge fields.
 2. For each layer report `counted` (changed paths, including deletions and lockfiles, minus
    declared generated paths), `lockfiles` and `generated` lists, `depth` (1 for a layer on the
-   plan base, parent depth plus one otherwise) and a `signal`: `small` (0–30), `normal` (31–69),
-   `warn` (70–99) or `exceeds` (100 or more).
+   plan base, parent depth plus one otherwise) and a `signal`: `small` (0–30), `normal` (31–49),
+   `warn` (50–99) or `exceeds` (100 or more).
 3. Report `advisories` in plan order: `size_warn`, `size_exceeds` and `depth_exceeds` (depth over
    three). An advisory is `excepted` only when the layer's exception class matches (`depth` for
    depth, any other class for size). An exception never changes `state`, readback or other checks.
@@ -63,13 +66,13 @@ Owner decisions (2026-12-13):
      which the `stack` card defines as the lead's plan for the run. Each draft PR body
      repeats its row with the planned estimate and the actual count.
    - A green checkpoint is a commit where the clean install and focused tests pass. When a unit
-     passes its estimate or nears 70 counted files, the agent re-plans the remaining work. The
-     70 signal starts consideration and is not a hard rule.
+     passes its estimate or nears 50 counted files, the agent re-plans the remaining work. The
+     50 signal starts consideration and is not a hard rule.
    - The stack plan file is built from the unit table as layers get commits.
    - Before a draft is opened, and again before independent review when its head changed, a
      head with 100 or more counted files triggers a slicing reflection. Slicing an oversized
      layer is a last-resort section of the `stack` card, linked from the recovery table. It
-     applies at 100 or more counted files, never at the 70 signal. It records the planning
+     applies at 100 or more counted files, never at the 50 signal. It records the planning
      miss, rebuilds slices on new branches, leaves the original branch untouched, requires
      that the top slice's tree matches and marks an already published original as superseded
      without closing it. A coherent larger layer whose split would only overcomplicate the
@@ -84,12 +87,12 @@ Owner decisions (2026-12-13):
 ## Verification
 
 Start red with a fixture plan whose `generated` entry the current checker rejects as an unknown
-field. Offline Go fixtures cover 69/70 and 99/100 counted files, a declared generated file that
-moves a layer below 70, a lockfile that stays counted, a four-layer plan, a sibling at depth one,
+field. Offline Go fixtures cover 49/50 and 99/100 counted files, a declared generated file that
+moves a layer below 50, a lockfile that stays counted, a four-layer plan, a sibling at depth one,
 a matching and a mismatched exception, and each rejected declaration. An installed-guidance test
 checks the plan-first, checkpoint, pre-review and last-resort phrases in the skill, cards,
 `.zazzles/SETUP.md` and the specification template, that the linked `stack` headings exist
-and that none of these files states a hard 70-file rule. Run `gofmt`, `go vet` and `go test -race` for `./agent/...`, Markdown lint
+and that none of these files states a hard 50-file rule, or an old one at 70. Run `gofmt`, `go vet` and `go test -race` for `./agent/...`, Markdown lint
 on the changed files and `go run ./tools/mdlint -all agent/assets`.
 
 Leave Audit, Code Scan and CI configuration unchanged.

@@ -61,7 +61,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 	}
 	// 50 counted files starts consideration; it is never a hard split rule.
 	stale := []string{"starts the next layer", "start the next layer there", "splitting a large finished branch defeats",
-		"`warn` without a fitting exception", "split at 50", "must stay under 50", "no more than 50", "split at 70", "reaches 70", "nears 70", "under 70 counted", "`size_warn` at 70"}
+		"`warn` without a fitting exception", "split at 50", "must stay under 50", "no more than 50", "split at 70", "must stay under 70", "no more than 70", "reaches 70", "nears 70", "under 70 counted", "`size_warn` at 70"}
 	for _, dir := range []string{skillDir, guidesDir} {
 		for file, want := range checks {
 			path := dir + file

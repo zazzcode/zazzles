@@ -26,12 +26,28 @@ A mapping is fully read in two forms only:
 Any other occurrence of the name in that function leaves the mapping open, in whatever scope and form it
 stands. There is no lookup of scopes and no list of ways to change a dictionary.
 
-Three details follow from "keep and add":
+The same check holds for **what the dictionary is made of**. A variable that is written in the
+dictionary and occurs again before the call ends leaves the mapping open, whatever its type: the
+dictionary holds the object, and any use can change it. Occurrences in a function inside always count.
+So do those in the same statement of the function as the call, because a loop can run them first.
+Imports, functions and builtins are no variables here.
 
-- A list in the dictionary that is used again after the dictionary is built leaves it open, because the
-  reader adds a later `append` to the list only.
+What follows from "keep and add":
+
+- An output of a name that no read mapping holds takes the value of the open mapping itself.
+- "Open" is applied where the output is recorded, so it holds for a field at any depth.
 - An entry of which nothing is known (no source, no constant) gives the gap where the template writes it.
-- A mapping that is not read and is the first argument stays the possible template text as a whole.
+- `source` is taken from any read mapping. A mapping whose text is not known, or that is not read, stays the possible template text as a whole.
+- Request data next to a text that is not known gives the gap `template_parse_unresolved` on the route, also in the plain form.
+
+**When a record of `stage` is replaced.** `stage` takes the first argument for the template text, also when
+it is `**data` and the text is given as `source=` or as a key. Its `template_injection_candidate` and raw
+XSS record are replaced only when the text is a known constant **and** the outputs of that text are
+recorded with every source of the first argument. Those records name the same request data at the same
+call. They say how the template writes it: raw with `|safe`, escaped as for `q=q`, or `unknown` with the
+gap when the mapping is open. A text that is known and given by name cannot come from the data. In every
+other case (unknown text, an expression, a loop, a value that is not written) the record of `stage` stays.
+A kept XSS record never says `encoded`: that nothing escapes a template text is all that is known there.
 
 **Why a check of the name and not of the value.** The value at the call has the fields, but not who else
 holds the dictionary. The reader does not run class bodies, functions that it does not call, or unread
@@ -51,15 +67,23 @@ wrong guess can cost precision and cannot hide a change.
 
 ## Limits
 
-Each is a gap and is pinned in `TestPythonInlineArgumentsOnlyDictionary` or `TestPythonInlineArgumentsEntries`.
+Those that open a mapping are gaps, pinned in `TestPythonInlineArgumentsOnlyDictionary` or `TestPythonInlineArgumentsEntries`.
 
 - The name is another variable in a class body, a function inside, a parameter or a comprehension of the
   same function. The mapping is reported as open although it did not change (review 3 found the class body).
 - The function only reads an entry, `ctx['q']`. What it reads can be changed through that.
+- The name is only the name of an argument, `log(ctx=1)`, or the mapping is grouped, `**(ctx)`.
+- A variable in the dictionary is only read between the dictionary and the end of the call, as in `log(q)`.
+  In 16,928 Python files of a local package installation, 47 dictionaries pass the name rule. Any later
+  occurrence of any name would open 22 of them, and this rule about 5 (11 %), measured with a script
+  that approximates it. The rule does not ask whether the value is a text: none of the 5 was one that a
+  literal or a conversion shows, and the scanner does not tell a list of request values from one value.
 - The dictionary is a parameter, belongs to the function around or to the module, or is built by a call, a
-  merge or several assignments.
+  merge or several assignments. The assignment has to be in the function of the call itself.
 - The module calls `exec`, `eval`, `globals`, `locals`, `vars` or `setattr`. A change through a frame object is not seen.
-- An object in the dictionary that changes later in a way that the reader does not model is missed, as it is for `q=value`.
+- An object in the dictionary that changes through another name is missed, as it is for `q=value`.
+- A request value that a known text does not write keeps the template record of `stage` when the mapping is
+  the first argument. That is a false record that `stage` has too.
 
 ## Cross-reader comparison
 
@@ -84,13 +108,19 @@ How arguments are written stays with each reader.
 
 ## Verification
 
-One PR against `stage`, 6 counted files. Synthetic programs based on the issue in `TestPythonInlineArguments*`.
+One PR against `stage`, 9 counted files. Synthetic programs based on the issue in `TestPythonInlineArguments*`.
 Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
-A source given as `source=` or as a key of a fully read mapping is the only template text. `stage` also took the
-unpacked data for a template there, and that `template_injection_candidate` is replaced by the record of the output that writes the data.
+
+`TestPythonInlineArgumentsAgreeWithNamedForm` searches instead of listing. It builds 567 programs: 21 ways
+to give the data, 9 texts (7 known, 2 not known) and 3 places for the text. Each is compared with the program
+that gives the text by position and the data by name. No program may credit an escape that the named form
+does not have, lose a raw value or a source without the gap at the call, or leave nothing. 213 fail on
+`stage`, 80 on `0ae5486fc`, none now. `TestPythonInlineArgumentsKeepsTemplateRecord` holds the rule for the records of `stage`.
 
 ## Implementation and review change log
 
 - Passes 1 and 2 indexed possible changes by the definition of the dictionary and looked it up through scopes.
 - Pass 3 found another scope. The lookup is removed and the rule above replaces it.
+- Pass 4 kept the name rule and found lost records, nested fields, `+=` on a list and an inner assignment.
+  The check now covers what the dictionary is made of, and records of `stage` stay unless they are replaced as stated.

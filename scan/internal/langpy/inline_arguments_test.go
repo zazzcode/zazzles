@@ -110,6 +110,11 @@ func TestPythonInlineArgumentsOnlyDictionary(t *testing.T) {
 		{"local of a function inside", ctx + "    def child():\n        ctx = {}\n        edit(ctx)\n", true},
 		{"parameter of a function inside", ctx + "    def child(ctx): edit(ctx)\n", true},
 		{"comprehension", ctx + "    [edit(ctx) for ctx in load()]\n", true},
+		{"name of an argument", ctx + "    log(ctx=1)\n", true},
+		{"value used since", ctx + "    log(q)\n", true}, // a list could have changed; the reader does not say what q is
+		// What cannot change the dictionary leaves it read.
+		{"value used before", "    log(q)\n" + ctx, false},
+		{"import used since", "    ctx = {'q': request.args['q']}\n    log(request.method)\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// The record is the one of the same value given by name. A call that gets the value and
@@ -160,6 +165,10 @@ func TestPythonInlineArgumentsEntries(t *testing.T) {
 		{"empty list filled after", "    items = []\n    ctx = {'q': items}\n    items.append(q)\n", "**ctx", nothing, true},
 		{"escaped list filled after", "    items = [escape(q)]\n    ctx = {'q': items}\n    items.append(q)\n", "**ctx", []string{"GET /v0 xss=unknown"}, true},
 		{"in the function around", "    ctx = {'q': q}\n    def page():\n        return render_template_string('{{ q|safe }}', **ctx)\n    return page()\n", "**ctx", []string{"GET /v0 xss=raw"}, true},
+		{"assigned in a function inside", "    ctx = {'q': escape(q)}\n    ctx['q'] = q\n    def page():\n        def other():\n            ctx = {'q': 1}\n        return render_template_string('{{ q|safe }}', **ctx)\n    return page()\n", "**ctx", []string{"GET /v0 xss=unknown"}, true},
+		{"grouped", "    ctx = {'q': q}\n", "**(ctx)", []string{"GET /v0 xss=raw"}, true},
+		{"value used after the call", "    ctx = {'q': q}\n    page = render_template_string('{{ q|safe }}', **ctx)\n    log(q)\n    return page\n", "**{}", []string{"GET /v0 xss=raw"}, false},
+		{"value used after the call in a loop", "    for i in load():\n        ctx = {'q': q}\n        page = render_template_string('{{ q|safe }}', **ctx)\n        log(q)\n    return page\n", "**{}", []string{"GET /v0 xss=unknown"}, true},
 		{"parameter", "    def page(ctx):\n        return render_template_string('{{ q|safe }}', **ctx)\n    return page({'q': q})\n", "**{}", []string{"GET /v0 xss=raw"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -185,5 +194,34 @@ func TestPythonInlineArgumentsNamedBeside(t *testing.T) {
 	r := checkEntries(t, inlineRoute("", "{{ q|safe }}{{ user }}", "user=load(), **{'q': q}"), "GET /v0 xss=raw")
 	if inlineOpen(r, "GET /v0") {
 		t.Error("a value given by name opens the mapping")
+	}
+}
+
+// The first argument can be the template text. Next to a text given in another way its record
+// goes away only where outputs of a known text are recorded with all of its sources.
+func TestPythonInlineArgumentsKeepsTemplateRecord(t *testing.T) {
+	const q, two = "**{'q': q}", "**{'q': q, 'u': request.args['u']}"
+	for _, tc := range []struct {
+		name, args string
+		want       string
+		kept       bool
+	}{
+		{"written", "source='{{ q|safe }}', " + q, "GET /v0 xss=raw", false},
+		{"written with an escape", "source='{{ q }}', " + q, "GET /v0 xss=encoded", false},
+		{"written from a mapping that is not read", "source='{{ q|safe }}', **request.args", "GET /v0 xss=raw", false},
+		{"one of two written", "source='{{ q }}', " + two, "GET /v0 xss=encoded xss=raw", true},
+		{"both written", "source='{{ q }}{{ u }}', " + two, "GET /v0 xss=encoded xss=encoded", false},
+		{"expression", "source='{{ q + 1 }}', " + q, "GET /v0 xss=raw", true},
+		{"text not known", "source=load(), " + q, "GET /v0 xss=raw", true},
+		{"text not known in the mapping", "**{'source': load(), 'q': q}", "GET /v0 xss=raw", true},
+		{"text from the request", "source=request.args['t'], " + q, "GET /v0 xss=raw xss=raw", true},
+		{"text in a second mapping", "**{'x': 'y'}, **{'source': q}", "GET /v0 xss=raw", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := aroundFlask + "@app.get('/v0')\ndef v0():\n    q = request.args['q']\n    return render_template_string(" + tc.args + ")\n"
+			if n := len(usesOf(checkEntries(t, source, tc.want), "template_injection_candidate", "")); n > 1 || (n == 1) != tc.kept {
+				t.Errorf("%d template records, want one = %v", n, tc.kept)
+			}
+		})
 	}
 }

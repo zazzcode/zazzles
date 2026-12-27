@@ -89,8 +89,10 @@ type pythonFlow struct {
 	// outputEscapes is set while a template output that escapes is recorded.
 	outputEscapes bool
 	// settledQuiet drops the records of such outputs: a template found by its name.
-	settledQuiet  bool
-	templateUsed  map[string]bool
+	settledQuiet bool
+	templateUsed map[string]bool
+	// unpacked is set while the outputs of an inline template with **data are read.
+	unpacked      *unpackedData
 	witnessValues map[uintptr]pythonValue
 	set           *pythonSet
 	module        *pythonModule

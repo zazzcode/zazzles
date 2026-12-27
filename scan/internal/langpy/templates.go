@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -167,156 +166,10 @@ func (f *pythonFlow) templateLocals(n *sitter.Node) map[string]pythonValue {
 	return locals
 }
 
-// inlineTemplate reads the arguments once, so that the template compiler and the HTML
-// output have the same text, whether it is given by position, by name or in a mapping.
-func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, all pythonValue, keywords []*sitter.Node, named []pythonValue) {
-	m := f.module
-	var source *sitter.Node
-	var v pythonValue
-	locals := map[string]pythonValue{}
-	open := false
-	for i, node := range nodes {
-		if node.IsExtra() {
-			continue
-		}
-		first := source == nil
-		if first {
-			source, v = node, values[i]
-		}
-		switch node.Kind() {
-		case "list_splat":
-			open = true
-		case "dictionary_splat":
-			read := m.readMapping(node, values[i])
-			open = open || !read
-			for name, value := range values[i].fields {
-				value.unknown = value.unknown || !read
-				locals[name] = value
-			}
-			// A mapping that is not read stays the possible template text as a whole.
-			if text, ok := locals["source"]; ok && first && read {
-				v = text
-				delete(locals, "source")
-			}
-		}
-	}
-	for i, node := range keywords {
-		if name := pyText(m, node.Parent().ChildByFieldName("name")); name == "source" {
-			source, v = node, named[i]
-		} else {
-			locals[name] = named[i]
-		}
-	}
-	if open || source == nil {
-		f.openMapping(n)
-	}
-	if source == nil {
-		return
-	}
-	f.interpreterOperation(n, fn, []*sitter.Node{source}, []pythonValue{v})
-	if len(v.deps) > 0 {
-		f.recordXSS(m.evidence("template_source", source), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
-	} else if v.unnamed != nil {
-		// The template comes from a name whose value is not known, and it decides whether
-		// the page escapes its data. A number or no content holds no markup in any template.
-		all.deps = slices.DeleteFunc(slices.Clone(all.deps), func(d pythonDep) bool {
-			return d.protection == "numeric" || d.protection == "non_content"
-		})
-		page := pyProtect(all, "unknown")
-		page.gaps = append(slices.Clone(page.gaps), *v.unnamed)
-		f.recordXSS(m.evidence("template_source", source), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
-	} else if v.constant {
-		file := m.evidence("inline_template", source)
-		file.Text = v.literal
-		f.templateOutputs(n, file, locals, true)
-	}
-}
-
-func (f *pythonFlow) openMapping(call *sitter.Node) {
-	f.keepGaps([]analysis.Gap{f.gap("template_binding_unresolved", "Inline template argument mapping is not resolved", call)})
-}
-
-// readMapping reports that the fields of v are all that **mapping gives: it is a dictionary
-// written with literal keys, in the call or as the only value of a name (onlyDictionary).
-func (m *pythonModule) readMapping(splat *sitter.Node, v pythonValue) bool {
-	dict := splat.NamedChild(0)
-	if dict != nil && dict.Kind() == "identifier" {
-		dict = m.onlyDictionary(dict)
-	}
-	if dict == nil || dict.Kind() != "dictionary" {
-		return false
-	}
-	for i := uint(0); i < dict.NamedChildCount(); i++ {
-		item := dict.NamedChild(i)
-		if item.IsExtra() {
-			continue
-		}
-		key, ok := pyLiteral(m, pyField(item, "key"))
-		if _, held := v.fields[key]; !ok || !held || strings.Contains(key, "\\") {
-			return false
-		}
-	}
-	return true
-}
-
-// onlyDictionary returns the dictionary that a name stands for when the function around has
-// the name in two forms only: one statement name = {...}, and **name, which copies it. The
-// value does not say who else holds the dictionary, and code that is not run here (a class
-// body, a function inside) can. So any other occurrence of the name, in whatever scope,
-// leaves it open: that can cost precision and never hides a change.
-func (m *pythonModule) onlyDictionary(id *sitter.Node) *sitter.Node {
-	fn := scopeAround(id)
-	if fn == nil || m.bindingIndex().dynamic {
-		return nil
-	}
-	var dict *sitter.Node
-	for _, use := range m.usesIn(fn, pyText(m, id)) {
-		p := use.Parent()
-		if p.Kind() == "dictionary_splat" {
-			continue
-		}
-		if dict != nil || p.Kind() != "assignment" || !sameNode(pyField(p, "left"), use) || p.Parent().Kind() != "expression_statement" {
-			return nil
-		}
-		if dict = pyField(p, "right"); dict == nil || dict.Kind() != "dictionary" {
-			return nil
-		}
-	}
-	// The dictionary holds a list as it was then; an append after it is in the list only.
-	grows := false
-	pyWalk(dict, func(n *sitter.Node) {
-		if n.Kind() != "identifier" || !m.bindingIndex().list(pyText(m, n)) {
-			return
-		}
-		uses := m.usesIn(fn, pyText(m, n))
-		grows = grows || uses[len(uses)-1].StartByte() >= dict.EndByte()
-	})
-	if grows {
-		return nil
-	}
-	return dict
-}
-
-// usesIn returns the identifiers with a text inside a node, in the order of the file.
-func (m *pythonModule) usesIn(around *sitter.Node, name string) []*sitter.Node {
-	if m.identifiers == nil {
-		m.identifiers = map[string][]*sitter.Node{}
-		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
-			if n.Kind() == "identifier" {
-				m.identifiers[pyText(m, n)] = append(m.identifiers[pyText(m, n)], n)
-			}
-		})
-	}
-	all := m.identifiers[name]
-	from := sort.Search(len(all), func(i int) bool { return all[i].StartByte() >= around.StartByte() })
-	to := sort.Search(len(all), func(i int) bool { return all[i].StartByte() >= around.EndByte() })
-	return all[from:to]
-}
-
 func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, locals map[string]pythonValue, auto bool) {
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)
 	configUnknown := f.rendererUnknown()
-	unpacks := file.Kind == "inline_template" && hasSplat(call.ChildByFieldName("arguments"))
+	data := f.unpacked
 	for _, match := range matches {
 		expr := pyTagCommand(file.Text[match[2]:match[3]]) // {{- q -}} is {{ q }}
 		parts := strings.Split(expr, "|")
@@ -329,7 +182,12 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		}
 		keys := strings.Split(field, ".")
 		v, ok := locals[keys[0]]
-		mapped := unpacks && pyKeywordIn(f.module, call, keys[0]) == nil
+		open, mapped := false, data != nil && !ok
+		if data != nil && ok {
+			open, mapped = data.open[keys[0]]
+		} else if mapped && len(data.rest.deps) > 0 {
+			v, ok, open = f.projectValue(data.rest, keys[0], call), true, true
+		}
 		if ok && f.templateUsed != nil {
 			f.templateUsed[keys[0]] = true
 		}
@@ -338,6 +196,7 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 				v = f.projectValue(v, key, call)
 			}
 			ok = !mapped || v.constant || len(v.deps) > 0 // else nothing is known of the entry
+			v.unknown = v.unknown || open                 // at any depth
 		}
 		if !ok {
 			if mapped {

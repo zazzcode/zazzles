@@ -40,6 +40,9 @@ func (g *gen) mark(args ...*genNode) *genNode {
 
 // body is a block or one statement without braces. A declaration needs braces.
 func (g *gen) body(size int, braces bool) *genNode {
+	if g.chance(8) {
+		return &genNode{kind: "empty"}
+	}
 	if braces || g.chance(60) {
 		return g.block(size)
 	}
@@ -232,7 +235,9 @@ func (g *gen) loop() *genNode {
 			n.parts[1], yes, no = g.mismatch(v), nil, []genName{v}
 		}
 		if kind == "for" && g.chance(70) {
-			n.parts[3] = &genNode{kind: "assign", parts: []*genNode{g.variable(), g.expression(1)}}
+			n.parts[3] = g.with(yes, func() *genNode {
+				return &genNode{kind: "assign", parts: []*genNode{g.variable(), g.expression(1)}}
+			})
 		}
 		n.parts[0] = g.with(yes, body)
 	}
@@ -251,6 +256,14 @@ func genLeaves(n *genNode, kind string) bool {
 	return n.kind == kind || slices.ContainsFunc(n.parts, func(p *genNode) bool { return genLeaves(p, kind) })
 }
 
+// label is how the default arm is written, when a case is one.
+func (g *gen) label() string {
+	if g.chance(50) {
+		return "case null, default"
+	}
+	return "default"
+}
+
 // choose writes a switch statement with groups that can fall through, or a
 // switch expression whose rules yield.
 func (g *gen) choose(value bool) *genNode {
@@ -266,7 +279,7 @@ func (g *gen) choose(value bool) *genNode {
 	if value {
 		g.loops, g.breaks, g.yields = 0, 0, 1
 		for i := range count {
-			rule := &genNode{kind: "case", flag: i == count-1}
+			rule := &genNode{kind: "case", name: g.label(), flag: i == count-1}
 			body := g.block(3)
 			if !genEnds(body) {
 				body = &genNode{kind: "block", parts: []*genNode{body, {kind: "yield", parts: []*genNode{g.expression(0)}}}}
@@ -278,7 +291,7 @@ func (g *gen) choose(value bool) *genNode {
 	}
 	g.breaks++
 	for i := range count {
-		group := &genNode{kind: "case", flag: i == count-1 && g.chance(50)}
+		group := &genNode{kind: "case", name: g.label(), flag: i == count-1 && g.chance(50)}
 		if i > 0 && g.chance(40) {
 			group.parts = append(group.parts, g.after())
 		}

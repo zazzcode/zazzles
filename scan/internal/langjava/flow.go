@@ -230,6 +230,7 @@ func (f *flow) statement(n *sitter.Node) {
 		valueStatementHook(f.src, n)
 	}
 	switch n.Kind() {
+	case ";": // An empty statement.
 	case "block":
 		f.scope(codeChildren(n)...)
 	case "expression_statement":

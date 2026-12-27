@@ -98,6 +98,8 @@ func (w *genWriter) node(n *genNode) {
 			w.all("$ = $", n.parts[3].parts...)
 		}
 		w.all(") $", n.parts[0])
+	case "empty":
+		w.WriteString("; ")
 	case "try":
 		w.all("try $", n.parts[0])
 		if n.parts[1] != nil {
@@ -111,7 +113,7 @@ func (w *genWriter) node(n *genNode) {
 		for i, group := range n.parts {
 			label := fmt.Sprintf("case %d", i)
 			if group.flag {
-				label = "default"
+				label = group.name
 			}
 			w.WriteString(label + map[bool]string{true: " -> ", false: ": "}[n.flag])
 			for _, p := range group.parts {

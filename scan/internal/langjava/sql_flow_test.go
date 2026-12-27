@@ -166,6 +166,7 @@ func TestJavaSQLValueWalkForms(t *testing.T) {
 		{"counted text", `int n = 1; n++; db.run("SELECT * FROM t LIMIT " + n, clé);`, []string{separate}, nil},
 		{"counted unread text", `int n = field; n++; db.run("SELECT * FROM t LIMIT " + n, clé);`, []string{separate}, []string{unread}},
 		{"text in a record", `Object o = "SELECT * FROM t WHERE id = " + clé; if (o instanceof Box(String s)) { db.run(s); }`, nil, nil},
+		{"empty statement before", `while (port.x()); if (tag == clé); for (;port.x();); desk.pop("SELECT * FROM shelf " + clé);`, []string{text}, nil},
 		{"unread statement before", `assert clé != null; desk.pop("SELECT * FROM shelf " + clé);`, []string{text}, []string{"java_statement_unread"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

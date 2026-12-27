@@ -62,6 +62,9 @@ func genProblem(arrived map[string][2]int, complete bool, records map[string]gen
 		if g.Kind == "java_value_walk_failed" {
 			return g.Detail
 		}
+		if g.Kind == "java_statement_unread" {
+			return "a statement is not read: " + g.Detail // Every generated kind is one that the walk knows.
+		}
 		if id := starts[g.At.StartByte]; g.Kind == "work_limit" && id != 0 {
 			cut[strconv.Itoa(id)] = true
 		}

@@ -40,7 +40,7 @@ func (f *flow) choose(n *sitter.Node, kind exitKind, discard bool) value {
 		for _, child := range codeChildren(group) {
 			switch {
 			case child.Kind() == "switch_label":
-				complete = complete || defaultLabel(child)
+				complete = complete || f.defaultLabel(child)
 			case rule && !discard && child.Kind() == "expression_statement":
 				for _, given := range codeChildren(child) {
 					leave.yields = append(leave.yields, yielded{b.eval(given), b})
@@ -118,10 +118,12 @@ func casePatterns(group *sitter.Node) (patterns []*sitter.Node) {
 	return patterns
 }
 
-// The word itself, not a string or a name that contains it.
-func defaultLabel(label *sitter.Node) bool {
+// The word itself, not a string or a name that contains it. After "case null," the
+// grammar gives it as an identifier, which no other label can have.
+func (f *flow) defaultLabel(label *sitter.Node) bool {
 	for i := range label.ChildCount() {
-		if label.Child(i).Kind() == "default" {
+		child := label.Child(i)
+		if kind := child.Kind(); kind == "default" || kind == "identifier" && f.src.text(child) == "default" {
 			return true
 		}
 	}

@@ -76,7 +76,7 @@ func (f *flow) completes(n *sitter.Node) bool {
 	switch n.Kind() {
 	case "return_statement", "throw_statement", "break_statement", "continue_statement", "yield_statement":
 		return false
-	case "block", "finally_clause":
+	case "block", "finally_clause", "expression_statement":
 		return all(codeChildren(n))
 	case "if_statement":
 		return f.completes(n.ChildByFieldName("consequence")) || f.completes(n.ChildByFieldName("alternative"))
@@ -113,7 +113,7 @@ func (f *flow) switchCompletes(n *sitter.Node) bool {
 		runs := true
 		for _, child := range codeChildren(group) {
 			if child.Kind() == "switch_label" {
-				complete = complete || defaultLabel(child)
+				complete = complete || f.defaultLabel(child)
 			} else {
 				runs = runs && f.completes(child)
 			}

@@ -19,7 +19,7 @@ const staticWorkLimit = 40000
 type pythonStaticValue struct {
 	// A registration can still use the current value for its path, but the
 	// handler reads the captured name later, after another possible write.
-	rebound     bool
+	rebound     *captureWindow
 	proofString bool
 	keyStrings  map[string]bool
 	text        string
@@ -329,7 +329,7 @@ func usesHandedOver(r pythonRoute) bool {
 	pyWalk(r.fn, func(n *sitter.Node) {
 		if !found && n.Kind() == "identifier" {
 			v := r.closures[pyText(r.module, n)]
-			found = v != nil && !v.rebound
+			found = v != nil && v.rebound == nil
 		}
 	})
 	return found

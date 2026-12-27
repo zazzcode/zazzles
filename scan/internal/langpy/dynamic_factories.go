@@ -18,7 +18,7 @@ func (f *pythonStatic) bind(n *sitter.Node, v *pythonStaticValue) bool {
 			copy.evidence = []analysis.Evidence{f.evidence("constant_binding", n)}
 		}
 		name := pyText(f.module, n)
-		if !copy.rebound && copy.handedOver() && copy.isText() {
+		if copy.rebound == nil && copy.handedOver() && copy.isText() {
 			copy.rebound = f.module.reboundAfter(n, name)
 		}
 		f.env[name] = &copy

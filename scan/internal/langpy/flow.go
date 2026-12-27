@@ -213,7 +213,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		v := r.closures[k]
-		if v.rebound {
+		if v.rebound != nil {
 			f.env[k] = pythonValue{unknown: true, taken: true}
 			continue
 		}

@@ -72,7 +72,15 @@ func (f *pythonStatic) named(name string) *pythonStaticValue {
 		h := *f
 		h.module = m
 		h.env = map[string]*pythonStaticValue{}
-		return h.eval(n)
+		v := h.eval(n)
+		if v.known && v.isText() && v.rebound == nil {
+			// A wrapper can be defined before the module binds this name.
+			// Its saved environment then lacks the binding checked by bind.
+			copy := *v
+			copy.rebound = m.reboundAfter(n.Parent().ChildByFieldName("left"), key)
+			return &copy
+		}
+		return v
 	}
 	return staticUnknown()
 }
@@ -82,11 +90,11 @@ func (f *pythonStatic) named(name string) *pythonStaticValue {
 func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 	before := f.reboundReads
 	v := f.evalExpression(n)
-	if v.rebound {
+	if v.rebound != nil {
 		f.reboundReads++
 	} else if before != f.reboundReads && v.known && v.isText() {
 		copy := *v
-		copy.rebound = true
+		copy.rebound = &captureWindow{}
 		return &copy
 	}
 	return v
@@ -107,7 +115,13 @@ func (f *pythonStatic) evalExpression(n *sitter.Node) *pythonStaticValue {
 		if pyText(m, n) == "__file__" {
 			return staticText(m.file)
 		}
-		return f.lookup(pyText(m, n))
+		v := f.lookup(pyText(m, n))
+		if v.rebound != nil {
+			copy := *v
+			copy.rebound = v.rebound.atRead(m, n)
+			return &copy
+		}
+		return v
 	case "integer", "true", "false", "none":
 		v := staticText(pyText(m, n))
 		v.proofString = false

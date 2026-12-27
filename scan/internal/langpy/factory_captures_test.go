@@ -50,3 +50,27 @@ func TestPythonFactoryCapture(t *testing.T) {
 	checkEntries(t, around(aroundFlask, "", assign+"    card = '<p>{{ q|safe }}</p>'\n", aroundPage, "wire()\n"), raw, open)
 	checkEntries(t, around(aroundFlask+aroundCard+"def set_card():\n    global card\n    card = read()\n", "card", "", aroundPage, "wire('<p>{{ q|safe }}</p>')\n"), raw, open)
 }
+
+func TestPythonFactoryCaptureLifetime(t *testing.T) {
+	const open, raw = "GET /v0 xss=unknown", "GET /v0 xss=raw"
+	t.Run("later iteration", func(t *testing.T) {
+		source := aroundFlask + `
+def wire():
+    for item in ['<p>{{ q }}</p>', '<p>{{ q|safe }}</p>']:
+        card = item
+        if item == '<p>{{ q }}</p>':
+            @app.get('/v0')
+            def v0():
+                return render_template_string(card, q=request.args['q'])
+wire()
+`
+		checkEntries(t, source, open)
+	})
+	t.Run("copied before later assignment", func(t *testing.T) {
+		checkEntries(t, around(aroundFlask, "source", "    card = source\n    source = 'other'\n", aroundPage, "wire('<p>{{ q|safe }}</p>')\n"), raw, open)
+	})
+	t.Run("name defined after wrapper", func(t *testing.T) {
+		const after = "def install():\n    wire(card)\n" + aroundCard + "globals()['card'] = read()\ninstall()\n"
+		checkEntries(t, around(aroundFlask, "page", "", "        return render_template_string(page, q=request.args['q'])\n", after), open)
+	})
+}

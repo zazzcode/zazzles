@@ -1,0 +1,97 @@
+package langpy
+
+import (
+	"slices"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+)
+
+type captureName struct {
+	scope uintptr
+	name  string
+}
+
+// A captured name can change after the decorator. A scalar copied before
+// the next possible write, in the same execution, keeps its original value.
+// An empty window means that even the read may already see a different value.
+type captureWindow struct {
+	module *pythonModule
+	scope  *sitter.Node
+	until  uint
+}
+
+func (w *captureWindow) atRead(m *pythonModule, n *sitter.Node) *captureWindow {
+	if m == w.module && n.StartByte() < w.until {
+		if scope := scopeAround(n); scope == nil && w.scope == nil || sameNode(scope, w.scope) {
+			return nil
+		}
+	}
+	return &captureWindow{}
+}
+
+// reboundAfter returns nil for a stable binding. The next iteration can
+// execute the very same write, even when it is the only one in the source.
+func (m *pythonModule) reboundAfter(n *sitter.Node, name string) *captureWindow {
+	if n == nil {
+		return &captureWindow{}
+	}
+	scope := scopeAround(n)
+	key := captureName{name: name}
+	if scope != nil {
+		key.scope = scope.Id()
+	}
+	writes, ok := m.captureWrites[key]
+	if !ok {
+		if m.captureWrites == nil {
+			m.captureWrites = map[captureName][]uint{}
+		}
+		writes = m.possibleWrites(scope, name)
+		m.captureWrites[key] = writes
+	}
+	if writes == nil {
+		return &captureWindow{}
+	}
+	var until uint
+	if i, _ := slices.BinarySearch(writes, n.StartByte()+1); i < len(writes) {
+		until = writes[i]
+	}
+	for p := n.Parent(); p != nil && !sameNode(p, scope); p = p.Parent() {
+		if p.Kind() == "for_statement" || p.Kind() == "while_statement" {
+			if until == 0 || p.EndByte() < until {
+				until = p.EndByte()
+			}
+			break
+		}
+	}
+	if until == 0 {
+		return nil
+	}
+	return &captureWindow{module: m, scope: scope, until: until}
+}
+
+// Index each scope and name once. A write from another function has no
+// reliable source order relative to this one, so nil means an empty window.
+func (m *pythonModule) possibleWrites(scope *sitter.Node, name string) []uint {
+	var writes []*sitter.Node
+	if scope == nil {
+		if m.bindingIndex().dynamic {
+			return nil
+		}
+		writes = m.bindingsIn(nil, name)
+	} else {
+		var global bool
+		writes, global = m.boundIn(scope, name)
+		if global {
+			return nil
+		}
+	}
+	positions := make([]uint, 0, len(writes))
+	for _, at := range writes {
+		if at.Kind() == "global_statement" || at.Kind() == "nonlocal_statement" {
+			return nil
+		}
+		positions = append(positions, at.StartByte())
+	}
+	slices.Sort(positions)
+	return positions
+}

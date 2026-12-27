@@ -27,7 +27,7 @@ type pythonImport struct {
 	before       *pythonImport // the import of the same name before this one
 }
 type pythonModule struct {
-	lastWrite             map[captureName]uint
+	captureWrites         map[captureName][]uint
 	scoped                map[string]*scopedBindings // by name; see bindingsIn
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient

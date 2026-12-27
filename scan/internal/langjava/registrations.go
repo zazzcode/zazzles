@@ -58,14 +58,14 @@ func (r *registrationCollector) collect(s *source, root *sitter.Node, methods ma
 	}
 }
 
-// Java annotations lie within their definitions. Give the shared collector
-// both marks for every handler. Its folder can contribute to a candidate in
+// Java annotations lie within their definitions, or on the class for a servlet.
+// Give the shared collector both marks for every handler. Its folder can contribute to a candidate in
 // a different file even if this controller has no handoffs of its own.
 func (r *registrationCollector) handler(m *method, h handler) {
 	c := m.class
 	at := m.callable.Definition.Span
 	r.uses.Add(parse.ValueUse{Definition: at, DefinitionKind: parse.ValueMethod, Site: parse.SiteMark, HandedTo: parse.HandedMark, Line: h.registration.Span})
-	r.uses.Add(parse.ValueUse{Definition: parse.Span(at.File, c.node), DefinitionKind: parse.ValueClass, Site: parse.SiteMark, HandedTo: parse.HandedMark, Line: parse.Span(at.File, c.http.mark)})
+	r.uses.Add(parse.ValueUse{Definition: parse.Span(at.File, c.node), DefinitionKind: parse.ValueClass, Site: parse.SiteMark, HandedTo: parse.HandedMark, Line: parse.Span(at.File, c.mark)})
 }
 
 func (r *registrationCollector) unread(file, reason string) {

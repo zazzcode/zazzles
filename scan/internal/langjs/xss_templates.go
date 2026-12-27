@@ -12,10 +12,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var ejsOutput = regexp.MustCompile(`<%([=-])\s*([\s\S]*?)\s*[-_]?%>`)
-var handlebarsOutput = regexp.MustCompile(`\{\{(\{?)([^{}]+)\}\}\}?`)
-var pugOutput = regexp.MustCompile(`([!#])\{([^}]+)\}`)
-
 func (s *moduleSet) readText(file string) (analysis.Evidence, bool) {
 	return s.texts().Read(file)
 }
@@ -249,57 +245,145 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 		unknown()
 		return
 	}
-	pattern := ejsOutput
-	switch ext {
-	case "ejs":
-	case "hbs", "handlebars":
-		pattern = handlebarsOutput
-	case "pug", "jade":
-		pattern = pugOutput
-	default:
+	tags, ok := readTemplate(file.Text, ext)
+	if !ok {
 		needsPage = true // an engine without a reader: the page is all that the record has
 		unknown()
 		return
 	}
-	m := f.templateModule(file, ext)
+	m := f.templateModule(file, tags)
 	if m == nil {
 		f.gaps = append(f.gaps, f.gap("template_parse_unresolved", "template expressions could not be parsed", call))
 		unknown()
 		return
 	}
-	env, bindings := f.templateLocals(m, args.NamedChild(1))
+	if ext == "ejs" {
+		tags.readLoop(m)
+	}
+	if !f.renderFields(m, file, tags, call, args.NamedChild(1), config) {
+		unknown()
+	}
+}
+
+// renderFields records each field of a page. The placement walk gives the
+// context of a field from what the page writes before it. It returns false
+// when an output has no expression in the syntax tree.
+func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, page templatePage, call, locals *sitter.Node, config []analysis.Evidence) bool {
+	env, literals, bindings := f.templateLocals(m, locals)
 	config = append(config, bindings...)
-	for _, match := range pattern.FindAllStringSubmatchIndex(file.Text, -1) {
-		mode := file.Text[match[2]:match[3]]
-		raw := file.Text[match[4]:match[5]]
-		expression := strings.TrimSpace(raw)
-		if expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") {
+	var markup parse.HTMLPlacement
+	cursor, complete := 0, true
+	for _, tag := range page.tags {
+		page.write(&markup, cursor, tag.start)
+		cursor = tag.end
+		if tag.kind == silentTag {
 			continue
 		}
-		start := match[4] + len(raw) - len(strings.TrimLeft(raw, " \t\r\n"))
-		end := start + len(expression)
-		node := parse.NodeAt(m.tree.RootNode(), start, end)
+		if tag.kind != outputTag {
+			markup.Lose()
+			continue
+		}
+		node := parse.NodeAt(m.tree.RootNode(), tag.from, tag.to)
 		if node == nil {
+			markup.Lose()
+			complete = false
 			f.gaps = append(f.gaps, f.gap("template_expression_unresolved", "template output expression is not resolved", call))
 			continue
 		}
-		v := f.templateExpression(m, args.NamedChild(1), node, env)
-		escaped := (ext == "ejs" && mode == "=") || ((ext == "hbs" || ext == "handlebars") && mode == "") || ((ext == "pug" || ext == "jade") && mode == "#")
-		context := parse.HTMLOutputContext(file.Text[:match[0]])
-		if ext == "pug" || ext == "jade" {
-			context = pugOutputContext(file.Text[:match[0]])
+		v := f.templateExpression(m, locals, node, env)
+		context, limit := "", ""
+		if page.ext == "pug" || page.ext == "jade" {
+			context = pugOutputContext(file.Text[:tag.start])
+		} else {
+			placed := false
+			if context, placed = markup.Context(); !placed {
+				context, limit = parse.HTMLOutputContext(file.Text[:tag.start]), unplacedOutput
+				if tag.escaped {
+					limit = unplacedEscape
+				}
+			}
+			f.writeField(&markup, page, tag, node, v, literals)
 		}
-		sink := parse.TextRange(file, match[0], match[1], "template_output")
+		sink := parse.TextRange(file, tag.start, tag.end, "template_output")
+		if limit != "" {
+			v.gaps = append(slices.Clip(v.gaps), analysis.Gap{Kind: "render_protection_unresolved", Detail: limit, At: sink.Span})
+		}
 		extra := append(append([]analysis.Evidence{}, config...), f.module.evidence("template_render", call))
-		extra = append(extra, parse.RenderMarkup(file, match[0], match[1]))
+		extra = append(extra, parse.RenderMarkup(file, tag.start, tag.end))
 		before := len(f.uses)
-		f.recordXSS(sink, v, context, "text/html", escaped, extra)
-		if len(f.uses) > before && escaped && requestRenderOptions(f, args.NamedChild(1)) {
+		f.recordXSS(sink, v, context, "text/html", tag.escaped, extra)
+		if len(f.uses) > before && tag.escaped && requestRenderOptions(f, locals) {
 			u := &f.uses[len(f.uses)-1]
 			u.XSS.Protection = "unknown"
 			u.XSS.ProtectionReason = "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
 			u.Gaps = append(u.Gaps, f.gap("render_options_unresolved", "Request-controlled whole-object render locals can also supply template-engine options.", call))
 		}
+	}
+	return complete
+}
+
+// writeField tells the placement walk what a field writes. Only a raw EJS
+// output outside a loop writes the literal of a local: in a loop it can write
+// it any number of times, and a parameter can have the same name.
+func (f *flow) writeField(markup *parse.HTMLPlacement, page templatePage, tag templateTag, node *sitter.Node, v value, literals map[string]string) {
+	name := page.text[tag.from:tag.to]
+	text, known := literals[name]
+	switch {
+	case tag.escaped && (page.ext == "ejs" || f.handlebarsEscapes(name, node, v, known)):
+		markup.Escaped()
+	case known && page.ext == "ejs" && !tag.escaped && !tag.repeated && len(v.deps) == 0:
+		markup.Text(text)
+	default:
+		markup.Lose()
+	}
+	if node.Kind() != "identifier" {
+		clear(literals) // the expression can assign a local
+	}
+}
+
+// handlebarsEscapes reports that a {{field}} writes its value escaped. A helper
+// and a SafeString are not escaped, so the field must be a plain name or path
+// that no helper of the project has. Its value must be a literal or a request
+// value without a limit: a limit says that some code was not read. This decides
+// the place of later fields, not the credit of the field itself (issue 804).
+func (f *flow) handlebarsEscapes(name string, node *sitter.Node, v value, literal bool) bool {
+	switch node.Kind() {
+	case "identifier":
+		if f.set.helperIndex(pageScope{f.set.packageDir(f.module.file), parse.TestFile(f.module.file)})[name] != nil {
+			return false
+		}
+	case "member_expression":
+	default:
+		return false
+	}
+	return (literal || len(v.deps) > 0) && len(v.gaps) == 0 && !slices.ContainsFunc(v.deps, f.handlebarsSafeString)
+}
+
+// These limits also mark the record of a field until settleFields.
+const (
+	unplacedOutput = "The markup before this field does not establish where this value appears."
+	unplacedEscape = "The markup before this field does not establish where this escaped value appears."
+)
+
+// settleFields decides the template fields without a known place, after the
+// writes of stored values are linked. An encoder protects only in some places,
+// so here none is credited. No place protects a raw value: it stays raw, in the
+// context that the text of the page before it shows.
+func settleFields(report *analysis.AnalysisReport) {
+	for i := range report.Uses {
+		u := &report.Uses[i]
+		at := slices.IndexFunc(u.Gaps, func(g analysis.Gap) bool {
+			return g.Detail == unplacedOutput || g.Detail == unplacedEscape
+		})
+		if at < 0 || u.XSS == nil {
+			continue
+		}
+		limit, protection := u.Gaps[at].Detail, u.XSS.Protection
+		if protection == "raw" || protection == "ineffective" || protection == "unknown" && limit == unplacedOutput {
+			u.Gaps = slices.Delete(slices.Clone(u.Gaps), at, at+1)
+			continue
+		}
+		u.XSS.OutputContext, u.XSS.Protection, u.XSS.Paths, u.XSS.ProtectionReason = "unknown", "unknown", nil, limit
 	}
 }
 

@@ -60,9 +60,10 @@ Each is one pull request on `stage`, and each is complete alone: with only some 
 |---|---|---|---:|---|---|
 | Contract | [666](https://github.com/zazzcode/zazzles/pull/666) | `python-reading-repairs` | 5 | none | Links resolve |
 | 1. Methods, with the bare `*` | Merged, [668](https://github.com/zazzcode/zazzles/pull/668) | `python-class-methods` | 14 (planned 12) | none | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
-| 2. Imports of everything | In review | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
+| 2. Imports of everything | Merged, [739](https://github.com/zazzcode/zazzles/pull/739) | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
 | 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
 | 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
+| 5. Calls that were missing | In review | `python-missing-calls` | 10 | none | The two tables of its tests; the comparison |
 
 Slice 1 has 14 counted files, and 11 fixtures that [count apart](../../standards/pr-slices.md). The estimates of slices 2 and 4 hold the code and its tests only; pages of `docs/scan` come on top.
 
@@ -133,6 +134,59 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 - **Each changed line is listed and read.** No record moves to Protected unless the reading shows that the value cannot change at run time. Otherwise the slice stops.
 - **Paid check:** the [standard pass rule](detection-parity/contract.md#5-measurement-with-the-model) of the parity contract. The owner approves the number of requests first.
 
+### Slice 5: calls that were missing
+
+[Issue 736](https://github.com/zazzcode/zazzles/issues/736): an operation had no record under its route, and nothing said so. There were two causes, and each gets one rule that names no place and no operation. The third rule keeps a checked call from hiding another one.
+
+**1. A branch is left out only when its condition is decided by known values.** Before, each value made of constants counted as known, also when its text was not: one of a table, the result of a call, `p + 'b'`, `-1`.
+
+- A value is known when it is a literal that came here through plain names: an assignment, a parameter, two branches that set the same. Every other expression takes the mark away. So no list of operations is needed, and a new one is safe by default.
+- A name is known only when its parameters and plain assignments are all that binds it, and each assignment stands in straight code or in an `if`. In any other place (a loop, `try`, `with`, `match`) and with any other binding (`import`, `:=`, `nonlocal`, an unpacking) the name is not known.
+  This is asked at each use of the name, also when its value is copied or given to a function.
+- The question goes to the function that binds the name, also when it stands further in. A function, a lambda or a generator between the two can run later, so there the name must have one binding only. The same holds for a name of the file.
+- Not known either: a name that a lambda binds; a parameter of a function that calls itself, or of a call with `*` or `**`; a text with an escape, and bytes.
+- The default value of a parameter is known when this call surely uses it. It is not known when other code can stand between: a mark on the function that the scan does not know, and a thread.
+- Decided are `==`, `!=`, `and`, `or`, `not` and the truth of a value, for texts, integers, `True`, `False` and `None`. Values of different kinds compare as in Python, and where that is not clear (`1 == True`) the branch is read.
+
+**2. After a statement, each of its calls that no reader has read is read by itself.** The flow notes which calls it reads. A statement asks for the others, wherever they stand: a key, a slice, an unpacking, a target, a default value, a decorator, the body of a class.
+
+- Under a route, such a call is noted and runs after all old records, as in slice 1. It gets the values from before the statement, also in a `match`, whose cases are read statement by statement. Its result goes nowhere.
+- Under a route, each function that is entered gives its own records, also when two calls look equal. Joining them was built and taken out again: it kept `go(int(w))` and dropped `go(w)`, and a condition such as `check(w) and go(w)` stands in no record. The limit of 24 bounds the number.
+- A lambda, a comprehension or a class around it has its own names.
+- In a function that is read without a route, these calls run at once in the second walk, because such an entry exists only when it has a record. The function that it calls keeps its own record, and where only four functions get a record of one operation, the old ones go first.
+- Limits for each entry, with one `work_limit` gap that names the limit: 256 such calls, 24 functions entered with depth 3 (after them none is entered in any other way either), 8 comprehensions around one call.
+
+**The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`. The file is parsed once more with a space for such a star, and no place moves. Only the second walk and the search for dangerous calls read this tree; every other reader keeps the tree of `stage`. For `(go)(w)` the second walk takes the name in the parentheses.
+The `else` of a loop and `except*` were not read at all. The second walk reads them.
+
+**3. An operation has one record for each way of calls that leads to it in an entry.** In Python, commands and file paths had one for each place, and a function without a route had one for each place of any kind. So a checked call hid one that is not checked, `rd(int(name))` before `rd(name)`, and a branch that is read now could hide a record of `stage`.
+SQL under a route, JavaScript and PHP had this rule already. The owner decided it on 2026-12-26. A function that calls itself is no other way. The limit of four functions for one operation counts functions, not records. For a command and a file path, the calls that the flow follows in order give up to 24 such records in an entry, and then a `work_limit` gap. Other operations, and the calls of rule 2, have only the limits on calls.
+
+**Two walks keep the one rule.** The owner decided this on 2026-12-27, after six reviews. Code that was read now used up a limit, an order or a place that a record of `stage` needed, and each repair of one form left another one. It is the design of the [parity contract](detection-parity/contract.md#1-invariants), without its saved list of added sources.
+
+1. The first walk reads an entry with the conditions and calls that it read before slice 5. Its records, gaps and IDs stay as they are.
+2. Where it meets a condition that rule 1 decides in another way, a call of rule 2, a call behind a star or in parentheses, the `else` of a loop or `except*`, a second walk reads the whole entry again with both rules. It has a report and limits of its own. A method call of slice 1 is walked again in the same way.
+3. All routes are read by the first walk, also those that an `import *` brings, before any second walk of a route starts. A report has all routes, and a reader may look at the records of the others: a page record
+   that the second walk gave one route once took the place of a record of a later route (review pass 8; owner, 2026-12-27). A function that is read without a route has a report of its own, so its second walk follows at once.
+   What else a second walk leaves behind (calls that it followed, stored values, values that it gave the object of a page) is kept away from the first one.
+4. A record of the second walk is added when the first one has no record with the same ID, the same calls and all its values. Nothing is replaced. When a branch that was left out gives one more source, there is a second record beside the old one.
+5. The report is linked (pages with outputs, stored values with pages) before the second walks. The added records are linked with a copy of its records, so no old record changes.
+6. A function that only the second walk reaches keeps its own entry. An uncertain import that only the second walk finds goes to the entry, as in slice 2, and a limit that it meets goes to the report.
+
+What this costs: a condition that is decided now, and was not before, takes no old record away; and most of an entry is read twice where the second walk runs.
+`TestSecondWalkOnlyAdds` compares 30 random programs with the second walk off and on, line by line, and `TestSecondWalkOnlyAddsPages` 40 short ones whose routes show the same pages.
+
+**What changes in old records:** rule 3 adds records in the first walk. A new record can bring a condition that its entry did not have. Then the ID of the invocation is another one, and so are the IDs of the records of that entry. Everything else is added.
+
+**Not done:** a value that only the second walk sees going into a database is not linked to the page that shows it, as with a method; the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; two functions that call each other, where only the inner call takes the branch.
+A lambda or a comprehension that the old path reads still uses the outer value of a name that it binds itself. It decides no branch any more, but the record can name a source that is not the right one, and removing it would change old records.
+A function that only such a call reaches keeps its old gap "its value flow did not reach the dangerous call" beside the new record of the route. Taking it away would change an old record.
+What `stage` misses too and this slice leaves to [issue 772](https://github.com/zazzcode/zazzles/issues/772): a `for`, `with` or function inside a `case`, and the names that a `case` binds, have no values there; an argument of a function whose decorator is not known counts as known; a default value that has the name of an earlier parameter gets its value.
+
+**The five questions:** (1) A call runs, and the reader did not look there or took its branch for dead. (2) The two rules; a key, a decorator and `while` for the second, a table, a call and a loop for the first.
+(3) The question is the same in every language. Of 19 small programs in each language, JavaScript, TypeScript and PHP miss four each: [issue 789](https://github.com/zazzcode/zazzles/issues/789). (4) The simplest version repairs the table and the ten places that the issue names. Of the small programs written for this slice, stage missed 31 conditions and 30 places; that version leaves 22 and 20 of them.
+(5) A call that cannot be followed is as before: the function keeps its own record. A limit is a gap.
+
 ## Files
 
 New code goes into a file of its own concern beside the reader that calls it, by the [file size rules](../../standards/code-structure.md#2-file-size-thresholds): about 400 lines, and never by adding to a file near 700. All paths are in `scan/internal`.
@@ -152,6 +206,12 @@ New code goes into a file of its own concern beside the reader that calls it, by
 | | `langpy/modules.go`, `browser.go` | The star kept with the imports of a file, the order of the work, and the templates that only a new route loads |
 | 4 | `langpy/file_constants.go`, new | Whether a name of another file has one literal text that nothing writes |
 | | `langpy/values.go` | One call of it. The file has 584 lines, so nothing else goes in |
+| 5 | `langpy/known_values.go`, new | What a known value is, and the condition that it decides |
+| | `langpy/statement_calls.go`, new | Which calls of a statement were read, and the reading of the others |
+| | `langpy/second_walk.go`, new | When an entry is read again, and what is added |
+| | `langpy/called_names.go`, new | The marks around the name of a called function |
+| | `langpy/control.go`, `flow.go`, `values.go`, `calls.go`, `modules.go`, `followed_methods.go`, `dynamic_factories.go`, `entry_adapters.go`, `contain.go` | The places that ask them |
+| | `langpy/ways_of_calls.go`, new; `command.go`, `path.go`, `function_roots.go` | One record for each way of calls |
 
 Each slice also changes its tests, and the pages of `docs/scan` that say what is followed. Saved results are generated again, never merged by hand.
 
@@ -184,8 +244,8 @@ Slices 1 and 2 follow new code before the parity plan's 03a and 03b. The rules t
 ## Acceptance
 
 1. **The cases** of each slice pass as tests, each "another way" included. Case S3 of the proposal, a method that is replaced at run time, no longer holds: the named method is entered. Names of samples do not enter fixtures.
-2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change.
-3. **Off and on,** for slices 1 and 2: with new following switched off by a test, each line of a report is still there when it is on, apart from the exception of slice 2. For slice 2 the switch turns off the star only, and one case has a star call before 24 method calls. For slice 1, each case of `TestFollowedMethods` compares both reports.
+2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change. Slice 5 changes the second in one fixture, `path-traversal`: its route `helper-two-callers` gets the record of its second call.
+3. **Off and on,** for slices 1, 2 and 5: with new following switched off by a test, each line of a report is still there when it is on, apart from the exception of slice 2. For slice 2 the switch turns off the star only, and one case has a star call before 24 method calls. For slice 1, each case of `TestFollowedMethods` compares both reports.
 4. **`TestCompareApplications`** against the `stage` commit from which the branch starts, on all sample applications that may be scanned, with capital, pygoat and dvpwa: for slice 1, no old record, entry or gap line is gone. For slice 2, only those of its exception, each listed with its replacement. For slice 4, each gone line is listed with the new one. The applications without Python run with
    `ZAZZLES_COMPARE_EQUAL=1`. The added records are counted, because each is one request more.
 5. **Hostile input:** a test with many classes, bases and calls reads at most 2,000 statements, and the lookup visits each class once for a method name. For slice 2, a test with many files that import each other with stars shows that each file is visited once for a name.

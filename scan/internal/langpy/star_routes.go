@@ -81,7 +81,7 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 	}
 	uses := len(out.Uses)
 	for _, r := range routes {
-		s.analyzeEntry(out, r)
+		s.analyzeRoute(out, r)
 	}
 	for _, r := range g.unread[unread:] {
 		r.registerUnread(out) // a method or a handler that stands in a package
@@ -89,6 +89,7 @@ func (s *pythonSet) starRoutes(out *analysis.AnalysisReport, g *generalReader) e
 	if err := s.browserTemplates(out, files); err != nil {
 		return err
 	}
+	s.unlinked = append(s.unlinked, copyUses(out.Uses[uses:])...)
 	added := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts, Uses: out.Uses[uses:]}
 	s.linkStorage(added)
 	parse.AssembleXSSClaims(added)

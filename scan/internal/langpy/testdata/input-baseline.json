@@ -2,6 +2,6 @@
   "command-injection": "446055e47cc35af059dd3107a68642afa1eeceff3a6f618986ca771682cdb59b",
   "dynamic-vulnpy": "e844eba2794077f4f224a69bbec349d7ec4926adc23251d0e180a9196255840d",
   "outbound": "f0801bb64663b62172af72fd44e45c98fffcd8fdded749ab294c7ec47d859d42",
-  "path-traversal": "d6e29dc54c0d1c52e2be91ac14e3074bf45f0ba8efdfd88d647a2bf72f77c7b5",
+  "path-traversal": "ea820a790de8b84e36a70ff120977b807ca91cd6992e39665fb1819dbb0c4e9c",
   "routes": "426e82d0c904f4e0e947dab602054a36e381d56fdcb3ef71bcd7f0cf7464c0d7"
 }

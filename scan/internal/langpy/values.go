@@ -15,6 +15,7 @@ import (
 const pyKeepOnceAbove = 64
 
 func pyCombine(a, b pythonValue) pythonValue {
+	a.known, b.known = "", "" // merge says when both are the same literal
 	choice := wsgiCombine(&a, &b)
 	if pyEmpty(a) || pyEmpty(b) {
 		if pyEmpty(a) {
@@ -161,6 +162,9 @@ func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	if f.route.dispatch != nil {
 		v = f.wsgiFunction(v, n)
 	}
+	if v.known != "" && (!knownExpressions[n.Kind()] || n.Kind() == "identifier" && !f.module.plainAt(n)) {
+		v.known = ""
+	}
 	v.finite = nil
 	if proof := f.proveFinite(n); proof != nil {
 		v.finite = &pythonFiniteValue{proof, f.invocation.ID}
@@ -168,6 +172,9 @@ func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	return v
 }
 func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
+	if n != nil && n.Kind() == "call" {
+		f.markRead(n)
+	}
 	if n != nil {
 		if v, ok := f.witnessValues[n.Id()]; ok {
 			return v
@@ -179,6 +186,8 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	}
 	m := f.module
 	switch n.Kind() {
+	case "block":
+		return f.blockInMatch(n)
 	case "identifier":
 		name := pyText(m, n)
 		v, ok := f.env[name]
@@ -186,7 +195,9 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			return pyTransfer(v, m.evidence("value_reference", n))
 		}
 		if text, constant := pyStaticString(m, m.vars[name]); constant && !ok {
-			return pythonValue{literal: text, constant: true, file: name, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
+			v := literalValue(text, "", m.evidence("constant_binding", n))
+			v.file = name
+			return v
 		}
 		unnamed := f.noteOpen(n)
 		if object, ok := f.madeObject(n, name); ok {
@@ -206,10 +217,10 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		unresolved := f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)
 		return pythonValue{unknown: true, unnamed: unnamed, binding: binding, gaps: []analysis.Gap{unresolved}}
 	case "integer", "float", "true", "false", "none":
-		return pythonValue{literal: pyText(m, n), constant: true}
+		return literalValue(pyText(m, n), n.Kind())
 	case "string":
 		if text, ok := pyLiteral(m, n); ok {
-			return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("literal", n)}}
+			return literalValue(text, textKind(pyText(m, n)), m.evidence("literal", n))
 		}
 		v := f.evalChildren(n)
 		v.built = true
@@ -249,6 +260,14 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return v
 	case "attribute", "subscript":
 		return f.project(n)
+	case "lambda":
+		if !f.alone {
+			return f.evalChildren(n)
+		}
+		env := f.env
+		defer func() { f.env = env }()
+		f.ownNames(n.ChildByFieldName("parameters"))
+		return f.eval(n.ChildByFieldName("body")) // readRest reads the default values
 	case "call":
 		if v, ok := f.decodeCall(n); ok {
 			return v
@@ -351,6 +370,9 @@ func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
 				if left := c.ChildByFieldName("left"); left != nil && len(v.deps) > 0 {
 					bound[left.Id()] = true
 					targets = append(targets, left)
+				}
+				if f.alone {
+					f.ownNames(c.ChildByFieldName("left"))
 				}
 				f.loopItems(c.ChildByFieldName("left"), v)
 			}

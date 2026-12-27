@@ -28,7 +28,11 @@ func (f *flow) call(n *sitter.Node, discard bool) value {
 		return value{}
 	}
 	if receiver.request {
-		return f.requestCall(n, receiver)
+		if read, known := requestMethods[f.src.text(n.ChildByFieldName("name"))]; read {
+			return f.requestRead(n, receiver)
+		} else if known {
+			return value{}
+		}
 	}
 	detail := "Java call is not read. Its result keeps the inputs of the receiver and the arguments."
 	if object == nil || object.Kind() == "this" {

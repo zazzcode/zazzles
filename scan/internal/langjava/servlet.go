@@ -102,29 +102,53 @@ func classInstance(c *class) string {
 	return fmt.Sprintf("java:%s:%s:%d", c.src.file.Span.File, c.src.file.SHA256, c.node.StartByte())
 }
 
-// The methods of the servlet request interface whose result holds text that the
-// sender wrote, also inside an object. TestJavaRequestReadTable classifies the
-// whole interface and gives the reason for each doubtful method.
-var requestReads = map[string]bool{
+// requestMethods is every method of ServletRequest and HttpServletRequest, in javax
+// and jakarta, through Servlet 6. The value says whether a call is a read: its result
+// holds text that the sender wrote, also inside an object. In doubt it is one: a missed
+// read loses a weakness, and an extra one gives the model a record to judge. Another
+// name is a method of a wider type or of Object, and such a call is not read.
+var requestMethods = map[string]bool{
 	"getParameter": true, "getParameterValues": true, "getParameterMap": true, "getParameterNames": true,
-	"getHeader": true, "getHeaders": true, "getHeaderNames": true,
-	"getContentType": true, "getCharacterEncoding": true, "getLocale": true, "getLocales": true, "getTrailerFields": true,
-	"getCookies": true, "getRequestedSessionId": true,
-	"getMethod": true, "getProtocol": true, "getScheme": true, "getServerName": true, "getQueryString": true,
-	"getRequestURI": true, "getRequestURL": true, "getContextPath": true, "getServletPath": true, "getHttpServletMapping": true,
-	"getPathInfo": true, "getPathTranslated": true, "getRealPath": true,
+	"getHeader": true, "getHeaders": true, "getHeaderNames": true, "getTrailerFields": true,
+	"getContentType": true, "getCookies": true, "getRequestedSessionId": true,
+	"getQueryString": true, "getRequestURI": true, "getRequestURL": true, "getPathInfo": true, "getPathTranslated": true,
+	"getServletPath": true, "getServerName": true,
 	"getInputStream": true, "getReader": true, "getPart": true, "getParts": true,
-	"getAuthType": true, "getRemoteUser": true, "getUserPrincipal": true, "getRemoteAddr": true, "getRemoteHost": true,
-	"newPushBuilder": true,
+	"getCharacterEncoding":  true, // The charset of the Content-Type header, as written.
+	"getLocale":             true, // Built from Accept-Language. A variant is free text.
+	"getLocales":            true,
+	"getContextPath":        true, // Not decoded: the start of the URL as the sender wrote it.
+	"getHttpServletMapping": true, // Its match value is a part of the URL.
+	"getMethod":             true, // A caller of doGet can pass any verb.
+	"getProtocol":           true, // A word of the request line.
+	"getScheme":             true, // Behind a proxy a container can take it from a header.
+	"getRemoteAddr":         true, // The same, from X-Forwarded-For.
+	"getRemoteHost":         true, // A name that the owner of the address chose in DNS.
+	"getRemoteUser":         true, // The name that the user logged in with.
+	"getUserPrincipal":      true,
+	"getAuthType":           true, // A container can pass on the word of the header.
+	"getRealPath":           true, // Holds its argument, which can be a request value.
+	"newPushBuilder":        true, // Starts with the headers and query of the request.
+
+	// Numbers, dates and truth values.
+	"getContentLength": false, "getContentLengthLong": false, "getIntHeader": false, "getDateHeader": false,
+	"getServerPort": false, "getRemotePort": false, "getLocalPort": false,
+	"isSecure": false, "isAsyncStarted": false, "isAsyncSupported": false, "isTrailerFieldsReady": false, "isUserInRole": false,
+	"isRequestedSessionIdValid": false, "isRequestedSessionIdFromCookie": false,
+	"isRequestedSessionIdFromURL": false, "isRequestedSessionIdFromUrl": false,
+	// Stored values.
+	"getAttribute": false, "getAttributeNames": false, "setAttribute": false, "removeAttribute": false,
+	"getSession": false, "changeSessionId": false,
+	// The server, its objects and its actions.
+	"getLocalAddr": false, "getLocalName": false, "getServletContext": false, "getRequestDispatcher": false, "getDispatcherType": false,
+	"startAsync": false, "getAsyncContext": false, "upgrade": false,
+	"authenticate": false, "login": false, "logout": false, "setCharacterEncoding": false,
+	"getRequestId": false, "getProtocolRequestId": false, "getServletConnection": false,
 }
 
-// requestCall gives the value of a call on the request object. A read is a source
-// of its own. The same call has one, however often the walk reaches it. The gaps say
-// that the object can be another one.
-func (w *valueWalk) requestCall(n *sitter.Node, object value) value {
-	if !requestReads[w.src.text(n.ChildByFieldName("name"))] {
-		return value{}
-	}
+// requestRead gives the value of a read. It is a source of its own. The same call has
+// one, however often the walk reaches it. The gaps say that the object can be another one.
+func (w *valueWalk) requestRead(n *sitter.Node, object value) value {
 	at := n.StartByte()
 	if w.reads[at] == nil {
 		read := w.src.evidence("input_source", n)

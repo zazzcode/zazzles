@@ -117,8 +117,9 @@ const (
 	noResult
 )
 
-// holdsNothing is a fact of the declaration: a number or a truth value can hold neither
-// text nor the request. Any other result that is no read can lead back to the request,
+// holdsNothing is a fact of the declaration: a number or a truth value cannot hold the
+// request. It is still chosen by the sender, so the caller gives it no inputs and does
+// not call it read text. Any other result that is no read can lead back to the request,
 // as that of startAsync does.
 func (m requestMethod) holdsNothing() bool { return m.returns != objectResult }
 

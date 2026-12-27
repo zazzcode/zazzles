@@ -32,7 +32,7 @@ func (f *flow) call(n *sitter.Node, discard bool) value {
 		case method.read:
 			return f.requestRead(n, receiver)
 		case method.holdsNothing():
-			return plainValue()
+			return value{}
 		}
 	}
 	detail := "Java call is not read. Its result keeps the inputs of the receiver and the arguments."

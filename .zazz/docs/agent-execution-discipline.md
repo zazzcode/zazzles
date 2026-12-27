@@ -17,6 +17,12 @@ At the start of a work session, agents should read:
 Do not load every indexed document by default. Load additional docs only when their
 scope applies to the current task.
 
+For a bug, the lead MUST read the report and comments, check the
+[contract criteria](human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks) and record progress
+at the repository's [bug checkpoints](../standards/pr-process.md#bug-fixes).
+On resume, the lead MUST verify the last tested revision and outstanding questions against the
+actual diff. Local notes alone cannot satisfy a required tracker update.
+
 ## Worktree Discipline
 
 Active execution happens in an isolated worktree.

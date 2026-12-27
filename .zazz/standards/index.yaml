@@ -65,6 +65,7 @@ standards:
         - agent/assets/remediate/
         - agent/install/
       activities:
+        - fixing or reviewing a SAST tracing defect and checking other language readers
         - changing Code Scan outcomes, review actions or their installed guidance
         - adding or changing detection, records, connectors or facts in Code Scan
         - writing or changing a judge request, question or answer choices
@@ -233,6 +234,7 @@ standards:
         - .github/workflows/
       activities:
         - writing or reviewing Go unit, golden-file, graph-fixture, or end-to-end tests
+        - protecting existing tests during bug fixes and reviewing requests to change expectations
         - deciding what evidence a change must carry before it lands on stage
     purpose: >-
       Deterministic, network-free table-driven Go tests, race-detector and parallel-equivalence checks,
@@ -245,6 +247,7 @@ standards:
     applies_to:
       paths: []
       activities:
+        - investigating bugs, updating issues, checking fix evidence and verifying closure
         - creating PRs, writing PR titles and bodies
         - reviewing or merging PRs into stage
         - preparing release PRs into main

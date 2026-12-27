@@ -141,6 +141,13 @@ pass leave a `[sand]` as it is.
 
 ## Workflow evidence
 
+For Zazzles bugs, verify the [issue updates](../../../.zazz/standards/pr-process.md#bug-fixes)
+due at each pass and post the reviewed head and results on the issue before Ready. Read them
+back. For all PRs check the [first-line alert](../../../.zazz/standards/pr-process.md#test-change-alert)
+against the final diff and body. A proposal seeking permission can finish review without a
+test edit. Only the decision sought by a proposal-only PR can remain pending on that PR at Ready.
+Ready never grants permission to edit. Missing required evidence holds the draft.
+
 On resume and before promotion, identify the workflow from the PR and handoff. Only PRs from
 [zazzles-improvement-loop](../zazzles-improvement-loop/SKILL.md#8-finish) require phase 8 evidence. For those PRs,
 require the coordinating lead's posted check against the **current base and head** branches and commits.
@@ -154,7 +161,7 @@ alone never authorize that change. Check each PR separately.
 
 1. **Verify.** Confirm the last pass required no change, all findings and outcomes are posted, and each criterion has
    current evidence. Check every [condition for ready](../../../.zazz/standards/pr-process.md#review-before-stacking).
-   Wait for running checks. A missing or failed required check, conflict, unresolved blocker or pending owner decision
+   Wait for running checks. A missing or failed required check, conflict, unresolved blocker or pending owner decision outside the proposal-only exception
    keeps the draft. Check [workflow evidence](#workflow-evidence) and owner holds. Report anything missing.
 2. **Prepare.** Use `pr-builder` to bring the title, description, passes and checks up to date and remove draft notes.
    A routine summary update needs no pass. Fixing a finding about the description does.

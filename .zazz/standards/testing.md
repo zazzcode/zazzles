@@ -12,6 +12,30 @@ package `testdata/` directories, and CI workflow changes. Sections 4, 5, and 7 a
 - Unit tests never call live Jev or LLM services. Semantic adapters use fixed typed responses.
 - A test that can only pass on the author's machine is a bug in the test.
 
+## Protect existing tests during a repair
+
+The author MUST add a regression case, show it fails for the reported reason on the original
+revision and run it unchanged on the fix. Authors MAY refine tests they add before replaying both
+revisions. They MUST preserve existing tests, helpers, fixtures, snapshots, expected output and
+test selection. This includes CI filters and generated baselines. A failure MUST trigger an
+investigation of the implementation and the original behavior.
+
+If an expectation appears wrong, the author MUST open a **separate draft PR** with the exact
+cases, current and proposed behavior, reproducer, evidence, risk and replacement coverage. The
+first commit MAY contain only a short proposal. The owner MUST explicitly approve the scope
+before any edit to an existing test. Only the approved test work belongs in that PR. The repair
+MUST link the decision and show the result on the combined revision. Neither draft may be
+declared ready with unexplained failures. This rule follows the owner's bug-fix review direction.
+
+### Desired ✅
+
+A new regression fails on the original. An existing golden also fails on the proposed fix.
+The author traces the difference to a lost input, fixes the reader and reruns both cases.
+
+### Not desired ❌
+
+The repair refreshes the golden, drops a fixture or filters out a failing test so CI passes.
+
 ## 2. Test kinds
 
 | Kind | Scope | What it proves |
@@ -42,7 +66,7 @@ Parsing and resolution are golden-file tested because the output is large and st
 - fixtures live under the owning package's `testdata/` (for example `scan/internal/langjs/testdata/<language>/<case>/`,
   `scan/internal/langpy/testdata/<case>/`; multi-language fixtures in `scan/internal/pipeline/testdata/mixed/`) as real source files
 - expected output lives beside them as a descriptive `.json` golden file
-- update goldens with an explicit `-update` flag, never by hand-editing
+- for existing goldens in repairs, only after [explicit approval of the test change](#protect-existing-tests-during-a-repair), update goldens with an explicit `-update` flag, never by hand-editing
 - always review the golden diff in the PR — an unexplained golden change is the whole review
 - golden files are ordered deterministically; if they are not, fix the emitter, not the test
 
@@ -99,7 +123,7 @@ server, never a live endpoint. The same requirement applies to a future independ
 go test ./...                    # all tests
 go test -race ./...              # race detector
 go test ./scan/internal/langjs/...    # one package while iterating
-go test ./scan/internal/pipeline/... -run TestExpressLoginGolden -update   # refresh goldens
+go test ./scan/internal/pipeline/... -run TestExpressLoginGolden -update   # only for an authorized refresh
 go vet ./...                     # static checks
 gofmt -l .                       # must print nothing
 ```

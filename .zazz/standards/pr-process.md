@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-23
+last_updated_at: 2026-12-27
 ---
 
 # PR process
@@ -172,6 +172,75 @@ distinct from the excluded product capability of scanning target repositories fo
 # no CVE identifier; remediation context is invisible in PR lists
 # and the changelog
 ```
+
+## Bug fixes
+
+For a narrow bug the linked issue MAY serve as the
+[implementation contract](../docs/human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks)
+when it names observed and expected behavior, a reproduction or diagnostic evidence, pass
+criteria, required proof and regression coverage. The lead MUST fill missing details before
+implementation and resolve any product or architecture decision in the governing contract.
+An issue describes the outcome. Repository standards still apply.
+
+The lead MUST post comments on the GitHub issue while the work is in progress.
+
+1. At the start or resumption, record the base, reproduction or investigation plan and scope.
+2. At a change of approach, failed attempt, question or blocker, record what was tried, the
+   observed result, what remains and the next check. Link related defects and the draft.
+3. Before Ready, link the PR and reviewed head, summarize the fix and test results, link any
+   [test decision](testing.md#protect-existing-tests-during-a-repair) and the
+   [reader comparison](scan-design.md#compare-tracing-defects-across-readers) when applicable.
+   The reviewer MUST be able to verify the investigation and evidence from the PR and issue.
+4. After the owner merges, verify the merged revision, PR link and issue state. Record the
+   outcome and close as completed only when the full issue is resolved and closure is authorized.
+   Keep partial work open with a linked next step. A closing keyword alone is not evidence of closure.
+
+Missing required evidence or an unauthorized test change is a blocking `[rock]`. The author
+MUST correct it before Ready. A later reconstruction MUST identify itself and any missing facts.
+These checkpoints follow the owner's bug review direction.
+
+### Desired ✅
+
+The issue records the first failure, why a second approach kept the missing input and which
+cases passed on the reviewed head. A reviewer can replay the comparison.
+
+### Not desired ❌
+
+A draft says “fixed” with no investigation on the issue. The author closes it while review is open.
+
+## Test change alert
+
+The author MUST compare against the pinned base, including test helpers, fixtures, baselines,
+runner configuration and CI selection. For a proposed or actual change to existing tests the
+**first line of the PR body** MUST be the matching warning below. Keep scope labels in the title.
+The warning MUST precede the usual links and summary, including after every PR body refresh.
+
+- **🚨 Test change requested — owner approval required** for a proposal before edits.
+- **🚨 Existing tests changed — additional review required** for a diff that changes existing coverage.
+
+Immediately below it, the author MUST identify affected tests, old and proposed expectations or
+selection, why, evidence, risks and replacement coverage. Link the owner decision or explicitly
+say approval is pending. The reviewer MUST compare the notice to the diff, verify authorization
+where required and report an absent or misleading warning as a blocking `[rock]`. An unapproved
+repair edit MUST be held under [testing](testing.md#protect-existing-tests-during-a-repair).
+An owner decision sought by a proposal-only draft MAY remain pending at Ready for that
+proposal. The repair MUST wait for any decision that affects its acceptance. After approval
+the author MUST return the proposal to draft before editing, update the alert and renew review
+and checks on the changed head. A warning grants no permission. A PR adding only new cases SHOULD identify them as new coverage
+in verification and needs no alert. Editing an existing assertion in a new file still counts.
+
+### Desired ✅
+
+> **🚨 Test change requested — owner approval required**
+>
+> The invoice case expects another customer's record. The report requires a refusal. The
+> reproduction shows access today. Keep a control for the owner to catch denial to both users.
+> Approval pending. This draft contains only the request.
+
+### Not desired ❌
+
+The last bullet of a repair PR mentions an updated expected file. The author claims that
+approval of the implementation also authorized the baseline change.
 
 ## Draft-first, human merge
 

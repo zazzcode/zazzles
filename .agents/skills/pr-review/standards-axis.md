@@ -23,6 +23,20 @@ Zazz methodology repos are expected to store durable review guidance in `<DOCS_R
 If the standards index is missing, stale, or does not cover a changed area, state that as residual review risk instead
 of inventing a policy. General review judgment still applies, but repo standards win when they are explicit.
 
+## Zazzles bug and test checks
+
+Apply [bug checkpoints and alerts](../../../.zazz/standards/pr-process.md#bug-fixes).
+Compare coverage against the pinned base, including renamed tests, fixtures, helpers and CI
+selection. Check the first line, rationale and approval scope against the actual diff. A
+proposal can request permission before edits. Flag hidden changes, a missing or misleading
+required warning, or unauthorized repair edits as `[rock]`. Distinguish new coverage.
+
+For a tracing fix, ask **Which other readers can hit the same failure, what did you run, and
+where are the results?** Check the control, evidence per language and the decision about
+shared logic against [scan design](../../../.zazz/standards/scan-design.md#compare-tracing-defects-across-readers).
+Flag a missing comparison, unverified applicable reader or unsupported exclusion as `[rock]`.
+Name the missing reader and the evidence needed to clear it.
+
 ## Test Quality Review
 
 The repo's testing standards — loaded via the standards index in the Standards-Driven Review step — are the

@@ -162,7 +162,7 @@ Instead:
 
 ## PR Content Rules
 
-- Start with the authoritative deliverable, ticket, or specification links when the repo has them.
+- Put any required first-line test alert first. Follow it with the authoritative deliverable, ticket or specification links when the repo has them.
 - Prefer one primary work item plus only the supporting links a reviewer actually needs.
 - Describe shipped behavior and review scope, not coding play-by-play.
 - Summarize functional areas, not a file-by-file inventory.
@@ -278,7 +278,11 @@ A PR package is complete when a human reviewer can quickly answer:
 ## Only in zazzles
 
 - **Title:** a scope label first, as the [PR process](../../../.zazz/standards/pr-process.md#pr-titles--bracketed-scope-labels) says.
-- **Work item:** the contract in `.zazz/specifications/`. Link it, and the GitHub issue if there is one.
+- Follow the [bug checkpoints and test change alert](../../../.zazz/standards/pr-process.md#bug-fixes).
+  Link the governing contract, which can be a sufficient issue. Verify the issue updates due so far.
+  For tracing bugs include the [reader comparison](../../../.zazz/standards/scan-design.md#compare-tracing-defects-across-readers).
+  Compare test coverage with the base, put the applicable warning and decision details above
+  the usual links, and preserve the warning when refreshing the body. Identify additions separately.
 - **Size:** run `go run ./tools/prsize` against the PR's pinned base before opening or updating the draft. Give its summary line
   beside the slice's planned estimate, and put declared generated output or a planned exception in one fenced `pr-size` block.
   If the count is at the cap and the specification planned no exception, stop and split the work before opening the draft

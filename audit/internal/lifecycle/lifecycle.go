@@ -1,5 +1,5 @@
-// Package lifecycle inventories the runtime declarations of recognized npm, pnpm, Python and PHP
-// projects with bounded reads and derives each runtime's support status from a schedule
+// Package lifecycle inventories the runtime declarations of recognized npm, pnpm, Yarn, Python, PHP
+// and Java projects with bounded reads and derives each runtime's support status from a schedule
 // snapshot. Lifecycle evidence is never a finding: it changes no library, count or exit code.
 package lifecycle
 
@@ -18,6 +18,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 	"github.com/zazzcode/zazzles/audit/internal/platform"
 )
 
@@ -70,6 +71,8 @@ type Input struct {
 	PlatformLimits []string
 	Observed       []model.RuntimeObservation
 	Markers        map[int]*model.PythonMarkers
+	JavaLevels     map[int][]maven.JavaLevel // of a Maven project's POM files, by project index
+	Unreadable     []string                  // pipeline files the platform walk could not read
 	Files          func(rel string) ([]byte, error)
 	Schedule       *freshness.Snapshot
 	AssessedAt     time.Time
@@ -129,7 +132,7 @@ func Discover(in Input) (Raw, error) {
 		Projects: []Project{}}
 	containers := c.containerSites()
 	for i, p := range in.Projects {
-		runtime := model.RuntimeOfEcosystem(p.Ecosystem)
+		runtime := RuntimeOf(p.Ecosystem, in.Schedule)
 		if runtime == "" {
 			continue
 		}
@@ -145,6 +148,11 @@ func Discover(in Input) (Raw, error) {
 			c.python(p, in.Markers[i])
 		case "php":
 			c.php(p)
+		case javaRuntime:
+			c.java(p, in.JavaLevels[i])
+			for _, file := range in.Unreadable {
+				c.limits = append(c.limits, "runtime_declaration_unreadable:"+file)
+			}
 		}
 		c.attachContainers(p, runtime, containers)
 		c.setupSteps(p, runtime)

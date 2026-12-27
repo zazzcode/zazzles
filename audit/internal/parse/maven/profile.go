@@ -120,15 +120,7 @@ var numericVersion = regexp.MustCompile(`^[0-9]+(\.[0-9]+)*$`)
 // below 9 has the old form 1.8, which conditions on old versions use.
 func javaLevelOf(m *model) (level, property string) {
 	for _, name := range javaLevelProperties {
-		value := m.text("${" + name + "}")
-		if !numericVersion.MatchString(value) {
-			continue
-		}
-		numbers := strings.Split(value, ".")
-		feature := strings.TrimLeft(numbers[0], "0")
-		if feature == "1" && len(numbers) > 1 {
-			feature = strings.TrimLeft(numbers[1], "0")
-		}
+		feature := javaFeature(m.text("${" + name + "}"))
 		if feature == "" {
 			continue
 		}
@@ -138,4 +130,18 @@ func javaLevelOf(m *model) (level, property string) {
 		return feature, name
 	}
 	return "", ""
+}
+
+// javaFeature returns the Java line that a numeric level names: 8 for 1.8, 8 and 8.0. It is empty
+// when the text names none.
+func javaFeature(level string) string {
+	if !numericVersion.MatchString(level) {
+		return ""
+	}
+	numbers := strings.Split(level, ".")
+	feature := strings.TrimLeft(numbers[0], "0")
+	if feature == "1" && len(numbers) > 1 {
+		feature = strings.TrimLeft(numbers[1], "0")
+	}
+	return feature
 }

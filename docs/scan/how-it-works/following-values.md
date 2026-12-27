@@ -115,7 +115,14 @@ passing the table to a function, keeps the request data.
 Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
 conditions, direct helper calls and imports of local modules. A loop variable carries the sources of what its loop
 goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
-method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
+method removes the branches that cannot run. So does a comparison when both sides are surely known: a text, a whole number, `True`, `False` or `None`,
+written there or in a name that got it from an assignment or a parameter. What a table, a call or a calculation gives is not known, and nor is a
+name that a loop around it sets: both branches are read. The text of an HTTP response is a separate kind of source.
+
+**Each call of a statement** is read, wherever it stands: in a key (`cache[run(word)] = 1`), a slice, an unpacking (`[*run(word)]`), a default
+value, a decorator, the body of a class. Where the value does not go on, as with a key, the call is read for its operations only. An entry reads up to 256
+such calls and enters up to 24 functions from them, with a depth of 3. Then the report has the gap `work_limit`. A lambda that is called at
+once, `(lambda q: run(q))(word)`, gets no values for its parameters.
 
 <a id="python-methods"></a>
 

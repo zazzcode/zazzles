@@ -27,6 +27,8 @@ type pythonImport struct {
 	before       *pythonImport // the import of the same name before this one
 }
 type pythonModule struct {
+	// calls are those of a part of the code (callsIn).
+	calls                 map[uintptr][]*sitter.Node
 	scoped                map[string]*scopedBindings // by name; see bindingsIn
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient
@@ -153,7 +155,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 			s.gaps = append(s.gaps, analysis.Gap{Kind: "work_limit", Detail: "Python source exceeds 2 MiB", At: analysis.Span{File: file, StartLine: 1}})
 			continue
 		}
-		tree := p.Parse(src, nil)
+		tree := parsePython(p, src)
 		if tree == nil {
 			continue
 		}

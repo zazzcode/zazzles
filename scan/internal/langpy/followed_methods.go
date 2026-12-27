@@ -29,20 +29,26 @@ type followedMethods struct {
 	noted []notedCall
 	// starred are the noted calls that go through a star. They run after all others.
 	starred []notedCall
+	// alone are the calls that no other reader has read (statement_calls.go). They run last.
+	alone   []notedCall
 	budgets map[budgetOf]*methodBudget
 	beyond  []analysis.Span // calls of a name that the search through the stars did not finish
 	targets map[callSite]*methodTarget
 	facts   *classFacts
 }
 
-// budgetOf is one limit of an entry: calls through a star have their own, with all that runs in them.
-type budgetOf struct {
-	invocation string
-	star       bool
-}
+// budgetOf is one limit of an entry. Each kind of call has its own, with all that runs in them.
+type budgetOf struct{ invocation, what string }
+
+// The kinds of calls, as the gap of the limit names them.
+const (
+	budgetMethods = "methods"
+	budgetStars   = "functions of an import *"
+	budgetAlone   = "functions in a key, a target or a similar place"
+)
 
 type methodBudget struct {
-	star        bool
+	what        string
 	noted, work int
 	cut         *analysis.Span // the first call that was left out
 }
@@ -55,6 +61,7 @@ type notedCall struct {
 	values []pythonValue
 	named  []pythonValue
 	unread bool // the arguments are read when the call runs
+	alone  bool // the whole call is read when it runs; it has no target
 }
 
 // methodTarget is the function that a call runs. bound: it gets the object or the class first.
@@ -149,29 +156,44 @@ func (f *pythonFlow) note(c notedCall) {
 	if m.budgets == nil {
 		m.budgets = map[budgetOf]*methodBudget{}
 	}
-	key := budgetOf{f.invocation.ID, c.target.star || f.budget != nil && f.budget.star}
+	key := budgetOf{f.invocation.ID, budgetMethods}
+	switch {
+	case f.budget != nil && f.budget.what != budgetMethods:
+		key.what = f.budget.what
+	case c.target.star:
+		key.what = budgetStars
+	case c.alone:
+		key.what = budgetAlone
+	}
 	b := m.budgets[key]
 	if b == nil {
-		b = &methodBudget{star: key.star}
+		b = &methodBudget{what: key.what}
 		m.budgets[key] = b
 	}
-	if b.noted >= methodCalls || f.depth >= 3 {
+	limit := methodCalls
+	if c.alone {
+		limit = aloneCalls
+	}
+	if b.noted >= limit || !c.alone && f.depth >= 3 { // a call alone can enter no function
 		b.leaveOut(f.module, c.call)
 		return
 	}
 	b.noted++
 	s := f.clone()
-	s.entered, s.repeats = c.call.Id(), true
+	s.entered, s.repeats = c.call.Id(), !c.alone
 	s.report, s.work, s.lateWork = nil, &b.work, nil
 	s.stack, s.inputs = maps.Clone(f.stack), maps.Clone(f.inputs)
 	s.entryGaps, s.configuredLogs, s.followed = &[]analysis.Gap{}, &parse.ConfiguredLogging{}, &wsgiFollowed{}
 	s.templateUsed, s.sqlWork, s.sqlDepth = nil, nil, 0
 	c.flow, s.budget = s, b
-	if b.star {
+	switch b.what {
+	case budgetStars:
 		m.starred = append(m.starred, c)
-		return
+	case budgetAlone:
+		m.alone = append(m.alone, c)
+	default:
+		m.noted = append(m.noted, c)
 	}
-	m.noted = append(m.noted, c)
 }
 
 // starredFunction returns the function that a call runs when only an import * gives it, or
@@ -238,6 +260,9 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 			s.methods.noted, s.methods.starred = append(s.methods.noted, s.methods.starred...), nil
 		}
 		if i == len(s.methods.noted) {
+			s.methods.noted, s.methods.alone = append(s.methods.noted, s.methods.alone...), nil
+		}
+		if i == len(s.methods.noted) {
 			break
 		}
 		c := s.methods.noted[i]
@@ -245,7 +270,7 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 		if !invocations[c.flow.invocation.ID] {
 			continue // a method that was read for a route and gave no record
 		}
-		if c.flow.budget.work >= methodCalls {
+		if !c.alone && c.flow.budget.work >= methodCalls {
 			c.flow.budget.leaveOut(c.flow.module, c.call)
 			continue
 		}
@@ -264,12 +289,8 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 		}
 	}
 	for _, c := range out.InvocationContexts {
-		for _, star := range []bool{false, true} {
-			if b := s.methods.budgets[budgetOf{c.ID, star}]; b != nil && b.cut != nil {
-				what := "methods"
-				if star {
-					what = "functions of an import *"
-				}
+		for _, what := range []string{budgetMethods, budgetStars, budgetAlone} {
+			if b := s.methods.budgets[budgetOf{c.ID, what}]; b != nil && b.cut != nil {
 				leftOut(analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("An entry calls more %s than are followed: the limit is %d calls and a depth of 3", what, methodCalls), At: *b.cut})
 			}
 		}
@@ -309,6 +330,11 @@ func (s *pythonSet) runNoted(c notedCall, entries []analysis.EntryPoint) (out *a
 	}
 	f, values := c.flow, c.values
 	f.report = out
+	if c.alone {
+		f.runAlone(c.call)
+		out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
+		return out
+	}
 	if c.target.bound {
 		// self or cls. It has no source of its own: what an object holds is not read here.
 		values = append([]pythonValue{{unknown: true}}, values...)

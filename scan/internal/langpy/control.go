@@ -25,11 +25,14 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	if pythonStatementHook != nil {
 		pythonStatementHook(f.module, n)
 	}
+	since := f.begin()
 	switch n.Kind() {
 	case "expression_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			expr := n.NamedChild(i)
+			before := f.valuesBefore(expr)
 			v := f.eval(expr)
+			f.readRest(since, before, expr)
 			f.markGuard(expr, v)
 		}
 	case "return_statement":
@@ -39,6 +42,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 				recorded = len(f.report.Uses)
 			}
 			v := f.eval(expr)
+			f.readRest(since, nil, expr)
 			f.returns = pyCombine(f.returns, f.keepLate(v))
 			if f.depth == 0 && !v.rendered && f.general() && f.route.function == nil && fromOutside(v) && hasMarkup(v) && !f.otherContent(expr, expr) && !returnsData(expr) {
 				f.recordXSS(f.module.evidence(namedHTMLKind, expr), v, "html_text", nil)
@@ -54,6 +58,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		return true
 	case "raise_statement":
 		f.evalChildren(n)
+		f.readRest(since, nil, n)
 		return true
 	case "if_statement":
 		return f.conditional(n)
@@ -66,6 +71,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		if n.Kind() == "for_statement" {
 			items = f.eval(n.ChildByFieldName("right")) // it runs once, whether the body runs or not
 		}
+		f.readRest(since, nil, n.ChildByFieldName("left"), n.ChildByFieldName("right"), n.ChildByFieldName("condition"))
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
 		b.loopItems(n.ChildByFieldName("left"), items)
@@ -83,9 +89,10 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "function_definition":
 		closure := map[string]pythonValue{}
 		for k, v := range f.env {
-			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
+			closure[k] = pyTransfer(f.captured(n, k, v), f.module.evidence("closure_capture", n))
 		}
 		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure}}
+		f.readRest(since, nil, n)
 		return false
 	case "decorated_definition":
 		if fn := n.ChildByFieldName("definition"); fn != nil && fn.Kind() == "function_definition" {
@@ -93,11 +100,12 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			f.env[pyText(f.module, fn.ChildByFieldName("name"))] = pythonValue{unknown: true, gaps: []analysis.Gap{gap}}
 			f.gaps = append(f.gaps, gap)
 		}
-		return false
+		f.readRest(since, nil, n)
 	case "class_definition":
-		return false
+		f.readRest(since, nil, n)
 	default:
 		f.evalChildren(n)
+		f.readRest(since, nil, n)
 	}
 	return false
 }
@@ -159,7 +167,9 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		open = open || i == 1 && failed != nil
 		rest.late = late || i > 1 || open
 		test := clause.ChildByFieldName("condition")
+		since := rest.begin()
 		rest.eval(test)
+		rest.readRest(since, nil, test)
 		outcome, known := rest.constantCondition(test)
 		if known && outcome {
 			rest.late = late || i > 1
@@ -225,6 +235,7 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 }
 
 func (f *pythonFlow) withBlock(n *sitter.Node) bool {
+	since := f.begin()
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		c := n.NamedChild(i)
 		if c.Kind() == "with_clause" {
@@ -244,6 +255,7 @@ func (f *pythonFlow) withBlock(n *sitter.Node) bool {
 					f.eval(v)
 				}
 			}
+			f.readRest(since, nil, c)
 		}
 	}
 	return f.block(n.ChildByFieldName("body"))
@@ -297,6 +309,11 @@ func (f *pythonFlow) tryBlock(n *sitter.Node) bool {
 		}
 		branch := base.clone()
 		branch.context = append(branch.context, f.module.evidence("exception_precondition", c))
+		for j, since := uint(0), branch.begin(); j < c.NamedChildCount(); j++ {
+			if part := c.NamedChild(j); part.Kind() != "block" {
+				branch.readRest(since, nil, part)
+			}
+		}
 		if branch.block(pyBody(c)) {
 			f.returns = pyCombine(f.returns, branch.returns)
 		} else {

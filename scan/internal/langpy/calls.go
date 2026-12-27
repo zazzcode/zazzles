@@ -16,7 +16,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
-		f.set.followedCall(m, n)
+		f.followedCall(n)
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}
 		locals := f.renderTemplate(n)
@@ -44,7 +44,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
 	f.noteMethod(n, values, kwValues, false)
 	if givenValues(values) && givenValues(kwValues) {
-		f.set.followedCall(m, n)
+		f.followedCall(n)
 	}
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
 	defer f.pageCall(n, fn, nodes, values, kwNodes, kwValues, uses)

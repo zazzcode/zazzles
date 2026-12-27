@@ -210,7 +210,7 @@ func (f *pythonStatic) registerAdapter(r *staticRoute) {
 			bound := &pythonBoundCallable{module: mv.module, fn: mv.fn, closure: map[string]pythonValue{}}
 			for k, c := range r.closure {
 				if c.known && c.fn == nil && c.module == nil && c.fields == nil && c.items == nil && c.class == nil && c.instance == nil {
-					bound.closure[k] = pythonValue{literal: c.text, constant: true, evidence: c.evidence}
+					bound.closure[k] = c.value()
 				}
 			}
 			route.methods[name] = bound

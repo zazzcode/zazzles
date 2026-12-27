@@ -60,9 +60,11 @@ Each is one pull request on `stage`, and each is complete alone: with only some 
 |---|---|---|---:|---|---|
 | Contract | [666](https://github.com/zazzcode/zazzles/pull/666) | `python-reading-repairs` | 5 | none | Links resolve |
 | 1. Methods, with the bare `*` | Merged, [668](https://github.com/zazzcode/zazzles/pull/668) | `python-class-methods` | 14 (planned 12) | none | Cases 1 to 3, S1, S2, S7 to S11, S13 to S15, S18 to S20; the comparison |
-| 2. Imports of everything | In review | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
+| 2. Imports of everything | Merged, [739](https://github.com/zazzcode/zazzles/pull/739) | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
 | 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
 | 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
+
+| 5. Calls that were missing | In review | `python-missing-calls` | 10 | none | The two tables of its tests; the comparison |
 
 Slice 1 has 14 counted files, and 11 fixtures that [count apart](../../standards/pr-slices.md). The estimates of slices 2 and 4 hold the code and its tests only; pages of `docs/scan` come on top.
 
@@ -133,6 +135,35 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 - **Each changed line is listed and read.** No record moves to Protected unless the reading shows that the value cannot change at run time. Otherwise the slice stops.
 - **Paid check:** the [standard pass rule](detection-parity/contract.md#5-measurement-with-the-model) of the parity contract. The owner approves the number of requests first.
 
+### Slice 5: calls that were missing
+
+[Issue 736](https://github.com/zazzcode/zazzles/issues/736): an operation had no record under its route, and nothing said so. There were two causes, and each gets one rule that names no place and no operation.
+
+**1. A branch is left out only when its condition is decided by known values.** Before, each value made of constants counted as known, also when its text was not: one of a table, the result of a call, `p + 'b'`, `-1`.
+
+- A value is known when it is a literal that came here through plain names: an assignment, a parameter, two branches that set the same. Every other expression takes the mark away. So no list of operations is needed, and a new one is safe by default.
+- A name is not known where something else can bind it: a loop, `with`, `except`, `import`, `:=`, `global` or `nonlocal`, an unpacking. Inside a loop, a name that the loop sets is not known. In an inner function, a name with a second assignment is not known.
+- Decided are `==`, `!=`, `and`, `or`, `not` and the truth of a value, for texts, integers, `True`, `False` and `None`. Values of different kinds compare as in Python, and where that is not clear (`1 == True`) the branch is read.
+
+**2. After a statement, each of its calls that no reader has read is read by itself.** The flow notes which calls it reads. A statement asks for the others, wherever they stand: a key, a slice, an unpacking, a target, a default value, a decorator, the body of a class.
+
+- Such a call is noted and runs after all old records, as in slice 1. It gets the values from before the statement. Its result goes nowhere.
+- A lambda or a comprehension around it, or in it, has its own names.
+- In a function that is read without a route, the call is read at once, because such an entry exists only when it has a record. The function that it calls keeps its own record.
+- Limits for each entry, with one `work_limit` gap: 256 such calls, 24 functions entered with depth 3, 8 comprehensions around one call.
+
+**The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`, and `(go)(w)` as one of `(go)`. The file is parsed once more with spaces for these marks, so every reader gets the name, and no place moves.
+
+**What changes in old records:** a branch that was left out without reason is read, so a record can get one more source. The two marks above can give a call a target that it did not have.
+Everything else follows the one rule, and each test case compares the report with rule 2 off and on.
+
+**Not done:** the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; `(go)(w)` with a line break in the parentheses.
+A lambda or a comprehension that the old path reads still uses the outer value of a name that it binds itself. That can only add a record that is not true, and removing it would change old records.
+
+**The five questions:** (1) A call runs, and the reader did not look there or took its branch for dead. (2) The two rules; a key, a decorator and `while` for the second, a table, a call and a loop for the first.
+(3) The question is the same in every language. Nobody has measured JavaScript, TypeScript and PHP for it. (4) The simplest version repairs the table and the ten places that the issue names. Of the small programs written for this slice, stage missed 31 conditions and 30 places; that version leaves 22 and 20 of them.
+(5) A call that cannot be followed is as before: the function keeps its own record. A limit is a gap.
+
 ## Files
 
 New code goes into a file of its own concern beside the reader that calls it, by the [file size rules](../../standards/code-structure.md#2-file-size-thresholds): about 400 lines, and never by adding to a file near 700. All paths are in `scan/internal`.
@@ -152,6 +183,10 @@ New code goes into a file of its own concern beside the reader that calls it, by
 | | `langpy/modules.go`, `browser.go` | The star kept with the imports of a file, the order of the work, and the templates that only a new route loads |
 | 4 | `langpy/file_constants.go`, new | Whether a name of another file has one literal text that nothing writes |
 | | `langpy/values.go` | One call of it. The file has 584 lines, so nothing else goes in |
+| 5 | `langpy/known_values.go`, new | What a known value is, and the condition that it decides |
+| | `langpy/statement_calls.go`, new | Which calls of a statement were read, and the reading of the others |
+| | `langpy/called_names.go`, new | The marks around the name of a called function |
+| | `langpy/control.go`, `flow.go`, `values.go`, `calls.go`, `modules.go`, `followed_methods.go`, `dynamic_factories.go`, `entry_adapters.go` | The places that ask them |
 
 Each slice also changes its tests, and the pages of `docs/scan` that say what is followed. Saved results are generated again, never merged by hand.
 

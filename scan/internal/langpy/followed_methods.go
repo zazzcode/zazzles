@@ -108,9 +108,10 @@ func (f *pythonFlow) bindsKeywordOnly(call *sitter.Node, callable *pythonBoundCa
 	return false
 }
 
-// keywordValue is the value of a named argument. For a noted call it was read before.
+// keywordValue reuses the argument read in the caller. Evaluating it
+// after entering the helper can turn a nested call into apparent recursion.
 func (f *pythonFlow) keywordValue(call, value *sitter.Node, named []pythonValue) pythonValue {
-	if f.entered == call.Id() {
+	if len(named) > 0 {
 		args, at := call.ChildByFieldName("arguments"), 0
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			if a := args.NamedChild(i); a.Kind() == "keyword_argument" {

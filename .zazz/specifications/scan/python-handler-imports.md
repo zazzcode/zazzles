@@ -28,3 +28,5 @@ The new `scan/internal/langpy/handler_argument_mapping_test.go` checks comments,
 
 The Python syntax owner is `scan/internal/langpy`. The pipeline passes its `*analysis.AnalysisReport` to `parse.Assemble` with the existing `analysis.EntryPoint`, `analysis.Gap` and `analysis.CandidateUse` records. Shared report formats, existing tests, baselines and judgment rules are excluded.
 Verify the criteria above and these additional cases with `go test -race ./scan/internal/langpy -run ^TestPythonHandlerImport -count=1`. Run the full Python suite and the scan CLI architecture baseline separately.
+
+Pass 4 checks calls made by the imported function. Reuse values evaluated in the calling scope in the modified `scan/internal/langpy/followed_methods.go`. In the shared helper frame an unpacked argument may supply any parameter. Read the body with uncertainty to keep operations inside it visible. The new `scan/internal/langpy/handler_nested_inputs_test.go` checks the nested calls in `TestPythonHandlerImportNestedInputs`. The unchanged `TestPythonLogOfAnUnknownValueBesideAFact` checks that the log inside a helper survives. This brings the PR to seven files.

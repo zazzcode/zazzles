@@ -299,14 +299,6 @@ func (f *pythonFlow) declaredCall(n, fn *sitter.Node, name string, values, kwVal
 		case shadow:
 			// An assignment or parameter hides the file helper.
 		case f.localImport(fn, root):
-			if hasSplat(n.ChildByFieldName("arguments")) {
-				// Unpacked inputs can reach any parameter. Binding the entire
-				// container to one positional slot would lose the others.
-				f.configuredUnfollowed(n, values, kwValues)
-				v := pyProtect(all, "unknown")
-				v.gaps = append(slices.Clone(v.gaps), f.gap("python_parameter_unresolved", "Unpacked helper arguments are not bound", n))
-				return pyTransfer(v, m.evidence("call_argument_dependency", n)), true
-			}
 			// Only a uniquely bound project function can replace the file helper.
 			// Otherwise keep the ordinary unresolved call and its inputs below.
 			if d, ok := f.set.boundTo(m, fn, true); ok && f.imports[root].node != nil &&
@@ -445,14 +437,19 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
-	if !f.bindHelperInputs(h, call, params, values, named) {
-		f.configuredUnfollowed(call, values, named)
-		v := pythonValue{unknown: true}
-		for _, arg := range slices.Concat(values, named) {
-			v = pyCombine(v, arg)
+	if hasSplat(pyField(call, "arguments")) {
+		// An unpacked value can reach any slot. Still read the body for
+		// operations such as logging that do not depend on its return.
+		input := f.unboundInputs(call, values, named, "This call passes a group of values together. Check which of those values the function uses and how it handles them.")
+		for _, key := range pyParameterNames(m, params) {
+			if key != "" {
+				h.env[key] = input
+			}
 		}
-		v.gaps = append(slices.Clip(v.gaps), f.gap("python_parameter_unresolved", "Helper arguments do not match the parameter list", call))
-		return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
+		h.gaps = pythonMergeGaps(h.gaps, input.gaps)
+	} else if !f.bindHelperInputs(h, call, params, values, named) {
+		f.configuredUnfollowed(call, values, named)
+		return f.unboundInputs(call, values, named, "The values supplied here do not match the function definition. Check which function runs and which values it receives.")
 	}
 	if plan == nil {
 		h.block(fn.ChildByFieldName("body"))
@@ -476,6 +473,15 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		pythonSummaryShadow(f, call, callable, values, h.returns, len(f.report.Uses)-usesBefore)
 	}
 	return pyTransfer(h.returns, f.module.evidence("helper_return", call))
+}
+
+func (f *pythonFlow) unboundInputs(call *sitter.Node, values, named []pythonValue, reason string) pythonValue {
+	v := pythonValue{unknown: true}
+	for _, arg := range slices.Concat(values, named) {
+		v = pyCombine(v, arg)
+	}
+	v.gaps = append(slices.Clip(v.gaps), f.gap("python_parameter_unresolved", reason, call))
+	return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 }
 
 // bindHelperInputs fills the existing helper frame. For a function supplied by

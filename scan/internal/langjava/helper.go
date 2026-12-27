@@ -55,9 +55,8 @@ func (s *source) arguments(call *sitter.Node, values map[string]argument) ([]arg
 // A method's syntax belongs to the parsed file. Keep the incoming
 // values on the invocation so two callers cannot share their arguments.
 type helperDeclaration struct {
-	parameters *sitter.Node
-	formals    []*sitter.Node
-	fits       bool
+	formals []*sitter.Node
+	fits    bool
 }
 
 // A name with any overload is absent from the method table. A private,
@@ -68,7 +67,6 @@ func (m *method) helperFormals() []*sitter.Node {
 		if m.node.ChildByFieldName("type_parameters") == nil &&
 			(hasModifier(m.node, "private") || hasModifier(m.node, "final") || m.isStatic()) {
 			params := m.node.ChildByFieldName("parameters")
-			m.helper.parameters = params
 			m.helper.fits = params.EndByte()-m.node.StartByte() <= maxExcerptBytes
 			m.helper.formals = codeChildren(params)
 		}
@@ -120,19 +118,23 @@ func (f *invocation) helperFits(m *method) bool {
 	return m.helper != nil && m.helper.fits && f.via.EndByte()-f.via.StartByte() <= maxExcerptBytes
 }
 
-// The transfer names alone do not show which actual filled each formal.
-// Keep both lists in full or let the operation report missing evidence.
 func (f *invocation) helperEvidence(m *method) ([]analysis.Evidence, bool) {
-	via := f.via
-	if via == nil {
+	if f.via == nil {
 		return nil, true
 	}
-	if !f.helperFits(m) {
+	return visit{f.via, m}.evidence()
+}
+
+// The transfer names alone do not show which actual filled each formal.
+// Keep both lists in full or let the operation report missing evidence.
+func (v visit) evidence() ([]analysis.Evidence, bool) {
+	src, node := v.method.class.src, v.method.node
+	params := node.ChildByFieldName("parameters")
+	if params.EndByte()-node.StartByte() > maxExcerptBytes || v.call.EndByte()-v.call.StartByte() > maxExcerptBytes {
 		return nil, false
 	}
-	src := m.class.src
 	return []analysis.Evidence{
-		src.evidence("helper_call", via),
-		src.rangeEvidence("helper_signature", m.node, m.helper.parameters),
+		src.evidence("helper_call", v.call),
+		src.rangeEvidence("helper_signature", node, params),
 	}, true
 }

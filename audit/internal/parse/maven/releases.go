@@ -36,8 +36,21 @@ func Releases(ctx context.Context, registry Registry, name string) ([]string, er
 	return versions, nil
 }
 
-// ReleaseDocument is the path of the POM of one version of a package, whose Modified time is the
-// time of the release. It is "" when the texts cannot name a document.
+// ReleaseList is the path of the document that Releases reads. Its Modified time is at or after the time at
+// which each of its versions was published. It is "" when the name cannot name a document.
+func ReleaseList(name string) string { return metadataPath(name) }
+
+// ReleaseFolder is the path of the page that lists the files of one version of a package. Its Modified
+// time is at or after the time at which the version was published, mostly by minutes. It is "" when the
+// texts cannot name a folder.
+func ReleaseFolder(name, version string) string {
+	document := ReleaseDocument(name, version)
+	return document[:strings.LastIndex(document, "/")+1]
+}
+
+// ReleaseDocument is the path of the POM of one version of a package. Its Modified time is that of the
+// upload. Rule: it is no publish time, because many publishers upload a release days before they
+// publish it. It is "" when the texts cannot name a document.
 func ReleaseDocument(name, version string) string {
 	group, artifact, _ := strings.Cut(name, ":")
 	return coordinates{group, artifact, version}.document()

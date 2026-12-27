@@ -46,6 +46,9 @@ resolve without the owner's help. Everything later reads what this phase saves.
 | [37d · Maven findings](37d-maven-findings.md) | The three parts above are not connected to a run | `audit run` audits a Maven project: findings, paths, scope, fix targets, SBOM, replay | 37a, 37b, 37c | `TestMavenRun`, `TestMavenReplayIsByteEqual` |
 | [37e · Maven in the reports and guides](37e-maven-presentation.md) | The header has no word for a project without a lockfile, the "not checked" list does not know the Maven limits, and no guide names Maven | Reports say how the packages were found, what was not checked and why a package has no fix target. The guides name Maven and Gradle | 37d, 37f | `TestMavenReportsNameTheSource`, the documentation tests |
 
+**Added after the lane:** [37g · The age of a Java fix target](37g-maven-fix-target-age.md), one pull request of its own on
+`stage`. A fix target that is younger than 24 hours is no longer named without a word.
+
 ## What a reader sees
 
 | Task and starting state | What the product shows | Recovery | Acceptance check |

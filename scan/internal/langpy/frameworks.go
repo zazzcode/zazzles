@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"html"
 	"slices"
 	"strings"
 
@@ -49,10 +50,22 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		return pythonValue{rendered: true}, true
 	case "markupsafe.escape", "html.escape":
 		result := all
+		// Keep the text after encoding. An escaped closing tag passed to a
+		// later raw output cannot end a script.
+		if result.constant {
+			if len(values) == 1 && pyKeywordIn(m, n, "quote") == nil && !strings.Contains(result.literal, "\\") {
+				result.textCall = n.Id()
+				if q == "html.escape" || !pythonMarkupPath(result.evidence) {
+					result.literal = html.EscapeString(result.literal)
+				}
+			} else {
+				result.unreadText = true
+			}
+		}
 		result.deps = append([]pythonDep{}, all.deps...)
 		for i := range result.deps {
 			d := &result.deps[i]
-			if q == "markupsafe.escape" && pythonMarkupPath(d.dep) {
+			if q == "markupsafe.escape" && pythonMarkupPath(d.dep.Transfers) {
 				continue
 			}
 			d.protection = "encoded"
@@ -62,7 +75,12 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		}
 		return pyTransfer(result, m.evidence("html_encoder", n)), true
 	case "markupsafe.Markup", "django.utils.safestring.mark_safe", "django.utils.safestring.SafeString", "django.template.defaultfilters.safe":
-		return pyTransfer(all, m.evidence("trusted_html_wrapper", n)), true
+		step := m.evidence("trusted_html_wrapper", n)
+		if all.constant {
+			all.textCall = n.Id()
+			all.evidence = append(slices.Clip(all.evidence), step)
+		}
+		return pyTransfer(all, step), true
 	case "fastapi.responses.HTMLResponse", "starlette.responses.HTMLResponse":
 		v := all
 		f.recordXSS(m.evidence("html_response", n), v, "html_text", nil)
@@ -90,7 +108,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		// A Jinja environment compiles source passed to from_string. A
 		// sandboxed environment is a recorded control, never protection.
 		return pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", n)}}, true
-	case "jinja2.Template":
+	case "jinja2.Template", "jinja2.environment.Template":
 		v := pythonValue{}
 		if len(values) > 0 {
 			v = values[0]
@@ -105,6 +123,23 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 				v.templateEscape = "unknown"
 			}
 		}
+		// Custom syntax and unpacked options may change what the template
+		// writes. Do not infer the default delimiters in that case.
+		if len(nodes) != 1 || hasSplat(n.ChildByFieldName("arguments")) {
+			v.templateEscape = "unknown"
+		}
+		args := n.ChildByFieldName("arguments")
+		for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
+			node := args.NamedChild(i)
+			if node.Kind() == "keyword_argument" {
+				switch pyText(m, node.ChildByFieldName("name")) {
+				case "autoescape", "source":
+				default:
+					v.templateEscape = "unknown"
+				}
+			}
+		}
+		v.textCall = n.Id()
 		v.binding = "jinja_template"
 		return pyTransfer(v, m.evidence("template_source_construction", n)), true
 	}

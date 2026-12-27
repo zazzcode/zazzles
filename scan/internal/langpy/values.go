@@ -16,10 +16,14 @@ const pyKeepOnceAbove = 64
 
 func pyCombine(a, b pythonValue) pythonValue {
 	choice := wsgiCombine(&a, &b)
+	unread := a.unreadText || b.unreadText
+	partial := a.partialFields || b.partialFields || a.fields != nil && b.fields != nil
 	if pyEmpty(a) || pyEmpty(b) {
 		if pyEmpty(a) {
 			a = b
 		}
+		a.unreadText = unread
+		a.partialFields = partial
 		a.others, a.replaced = choice.others, choice.replaced
 		return a
 	}
@@ -43,6 +47,8 @@ func pyCombine(a, b pythonValue) pythonValue {
 		a.file = ""
 	}
 	a.guessed = a.guessed || b.guessed
+	a.unreadText = unread
+	a.partialFields = partial
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {
@@ -92,7 +98,7 @@ func pyMergeDeps(a, b []pythonDep) []pythonDep {
 			hash := dependencyHash(&d.dep)
 			at := slices.IndexFunc(seen[hash], func(i int) bool {
 				o := &out[i]
-				return o.protection == d.protection && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
+				return o.protection == d.protection && o.dep.OutputContext == d.dep.OutputContext && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
 			})
 			if at < 0 {
 				seen[hash] = append(seen[hash], len(out))
@@ -158,6 +164,16 @@ func (f *pythonFlow) evalChildren(n *sitter.Node) pythonValue {
 }
 func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	v := f.evalNative(n)
+	// An operation may retain its arguments for tracing. That alone
+	// proves neither the returned bytes nor the returned field names.
+	if n != nil && n.Kind() == "call" && v.textCall != n.Id() {
+		if v.constant {
+			v.unreadText = true
+		}
+		if v.fields != nil {
+			v.partialFields = true
+		}
+	}
 	if f.route.dispatch != nil {
 		v = f.wsgiFunction(v, n)
 	}
@@ -294,11 +310,22 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	case "dictionary":
 		v := pythonValue{fields: map[string]pythonValue{}}
 		var constants []analysis.Evidence
+		var partial bool
 		plain := true // each value so far is a constant
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			pair := n.NamedChild(i)
+			if pair.IsExtra() {
+				continue
+			}
 			key, ok := pyLiteral(m, pair.ChildByFieldName("key"))
-			value := f.eval(pair.ChildByFieldName("value"))
+			if _, duplicate := v.fields[key]; !ok || duplicate || strings.Contains(key, "\\") {
+				partial = true
+			}
+			input := pair.ChildByFieldName("value")
+			if pair.Kind() == "dictionary_splat" {
+				input = pair
+			}
+			value := f.eval(input)
 			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
 				// In a long table one more constant only adds the place where it stands.
 				constants = append(constants, value.evidence...)
@@ -309,6 +336,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 				v.fields[key] = value
 			}
 		}
+		v.partialFields = partial
 		return withEvidence(v, constants)
 	case "set_comprehension":
 		return f.comprehension(n)

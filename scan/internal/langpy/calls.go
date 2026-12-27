@@ -56,7 +56,11 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if len(values) == 1 && (q == "urllib.parse.urlparse" || q == "urllib.parse.urlsplit") && len(values[0].configuration) > 0 {
 		return pythonValue{binding: "configuration_url", configuration: values[0].configuration.Transfer(m.evidence("configuration_url_parse", n), "")}
 	}
-	f.interpreterOperation(n, fn, nodes, values)
+	operands, arguments := nodes, values
+	if q == "jinja2.Template" || q == "jinja2.environment.Template" {
+		operands, arguments = m.templateArguments(n, nodes, values, kwNodes, kwValues)
+	}
+	f.interpreterOperation(n, fn, operands, arguments)
 	f.deserializationOperation(n, fn, nodes, values)
 	if v, ok := f.regexMatch(n, q, nodes, values); ok {
 		return v
@@ -81,7 +85,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if receiver.binding == "jinja_environment" && method == "from_string" && len(values) > 0 && len(values[0].deps) > 0 {
 		f.pythonInterpreter(n, "jinja2.Environment.from_string", fn, values[0], "code", "python-template-source-v1")
 	}
-	if v, ok := f.frameworkCall(n, q, nodes, values, all); ok {
+	if v, ok := f.frameworkCall(n, q, operands, arguments, all); ok {
 		return v
 	}
 	if v, ok := f.namedHTML(n, fn, object, method, receiver, values, all); ok {
@@ -123,11 +127,8 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return v
 	}
 	if receiver.binding == "jinja_template" && method == "render" {
-		arguments := all
 		// Escaping affects substituted variables, never text compiled as template source.
-		if receiver.constant {
-			arguments = pyProtect(arguments, receiver.templateEscape)
-		}
+		arguments := f.jinjaArguments(n, receiver, all, values, kwNodes, kwValues)
 		v := pyCombine(receiver, arguments)
 		v = pyTransfer(v, m.evidence("template_render", n))
 		v.binding = ""
@@ -260,6 +261,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 
 	v := pyCombine(receiver, all)
 	v.file = ""
+	// A constant argument does not establish the text returned by the
+	// call. In particular a file name cannot stand in for file contents.
+	v.unreadText = true
 	if v.binding == wsgiItemBinding {
 		// What an unknown call makes of the selected function is not that function.
 		v.binding, v.callable = "", nil

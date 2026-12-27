@@ -95,7 +95,7 @@ upgrade plans are not computed for Maven yet.
 
 With `--java-inventory`, Audit reads the packages from the CycloneDX file that the build of a Gradle or
 Maven project wrote, and does not work them out. The rest is the same.
-[Maven setup](install-tools.md#maven) · [Supply an inventory](guides/running.md#java-inventory-from-the-build) · [Maven rules](reference/rules/ecosystems.md#maven)
+[Audit for Java](java.md) · [Maven setup](install-tools.md#maven) · [Supply an inventory](guides/running.md#java-inventory-from-the-build) · [Maven rules](reference/rules/ecosystems.md#maven)
 
 ## PHP audits
 

@@ -24,6 +24,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-27 | Project | [Standards and agent guidance](standards-and-methodology.md) | In work |
 | 2026-12-26 | Remediation | [The installer connects AGENTS.md and CLAUDE.md](agent/agent-files.md) | In review |
 | 2026-12-26 | Remediation | [Coding guidelines for Python in target applications](agent/coding-guidelines-python.md) | In review |
+| 2026-12-26 | Remediation | [How the owner answers a decision](agent/owner-decisions.md) | Specified, not built |
 | 2026-12-26 | Code Scan | [Java account enumeration](scan/java-account-enumeration.md) | Planned |
 | 2026-12-26 | Code Scan | [Java record authorization](scan/java-authorization.md) | Planned |
 | 2026-12-26 | Code Scan | [Java session cookie settings](scan/java-configuration.md) | Planned |
@@ -430,7 +431,8 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Java dependency support
 
-- 2026-12-26 · [Audit 37g — The age of a Java fix target](audit/37-java/37g-maven-fix-target-age.md) · In review ([#759](https://github.com/zazzcode/zazzles/pull/759))
+- 2026-12-26 · [Audit 37g — The age of a Java fix target](audit/37-java/37g-maven-fix-target-age.md) · Merged ([#759](https://github.com/zazzcode/zazzles/pull/759))
+- 2026-12-26 · [Audit 37h — The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) · Slices 1 to 3 specified
 - 2026-12-25 · [Audit 37a — One ecosystem table, and honest answers for an unknown ecosystem](audit/37-java/37a-ecosystem-table.md)
 - 2026-12-25 · [Audit 37b — Resolve a `pom.xml` to a graph, as Maven does](audit/37-java/37b-maven-resolver.md)
 - 2026-12-25 · [Audit 37c — A saved run can name an inventory that Audit wrote](audit/37-java/37c-saved-inventory.md)

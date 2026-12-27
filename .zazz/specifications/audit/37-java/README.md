@@ -49,6 +49,10 @@ resolve without the owner's help. Everything later reads what this phase saves.
 **Added after the lane:** [37g · The age of a Java fix target](37g-maven-fix-target-age.md), one pull request of its own on
 `stage`. A fix target that is younger than 24 hours is no longer named without a word.
 
+**Specified after the lane, not built:** [37h · The support state of a project's Java](37h-java-runtime-support.md): the
+Java line and its vendor from the project's files, the upstream state from OpenJDK, a vendor's end date where the vendor is
+known, and a link to the source in every row. Three slices, each a pull request of its own.
+
 ## What a reader sees
 
 | Task and starting state | What the product shows | Recovery | Acceptance check |

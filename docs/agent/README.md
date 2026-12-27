@@ -35,6 +35,7 @@ The installed skill starts at `SKILL.md`, which routes an agent to one card per 
 - [Check runtime support](running-a-remediation.md#check-runtime-support-before-selecting-packages)
   for Node.js, Python and PHP from Audit's lifecycle evidence before planning
   package updates.
+- Planned: [Decisions that need the owner](owner-decisions.md), such as a runtime raise, and how you answer them.
 - [Run a remediation](running-a-remediation.md) from saved captures through
   local verification, agent review and owner approval.
 - [From a fix to the owner's approval](running-a-remediation.md#from-a-fix-to-the-owners-approval): fix, test,

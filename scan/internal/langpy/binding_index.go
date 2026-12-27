@@ -60,7 +60,16 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 					for p := base.Parent(); p != nil && p.Kind() == "parenthesized_expression"; p = p.Parent() {
 						base = p
 					}
-					if p := base.Parent(); p != nil && p.Kind() == "subscript" && sameNode(base, pyField(p, "value")) {
+					p := base.Parent()
+					if p != nil && p.Kind() == "attribute" && sameNode(base, pyField(p, "object")) {
+						if c := p.Parent(); c != nil && c.Kind() == "call" && sameNode(p, pyField(c, "function")) {
+							switch pyText(m, pyField(p, "attribute")) {
+							case "get", "keys", "items", "values", "copy", "__getitem__", "__contains__":
+								return
+							}
+						}
+					}
+					if p != nil && p.Kind() == "subscript" && sameNode(base, pyField(p, "value")) {
 						if !pyStoreTarget(p) {
 							return // Reading a key does not change its binding.
 						}

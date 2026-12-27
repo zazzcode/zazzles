@@ -102,9 +102,7 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 		}
 		v := f.lookup(pyText(m, n))
 		if v.rebound != nil {
-			copy := *v
-			copy.rebound = v.rebound.atRead(m, n)
-			return &copy
+			return v.captureView(v.rebound.atRead(m, n))
 		}
 		return v
 	case "integer", "true", "false", "none":
@@ -435,6 +433,9 @@ func (f *pythonStatic) method(n *sitter.Node, base *pythonStaticValue, method st
 		}
 	}
 	if base.items != nil && method == "append" && len(args) == 1 {
+		if base.listOwner != nil {
+			base = base.listOwner
+		}
 		base.items = append(base.items, args[0])
 		return staticText("None"), true
 	}

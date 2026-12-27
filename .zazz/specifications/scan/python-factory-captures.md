@@ -28,3 +28,5 @@ Keep the decision about a write in `scan/internal/langpy/binding_index.go`, usin
 
 The Python syntax owner is `scan/internal/langpy`. The pipeline passes its `*analysis.AnalysisReport` to `parse.Assemble` with the existing `analysis.EntryPoint`, `analysis.Gap` and `analysis.CandidateUse` records. Shared report formats, existing tests, baselines and judgment rules are excluded.
 Verify the criteria above and these additional cases with `go test -race ./scan/internal/langpy -run ^TestPythonFactoryCapture -count=1`. Run the full Python suite and the scan CLI architecture baseline separately.
+
+Pass 4 separates the identity of a list during route registration from what the reader can say about its later value. An uncertain branch can still register a path. It cannot establish a constant template. Use the existing scope index to exclude unrelated nonlocal declarations, and distinguish direct namespace getters from possible mutation. The new `scan/internal/langpy/factory_capture_scope_test.go` checks these cases and the unchanged controls in `TestPythonFactoryCaptureScope`. Twelve files in total.

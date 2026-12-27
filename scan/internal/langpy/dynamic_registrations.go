@@ -19,7 +19,10 @@ const staticWorkLimit = 40000
 type pythonStaticValue struct {
 	// A registration can still use the current value for its path, but the
 	// handler reads the captured name later, after another possible write.
-	rebound     *captureWindow
+	rebound *captureWindow
+	// A temporary read can carry different capture evidence. Mutating a
+	// list must still change the collection held by the receiver.
+	listOwner   *pythonStaticValue
 	proofString bool
 	keyStrings  map[string]bool
 	text        string
@@ -46,7 +49,8 @@ type pythonStaticValue struct {
 	evidence []analysis.Evidence
 }
 type pythonStatic struct {
-	proof bool
+	conditional bool // current branch depends on a name that can change
+	proof       bool
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool

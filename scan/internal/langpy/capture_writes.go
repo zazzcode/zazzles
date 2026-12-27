@@ -12,12 +12,19 @@ import (
 func derivedCapture(result *pythonStaticValue, inputs ...*pythonStaticValue) *pythonStaticValue {
 	for _, input := range inputs {
 		if input.rebound != nil {
-			copy := *result
-			copy.rebound = &captureWindow{}
-			return &copy
+			return result.captureView(&captureWindow{})
 		}
 	}
 	return result
+}
+
+func (v *pythonStaticValue) captureView(window *captureWindow) *pythonStaticValue {
+	copy := *v
+	copy.rebound = window
+	if v.items != nil && v.listOwner == nil {
+		copy.listOwner = v
+	}
+	return &copy
 }
 
 type captureName struct {
@@ -99,7 +106,15 @@ func (m *pythonModule) possibleWrites(scope *sitter.Node, name string) []uint {
 		if keys[""] || keys[name] {
 			return nil
 		}
-		writes = m.bindingsIn(nil, name)
+		// A nonlocal declaration always refers to an enclosing function.
+		// Only global declarations can redirect a nested write here.
+		places := m.bindingsByScope(name)
+		for _, at := range places.anywhere {
+			if at.Kind() == "global_statement" {
+				return nil
+			}
+		}
+		writes = places.in[0]
 	} else {
 		var global bool
 		writes, global = m.boundIn(scope, name)

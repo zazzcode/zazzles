@@ -19,8 +19,13 @@ func (f *pythonStatic) bind(n *sitter.Node, v *pythonStaticValue) bool {
 		}
 		name := pyText(f.module, n)
 		if copy.rebound == nil && (copy.handedOver() || copy.fields != nil || copy.items != nil) && copy.isText() {
-			copy.rebound = f.module.reboundAfter(n, name)
+			if f.conditional {
+				copy.rebound = &captureWindow{}
+			} else {
+				copy.rebound = f.module.reboundAfter(n, name)
+			}
 		}
+		copy.listOwner = nil // This is a binding, not a temporary read.
 		f.env[name] = &copy
 		return true
 	}
@@ -97,6 +102,9 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 	case "return_statement":
 		if n.NamedChildCount() > 0 {
 			f.returned = f.eval(n.NamedChild(0))
+			if f.conditional {
+				f.returned = f.returned.captureView(&captureWindow{})
+			}
 		} else {
 			f.returned = staticText("None")
 			f.returned.proofString = false
@@ -132,6 +140,12 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 		elifs, last := pyAlternatives(n)
 		for i, clause := range append([]*sitter.Node{n}, elifs...) {
 			v := f.eval(clause.ChildByFieldName("condition"))
+			// Keep discovering the same routes. Values assigned or returned
+			// under an uncertain choice cannot establish a constant.
+			if v.rebound != nil && !f.conditional {
+				f.conditional = true
+				defer func() { f.conditional = false }()
+			}
 			if !v.known && i > 0 {
 				// The earlier branches do not run, so this one may register routes.
 				return f.block(clause.ChildByFieldName("consequence"))

@@ -1,14 +1,98 @@
 # The Zazz Methodology
 
-Zazz connects a human decision to a reviewable change. For Zazzles, start with
-[AGENTS.md](../../AGENTS.md#start-here). Use this page to see the delivery cycle, the
-[orientation](zazzles-agent-orientation.md#documentation-map) to locate a document, and
-the [standards index](../standards/index.yaml) to find the rules that apply.
+Zazz gives a person and an agent a shared way to answer three questions. What result
+do we want? Which part can we work on now? What evidence would let someone else accept it?
+
+[Milestones](#milestones) · [Choose a contract](#the-implementation-contract) · [Follow an initiative](#from-an-initiative-to-a-work-bundle) · [Deliver and review](#specification-driven-delivery-cycle) · [Find a rule](#section-guide) · [Improve the framework](#learning-from-delivery)
+
+## Milestones
+
+Stakeholders use a **milestone** to answer “What can we expect, and when?”
+It can be an internal target date or a release window. The roadmap or tracker links
+each commitment to the [implementation contract](#the-implementation-contract)
+that defines the outcome and how to check it.
+
+Imagine a team introducing a shared export across its reports. In this illustrative
+Gantt chart, bars show the planned work and diamonds mark delivery commitments.
+
+```mermaid
+gantt
+    title Example delivery plan for March and April 2027
+    dateFormat YYYY-MM-DD
+    axisFormat %b %d
+    section Export initiative
+    Agree on the format    :format, 2027-03-01, 2027-03-15
+    Update the first report :first, 2027-03-16, 2027-04-05
+    Update the second report :second, 2027-03-22, 2027-04-12
+    section Independent issue
+    Correct the help link :help, 2027-04-05, 2027-04-09
+    section Milestones
+    Internal demo :milestone, demo, 2027-03-15, 0d
+    April release :milestone, release, 2027-04-15, 0d
+```
+
+| Milestone | What stakeholders can expect | Contracts scheduled |
+| --- | --- | --- |
+| Internal demo on 15 March | See an example of the agreed file format | The format specification from the export initiative |
+| April release on 15 April | Download the same format from two reports and see a corrected help link | Two report specifications from that initiative and an unrelated issue |
+
+A single issue or specification has at most one target milestone at a time. Work can
+remain unscheduled. An initiative can span milestones because its deliverables can
+have different targets. If the demo slips, the roadmap shows the new target. The
+contract still explains what counts as success, and the history still shows when
+the work was first recorded. See [milestone planning](../standards/implementation-planning.md#milestones-and-delivery-dates).
+
+## The implementation contract
+
+An **implementation contract**, usually shortened to **contract**, is the agreement about
+the outcome, limits and proof of a change. Begin with the smallest record that lets another
+person verify the result. The [contract standard](../standards/spec-hygiene.md#where-the-contract-lives)
+defines when each form applies.
+
+Imagine three requests about the same export.
+
+| Request | Contract | What a reviewer can check |
+| --- | --- | --- |
+| Correct the spelling of a column heading | **Issue** | The issue names the old and new headings and a sample export. The heading changes and every data row stays the same. A narrow bug or a small enhancement can end here. |
+| Repair quoting for commas, quotes and newlines | **Standalone specification** | One specification lists examples and compatibility decisions. Reading each exported file back yields the original fields. |
+| Introduce a shared export across several reports | **Initiative** | An implementation plan connects the format, individual report changes and migration. Each specification proves one deliverable. A shared example verifies that all reports agree. |
+
+These are alternatives. There is no required progression through all three. If a correction
+reveals a change to the meaning of a column, the owner and lead revisit the scope before
+continuing. The issue can link to the new contract and keep the original discussion intact.
+
+The contract defines the work. The [owner's request](../standards/agent-execution.md#authorization-and-delivery)
+identifies which part the agent may carry out. Asking for a plan can end with a plan.
+
+## From an initiative to a work bundle
+
+The **initiative** names the outcome. The **work bundle** is everything gathered to achieve
+it. They share a directory. The initiative's `index.md` is the way in, `implementation-plan.md`
+explains dependencies and delivery order, and each spec gives an implementer a bounded
+assignment. A phase can group slices. One checkout can serve several branches in sequence.
+Independent work can use separately assigned checkouts. See the
+[layout and worktree choices](../standards/implementation-planning.md#where-to-put-the-work).
+
+For a real example, open [Java dependency support](../specifications/initiatives/java-dependency-audit/index.md).
+The first phase, [Audit 37](../specifications/audit/37-java/README.md), covers inventory and
+reporting. [Audit 38](../specifications/audit/38-java-remediation/README.md) builds on those
+results to recommend changes. The original phase plans remain in their README files.
+
+Follow [37c, saved inventory](../specifications/audit/37-java/37c-saved-inventory.md).
+Its plan explains why 37a and 37b come first. The specification describes what to save
+and how to check it. The next implementer can see what is available without rereading
+the entire initiative.
+
+A work bundle can also include [HTML mockups](../specifications/report-shared-code-middleware/mockups/section-layouts.html),
+sample data, diagrams or research. In the [report example](../specifications/report-shared-code-middleware/README.md#how-to-read-this-work-bundle),
+a reviewer can compare layouts, then use sample data and the specification to check the
+chosen behavior. The mockup illustrates the decision. The acceptance check proves it.
 
 ## Specification-Driven Delivery Cycle
 
 | Stage | What a reviewer should be able to see |
 | --- | --- |
+| Plan a milestone when scheduled | Stakeholders can see which outcomes are targeted for a release or internal date and which remain unscheduled |
 | Frame the work | A goal in the [project](../project.md) or [plan](../project/implementation-plan.md), with a [proposal](../proposals/) when the direction is uncertain |
 | Establish scope | An explicit request and a tracked [contract](../standards/agent-execution.md#authorization-and-delivery) identifying the outcome, constraints and evidence |
 | Plan review | One independently checkable change or a [slice plan](../standards/pr-slices.md#plan-the-slices-before-implementation) with the order and checks for each PR |
@@ -16,34 +100,16 @@ the [standards index](../standards/index.yaml) to find the rules that apply.
 | Review | A draft linked to the contract, [independent passes](../standards/pr-process.md#review-passes-run-in-series), verified fixes and a human decision |
 | Learn | Updated product, architecture and standards pages, with [learnings](../learnings/README.md) and measurements where relevant |
 
-A milestone groups work by time. A deliverable groups it by the outcome someone can
-review. A project milestone can span features, repairs and maintenance. A roadmap entry
-alone does not authorize implementation. The [project plan](../project/implementation-plan.md)
-gives the current direction.
+A roadmap entry alone does not authorize implementation. The
+[project plan](../project/implementation-plan.md) gives the current direction.
 
-For example, an owner requests a documentation change in a named checkout. The lead
-captures the expected result, updates the guide and checks its links on the same branch.
-The reviewer follows the old links and verifies that each still reaches the right rule.
-The owner can review the contract and change together.
-
-## From an initiative to a work bundle
-
-Consider **Java support** as an initiative. A team first needs a usable dependency report.
-It then needs a plan for updating those dependencies. [Audit 37](../specifications/audit/37-java/README.md)
-and [Audit 38](../specifications/audit/38-java-remediation/README.md) organize these outcomes
-as two work bundles. Each README serves as the bundle's implementation plan.
-
-To follow one slice, open the first plan and find
-[37c, saved inventory](../specifications/audit/37-java/37c-saved-inventory.md). The plan
-shows why the slice depends on 37a and 37b. The specification describes the change and
-its checks. The plan shows what the next slice can rely on.
-
-A bundle can also bring a decision to life. The
-[report bundle](../specifications/report-shared-code-middleware/README.md#how-to-read-this-work-bundle)
-includes [HTML mockups](../specifications/report-shared-code-middleware/mockups/section-layouts.html).
-A reviewer can compare layouts, then use sample data and the relevant specification
-to check the chosen behavior. See [implementation planning](../standards/implementation-planning.md)
-for the terms, document layout and choice of worktrees.
+A reviewer should be able to follow the same example from the request to the evidence.
+For the quoting repair, keep a failing input, demonstrate the original problem, then show
+the same case and unaffected cases passing. If a reviewer finds an omitted case, decide
+whether it falls inside the contract. Fix a missed requirement in the change. For a new
+requirement, [record the owner's decision](../standards/spec-hygiene.md#halt-conditions-and-contract-changes)
+and revisit the affected checks. Hand off the verified result, open questions and next
+prerequisite to the next person or agent.
 
 ## Bug fixes
 
@@ -70,14 +136,21 @@ review and sign-off.
 
 ## Section Guide
 
-Follow the row for the decision at hand. The last column gives a local procedure or example.
+In Zazzles, [AGENTS.md](../../AGENTS.md#start-here) starts a session.
+[Orientation](zazzles-agent-orientation.md#documentation-map) locates project documents.
+The [standards index](../standards/index.yaml) selects the rules by task and path.
+The last column below gives a local procedure or example.
 
 | Decision | Governing standard | Procedure |
 | --- | --- | --- |
+| What is due, and when? | [Milestone planning](../standards/implementation-planning.md#milestones-and-delivery-dates) | [Project roadmap](../project/implementation-plan.md) |
 | Which solution fits the project? | [Design principles](../standards/design-principles.md) | [Architecture map](../architecture/README.md) |
 | Who authorized this work and where can it happen? | [Agent execution](../standards/agent-execution.md#authorization-and-delivery) | [Worktree setup](worktree-setup.md#start-or-resume-in-an-existing-worktree) |
+| Is an issue enough? | [Contract selection](../standards/spec-hygiene.md#where-the-contract-lives) | [Issue evidence](../standards/agent-execution.md#evidence-for-bugs-and-simple-tasks) |
+| Where do I start an initiative? | [Initiative layout](../standards/implementation-planning.md#where-to-put-the-work) | [Initiative builder](../../.agents/skills/initiative-builder/SKILL.md) and [dated history](../specifications/index.md) |
 | How do related specifications fit together? | [Implementation planning](../standards/implementation-planning.md) and [Markdown structure](../standards/markdown-structure.md#document-length) | [Implementation planner](../../.agents/skills/implementation-planner/SKILL.md) and [plan template](../../.agents/skills/implementation-planner/references/plan-template.md) |
-| What belongs in the contract? | [Spec hygiene](../standards/spec-hygiene.md) | [Specification index](../specifications/spec-index.md) and `spec-builder` |
+| How do I write a standalone or slice specification? | [Spec hygiene](../standards/spec-hygiene.md) | [Spec builder](../../.agents/skills/spec-builder/SKILL.md) |
+| How do I carry out an assignment? | [Agent execution](../standards/agent-execution.md) | [Spec-driven workflow](../../.agents/skills/spec-driven/SKILL.md) |
 | What happens when feedback changes the contract? | [Scope and authority](../standards/agent-execution.md#authorization-and-delivery) | [Change protocol](../../.agents/skills/spec-driven/SKILL.md#change-protocol) |
 | What proves the result? | [Testing](../standards/testing.md#9-evidence-expected-on-a-pr), [execution records](../standards/agent-execution.md#execution-records) | [Contributor checks](../../docs/contributing.md#verification), `doc-check` |
 | What happens to run output? | [Run artifacts](../standards/run-artifacts.md) | [Working protocol](zazzles-agent-orientation.md#working-protocol) |
@@ -104,6 +177,19 @@ like `zazzles-improvement-loop`, follow
 [Zazz framework skill authoring](../standards/zazz-framework-skill-authoring.md).
 For skills shipped from `agent/assets/`, follow [Remediation skill authoring](../standards/remediation-skill-authoring.md),
 including [independence in the target](../standards/remediation-skill-authoring.md#independence-from-the-development-framework).
+
+## Learning from delivery
+
+A useful lesson starts with a specific decision that was hard to make or a check that missed
+something. Record what happened and what evidence would change the conclusion. For example,
+if two agents interpret the same initiative differently, compare the plan and the handoff
+each read. Was the shared decision missing, was the right standard hard to find, or did the
+skill skip a step?
+
+Keep observations in [learnings](../learnings/README.md). When the owner adopts a change,
+put a durable rule in its standard, a repeatable procedure in its skill and an explanation
+or worked example here. Try the change on another assignment. Check whether a fresh agent
+can choose the right contract and produce evidence without the original conversation.
 
 ## Reference Implementation
 

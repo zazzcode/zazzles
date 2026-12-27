@@ -1,6 +1,6 @@
 ---
 name: implementation-planner
-description: "Plan a work bundle or coordinate an initiative across bundles. Use for an implementation plan, research, designs, HTML mockups, sample data, dependencies and related specifications."
+description: "Write or revise an initiative’s implementation plan. Sequence slices, dependencies, worktrees, supporting examples, handoffs and verification across related specifications."
 ---
 
 # Implementation planner
@@ -13,17 +13,14 @@ entry point for those decisions and each implementer a bounded contract.
 
 ## Choose the right scope
 
-| Term | Meaning |
-| --- | --- |
-| Initiative | Optional broader goal that can span several work bundles. |
-| Work bundle | The plan, contracts and supporting material used to decide, deliver and verify one outcome. |
-| Implementation plan | The bundle's entry point. It explains the problem, the intended result and the order of the work. |
-| Slice | A change with a result a reviewer can assess independently. A phase can group several slices. |
-| Specification | The buildable contract for one deliverable. A slice normally has one. Name all contracts if several share a review. |
+Start with the project's contract and planning standards. An issue can suffice for a
+narrow change. For coordinated work, locate the initiative and its work bundle. Use
+`initiative-builder` when available to create or revise the initiative map.
 
-When the repository indexes an implementation planning standard, follow it for terminology,
-locations and review boundaries. Use **work bundle** consistently. A bundle can be standalone. Its directory does not
-determine the number of implementation branches or PRs.
+The plan connects the deliverables. A slice has an independently reviewable result.
+A phase can group slices. Link the specification for each deliverable and name all
+contracts if the repository allows several to share a review. Link any milestone
+assignments from the roadmap. A shared target date determines no review boundary.
 
 - For long-lived product direction use `feature-doc-builder` when available.
 - For one bounded specification use `spec-builder` directly. For a requested set, use
@@ -54,9 +51,10 @@ reader to infer the problem.
 ## Assemble the work bundle
 
 When drafting or substantially restructuring the plan, use the
-[plan template](references/plan-template.md). Adapt it to the assigned location. In a
-repository with tracked specifications, prefer a named bundle directory with a `README.md`
-and relative links. Preserve existing document owners. Include only useful material.
+[plan template](references/plan-template.md). Adapt it to the assigned location. In Zazzles, write
+`.zazz/specifications/initiatives/<slug>/implementation-plan.md` for a new initiative.
+Link it from the initiative and root indexes using the project's catalog rules.
+Preserve existing plans and use relative links. Include only useful material.
 
 | Material | What the reader should learn |
 | --- | --- |
@@ -69,8 +67,8 @@ and relative links. Preserve existing document owners. Include only useful mater
 | Plan and slice contracts | What ships when, who benefits after each merge, what depends on it and which test or observation proves it. |
 | Verification and review | How to check the combined result, measure costs, resolve findings and distinguish remaining work from verified behavior. |
 
-Use the README as the plan or point it to the existing plan. Keep one source for each
-decision. For each supporting file, name what it demonstrates and who needs it. Link to
+Keep one source for each decision. For each supporting file, name what it demonstrates
+and who needs it. Link to
 existing fixtures and published examples. Follow local artifact rules for private inputs.
 A small bundle can combine sections. Link to a maintained architecture or feature document
 instead of copying it. Put a rule in one authoritative place and link every dependent

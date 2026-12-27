@@ -26,13 +26,13 @@ sign-off and readiness. A lead coordinates contributors and integrates their evi
 A verifier or QA agent checks independently and MUST NOT change the implementation unless
 explicitly reassigned. See [delegation](#delegated-agents).
 
-Before implementation the lead MUST record the contract and review shape. Use the
-[specification standard](spec-hygiene.md) for features, architecture, refactoring or work
-across layers. Link the applicable feature and architecture decisions. A narrow
-[bug](bug-fixes.md#define-the-contract) or simple task can use a tracked issue. A task
-MUST specify the change, constraints, pass criteria and validation evidence. Move broader
-work to a specification before continuing. For a planned deliverable, identify the project
-and deliverable owners, relevant feature and project milestone or state that none applies.
+Before implementation the lead MUST record the contract and review shape. Follow
+[contract selection](spec-hygiene.md#where-the-contract-lives) for an issue, standalone
+specification or initiative. An issue can cover a narrow [bug](bug-fixes.md#define-the-contract)
+or small enhancement. For an initiative, identify the assigned specification and the
+shared decisions it depends on. Link applicable feature and architecture decisions.
+For a planned deliverable, identify the project and deliverable owners, relevant feature
+and project milestone or state that none applies.
 
 When accepted steering or review changes the contract, update it in place, record why and
 repeat affected checks under the [change protocol](../../.agents/skills/spec-driven/SKILL.md#change-protocol).

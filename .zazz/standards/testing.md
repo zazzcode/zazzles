@@ -1,6 +1,6 @@
 # Testing
 
-Testing conventions for `zazzles`. Applies to `cmd/`, `scan/`, `audit/`, `agent/`, `tools/`, their
+Testing conventions for `zazzles`. Applies to `cmd/`, `scan/`, `audit/`, `agent/`, `internal/`, `tools/`, their
 package `testdata/` directories, and CI workflow changes. Sections 4, 5, and 7 are written for Code Scan.
 
 ## 1. Principles
@@ -116,13 +116,15 @@ server, never a live endpoint. The same requirement applies to a future independ
 
 ## 8. Commands
 
+Use the [contributor guide](../../docs/contributing.md#verification) for the full test, race,
+vet and formatting commands. For a documentation-only diff follow the
+[Markdown checks](../../docs/markdown-linting.md) and the documentation checks selected by CI.
+During iteration, narrow the run to the affected package. Only refresh a golden when authorized
+under [existing test protection](#protect-existing-tests-during-a-repair).
+
 ```bash
-go test ./...                    # all tests
-go test -race ./...              # race detector
-go test ./scan/internal/langjs/...    # one package while iterating
-go test ./scan/internal/pipeline/... -run TestExpressLoginGolden -update   # only for an authorized refresh
-go vet ./...                     # static checks
-gofmt -l .                       # must print nothing
+go test ./scan/internal/langjs/...
+go test ./scan/internal/pipeline/... -run TestExpressLoginGolden -update
 ```
 
 ## 9. Evidence expected on a PR
@@ -131,7 +133,9 @@ gofmt -l .                       # must print nothing
 - for golden changes, the golden diff reviewed and explained
 - for concurrency changes, the `-race` result
 - for Code Scan runner changes, evidence that requests for unaffected languages match byte for byte
-  and, when saved results are affected, that both readers accept old and new bundles
   ([runner trial](https://github.com/zazzcode/zazzles/pull/651))
+- when saved results change, exercise both readers on old and new bundles. Verify acceptance
+  for supported versions and the explicit rescan response for incompatible versions under
+  [saved records](scan-design.md#saved-records-are-contracts). Report both outcomes
 - for anything touching a semantic adapter, the stubbed-path results including the failure cases
 - no skipped tests left behind, and no test disabled to make the change land

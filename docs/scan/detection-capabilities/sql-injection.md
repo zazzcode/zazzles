@@ -30,6 +30,35 @@ a record. The reader can also follow a value to a call that it does not reach wh
 example after a check that it does not understand. Check the [statement analysis limits](../analysis/database-injection.md#sql-calls-with-no-driver-contract)
 before interpreting a missing record.
 
+### Java servlets
+
+A top-level class with `@WebServlet` and one literal path is an HTTP entry for each of its methods `doGet` (GET) and
+`doPost` (POST). The annotation and the types `HttpServletRequest` and `HttpServletResponse` must be imported by name or
+written in full and come from the same API package, such as `javax.servlet` or `jakarta.servlet`. When `doGet` calls `doPost`,
+a statement in `doPost` gives one record for each of the two entries.
+
+A request value starts at a call on the request object whose result holds text that the sender wrote, such as
+parameters, headers, cookies, the URL and its parts, the body, uploads, the locale and the name of the user. The table
+`requestMethods` in `scan/internal/langjava/servlet.go` lists every method of the request interface and says which ones
+are read. An element taken from an array, a map or an enumeration, as in `request.getParameterValues("x")[0]`, keeps
+the value and leaves the gap `java_call_unread`. The reader does not know which element is taken.
+
+These are not read:
+
+| Form | In the report |
+| --- | --- |
+| Several paths, an array, a constant, a wildcard, the path `/` alone, or an annotation that does not resolve | Gap `java_servlet_unread` at the annotation |
+| No `doGet` or `doPost` with the two parameters in the class itself, for example because a superclass has it | Gap `java_servlet_unread` at the annotation |
+| A class with `@WebServlet` inside another class | Nothing |
+| The request object given to another class, as in `new Helper(request)`, or put into an array | Gap `java_call_unread` when the result is used. No request value starts there |
+| Any other call on the request object that returns an object, such as `getSession`, `getAttribute`, `startAsync`, `toString`, or `getFile` after a cast to a wider type | Gap `java_call_unread` when the result is used. No request value starts there |
+| A call on the request object that returns a number, a truth value or nothing, such as `getIntHeader` | No request value and no gap. Inside statement text it counts as text that was not read, so such a record is not reported as protected |
+| A servlet that only `web.xml` or `addServlet` maps | Nothing |
+| `service`, `doPut`, `doDelete` and the other methods, beside `doGet` or `doPost` | Nothing |
+| Values stored in the session or in request attributes | Gap `java_call_unread` where they are read. No request value starts there |
+| The parameters of a lambda, as in `request.getParameterMap().forEach((k, v) -> …)`, and the body of an anonymous class | Nothing |
+| The request object stored in a field, in an element of an existing array, or in another object by a call such as `helper.setRequest(request)` | Nothing |
+
 ## Recorded and decidable
 
 | Form | Example | What the scanner can establish |

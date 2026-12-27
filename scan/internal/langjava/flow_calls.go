@@ -27,6 +27,14 @@ func (f *flow) call(n *sitter.Node, discard bool) value {
 	if f.src.remaining < 0 || f.ended {
 		return value{}
 	}
+	if receiver.request {
+		switch method := requestMethods[f.src.text(n.ChildByFieldName("name"))]; {
+		case method.read:
+			return f.requestRead(n, receiver)
+		case method.holdsNothing():
+			return value{}
+		}
+	}
 	detail := "Java call is not read. Its result keeps the inputs of the receiver and the arguments."
 	if object == nil || object.Kind() == "this" {
 		if target, declared := f.method.class.methods[f.src.text(n.ChildByFieldName("name"))]; declared {
@@ -73,6 +81,7 @@ func (f *flow) enter(n *sitter.Node, target *method, nodes []*sitter.Node, args 
 	return result, true
 }
 
+// The mapping of a servlet names the class that runs, so no subclass stands in.
 func (m *method) overridable() bool {
-	return !hasModifier(m.node, "private") && !hasModifier(m.node, "final") && !m.isStatic() && !hasModifier(m.class.node, "final")
+	return m.class.servlet == nil && !hasModifier(m.node, "private") && !hasModifier(m.node, "final") && !m.isStatic() && !hasModifier(m.class.node, "final")
 }

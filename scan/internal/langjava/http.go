@@ -60,7 +60,7 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	if mapping == nil {
 		return handler{}, false
 	}
-	path, ok := mappingPath(s, mapping)
+	path, ok := mappingPath(s, mapping, "path")
 	if !ok {
 		return handler{}, false
 	}
@@ -81,20 +81,23 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	}
 	h.instance = c.http.instance
 	h.registration = s.evidence("java_http_mapping", mapping)
-	span := h.registration.Span
-	h.route = analysis.Route{
-		ID:     fmt.Sprintf("route:%s:%d:%s:%s", span.File, span.StartByte, verb, path),
-		Method: verb, PathPattern: path, Framework: "java-annotation", Registration: span,
+	h.route = m.route(h.registration.Span, verb, path)
+	return h, true
+}
+
+func (m *method) route(mapping analysis.Span, verb, path string) analysis.Route {
+	return analysis.Route{
+		ID:     fmt.Sprintf("route:%s:%d:%s:%s", mapping.File, mapping.StartByte, verb, path),
+		Method: verb, PathPattern: path, Framework: "java-annotation", Registration: mapping,
 		Handler: analysis.Symbol{Name: m.callable.Name, Kind: "function", Span: m.callable.Definition.Span},
 	}
-	return h, true
 }
 
 // The mark says that the class is a controller. Its package decides nothing,
 // because a framework can declare its mappings in another one.
 func readController(c *class) *controllerInfo {
 	s := c.src
-	info := &controllerInfo{instance: fmt.Sprintf("java:%s:%s:%d", s.file.Span.File, s.file.SHA256, c.node.StartByte())}
+	info := &controllerInfo{instance: classInstance(c)}
 	for _, annotation := range httpAnnotations(modifiersOf(c.node)) {
 		pkg, role := annotationRole(s, c.resolve, annotation)
 		switch role {
@@ -110,7 +113,7 @@ func readController(c *class) *controllerInfo {
 		default:
 			continue
 		}
-		path, ok := mappingPath(s, annotation)
+		path, ok := mappingPath(s, annotation, "path")
 		info.prefixes = append(info.prefixes, classPrefix{namespace: pkg, path: path, read: ok, onMark: role == "Controller"})
 	}
 	return info
@@ -262,8 +265,8 @@ func annotationRole(s *source, resolve func(string) string, annotation *sitter.N
 	return pkg, s.text(role)
 }
 
-func mappingPath(s *source, annotation *sitter.Node) (string, bool) {
-	value, ok := annotationValue(s, annotation, "path")
+func mappingPath(s *source, annotation *sitter.Node, alias string) (string, bool) {
+	value, ok := annotationValue(s, annotation, alias)
 	path := plainLiteral(s, value)
 	if !ok || !strings.HasPrefix(path, "/") || strings.Contains(path, "//") {
 		return "", false

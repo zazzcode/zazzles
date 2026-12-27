@@ -741,6 +741,10 @@ Without a selected Java HTTP handler, the event and reason are `syntax_only` and
 With one or more selected handlers the event is `partial`, the row is `unknown` and its reason is `partial_analysis`.
 Both rows are incomplete. A `java_http_mapping` registers a single `java_http_handler` dispatch to its enclosing
 `java_method`. The invocation records the HTTP input role, the local parameter and the external name in `projection`.
+For a servlet the mapping is on the class. Each handler method then has its own entry with that mapping and a
+`java_class_handler` dispatch. Its one input is the request object, with the role `http.request` and no `projection`. A
+value read from it has the reading call, such as `request.getHeader("x")`, as the source of its dependency.
+A mapping that gives no entry leaves a gap `java_servlet_unread`.
 A legacy Java cut instead has an `unsupported` event and no Java runner.
 See [Java scan scope](running-scans.md#java-scan-scope-and-coverage).
 `runner_not_selected` records an available runner omitted by registration

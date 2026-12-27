@@ -90,7 +90,8 @@ func TestWSGIPathStart(t *testing.T) {
 		{"the parts after the first slash", two + "    parts = environ[\"PATH_INFO\"].split(\"/\")[1:]\n    if parts[0] == \"api\":\n        return API[parts[1]]" + wsgiGive + "    return WEB[parts[0]]" + wsgiGive, []string{"GET /api/files command", "GET /quiet"}, 0},
 		{"the path without its first slash", wsgiImports + `PAGES = {"api/files": files, "api/quiet": quiet}` + "\n" + wsgiApp + wsgiPath + "    if path.startswith(\"/api/\"):\n        return PAGES[path[1:]]" + wsgiGive + "    return []\n", api, 0},
 		{"the last part of an unstripped path", wsgiImports + wsgiNames + wsgiApp + "    folder, name = environ[\"PATH_INFO\"].rsplit(\"/\", 1)\n    if folder != \"/api\":\n" + wsgiRefuse + "    return PAGES[name]" + wsgiGive, api, 0},
-		{"one table under two starts", wsgiImports + wsgiNames + wsgiApp + wsgiPath + "    if path.startswith(\"/api/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    if path.startswith(\"/web/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    return []\n", api, 1},
+		{"one table under two starts", wsgiImports + wsgiNames + wsgiApp + wsgiPath + "    if path.startswith(\"/api/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    if path.startswith(\"/web/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    return []\n",
+			[]string{"GET /api/files command command", "GET /api/quiet"}, 1}, // one record for each of the two calls
 		{"a function called under two starts", wsgiImports + "API = {\"files\": files}\nWEB = {\"quiet\": quiet}\ndef find(table, name):\n    return table[name]\n" + wsgiApp + wsgiParts + "    if parts[0] == \"api\":\n        return find(API, parts[1])" + wsgiGive + "    if parts[0] == \"web\":\n        return find(WEB, parts[1])" + wsgiGive + "    return []\n",
 			[]string{"GET /api/files command", "GET /web/quiet"}, 0},
 	})

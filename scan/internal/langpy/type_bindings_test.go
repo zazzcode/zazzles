@@ -1,6 +1,10 @@
 package langpy
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
 
 func TestPythonTypeBindings(t *testing.T) {
 	for _, tc := range []struct {
@@ -35,6 +39,34 @@ func TestPythonTypeBindings(t *testing.T) {
 			uses := usesOf(r, "xss_candidate", "")
 			if len(uses) != 1 || namesValue(uses[0], "card") != tc.binds {
 				t.Errorf("expected gap for card = %t", tc.binds)
+			}
+		})
+	}
+}
+
+func TestPythonTypeBindingsSibling(t *testing.T) {
+	const line = "log.info('%s %s', VERSION, len(key))\n    return 'x'\n"
+	for _, tc := range []struct{ name, before, after string }{
+		{"type parameter", "", "def other[VERSION](): pass\n"},
+		{"type alias", "", "def other(): type VERSION = str\n"},
+		{"builtin", "", "def other[len](): pass\n"},
+		{"import", "", "def other[logging](): pass\n"},
+		{"nested function", "def other[VERSION](): pass\n    ", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := unknownContentHead + tc.before + line + tc.after
+			r := pythonReport(t, map[string]string{"app.py": source})
+			found := 0
+			for _, u := range r.Uses {
+				if analysis.ConfiguredLog(u) {
+					found++
+					if hasSlot(u, analysis.ConfiguredContent, analysis.ConfiguredUnknownContent) {
+						t.Error("unrelated type declaration changed the log value")
+					}
+				}
+			}
+			if found != 1 {
+				t.Errorf("got %d log records, want one", found)
 			}
 		})
 	}

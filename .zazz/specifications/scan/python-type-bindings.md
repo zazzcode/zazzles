@@ -7,6 +7,7 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 
 1. A type alias or function type parameter in an enclosing scope hides the module template. Expect unknown output and a `python_value_unresolved` gap naming the binding.
 2. Exercise generic aliases and constrained parameters. An annotation, alias target, bound or argument of a generic type alone must leave the module template encoded.
+3. An unrelated type declaration cannot change a log in a sibling or enclosing function. Check module constants, builtins and imports.
 
 ## Verification
 
@@ -17,3 +18,5 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 ## Implementation and review change log
 
 Pass 1 added an explicit line continuation before a variadic name. Skip grammar extras, including comments and line continuations, before checking whether another part of the type precedes this name.
+
+Pass 2 found that an added declaration affected the log reader outside its scope. Keep it in the shared index. Filter only these new lexical declarations by range at each log read.

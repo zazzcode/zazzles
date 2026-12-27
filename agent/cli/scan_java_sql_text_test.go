@@ -37,16 +37,17 @@ func TestJavaSQLReceipts(t *testing.T) {
 	// javaHTTPBundle validates the original pair and standalone findings with both readers.
 	report, manifest := javaHTTPBundle(t, javaSQLSource, []string{"--entry", "Demo.java"})
 	uses, findings := tableRows(report, "uses"), tableRows(report, "findings")
-	if len(uses) != 1 || uses[0]["kind"] != "sql_query_candidate" || len(findings) != 1 {
-		t.Fatalf("want one SQL use and one finding, got %v and %v", uses, findings)
+	// The straight-line walk reads /read and the value walk reads /computed.
+	if len(uses) != 2 || uses[0]["kind"] != "sql_query_candidate" || uses[1]["kind"] != "sql_query_candidate" || len(findings) != 2 {
+		t.Fatalf("want two SQL uses and two findings, got %v and %v", uses, findings)
 	}
 	use, finding := uses[0], findings[0]
 	if finding["use_id"] != use["id"] || finding["assessment_state"] != "not_run" || finding["status"] != "needs_review" {
 		t.Fatalf("unexpected structural finding: %v", finding)
 	}
 	gaps := tableRows(report, "gaps")
-	if len(gaps) != 1 || gaps[0]["kind"] != "java_sql_text_ambiguous" {
-		t.Fatalf("want an explicit gap for the two statements, got %v", gaps)
+	if len(gaps) != 2 || gaps[0]["kind"] != "java_sql_text_ambiguous" || gaps[1]["kind"] != "java_call_unread" {
+		t.Fatalf("want an explicit gap for the two statements and for file.trim(), got %v", gaps)
 	}
 	owners := map[string]javaObject{}
 	contexts := rowsBy(report, "invocation_contexts", "entry_id")

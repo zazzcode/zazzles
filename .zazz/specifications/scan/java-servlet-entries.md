@@ -57,7 +57,8 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
    A superclass is not required, because the annotation is the registration. A class that also has a controller
    mark stays what it is today. The path is one plain literal: the unnamed argument, or the pair `value` or `urlPatterns`.
    Other pairs are ignored.
-   - An array, two paths, a constant, a wildcard such as `/a/*`, or an annotation that does not resolve gives no
+   - An array, two paths, a constant, a wildcard such as `/a/*`, the path `/` alone, which is the default servlet and serves
+     every path without another match, or an annotation that does not resolve gives no
      entry and one gap `java_servlet_unread` at the annotation.
    - *Gives up:* one entry per path of an array. No sample has one; it is the first form to add.
 2. **Handler method.** `doGet` serves GET and `doPost` serves POST when the method is concrete, not private and not static, and
@@ -83,7 +84,11 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
      field. JavaScript, Python and PHP save it in `input_facts`, which the scanner refuses for Java today
      (`scan/internal/analysispacks/select.go`). SQL does not use it. The redirect and outbound analyzers do, so it comes
      when they move to the new walk.
-4. **Reads.** A call on a request object gives request text when its name is in this table. The argument does not have
+4. **Reads.** A call on a request object gives request text when its name is in the table of reads. The table classifies the
+   whole interface: every method of `ServletRequest` and `HttpServletRequest`, in `javax` and `jakarta` through Servlet 6, is listed
+   as a read or not in `requestInterface` (`scan/internal/langjava/servlet_test.go`), with the reason for each doubtful one. A method is a
+   read when its result holds text that the sender wrote, also inside an object that the caller then reads. In doubt it
+   is a read: a missed read loses a weakness, and an extra one gives the model a record to judge. The argument does not have
    to be a literal. The third column is the name that the other languages use for the part; it is not saved.
 
    | Method | What it gives | Part | Files in BenchmarkJava |
@@ -98,18 +103,27 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
    | `getInputStream`, `getReader` | stream | `http.body` | 6, 0 |
    | `getPart`, `getParts` | uploads | `http.upload` | 0 |
    | `getServerName`, `getContentType`, `getRequestedSessionId` | text of a header or cookie | `http.headers` | 0 |
+   | `getCharacterEncoding`, `getLocale`, `getLocales`, `getTrailerFields`, `newPushBuilder` | text or an object made from headers | `http.headers` | 0 |
+   | `getServletPath`, `getContextPath`, `getHttpServletMapping`, `getRealPath` | a part of the URL; `getRealPath` holds its argument | `http.url_path` | 0 |
+   | `getMethod`, `getProtocol`, `getScheme` | words of the request line, or of a proxy header | none | 0 |
+   | `getRemoteUser`, `getUserPrincipal`, `getAuthType`, `getRemoteAddr`, `getRemoteHost` | who sent it | none | 0 |
 
    - **The collection forms are in this step.** They cost nothing: the value of the call holds the input, and what the
      code does next (`values[0]`, `map.get(k)`, `headers.nextElement()`, `cookie.getValue()`) is an unread call or
      expression that already keeps its inputs, with a gap `java_call_unread`. Leaving them out would lose 147 of
      the 196 weak cases. *Gives up:* the walk does not know which element is taken, so names and values of one map are not told apart.
-   - **Every other method of the interface gives no input and no gap.** The type is known, so the rest is a closed set:
+   - **A method that the list calls no read gives no input and no gap:**
      server facts, numbers, parsed dates and stored values. Values stored in the session or in request
      attributes are a stated limit, like fields and databases.
    - The table holds method names of an interface and no provider. A name counts only on a value that is known to be the request object.
 5. **The request object in the walk.** It is a mark on the value, without an input of its own. A declaration, an assignment, a
-   cast, a parenthesis and an argument of an entered same-class method keep the mark. A join of two different values drops it. A read makes
+   cast, a parenthesis and an argument of an entered same-class method keep the mark. A join keeps it when
+   the other values hold no input and no text, such as `null`; any other mixed join drops it. A read makes
    a value with a new source; the same call read twice by the walk has one source.
+   - **One rule for the rest.** Wherever the request object goes into an expression or a join that does not keep the mark, the result
+     carries one gap `java_call_unread`: something of the request can be in it. That holds for an array, a `+`, a record pattern
+     and a call alike. A test such as `request == null` gives a truth value and no gap. A read from an object that carries gaps keeps them.
+     An object stored in a field, or put into an existing array by an assignment, is not followed, like every other value.
    - Handing the object to code that is not entered (`new Helper(request)`, `util.find(request)`) gives no input, and one gap
      `java_call_unread` when the result is used. *Why no input:* nothing of the request was read there. Measured, an input
      would add 16 weak and 44 safe cases. Entering methods of other classes answers it properly. In
@@ -161,15 +175,19 @@ other classes; values put into an object by a call; the shared SQL recognizer; t
    - `doGet` and `doPost`: two entries with two IDs and one mapping; only one of them: one entry;
    - `public` and `protected`: entries; `private`, `static`, and another parameter list: none;
    - an annotation of one `P` with a request type of another: no entry, one `java_servlet_unread`;
-   - an array, two paths, a constant, a wildcard, an unresolved annotation, a class without a handler: no entry, one gap;
+   - an array, two paths, a constant, a wildcard, `/` alone, an unresolved annotation, a class without a handler: no entry, one gap;
    - `HttpServlet` without the annotation, and `service` or `doPut` beside `doGet`: nothing for them, and the scan goes on;
    - `--routes` and the analysis list the same entries.
 2. **Reads.** `TestJavaRequestReads` asserts source, steps and gaps of a marked call:
-   - each method of the table; a name that is no literal; a method outside the table (`getSession`, `getMethod`): no input, no gap;
+   - `TestJavaRequestReadTable`: each method of the interface, as a read or as none, without a gap. It fails for a method of the
+     table that the list lacks, and the reverse;
+   - a name that is no literal;
    - a method named `getHeader` on an object that is no request: no source;
    - the read in `doPost` below the entry `doGet`; in a same-class helper that gets the request under another name; through a local alias;
    - the same header read twice in the body: two sources; one read walked twice by a loop or a `finally`: one source;
    - `values[0]`, `map.get`, `nextElement`, and `getValue` in a loop over cookies: the input, and `java_call_unread`;
+   - the request in an array creation, an array initializer, a `+` and a record pattern: the gap; set in one branch or in a `try` after
+     `null`: the read; joined with a text, an input or a wrapper of it: the gap;
    - the request handed to a constructor or another class: no input; the gap when the result is used, none when it is dropped;
    - a value set to a literal after a read: no input;
    - no `java_method_overridable` in a servlet; still there in a controller.
@@ -238,3 +256,6 @@ says; do both readers accept what the scanner writes and reject each single chan
 
 2026-12-27. Initial contract. The owner approved the same day that both readers accept a Java entry whose mapping is on the
 class, and values read from the request object in the body.
+
+2026-12-27. Fix pass 1. The list of reads classifies the whole request interface (Decision 4). One rule leaves a gap wherever the
+request object loses its mark, and a join with `null` keeps it (Decision 5). `/` alone is a wildcard (Decision 1).

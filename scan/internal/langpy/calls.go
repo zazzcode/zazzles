@@ -233,6 +233,15 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
 	}
 	called := f.env[name]
+	if fn.Kind() == "parenthesized_expression" {
+		target := fn
+		for target != nil && target.Kind() == "parenthesized_expression" {
+			target = target.NamedChild(0)
+		}
+		if target != nil && target.Kind() == "lambda" && definitionInput(target) {
+			return f.boundHelper(n, f.localCallable(target).callable, values, kwValues...)
+		}
+	}
 	if f.route.dispatch != nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
 		called = f.eval(fn)
 		if called.callable == nil && len(called.others) == 0 && called.replaced && slices.ContainsFunc(values, func(v pythonValue) bool { return v.binding == "flask_request" }) {
@@ -429,7 +438,9 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		h.env[pyText(m, name)] = v
 		pos++
 	}
-	if plan == nil {
+	if fn.Kind() == "lambda" {
+		h.returns = h.eval(fn.ChildByFieldName("body"))
+	} else if plan == nil {
 		h.block(fn.ChildByFieldName("body"))
 	} else {
 		h.witnessValues = map[uintptr]pythonValue{}

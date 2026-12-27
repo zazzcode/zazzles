@@ -81,12 +81,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			f.imports[k] = v
 		}
 	case "function_definition":
-		defaults := f.definitionInputs(n)
-		closure := map[string]pythonValue{}
-		for k, v := range f.env {
-			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
-		}
-		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, defaults: defaults}}
+		f.env[pyText(f.module, n.ChildByFieldName("name"))] = f.localCallable(n)
 		return false
 	case "decorated_definition":
 		fn := n.ChildByFieldName("definition")
@@ -107,6 +102,17 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		f.evalChildren(n)
 	}
 	return false
+}
+
+// localCallable captures the inputs to a def or lambda, leaving the
+// body for helperFrame when the callable is actually invoked.
+func (f *pythonFlow) localCallable(n *sitter.Node) pythonValue {
+	defaults := f.definitionInputs(n)
+	closure := map[string]pythonValue{}
+	for k, v := range f.env {
+		closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
+	}
+	return pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, defaults: defaults}}
 }
 
 // definitionInputs runs in the defining scope, even when the function is

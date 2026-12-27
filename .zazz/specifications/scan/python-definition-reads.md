@@ -14,3 +14,7 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 One PR against `stage`, estimated 6 counted files. Use synthetic programs based on the issue in `TestPythonDefinitionReads`.
 Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
+
+## Review changes
+
+Pass 1 exposed two timing errors in compound defaults. Read computed dictionary keys and unpacked mappings, keep lambda bodies for their invocation, and read the first iterable of a stored generator at creation. This leaves callback and iteration behavior outside definition headers under the existing reader. Check command counts on both dormant and invoked defaults.

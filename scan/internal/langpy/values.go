@@ -293,13 +293,27 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			v = pyProtect(v, "non_content")
 		}
 		return pyTransfer(v, m.evidence("expression", n))
+	case "lambda":
+		if definitionInput(n) {
+			return f.localCallable(n)
+		}
+		return f.evalChildren(n)
 	case "dictionary":
 		v := pythonValue{fields: map[string]pythonValue{}}
 		var constants []analysis.Evidence
 		plain := true // each value so far is a constant
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			pair := n.NamedChild(i)
-			key, ok := pyLiteral(m, pair.ChildByFieldName("key"))
+			if pair.Kind() == "dictionary_splat" {
+				v, constants = pyCombine(withEvidence(v, constants), f.evalChildren(pair)), nil
+				plain = false
+				continue
+			}
+			k := pair.ChildByFieldName("key")
+			key, ok := pyLiteral(m, k)
+			if !ok && k != nil {
+				f.eval(k)
+			}
 			value := f.eval(pair.ChildByFieldName("value"))
 			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
 				// In a long table one more constant only adds the place where it stands.
@@ -315,7 +329,18 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	case "set_comprehension":
 		return f.comprehension(n)
 	case "list_comprehension", "dictionary_comprehension", "generator_expression":
-		v := f.comprehension(n)
+		var v pythonValue
+		if n.Kind() == "generator_expression" && definitionInput(n) && n.Parent().Kind() != "call" {
+			// Creating a generator evaluates only its first iterable.
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				if clause := n.NamedChild(i); clause.Kind() == "for_in_clause" {
+					v = f.eval(clause.ChildByFieldName("right"))
+					break
+				}
+			}
+		} else {
+			v = f.comprehension(n)
+		}
 		v.gaps = append(v.gaps, f.gap("python_comprehension_unresolved", "iteration, key restrictions and comprehensions require review", n))
 		v.built = true
 		return v
@@ -328,6 +353,20 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	default:
 		return f.evalChildren(n)
 	}
+}
+
+// definitionInput distinguishes creation of a deferred expression in
+// a definition header from the ordinary reading of callback arguments.
+func definitionInput(n *sitter.Node) bool {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "default_parameter", "typed_default_parameter", "decorator", "class_definition":
+			return true
+		case "block", "lambda":
+			return false
+		}
+	}
+	return false
 }
 
 // storeInputs reads only the expressions needed to locate the target.

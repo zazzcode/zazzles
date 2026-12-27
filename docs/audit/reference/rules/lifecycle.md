@@ -170,10 +170,11 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   line and has `unsupported_syntax`. It points at the setting of that answer, or at the profile when that answer has no
   level.
 - **The limits of that rule.** When a POM and its parents have more than 32 such profiles, the level is open. Audit
-  does not see two such profiles that change the level only together. The first answer has every such profile off,
-  and no real build is like that when a parent sets the level only in profiles for certain Java versions, as the Apache
-  parent does from version 37 on. That answer then has no level, so the level is open though every build gives the same
-  one. The row is `unknown`, and a measured release decides.
+  does not see two such profiles that change the level only together. The first answer has every such profile off.
+  When a project leaves its level to a parent that sets it only in profiles for certain Java versions, as the Apache
+  parent does from version 37 on, that answer has no level. The level is then open, also when every build gives the
+  same one. A project that sets `release` itself is not affected. A measured release shows which Java runs. It gets a
+  row of its own, and this level stays open.
 - **A Gradle convention.** A toolchain that is set with `convention(...)` is passed over.
 - **A POM with packaging `pom`** compiles no code, so it states no level. A module that inherits its level names
   the place that writes it.

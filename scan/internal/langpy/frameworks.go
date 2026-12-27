@@ -90,7 +90,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		// A Jinja environment compiles source passed to from_string. A
 		// sandboxed environment is a recorded control, never protection.
 		return pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", n)}}, true
-	case "jinja2.Template":
+	case "jinja2.Template", "jinja2.environment.Template":
 		v := pythonValue{}
 		if len(values) > 0 {
 			v = values[0]
@@ -103,6 +103,22 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 			case "False":
 			default:
 				v.templateEscape = "unknown"
+			}
+		}
+		// Custom syntax and unpacked options may change what the template
+		// writes. Do not infer the default delimiters in that case.
+		if len(nodes) != 1 || hasSplat(n.ChildByFieldName("arguments")) {
+			v.templateEscape = "unknown"
+		}
+		args := n.ChildByFieldName("arguments")
+		for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
+			node := args.NamedChild(i)
+			if node.Kind() == "keyword_argument" {
+				switch pyText(m, node.ChildByFieldName("name")) {
+				case "autoescape", "source":
+				default:
+					v.templateEscape = "unknown"
+				}
 			}
 		}
 		v.binding = "jinja_template"

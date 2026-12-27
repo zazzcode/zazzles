@@ -15,7 +15,8 @@ type pythonDep struct {
 	protection, container, key, entry string
 	// late marks a path that code of a late branch set or returned. A full list
 	// drops these first.
-	late bool
+	late          bool
+	renderContext string // the markup at a constructed template substitution
 }
 type pythonBoundCallable struct {
 	module   *pythonModule
@@ -43,6 +44,7 @@ type pythonValue struct {
 	binding, table  string
 	driver          string
 	templateEscape  string
+	unreadText      bool // an unmodeled call may have changed an apparent constant
 	evidence        []analysis.Evidence
 	built, rendered bool
 	unknown         bool

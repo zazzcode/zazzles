@@ -1,0 +1,56 @@
+package langpy
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestPythonJinjaRender(t *testing.T) {
+	const start = aroundFlask + "import jinja2\n@app.get('/v0')\ndef v0():\n    page = jinja2.Template("
+	const end = ")\n    return page.render(label=request.args['q'])\n"
+	const ordinary = "'<p>{{ label }}</p>'"
+	for _, tc := range []struct{ name, src, option, want string }{
+		{"safe", "'<p>{{ label|safe }}</p>'", "True", "raw"},
+		{"plain", ordinary, "True", "encoded"},
+		{"disabled inside", "'{% autoescape false %}{{ label }}{% endautoescape %}'", "True", "raw"},
+		{"force", "'{{ label|forceescape }}'", "False", "encoded"},
+		{"disabled", ordinary, "False", "raw"},
+		{"unknown option", ordinary, "settings", "unknown"},
+		{"file", "open('card.html').read()", "True", "unknown"},
+		{"opaque transform", "transform('<p>{{ label }}</p>')", "True", "unknown"},
+		{"custom delimiters", ordinary + ", variable_start_string='[['", "True", "unknown"},
+		{"unknown helper", "read_page()", "True", "unknown"},
+		{"other filter", "'{{ label|convert }}'", "True", "unknown"},
+		{"complex output", "'{{ show(label) }}'", "True", "unknown"},
+		{"active context", "'<script>{{ label }}</script>'", "True", "unknown"},
+		{"keyword", "source='<p>{{ label|safe }}</p>'", "True", "raw"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkEntries(t, start+tc.src+", autoescape="+tc.option+end, "GET /v0 xss="+tc.want)
+		})
+	}
+	checkEntries(t, start+ordinary+end, "GET /v0 xss=raw")
+	checkEntries(t, start+"'{{ label }} {{ title|safe }}', autoescape=True)\n    return page.render(label='ok', title=request.args['title'])\n", "GET /v0 xss=raw")
+}
+
+func TestPythonJinjaRenderInputs(t *testing.T) {
+	const start = aroundFlask + "from jinja2 import Template\n@app.get('/v0')\ndef v0():\n    return Template("
+	const render = ",autoescape=True).render(label=request.args['value'])\n"
+	for _, source := range []string{"request.args['template']", "source=request.args['template']"} {
+		r := checkEntries(t, start+source+render, "GET /v0 xss=raw")
+		if len(usesOf(r, "template_injection_candidate", "")) != 1 {
+			t.Error("missing template source record")
+		}
+	}
+	checkEntries(t, start+"'{{ absent }}{{ label|safe }}'"+render, "GET /v0 xss=raw")
+	checkEntries(t, start+"'{{ label }}{{ label|safe }}'"+render, "GET /v0 xss=raw")
+	active := checkEntries(t, start+"'<script>{{ label }}</script>'"+render, "GET /v0 xss=unknown")
+	if u := usesOf(active, "xss_candidate", ""); len(u) != 1 || u[0].XSS.OutputContext != "script" {
+		t.Error("script context was lost")
+	}
+	checkEntries(t, start+"'"+strings.Repeat("{{ label }}", 129)+"'"+render, "GET /v0 xss=unknown")
+	r := checkEntries(t, start+"unread()"+render, "GET /v0 xss=unknown")
+	if u := usesOf(r, "xss_candidate", ""); len(u) != 1 || !gapKind(u[0].Gaps, "template_output_unresolved") {
+		t.Error("missing gap for unread template text")
+	}
+}

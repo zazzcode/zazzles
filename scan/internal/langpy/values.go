@@ -17,9 +17,11 @@ const pyKeepOnceAbove = 64
 func pyCombine(a, b pythonValue) pythonValue {
 	choice := wsgiCombine(&a, &b)
 	if pyEmpty(a) || pyEmpty(b) {
+		unread := a.unreadText || b.unreadText
 		if pyEmpty(a) {
 			a = b
 		}
+		a.unreadText = unread
 		a.others, a.replaced = choice.others, choice.replaced
 		return a
 	}
@@ -43,6 +45,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 		a.file = ""
 	}
 	a.guessed = a.guessed || b.guessed
+	a.unreadText = a.unreadText || b.unreadText
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {
@@ -92,7 +95,7 @@ func pyMergeDeps(a, b []pythonDep) []pythonDep {
 			hash := dependencyHash(&d.dep)
 			at := slices.IndexFunc(seen[hash], func(i int) bool {
 				o := &out[i]
-				return o.protection == d.protection && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
+				return o.protection == d.protection && o.renderContext == d.renderContext && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
 			})
 			if at < 0 {
 				seen[hash] = append(seen[hash], len(out))

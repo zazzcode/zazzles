@@ -311,6 +311,9 @@ Details that apply to Python only:
   `|safe` mark text as trusted, and `escape` does not escape such a value again; `forceescape` does.
   An output that escapes decides only when the value's own way was read: a value that passes a function past the
   limit of followed calls, or more paths or steps than are followed, stays unknown.
+  For `jinja2.Template(...).render(...)`, the reader checks each substitution against the
+  constructor setting, surrounding blocks and filters. It follows up to 128 outputs. Unread text,
+  changed delimiters and larger templates keep the render data with a gap.
 - **Browser code in templates.** Inline scripts are read like other browser code. jQuery is
   recognized when a versioned `code.jquery.com` script tag loads it.
 - **Logging.** `print`, the `logging` module and [loggers of installed

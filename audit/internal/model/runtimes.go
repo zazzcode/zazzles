@@ -69,6 +69,12 @@ type RuntimeRow struct {
 	Limits       []string        `json:"limits"`
 }
 
+// OpenLevel reports a Java row that names a line while another of its declarations names none that
+// is known, so the line is not the whole answer.
+func (r RuntimeRow) OpenLevel() bool {
+	return r.Runtime == "java" && len(r.Lines) > 0 && slices.Contains(r.Reasons, "unresolved")
+}
+
 // RuntimeSource is a page and the day on which the schedule snapshot read it.
 type RuntimeSource struct {
 	URL       string `json:"url"`
@@ -132,10 +138,10 @@ func RuntimeStatusRank(status string) int {
 }
 
 // RuntimeTally is one runtime's most severe status over the summary rows and the number of rows
-// per status.
+// per status. Open counts the rows with an OpenLevel.
 type RuntimeTally struct {
 	Runtime, Worst string
-	Rows           int
+	Rows, Open     int
 	ByStatus       map[string]int
 }
 
@@ -154,6 +160,9 @@ func (r *Runtimes) Tallies() []RuntimeTally {
 		t := &out[i]
 		t.Rows++
 		t.ByStatus[row.Status]++
+		if row.OpenLevel() {
+			t.Open++
+		}
 		if RuntimeStatusRank(row.Status) > RuntimeStatusRank(t.Worst) {
 			t.Worst = row.Status
 		}

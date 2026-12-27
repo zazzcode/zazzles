@@ -363,11 +363,14 @@ func lifecycleCondition(r *model.Runtimes, p model.Project) string {
 	return line + javaCondition(rows) + "; no runtime baseline."
 }
 
-// javaCondition names the lines of a Java project, that their vendor was not read, and the pages
-// that their status rests on. It is empty for rows without such pages.
+// javaCondition names the lines of a Java project, a level beside them that is not known, that their
+// vendor was not read, and the pages that their status rests on. It is empty for rows without such
+// pages.
 func javaCondition(rows []model.RuntimeRow) string {
 	var lines, pages []string
+	open := false
 	for _, row := range rows {
+		open = open || row.OpenLevel()
 		for _, l := range row.Lines {
 			lines = append(lines, l.Line)
 		}
@@ -386,6 +389,9 @@ func javaCondition(rows []model.RuntimeRow) string {
 			label = ", lines "
 		}
 		line += label + span(l)
+	}
+	if open {
+		line += ", and a level that is not known (" + span("unresolved") + ")"
 	}
 	slices.Sort(pages)
 	return line + ", status from " + strings.Join(slices.Compact(pages), ", ")

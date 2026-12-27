@@ -124,6 +124,9 @@ func runtimeTallyLine(r *model.Runtimes) []segment {
 			}
 		}
 		line = append(line, words(" of "+quantity(t.Rows, "row")+")"))
+		if t.Open > 0 {
+			line = append(line, words(", with a level that is not known in "+quantity(t.Open, "row")))
+		}
 	}
 	return append(line, words("."))
 }

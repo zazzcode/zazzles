@@ -140,7 +140,9 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   whose value is an expression. Kotlin has a `languageVersion` of its own; the name counts
   for Java only in a toolchain.
 - **An open level beside a known one.** As for every runtime, the lines that are known decide the status. The row also
-  has the reason `unresolved` and the limit of the open level. Read them: the open level can be an older line.
+  has the reason `unresolved` and the limit of the open level. Read them: the open level can be an older line. The
+  texts that show no reasons, `digest.md` and the first lines of `summary.md` and the report, say "a level that is not
+  known" beside the status.
 - **What names a line.** `1.8`, `8` and `8.0` are line 8. A vendor may stand before the number or after it, as in
   `temurin-17.0.9` or `21.0.2-tem`. A Gradle expression, a property that no file sets and a list of versions in one
   `java-version` name no line. Neither does `latest`.

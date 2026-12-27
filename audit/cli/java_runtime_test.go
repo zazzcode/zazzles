@@ -28,7 +28,9 @@ func javaRun(t *testing.T, s *freshness.Snapshot, at time.Time, code int, more m
 	useSnapshot(t, s)
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "ledger"), filepath.Join(dir, "out")
-	more["pom.xml"] = levelPom
+	if more["pom.xml"] == "" {
+		more["pom.xml"] = levelPom
+	}
 	for name, text := range more {
 		file := filepath.Join(target, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
@@ -78,6 +80,9 @@ func TestJavaRuntimeRow(t *testing.T) {
 				t.Errorf("%s lacks %q", name, part)
 			}
 		}
+		if strings.Contains(text, "level that is not known") {
+			t.Errorf("%s says that a level is open", name)
+		}
 		if strings.Contains(text, "support of the Java version") || strings.Contains(text, "endoflife.date") {
 			t.Errorf("%s says that the Java version is not read, or names a third party", name)
 		}
@@ -100,6 +105,38 @@ func TestJavaRuntimeRow(t *testing.T) {
 		t.Errorf("a later replay gives %+v, want %+v", got, captured)
 	}
 	sameRun(t, out, replay(at))
+}
+
+// modulePom is a module of the parent org.acme:fleet:2 at ../pom.xml.
+func modulePom(name, body string) string {
+	return "<project><modelVersion>4.0.0</modelVersion><parent><groupId>org.acme</groupId><artifactId>fleet</artifactId><version>2</version></parent>" +
+		"<artifactId>" + name + "</artifactId>" + body + "</project>"
+}
+
+// fleetPom is that parent. It states level 17.
+const fleetPom = `<project>
+<modelVersion>4.0.0</modelVersion><groupId>org.acme</groupId><artifactId>fleet</artifactId><version>2</version><packaging>pom</packaging>
+<properties><maven.compiler.release>17</maven.compiler.release></properties>
+<modules><module>routes</module><module>drivers</module></modules>
+</project>
+`
+
+// TestJavaOpenLevelInText: a line beside a level that is not known is not stated as the whole
+// answer, also in the texts that show no reasons.
+func TestJavaOpenLevelInText(t *testing.T) {
+	out := javaRun(t, freshness.Embedded(), fixedTime, 0, map[string]string{"pom.xml": fleetPom, "routes/pom.xml": modulePom("routes", ""),
+		"drivers/pom.xml": modulePom("drivers", "<properties><maven.compiler.release>${env.LEVEL}</maven.compiler.release></properties>")})
+	if row := runtimeRow(t, findings(t, out), ".", "project", ""); row.Status != "supported" || !slices.Equal(rowLines(row), []string{"17"}) {
+		t.Fatalf("row %+v", row)
+	}
+	for name, want := range map[string]string{
+		"digest.md":  "lines `17`, and a level that is not known (`unresolved`), status from ",
+		"summary.md": "`java` `supported` (1 `supported` of 1 row), with a level that is not known in 1 row.",
+	} {
+		if !strings.Contains(string(get(t, filepath.Join(out, name))), want) {
+			t.Errorf("%s lacks %q", name, want)
+		}
+	}
 }
 
 // TestOlderBundleWithoutJava: a bundle whose snapshot has no Java replays on a build that has it,

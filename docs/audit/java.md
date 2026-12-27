@@ -56,7 +56,8 @@ Audit runs nothing. It reads the files of the project.
 
 **The line is what the build files state in the places that Audit reads.** Something else can set another level: another
 script (the `subprojects` block of a root script, a convention plugin), a plugin, a compiler argument, or the command line
-(also `.mvn/maven.config`). Audit does not see that. A measured release decides which Java runs.
+(also `.mvn/maven.config`). A Maven profile with a condition about the JDK, the system or a file can also change a
+property that the level uses. Audit does not see that. A measured release decides which Java runs.
 
 Where Audit sees that a level is open, that level names no line, and the report shows the place:
 

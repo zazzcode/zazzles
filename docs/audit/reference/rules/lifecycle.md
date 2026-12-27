@@ -164,6 +164,10 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   and has `unsupported_syntax`: an `<execution>` of the compiler plugin sets a level; a compiler plugin that sets a level
   has an `<inherited>` that is not `true`; or a profile sets a level and Audit cannot judge its condition, as with a JDK,
   an operating system or a file. The declaration then points at that setting. It is open also when both levels are equal.
+- **What Audit does not see in a profile.** A profile with such a condition counts as off, as it does when the packages
+  are resolved. Audit sees it only when the profile itself sets a level. It does not see a profile that sets a property
+  which the level uses, such as `java.version`, or one that turns off a profile which is on by default. In Gradle, a
+  toolchain that is set with `convention(...)` is passed over.
 - **A POM with packaging `pom`** compiles no code, so it states no level. A module that inherits its level names
   the place that writes it.
 - **Azure pipelines.** A pipeline is read for Java only. One that is over 1 MiB or cannot be read is

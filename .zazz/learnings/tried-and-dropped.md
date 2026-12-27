@@ -21,6 +21,12 @@ Juice Shop is a sample application, the **lab** is one of our own. Mongoose and 
 4. **What our own code picks or concludes wrongly can hide a weakness.** A wrong page, a wrong function or a setting of another file made weak code
    look safe, or showed the model the wrong code.
 
+## Language package structure
+
+| Tried | Why we dropped it | Look again when |
+| --- | --- | --- |
+| Make tables of syntax answers the standard structure for every language package | The owner found the trial too fragile and [declined the proposal](../proposals/language-adapters.md#outcome) on 2026-12-27. Existing readers and shared functions stay in place. | A concrete problem with the [current package boundaries](../architecture/README.md#why-the-files-live-here) warrants a new comparison. |
+
 ## Finding the weak code
 
 | Tried | Why we dropped it | Look again when |
@@ -91,6 +97,7 @@ start again. What would be one is on [the page about the tradeoffs](report-share
 | Close gaps in the access to stored data by guidance alone | 7 of 59 repairs incomplete in the first run, 9 of 65 in the second ([outcomes](remediation-framework/repair-outcomes-2026-12.md)) | It comes with a check of the repair |
 | New fact readers for one language, for better advice | Four slices of work used three reviews each and were not accepted. Three of them are the row above on what a query can reach ([where things stand](remediation-framework/README.md#where-things-stand-2026-12-15)). Kept instead: the advice follows the model's own answer, right for 69 of 72 routes | No reason to |
 | Audit: a guard for each case in which a printed pnpm command is wrong | Five reviews, each with a new case ([PR 507](https://github.com/zazzcode/zazzles/pull/507)). A second attempt, one rule with five conditions and a check with the real pnpm, met new forms in three reviews. Now no command is printed for pnpm ([slice 1](../specifications/audit/25-first-run-gaps.md#5-slice-1)) | Audit saves what the rule needs, such as the peers of each release, and the check passes for each pnpm version ([what a later rule needs](../specifications/audit/25-first-run-gaps.md#what-a-later-rule-needs)) |
+| Replace a shared deployment limit with a Java-specific one | Two cases showed the limits describe different missing evidence. [The review](audit-java/shared-decisions.md#what-changed-in-review) kept them separate. | New evidence establishes the underlying deployment facts. |
 | Audit for Java: let OSV-Scanner's command line resolve a `pom.xml` | No graph, so no paths and no recommendations. On a probe it missed a dependency from a parent's profile, a relocated package, and a whole module that depends on a sibling module, with the exit code of a good run ([attempt 1](audit-java/README.md#1-let-the-scanner-resolve)). Kept instead: Google's resolver as a library, 500 of 500 against real Maven | OSV-Scanner's output carries the graph and a failed resolution is told apart |
 | Audit for Java: let OSV-Scanner read a built WAR | 11 of 32 shipped vulnerable packages lost without a sign: most JARs without Maven metadata get a made-up group that no advisory matches ([attempt 4](audit-java/README.md#4-read-what-was-built)). Kept instead, on paper: Audit names each JAR itself | The archive reader reports the JARs it could not identify |
 | Audit for Java: run Maven or Gradle to get the exact versions | Refused on paper. Both run code of the repository before any goal, and no flag prevents it ([attempt 3](audit-java/README.md#3-ask-the-build)). Kept instead: the owner runs the build and hands the inventory over | The owner decides on a prompted or contained run |

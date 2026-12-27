@@ -1,9 +1,10 @@
 # Specification index, by module
 
-This index lists every specification in this directory, grouped by module, with what each one
-delivers. Within a module, rows are in delivery order. The [README](README.md) owns the storage
-policy and longer descriptions. The [implementation plan](../project/implementation-plan.md) owns the
-roadmap and functionality status.
+**Archived on 2026-12-27.** For current entries, use the [dated index](index.md).
+This snapshot preserves the earlier module descriptions, delivery numbers, planned work
+and recorded states. It is incomplete. See the [original directory notes](https://github.com/zazzcode/zazzles/blob/582153a8ac9632df2d5eeeec09512f7f78bca7f7/.zazz/specifications/README.md#specification-index)
+for longer descriptions and the [project plan](../project/implementation-plan.md)
+for the roadmap and functionality status.
 
 **How the order was set.** Delivered work is ordered by the pull request that merged it into
 `stage`, as the implementation plan records, and by the date each specification was first
@@ -13,9 +14,9 @@ order. **Reconciled 2026-12-16** against `stage` at `b1287b42` for the rows that
 "State" is the state the implementation plan or the specification header gives.
 
 **Order** is one sequence across all modules, so the numbers show what was delivered or is planned
-before what. Each module's specifications live in a folder named like its code directory:
+before what. Each module used a folder named like its code directory:
 [`audit/`](audit/README.md), [`agent/`](agent/README.md) and [`scan/`](scan/). Repository-wide
-specifications stay in this directory's root or in a series folder under it.
+specifications stayed in this directory's root or in a series folder under it.
 
 ## 1. Code Scan (`scan/`)
 
@@ -286,14 +287,11 @@ Layout, tooling and release work that spans modules. The
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |
 | 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |
 | 126 | [Language support guidance](language-guidance.md) | Separate syntax, runner and analyzer verification | 2026-12-25 | In work |
-| 160 | [How the owner answers a decision](agent/owner-decisions.md) | Standing defaults in the project's preferences, answers on the pull request of the plan, and a record of each answer; for every ecosystem | 2026-12-26 | Specified, not built |
-| 161 | [The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) | Java in the runtime lifecycle: the line, the vendor, the status and a link to its source | 2026-12-26 | Specified, not built |
+| 160 | [Standards and agent guidance](standards-and-methodology.md) | Route project rules to their owners and align the Zazzles workflow | 2026-12-27 | In work |
+| 161 | [Skill authoring](skill-authoring.md) | Separate Zazz framework and Remediation skill authoring and preserve target independence | 2026-12-27 | In work |
 
 ## Maintaining this index
 
-Add a row to the module's section when a specification is created, and update its state when its
-pull request merges. Give a new specification the next order number. Do not copy acceptance
-evidence here: link the specification. A stacked lane takes one order number with a decimal per
-branch. Keep **Delivers** to one short line about the outcome; the specification owns the detail. A
-planned module row with no specification yet names the module directory and is replaced by a link
-when the first specification is written.
+Add entries and update state in [`index.md`](index.md). Follow
+[catalog maintenance](../standards/spec-hygiene.md#maintaining-the-specification-index)
+for new work, merges and older instructions that point here. Keep these tables as a snapshot.

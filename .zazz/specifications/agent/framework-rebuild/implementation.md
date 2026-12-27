@@ -5,7 +5,7 @@ One reviewed change on the assigned branch targets stage. Integration belongs to
 the human owner. The lead coordinates disjoint contributor scopes and fresh read-only
 reviews. Keep UTC evidence under the ignored framework-redesign run directory.
 Apply [testing](../../../standards/testing.md), [structure](../../../standards/code-structure.md),
-[skills](../../../standards/agent-skills.md) and [spec hygiene](../../../standards/spec-hygiene.md).
+[Remediation skill authoring](../../../standards/remediation-skill-authoring.md) and [spec hygiene](../../../standards/spec-hygiene.md).
 
 ## Architecture and capability inventory
 

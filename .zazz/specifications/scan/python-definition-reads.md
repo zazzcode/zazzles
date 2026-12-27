@@ -18,3 +18,5 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 ## Review changes
 
 Pass 1 exposed two timing errors in compound defaults. Read computed dictionary keys and unpacked mappings, keep lambda bodies for their invocation, and read the first iterable of a stored generator at creation. This leaves callback and iteration behavior outside definition headers under the existing reader. Check command counts on both dormant and invoked defaults.
+
+Pass 2 showed two deferred expressions need to survive a call. Preserve a lambda returned by another lambda. Store a generator with its first iterable and defining environment so a loop or a recognized consuming builtin can read it. Both spellings of a generator argument to list must agree. Arbitrary iteration protocols and unknown consumers remain outside the model.

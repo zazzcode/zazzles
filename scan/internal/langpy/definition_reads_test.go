@@ -41,6 +41,13 @@ func TestPythonDefinitionReads(t *testing.T) {
 		{"lambda x=os.system(request.args['c']): x", "pass", "'ok'", 1},
 		{"(lambda: os.system(request.args['c']))()", "pass", "'ok'", 1},
 		{"(os.system(request.args['c']) for x in xs)", "pass", "'ok'", 0},
+		{"list(os.system(request.args['c']) for x in [1])", "pass", "'ok'", 1},
+		{"list((os.system(request.args['c']) for x in [1]))", "pass", "'ok'", 1},
+		{"(os.system(request.args['c']) for x in [1])", "return list(cb)", "str(inner())", 1},
+		{"(os.system(request.args['c']) for x in [1])", "return str(cb)", "str(inner())", 0},
+		{"lambda: lambda: os.system(request.args['c'])", "return cb()", "str(inner())", 0},
+		{"lambda: lambda: os.system(request.args['c'])", "return cb()", "str(inner()())", 1},
+		{"lambda: lambda: os.system(request.args['c'])", "return cb()()", "str(inner())", 1},
 		{"(x for x in items(os.system(request.args['c'])))", "pass", "'ok'", 1},
 	} {
 		program := head + "    def inner(cb=" + tc.expr + "):\n        " + tc.body + "\n    return " + tc.end + "\n"

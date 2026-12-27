@@ -330,11 +330,12 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return f.comprehension(n)
 	case "list_comprehension", "dictionary_comprehension", "generator_expression":
 		var v pythonValue
-		if n.Kind() == "generator_expression" && definitionInput(n) && n.Parent().Kind() != "call" {
+		if n.Kind() == "generator_expression" && definitionInput(n) {
 			// Creating a generator evaluates only its first iterable.
 			for i := uint(0); i < n.NamedChildCount(); i++ {
 				if clause := n.NamedChild(i); clause.Kind() == "for_in_clause" {
-					v = f.eval(clause.ChildByFieldName("right"))
+					first := f.eval(clause.ChildByFieldName("right"))
+					v.generator = &pythonGenerator{module: m, node: n, first: first, env: maps.Clone(f.env), imports: maps.Clone(f.imports)}
 					break
 				}
 			}
@@ -344,7 +345,11 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		v.gaps = append(v.gaps, f.gap("python_comprehension_unresolved", "iteration, key restrictions and comprehensions require review", n))
 		v.built = true
 		return v
-	case "list", "tuple", "expression_list", "parenthesized_expression", "await":
+	case "list", "tuple", "expression_list", "set":
+		v := f.evalChildren(n)
+		v.generator = nil // iterating a container does not run generators stored in it
+		return v
+	case "parenthesized_expression", "await":
 		return f.evalChildren(n)
 	case "not_operator":
 		return pyTransfer(pyProtect(f.evalChildren(n), "non_content"), m.evidence("expression", n))
@@ -362,7 +367,7 @@ func definitionInput(n *sitter.Node) bool {
 		switch p.Kind() {
 		case "default_parameter", "typed_default_parameter", "decorator", "class_definition":
 			return true
-		case "block", "lambda":
+		case "block":
 			return false
 		}
 	}
@@ -392,6 +397,32 @@ func (f *pythonFlow) storeInputs(n *sitter.Node) {
 // then gets the request value. The loops are read once, in their own order. The value of
 // the comprehension has what its loops go over; see withoutLoopCopies.
 func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
+	return f.iterate(n, nil)
+}
+
+// A generator used as a default captures the first iterable when the
+// function is defined. Read the rest only when a consumer iterates it.
+type pythonGenerator struct {
+	module  *pythonModule
+	node    *sitter.Node
+	first   pythonValue
+	env     map[string]pythonValue
+	imports map[string]pythonImport
+}
+
+func (f *pythonFlow) consumeGenerator(v pythonValue) pythonValue {
+	g := v.generator
+	if g == nil {
+		return v
+	}
+	h := f.clone()
+	h.module, h.env, h.imports = g.module, maps.Clone(g.env), maps.Clone(g.imports)
+	result := h.iterate(g.node, &g.first)
+	result.gaps = pythonMergeGaps(result.gaps, v.gaps)
+	return result
+}
+
+func (f *pythonFlow) iterate(n *sitter.Node, first *pythonValue) pythonValue {
 	env, own := f.env, false
 	defer func() { f.env = env }()
 	items, bound := map[uintptr]pythonValue{}, map[uintptr]bool{}
@@ -399,7 +430,13 @@ func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
 	for i := uint(1); i < n.NamedChildCount(); i++ {
 		if c := n.NamedChild(i); c.Kind() == "for_in_clause" {
 			if right := c.ChildByFieldName("right"); right != nil {
-				v := f.eval(right)
+				var v pythonValue
+				if first != nil {
+					v, first = *first, nil
+				} else {
+					v = f.eval(right)
+				}
+				v = f.consumeGenerator(v)
 				items[right.Id()] = v
 				if len(v.deps) > 0 && !own {
 					f.env, own = maps.Clone(env), true // the loop variables live in the comprehension

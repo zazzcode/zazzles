@@ -233,6 +233,12 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
 	}
 	called := f.env[name]
+	if fn.Kind() == "call" && f.route.dispatch == nil {
+		// Calling a local helper can itself return a callable.
+		if start := leftmostName(fn); start != nil && f.env[pyText(m, start)].callable != nil {
+			called = f.eval(fn)
+		}
+	}
 	if fn.Kind() == "parenthesized_expression" {
 		target := fn
 		for target != nil && target.Kind() == "parenthesized_expression" {
@@ -477,6 +483,15 @@ func (f *pythonFlow) callArgumentsKW(n *sitter.Node) ([]*sitter.Node, []pythonVa
 	var all pythonValue
 	for i, a := range nodes {
 		values[i] = f.eval(a)
+		if i == 0 && values[i].generator != nil {
+			name := pyText(f.module, n.ChildByFieldName("function"))
+			switch name {
+			case "list", "tuple", "dict", "set", "frozenset", "bytes", "bytearray", "sorted", "all", "any", "sum", "min", "max", "next":
+				if f.builtin(name) {
+					values[i] = f.consumeGenerator(values[i])
+				}
+			}
+		}
 		all = pyCombine(all, values[i])
 	}
 	var kwNodes []*sitter.Node

@@ -30,6 +30,7 @@ type pythonValue struct {
 	configuration parse.ConfigurationPaths
 	finite        *pythonFiniteValue
 	callable      *pythonBoundCallable
+	generator     *pythonGenerator
 	// others are functions that this value can be instead of callable; replaced: it
 	// can also be one that is not known. Only an entry of a path table sets them.
 	others   []*pythonBoundCallable

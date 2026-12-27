@@ -252,6 +252,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	} else {
 		f.block(body)
 	}
+	f.runLater()
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.keepGaps(f.configuredLogs.Gaps())
 	f.finishValidation()

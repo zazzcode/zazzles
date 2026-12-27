@@ -84,7 +84,8 @@ func (f *pythonFlow) blockInMatch(n *sitter.Node) pythonValue {
 }
 
 // readAlone reads one call with a copy of the state, for its records alone. A function that is
-// read on its own exists only when it has a record, so there the call is read at once.
+// read on its own exists only when it has a record, so there runLater reads the call before the
+// entry is finished.
 func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue) {
 	at := f
 	if before != nil {
@@ -98,14 +99,24 @@ func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue)
 		return
 	}
 	b := f.aloneBudget
-	if b.noted >= aloneCalls {
+	if b.alone >= aloneCalls {
 		b.leaveOut(f.module, call, aloneLimit)
 		return
 	}
-	b.noted++
-	s, uses := at.clone(), len(f.report.Uses)
-	s.budget, s.work, s.lateWork, s.inputs = b, &b.work, nil, maps.Clone(f.inputs)
-	s.runAlone(call)
+	b.alone++
+	s := at.clone()
+	s.budget, s.work, s.lateWork, s.inputs, s.stack = b, &b.work, nil, maps.Clone(f.inputs), maps.Clone(f.stack)
+	b.later = append(b.later, notedCall{flow: s, call: call})
+}
+
+// runLater reads the calls that a function without a route has left, after all its own records:
+// an operation has one record for each place, and the first one stays.
+func (f *pythonFlow) runLater() {
+	uses := len(f.report.Uses)
+	for i := 0; i < len(f.aloneBudget.later); i++ {
+		c := f.aloneBudget.later[i]
+		c.flow.runAlone(c.call)
+	}
 	for i := uses; i < len(f.report.Uses); i++ {
 		f.report.Uses[i].Added = true
 	}

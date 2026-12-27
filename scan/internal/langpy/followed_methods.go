@@ -49,7 +49,9 @@ const (
 
 type methodBudget struct {
 	what        string
-	noted, work int
+	noted, work int           // functions that were noted, and those that were entered
+	alone       int           // calls that were noted to be read alone
+	later       []notedCall   // such calls of a function without a route
 	cut         *analysis.Gap // the limit at the first call that was left out
 }
 
@@ -158,27 +160,27 @@ func (f *pythonFlow) note(c notedCall) {
 	}
 	key := budgetOf{f.invocation.ID, budgetMethods}
 	switch {
+	case c.alone:
+		key.what = budgetAlone
 	case f.budget != nil && f.budget.what != budgetMethods:
 		key.what = f.budget.what
 	case c.target.star:
 		key.what = budgetStars
-	case c.alone:
-		key.what = budgetAlone
 	}
 	b := m.budgets[key]
 	if b == nil {
 		b = &methodBudget{what: key.what}
 		m.budgets[key] = b
 	}
-	limit, says := methodCalls, b.functionLimit()
+	count, limit, says := &b.noted, methodCalls, b.functionLimit()
 	if c.alone {
-		limit, says = aloneCalls, aloneLimit
+		count, limit, says = &b.alone, aloneCalls, aloneLimit
 	}
-	if b.noted >= limit || !c.alone && f.depth >= 3 { // a call alone can enter no function
+	if *count >= limit || !c.alone && f.depth >= 3 { // a call alone can enter no function
 		b.leaveOut(f.module, c.call, says)
 		return
 	}
-	b.noted++
+	*count++
 	s := f.clone()
 	s.entered, s.repeats = c.call.Id(), !c.alone
 	s.report, s.work, s.lateWork = nil, &b.work, nil

@@ -401,3 +401,43 @@ func commandRecords(t *testing.T, files map[string]string) (n int) {
 	}
 	return n
 }
+
+// In a function without a route, a call that is read alone never takes the place of the
+// function's own record.
+func TestCallsReadAloneRunAfterTheOwnRecords(t *testing.T) {
+	const top = "import shlex\nimport subprocess\ndone = {}\ndef sh(cmd):\n    return subprocess.run(cmd, shell=True)\ndef rd(v):\n    return open('/data/' + v).read()\n"
+	for _, lines := range []string{
+		"    while sh('kill -0 ' + str(int(pid))):\n        pass\n    sh('rm ' + name)\n",
+		"    done[sh('echo ' + shlex.quote(pid))] = 1\n    sh('rm ' + name)\n",
+		"    y = {'a': 1, **sh('ls ' + str(int(pid)))}\n    sh('rm ' + name)\n",
+		"    y = 'abc'[len(rd(str(int(pid)))):]\n    rd(name)\n",
+	} {
+		r, err := Analyze(pythonFixture(t, map[string]string{"job.py": top + "def job(pid, name):\n" + lines}), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool {
+			return slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Text == "name" })
+		}) {
+			t.Errorf("%s: no record has the name", lines)
+		}
+	}
+}
+
+// Calls that enter no function take nothing from the limit of functions, neither of the methods
+// below them nor of the functions of an import *.
+func TestCallsReadAloneTakeNoFunction(t *testing.T) {
+	keys := strings.Repeat("kept[str(w)] = 1\n", methodCalls+6)
+	files := inView(keys + "kept[Runner().run(w)] = 1")
+	files["main.py"] += "\nclass Runner:\n    def run(self, v):\n        os.system(v)\n"
+	if got, _ := routeCommands(t, files); got != "request.args" {
+		t.Errorf("a method after many calls: a command gets %s", got)
+	}
+	files = inView("send(w)")
+	files["main.py"] = "from exports import *\n" + files["main.py"]
+	files["exports.py"] = "from tools import *\ndef send(name):\n    kept = {}\n" + strings.Repeat("    kept[str(name)] = 1\n", methodCalls+6) + "    pack(name)\n"
+	files["tools.py"] = "import os\ndef pack(name):\n    os.system('zip ' + name)\n"
+	if got, _ := routeCommands(t, files); got != "request.args" {
+		t.Errorf("a function of an import * after many calls: a command gets %s", got)
+	}
+}

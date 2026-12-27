@@ -152,15 +152,18 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 **2. After a statement, each of its calls that no reader has read is read by itself.** The flow notes which calls it reads. A statement asks for the others, wherever they stand: a key, a slice, an unpacking, a target, a default value, a decorator, the body of a class.
 
 - Such a call is noted and runs after all old records, as in slice 1. It gets the values from before the statement, also in a `match`, whose cases are read statement by statement. Its result goes nowhere.
-- Each function that is entered gives its own records, also when two calls look equal. Joining them was built and taken out again: it kept `go(int(w))` and dropped `go(w)`, and a condition such as `check(w) and go(w)` stands in no record. The limit of 24 bounds the number.
+- Under a route, each function that is entered gives its own records, also when two calls look equal. Joining them was built and taken out again: it kept `go(int(w))` and dropped `go(w)`, and a condition such as `check(w) and go(w)` stands in no record. The limit of 24 bounds the number.
 - A lambda, a comprehension or a class around it has its own names.
-- In a function that is read without a route, the call is read at once, because such an entry exists only when it has a record. The function that it calls keeps its own record, and where only four functions get a record of one operation, the old ones go first.
+- In a function that is read without a route, these calls run after the body and before the entry is finished, because such an entry exists only when it has a record. The function that it calls keeps its own record, and where only four functions get a record of one operation, the old ones go first.
 - Limits for each entry, with one `work_limit` gap that names the limit: 256 such calls, 24 functions entered with depth 3 (after them none is entered in any other way either), 8 comprehensions around one call.
 
 **The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`. The file is parsed once more with a space for such a star, so every reader gets the name, and no place moves. For `(go)(w)` the readers of a call take the name in the parentheses.
 The `else` of a loop and `except*` were not read at all. They are read now.
 
-**What changes in old records:** a branch that was left out without reason is read, so a record can get one more source. The star and the parentheses can give a call a target that it did not have. As always, a function that a route now reaches this way has no entry of its own beside the route.
+**What changes in old records:** a branch that was left out without reason is read, so a record can get one more source.
+**Open:** commands and file paths have one record for each place in an entry, whatever calls lead to it ([issue 772](https://github.com/zazzcode/zazzles/issues/772), section 1). When a branch that is read now comes first, its record takes that place, and the record of `stage` behind it is gone: `if kind == 'number': rd(int(name))` before `rd(name)`. In a function without a route, SQL has this too.
+One record for each way of calls, as SQL has under a route, repairs it. That changes a rule that tests hold, so the owner decides.
+Also: The star and the parentheses can give a call a target that it did not have. As always, a function that a route now reaches this way has no entry of its own beside the route.
 Everything else follows the one rule, and each test case compares the report with rule 2 off and on.
 
 **Not done:** the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; two functions that call each other, where only the inner call takes the branch.

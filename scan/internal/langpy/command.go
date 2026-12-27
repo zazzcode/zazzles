@@ -405,11 +405,8 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		return pythonValue{}, true
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, f.module.file, call.StartByte(), "command_execution_candidate")
-	for _, existing := range f.report.Uses {
-		if existing.ID == id {
-			// Several syntactic paths reach one process call in one invocation; one record.
-			return pythonValue{}, true
-		}
+	if f.wayRecorded(id, call) {
+		return pythonValue{}, true
 	}
 	var all pythonValue
 	for _, d := range b.deps {

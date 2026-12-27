@@ -137,7 +137,7 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 
 ### Slice 5: calls that were missing
 
-[Issue 736](https://github.com/zazzcode/zazzles/issues/736): an operation had no record under its route, and nothing said so. There were two causes, and each gets one rule that names no place and no operation.
+[Issue 736](https://github.com/zazzcode/zazzles/issues/736): an operation had no record under its route, and nothing said so. There were two causes, and each gets one rule that names no place and no operation. The third rule keeps a checked call from hiding another one.
 
 **1. A branch is left out only when its condition is decided by known values.** Before, each value made of constants counted as known, also when its text was not: one of a table, the result of a call, `p + 'b'`, `-1`.
 
@@ -160,10 +160,11 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 **The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`. The file is parsed once more with a space for such a star, so every reader gets the name, and no place moves. For `(go)(w)` the readers of a call take the name in the parentheses.
 The `else` of a loop and `except*` were not read at all. They are read now.
 
+**3. An operation has one record for each way of calls that leads to it in an entry.** In Python, commands and file paths had one for each place, and a function without a route had one for each place of any kind. So a checked call hid one that is not checked, `rd(int(name))` before `rd(name)`, and with rule 1 a branch that is read now could hide a record of `stage`.
+SQL under a route, JavaScript and PHP had this rule already. The owner decided it on 2026-12-26. A function that calls itself is no other way. The limit of four functions for one operation counts functions, not records. One operation has up to 24 such records in an entry, and then a `work_limit` gap.
+
 **What changes in old records:** a branch that was left out without reason is read, so a record can get one more source.
-**Open:** commands and file paths have one record for each place in an entry, whatever calls lead to it ([issue 772](https://github.com/zazzcode/zazzles/issues/772), section 1). When a branch that is read now comes first, its record takes that place, and the record of `stage` behind it is gone: `if kind == 'number': rd(int(name))` before `rd(name)`. In a function without a route, SQL has this too.
-One record for each way of calls, as SQL has under a route, repairs it. That changes a rule that tests hold, so the owner decides.
-Also: The star and the parentheses can give a call a target that it did not have. As always, a function that a route now reaches this way has no entry of its own beside the route.
+The star and the parentheses can give a call a target that it did not have. As always, a function that a route now reaches this way has no entry of its own beside the route.
 Everything else follows the one rule, and each test case compares the report with rule 2 off and on.
 
 **Not done:** the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; two functions that call each other, where only the inner call takes the branch.
@@ -198,6 +199,7 @@ New code goes into a file of its own concern beside the reader that calls it, by
 | | `langpy/statement_calls.go`, new | Which calls of a statement were read, and the reading of the others |
 | | `langpy/called_names.go`, new | The marks around the name of a called function |
 | | `langpy/control.go`, `flow.go`, `values.go`, `calls.go`, `modules.go`, `followed_methods.go`, `dynamic_factories.go`, `entry_adapters.go` | The places that ask them |
+| | `langpy/ways_of_calls.go`, new; `command.go`, `path.go`, `function_roots.go` | One record for each way of calls |
 
 Each slice also changes its tests, and the pages of `docs/scan` that say what is followed. Saved results are generated again, never merged by hand.
 
@@ -230,7 +232,7 @@ Slices 1 and 2 follow new code before the parity plan's 03a and 03b. The rules t
 ## Acceptance
 
 1. **The cases** of each slice pass as tests, each "another way" included. Case S3 of the proposal, a method that is replaced at run time, no longer holds: the named method is entered. Names of samples do not enter fixtures.
-2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change.
+2. **`TestUnreadCallDefinition` and `TestArchitectureBaseline`** pass without a change. Slice 5 changes the second in one fixture, `path-traversal`: its route `helper-two-callers` gets the record of its second call.
 3. **Off and on,** for slices 1 and 2: with new following switched off by a test, each line of a report is still there when it is on, apart from the exception of slice 2. For slice 2 the switch turns off the star only, and one case has a star call before 24 method calls. For slice 1, each case of `TestFollowedMethods` compares both reports.
 4. **`TestCompareApplications`** against the `stage` commit from which the branch starts, on all sample applications that may be scanned, with capital, pygoat and dvpwa: for slice 1, no old record, entry or gap line is gone. For slice 2, only those of its exception, each listed with its replacement. For slice 4, each gone line is listed with the new one. The applications without Python run with
    `ZAZZLES_COMPARE_EQUAL=1`. The added records are counted, because each is one request more.

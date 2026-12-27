@@ -297,7 +297,8 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		if p.covered(f, taken[key]) {
 			continue
 		}
-		if len(taken[key]) >= recordsPerCall {
+		own := slices.ContainsFunc(taken[key], func(t foundRecord) bool { return t.use.EntryID == f.use.EntryID })
+		if !own && functionsOf(taken[key]) >= recordsPerCall {
 			over[key]++
 			continue
 		}
@@ -337,18 +338,19 @@ func sensitiveLog(u analysis.CandidateUse) bool {
 	})
 }
 
-// covered reports a record that adds no path: an earlier record of the same entry, or one
+// covered reports a record that adds no path: an earlier record of the same entry through the
+// same calls, or one
 // whose values start in this function and that carries each value of this record. run(x)
 // that reads the request itself has a record of the route that calls run('ls '), but the
 // record of run as a root also carries x, which its other callers set: it stays.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[dangerousCall(f.use)] {
-		if e.EntryID == f.use.EntryID || carries(e, f) {
+		if sameWay(e, f.use) || e.EntryID != f.use.EntryID && carries(e, f) {
 			return true
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || carries(t.use, f) {
+		if sameWay(t.use, f.use) || t.use.EntryID != f.use.EntryID && carries(t.use, f) {
 			return true
 		}
 	}

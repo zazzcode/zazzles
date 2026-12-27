@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"errors"
 	"flag"
+	"regexp"
 	"slices"
 
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
@@ -73,7 +75,7 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 		}
 		var input runtimeObservationRecord
 		if decodePlatform(data, &input) != nil || input.Schema != runtimeObservationSchema ||
-			!platformEnvironment.MatchString(input.Environment) || !model.IsVersion(input.Version) ||
+			!platformEnvironment.MatchString(input.Environment) || !exactRelease(input.Runtime, input.Version) ||
 			!slices.ContainsFunc(projects, func(p model.Project) bool {
 				return p.Dir == input.Project && p.Status != "excluded" && model.RuntimeOfEcosystem(p.Ecosystem) == input.Runtime
 			}) || input.Runtime == "" {
@@ -88,6 +90,19 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 		return cmp.Or(cmp.Compare(a.Project, b.Project), cmp.Compare(a.Runtime, b.Runtime), cmp.Compare(a.Environment, b.Environment))
 	})
 	return observed, nil
+}
+
+// javaRelease bounds the text of a measured Java release to what a Java version is written with.
+var javaRelease = regexp.MustCompile(`^[0-9A-Za-z._+-]{1,64}$`)
+
+// exactRelease reports a measured release that names one release of its runtime: a semantic
+// version, or for Java what java -version prints, such as 1.8.0_402 or 17.0.9.
+func exactRelease(runtime, version string) bool {
+	if runtime != "java" {
+		return model.IsVersion(version)
+	}
+	_, exact := freshness.JavaLine(version)
+	return exact && javaRelease.MatchString(version)
 }
 
 // projects lists the manifest's projects with the status --ecosystems gave them.

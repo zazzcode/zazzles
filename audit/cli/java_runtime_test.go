@@ -23,7 +23,7 @@ const levelPom = `<project>
 
 // javaRun audits a target with a Maven project without dependencies at the root, on a schedule
 // snapshot, and returns the bundle.
-func javaRun(t *testing.T, s *freshness.Snapshot, at time.Time, code int, more map[string]string) string {
+func javaRun(t *testing.T, s *freshness.Snapshot, at time.Time, code int, more map[string]string, flags ...string) string {
 	t.Helper()
 	useSnapshot(t, s)
 	dir := t.TempDir()
@@ -42,7 +42,7 @@ func javaRun(t *testing.T, s *freshness.Snapshot, at time.Time, code int, more m
 	env := testEnv()
 	env.Now = func() time.Time { return at }
 	env.packageTransport = failingTransport(t)
-	expect(t, code, env, "run", "--target", target, "--out", out)
+	expect(t, code, env, append([]string{"run", "--target", target, "--out", out}, flags...)...)
 	if err := os.RemoveAll(target); err != nil {
 		t.Fatal(err)
 	}
@@ -116,5 +116,27 @@ func TestOlderBundleWithoutJava(t *testing.T) {
 	expect(t, exitNotClean, replayEnv(t, fixedTime.AddDate(0, 1, 0)), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
 	if got := findings(t, replay).Runtimes; !reflect.DeepEqual(got, captured) {
 		t.Errorf("replay %+v, want %+v", got, captured)
+	}
+}
+
+// TestJavaMeasuredRelease: a record with what java -version printed gives an observed row, also in
+// the form that Java 8 prints. A line alone, an alias and a text with other characters are refused.
+func TestJavaMeasuredRelease(t *testing.T) {
+	at := time.Date(2026, 12, 26, 9, 0, 0, 0, time.UTC)
+	for version, line := range map[string]string{"1.8.0_402": "8", "17.0.9": "17", "11.0.9.1": "11"} {
+		record := observationRecord(t, t.TempDir(), "java.json", ".", "java", version)
+		f := findings(t, javaRun(t, freshness.Embedded(), at, 0, map[string]string{}, "--runtime-evidence", record))
+		row := runtimeRow(t, f, ".", "observed:production", "")
+		if d := rowDeclarations(f, row); len(d) != 1 || d[0].Declaration != version || d[0].Kind != "exact" || d[0].Binding != "observed" ||
+			!slices.Equal(rowLines(row), []string{line}) || row.Status != "supported" || row.Vendor != "not_read" || len(row.Sources) != 1 {
+			t.Errorf("%s: observed row %+v %+v", version, row, d)
+		}
+		if project := runtimeRow(t, f, ".", "project", ""); slices.Contains(project.Limits, "image_java_not_read") {
+			t.Errorf("%s: a measured release leaves the project row with %v", version, project.Limits)
+		}
+	}
+	for _, version := range []string{"8", "1.8", "latest", "17.0.9 ", "17.0.9+<b>", "graalvm-22.3.1+java17"} {
+		record := observationRecord(t, t.TempDir(), "java.json", ".", "java", version)
+		javaRun(t, freshness.Embedded(), at, 2, map[string]string{}, "--runtime-evidence", record)
 	}
 }

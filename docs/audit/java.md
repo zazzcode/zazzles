@@ -54,8 +54,8 @@ Audit runs nothing. It reads the files of the project.
 | Version files | `.java-version`, `.sdkmanrc`, `.tool-versions` |
 | Pipelines | `actions/setup-java` in a GitHub workflow, also with a matrix; `jdkVersionOption` of a Maven or Gradle task in Azure Pipelines |
 
-You can also give Audit a measured release, as a [runtime evidence record](how-it-works.md#runtime-lifecycle). Write the
-version of Java 8 as `8.0.402`, not `1.8.0_402`.
+You can also give Audit a measured release, as a [runtime evidence record](how-it-works.md#runtime-lifecycle): the
+version that `java -version` prints, such as `17.0.9` or, for Java 8, `1.8.0_402`.
 
 ### What the report says
 

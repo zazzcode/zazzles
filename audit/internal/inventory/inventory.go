@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -49,6 +50,9 @@ type Inventory struct {
 	FilesNotNamed int `json:"files_not_named,omitzero"`
 	// Releases is nil when no registry was asked. It is sorted by name.
 	Releases []Releases `json:"releases,omitzero"`
+	// ReleasesAt is the time against which the age of a release is measured. It is "" when the run asked for no
+	// publish times.
+	ReleasesAt string `json:"releases_at,omitzero"`
 }
 
 // The states say what was found at a path of the target.
@@ -144,6 +148,69 @@ func (i Inventory) Incomplete() bool {
 type Releases struct {
 	Name     string   `json:"name"`
 	Versions []string `json:"versions"`
+	// Changed is a time at or after the publication of every version, "" when it is not known.
+	Changed string `json:"changed,omitzero"`
+	// Published has the versions whose own time was read, sorted by version, nil when there is none.
+	Published []Published `json:"published,omitzero"`
+}
+
+// Published is a time at or after the publication of one version.
+type Published struct {
+	Version string `json:"version"`
+	At      string `json:"at"`
+}
+
+// PublishTime is the time that was read for one version, "" when there is none.
+func (r Releases) PublishTime(version string) string {
+	for _, p := range r.Published {
+		if p.Version == version {
+			return p.At
+		}
+	}
+	return ""
+}
+
+// SetPublishTime keeps a time that was read for one version.
+func (r *Releases) SetPublishTime(version, at string) {
+	n, _ := slices.BinarySearchFunc(r.Published, version, func(p Published, v string) int { return cmp.Compare(p.Version, v) })
+	r.Published = slices.Insert(r.Published, n, Published{version, at})
+}
+
+// Time writes a time as an inventory holds it.
+func Time(at time.Time) string { return at.UTC().Format(time.RFC3339Nano) }
+
+func validTime(text string) bool {
+	at, err := time.Parse(time.RFC3339Nano, text)
+	return err == nil && Time(at) == text
+}
+
+// checkTimes holds the times of the releases to one form. Without ReleasesAt there is none.
+func (i Inventory) checkTimes() error {
+	if i.ReleasesAt != "" && !validTime(i.ReleasesAt) {
+		return invalid("the time of the releases %q is not a time in UTC", i.ReleasesAt)
+	}
+	for _, r := range i.Releases {
+		if r.Changed != "" && !validTime(r.Changed) {
+			return invalid("the list of %q has the time %q, which is not a time in UTC", r.Name, r.Changed)
+		}
+		if r.Published != nil && len(r.Published) == 0 {
+			return invalid("the publish times of %q are empty; they are absent when there is none", r.Name)
+		}
+		if i.ReleasesAt == "" && (r.Changed != "" || r.Published != nil) {
+			return invalid("the releases of %q have a time, and the inventory has none to compare it with", r.Name)
+		}
+		for n, p := range r.Published {
+			switch {
+			case n > 0 && p.Version <= r.Published[n-1].Version:
+				return invalid("the publish time of release %q of %q is out of order or repeated", p.Version, r.Name)
+			case !slices.Contains(r.Versions, p.Version):
+				return invalid("release %q of %q has a publish time and is not listed", p.Version, r.Name)
+			case !validTime(p.At):
+				return invalid("release %q of %q has the time %q, which is not a time in UTC", p.Version, r.Name, p.At)
+			}
+		}
+	}
+	return nil
 }
 
 // ErrInvalid is in every error of Encode and Decode.
@@ -279,7 +346,7 @@ func (i Inventory) check() error {
 			return invalid("a release of %q is empty or holds a space", r.Name)
 		}
 	}
-	return nil
+	return i.checkTimes()
 }
 
 // checkFiles holds the list of files to one form: absent or not empty, sorted, each path once and none

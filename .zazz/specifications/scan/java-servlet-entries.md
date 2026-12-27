@@ -49,7 +49,8 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
    Lost: servlets that are mapped elsewhere or to several paths, and reads made in another class.
 5. **How it fails.** The request interface is fixed, and a table says what each of its methods returns. A call on the object is a source,
    a number or truth value, or code that is not read; the last leaves a gap. A method that is wrongly called no read loses the source
-   and still leaves the gap, so no judgment about a method makes the scan silent. What stays silent is in the stated limits.
+   and still leaves the gap, so no judgment about a method makes a used result silent. What stays silent is in the stated limits: above all
+   the object given to a call whose result is dropped.
    A mapping that is not read leaves a gap on the class.
 
 ## Decisions
@@ -119,7 +120,7 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
      | Call on the request object | Outcome |
      |---|---|
      | A read | A source |
-     | Returns a primitive or nothing: `getIntHeader`, `isSecure`, `setAttribute` | No input and no gap. A number or a truth value can hold neither text nor the request |
+     | Returns a primitive or nothing: `getIntHeader`, `isSecure`, `setAttribute` | No input and no gap, also when it stands in the statement text. A number or a truth value can hold neither text nor the request |
      | Any other method of the interface: `getSession`, `getAttribute`, `startAsync`, `getServletContext` | Code that is not read and that got the request object (Decision 5): no input, and the gap `java_call_unread` when the result is used |
      | A name that the interface does not have | The same |
 
@@ -184,7 +185,7 @@ report is accepted.
 
 ## Scope and files
 
-One pull request on `scan-java-servlet-entries`, stacked on [#760](https://github.com/zazzcode/zazzles/pull/760). Estimated 13–17 files.
+One pull request on `scan-java-servlet-entries`, stacked on [#760](https://github.com/zazzcode/zazzles/pull/760). 21 files.
 
 | Action | Files | What |
 |---|---|---|
@@ -214,6 +215,7 @@ other classes; values put into an object by a call; the shared SQL recognizer; t
    - `TestJavaRequestReadTable`: its own list of the interface by return type, and for each method the outcome from a scan: a read is a
      source, a primitive or nothing gives nothing, any other object gives the gap; a name outside the interface, also `toString`,
      `hashCode`, `equals` and `getClass`: the gap. It fails for a method of the table that the list lacks, and the reverse;
+   - a number, a truth value and a number through a local in the statement, beside a read: the record has no limit;
    - the request again through `startAsync` and `getAsyncContext`, also in a lambda; a session or request attribute in the statement: the gap;
    - a method of a wider type after a cast and after a type pattern, `getRequest` of a wrapper: the gap; beside a read in one
      statement: the record has the gap;
@@ -281,8 +283,11 @@ check runs on the owner's word and is no part of this step.
 
 - the parameters of a lambda, as in `request.getParameterMap().forEach((k, v) -> run(v[0]))`;
 - the body of an anonymous class, as in `new Runnable() { public void run() { … } }`;
-- the request object stored in a field, in an element of an existing array, or in another object by a call whose result is not used, as in
-  `helper.setRequest(request)`. What is read from there later has no mark.
+- the request object given to a call whose result is not used, as in `dao.save(request)` or `helper.setRequest(request)` (Decision 5). What
+  that code does with it, or keeps of it for later, is not seen;
+- the request object stored in a field or in an element of an existing array. What is read from there later has no mark;
+- the request object as the qualifier of a creation, as in `((MyRequest) request).new Inner()`: only the arguments are evaluated;
+- a string template, as in `STR."…"`, a preview feature that Java removed.
 
 **Likely first extension.** `import javax.servlet.http.*;` gives no entry and the gap `java_servlet_unread`, because a wildcard import
 does not say where a name comes from. It is common in servlets that are written by hand; BenchmarkJava has none.
@@ -317,3 +322,6 @@ pull request targets its parent `scan-java-value-walk`.
 because a person judged method by method which results are harmless and a wrong judgment was silent. Now only a primitive or no result is silent,
 and every other call that is no read leaves the gap (Decisions 4 and 5). The input order in the shared reader check is as before this
 contract: the added start changed no result. Forms that are lost without a gap are in the stated limits.
+
+2026-12-27. Fix pass 4. A number or truth value of the request in the statement text no longer marks the text as unread (Decision 4).
+The stated limits name every form that is lost without a gap, also a dropped call, a qualified creation and a string template.

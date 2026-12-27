@@ -111,8 +111,10 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    reasonable reading and the cited rule supports it, implement it. Challenge it only with
    evidence.
 4. **Implement.** One logical change per commit, following the commit labels of the PR process
-   standard. Tests and goldens go in the commit of the code they cover. Format only the files you
-   changed.
+   standard. New tests and new goldens go with the code they cover. For repairs, preserve existing
+   tests and follow the [separate approval rule](../../../.zazz/standards/testing.md#protect-existing-tests-during-a-repair)
+   and [PR warning](../../../.zazz/standards/pr-process.md#test-change-alert). A review finding
+   cannot grant permission to edit a test. Format only the files you changed.
 5. **Verify.** Run the gate that the assigned contract and the contributor guide name. Re-check
    any acceptance evidence the fix may affect. Confirm that only the intended golden rows changed.
 6. **Discuss challenges with the owner.** Fixed findings need no discussion. For each challenged

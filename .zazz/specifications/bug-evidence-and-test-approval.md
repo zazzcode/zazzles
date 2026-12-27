@@ -4,7 +4,7 @@ The owner requested one standards and methodology change for Zazzles development
 
 ## Acceptance
 
-1. A reviewer can identify when a bug report is a sufficient contract and verify dated issue updates at investigation, changed approach or blocker, and before Ready. The owner merges. Verify the link and resolution after merge.
+1. A reviewer can identify when a bug report is a sufficient contract and verify dated issue updates at investigation, changed approach or blocker, and before Ready. The default three implementation attempts and independent review passes are counted separately. The owner merges. Verify the link and resolution after merge.
 2. For a static tracing fix, reviewers require a reproducer, a control, evidence for each applicable reader, reasons for exclusions, the shared versus language-specific design decision and a reproducible handoff for each unresolved related defect. Missing evidence blocks Ready.
 3. Existing tests remain intact during a repair. An exception needs a separate draft PR with evidence and explicit owner approval before edits. The first line alerts the owner to proposed or actual test changes, and reviewers compare it to the diff.
 4. A dated, indexed proposal covers target test additions and changes, intentional flaws, owner authority and unattended execution. No installed behavior or text changes.

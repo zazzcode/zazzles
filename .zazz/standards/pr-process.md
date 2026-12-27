@@ -195,6 +195,19 @@ The lead MUST post comments on the GitHub issue while the work is in progress.
    outcome and close as completed only when the full issue is resolved and closure is authorized.
    Keep partial work open with a linked next step. A closing keyword alone is not evidence of closure.
 
+For each bug, allow **three implementation attempts** by default, including the initial fix.
+An attempt is a distinct proposed fix evaluated against the reproduction and controls.
+A test rerun, diagnostic probe or independent review alone does not consume one. After two
+unsuccessful attempts the lead MUST reassess the failed assumption and explain the third
+approach. When the same gap repeats, change the approach or narrow the claim without losing
+required behavior. An unmet criterion or regression still blocks Ready.
+
+After three unsuccessful attempts, the lead MUST leave the PR in draft, post the attempts,
+remaining reproducer, results, risk and next approach to the issue, then continue independent
+work. Further attempts require owner direction. The [independent review limits](#review-passes-run-in-series)
+apply separately. A review can verify the third fix without consuming another attempt.
+A limit, hold or unresolved finding cannot waive a required pass.
+
 Missing required evidence or an unauthorized test change is a blocking `[rock]`. The author
 MUST correct it before Ready. A later reconstruction MUST identify itself and any missing facts.
 These checkpoints follow the owner's bug review direction.

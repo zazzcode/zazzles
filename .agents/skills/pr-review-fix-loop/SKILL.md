@@ -129,6 +129,7 @@ pass leave a `[sand]` as it is.
 
 | Situation | Next step |
 |---|---|
+| A Zazzles bug used its [implementation attempts](../../../.zazz/standards/pr-process.md#bug-fixes) and still needs a fix | Post the handoff on the issue and keep the draft. Continue independent work. A new fix needs owner direction. A verification pass alone consumes no attempt |
 | The last allowed pass or a later one found a `[boulder]`, `[rock]` or `[pebble]` and the owner has not chosen a response | Stop before fixing. Post the open findings, impact and proposal to split, simplify or fix with another pass. Tell the owner. Leave the draft and report if unanswered. Record and follow the owner's choice when it arrives. It cannot waive the checks for [Ready](#ready) |
 | A third pass found one more form of the same problem, and the approach has not changed yet | Do not fix that form. Change the approach: a simpler rule, less scope or a split. Post the decision. If it changes the scope of the contract, post it as a question to the owner and wait as the first row says. Otherwise another pass follows |
 | A finding is neither fixed, nor rejected with evidence, nor waiting for the owner, or a comment, push or check is unfinished | Finish it. Do not start a pass |

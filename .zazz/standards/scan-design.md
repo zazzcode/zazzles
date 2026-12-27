@@ -67,11 +67,9 @@ The author MUST explain whether a shared rule can consume the same facts from mu
 Shared code SHOULD operate on proven facts. Syntax, binding and evaluation order belong to the
 reader that can establish them.
 
-After two unsuccessful attempts at a related defect the author MUST reassess the assumption
-that failed, post the evidence and file or update a linked bug for the affected reader.
-The lead MAY continue within the [review limits](pr-process.md#review-passes-run-in-series)
-when the evidence supports the approach. Repeated variants call for a general solution
-or a smaller claim. The handoff MUST include revision, minimal inputs, expected
+Apply the [three-attempt rule](pr-process.md#bug-fixes) separately to each confirmed related
+defect. The author MUST link an issue for each unresolved defect in another reader. The
+handoff MUST include revision, minimal inputs, expected
 and actual evidence, working control, code locations, attempts and their results, remaining
 risk and the next check. A regression or unmet criterion in this PR still blocks it.
 

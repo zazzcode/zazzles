@@ -1,7 +1,7 @@
 # Code Structure
 
 Structure rules for authored Go source and for the durable documents and skills in this repo. Applies
-to `cmd/`, `scan/`, `audit/`, `agent/`, `tools/`, `docs/`, `.zazz/`, and `.agents/skills/`. Sections 1,
+to `cmd/`, `scan/`, `audit/`, `agent/`, `internal/`, `tools/`, `docs/`, `.zazz/`, and `.agents/skills/`. Sections 1,
 5, and 6 are written for Code Scan.
 
 ## 1. Package layout
@@ -45,8 +45,10 @@ Thresholds are guidance for when to act, not hard limits:
 
 - **Go source file:** 400 lines is comfortable; 700 lines means split now.
 - **Single function:** 60 lines is comfortable; 100 lines means extract.
-- **Document (`docs/`, `standards/`, `specifications/`):** 300 lines is comfortable; 500 lines means
-  split by concern.
+- **Document (guides, standards and specifications)** — aim for 300 lines. Prefer fewer than
+  400 and look for a natural boundary as you approach it. A cohesive page can stay together
+  through 500 lines when a split would make discovery harder. At 500, plan the split by concern.
+  Above 600, review SHOULD block until the file is split or an explicit exception is accepted.
 - **`SKILL.md`:** keep the always-loaded body under 200 lines; push detail into `references/`.
 
 A file that exceeds a threshold for a real reason (a generated table, a golden fixture) is fine — say

@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-13
+last_updated_at: 2026-12-27
 ---
 
 # PR slices and file counts
@@ -230,9 +230,9 @@ prsize: 0 counted (normal), 0 fixtures, 79 generated, 0 mirrors, 0 renames, 0 ex
 - A fix MUST go in the lowest unmerged layer that owns it. Shared behavior across layers gets
   one review at the top of the stack.
 
-`gh stack` creates, updates and merges the branches and shows the stack on each pull request.
-This standard adds only the count per layer. The [gh-stack guide](../docs/using-gh-stack.md)
-owns the commands. Agents do not merge.
+Follow [review before stacking](pr-process.md#review-before-stacking) for review order,
+updates to pushed branches and human merge authority. The
+[gh-stack guide](../docs/using-gh-stack.md) gives commands for a shared worktree.
 
 ## Review areas
 
@@ -243,8 +243,9 @@ owns the commands. Agents do not merge.
 - Important fixture values are reviewed through their tests. A generated file is inspected
   directly when a finding depends on it.
 - Each review records the reviewer's role, the reviewed commit, findings and evidence.
-- Review passes run in sequence. Within a pass, independent reviews MAY run side by side. One
-  fixer verifies each finding, records its disposition and reruns the gates before the next pass.
+- Within a [review pass](pr-process.md#review-passes-run-in-series), independent reviews MAY
+  run side by side. One fixer verifies each finding, records its disposition and reruns the
+  gates before the next pass.
 
 ## Related standards
 

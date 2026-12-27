@@ -1,11 +1,20 @@
 ---
-last_updated_at: 2026-12-24
+last_updated_at: 2026-12-27
 ---
 
 # Design principles
 
-These principles hold for every design, change and review in Zazzles. Each principle links the standard that has the details (owner direction, 2026-12-24). The brief of an agent that designs, builds or reviews names this page as
-required reading.
+## The Bitter Lesson
+
+> The "Bitter Lesson" is the observation that simple, general-purpose algorithms that scale with raw computing power consistently outperform complex systems built on human-crafted rules.
+
+This is the owner's design philosophy for Zazzles (2026-12-27). When a new case seems to need
+an exception, ask what a general method could do with more computation. Compare the results
+on different cases and account for the cost. Keep the [correctness checks](#3-elegant-before-complex),
+[work bounds](#4-nothing-fragile) and [permissions for paid work](../../AGENTS.md#credentials-and-live-model-calls).
+
+The four principles below apply to every design, change and review. An agent brief for any
+of those tasks MUST name this page as required reading (owner direction, 2026-12-24).
 
 ## 1. General before specific
 

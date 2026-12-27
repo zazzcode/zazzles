@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-13
+last_updated_at: 2026-12-27
 ---
 
 # Agent Skills
@@ -174,9 +174,10 @@ Write the body as methodology or tool guidance, not as a system prompt for one p
 Shared skills should add durable process knowledge or a constrained integration. They are not a substitute for a
 capable model's normal ability to read code, write a focused change, run a repository command, or explain a language.
 
-Classify each skill before adding or materially expanding it:
+Classify each skill before adding or materially expanding it. The table includes upstream
+examples. Check the [local directory](../../.agents/skills/) for availability.
 
-| Class | Purpose | Examples in this repository | Admission rule |
+| Class | Purpose | Examples across Zazz projects | Admission rule |
 | --- | --- | --- | --- |
 | Methodology workflow | Encodes a Zazz artifact, lifecycle, evidence, or human decision boundary. | `spec-builder`, `spec-driven`, `handoff`, `pr-builder`, `conformance` | Keep when the workflow is reusable across repositories and would otherwise be applied inconsistently. |
 | Documentation/process aid | Provides a narrow, repeatable project-governance operation. | `feature-doc-builder`, `architecture-doc-builder`, `proposal-builder`, `standard-builder`, `pr-review`, `doc-check` | Keep it focused on routing, evidence, and outcomes; move long templates to references. |
@@ -210,6 +211,7 @@ Do not cargo-cult headings from another provider's example when the headings do 
 
 ## Progressive Disclosure
 
+Follow the [size guidance](code-structure.md#2-file-size-thresholds).
 `SKILL.md` SHOULD remain the concise entry point for routing, activation criteria, and the minimum workflow. Move
 large checklists, templates, provider-specific command recipes, review axes, or long examples into sibling files such
 as `references/`, `scripts/`, or `assets/` when they are not needed on every activation.

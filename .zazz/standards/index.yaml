@@ -15,22 +15,9 @@
 #   purpose     - concise description of decisions governed by the file, naming
 #                 sections written for only one area where a standard has them
 #
-# Purpose and types (see README.md): a standard is a rule for work on zazzles that
-# holds across deliverables, unlike a specification (one deliverable), a learning
-# (what was tried) or architecture (how the system works now). Each file has one
-# type: design and project preferences; code and tests; process; documents and
-# specifications; agent skills. These are not the editable standards the installer
-# puts into a target application under .zazzles/standards/.
-#
-# Curation policy: only stack-agnostic methodology standards are vendored from
-# zazz-skills/docs/standards, and the two that described the upstream repo's own
-# stack (contextual-split, pr-process) were rewritten for zazzles. zazzles is one Go
-# module; Code Scan adds Tree-sitter, bounded flow, Jev Assessment and Findings
-# Review. This directory deliberately does NOT vendor the upstream stack-specific
-# baselines (Python/Flask, SQL Server sprocs, React/Next, Lambda, Drizzle/Neon).
-# Code and test standards are authored for this repo with the standard-builder
-# skill against real code; design and preference standards record decisions that
-# are already made, with their sources. Each is appended here as it lands.
+# Match a path OR an activity. An empty path list means activity-only. Combine all matches.
+# See contextual-split.md for selection, maintenance and the proposed standards backlog.
+# README.md owns the catalog, curation policy and differences from upstream.
 standards:
   - file: design-principles.md
     applies_to:
@@ -44,12 +31,16 @@ standards:
         - docs/
         - .zazz/
         - .agents/skills/
+        - AGENTS.md
+        - README.md
+        - .github/
       activities:
         - every task, at the start of every session
         - designing, planning, building or reviewing anything
         - writing the brief of an agent that designs, builds or reviews
     purpose: >-
-      The principles behind every design, change and review, on one short page.
+      The Bitter Lesson, general solutions, shared language rules, simplicity and robustness.
+      Design questions and the stop rule for repeated variants.
 
   - file: scan-design.md
     applies_to:
@@ -60,6 +51,7 @@ standards:
         - .zazz/specifications/report-shared-code-middleware/
         - .zazz/specifications/agent/result-outcomes/
         - internal/scanmeaning/
+        - internal/reportversion/
         - agent/internal/codescan/
         - agent/internal/review/
         - agent/assets/remediate/
@@ -72,11 +64,9 @@ standards:
         - writing recommendations, strategies or strategy cards
         - designing, running or reporting a scanner experiment or paid measurement
     purpose: >-
-      Rules across weakness families for how Code Scan is designed: Go establishes facts and the decision
-      model judges, one rule for every programming language, facts literally true of the cited lines,
-      recall first with confidence that informs and never decides, experiment method, one judge per scan,
-      findings.json as an additive contract for both readers, delivery through the installer, and naming
-      the database. The analysis guides own per-family rules.
+      Shared Code Scan rules for facts, outcomes, recall, confidence, experiments, judging and
+      repair guidance. Covers saved report versions, both readers, installed guidance and database
+      naming. Per-family rules live in the analysis guides.
 
   - file: html-reports.md
     applies_to:
@@ -85,6 +75,7 @@ standards:
         - audit/internal/report/
         - internal/reportview/
         - .zazz/specifications/report-detail-views.md
+        - .zazz/specifications/audit/20-html-report/
         - .zazz/specifications/report-shared-code-middleware/
       activities:
         - designing or changing a Code Scan or Dependency Audit HTML report or mockup
@@ -115,11 +106,8 @@ standards:
         - adding one more form to code that already has a list of forms
         - planning or reviewing a detection change, before its design is fixed
     purpose: >-
-      Load this before any design or code that makes the scanner find something new. It says to build the rule
-      for the pattern first, without the name of a framework or library, and to test it on at least three of them. A name
-      may only add precision. It also has the order of decisions when something is not detected (stage that
-      fails, language or public standard, the project's own code, package origin with a closed question, specific code last),
-      and the rule against fixes that fit one sample.
+      General patterns before named frameworks or libraries, the order of decisions for a miss,
+      provider coverage and constraints on using sample applications.
 
   - file: tracing.md
     applies_to:
@@ -137,11 +125,8 @@ standards:
         - handling a review that found one more way in which code can do something
         - writing the brief of an agent that changes or reviews detection
     purpose: >-
-      Load this before code that follows values or credits a protection. It sets how far tracing goes: start at
-      the dangerous call and stop when the call itself is safe, otherwise trace back only to collect the code, let
-      the model decide with a closed question, and show unread code as a limit that is never Protected. It has the
-      warning sign for a list that grows with each review, and the rule that following more code only adds
-      records. Its first section is copied into agent briefs.
+      Tracing scope, unread code, protection claims, repeated variants and preservation of earlier
+      records. Include the opening tracing instructions in detection briefs.
 
   - file: decision-model-requests.md
     applies_to:
@@ -157,11 +142,8 @@ standards:
         - deciding what source, facts or notes a request carries
         - measuring a change to a request or question, or comparing decision models
     purpose: >-
-      What Code Scan sends to the decision model and how it asks: state the binding and ask about the
-      operation, send everything the answer depends on and nothing that contradicts the question, keep
-      proven facts in the record unless a measured specification sends them, a request for one purpose,
-      closed questions and how their choices are written, and how a change to them is measured. Each rule
-      links the learning that supports it.
+      Request contents, source evidence, saved facts, closed questions and answer choices.
+      Additional measurement requirements for wording changes and model comparisons.
 
   - file: analyzers.md
     applies_to:
@@ -176,10 +158,8 @@ standards:
         - deciding whether a new analyzer is needed, and creating one
         - merging or removing an analyzer
     purpose: >-
-      What an analyzer and its analysis pack are and where each part lives, how to decide between changing,
-      binding a language, adding a form and creating, the tenets (one definition bound in each language,
-      adapters do not judge, what Protected needs, unknown names are never silent, bounded work, tests for
-      every form and language, measured before it ships), a checklist for each case, and what no test catches.
+      Analyzer and analysis pack ownership. Decide whether to change, extend, bind, create,
+      merge or retire an analyzer and identify the required tests, measurements and manual checks.
 
   - file: project-preferences.md
     applies_to:
@@ -208,6 +188,7 @@ standards:
         - scan/
         - audit/
         - agent/
+        - internal/
         - tools/
         - docs/
         - .agents/skills/
@@ -229,10 +210,12 @@ standards:
         - scan/
         - audit/
         - agent/
+        - internal/
         - tools/
         - .github/workflows/
       activities:
         - writing or reviewing Go unit, golden-file, graph-fixture, or end-to-end tests
+        - checking saved report compatibility or gathering documentation-only evidence
         - protecting existing tests during bug fixes and reviewing requests to change expectations
         - deciding what evidence a change must carry before it lands on stage
     purpose: >-
@@ -263,20 +246,22 @@ standards:
       activities:
         - preparing or checking the warning for a proposed or actual change to existing tests
         - creating PRs, writing PR titles and bodies
+        - running review passes, fixing findings, checking readiness or updating pushed branches
         - reviewing or merging PRs into stage
         - preparing release PRs into main
     purpose: >-
-      Bracketed scope labels that map to the package layout, one-logical-change-per-PR, no transitional
-      cruft on merge, CVE identifiers in titles, and the draft-first human-merge workflow. Integration
-      branch is stage; release PRs target main and are tagged on merge.
+      Scope labels, CVE titles, logical scope, cleanup, test change alerts, drafts, independent
+      review passes, stack order, safe updates and human merge into stage or release promotion to main.
 
   - file: pr-slices.md
     applies_to:
       paths:
         - .zazz/settings.yaml
+        - .zazz/standards/pr-slices.md
         - tools/prsize/
       activities:
         - planning how a specification is split into pull requests
+        - preparing, pushing or reviewing any draft pull request
         - counting the files of a draft, or a red size check in CI
         - stacking pull requests, or reviewing a stack
     purpose: >-
@@ -322,15 +307,15 @@ standards:
 
   - file: contextual-split.md
     applies_to:
-      paths: []
+      paths:
+        - .zazz/standards/
       activities:
         - deciding which document or standard to load for a task
         - organizing standards tiers (repo-specific vs generic methodology)
         - adding a standard or reviewing the standards set
     purpose: >-
-      Contextual splitting model and the map of the repository's standards: load the smallest relevant document set
-      per task, tier precedence for repo-specific standards over generic methodology baselines, and the
-      backlog of stack standards still to be authored.
+      How to combine path and activity matches, maintain one owner per rule, preserve sources
+      and verify the catalog. Includes proposed Code Scan standards outside the active index.
 
   - file: docs-hygiene.md
     applies_to:
@@ -345,17 +330,15 @@ standards:
         - audit/README.md
         - agent/README.md
       activities:
+        - promoting a lasting decision from a guide, review or session record
         - creating or editing durable project, architecture, standards, or guide documents
         - creating or editing user guides, module READMEs, or shipped agent guidance
         - pruning or archiving stale documentation
         - writing or reviewing cross-document links
     purpose: >-
-      Durable-document hygiene: voice, Desired/Not-desired examples, cross-document links, cleanup clauses,
-      banned transient identifiers, and single-home rules. Cross-document linking, cleanup discipline,
-      and the working-doc identifier ban apply to every listed path. The RFC-2119 voice, paired
-      Desired/Not-desired examples, and MCP and database-table reference sections are written for
-      standards documents and agent guides under .zazz/ and .agents/skills/, not for user guides,
-      READMEs, or the shipped skill.
+      Plain writing, links, cleanup boundaries and limits on transient identifiers. Prescriptive
+      voice, examples, tool and database references apply to internal standards and agent guides.
+      User docs, READMEs and shipped guidance use the cross-document and cleanup rules.
 
   - file: docs-hygiene-reference-structure.md
     applies_to:
@@ -363,7 +346,7 @@ standards:
         - .zazz/standards/
       activities:
         - shaping a standards document
-        - adding citations, section ordering, or worked examples to a standard
+        - adding citations, section ordering, or worked examples to a standard or internal agent guide
     purpose: >-
       Standard-doc exclusions, citation formats and traceability, section ordering, and a worked structure
       for a well-formed standards section.
@@ -374,24 +357,7 @@ standards:
         - .zazz/specifications/
       activities:
         - authoring or updating deliverable specifications
-        - reviewing spec quality before greenlight
+        - reviewing scope and evidence before implementation or after a contract change
     purpose: >-
-      Specification hygiene: bounded scope, acceptance criteria quality, test-plan linkage, halt
-      conditions, and avoiding spec drift.
-
-# ---------------------------------------------------------------------------
-# To be authored for Code Scan (add entries here as they land).
-# Use the standard-builder skill against real code before writing these; do not
-# copy upstream baselines from a different stack.
-#
-#   path-tracking.md   the code path model: what a path is, what the tool does and does not claim,
-#                      how reachability differs from dataflow, and how findings are phrased
-#   parse-layer.md     Tree-sitter grammar registry, worker pool, error handling, binding abstraction
-#   rule-authoring.md  .scm query conventions, rule naming, sink classes, OWASP/CWE/severity declaration
-#   graph-model.md     node/edge schema evolution, node identity, graph export compatibility
-#   arg-binding.md     call-site argument annotation conventions and the local binding table
-#   semantic-adapters.md  Jev typed assessments, Findings Review, uncertainty, retries and budgets
-#   finding-record.md  finding schema, fingerprint, previous-findings log, baseline format, gating policy
-#   cli-surface.md     flags, output formats, exit codes, CI usage
-#   ci-workflows.md    GitHub Actions triggers, Go build/vet/test/race jobs, lint and format gates
-#   observability.md   structured logging and progress reporting for long scans
+      Tracked deliverable contracts, scope, portability, decisions, acceptance evidence,
+      halt conditions and changes to the contract.

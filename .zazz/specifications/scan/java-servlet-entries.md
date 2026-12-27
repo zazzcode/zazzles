@@ -150,6 +150,20 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
      HTTP provenance`. It does not ask for a rescan: that message is for the version marks only, and raising one would refuse
      every saved report of every language.
 
+## Java-specific branches in shared code
+
+`internal/scanreceipt/java_http.go` is shared by both saved readers and holds only checks for Java entries. This
+change adds two branches there. The rule that needs the justification is
+[design principle 2](../../standards/design-principles.md#2-one-rule-for-every-programming-language).
+
+| Branch | Language difference | Why shared code chooses | What stays the same |
+|---|---|---|---|
+| `reaches`: mechanism `java_class_handler` beside `java_http_handler` | A Java annotation is source text with a place. On a method it lies inside the handler; on a class it lies before it. The other languages register a route by a call, which the readers check as a call. | Both readers must apply the same structural check, and the Agent cannot import the scanner's Java package. The mechanism is a saved fact, so the reader selects the check by that fact and not by reading source. | File, digest, range and order are checked for every entry. An entry of another language never takes this branch: `JavaCatalog` holds only entries whose mapping is a Java file. |
+| `javaInput`: role `http.request` without a projection, beside `http.query` and `http.header` with one | Java names a query or header field on the parameter, so those inputs carry the field. A request object carries none, as in JavaScript. | The Java check alone restricts roles and projections, because it joins the input to the method's range. Without the branch it would refuse the role that the other languages already save. | The role names and their meaning are those of every language. Origin, evidence kind, order and uniqueness are unchanged. |
+
+No status, confidence, limit, reason, order or recommendation depends on these branches: they decide only whether a saved
+report is accepted.
+
 ## Scope and files
 
 One pull request on `scan-java-servlet-entries`, stacked on [#760](https://github.com/zazzcode/zazzles/pull/760). Estimated 13–17 files.
@@ -259,3 +273,6 @@ class, and values read from the request object in the body.
 
 2026-12-27. Fix pass 1. The list of reads classifies the whole request interface (Decision 4). One rule leaves a gap wherever the
 request object loses its mark, and a join with `null` keeps it (Decision 5). `/` alone is a wildcard (Decision 1).
+
+2026-12-27. After the standards update on `stage`: the justification of the Java branches in the shared reader check, and the
+pull request targets its parent `scan-java-value-walk`.

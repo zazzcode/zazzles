@@ -265,12 +265,35 @@ func (f *pythonFlow) inlineMapping(splat *sitter.Node, v pythonValue) bool {
 	return true
 }
 
+// inlineScope starts lookup where the expression runs. A parameter name
+// belongs to its function, but its default uses the defining namespace.
+// Resolve this before grouping references to a mapping by scope.
+func inlineScope(n *sitter.Node) *sitter.Node {
+	for child := n; child != nil; {
+		p := child.Parent()
+		if p == nil {
+			return nil
+		}
+		switch p.Kind() {
+		case "function_definition", "lambda", "class_definition":
+			return p
+		case "default_parameter", "typed_default_parameter":
+			if sameNode(child, pyField(p, "value")) {
+				child = scopeAround(p)
+				continue
+			}
+		}
+		child = p
+	}
+	return nil
+}
+
 // inlineDefinition returns the single dictionary assigned to this
 // lexical binding. A use in a child can refer to the same dictionary,
 // but a parameter or local assignment in that child hides it.
 func (m *pythonModule) inlineDefinition(id *sitter.Node) *sitter.Node {
 	name := pyText(m, id)
-	for scope := scopeAround(id); ; scope = scopeAround(scope) {
+	for scope := inlineScope(id); ; scope = inlineScope(scope) {
 		var places []*sitter.Node
 		if scope == nil {
 			places = m.bindingsIn(nil, name)
@@ -326,7 +349,7 @@ func (m *pythonModule) inlineMapChanges(definition *sitter.Node) bool {
 				return
 			}
 			key := local{name: pyText(m, n)}
-			if scope := scopeAround(n); scope != nil {
+			if scope := inlineScope(n); scope != nil {
 				key.scope = scope.Id()
 			}
 			if !seen[key] {

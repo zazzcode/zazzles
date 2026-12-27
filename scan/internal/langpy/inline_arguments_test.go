@@ -97,3 +97,30 @@ func TestPythonInlineArgumentsScope(t *testing.T) {
 		t.Errorf("missing routes %v", want)
 	}
 }
+
+func TestPythonInlineArgumentsDefaults(t *testing.T) {
+	const head = aroundFlask + "@app.get('/v0')\ndef v0():\n    ctx = {'q': request.args['q']}\n"
+	const end = "\n    return render_template_string('{{ q|safe }}', **ctx)\n"
+	for _, tc := range []struct {
+		declaration string
+		open        bool
+	}{
+		{"def child(ctx=edit(ctx)): pass", true},
+		{"def child(ctx: str=edit(ctx)): pass", true},
+		{"def child(ctx=None): edit(ctx)", false},
+		{"def child(ctx): edit(ctx)", false},
+		{"child = lambda ctx=edit(ctx): 1", true},
+		{"child = lambda ctx=None: edit(ctx)", false},
+	} {
+		r := pythonReport(t, map[string]string{"app.py": head + "    " + tc.declaration + end})
+		var got bool
+		for _, e := range r.Entries {
+			if e.Name == "GET /v0" {
+				got = gapKind(e.Gaps, "template_binding_unresolved")
+			}
+		}
+		if got != tc.open {
+			t.Errorf("%q mapping gap = %v, want %v", tc.declaration, got, tc.open)
+		}
+	}
+}

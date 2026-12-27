@@ -20,3 +20,5 @@ The sixth file stores a scan-local index of mapping names that could change. Kee
 ## Implementation and review change log
 
 Pass 1 now indexes possible mutations by dictionary definition. Two handlers and a nested local can use the same name independently. A nested call that hands on the outer dictionary keeps its gap.
+
+Pass 2 starts name lookup in the scope where default expressions run. Verify ordinary, typed and lambda defaults alongside independent parameters.

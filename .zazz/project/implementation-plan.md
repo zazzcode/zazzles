@@ -4,7 +4,7 @@
 
 This page owns the roadmap: what exists, what comes next and what is planned. **Implemented** means that code and tests exist on
 `stage` within stated limits. It does not mean complete coverage, and there is no release yet. Contracts are in the
-[specifications](../specifications/spec-index.md), measurements in `.zazz/evaluation/`. This page approves no work and no paid
+[specifications](../specifications/index.md), measurements in `.zazz/evaluation/`. This page approves no work and no paid
 model requests.
 
 ## Product goals and capability boundaries

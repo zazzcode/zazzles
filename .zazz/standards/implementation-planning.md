@@ -4,37 +4,72 @@ last_updated_at: 2026-12-27
 
 # Implementation planning
 
-Use this standard when several deliverables need a shared plan. For a single bounded change,
-start with [spec hygiene](spec-hygiene.md). A narrow task or bug can still use the
-[issue as its contract](spec-hygiene.md#where-the-contract-lives).
+Use this standard to schedule contracts and organize coordinated deliverables. First
+[choose the implementation contract](spec-hygiene.md#where-the-contract-lives).
+A complete issue or one standalone specification can cover a bounded change.
 
 ## What belongs together
 
-These terms follow the [implementation planner](../../.agents/skills/implementation-planner/SKILL.md)
-and the [existing work bundles](../specifications/report-shared-code-middleware/README.md#how-to-read-this-work-bundle)
-in Zazzles (owner decision, 2026-12-27).
+An **initiative** is one coordinated outcome. Its **work bundle** is the collection
+of materials used to deliver and verify it. Both terms describe the same unit of work
+from different perspectives. Give it one directory (owner decision, 2026-12-27).
 
 | Term | Question it answers |
 | --- | --- |
-| Initiative | What broader goal connects the work? An initiative can span several work bundles. This level is optional. |
-| Work bundle | What belongs together to deliver and verify one outcome? Group the plan, specifications and supporting material, including HTML mockups and sample data. A bundle can stand alone. |
-| Implementation plan | Why is this outcome needed, what changes first and how will we verify the whole result? This is the entry point for the bundle. |
+| Initiative | What outcome do the deliverables achieve together, for whom and within what limits? |
+| Work bundle | Which plan, specifications, HTML mockups, sample data and other evidence belong together? |
+| Implementation plan | Why is the work needed, what comes first and how will we verify the combined result? |
 | Slice | What useful change can a reviewer assess independently? A phase can group several slices. |
-| Specification | What must this deliverable do, what is excluded and what evidence proves it? This is the contract an implementer follows. |
+| Specification | What must the assigned deliverable do, what is excluded and what evidence proves it? |
 
-A milestone groups work by time. A worktree is a checkout assigned for execution. Neither
-determines which specifications belong together. Keep a tracker's epic ID as a reference
-when useful. It adds no required planning layer.
+## Milestones and delivery dates
+
+A **milestone** is a delivery window or target date used in project planning, such as
+a release cycle or internal checkpoint. In the roadmap or tracker, name the outcome
+stakeholders can expect and link the contracts due (owner decision, 2026-12-27).
+
+- An issue acting as the contract, a standalone specification or an initiative slice
+  specification can be unscheduled or assigned to **one milestone at a time**.
+- An initiative can span several milestones. Show which specifications are due in each.
+  Unrelated contracts can share a milestone. An epic ID is an optional tracker reference.
+- To reschedule, move the target in the roadmap or tracker. Preserve the
+  [first recorded date](spec-hygiene.md#maintaining-the-specification-index). If part
+  must ship separately, agree on independently verifiable slices with the owner.
+
+Scheduling alone changes neither scope nor authorization. It does not determine
+directories, worktrees, branches or review boundaries.
+
+## Where to put the work
+
+Under [`.zazz/specifications/`](../specifications/README.md), `README.md` explains the
+directory and [`index.md`](../specifications/index.md) lists the work by date. Use this
+layout for new work. Keep existing paths and links intact when continuing an older series.
+
+```text
+standalone/
+  improve-export.md
+initiatives/
+  java-support/
+    index.md
+    implementation-plan.md
+    01-inventory.md
+    02-reports.md
+    mockups/
+    samples/
+```
+
+A single independent specification goes in `standalone/`. For an initiative, use
+`initiatives/<slug>/index.md` to introduce the outcome, name the owner and link the
+plan, specifications and useful material. Include only files that exist. Label outlines
+and open decisions. Add optional directories only when needed. Follow
+[catalog maintenance](spec-hygiene.md#maintaining-the-specification-index) for both levels.
 
 ## One plan per outcome
 
-The [project plan](../project/implementation-plan.md) owns the roadmap. A bundle plan
-describes how to deliver one outcome on it. Use a named [series directory](../specifications/README.md#folders-by-module)
-under the module or at the root of `.zazz/specifications/` for cross-module work.
-
-Use `README.md` as the plan or as a short index linking to `implementation-plan.md`.
-Keep a single authoritative plan. Preserve links to existing plans with other names.
-Link shared decisions and evidence once. Keep [specification state](../specifications/README.md#specification-index)
+The [project plan](../project/implementation-plan.md) owns the roadmap. The initiative's
+`implementation-plan.md` describes how to deliver one outcome. Keep one authoritative
+plan. Existing plans in README files remain valid. Link earlier phase plans in place.
+Keep shared decisions and evidence in one place, [specification state](../specifications/index.md)
 in the index and [execution history](agent-execution.md#execution-records) in the run log.
 For long plans follow [Markdown navigation](markdown-structure.md#proposals-specifications-and-implementation-plans).
 
@@ -48,8 +83,8 @@ measurable costs when relevant.
 
 [Audit 37](../specifications/audit/37-java/README.md) groups Maven inventory and reporting.
 [Audit 38](../specifications/audit/38-java-remediation/README.md) builds on those results
-to plan dependency changes. Java support connects the two outcomes. A reviewer can start
-with either plan and see which earlier result it needs.
+to plan dependency changes. The [Java initiative](../specifications/initiatives/java-dependency-audit/index.md)
+links both phases so a reviewer can see which earlier result each needs.
 
 ## Supporting material
 

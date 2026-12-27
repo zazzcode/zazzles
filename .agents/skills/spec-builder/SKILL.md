@@ -1,31 +1,35 @@
 ---
 name: spec-builder
-description: "Help a user create, draft, refine, or update the content of a deliverable specification for a bounded feature, component, bug fix, refactor, or milestone slice; use when the user wants to author the specification contract, acceptance criteria, test strategy, review shape, templates, or implementation prompt, not implement the solution. For post-greenlight implementation lifecycle, steering, QA/PR feedback, and change-log protocol, use spec-driven."
+description: "Write or refine a standalone or initiative slice specification when a deliverable needs a contract beyond an issue. Define scope, acceptance criteria, test strategy, review shape and the implementation prompt. Use spec-driven for execution."
 ---
 
 # Spec Builder Skill
 
 Operational guidance for the agent. User-facing onboarding lives in `README.md`.
 
-## A specification within a work bundle
+## Choose the implementation contract
 
-For several related deliverables, use `implementation-planner` when available to identify
-the plan, any broader initiative and the slice being specified. Link the exact plan section,
-dependencies, mockups and sample data needed for this contract. State which behavior the
-acceptance checks verify. Keep the contract usable when read on its own.
+Check the project's contract standard first. A sufficiently detailed issue may already
+cover a narrow bug or small enhancement. In that case, identify any missing evidence
+and keep the issue as the contract. Skip the specification templates and index entry.
+
+For a single deliverable needing more detail, write a standalone specification.
+For coordinated deliverables, use `initiative-builder` for the initiative map and
+`implementation-planner` for the sequence when available. Otherwise use the project's
+existing formats. Link the assigned slice to its plan section, dependencies and the
+work bundle's relevant mockups and sample data. Keep its checks usable on their own.
+When scope grows, link the originating record and identify the governing contract.
 
 Apply the repository's implementation planning, worktree and PR rules before choosing
 among the generic options below. In Zazzles, use the local PR slices standard. A milestone
 PR combining several deliverables is unavailable here. Use the declared integration branch,
 authorization and branch update rules throughout this skill and its companion workflows.
 
-## Operating model (revised 2026-07)
+## Operating model
 
-This skill produces **self-contained deliverable specification documents**. The stable mapping is:
-
-```text
-one deliverable = one deliverable specification
-```
+When a specification is needed, write one self-contained specification per deliverable.
+A milestone is a delivery target. The optional “milestone branch” in the portable
+examples below is a separate review arrangement available only where explicitly supported.
 
 The flexible mapping is delivery topology:
 
@@ -281,8 +285,8 @@ asking for confirmation when the codebase or methodology makes one likely.
 Before presenting a near-final specification, the spec-builder agent must be able to state:
 
 - **Deliverable boundary** — what single deliverable this specification owns.
-- **Feature / project milestone context** — which feature, feature roadmap increment,
-  and project milestone this deliverable belongs to, or N/A.
+- **Feature and milestone** — link the feature or roadmap increment and the deliverable's
+  one current milestone in the project tracker, or note that it is unscheduled.
 - **Delivery topology** — single-deliverable branch, milestone branch, sibling branch,
   or stacked review lane.
 - **Review artifact** — one PR for this specification, one milestone PR with multiple specifications,
@@ -362,12 +366,11 @@ Use these as prompts, not a rigid questionnaire:
 - **The integration branch worktree** (e.g. `dev/`, `main/`) **is read-only** except for sync. Never write
   specifications or implementation files into it; always work from the active feature worktree or the repo's approved
   documentation surface.
-- **Specification location**: follow the repo's declared documentation operating model.
-  Deliverable specifications created by this skill live under
-  `<DOCS_ROOT>/specifications/{slug}.md` so Contributor Agents can execute the
-  current spec from the local worktree, unless the repo declares a more specific naming
-  policy. The operating model determines whether that directory is tracked, ignored,
-  mirrored, or promoted elsewhere.
+- Follow the project's specification storage model. For new work in Zazzles use
+  `standalone/<slug>.md` or `initiatives/<slug>/<slice>.md` under `.zazz/specifications/`.
+  Register the first date and direct link in the root `index.md` and, for a slice, in
+  its initiative's `index.md`. Link the plan back to the slice. Preserve dates on edits
+  and moves, update incoming links and verify both directions. Existing series stay in place.
 - **External specification storage**: when the repo policy says specifications are not committed, store or link them
   in Zazz Board, Jira, GitHub Wiki, Confluence, or the declared external surface and
   include enough stable identifier context for agents and reviewers to find the artifact.

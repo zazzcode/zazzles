@@ -6,6 +6,8 @@
 # Code Scan            scan/, cmd/scan/    docs/scan/                        .zazz/specifications/scan/
 # Remediation          agent/              docs/agent/, docs/remediation/    .zazz/specifications/agent/
 #
+# New standalone/ and initiatives/ paths under .zazz/specifications/ span all products.
+# Match product standards by activity even when a specification has no module prefix.
 # internal/ holds shared packages. .agents/skills/ holds Zazz skills and local tools.
 # Remediation ships skills from agent/assets/ and separate target project standards
 # from agent/install/standards/. This index governs work on those sources in Zazzles.
@@ -446,27 +448,34 @@ standards:
       paths:
         - .zazz/standards/implementation-planning.md
         - .agents/skills/implementation-planner/
+        - .agents/skills/initiative-builder/
+        - .zazz/specifications/initiatives/
       activities:
-        - organizing an initiative or creating or revising a work bundle
+        - organizing an initiative and its work bundle or maintaining an initiative index
+        - revising a work bundle or choosing a location for new specifications
         - creating or revising an implementation plan for a series of deliverables
         - planning a work bundle with multiple specifications, dependencies or worktrees
         - selecting HTML mockups, sample data, diagrams or research to support a work bundle
+        - mapping an implementation contract to a milestone or release window
         - coordinating changes or verifying an outcome across several specifications
     purpose: >-
-      Across Audit, Code Scan and Remediation development. Distinguish the project roadmap,
-      initiative, work bundle, plan, slice and specification. Map supporting material,
-      dependencies, review order, worktrees and verification to a shared outcome.
-      Use spec-hygiene.md for an individual contract.
+      Across Audit, Code Scan and Remediation development. Place standalone and initiative
+      specifications. Organize the initiative's work bundle, supporting material, plan,
+      dependencies, milestones, review order, worktrees and combined verification.
 
   - file: spec-hygiene.md
     applies_to:
       paths:
         - .zazz/specifications/
+        - .agents/skills/spec-builder/
+        - .agents/skills/initiative-builder/
       activities:
+        - choosing an implementation contract for a bug, enhancement or initiative
+        - maintaining the dated specification history or an initiative index
         - authoring or updating deliverable specifications
         - planning a work bundle with multiple specifications, dependencies or worktrees
         - reviewing scope and evidence before implementation or after a contract change
     purpose: >-
-      Zazzles specifications across all products. Connect work bundles to their plans.
-      Define the contract, scope, portable paths, decisions, acceptance evidence, halt
-      conditions and changes. Check when an issue can serve as the contract.
+      Across all products, choose a tracked issue, standalone specification or initiative
+      plan with slice specifications. Maintain dates, links and state. Check scope,
+      portable paths, decisions, evidence, halt conditions and contract changes.

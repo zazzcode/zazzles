@@ -13,8 +13,10 @@ successful outcome looks like. Lead with one concrete before-and-after example.}
 
 ## Work bundle
 
-{{Name the outcome, owner and approval state. Link the wider initiative only if one
-exists. Identify the requested deliverable and what remains outside it.}}
+{{Link the initiative index. Name the outcome, owner and source of approval. Identify
+the requested deliverable and exclusions. Link the roadmap or tracker for any milestone
+assignments. Show which slices fall due at each checkpoint. Use the plan for dependencies
+and delivery order.}}
 
 | Review question | Where to look |
 | --- | --- |

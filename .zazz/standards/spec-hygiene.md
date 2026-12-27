@@ -11,19 +11,49 @@ for long specifications and their length exemption.
 
 ## Where the contract lives
 
-Zazzles tracks specifications in [`.zazz/specifications/`](../specifications/README.md#storage-policy).
-A branch can carry a contract before it lands. Record its entry in the
-[specification index](../specifications/spec-index.md#maintaining-this-index).
+An **implementation contract** (or **contract**) records what the owner wants changed,
+what stays outside the work and how a reviewer can verify the result. Choose the smallest
+form that answers those questions (owner decision, 2026-12-27).
 
-A sufficiently detailed [bug report](bug-fixes.md#define-the-contract) or
-[simple task](../docs/human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks) can serve as
-the tracked contract for narrow work. A run log is working history. Reviewers must be able
-to verify the contract from a different checkout.
+| When | Contract | What to record |
+| --- | --- | --- |
+| A narrow bug, small enhancement or simple task fits in a tracked issue | The issue itself | Include the change, constraints, pass criteria and [validation evidence](agent-execution.md#evidence-for-bugs-and-simple-tasks). Apply the [bug requirements](bug-fixes.md#define-the-contract) for a repair. Link the issue from the PR. No spec or catalog entry is needed. |
+| One deliverable needs more detail, such as a complex repair or a feature with design decisions | A standalone specification | Set the scope, decisions, dependencies and verifiable acceptance criteria in one file. Link the originating issue when there is one. |
+| Several deliverables must fit together to achieve an outcome | An initiative's implementation plan and specifications | Put shared decisions, order and combined verification in the plan. Each specification defines the contract for its assigned slice and links the plan section and any examples its checks use. |
 
-For a **work bundle**, link each specification to the relevant part of its
-[implementation plan](implementation-planning.md#one-plan-per-outcome). Name the
-slice and the [supporting material](implementation-planning.md#supporting-material)
-that informs its acceptance checks. Keep shared decisions in the plan.
+Features beyond a small enhancement, refactors, changes across layers and changes to
+architecture, data or services require a specification. Every contract MUST name the
+change, constraints, pass criteria and validation evidence. Complete missing issue
+details before starting. If the work outgrows its contract, follow the
+[change protocol](#halt-conditions-and-contract-changes).
+Link the original and successor records both ways and identify which one now governs.
+Keep the issue for discussion and bug checkpoints. Avoid maintaining requirements twice.
+
+Reviewers MUST be able to verify the contract from another checkout. Track specifications
+in Git on the deliverable's branch and review them with the change. Follow
+[the layout](implementation-planning.md#where-to-put-the-work) and
+[authorization and execution rules](agent-execution.md#authorization-and-delivery).
+A run log records work performed. It cannot supply missing acceptance criteria.
+
+## Maintaining the specification index
+
+[The root index](../specifications/index.md) owns the dated history and recorded workflow
+state. Its overview links every standalone specification and initiative. Below it, group
+direct links to each initiative's plan, specifications and related documents by initiative.
+Use one short, descriptive link per document. An initiative's own `index.md` links its plan,
+dated specifications and useful supporting material. Keep the delivery sequence in the plan.
+
+- Add entries on the branch that adds the document. Use the first commit's author date
+  (`YYYY-MM-DD`), newest first within a list, with path as the tie breaker. Date a new
+  initiative from its first entry. For an existing initiative use the first plan date. Preserve dates through edits and moves.
+- Update both levels together. Verify relative links, dates, the return route and any moved
+  references. When reconciling parallel edits, keep the other branch's entries.
+- Update the root state when work changes hands or merges. Record partial merges by slice
+  and link the PR. Leave uncertain history unmarked. Keep proof in the contract and PR.
+  The [project plan](../project/implementation-plan.md) owns product status.
+- Keep unwritten work in the roadmap. The [earlier module record](../specifications/spec-index.md)
+  preserves delivery numbers and per-branch history. Add new entries to the root `index.md`
+  even when an older instruction names that record. Continue existing series in place.
 
 ## Paths are repository-relative, never absolute
 

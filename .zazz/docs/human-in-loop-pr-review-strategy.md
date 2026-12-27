@@ -39,9 +39,10 @@ Every review needs three inputs.
 
 ### Implementation Contract
 
-Read the [contract](../standards/agent-execution.md#authorization-and-delivery) alongside
-the diff. For a feature or cross-layer change, use the specification and the feature or
-architecture decisions it links. For a narrow issue, use the [short path](#simple-bugs-and-tasks).
+Compare the diff with the [implementation contract](../standards/spec-hygiene.md#where-the-contract-lives).
+For a narrow bug or small enhancement, check the [issue](#simple-bugs-and-tasks).
+For a standalone specification, follow the feature and architecture decisions it links.
+For an initiative, check the assigned specification against the shared plan and dependencies.
 A reviewer can assess the specification and the change together.
 
 ### Repo Standards

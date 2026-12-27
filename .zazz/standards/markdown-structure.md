@@ -20,7 +20,7 @@ preserve existing fields. Add a block only when a field applies.
 - Proposals, specifications and implementation plans need no YAML to claim their
   [exemption](#proposals-specifications-and-implementation-plans). Keep the decision,
   scope and rationale in the body. Specification state stays in the
-  [specification index](../specifications/README.md#specification-index).
+  [specification index](../specifications/index.md).
 - `SKILL.md` has its own discovery metadata and validation rules. These document fields
   do not apply to skills.
 

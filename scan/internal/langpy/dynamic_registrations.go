@@ -66,9 +66,10 @@ type pythonStatic struct {
 // handedOver reports a value that a handler takes along from the call that registers it. Taken
 // along is only what the scan reads as a text, a whole number, True, False or None, or as an
 // object or class of the project. Any other value is not taken along, for example a function, a
-// list, an object of a library or a setting from the environment. Its name is not the one of the
-// file all the same (openEnclosingNames). A route definition of aiohttp or Django counts as an
-// object. Evidence is needed, for an input cannot have an origin without it.
+// list, an object of a library or a setting from the environment. When a function around
+// the handler binds its name, that name is not the one of the file all the same
+// (openEnclosingNames). A route definition of aiohttp or Django counts as an object. Evidence is
+// needed, for an input cannot have an origin without it.
 //
 // The condition on module leaves out a module of the project, which would count as an empty text,
 // and a function, which always has the module that it stands in.

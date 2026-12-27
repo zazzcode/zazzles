@@ -59,3 +59,39 @@ func TestTemplateEmittedHTML(t *testing.T) {
 		}
 	}
 }
+
+func TestTemplateEmittedHTMLBindings(t *testing.T) {
+	for _, tc := range []struct{ name, engine, setup, locals, page, context string }{
+		{"wrong closer", "ejs", "", "end:'</scripture>'", "<script><%- end %><%= q %>", "unknown"},
+		{"overwritten key", "ejs", "", "end:'</script>',\\u0065nd:''", "<script><%- end %><%= q %>", "unknown"},
+		{"overwritten text", "ejs", "", "end:'<p>',\\u0065nd:'<script>'", "<%- end %><%= q %>", "unknown"},
+		{"conditional ejs", "ejs", "", "end:'<script>'", "<%- end %><% if (show) { %></script><% } %><%= q %>", "unknown"},
+		{"conditional hbs", "hbs", "", "end:'<script>'", "{{{end}}}{{#if show}}</script>{{/if}}{{q}}", "unknown"},
+		{"comment", "hbs", "", "end:'</script>'", "<script>{{!-- {{{end}}} --}}{{q}}", "script"},
+		{"helper wins", "hbs", "const hbs=require('hbs');hbs.registerHelper('end',()=> '');", "end:'</script>'", "<script>{{{end}}}{{q}}", "unknown"},
+		{"helper opens", "hbs", "const hbs=require('hbs');hbs.registerHelper('end',()=> '<script>');", "end:'<p>'", "{{{end}}}{{q}}", "unknown"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			src := "const express=require('express');const app=express();" + tc.setup + "app.set('view engine','" + tc.engine + "');app.get('/v0',(req,res)=>res.render('page',{" + tc.locals + ",q:req.query.q}));"
+			writeSource(t, root, "app.js", src)
+			writeSource(t, root, "views/page."+tc.engine, tc.page)
+			r, err := Analyze(root, "app.js")
+			if err != nil {
+				t.Fatal(err)
+			}
+			u := xssUses(r)
+			if len(u) != 1 || len(u[0].Dependencies) != 1 || u[0].XSS.OutputContext != tc.context || u[0].XSS.Protection != "unknown" {
+				t.Fatalf("expected one unresolved query output in %s", tc.context)
+			}
+			if tc.context == "unknown" {
+				for _, g := range u[0].Gaps {
+					if g.Kind == "render_protection_unresolved" && g.At == u[0].Sink.Span {
+						return
+					}
+				}
+				t.Error("missing gap at the query field")
+			}
+		})
+	}
+}

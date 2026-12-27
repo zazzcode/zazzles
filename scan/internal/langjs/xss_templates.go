@@ -267,23 +267,38 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 		unknown()
 		return
 	}
-	env, literals, bindings := f.templateLocals(m, args.NamedChild(1))
+	f.renderFields(m, file, ext, pattern, call, args.NamedChild(1), config)
+}
+
+func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string, pattern *regexp.Regexp, call, locals *sitter.Node, config []analysis.Evidence) {
+	env, literals, bindings := f.templateLocals(m, locals)
 	var markup parse.RenderedHTML
+	if ext == "hbs" || ext == "handlebars" {
+		of := pageScope{f.set.packageDir(f.module.file), parse.TestFile(f.module.file)}
+		for name := range f.set.helperIndex(of) {
+			delete(literals, name)
+		}
+	}
+	visible := templateOutputText(file.Text, ext)
 	cursor := 0
 	config = append(config, bindings...)
-	for _, match := range pattern.FindAllStringSubmatchIndex(file.Text, -1) {
+	for _, match := range pattern.FindAllStringSubmatchIndex(visible, -1) {
 		mode := file.Text[match[2]:match[3]]
 		raw := file.Text[match[4]:match[5]]
 		expression := strings.TrimSpace(raw)
-		literal := file.Text[cursor:match[0]]
+		literal := visible[cursor:match[0]]
 		if ext == "ejs" && ejsCode.MatchString(literal) {
 			// A scriptlet can rebind locals or decide whether a field runs.
 			clear(literals)
 			literal = ejsCode.ReplaceAllString(literal, "")
+			if cursor > 0 || strings.Contains(literal, "</") {
+				markup.Field("", false, false)
+			}
 		}
 		markup.Literal(literal)
 		cursor = match[1]
 		if expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") {
+			markup.Field("", false, false)
 			clear(literals)
 			continue
 		}
@@ -295,7 +310,7 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 			f.gaps = append(f.gaps, f.gap("template_expression_unresolved", "template output expression is not resolved", call))
 			continue
 		}
-		v := f.templateExpression(m, args.NamedChild(1), node, env)
+		v := f.templateExpression(m, locals, node, env)
 		escaped := (ext == "ejs" && mode == "=") || ((ext == "hbs" || ext == "handlebars") && mode == "") || ((ext == "pug" || ext == "jade") && mode == "#")
 		sink := parse.TextRange(file, match[0], match[1], "template_output")
 		context := "unknown"
@@ -322,13 +337,24 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 		extra = append(extra, parse.RenderMarkup(file, match[0], match[1]))
 		before := len(f.uses)
 		f.recordXSS(sink, v, context, "text/html", escaped, extra)
-		if len(f.uses) > before && escaped && requestRenderOptions(f, args.NamedChild(1)) {
+		if len(f.uses) > before && escaped && requestRenderOptions(f, locals) {
 			u := &f.uses[len(f.uses)-1]
 			u.XSS.Protection = "unknown"
 			u.XSS.ProtectionReason = "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
 			u.Gaps = append(u.Gaps, f.gap("render_options_unresolved", "Request-controlled whole-object render locals can also supply template-engine options.", call))
 		}
 	}
+}
+
+// Exclude Handlebars comments from both the syntax tree and the output
+// walk without moving the byte offsets of later fields.
+var handlebarsComment = regexp.MustCompile(`(?s)\{\{!--.*?--\}\}|\{\{!.*?\}\}`)
+
+func templateOutputText(text, ext string) string {
+	if ext != "hbs" && ext != "handlebars" {
+		return text
+	}
+	return handlebarsComment.ReplaceAllStringFunc(text, func(comment string) string { return strings.Repeat(" ", len(comment)) })
 }
 
 func requestRenderOptions(f *flow, locals *sitter.Node) bool {

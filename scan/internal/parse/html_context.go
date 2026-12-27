@@ -99,6 +99,13 @@ func (h *RenderedHTML) Field(text string, known, escaped bool) {
 		h.unresolved = true
 		return
 	}
+	// The context classifier is not an HTML tokenizer. In particular it
+	// cannot prove that an apparent closing tag really ends an active
+	// element. A field must never be the reason we assume one closed.
+	if !escaped && (strings.Contains(text, "</") || strings.Contains(text, "/") && strings.HasSuffix(h.text.String(), "<")) {
+		h.unresolved = true
+		return
+	}
 	if escaped {
 		text = html.EscapeString(text)
 	}

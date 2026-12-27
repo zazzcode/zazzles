@@ -15,6 +15,7 @@ func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceM
 	if cached := f.set.modules[file.Span.File]; cached != nil {
 		return cached
 	}
+	visible := templateOutputText(file.Text, extension)
 	skeleton := []byte(file.Text)
 	for i, ch := range skeleton {
 		if ch != '\n' && ch != '\r' {
@@ -27,7 +28,7 @@ func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceM
 	} else if extension == "pug" || extension == "jade" {
 		pattern = pugOutput
 	}
-	for _, match := range pattern.FindAllStringSubmatchIndex(file.Text, -1) {
+	for _, match := range pattern.FindAllStringSubmatchIndex(visible, -1) {
 		start, end := match[4], match[5]
 		expression := strings.TrimSpace(file.Text[start:end])
 		if expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") {
@@ -69,7 +70,7 @@ func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]
 			}
 			if key != nil && expression != nil {
 				name := key.Utf8Text(f.module.src)
-				if key.Kind() != "property_identifier" {
+				if key.Kind() != "property_identifier" || strings.Contains(name, "\\") {
 					clear(literals)
 				} else if text, ok := pathLiteral(expression, f.module.src); ok && !strings.Contains(text, "\\") {
 					literals[name] = text
@@ -78,6 +79,9 @@ func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]
 				}
 				env[name] = f.eval(expression)
 			} else if pair.Kind() == "shorthand_property_identifier" {
+				if strings.Contains(pair.Utf8Text(f.module.src), "\\") {
+					clear(literals)
+				}
 				delete(literals, pair.Utf8Text(f.module.src))
 				env[pair.Utf8Text(f.module.src)] = f.eval(pair)
 			} else {

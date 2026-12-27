@@ -15,17 +15,27 @@ The framework root counts only for a directory that the files decide before a re
 
 | Form | It counts when |
 |---|---|
-| A text, a joined path, an f-string | each part counts, and a called name is the file's import of `os.path` or `pathlib` |
-| A name of the file | no function of the file writes it. Code at the top of a file runs before any request |
-| `settings.DIR` | it is a variable of an imported file of the project, and no function of the project assigns to it through the module |
+| A text, adjacent texts, a number, `True`, `False`, `None`, a joined path, an f-string | each part counts, and a called name is the file's import of `os.path` or `pathlib` |
+| A name of the file | no function of the project assigns to it. Code at the top of a file runs before any request |
+| `settings.DIR` | it is a variable of an imported file of the project, and no function of the project assigns to it |
 | A name of the function, or of a function around it | one plain assignment gives it its value where it is read, and that value counts |
-| A parameter | nothing rebinds it, and the argument counts in every call that the reader follows to this operation |
+| A parameter | nothing rebinds it, the argument counts in every call that reaches this operation, and the function is only called, by calls that the reader follows |
 | `app.config[key]` | the receiver is the Flask application and the key counts |
-| `app.root_path`, `app.static_folder`, `app.instance_path` | the receiver is the Flask application |
-| `parent`, `name`, `stem`, `suffix` of an object | the object is a path that the reader read: `Path(...)`, a path made from it, or a name with one assignment to one |
+| `app.root_path`, `app.static_folder`, `app.instance_path` | the receiver is the Flask application, each argument of its `Flask(...)` counts, and no function of the project assigns to an attribute with this name |
+| `parent`, `name`, `stem`, `suffix` of an object | the object is a path that the reader read: `Path(...)`, a path made from it, or a name with one assignment to one, also in another file of the project |
 
 The Flask application is the result of `flask.Flask(...)` under a name with one binding, another name for it, the same in
-another file of the project, or `flask.current_app`.
+another file of the project, or `flask.current_app`. A call `Flask(...)` that stands in the expression itself is not one: `stage`
+credits none, and nothing has filled its configuration yet.
+
+`functionWrites` (`settled_uses.go`) is the one record of what a function assigns through an object: each target that Python's
+grammar has (also in a tuple, `for`, `with`, `del`) and `setattr`, with the imports of the file and of the function. A folder is
+looked up by its name alone, whatever the object is, except `self` of a class of the project. A function is only called when
+`onlyCalled` finds no place that stores it, hands it over, returns it or marks another function with it, no mark that can replace it,
+and no call through an import inside a function. A call that the reader stops at (a function that calls itself, more than 3 deep, more
+than 24 in an entry) takes the framework root from each directory that comes through that function. Files of tests do not count.
+
+An `import *` after a binding counts as one more binding when its file gives the name another meaning.
 
 `nameAt` finds the binding of a name at its place by the scopes of Python, also for the first name of a called function.
 Every form of the table uses it. A form of binding that is not in the table, such as `with`, `match`, a loop target, `:=` or
@@ -53,16 +63,21 @@ that is not a path.
 5. A prefix check keeps the gap at a receiver or a key that is not resolved. Test: `TestPythonConfigRootPrefix`.
 6. An open argument in one of several calls removes the framework root. Tests: the cases `second call …`, `first call …` and
    `open argument …` of `TestPythonConfigRoots`.
+7. An open argument of `Flask(...)`, a function that assigns a folder or a name, and a function that is reached in a way that is not
+   followed remove the framework root. Tests: `TestPythonConfigRootNames`, `TestPythonConfigRootUses`.
+8. Of the generated programs, none has the framework root that `stage` does not have.
 
 ## Verification
 
-- `TestPythonConfigRootNames` generates 2,583 programs: 41 kinds of receiver, 21 lookups and 3 operations. It analyzes each
+- `TestPythonConfigRootNames` generates 3,087 programs: 49 kinds of receiver, 21 lookups and 3 operations. It analyzes each
   program twice, with two names for the application, and compares everything. It also checks the exact set of programs with the
   framework root.
-- `TestPythonConfigRoots` has the programs of the issue, the other forms of the table above, and the limits below. A case whose
-  name starts with "limit:" pins a protection that is still wrong.
-- Each safety condition of the rule was removed once, and a test failed each time.
-- Run both under the race detector, then the packages, vet and the documentation checks, by the
+- `TestPythonConfigRoots` has the programs of the issue, the other forms of the table above, and the limits below.
+  `TestPythonConfigRootUses` has what the rest of the project can do to a directory. A case whose name starts with "limit:" pins a
+  protection that is still wrong.
+- 185 changes of one condition each were run against these tests. 184 make a test fail. The other one is an early return in
+  `leavesCall` that only saves time.
+- Run them under the race detector, then the packages, vet and the documentation checks, by the
   [testing rules](../../standards/testing.md).
 
 ## The five questions
@@ -78,23 +93,35 @@ that is not a path.
 
 **Safe directories that stay raw.** The files decide these too. On `stage` most had the framework root. The owner accepted this
 cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
-[Issue 818](https://github.com/zazzcode/zazzles/issues/818) reads more of them. Each has a case in `TestPythonConfigRoots`.
+[Issue 818](https://github.com/zazzcode/zazzles/issues/818) reads more of them. Each has a case in `TestPythonConfigRoots` or
+`TestPythonConfigRootUses`.
 
 - `app.config.get('DIR')`, a stored configuration (`cfg = current_app.config`) and a nested one (`app.config['U']['dir']`).
-- An application that a function returns (`app = create_app()`), that is given as an argument, that is imported in the handler,
-  that gets two names in one statement (`application = app = Flask(__name__)`), or that is made by a subclass of Flask.
-- A field of a class (`Config.DIR`, `self.root`), a dictionary of the file (`DIRS['up']`), the folder of a blueprint
+- An application that a function returns (`app = create_app()`) or gives to a name of the file with `global`, that is given as an
+  argument, that gets two names in one statement (`application = app = Flask(__name__)`), that is made in both branches of an `if`, or
+  that is made by a subclass of Flask. Also an application before an `import *` of a package.
+- A name that is imported inside a function, such as `current_app` or `os`.
+- A folder of an application with an argument that is not in the table, such as `Flask(__name__.split('.')[0])` or a parameter of the
+  factory, and a folder that a factory sets itself.
+- A parameter of a function that has a mark of a package or the project (`@login_required`), or that is also used as a value.
+- A field of a class (`Config.DIR`, `self.root`), a dictionary or a list of the file (`DIRS['up']`), the folder of a blueprint
   (`bp.root_path`), `os.environ['DIR']` in the handler, and the result of a function.
 - A method of a path in the handler, such as `Path(__file__).resolve().parent / 'x'`. The same expression at the top of the file
   counts. Reading the method would need one more form in the reader that prefix checks share.
-- A local name that gets its value in the branches of an `if`, and a choice between two texts (`a if x else b`).
+- A local name that gets its value in the branches of an `if` or in a `try`, or that is replaced under `if not base:`, and a
+  choice between two texts (`a if x else b`).
 
 **Directories that a request can choose and that still get the protection,** as on `stage`. Each is pinned by a case "limit: …".
 
-- A function that writes into `app.config`, also with `update` or before the request, or that sets `app.static_folder`. The
-  factory of an ordinary project writes there too, so a write alone decides nothing.
+- A function that writes into `app.config`, also with `update` or before the request. The factory of an ordinary project writes there
+  too, so a write alone decides nothing.
+- A folder of `current_app` when the call that made the application has an open argument: the reader does not know which
+  application serves the request.
 - A name of the file that is set through `globals()`, and a variable of another file that is set through another name for the
-  module.
+  module (`s = settings`), through its dictionary (`vars(settings)`) or with `setattr(*args)`.
+- A function of a package that the project replaces (`os.path.join = …`), or that an `import *` of a package after its import replaces.
+- A parameter of a function that is also called by its name as text (`globals()['serve']`, `getattr`), or of a method that is also called
+  through an object that the reader does not know.
 - A name of the file, or an import from a package that was not read, that stands for an object with a value per request, such as
   a `LocalProxy`.
 

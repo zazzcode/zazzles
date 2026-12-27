@@ -220,11 +220,16 @@ func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node,
 }
 
 // pathObject reports an expression that starts with a path of pathlib: Path(...), what its
-// attributes, methods and / give, and a name that one assignment sets to such an expression.
+// attributes, methods and / give, and a name that one assignment sets to such an expression, also in
+// another file.
 func (f *pythonFlow) pathObject(m *pythonModule, n *sitter.Node) bool {
 	for range 12 {
 		if n = unwrapped(n); n == nil {
 			return false
+		}
+		if target, key := f.importedName(m, n); target != nil && target.vars[key] != nil {
+			m, n = target, onlyValue(f.fileBindings(target, key))
+			continue
 		}
 		switch n.Kind() {
 		case "call":
@@ -237,7 +242,7 @@ func (f *pythonFlow) pathObject(m *pythonModule, n *sitter.Node) bool {
 		case "binary_operator":
 			n = n.ChildByFieldName("left")
 		case "identifier":
-			n = onlyValue(m.nameAt(n).bound)
+			n = onlyValue(f.nameAt(m, n).bound)
 		default:
 			return false
 		}

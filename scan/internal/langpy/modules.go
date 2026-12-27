@@ -86,7 +86,11 @@ type pythonSet struct {
 	// tampered caches command-API shadowing and monkey-patch facts.
 	tampered map[string]bool
 	// unrooted holds, by its ID, each path record that has a framework root as it is without one.
-	unrooted map[string]analysis.CandidateUse
+	unrooted map[string]unrootedPath
+	// written, taken and left are filled by settled_uses.go.
+	written map[string]bool
+	taken   map[string][]pythonDefinition
+	left    map[string]bool
 	// dynamicMembers records setattr(module, name, value) registrations.
 	dynamicMembers map[string]map[string]*pythonStaticValue
 	// completeUses counts the records of the report that no statement still

@@ -87,21 +87,6 @@ func programArguments(q string, positional []*sitter.Node) []*sitter.Node {
 // or a source-visible monkey-patch of a process API. Either defeats a verified
 // binding; the result is cached per set.
 func (s *pythonSet) commandTampered(m *pythonModule, module string) bool {
-	if s.patches()["patch:"+module] {
-		return true
-	}
-	dir := filepath.ToSlash(filepath.Dir(m.file))
-	for _, candidate := range []string{module + ".py", module + "/__init__.py", dir + "/" + module + ".py", dir + "/" + module + "/__init__.py"} {
-		if s.modules[candidate] != nil {
-			return true
-		}
-	}
-	return false
-}
-
-// patches returns what the project assigns to an attribute of a module: "patch:" and the module as
-// the import writes it, and for a file of the project "set:", the file and the name in it.
-func (s *pythonSet) patches() map[string]bool {
 	if s.tampered == nil {
 		s.tampered = map[string]bool{}
 		for _, file := range s.files {
@@ -116,7 +101,6 @@ func (s *pythonSet) patches() map[string]bool {
 					if left == nil || left.Kind() != "attribute" || declaresOnly(n) {
 						return
 					}
-					s.notePatch(mod, n, pyText(mod, left))
 					root := strings.Split(pyText(mod, left), ".")[0]
 					if imp, ok := mod.imports[root]; ok && imp.name == "" && imp.module != "" {
 						s.tampered["patch:"+imp.module] = true
@@ -126,7 +110,6 @@ func (s *pythonSet) patches() map[string]bool {
 					if fn == "setattr" {
 						if args := pyArgs(n); len(args) > 0 {
 							root := pyText(mod, args[0])
-							s.notePatch(mod, n, root)
 							if imp, ok := mod.imports[root]; ok && imp.name == "" && imp.module != "" {
 								s.tampered["patch:"+imp.module] = true
 							}
@@ -136,15 +119,16 @@ func (s *pythonSet) patches() map[string]bool {
 			})
 		}
 	}
-	return s.tampered
-}
-
-// notePatch marks the variable of a file that a statement inside a function sets through the
-// module, and with setattr the file.
-func (s *pythonSet) notePatch(m *pythonModule, at *sitter.Node, name string) {
-	if target, key := s.resolve(m, name, 0); target != nil && scopeAround(at) != nil {
-		s.tampered["set:"+target.file+":"+key] = true
+	if s.tampered["patch:"+module] {
+		return true
 	}
+	dir := filepath.ToSlash(filepath.Dir(m.file))
+	for _, candidate := range []string{module + ".py", module + "/__init__.py", dir + "/" + module + ".py", dir + "/" + module + "/__init__.py"} {
+		if s.modules[candidate] != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // pythonReassigned reports more than one module-scope assignment to name.

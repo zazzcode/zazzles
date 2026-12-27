@@ -17,8 +17,9 @@ type pyNameRead struct {
 }
 
 // nameAt finds the binding of a name by the scopes of Python: a comprehension, the function that
-// reads it, a function around that one, the file. A class is no scope of its methods.
-func (m *pythonModule) nameAt(n *sitter.Node) pyNameRead {
+// reads it, a function around that one, the file. A class is no scope of its methods, but a default
+// of a method is read in it.
+func (f *pythonFlow) nameAt(m *pythonModule, n *sitter.Node) pyNameRead {
 	name, own := pyText(m, n), true
 	for p := n.Parent(); p != nil; p = p.Parent() {
 		switch p.Kind() {
@@ -29,7 +30,7 @@ func (m *pythonModule) nameAt(n *sitter.Node) pyNameRead {
 				}
 			}
 		case "class_definition":
-			if own {
+			if own && len(m.bindingsByScope(name).in[p.Id()]) > 0 {
 				return pyNameRead{}
 			}
 		case "function_definition", "lambda":
@@ -39,7 +40,7 @@ func (m *pythonModule) nameAt(n *sitter.Node) pyNameRead {
 			bound, global := m.boundIn(p, name)
 			switch {
 			case global:
-				return pyNameRead{bound: m.fileBindings(name)}
+				return pyNameRead{bound: f.fileBindings(m, name)}
 			case len(bound) > 0 && own:
 				return pyNameRead{m.reachingBinding(p, n, bound), p, true}
 			case len(bound) > 0:
@@ -48,13 +49,16 @@ func (m *pythonModule) nameAt(n *sitter.Node) pyNameRead {
 			own = false
 		}
 	}
-	return pyNameRead{bound: m.fileBindings(name)}
+	return pyNameRead{bound: f.fileBindings(m, name)}
 }
 
 // fileBindings returns what binds a name at the top of the file. There is nothing when a function
 // can bind it too, because that can happen during a request.
-func (m *pythonModule) fileBindings(name string) []*sitter.Node {
+func (f *pythonFlow) fileBindings(m *pythonModule, name string) []*sitter.Node {
 	var out []*sitter.Node
+	if writes := f.set.functionWrites(); writes["set:"+m.file+":"+name] || writes["set:"+m.file+":"] {
+		return nil
+	}
 	for _, at := range m.bindingsIn(nil, name) {
 		switch at.Kind() {
 		case "nonlocal_statement": // never a name of the file
@@ -65,9 +69,14 @@ func (m *pythonModule) fileBindings(name string) []*sitter.Node {
 				}
 			}
 		default:
-			if !inComprehension(at) {
-				out = append(out, at)
+			if !inComprehension(at) && (len(out) == 0 || !sameNode(out[len(out)-1], at)) {
+				out = append(out, at) // a binding before a star stands in the list twice
 			}
+		}
+	}
+	for _, star := range m.stars {
+		if len(out) > 0 && star.node.StartByte() > out[0].StartByte() && f.set.rebinds(m, star, name, onlyValue(out) != nil) {
+			out = append(out, star.node)
 		}
 	}
 	return out
@@ -131,18 +140,21 @@ func (m *pythonModule) reachingBinding(fn, n *sitter.Node, bound []*sitter.Node)
 // constants of other files of the project, and of the configuration of the application under a
 // settled key. Code at the top of a file runs before any request. given holds the parameters of the
 // function around n whose argument is settled.
-func (f *pythonFlow) settledPath(n *sitter.Node, depth int, given map[string]bool) bool {
+func (f *pythonFlow) settledPath(m *pythonModule, n *sitter.Node, depth int, given map[string]bool) bool {
 	if n == nil || depth > 6 {
 		return false
 	}
-	m := f.module
 	switch n.Kind() {
+	case "true", "false", "none":
+		return true
+	case "concatenated_string":
+		return f.settledParts(m, n, depth+1, given)
 	case "identifier":
 		name := pyText(m, n)
-		if name == "__file__" {
+		if name == "__file__" || name == "__name__" {
 			return true
 		}
-		read := m.nameAt(n)
+		read := f.nameAt(m, n)
 		if len(read.bound) == 0 || read.scope == nil {
 			return len(read.bound) > 0
 		}
@@ -150,26 +162,39 @@ func (f *pythonFlow) settledPath(n *sitter.Node, depth int, given map[string]boo
 			given = nil // they are not the arguments of the function around
 		}
 		if value := onlyValue(read.bound); value != nil {
-			return f.settledPath(value, depth+1, given)
+			return f.settledPath(m, value, depth+1, given)
 		}
-		return read.scope.Kind() == "function_definition" && given[name]
+		return read.scope.Kind() == "function_definition" && given[name] && f.set.onlyCalled(pythonDefinition{m, read.scope})
 	case "subscript":
-		return f.application(m, configured(m, n), depth+1) && f.settledPath(n.ChildByFieldName("subscript"), depth+1, given)
+		return f.application(m, configured(m, n), depth+1, false) && f.settledPath(m, n.ChildByFieldName("subscript"), depth+1, given)
 	case "attribute":
 		if target, key := f.importedName(m, n); target != nil && target.vars[key] != nil {
-			set := f.set.patches()
-			return len(target.fileBindings(key)) > 0 && !set["set:"+target.file+":"+key] && !set["set:"+target.file+":"]
+			return len(f.fileBindings(target, key)) > 0
 		}
-		switch pyText(m, n.ChildByFieldName("attribute")) {
+		switch name := pyText(m, n.ChildByFieldName("attribute")); name {
 		case "root_path", "static_folder", "instance_path":
-			return f.application(m, n.ChildByFieldName("object"), depth+1)
+			return !f.set.functionWrites()["attribute:"+name] && f.application(m, n.ChildByFieldName("object"), depth+1, true)
 		}
 	}
 	parts, read := f.pathParts(m, n)
 	for _, part := range parts {
-		read = read && f.settledPath(part, depth+1, given)
+		read = read && (part.Kind() == "comment" || f.settledPath(m, part, depth+1, given))
 	}
 	return read
+}
+
+// settledParts reports that each text of adjacent texts, or each argument of a call, is settled.
+func (f *pythonFlow) settledParts(m *pythonModule, n *sitter.Node, depth int, given map[string]bool) bool {
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		part := n.NamedChild(i)
+		if part.Kind() == "keyword_argument" {
+			part = part.ChildByFieldName("value")
+		}
+		if part.Kind() != "comment" && !f.settledPath(m, part, depth, given) {
+			return false
+		}
+	}
+	return true
 }
 
 // configured returns app of app.config[key]. The key of a[k, l] is a pair, which is not read.
@@ -188,7 +213,7 @@ func (f *pythonFlow) importedName(m *pythonModule, n *sitter.Node) (*pythonModul
 	if start == nil {
 		return nil, ""
 	}
-	read := m.nameAt(start)
+	read := f.nameAt(m, start)
 	if _, same := m.importedBy(read.bound, pyText(m, start)); read.scope != nil || len(read.bound) == 0 || !same {
 		return nil, ""
 	}
@@ -204,26 +229,31 @@ func (f *pythonFlow) importedAs(m *pythonModule, n *sitter.Node) string {
 	return f.set.qualified(m, pyText(m, unwrapped(n)))
 }
 
-// application reports the Flask application: the result of flask.Flask(...) under a name with one
-// binding, another name for it, the same in another file, or flask.current_app.
-func (f *pythonFlow) application(m *pythonModule, n *sitter.Node, depth int) bool {
-	if n = unwrapped(n); n == nil || depth > 6 {
+// application reports a name of the Flask application: the one binding of the name is
+// flask.Flask(...), or another such name, also in another file, or it is flask.current_app. The
+// arguments of that call decide its folders, so for a folder each of them has to be settled.
+func (f *pythonFlow) application(m *pythonModule, n *sitter.Node, depth int, folder bool) bool {
+	n = unwrapped(n)
+	if n == nil || depth > 6 {
 		return false
-	}
-	if n.Kind() == "call" {
-		return f.importedAs(m, n.ChildByFieldName("function")) == "flask.Flask"
 	}
 	if q := f.importedAs(m, n); q != "" {
 		return q == "flask.current_app"
 	}
+	bound := f.nameAt(m, n).bound
 	if target, key := f.importedName(m, n); target != nil {
-		return f.application(target, onlyValue(target.fileBindings(key)), depth+1)
+		m, bound = target, f.fileBindings(target, key)
 	}
-	return f.application(m, onlyValue(m.nameAt(n).bound), depth+1)
+	made := unwrapped(onlyValue(bound))
+	if made == nil || made.Kind() != "call" {
+		return f.application(m, made, depth+1, folder)
+	}
+	return f.importedAs(m, made.ChildByFieldName("function")) == "flask.Flask" &&
+		(!folder || f.settledParts(m, made.ChildByFieldName("arguments"), depth+1, nil))
 }
 
 // fileApplication reports a name that the file itself sets, once, to flask.Flask(...).
 func (f *pythonFlow) fileApplication(m *pythonModule, n *sitter.Node) bool {
 	made := m.vars[pyText(m, n)]
-	return made != nil && made.Kind() == "call" && f.application(m, n, 0)
+	return made != nil && made.Kind() == "call" && f.application(m, n, 0, false)
 }

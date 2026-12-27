@@ -336,6 +336,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
 	calls, limit := f.calls()
 	if f.depth >= 3 || *calls >= limit || f.stack[key] {
+		f.leavesCall(key)
 		if f.budget != nil && (f.depth >= 3 || *calls >= limit) {
 			f.budget.leaveOut(f.module, call)
 		}
@@ -401,6 +402,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	h.settled = map[string]bool{}
 	spread, given := hasSplat(call.ChildByFieldName("arguments")), pyArgs(call)
 	self := len(values) - len(given) // the object of a method call is a value and no argument
+	comment := func(n *sitter.Node) bool { return n.Kind() == "comment" }
 	pos := 0
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
@@ -422,13 +424,13 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		v, settled := pythonValue{}, false
 		if pos < len(values) {
 			v = pyTransfer(values[pos], m.evidence("argument_to_parameter", p))
-			settled = pos >= self && f.settledPath(given[pos-self], 0, f.settled)
+			settled = pos >= self && !slices.ContainsFunc(given[:pos-self], comment) && f.settledPath(f.module, given[pos-self], 0, f.settled)
 		} else if keyword := pyKeywordIn(f.module, call, pyText(m, name)); keyword != nil {
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
-			settled = f.settledPath(keyword, 0, f.settled)
+			settled = f.settledPath(f.module, keyword, 0, f.settled)
 		} else {
 			v = h.eval(p.ChildByFieldName("value"))
-			settled = h.settledPath(p.ChildByFieldName("value"), 0, nil)
+			settled = h.settledPath(m, p.ChildByFieldName("value"), 0, nil)
 		}
 		h.env[pyText(m, name)], h.settled[pyText(m, name)] = v, settled && !spread
 		pos++

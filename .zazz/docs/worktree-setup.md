@@ -1,21 +1,20 @@
 # Zazzles worktree setup
 
-This guide owns contributor and agent operations in the maintained workspace. Read
-[AGENTS.md](../../AGENTS.md#worktree-location) for mandatory location and authorization rules;
-[agent orientation](zazzles-agent-orientation.md#branches-and-worktrees) is the entry point.
-`stage` integrates reviewed work; `main` receives human-operated release promotion.
+Use this guide for commands and recovery. Follow the
+[assigned worktree rules](../standards/agent-execution.md#worktree-location) and
+[authorization](../standards/agent-execution.md#authorization-and-delivery).
 
 Native `git worktree` is fully supported. Worktrunk is **optional but recommended**, especially for
 its configured copy hook that carries `.env` and other needed gitignored local files into new
-worktrees. Its commands and hooks are in the [cheat sheet](terminal-cheat-sheet.md#worktrees-with-worktrunk). Both tools MUST use the same existing `.bare/`
-repository and direct sibling checkout paths. Tool defaults do not override this layout.
+worktrees. Its commands and hooks are in the [cheat sheet](terminal-cheat-sheet.md#worktrees-with-worktrunk). Both tools use the existing
+`.bare/` repository in the layout below.
 
 ## Required Model
 
 The preferred workflow for **all contributors** is a bare-repo container with sibling worktrees,
 following the maintainer's setup for consistency. Contributors can use another local layout and submit feature-branch PRs; this convention is not a PR acceptance requirement.
-They are responsible for adapting their setup, paths and commands. Agents in the maintained
-workspace MUST use the assigned sibling worktree managed by its existing `.bare/` repository.
+They adapt the setup, paths and commands for their environment. For agents, the
+[assigned checkout](../standards/agent-execution.md#worktree-location) controls.
 
 Zazzles's container layout (resolve the development root using the
 [orientation](zazzles-agent-orientation.md#portable-workspace-and-dev_root)):
@@ -24,28 +23,13 @@ Zazzles's container layout (resolve the development root using the
 zazzles/                         # container; not a development checkout
 ├── .bare/                    # shared Git directory
 ├── stage/                    # integration and current definition worktree
-├── feature-<spec>/           # one dedicated worktree per spec, created as needed
+├── feature-<spec>/           # assigned feature worktree, possibly several branches
 └── main/                     # optional release worktree; need not exist now
 ```
 
-Required conventions within the maintained workspace:
-
-- the container directory is not itself the active development checkout
-- `.bare/` is the shared Git directory
-- each active worktree MUST be a direct sibling of `.bare/` under the container
-- nested tool directories such as `.claude/worktrees/` and external/temporary scanner checkouts MUST NOT be used
-- reuse the assigned checkout for the current deliverable; a new session is not a new deliverable
-- one active deliverable or document effort maps to one worktree in the normal case
-- each spec has its own branch and worktree; generic stacked-lane examples do not override this policy
-- do not use `/` in branch names
-- use flat branch names so the branch name can map directly to a sibling worktree directory
-- merges happen through PRs, not by locally merging feature branches into the integration worktree
-
-Related specs, implementation, documentation and tests stay in the assigned feature worktree and
-its draft PR into `stage`. Follow [authorization](../../AGENTS.md#authorization-and-delivery): an
-explicit implementation request authorizes the assigned work; no additional ceremony is needed.
-Independent deliverables may have separate sibling worktrees when assigned. A stale handoff or a
-tool-created checkout MUST NOT override the user's current worktree assignment.
+Use the existing assigned checkout. For multiple PRs, the [slice plan](../standards/pr-slices.md#plan-the-slices-before-implementation)
+shows which branches are independent and which depend on a parent. The assigned checkout
+can host a sequence of either kind.
 
 ### Start or resume in an existing worktree
 
@@ -59,11 +43,10 @@ git rev-parse --path-format=absolute --git-common-dir
 git worktree list
 ```
 
-The directory MUST be `<repo-container>/<assigned-worktree>` and the common Git directory MUST
-resolve to `<repo-container>/.bare`. Confirm the expected branch and preserve local/ignored files.
-If an old handoff names another checkout, use the current user assignment and recover the needed
-committed state or records into that checkout. Inspect divergence before changing branches or history.
-Do not create another worktree merely to resume a session.
+Compare the working directory, branch and common Git directory to the assignment. Check
+for local or ignored files and inspect any divergence before switching branches or recovering
+work. For an unexpected checkout or a stale handoff follow the
+[worktree rules](../standards/agent-execution.md#worktree-location).
 
 Example: a contributor assigned `<repo-container>/nextjs-support-mvp` works there. A handoff naming
 `<repo-container>/.claude/worktrees/...` does not authorize using that nested checkout.
@@ -84,25 +67,14 @@ It also pairs well with the methodology's document model:
 
 ## Integration Worktree
 
-Keep one integration worktree for the repo's declared integration branch — in scan, `stage/`.
-
-Its role is:
-
-- represent the integration target branch
-- stay clean and reviewable
-- receive changes through PR merge
-
-Do not use the integration worktree as the normal place for day-to-day feature implementation.
-
-Zazzles's current concept/architecture-definition documentation work is explicitly assigned to `stage/`
-by the Project Owner. Assigned methodology refinement may also happen there. This narrow exception is
-declared in [AGENTS.md](../../AGENTS.md) and the [orientation](zazzles-agent-orientation.md); it does not
-permit feature implementation, direct pushes, local merges, or releases. Later approved deliverables
-use sibling worktrees.
+The `stage/` checkout tracks reviewed work. See the
+[integration checkout exception](../standards/agent-execution.md#worktree-location)
+for explicitly assigned documentation and [PR process](../standards/pr-process.md#draft-first-human-merge)
+for integration and releases.
 
 ## New Setup Paths
 
-The maintained workspace already has `.bare/`; contributors and agents MUST NOT rerun conversion
+The maintained workspace already has `.bare/`. Do not rerun conversion
 or create another clone there. These examples are for an explicitly requested initial workspace
 setup. Conversion requires a full clone whose `.git` is a directory, not a linked worktree's `.git`
 file. Preserve existing work and configuration before conversion.
@@ -163,11 +135,11 @@ git -C stage branch -vv
 
 ## Reference application checkout
 
-Juice Shop is a separate clone, not a branch or worktree of scan. Its portable lookup convention is
-recorded in the [orientation](zazzles-agent-orientation.md#portable-workspace-and-dev_root). Identify a
-fixture by upstream repository URL plus an agreed commit, independently of its local location.
-Future fixture configuration must allow a per-machine root override; no flag/environment contract
-is implemented now. Do not modify, install, or run the reference app merely for source inspection.
+Juice Shop has a separate checkout. See the
+[reference sample rules](../standards/run-artifacts.md#reference-samples) and
+[typical locations](zazzles-agent-orientation.md#available-vulnerable-sample-apps).
+There is no fixture root flag or environment contract today.
+
 The [acceptance-target plan](../project/implementation-plan.md#acceptance-targets) owns revision and
 challenge mapping, inclusion/exclusion, and fixture evaluation scope.
 
@@ -202,35 +174,9 @@ VM results are Linux results, matching CI; a macOS run before a PR remains worth
 
 ## Branch Naming Rules
 
-Because the methodology expects sibling worktree directories, branch names should also be worktree-safe directory names.
-
-Recommended guidance:
-
-- do not use `/` in branch names
-- use flat branch names with hyphens
-- prefer names that describe the feature, deliverable, or document effort
-- keep the branch name and worktree directory the same whenever practical
-
-If the repo adopts the recommended sibling-worktree model:
-
-- `feature/rbac` is wrong for Zazz worktrees
-- `docs/reorg-mw1` is wrong for Zazz worktrees
-- `feature-rbac` and `docs-reorg-mw1` are correct
-
-Preferred examples:
-
-- `feature-rbac`
-- `deliverable-zazz-142-role-management-ui`
-- `proposal-role-management-options`
-- `docs-reorg-mw1`
-
-Avoid:
-
-- `feature/rbac`
-- `docs/reorg-mw1`
-- `deliverable/ZAZZ-142-role-management-ui`
-
-Git allows `/` in branch names, but that creates awkward nested directory paths if the same string is used for a sibling worktree directory. Zazz avoids that mismatch by standardizing on flat branch names when using sibling worktrees.
+Follow the [flat branch naming rule](../standards/agent-execution.md#worktree-location).
+For example, `feature-rbac` and `docs-reorg-mw1` can also name sibling directories.
+A name like `feature/rbac` would create nested paths if used as a directory name.
 
 ## Creating Feature, Deliverable, or Proposal Worktrees
 
@@ -250,14 +196,10 @@ content. Worktrunk users can follow the [optional hook setup](terminal-cheat-she
 
 ## Deliverables Directory Policy
 
-Scan uses Git-tracked deliverable specs under `.zazz/specifications/`. Author the spec and its
-implementation in that spec's feature worktree and review both through its PR into `stage`.
-Do not ignore the specification directory or store contracts only in local scratch.
-
-Run logs, QA evidence, recovery notes, and handoffs belong in gitignored `.zazz/ephemeral/`, as declared
-in [AGENTS.md](../../AGENTS.md#document-model). Machine-local files may use local exclude rules;
-never add secrets or transient execution records to the PR. Load
-[execution discipline](agent-execution-discipline.md#execution-records) for record/handoff procedures.
+Keep [tracked contracts](../specifications/README.md#storage-policy) with their changes.
+Use [execution records](../standards/agent-execution.md#execution-records) for notes and handoffs.
+Machine-local files can use local exclude rules. See the
+[handoff example](agent-execution-discipline.md#execution-records).
 
 ## Daily Operations
 
@@ -270,10 +212,13 @@ git --git-dir=.bare worktree list --verbose
 
 ### Keep a branch current
 
+For a standalone feature branch after checking the diff. For a stack, use the
+[parent update rules](../standards/pr-process.md#review-before-stacking).
+
 ```bash
 cd <repo-container>/feature-rbac
 git fetch origin
-git rebase origin/stage
+git merge origin/stage
 ```
 
 ### Commit and push
@@ -316,18 +261,14 @@ wt -C <repo-container>/.bare config show
 A Worktrunk switch can create a checkout when none exists. For authorized creation, explicitly set a
 direct sibling path and base; verify the resulting checkout before editing. The
 [cheat sheet](terminal-cheat-sheet.md#worktrees-with-worktrunk) owns commands, local file copying, approval handling and cleanup flags.
-Agents MUST NOT use `wt merge` or `wt step push` to integrate into `stage`/`main`; human-reviewed PRs
-are the integration path. Ordinary remote publication uses `git push` from the feature checkout.
+Publish with `git push` from the feature checkout. See the
+[integration restrictions](../standards/agent-execution.md#worktree-location) for Worktrunk.
 
 ## Review and PR Flow
 
-When pushing a branch for review:
-
-- target the repo's declared integration branch
-- avoid merging feature branches locally into the integration worktree
-- prefer PR review as the integration path
-
-If the repo has a fixed integration branch such as `stage`, keep that policy explicit in `AGENTS.md` or repo docs.
+See [publication checks](../standards/agent-execution.md#worktree-location),
+[draft PRs](../standards/pr-process.md#draft-first-human-merge) and
+[branch targets](../standards/pr-slices.md#stacks).
 
 ## Recovery Model
 
@@ -352,26 +293,10 @@ git --git-dir=.bare worktree prune
 
 ## Operational Rules
 
-1. Do implementation work only inside feature, deliverable, proposal, or docs worktrees.
-2. Keep the integration worktree clean.
-3. Open PRs from non-integration worktrees into the integration branch.
-4. Do not let agents merge PRs.
-5. Require a human reviewer to approve and merge.
+See [agent execution](../standards/agent-execution.md#worktree-location)
+and [PR process](../standards/pr-process.md#draft-first-human-merge).
 
 ## Relationship to the Methodology
 
-This document is the operational companion to [zazz-methodology.md](zazz-methodology.md).
-
-The methodology defines:
-
-- why worktrees are required
-- where human gates remain
-- how worktrees support isolation and recovery
-
-This document defines:
-
-- the required bare-repo + sibling-worktree layout
-- setup and conversion paths
-- worktree-local exclusion guidance
-- daily operations with `git worktree`
-- optional Worktrunk use without changing location or review rules
+The [delivery cycle](zazz-methodology.md#specification-driven-delivery-cycle)
+shows how the checkout, contract, evidence and human decision fit together.

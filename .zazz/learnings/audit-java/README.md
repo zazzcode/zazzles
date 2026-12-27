@@ -2,8 +2,9 @@
 
 [Learnings](../README.md) · [Proposal](../../proposals/audit-java.md) · [Measurements](../../evaluation/audit-java-step-0.md)
 
-Nothing here is built. This page holds what the research and the measurements of 2026-12-25 showed, so that the
-specifications can start from it.
+This page records the research and measurements of 2026-12-25, before implementation.
+For the later review of runtime declarations, shared limits and mixed evidence, see
+[Java runtime support and shared decisions](shared-decisions.md).
 
 ## Verdict
 

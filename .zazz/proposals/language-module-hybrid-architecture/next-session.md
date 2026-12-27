@@ -1,6 +1,13 @@
 # Fresh Astra session for Hybrid Architecture
 
-Use this page as the assignment brief. Start in the owner's existing `scan-astra-research` worktree. The proposal branch is `scan-astra-hybrid-architecture`. Verify the current path, branch, worktree list, status, remote heads and [agent instructions](../../../AGENTS.md) before editing. Preserve unrelated work. The older invocation handoff belongs to a different branch.
+**Dependency update, 2026-12-27.** The [Language Adapters proposal](../language-adapters.md#outcome)
+was declined. The original brief below records earlier plans. No step here authorizes
+adopting that proposal. Follow the [current package map](../../architecture/README.md#language-adapters-and-the-shared-core)
+and the owner's current assignment.
+
+## Original brief
+
+Start in the owner's existing `scan-astra-research` worktree. The proposal branch is `scan-astra-hybrid-architecture`. Verify the current path, branch, worktree list, status, remote heads and [agent instructions](../../../AGENTS.md) before editing. Preserve unrelated work. The older invocation handoff belongs to a different branch.
 
 ## Mission
 

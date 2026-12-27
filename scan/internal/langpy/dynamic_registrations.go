@@ -155,12 +155,9 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 	default:
 		return
 	}
-	nodes := pyArgs(call)
 	var pathNode *sitter.Node
-	if len(nodes) > 0 {
+	if nodes := registrationPaths(f.module, call); len(nodes) > 0 {
 		pathNode = nodes[0]
-	} else {
-		pathNode = pyKeywordIn(f.module, call, "path")
 	}
 	path := f.eval(pathNode)
 	if !path.known || !strings.HasPrefix(path.text, "/") {

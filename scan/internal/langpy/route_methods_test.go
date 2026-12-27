@@ -23,6 +23,12 @@ func TestPythonMethodsFromCall(t *testing.T) {
 			checkEntries(t, source+"publish("+tc.argument+", 'yes')\n"+other, "ALL /card xss=encoded xss=raw", "POST /card xss=encoded")
 		})
 	}
+	t.Run("keyword path", func(t *testing.T) {
+		source := readingFast + "def publish(verb, mode):\n    @app.route(path='/v0', methods=[verb])\n" + readingFastFn
+		other := "publish('PUT', mode='no')\n"
+		checkEntries(t, source+other, "ALL /v0 sql")
+		checkEntries(t, source+"publish('POST', 'yes')\n"+other, "ALL /v0 sql", "POST /v0 sql")
+	})
 	for _, method := range []string{"", ", methods=['GET']"} {
 		checkEntries(t, aroundFlask+"def publish(encoded):\n    @app.route('/card'"+method+")"+body+"publish('yes')\n", "GET /card xss=encoded", "GET /card xss=encoded xss=raw")
 	}

@@ -113,7 +113,7 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 	case "function_definition", "class_definition":
 		for _, d := range decorators(n) {
 			if d.Kind() == "call" && !g.set.noRouteCall(m, d) {
-				if paths := g.paths(m, d, pyArgs(d)); len(paths) > 0 {
+				if paths := g.paths(m, d, registrationPaths(m, d)); len(paths) > 0 {
 					g.add(m, d.Parent(), paths, methodsOfCall(m, d), g.handlers(pythonDefinition{m, n}, nil))
 				}
 			}
@@ -150,6 +150,18 @@ func (g *generalReader) visit(m *pythonModule, n *sitter.Node) {
 			}
 		}
 	}
+}
+
+// registrationPaths keeps the positional candidates for the general reader.
+// The factory reader uses the first one. Both accept a path given by name.
+func registrationPaths(m *pythonModule, call *sitter.Node) []*sitter.Node {
+	if args := pyArgs(call); len(args) > 0 {
+		return args
+	}
+	if path := pyKeywordIn(m, call, "path"); path != nil {
+		return []*sitter.Node{path}
+	}
+	return nil
 }
 
 // callOperands returns the arguments of a call, those with a name too.

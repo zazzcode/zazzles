@@ -7,6 +7,7 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 
 1. With a method in a list, a list parameter or a method named in the file, even alongside an endpoint named after a verb, keep the raw `ALL` entry beside the followed call’s encoded `POST` entry.
 2. Keep known methods and default `GET` unchanged. A decorator with no followed call still has its original fallback.
+3. With a literal `path=` and a method parameter, keep the query under `ALL` alone or alongside the generated `POST`.
 
 ## Verification
 
@@ -17,3 +18,5 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 ## Implementation and review change log
 
 Pass 1 clarified criterion 1. An endpoint named `get` supplies no method. Check both readings with this extra keyword.
+
+Pass 2 added criterion 3. A path passed by name needs the same fallback as a positional path.

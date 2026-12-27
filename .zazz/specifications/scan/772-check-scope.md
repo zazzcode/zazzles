@@ -193,7 +193,7 @@ the last in every reader):
 | A member or element of a local object, with the same name in two functions: `row = request.form; if row["prog"] not in OK: return; launch(request.args)`, and `def launch(row): os.system(row["prog"])` | the path of `request.args` is `guarded`, as before this part; with another parameter name it is `raw` | `row["prog"]` is no variable, so it is compared in every function, but `row` in `launch` is another object. The same in PHP (`$r['a']`, `$o->a`) and in JavaScript and TypeScript (`o.tool`). Found by review pass 2 |
 
 The last row means that this part repairs the false control for variables only. Acceptance 1
-says so. The owner has to accept that limit ([history](#history)).
+says so. The owner accepted that limit on 2026-12-27 ([history](#history)).
 
 **Limits of the reading**, all toward keeping a control that the old code also kept:
 
@@ -295,5 +295,6 @@ is not repeated here.
   after the name, so `$this -> v` or a line break before `.query` was taken for a variable and its
   true check was lost. The test now names what surely is a variable, and every other form is
   compared as before. Pass 2 also showed that the false control stays for a member or element of
-  a local object with the same name in two functions. Acceptance 1 was narrowed to variables, and
-  this limit waits for the owner's word.
+  a local object with the same name in two functions. Acceptance 1 was narrowed to variables.
+- 2026-12-27: the owner accepted that limit for this part ("Accept the limit"). The repair of
+  all four rows of "still wrong" is the second step of issue 772.

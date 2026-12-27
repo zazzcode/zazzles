@@ -65,10 +65,22 @@ func TestTemplateTags(t *testing.T) {
 		// comment, also before this change. A fix of 804 changes both cases.
 		{"issue 804, unread value", "hbs", "", "r:new hbs.SafeString(req.query.r)", "<p>{{r}}</p>", "{{r}}", "html_text", "encoded"},
 		{"issue 804, page with a comment", "hbs", "", "r:new hbs.SafeString(req.query.r)", "{{! user bio }}<p>{{r}}</p>", "{{r}}", "html_text", "encoded"},
+		// Issue 804 too: a helper of the project wins over the local.
+		{"issue 804, helper with the name of a local", "hbs", "hbs.registerHelper('title',function(){return new hbs.SafeString(this.q)});", "title:req.query.t", "{{! user bio }}<p>{{title}}</p>", "{{title}}", "html_text", "encoded"},
+		// Issue 791: code joins a literal opener to the encoded value. A fix of
+		// 791 changes this case.
+		{"issue 791, markup joined to an encoded value", "hbs", "", "body:'<script>'+escapeHtml(req.query.q)", "{{! user bio }}<p>{{{body}}}</p>", "{{{body}}}", "html_text", "sanitized"},
 		{"markers inside a tag", "hbs", "", "", "<p>{{~q~}}</p>", "{{~q~}}", "html_text", "encoded"},
 		{"select and style", "ejs", "", "", "<select><style><a title=\"</style><b title='\"><script><%= q %>", "<%= q %>", "unknown", "unknown"},
 		{"helper call on a request value", "hbs", wrap, "r:req.query.r", "{{wrap (r)}}{{q}}", "{{q}}", "unknown", "unknown"},
 		{"escaped request value", "hbs", "", "r:req.query.r", "<b>{{r}}</b>{{q}}", "{{q}}", "html_text", "encoded"},
+		// Every space character around an expression.
+		{"form feed before a raw output", "ejs", "", "", "<p><%-\f q %></p>", "<%-\f q %>", "html_text", "raw"},
+		{"form feed next to a raw output", "ejs", "", "", "<p><%-\fq\f%></p>", "<%-\fq\f%>", "html_text", "raw"},
+		{"form feed before an escaped output", "ejs", "", "", "<p><%=\fq %></p>", "<%=\fq %>", "html_text", "encoded"},
+		{"vertical tab before a raw output", "ejs", "", "", "<p><%-\vq %></p>", "<%-\vq %>", "html_text", "raw"},
+		{"no-break space before a raw output", "ejs", "", "", "<p><%-\u00a0q %></p>", "<%-\u00a0q %>", "html_text", "raw"},
+		{"form feed in a mustache", "hbs", "", "", "<p>{{{\fq}}}</p>", "{{{\fq}}}", "html_text", "raw"},
 		// EJS comments write nothing. Code can write.
 		{"EJS comment", "ejs", "", "", "<%# note %><p><%= q %>", "<%= q %>", "html_text", "encoded"},
 		{"EJS comment in a script", "ejs", "", "", "<script><%# </script> -%><%= q %>", "<%= q %>", "script", "unknown"},
@@ -213,9 +225,9 @@ func TestTemplateTagsNotParsed(t *testing.T) {
 
 func templateTagUse(t *testing.T, lang string, tc tagCase) analysis.CandidateUse {
 	t.Helper()
-	setup := "const express=require('express');const hbs=require('hbs');"
+	setup := "const express=require('express');const hbs=require('hbs');const escapeHtml=require('escape-html');"
 	if lang == "ts" {
-		setup = "import express from 'express';import hbs from 'hbs';"
+		setup = "import express from 'express';import hbs from 'hbs';import escapeHtml from 'escape-html';"
 	}
 	locals := "q:req.query.q"
 	if tc.locals != "" {

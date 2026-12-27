@@ -3,6 +3,7 @@ package langjs
 import (
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -102,10 +103,11 @@ func readTemplate(text, ext string) (page templatePage, ok bool) {
 	}
 }
 
-// trimmed takes the space around the expression away.
+// trimmed takes the space around the expression away, with one set of
+// characters for both sides.
 func (t templateTag) trimmed(text string) templateTag {
 	inside := text[t.from:t.to]
-	t.from += len(inside) - len(strings.TrimLeft(inside, " \t\r\n"))
+	t.from += len(inside) - len(strings.TrimLeftFunc(inside, unicode.IsSpace))
 	t.to = t.from + len(strings.TrimSpace(inside))
 	return t
 }

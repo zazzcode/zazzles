@@ -34,7 +34,9 @@ func readServlet(c *class) *servletInfo {
 			info = &servletInfo{mapping: annotation}
 			if namespace, ok := strings.CutSuffix(pkg, ".annotation"); ok {
 				info.namespace = namespace
-				info.path, _ = mappingPath(c.src, annotation, "urlPatterns")
+				if path, _ := mappingPath(c.src, annotation, "urlPatterns"); path != "/" {
+					info.path = path // The path "/" serves everything that no other servlet does.
+				}
 			}
 		}
 	}
@@ -88,7 +90,7 @@ func (s *source) servletEntries(out *analysis.AnalysisReport, c *class, methods 
 	if len(found) == 0 {
 		detail := "Java servlet has no doGet or doPost method that is read as a handler."
 		if c.servlet.path == "" {
-			detail = "Java servlet mapping is not read: it needs a resolved annotation and one literal path without a wildcard."
+			detail = "Java servlet mapping is not read: it needs a resolved annotation and one literal path that is no wildcard and not \"/\"."
 		}
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "java_servlet_unread", Detail: detail, At: parse.Span(s.file.Span.File, c.servlet.mapping)})
 	}
@@ -100,22 +102,26 @@ func classInstance(c *class) string {
 	return fmt.Sprintf("java:%s:%s:%d", c.src.file.Span.File, c.src.file.SHA256, c.node.StartByte())
 }
 
-// The methods of the servlet request interface that return what the sender wrote.
-// The interface is fixed, so every other method of it returns none of that.
+// The methods of the servlet request interface whose result holds text that the
+// sender wrote, also inside an object. TestJavaRequestReadTable classifies the
+// whole interface and gives the reason for each doubtful method.
 var requestReads = map[string]bool{
 	"getParameter": true, "getParameterValues": true, "getParameterMap": true, "getParameterNames": true,
 	"getHeader": true, "getHeaders": true, "getHeaderNames": true,
-	"getCookies":     true,
-	"getQueryString": true,
-	"getRequestURI":  true, "getRequestURL": true, "getPathInfo": true, "getPathTranslated": true,
-	"getInputStream": true, "getReader": true,
-	"getPart": true, "getParts": true,
-	"getServerName": true, "getContentType": true, "getRequestedSessionId": true,
+	"getContentType": true, "getCharacterEncoding": true, "getLocale": true, "getLocales": true, "getTrailerFields": true,
+	"getCookies": true, "getRequestedSessionId": true,
+	"getMethod": true, "getProtocol": true, "getScheme": true, "getServerName": true, "getQueryString": true,
+	"getRequestURI": true, "getRequestURL": true, "getContextPath": true, "getServletPath": true, "getHttpServletMapping": true,
+	"getPathInfo": true, "getPathTranslated": true, "getRealPath": true,
+	"getInputStream": true, "getReader": true, "getPart": true, "getParts": true,
+	"getAuthType": true, "getRemoteUser": true, "getUserPrincipal": true, "getRemoteAddr": true, "getRemoteHost": true,
+	"newPushBuilder": true,
 }
 
 // requestCall gives the value of a call on the request object. A read is a source
-// of its own. The same call has one, however often the walk reaches it.
-func (w *valueWalk) requestCall(n *sitter.Node) value {
+// of its own. The same call has one, however often the walk reaches it. The gaps say
+// that the object can be another one.
+func (w *valueWalk) requestCall(n *sitter.Node, object value) value {
 	if !requestReads[w.src.text(n.ChildByFieldName("name"))] {
 		return value{}
 	}
@@ -124,5 +130,5 @@ func (w *valueWalk) requestCall(n *sitter.Node) value {
 		read := w.src.evidence("input_source", n)
 		w.reads[at] = &read
 	}
-	return value{inputs: []heldInput{{source: w.reads[at], at: n}}}
+	return value{inputs: []heldInput{{source: w.reads[at], at: n}}, gaps: object.gaps}
 }

@@ -179,14 +179,9 @@ func (f *flow) unreadExpression(n *sitter.Node, parts ...value) value {
 func (f *flow) unreadValue(n *sitter.Node, detail string, parts ...value) value {
 	v := f.union(n, parts...)
 	if len(v.inputs) == 0 {
-		// A later round of a loop can have brought a gap. Code that gets the
-		// request object can read from it.
-		if slices.ContainsFunc(parts, func(p value) bool { return p.request }) {
-			v.addGap(f.gap("java_call_unread", n, detail))
-		}
-		return value{gaps: v.gaps}
+		return value{gaps: v.gaps} // A later round of a loop can have brought one.
 	}
-	if !f.markedInside(n.ChildByFieldName("object"), v) {
+	if !f.markedInside(n.ChildByFieldName("object"), v) && !slices.ContainsFunc(parts, func(p value) bool { return p.request }) {
 		v.addGap(f.gap("java_call_unread", n, detail))
 	}
 	return f.step(v, "unread_call", n)
@@ -221,7 +216,7 @@ func (f *flow) match(pattern *sitter.Node, v value) {
 		return
 	}
 	if pattern.Kind() == "record_pattern" {
-		v.texts, v.request = nil, false // A name holds one part of the record.
+		v = f.union(pattern, v) // A name holds one part of the record.
 	}
 	for _, child := range codeChildren(pattern) {
 		switch child.Kind() {

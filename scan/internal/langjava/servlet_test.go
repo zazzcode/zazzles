@@ -68,6 +68,7 @@ func TestJavaServletEntries(t *testing.T) {
 		{name: "value and urlPatterns", src: class(`@WebServlet(value = "/a", urlPatterns = "/a")`, get), gap: `@WebServlet(value = "/a", urlPatterns = "/a")`},
 		{name: "constant", src: class("@WebServlet(PATH)", get), gap: "@WebServlet(PATH)"},
 		{name: "wildcard", src: class(`@WebServlet("/a/*")`, get), gap: `@WebServlet("/a/*")`},
+		{name: "default servlet", src: class(`@WebServlet("/")`, get), gap: `@WebServlet("/")`},
 		{name: "extension", src: class(`@WebServlet("*.do")`, get), gap: `@WebServlet("*.do")`},
 		{name: "no path", src: class(`@WebServlet(name = "a")`, get), gap: `@WebServlet(name = "a")`},
 		{name: "no arguments", src: class("@WebServlet", get), gap: "@WebServlet"},
@@ -149,7 +150,7 @@ func TestJavaServletRegistrationFolder(t *testing.T) {
 }
 
 // markedReads lists, for each marked call, its entry and what reaches it as
-// "source: steps".
+// "source: steps", followed by the limits of its record.
 func markedReads(t *testing.T, r *analysis.AnalysisReport) (calls []string) {
 	t.Helper()
 	verbs := map[string]string{}
@@ -170,6 +171,9 @@ func markedReads(t *testing.T, r *analysis.AnalysisReport) (calls []string) {
 			for _, step := range d.Transfers[:last] {
 				call += " " + step.Kind
 			}
+		}
+		for _, g := range u.Completeness.Judged {
+			call += " " + g.Kind
 		}
 		calls = append(calls, call)
 	}
@@ -196,11 +200,21 @@ func TestJavaRequestReads(t *testing.T) {
 		{name: "cast and parentheses", body: `$(((HttpServletRequest) (request)).getHeader("x"));`, calls: []string{`GET ((HttpServletRequest) (request)).getHeader("x"):`}},
 		{name: "alias", body: `HttpServletRequest r = request; HttpServletRequest s; s = r; $(s.getHeader("x"));`, calls: []string{`GET s.getHeader("x"):`}},
 		{name: "alias in both branches", body: `HttpServletRequest r; if (port.x()) { r = request; } else { r = request; } $(r.getHeader("x"));`, calls: []string{`GET r.getHeader("x"):`}},
-		{name: "alias in one branch", body: `HttpServletRequest r = port.other(); if (port.x()) { r = request; } $(r.getHeader("x"));`},
+		{name: "alias in one branch", body: `HttpServletRequest r = null; if (port.x()) { r = request; } $(r.getHeader("x"));`, calls: []string{`GET r.getHeader("x"):`}},
+		{name: "alias in a try", body: `HttpServletRequest r = null; try { r = request; } catch (Exception e) { port.log(); } $(r.getHeader("x"));`, calls: []string{`GET r.getHeader("x"):`}},
+		{name: "wrapped in one branch", body: `HttpServletRequest r = request; if (port.x()) { r = new Wrapper(request); } $(r.getHeader("x"));`,
+			calls: []string{`GET r.getHeader("x"): java_call_unread`}, gaps: []string{unread + "new Wrapper(request)"}},
+		{name: "text in one branch", body: `Object r = "y"; if (port.x()) { r = request; } $(r, request.getHeader("x"));`,
+			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "if (port.x()) { r = request; }"}},
+		{name: "read in one branch", body: `Object r = port.x() ? request : request.getHeader("x"); $(r);`,
+			calls: []string{"GET " + read + " assignment java_call_unread"}, gaps: []string{unread + `port.x() ? request : request.getHeader("x")`}},
+		{name: "record pattern", body: `if (request instanceof Pair(HttpServletRequest r, String s)) { $(r.getHeader("x"), request.getHeader("x")); }`,
+			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "Pair(HttpServletRequest r, String s)"}},
 		{name: "other object", body: `Mail request2 = port.mail(); $(request2.getHeader("x")); $(getHeader("x")); $(response.getHeader("x"));`},
-		{name: "method outside the table", body: `$(request.getSession()); $(request.getMethod()); $(request.getAttribute("x"), request.getSession().getValue("x"));`},
+		{name: "method outside the table", body: `$(request.getSession()); $(request.getContentLength()); $(request.getAttribute("x"), request.getSession().getValue("x"));`},
 		{name: "statement given to the request", body: `request.setAttribute("SELECT * FROM t WHERE x = ?", request.getHeader("x"));`},
-		{name: "request as text", body: `$("x" + request);`},
+		{name: "request as text", body: `$("x" + request);`, gaps: []string{unread + `"x" + request`}},
+		{name: "request compared", body: `boolean q = request == null; $(q);`},
 		{name: "read as text", body: `$("x" + request.getHeader("x"));`, calls: []string{"GET " + read}},
 		{name: "literal after a read", body: `String q = request.getHeader("x"); q = "y"; $(q);`},
 		{name: "same header read twice", body: `$(request.getHeader("x") + request.getHeader("x"));`, calls: []string{"GET " + read + " " + read}},
@@ -217,18 +231,22 @@ func TestJavaRequestReads(t *testing.T) {
 		{name: "read in a loop", body: `for (String s : port.all()) { String q = request.getHeader("x"); $(q); }`, calls: []string{"GET " + read + " assignment"}},
 
 		{name: "array element", body: `String[] values = request.getParameterValues("x"); $(values[0]);`,
-			calls: []string{`GET request.getParameterValues("x"): assignment unread_call`}, gaps: []string{unread + "values[0]"}},
+			calls: []string{`GET request.getParameterValues("x"): assignment unread_call java_call_unread`}, gaps: []string{unread + "values[0]"}},
 		{name: "map entry", body: `$(request.getParameterMap().get("x"));`,
-			calls: []string{"GET request.getParameterMap(): unread_call"}, gaps: []string{unread + `request.getParameterMap().get("x")`}},
+			calls: []string{"GET request.getParameterMap(): unread_call java_call_unread"}, gaps: []string{unread + `request.getParameterMap().get("x")`}},
 		{name: "enumeration", body: `$(request.getHeaders("x").nextElement());`,
-			calls: []string{`GET request.getHeaders("x"): unread_call`}, gaps: []string{unread + `request.getHeaders("x").nextElement()`}},
+			calls: []string{`GET request.getHeaders("x"): unread_call java_call_unread`}, gaps: []string{unread + `request.getHeaders("x").nextElement()`}},
 		{name: "cookies", body: `for (Cookie c : request.getCookies()) { $(c.getValue()); }`,
-			calls: []string{"GET request.getCookies(): assignment unread_call"}, gaps: []string{unread + "c.getValue()"}},
+			calls: []string{"GET request.getCookies(): assignment unread_call java_call_unread"}, gaps: []string{unread + "c.getValue()"}},
 
 		{name: "request given to a constructor", body: `Helper h = new Helper(request); $(h.value("x"));`, gaps: []string{unread + "new Helper(request)"}},
 		{name: "request given to another class", body: `$(util.find(request));`, gaps: []string{unread + "util.find(request)"}},
-		{name: "request given beside a read", body: `$(util.find(request, request.getHeader("x")));`, calls: []string{"GET " + read + " unread_call"},
+		{name: "request given beside a read", body: `$(util.find(request, request.getHeader("x")));`, calls: []string{"GET " + read + " unread_call java_call_unread"},
 			gaps: []string{unread + `util.find(request, request.getHeader("x"))`}},
+		{name: "request in an array creation", body: `$(util.find(new Object[]{request}), request.getHeader("x"));`,
+			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "{request}"}},
+		{name: "request in an array initializer", body: `HttpServletRequest[] a = {request}; $(a[0].getHeader("x"), request.getHeader("x"));`,
+			calls: []string{"GET " + read + " java_call_unread"}, gaps: []string{unread + "{request}"}},
 		{name: "result dropped", body: `new Helper(request); util.find(request); super.doGet(request, response);`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -244,17 +262,65 @@ func TestJavaRequestReads(t *testing.T) {
 	}
 }
 
+// requestInterface is every method of ServletRequest and HttpServletRequest, in javax
+// and jakarta, through Servlet 6. A method is a read when its result holds text that
+// the sender wrote, also inside an object. In doubt it is one: a missed read loses a
+// weakness, and an extra one gives the model a record to judge.
+var requestInterface = []struct {
+	read  bool
+	names string
+}{
+	{true, "getParameter getParameterMap getParameterNames getParameterValues"},
+	{true, "getHeader getHeaders getHeaderNames getTrailerFields getContentType getCookies getRequestedSessionId"},
+	{true, "getQueryString getRequestURI getRequestURL getPathInfo getPathTranslated getServletPath getServerName"},
+	{true, "getInputStream getReader getPart getParts"},
+	{true, "getCharacterEncoding"},           // The charset of the Content-Type header, as written.
+	{true, "getLocale getLocales"},           // Built from Accept-Language. A variant is free text.
+	{true, "getContextPath"},                 // Not decoded: the start of the URL as the sender wrote it.
+	{true, "getHttpServletMapping"},          // Its match value is a part of the URL.
+	{true, "getMethod getProtocol"},          // Words of the request line. A caller of doGet can pass any verb.
+	{true, "getScheme"},                      // Behind a proxy a container can take it from a header.
+	{true, "getRemoteAddr"},                  // The same, from X-Forwarded-For.
+	{true, "getRemoteHost"},                  // A name that the owner of the address chose in DNS.
+	{true, "getRemoteUser getUserPrincipal"}, // The name that the user logged in with.
+	{true, "getAuthType"},                    // Usually a fixed word. A container can pass on the word of the header.
+	{true, "getRealPath"},                    // Holds its argument, which can be a request value.
+	{true, "newPushBuilder"},                 // Starts with the headers and query of the request.
+
+	{false, "getContentLength getContentLengthLong getIntHeader getDateHeader getServerPort getRemotePort getLocalPort"},
+	{false, "isSecure isAsyncStarted isAsyncSupported isTrailerFieldsReady isUserInRole"},
+	{false, "isRequestedSessionIdValid isRequestedSessionIdFromCookie isRequestedSessionIdFromURL isRequestedSessionIdFromUrl"},
+	{false, "getLocalAddr getLocalName"}, // Of the server.
+	{false, "getAttribute getAttributeNames setAttribute removeAttribute getSession changeSessionId"}, // Stored values are a stated limit.
+	{false, "getServletContext getRequestDispatcher getDispatcherType startAsync getAsyncContext upgrade"},
+	{false, "authenticate login logout setCharacterEncoding"},
+	{false, "getRequestId getProtocolRequestId getServletConnection"}, // Numbers and names that the server gives.
+}
+
 func TestJavaRequestReadTable(t *testing.T) {
-	reads := []string{"getParameter", "getParameterValues", "getParameterMap", "getParameterNames", "getHeader", "getHeaders", "getHeaderNames",
-		"getCookies", "getQueryString", "getRequestURI", "getRequestURL", "getPathInfo", "getPathTranslated", "getInputStream", "getReader",
-		"getPart", "getParts", "getServerName", "getContentType", "getRequestedSessionId"}
-	if len(requestReads) != len(reads) {
-		t.Errorf("%d methods in the table, want %d", len(requestReads), len(reads))
+	listed := map[string]bool{}
+	for _, group := range requestInterface {
+		for _, name := range strings.Fields(group.names) {
+			if listed[name] {
+				t.Errorf("%s is listed twice", name)
+			}
+			listed[name] = true
+			if requestReads[name] != group.read {
+				t.Errorf("%s: read %t in the table, want %t", name, requestReads[name], group.read)
+			}
+			var want []string
+			if group.read {
+				want = []string{"GET request." + name + `("x"):`}
+			}
+			r := loggingReport(t, servletBody(`$(request.`+name+`("x"));`))
+			if calls := markedReads(t, r); !slices.Equal(calls, want) || len(r.Gaps) != 0 {
+				t.Errorf("%s: %q, gaps %v", name, calls, r.Gaps)
+			}
+		}
 	}
-	for _, name := range reads {
-		r := loggingReport(t, servletBody(`$(request.`+name+`("x"));`))
-		if calls := markedReads(t, r); !slices.Equal(calls, []string{"GET request." + name + `("x"):`}) || len(r.Gaps) != 0 {
-			t.Errorf("%s: %q, gaps %v", name, calls, r.Gaps)
+	for name := range requestReads {
+		if !listed[name] {
+			t.Errorf("%s is in the table and not in the list", name)
 		}
 	}
 }

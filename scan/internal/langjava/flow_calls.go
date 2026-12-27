@@ -28,7 +28,7 @@ func (f *flow) call(n *sitter.Node, discard bool) value {
 		return value{}
 	}
 	if receiver.request {
-		return f.requestCall(n)
+		return f.requestCall(n, receiver)
 	}
 	detail := "Java call is not read. Its result keeps the inputs of the receiver and the arguments."
 	if object == nil || object.Kind() == "this" {

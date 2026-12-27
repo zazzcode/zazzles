@@ -25,16 +25,37 @@ forms. Check what reaches the consumer.
 | A declaration the reader cannot interpret | Its location and the reason it could not be read |
 | A source the reader could not inspect | The gap stays visible. No claim of absence follows. |
 
-Where cases coexist, check that one observation does not erase another. The
-[Java example](../learnings/audit-java/shared-decisions.md#what-changed-in-review)
-illustrates the cost of losing that distinction.
+These examples describe declarations. Preserve other observations, including partial
+results and why a reader stopped at a bound. Where cases coexist, check that one does
+not erase another. Compare **every affected summary** with the saved evidence, allowing
+only [approved differences](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)
+in presentation.
 
-For a shared decision, compare equivalent inputs from applicable languages with
-policy, date and reference data held constant. If only one implementation exists,
-use independent examples and state the remaining coverage gap. Change a relevant fact
-as a control. Check each affected implementation when behavior changes. Identify the
-test that would fail if the rule stopped working. Retain the [repair requirements](#protect-existing-tests-during-a-repair)
-and [Code Scan tracing checks](bug-fixes.md#compare-tracing-defects-across-readers).
+- **Shared policy.** Compare equivalent inputs from a second applicable language when
+  available. Otherwise use independent examples and state the gap. Hold reference data,
+  date, policy and any model answer constant. Change one relevant fact as a control.
+  Check each affected implementation when behavior changes.
+- **Shared discovery.** Add a file relevant only to another language. Verify that the
+  results for an unaffected project stay the same with and without that file.
+- **Tool precedence.** Run the reader on independent, representative inputs collected
+  for another purpose. Record the cases and results. Prefer a comparison against the
+  tool itself where feasible. Use authorized local inputs and deterministic fixtures.
+  Keep live services out of tests.
+- **Proof of coverage.** Name the test and distinguishing assertion for each changed
+  rule. For a repair, show the failure on the original and success on the fix. If that
+  comparison cannot isolate the rule, coverage is disputed or a new reader could
+  return a plausible wrong value, temporarily disable the rule in isolation. Show
+  that the assertion fails for the expected reason and passes with the rule restored.
+  Keep the suite unchanged during this check. Follow the [repair requirements](#protect-existing-tests-during-a-repair)
+  and [Code Scan tracing checks](bug-fixes.md#compare-tracing-defects-across-readers).
+
+### Desired ✅
+
+For a project that sets a release explicitly, vary a lower-priority setting and
+assert the project release still wins. Then remove the project setting to show when
+the other source matters. Compare the saved result and its summaries. See the
+[Dependency Audit review](../learnings/audit-java/shared-decisions.md#what-changed-in-review)
+and the [verification discussion](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127439113).
 
 ## Protect existing tests during a repair
 

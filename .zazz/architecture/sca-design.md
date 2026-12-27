@@ -232,7 +232,10 @@ The ecosystem adapter described [above](#adapter-boundary) integrates an externa
 tool. Runtime declarations and dated schedules supply inputs to a separate lifecycle
 calculation. This is the Audit example of [shared decisions and readers](../standards/code-structure.md#shared-decisions-and-readers).
 The [Java review](../learnings/audit-java/shared-decisions.md) illustrates
-why an unread declaration and a support status answer different questions.
+why an unread declaration and a support status answer different questions. A minimum
+compiler level and an exact deployed release have different meanings even if they
+name the same line. The [mapping example](../learnings/audit-java/shared-decisions.md#one-mapping-with-two-callers)
+shows how two consumers can keep that distinction while sharing the interpretation.
 
 Runtime lifecycle ([Audit 19](../specifications/audit/19-runtime-lifecycle.md)) is derived once,
 into `findings.runtimes`, from the inline `runtime_lifecycle` and `runtime_schedules` objects of

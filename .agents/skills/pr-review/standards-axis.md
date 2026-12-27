@@ -29,8 +29,9 @@ For a changed language choice in shared code, trace the choice through helpers a
 flags. Find its [contract rationale](../../../.zazz/standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
 Check [who selects the reader](../../../.zazz/standards/code-structure.md#shared-decisions-and-readers)
 and [what happens with equivalent inputs](../../../.zazz/standards/testing.md#evidence-for-readers-and-shared-decisions).
-Report the actual impact using [finding sizes](shared-rules.md#review-priorities--finding-sizing).
-Keep the explicit requirements below for tracing and test changes.
+List applicable open owner decisions, scope and exit conditions. Apply the
+[finding sizes](shared-rules.md#review-priorities--finding-sizing) to the actual impact.
+Preserve the stricter checks below for tracing and test changes.
 
 ## Zazzles bug and test checks
 

@@ -198,9 +198,21 @@ Put the rationale in the [governing contract](#where-the-contract-lives). A suff
 issue can hold it directly. In an initiative, a slice specification can link to the exact
 decision in its plan and identify the branch it covers. A PR comment alone is insufficient.
 
-If the owner accepts a temporary exception in presentation or scope, link the
-decision and record why, which consumers it affects, the evidence and when to revisit
-it. The shared decision still applies. See the [Java example](../learnings/audit-java/shared-decisions.md#what-changed-in-review).
+Only the owner can temporarily defer a capability or allow a difference in
+presentation. Record the scope, affected consumers, evidence, reason, owner decision
+and exit condition in the contract. Link the decision and list each applicable open
+decision in review. The approved difference within its scope is not a finding.
+Changing shared policy itself requires an explicit policy decision and an updated
+contract before implementation. See the [Java example](../learnings/audit-java/shared-decisions.md#what-changed-in-review).
+
+### Desired ✅
+
+A contract could justify a routing branch using the [runtime line conventions](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/audit/internal/freshness/runtime_schedule.go#L23).
+
+> The shared caller receives the runtime and raw version together. It has no
+> normalized line yet. Select the major-and-minor reader for Python because
+> `3.12.1` belongs to line `3.12`. A generic first-component rule would return 3.
+> The shared support calculation still applies the same policy to equivalent facts.
 
 ## Scope and exclusions are explicit
 

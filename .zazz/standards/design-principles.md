@@ -35,9 +35,11 @@ and [the order of decisions](general-detection.md#when-something-is-not-detected
 even when the result stays the same. The requirement applies equally to a direct
 comparison and a helper that branches on language identity.
 
-With equivalent facts, reference data and policy, changing the language name alone
-MUST NOT change a status, confidence, limit, reason, ordering or recommendation. Explaining a
-conditional does not waive that rule. The [Java runtime review](../learnings/audit-java/shared-decisions.md#what-changed-in-review)
+For a shared policy decision, hold the typed facts, reference data, policy and any
+model answer constant. Changing the language name alone MUST NOT change a status,
+confidence, limit, reason, ordering or recommendation. Compare deterministic decisions
+at that boundary. Independent model responses can vary. Explaining a conditional
+does not waive the rule. The [Java runtime review](../learnings/audit-java/shared-decisions.md#what-changed-in-review)
 shows how a language-specific observation can accompany a shared limit.
 
 Language-specific algorithms and static application security testing (SAST) code MUST follow
@@ -51,7 +53,10 @@ Keep language-specific reading in its language package. Follow the
   judgments to the shared rule. Its reading algorithm can vary by language, but the
   fact it supplies has the same type and meaning for every consumer.
 - Reuse existing readers and shared functions. Add language-specific reading only
-  when the shared code cannot read a form. Name that form in the specification.
+  when the shared code cannot read a form. Name that form in the
+  [governing implementation contract](spec-hygiene.md#where-the-contract-lives).
+  Keep stricter specification requirements, including those for
+  [Code Scan reader changes](code-structure.md#1-package-layout).
 
 See [shared decisions and readers](code-structure.md#shared-decisions-and-readers) for
 selection and shared formats, and [testing](testing.md#evidence-for-readers-and-shared-decisions)

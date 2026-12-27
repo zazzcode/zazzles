@@ -193,6 +193,11 @@ Code Scan illustrates [one owner per choice](../standards/code-structure.md#shar
 runners. The [pipeline](#pipeline) schedules them. The Go example above shows why
 recognition alone cannot establish support. These choices need no common registry.
 
+For [decisions](decisions.md), compare the same facts and recorded answer at the
+point where policy interprets them. A partially followed path carries the observed
+steps and the reason it stopped. The [Audit examples](../learnings/audit-java/shared-decisions.md)
+illustrate a different product. They provide no measurements of Code Scan behavior.
+
 ### Changing a language reader or analyzer
 
 Start with one source example and the first fact that is missing or wrong. Follow the same input from

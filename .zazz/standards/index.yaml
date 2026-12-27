@@ -256,7 +256,8 @@ standards:
         - deciding what evidence a change must carry before it lands on stage
     purpose: >-
       Repository-wide. Protect existing tests, choose deterministic Go tests, check concurrency
-      and record PR evidence. Check reader gaps and shared outcomes across languages.
+      and record PR evidence. Check reader gaps, precedence, unaffected controls,
+      rule coverage, summaries and shared outcomes across languages.
       Include installer and asset checks for shipped Remediation changes.
       Sections 4, 5 and 7 cover Code Scan parsing fixtures, graph fixtures and adapter stubs.
 

@@ -17,6 +17,19 @@ to tell the owner. These observations concern one review, through `302f11da7` on
 | Release dates and upstream maintenance change over time | The Java schedule in the proposed snapshot records the sources for lines 7 through 27. The lifecycle calculation uses the schedule and the assessment date. |
 | The same deployment evidence is missing for multiple runtimes | A shared limit remains applicable. The inability to read one particular input is a separate observation. |
 
+## One mapping with two callers
+
+At [the reviewed revision](https://github.com/zazzcode/zazzles/pull/803/commits/302f11da76aa89cd895fd9927cd64aee222a1deb),
+[`versionText`](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/audit/internal/lifecycle/normalize.go#L52)
+routes a Java declaration to [`javaVersionText`](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/audit/internal/lifecycle/java.go).
+It can distinguish an alias, a line and a release. [`LineKey` and `JavaLine`](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/audit/internal/freshness/runtime_schedule.go#L25)
+show where the line comes from. Both callers use `JavaLine` for the mapping. Counting
+the two runtime checks alone would miss that shared owner.
+
+A separate question is whether Audit has enough evidence to suggest a release.
+[37h, D-6 and the slice table](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/.zazz/specifications/audit/37-java/37h-java-runtime-support.md#L149)
+defer the target to slice 2 with the vendor evidence. That is a scoped capability gap.
+
 ## What changed in review
 
 1. **One limit displaced another.** A Java-specific message replaced `deployment_unobserved`.
@@ -36,6 +49,15 @@ to tell the owner. These observations concern one review, through `302f11da7` on
    kept the existing status rule for this slice and allowed a temporary Java note in
    the digest and summary. Whether mixed evidence should yield `unknown` for every
    runtime remains open. Passing tests alone did not settle the product decision.
+4. **A setting could be present without affecting the answer.** In the
+   [third review](https://github.com/zazzcode/zazzles/pull/803#issuecomment-8127062295),
+   five of thirty public Maven parents produced `unknown` even though the project's
+   own release setting decided the level. The proposed repair compares the effective
+   answer with the profile off and on. It was still in progress at this review.
+
+The [discussion with the Audit lead](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127439113)
+distinguishes the temporary summary notice in item 3 from a change to shared policy.
+This evidence comes from Dependency Audit alone. No Code Scan run was part of it.
 
 ## Questions for later work
 

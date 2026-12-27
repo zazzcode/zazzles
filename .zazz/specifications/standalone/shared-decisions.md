@@ -39,6 +39,10 @@ upstream publication and approval of any proposed adapter structure or runtime p
   and a consumer that needs no language selection.
 - Verify that an unread declaration and an unavailable input cannot be mistaken for
   absence. Keep Audit evidence distinct from Code Scan architecture examples.
+- Use a worked routing rationale. Follow a shared mapping through two callers, then
+  check scope and exit conditions for a deferred capability and a temporary notice.
+  Verify that the evidence guidance covers partial readings, discriminating assertions,
+  unaffected controls, independent inputs and agreement across affected views.
 - Follow the Java examples back to [the review](https://github.com/zazzcode/zazzles/pull/803)
   and distinguish the owner's decision for that slice from an open general question.
   Check the architecture against the package map on `stage` at `a292a47c1`.
@@ -84,3 +88,21 @@ change and a general status for mixed evidence remain outside this contract.
 
 **Verification impact.** Compare selection, input interpretation and decision ownership
 separately. Check the counterexamples above and retain stricter product requirements.
+
+### 2026-12-27 — Clarify routing and evidence
+
+**Source.** The owner delegated the wording to the contributors in
+[#816](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127425932).
+[Review 817-1](https://github.com/zazzcode/zazzles/pull/817#issuecomment-8127421760)
+also requested a routing example, consistent contract terms and repeatable checks.
+
+**Changed sections.** [Verification](#acceptance-and-verification).
+
+**Rationale.** Separate callers can share an interpretation. A test can exercise the
+reader while missing the condition under review. Audit supplied the observed cases.
+
+**Summary.** Clarify source precision, scoped owner decisions and selective checks for
+reader rules within the same 22 files. Retain the existing finding sizes and scope.
+
+**Verification impact.** Trace the worked example and owner decisions to the cited
+review. Check the new cases above and give reproducible commands on the PR.

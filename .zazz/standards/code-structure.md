@@ -7,7 +7,10 @@ use [Markdown structure](markdown-structure.md).
 ## Shared decisions and readers
 
 Across Zazzles, start with [the shared rule](design-principles.md#2-one-rule-for-every-programming-language).
-Keep three responsibilities distinct.
+Name the question each function answers. If the same mapping or interpretation has
+to change in two places, give it one owner, even across packages. Callers may add
+information to its answer without working out the mapping again. Keep three
+responsibilities distinct.
 
 - **Selecting a reader.** When a capability needs language selection, give that choice
   one owner. Reuse its existing function or registration point from every caller.
@@ -17,7 +20,9 @@ Keep three responsibilities distinct.
   meaning. For example, a `.tool-versions` reader can take a tool name as input.
   Keep interpretation of a tool's version syntax local. A common CI provider and
   schema may allow one file walk. Two providers using YAML can mean different things
-  by the same key.
+  by the same key. Preserve the kind and precision of the source. In Dependency Audit,
+  distinguish a floor, range, line and exact release. A minimum version cannot
+  establish which release is installed.
 - **Applying policy.** Let shared logic decide status, confidence, limits and advice
   from the facts. Supply changing reference values as data with a source and date.
   A view can explain an observation without recalculating the outcome.
@@ -28,6 +33,18 @@ even when selection is indirect. Introduce a new abstraction only when it simpli
 a demonstrated use while preserving results. If a coverage view is needed, derive
 it from registrations or tests. Distinguish a registered reader from behavior a test
 actually exercises.
+
+Apply [review sizing](pr-process.md#review-passes-run-in-series) by
+[impact](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127425932). A
+different shared verdict for equivalent evidence normally warrants `[rock]`. Sound
+routing with only a missing rationale may warrant `[pebble]`. Both block approval.
+Keep stricter product checks, including those for [tracing repairs](bug-fixes.md#compare-tracing-defects-across-readers).
+
+### Desired ✅
+
+Two consumers need a version line. One also needs to know whether the declaration
+identifies an exact release. Both can use the same mapping and keep the additional
+detail where needed. See the [Audit example](../learnings/audit-java/shared-decisions.md#one-mapping-with-two-callers).
 
 See the [Code Scan package map](../architecture/README.md#language-adapters-and-the-shared-core)
 and [Dependency Audit lifecycle](../architecture/sca-design.md#runtime-lifecycle-reporting).
@@ -56,7 +73,7 @@ Rules:
   and `parse.Assemble` combines their reports. See the [change guide](../architecture/README.md#changing-a-language-reader-or-analyzer).
   `judge` owns model transport and claim gates. `walk` MUST remain independent of those stages. Future
   IR/graph/flow packages require actual consumers and a scoped contract.
-- The specification for a reader change MUST name the package that owns the syntax, the shared
+- The Code Scan specification for a reader change MUST name the package that owns the syntax, the shared
   consumer and the types crossing that boundary. Keep each syntax adapter small and test it beside
   the reader. Explain each dependency on another reader with a concrete use. For example,
   `langpy` delegates literal inline scripts to `langjs` in `scan/internal/langpy/browser.go`.

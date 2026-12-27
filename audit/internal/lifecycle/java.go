@@ -139,6 +139,9 @@ func (c *collector) gradleLevels(p model.Project) {
 			if place.name == "languageVersion" || place.name == "jvmToolchain" {
 				s.source = "gradle_toolchain"
 			}
+			if place.name == "languageVersion" && place.path != notPlain && !strings.Contains(strings.ToLower(place.path), "toolchain") {
+				continue // Kotlin's own setting of this name; it is Java's only in a toolchain.
+			}
 			var value []string
 			if slices.Contains(gradlePlain, place.path) {
 				value = gradleValue.FindStringSubmatch(text[place.end:])

@@ -134,9 +134,10 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   other code, the names `languageVersion`, `sourceCompatibility`, `targetCompatibility`, `jvmToolchain`,
   `options.release` and `setSourceCompatibility` or `setTargetCompatibility` are recorded with their line and
   `unsupported_syntax`, and name no Java line. That holds for `subprojects`, a task block or a condition in braces, for
-  example. A name inside a text or a comment is nothing.
-- **An open level beside a known one.** Every level of the build counts. When one of them names no line, the row keeps
-  the lines that are known and is `unknown`, or `eol` when a known line is.
+  example. A name inside a text or a comment is nothing. Kotlin has a `languageVersion` of its own; the name counts
+  for Java only in a toolchain.
+- **An open level beside a known one.** As for every runtime, the lines that are known decide the status. The row also
+  has the reason `unresolved` and the limit of the open level. Read them: the open level can be an older line.
 - **What names a line.** `1.8`, `8` and `8.0` are line 8. A vendor may stand before the number or after it, as in
   `temurin-17.0.9` or `21.0.2-tem`. A Gradle expression, a property that no file sets and a list of versions in one
   `java-version` name no line. Neither does `latest`.

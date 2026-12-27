@@ -117,10 +117,12 @@ func TestJavaRowStatus(t *testing.T) {
 			t.Errorf("open level %q: a saved declaration that also names a line is accepted", text)
 		}
 	}
-	// A level that is not known beside a known one: the known line stays, and the row is not supported.
-	for text, status := range map[string]string{"17": "unknown", "22": "eol"} {
+	// A level that is not known beside a known one: as in every runtime, the known line decides the
+	// status, and the row says with a reason and a limit that a level is open.
+	for text, status := range map[string]string{"17": "supported", "22": "eol"} {
 		_, rows := captureJava(t, "maven", assessed, nil, compilerLevel(text), maven.JavaLevel{File: "jobs/pom.xml", Line: 3, Field: "parent", Open: "parent_not_read"})
-		if r := row(t, rows, ".", "project"); r.Status != status || !slices.Equal(rowLines(r), []string{text}) || !slices.Contains(r.Reasons, "unresolved") {
+		if r := row(t, rows, ".", "project"); r.Status != status || !slices.Equal(rowLines(r), []string{text}) || !slices.Contains(r.Reasons, "unresolved") ||
+			!slices.Contains(r.Limits, "parent_not_read") {
 			t.Errorf("an open level beside %s: %+v", text, r)
 		}
 	}
@@ -316,6 +318,9 @@ func TestGradlePlaces(t *testing.T) {
 		// Other forms.
 		{"java {\n  setSourceCompatibility(7)\n}", "2 setSourceCompatibility open"},
 		{"kotlin { jvmToolchain(7) }", "1 jvmToolchain open"},
+		// Kotlin has a languageVersion of its own, which is no Java level. In a toolchain it is Java's.
+		{"kotlin {\n  compilerOptions {\n    languageVersion.set(KotlinVersion.KOTLIN_2_0)\n  }\n}\njava.sourceCompatibility = 11", "6 java.sourceCompatibility 11"},
+		{"kotlin { jvmToolchain { languageVersion.set(JavaLanguageVersion.of(7)) } }", "1 jvmToolchain open, 1 languageVersion open"},
 		{"java.toolchain.languageVersion.set(\n  JavaLanguageVersion.of(7))", "1 languageVersion open"},
 	} {
 		raw, _ := captureJava(t, "gradle", assessed, map[string]string{"build.gradle": tc.script})

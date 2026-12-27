@@ -102,7 +102,6 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 		Context: key.context, Status: "unknown", Reasons: []string{}, Governing: "none", Lines: []model.RuntimeLine{},
 		Listed: []model.RuntimeListed{}, Declarations: []string{}, Limits: []string{}}
 	var exact, floors []model.RuntimeDeclaration
-	openBuild := false
 	for _, d := range declarations {
 		row.Declarations = append(row.Declarations, d.ID)
 		row.Limits = append(row.Limits, d.Limits...)
@@ -118,8 +117,6 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 			floors = append(floors, d)
 		default:
 			row.Reasons = append(row.Reasons, d.Kind)
-			// Every level of a Java build counts, so one that is not known can be the oldest.
-			openBuild = openBuild || key.runtime == javaRuntime && key.environment == "project"
 		}
 	}
 	if len(declarations) == 0 {
@@ -171,7 +168,7 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 			row.Status = status.Status
 		}
 	}
-	if (matrixUnknown || openBuild) && row.Status == "supported" {
+	if matrixUnknown && row.Status == "supported" {
 		row.Status = "unknown"
 	}
 	if key.runtime == javaRuntime {

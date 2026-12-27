@@ -137,6 +137,13 @@ func TestJavaOpenLevelInText(t *testing.T) {
 			t.Errorf("%s lacks %q", name, want)
 		}
 	}
+	// The text of another runtime stays as it is.
+	for runtime, want := range map[string]bool{"java": true, "python": false} {
+		row := model.RuntimeRow{Runtime: runtime, Lines: []model.RuntimeLine{{Line: "17"}}, Reasons: []string{"unresolved"}}
+		if row.OpenLevel() != want {
+			t.Errorf("%s: an open level is %t, want %t", runtime, !want, want)
+		}
+	}
 }
 
 // TestJavaLevelWithSuppliedInventory: a parent in the repository is read for a project with a

@@ -32,7 +32,7 @@ type runtimeObservationRecord struct {
 }
 
 func bindRuntimeObservations(fs *flag.FlagSet, paths *[]string) {
-	fs.Func("runtime-evidence", "measured Node, Python or PHP runtime release JSON (repeatable)", func(value string) error {
+	fs.Func("runtime-evidence", "measured Node, Python, PHP or Java runtime release JSON (repeatable)", func(value string) error {
 		if value == "" || len(*paths) == 100 {
 			return errors.New("invalid runtime evidence file")
 		}
@@ -96,13 +96,14 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 var javaRelease = regexp.MustCompile(`^[0-9A-Za-z._+-]{1,64}$`)
 
 // exactRelease reports a measured release that names one release of its runtime: a semantic
-// version, or for Java what java -version prints, such as 1.8.0_402 or 17.0.9.
+// version, or for Java what java -version prints, such as 17.0.9, 1.8.0_402 or 21+35. The first
+// release of a line has the line's own number, 25, so that is a release here.
 func exactRelease(runtime, version string) bool {
 	if runtime != "java" {
 		return model.IsVersion(version)
 	}
-	_, exact := freshness.JavaLine(version)
-	return exact && javaRelease.MatchString(version)
+	line, _ := freshness.JavaLine(version)
+	return line != "" && javaRelease.MatchString(version)
 }
 
 // projects lists the manifest's projects with the status --ecosystems gave them.

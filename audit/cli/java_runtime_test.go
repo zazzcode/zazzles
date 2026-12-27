@@ -120,10 +120,11 @@ func TestOlderBundleWithoutJava(t *testing.T) {
 }
 
 // TestJavaMeasuredRelease: a record with what java -version printed gives an observed row, also in
-// the form that Java 8 prints. A line alone, an alias and a text with other characters are refused.
+// the form that Java 8 prints and for the first release of a line. An alias, a product's version and
+// a text with other characters are refused.
 func TestJavaMeasuredRelease(t *testing.T) {
 	at := time.Date(2026, 12, 26, 9, 0, 0, 0, time.UTC)
-	for version, line := range map[string]string{"1.8.0_402": "8", "17.0.9": "17", "11.0.9.1": "11"} {
+	for version, line := range map[string]string{"1.8.0_402": "8", "17.0.9": "17", "11.0.9.1": "11", "25": "25", "21+35": "21"} {
 		record := observationRecord(t, t.TempDir(), "java.json", ".", "java", version)
 		f := findings(t, javaRun(t, freshness.Embedded(), at, 0, map[string]string{}, "--runtime-evidence", record))
 		row := runtimeRow(t, f, ".", "observed:production", "")
@@ -135,7 +136,7 @@ func TestJavaMeasuredRelease(t *testing.T) {
 			t.Errorf("%s: a measured release leaves the project row with %v", version, project.Limits)
 		}
 	}
-	for _, version := range []string{"8", "1.8", "latest", "17.0.9 ", "17.0.9+<b>", "graalvm-22.3.1+java17"} {
+	for _, version := range []string{"latest", "17.0.9 ", "21 35", "17.0.9+<b>", "graalvm-22.3.1+java17"} {
 		record := observationRecord(t, t.TempDir(), "java.json", ".", "java", version)
 		javaRun(t, freshness.Embedded(), at, 2, map[string]string{}, "--runtime-evidence", record)
 	}

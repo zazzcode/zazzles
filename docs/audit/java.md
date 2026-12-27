@@ -60,7 +60,8 @@ file sets a level in another place, such as `subprojects { }` or `options.releas
 when the compiler settings use it, as they do under the Spring Boot parent.
 
 You can also give Audit a measured release, as a [runtime evidence record](how-it-works.md#runtime-lifecycle): the
-version that `java -version` prints, such as `17.0.9` or, for Java 8, `1.8.0_402`.
+version that `java -version` prints, such as `17.0.9`, `1.8.0_402` for Java 8, or `25` and `21+35` for the first
+release of a line. An alias such as `latest` is refused.
 
 ### What the report says
 

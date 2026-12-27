@@ -160,14 +160,18 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   the level that the POM states, names no line and has `parent_not_read`. No request is added. For a project with a
   supplied inventory, Audit reads the project's own `pom.xml` and its parents in the repository. It reads no documents of
   Maven Central for such a project, so a parent there counts as read only when another project of the run needed it.
-- **Parts of Maven that Audit does not follow.** In three cases, in the POM or in a parent, the declaration names no line
-  and has `unsupported_syntax`: an `<execution>` of the compiler plugin sets a level; a compiler plugin that sets a level
-  has an `<inherited>` that is not `true`; or a profile sets a level and Audit cannot judge its condition, as with a JDK,
-  an operating system or a file. The declaration then points at that setting. It is open also when both levels are equal.
-- **What Audit does not see in a profile.** A profile with such a condition counts as off, as it does when the packages
-  are resolved. Audit sees it only when the profile itself sets a level. It does not see a profile that sets a property
-  which the level uses, such as `java.version`, or one that turns off a profile which is on by default. In Gradle, a
-  toolchain that is set with `convention(...)` is passed over.
+- **Parts of Maven that Audit does not follow.** In two cases, in the POM or in a parent, the declaration names no line
+  and has `unsupported_syntax`: an `<execution>` of the compiler plugin sets a level, or a compiler plugin that sets a
+  level has an `<inherited>` that is not `true`. The declaration then points at that setting.
+- **A Maven profile that the files do not decide.** Audit cannot judge a condition about the JDK, the operating system
+  or a file. It works out the level with all such profiles off, and then once for each of them, with that profile on.
+  When every answer names the same line, that is the level; `1.8` and `8` are the same line. So a profile of a parent
+  changes nothing when the project's own setting goes before it. When one answer differs, the declaration names no
+  line and has `unsupported_syntax`. It points at the setting of that answer, or at the profile when that answer has no
+  level.
+- **The limits of that rule.** When a POM and its parents have more than 32 such profiles, the level is open. Audit
+  does not see two such profiles that change the level only together.
+- **A Gradle convention.** A toolchain that is set with `convention(...)` is passed over.
 - **A POM with packaging `pom`** compiles no code, so it states no level. A module that inherits its level names
   the place that writes it.
 - **Azure pipelines.** A pipeline is read for Java only. One that is over 1 MiB or cannot be read is

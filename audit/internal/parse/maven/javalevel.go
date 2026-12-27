@@ -6,11 +6,13 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"deps.dev/util/maven"
 )
 
 // JavaLevel is the Java level that the code of a POM file is built for, at the place that writes
-// it. Text is the value after its properties are replaced, empty when only an unread parent can
-// state one.
+// it. Text is the value after its properties are replaced, empty when the place is not a level: a
+// parent that was not read, or a profile that takes the level away.
 type JavaLevel struct {
 	File  string // the file of the target that writes the value, or that names the parent which does
 	Line  int
@@ -24,8 +26,15 @@ type JavaLevel struct {
 
 const (
 	parentNotRead     = "parent_not_read"    // a parent that was not read can set another level
-	settingNotModeled = "unsupported_syntax" // see notModeled
+	settingNotModeled = "unsupported_syntax" // see notModeled and levelReader.other
 )
+
+// maxUnjudged bounds the answers that one POM needs. keycloak-parent, a large public parent, has 16
+// such profiles; this is twice that.
+const maxUnjudged = 32
+
+// alwaysMet is a condition that judge answers with met: a build is given no property of this name.
+var alwaysMet = maven.Activation{Property: maven.ActivationProperty{Name: "!zazzles.off"}}
 
 // Held answers from the documents that h has read. It sends no request, also when h is nil.
 func (h *HTTPRegistry) Held() Registry { return heldRegistry{h} }
@@ -64,30 +73,26 @@ func JavaLevelOf(ctx context.Context, registry Registry, file string, opts Optio
 	if line == nil {
 		line = []*pom{p}
 	}
-	m, err := r.mergeLine(p, line, "")
+	l := newLevelReader(r, line)
+	s, found, err := l.answer()
 	if err != nil {
 		return JavaLevel{}, false
 	}
-	l := levelReader{m: m, trees: map[*pom]*element{}, texts: map[*pom][]byte{}, source: r.source}
-	l.compilers = l.findCompilers()
-	open := ""
-	s, found := l.notModeled()
-	if found {
-		open, s.value = settingNotModeled, strings.TrimSpace(m.text(s.text))
-	} else if s, found = l.first(); found {
-		s = l.follow(s)
-	}
 	if parentErr != nil {
-		open = parentNotRead
-		if last := line[len(line)-1]; !found {
+		if last := l.line[len(l.line)-1]; !found {
 			s = stated{pom: last, field: "parent", element: l.tree(last).child("parent")}
 		}
-	} else if !found {
+		s.open, found = parentNotRead, true
+	} else if s.open == "" {
+		if other, differs := l.other(s, found); differs {
+			s, found = other, true
+			s.open = settingNotModeled
+		}
+	}
+	if !found {
 		return JavaLevel{}, false
 	}
-	level := l.at(file, s)
-	level.Open = open
-	return level, true
+	return l.at(file, s), true
 }
 
 // stated is one place that states a level: the element, its text and the text's value.
@@ -95,14 +100,90 @@ type stated struct {
 	pom                *pom
 	element            *element
 	field, text, value string
+	open               string // why the value does not decide the level, "" when it does
 }
 
 type levelReader struct {
-	m         *model
-	source    *source
+	reader    *reader
+	line      []*pom // copies: other changes the conditions of their profiles
 	trees     map[*pom]*element
 	texts     map[*pom][]byte
+	m         *model
 	compilers []compiler
+}
+
+// newLevelReader copies a line of POMs without its dependencies, which decide no level.
+func newLevelReader(r *reader, line []*pom) levelReader {
+	l := levelReader{reader: r, trees: map[*pom]*element{}, texts: map[*pom][]byte{}}
+	for _, p := range line {
+		own := *p
+		own.project.Dependencies, own.project.DependencyManagement = nil, maven.DependencyManagement{}
+		own.project.Profiles = slices.Clone(p.project.Profiles)
+		for i := range own.project.Profiles {
+			profile := &own.project.Profiles[i]
+			profile.Dependencies, profile.DependencyManagement = nil, maven.DependencyManagement{}
+		}
+		l.line = append(l.line, &own)
+	}
+	return l
+}
+
+// answer works out the level with the conditions that the profiles of the line have now.
+func (l levelReader) answer() (stated, bool, error) {
+	m, err := l.reader.mergeLine(l.line[0], l.line, "")
+	if err != nil {
+		return stated{}, false, err
+	}
+	l.m = m
+	l.compilers = l.findCompilers()
+	if s, found := l.notModeled(); found {
+		s.open, s.value = settingNotModeled, strings.TrimSpace(m.text(s.text))
+		return s, true, nil
+	}
+	s, found := l.first()
+	if found {
+		s = l.follow(s)
+	}
+	return s, found, nil
+}
+
+// other works out the level once more for each profile whose condition the files do not answer, with
+// that profile on, and returns the place of the first answer that is not the given one. An answer
+// without a place, and a profile that is one too many, are named by the profile itself.
+func (l levelReader) other(level stated, found bool) (stated, bool) {
+	tried := 0
+	for _, p := range l.line {
+		for i, judged := range judgeProfiles(p.project.Profiles, "") {
+			if judged.verdict != noJavaLevel && judged.verdict != notRead {
+				continue
+			}
+			place := stated{pom: p, field: "profiles.profile"}
+			if written := l.tree(p).all("profiles", "profile"); i < len(written) {
+				place.element = written[i]
+			}
+			if tried++; tried > maxUnjudged {
+				return place, true
+			}
+			profile := &p.project.Profiles[i]
+			profile.Activation = alwaysMet
+			s, ok, err := l.answer()
+			profile.Activation = judged.profile.Activation
+			switch {
+			case err != nil, found && !ok:
+				return place, true
+			case ok && (s.open != "" || !sameLevel(s.value, level.value)):
+				return s, true
+			}
+		}
+	}
+	return stated{}, false
+}
+
+// sameLevel reports whether two texts name one Java line, as 1.8 and 8 do. A text that names none is
+// equal only to itself.
+func sameLevel(a, b string) bool {
+	line := javaFeature(a)
+	return a == b || line != "" && line == javaFeature(b)
 }
 
 // tree returns the elements of a POM of the line. It was parsed before, so it parses again.
@@ -110,9 +191,9 @@ func (l levelReader) tree(p *pom) *element {
 	if tree := l.trees[p]; tree != nil {
 		return tree
 	}
-	data := l.source.documents[p.held.document()]
+	data := l.reader.source.documents[p.held.document()]
 	if p.inTarget() {
-		data = l.source.files[p.path]
+		data = l.reader.source.files[p.path]
 	}
 	text := decodedBytes(data)
 	tree := &element{}
@@ -192,15 +273,7 @@ func (l levelReader) findCompilers() []compiler {
 	var found []compiler
 	for _, place := range compilerPlaces {
 		for _, layer := range l.m.layers {
-			project := l.tree(layer.pom)
-			var sections []*element
-			for i, profile := range project.all("profiles", "profile") {
-				if i < len(layer.profiles) && layer.profiles[i].active {
-					sections = append(sections, profile)
-				}
-			}
-			slices.Reverse(sections)
-			for _, section := range append(sections, project) {
+			for _, section := range l.sections(layer) {
 				found = append(found, compilersIn(layer.pom, section, place)...)
 			}
 		}
@@ -208,9 +281,22 @@ func (l levelReader) findCompilers() []compiler {
 	return found
 }
 
+// sections lists the parts of a POM that are in force: the last active profile first, the main part
+// last.
+func (l levelReader) sections(of layer) []*element {
+	project := l.tree(of.pom)
+	sections := []*element{project}
+	for i, profile := range project.all("profiles", "profile") {
+		if i < len(of.profiles) && of.profiles[i].active {
+			sections = append(sections, profile)
+		}
+	}
+	slices.Reverse(sections)
+	return sections
+}
+
 // notModeled finds a setting that can decide the level by rules of Maven that are not followed
-// here: a level inside an execution, a level of a plugin that its modules may not inherit, or a level
-// in a profile whose condition the files do not answer.
+// here: a level inside an execution, or a level of a plugin that its modules may not inherit.
 func (l levelReader) notModeled() (stated, bool) {
 	for _, c := range l.compilers {
 		if s, ok := c.executionLevel(); ok {
@@ -219,39 +305,6 @@ func (l levelReader) notModeled() (stated, bool) {
 		_, states := c.level()
 		if inherited := c.element.child("inherited"); states && inherited != nil && inherited.text != "" && inherited.text != "true" {
 			return c.states(inherited, "inherited"), true
-		}
-	}
-	for _, layer := range l.m.layers {
-		for i, profile := range l.tree(layer.pom).all("profiles", "profile") {
-			if i < len(layer.profiles) && (layer.profiles[i].verdict == noJavaLevel || layer.profiles[i].verdict == notRead) {
-				if s, ok := levelIn(layer.pom, profile); ok {
-					s.field = "profiles." + s.field
-					return s, true
-				}
-			}
-		}
-	}
-	return stated{}, false
-}
-
-// levelIn finds a level that a profile states itself, by a property or in the compiler plugin.
-func levelIn(p *pom, profile *element) (stated, bool) {
-	for _, part := range levelParts {
-		name := "maven.compiler." + part
-		for _, setting := range profile.all("properties", name) {
-			if setting.text != "" {
-				return stated{pom: p, element: setting, text: setting.text, field: "properties." + name}, true
-			}
-		}
-	}
-	for _, place := range compilerPlaces {
-		for _, c := range compilersIn(p, profile, place) {
-			if s, ok := c.level(); ok {
-				return s, true
-			}
-			if s, ok := c.executionLevel(); ok {
-				return s, true
-			}
 		}
 	}
 	return stated{}, false
@@ -274,18 +327,16 @@ func (l levelReader) property(name string) (stated, bool) {
 	if !ok || defined.text == "" {
 		return stated{}, false
 	}
-	project := l.tree(defined.pom)
-	sections := []*element{project}
-	if defined.profile != "" {
-		sections = slices.DeleteFunc(project.all("profiles", "profile"), func(p *element) bool {
-			id := p.childText("id")
-			return id != defined.profile && (id != "" || defined.profile != defaultProfile)
-		})
-	}
 	s := stated{pom: defined.pom, field: "properties." + name, text: defined.text}
-	for _, section := range sections {
-		if places := section.all("properties", name); len(places) > 0 {
-			s.element = places[len(places)-1]
+	for _, layer := range l.m.layers {
+		if layer.pom != defined.pom {
+			continue
+		}
+		for _, section := range l.sections(layer) {
+			if places := section.all("properties", name); len(places) > 0 {
+				s.element = places[len(places)-1]
+				break
+			}
 		}
 	}
 	return s, true
@@ -309,14 +360,14 @@ func (l levelReader) follow(s stated) stated {
 // at names the place in the target: the element itself, or, for a document of the registry, the
 // parent of the last file of the target before it.
 func (l levelReader) at(file string, s stated) JavaLevel {
-	level := JavaLevel{File: file, Field: s.field, Text: s.value}
+	level := JavaLevel{File: file, Field: s.field, Text: s.value, Open: s.open}
 	from, place := s.pom, s.element
 	if !from.inTarget() {
 		level.FromRegistry = true
 		level.Field += " of " + from.held.String()
-		for _, layer := range l.m.layers {
-			if layer.pom.inTarget() {
-				from = layer.pom
+		for _, p := range l.line {
+			if p.inTarget() {
+				from = p
 			}
 		}
 		place = l.tree(from).child("parent")

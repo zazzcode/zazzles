@@ -56,17 +56,21 @@ Audit runs nothing. It reads the files of the project.
 
 **The line is what the build files state in the places that Audit reads.** Something else can set another level: another
 script (the `subprojects` block of a root script, a convention plugin), a plugin, a compiler argument, or the command line
-(also `.mvn/maven.config`). A Maven profile with a condition about the JDK, the system or a file can also change a
-property that the level uses. Audit does not see that. A measured release decides which Java runs.
+(also `.mvn/maven.config`). Audit does not see that. It also passes over a Gradle toolchain that is set with
+`convention(...)`. A measured release decides which Java runs.
 
 Where Audit sees that a level is open, that level names no line, and the report shows the place:
 
 - a parent POM could not be read
 - an execution of the compiler plugin sets a level
-- a profile sets a level, and its condition is about the JDK, the system or a file
+- a Maven profile changes the Java line when it is on, and its condition is about the JDK, the system or a file
 - a Gradle file sets a level in another place, such as `subprojects { }` or `options.release`
 
-The state is then unknown. When another level of the project is known, that one gives the state, and the report says
+Audit cannot know whether such a profile is on. So it works out the level without these profiles, and once more with
+each of them on. When every answer names the same line, the level is known.
+[The rule and its limits](reference/rules/lifecycle.md#the-java-line)
+
+When a level is open, the state is unknown. When another level of the project is known, that one gives the state, and the report says
 that a level is not known. A `java.version` property counts when the compiler settings use it, as they do under the
 Spring Boot parent.
 

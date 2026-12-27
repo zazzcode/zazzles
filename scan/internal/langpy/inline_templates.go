@@ -3,7 +3,6 @@ package langpy
 import (
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -162,63 +161,17 @@ func (s *pythonSet) attributeSet(name string) bool {
 	})
 }
 
-// joinedLiterals returns the text of a literal, of literals next to each other or joined with
-// +, as the code spells it, when the page of that text is the page that Python renders.
+// joinedLiterals returns the text of a literal, of literals next to each other or joined with +.
+// It is known when the source spells the text that Python has: each literal is raw or has no
+// backslash. An escape can hide a tag of the template, or the place where an output stands.
 func joinedLiterals(m *pythonModule, n *sitter.Node) (string, bool) {
 	text, ok := spelledLiterals(m, unwrapped(n))
-	var read strings.Builder
 	pyWalk(n, func(part *sitter.Node) {
-		if part.Kind() == "string" && ok {
-			var value string
-			value, ok = literalValue(m, part)
-			read.WriteString(value)
+		if part.Kind() == "string" && strings.Contains(pyText(m, part), "\\") && !strings.ContainsAny(pyText(m, part.Child(0)), "rR") {
+			ok = false
 		}
 	})
-	return text, ok && samePage(text, read.String())
-}
-
-// samePage reports that two spellings of a template have the same tags, and that each output
-// stands in the same place of the HTML in both.
-func samePage(spelled, read string) bool {
-	if !slices.Equal(pythonJinjaTag.FindAllString(spelled, -1), pythonJinjaTag.FindAllString(read, -1)) ||
-		!slices.Equal(pythonJinjaOutput.FindAllString(spelled, -1), pythonJinjaOutput.FindAllString(read, -1)) {
-		return false
-	}
-	outputs := pythonJinjaOutput.FindAllStringIndex(read, -1)
-	for i, at := range pythonJinjaOutput.FindAllStringIndex(spelled, -1) {
-		if parse.HTMLOutputContext(spelled[:at[0]]) != parse.HTMLOutputContext(read[:outputs[i][0]]) {
-			return false
-		}
-	}
-	return true
-}
-
-// literalValue returns the text that Python has for a literal. An escape that Go does not read
-// in the same way is not known: a character by its name, an octal number of one or two digits,
-// a line that goes on in a file with CR LF.
-func literalValue(m *pythonModule, n *sitter.Node) (string, bool) {
-	text, ok := pyLiteral(m, n)
-	if source := pyText(m, n); !ok || strings.ContainsAny(source[:strings.IndexAny(source, `"'`)], "rR") {
-		return text, ok
-	}
-	var out strings.Builder
-	for text != "" {
-		r, _, rest, err := strconv.UnquoteChar(text, 0)
-		switch {
-		case err == nil:
-			out.WriteRune(r)
-			text = rest
-			continue
-		case len(text) < 2 || strings.ContainsRune("NxuU01234567\r", rune(text[1])):
-			return "", false
-		case text[1] == '\'' || text[1] == '"':
-			out.WriteByte(text[1])
-		case text[1] != '\n': // no escape: Python keeps both characters
-			out.WriteString(text[:2])
-		}
-		text = text[2:]
-	}
-	return out.String(), true
+	return text, ok
 }
 
 // spelledLiterals returns the source text between the quotes of the literals.

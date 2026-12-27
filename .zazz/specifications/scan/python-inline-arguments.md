@@ -55,10 +55,8 @@ What follows from "keep and add":
    that function. For a name of the file, none stands anywhere in the file, and no code of the project
    assigns to an attribute of that name. An `import *` counts as a binding of every name of the file, wherever it stands.
 
-The reader has a literal as the source spells it, so an escape could hide a tag. A literal that is not raw and has
-a backslash is known only when the text that Python has shows the same page: every `{{ … }}` and `{% … %}` is
-the same, character by character, and every output stands in the same place of the HTML (text, attribute, script, …)
-in both. An escape that the reader does not decode is not known.
+A literal is known only when its spelling is the text that Python has: it is raw, or it has no backslash.
+In a join that holds for every literal. A key of a mapping with a backslash is not read either.
 
 A text cannot change, so reads do not count. Every form that is not known to only read a name is a binding, so
 there is no list of ways to set one. The value that the reader has is not asked: it can be one of several texts
@@ -95,10 +93,9 @@ Those of the text are gaps too, pinned in `TestPythonInlineArgumentsWrittenText`
 - A mix of both joins (`'a' + ('b' 'c')`), an entry of a container (`D['t']`), an attribute of a class (`Page.t`)
   and an f-string without values are constant and not accepted either.
 - A name of the file is not known when the file has an `import *` anywhere, also when an unconditional `T = '…'` follows it.
-- An escape inside a tag is not accepted, also when the page is the same: `{{ url_for(\'home\') }}` in a text with single
-  quotes. Nor are escaped quotes around an output, `<a class=\"{{ q }}\">`: the reader does not see the attribute in the
-  source spelling. Nor is a character by its name (`\N{…}`), an octal escape of one or two digits, or a line that goes on
-  (`\` at its end) in a file with CR LF. By position the record stays the one of `stage`.
+- An ordinary text with any escape is not known: `\n`, `\t`, `\"`, `\'`, `\\`, `\u2014`, or a line that goes on with `\` at its
+  end. By position it keeps the record of `stage` and the route gets the gap. By name or in a mapping the records of `stage` stay, with
+  the gap. [Issue 844](https://github.com/zazzcode/zazzles/issues/844) is about reading the decoded text everywhere.
 - A name that is set through a namespace object (`setattr(pages, 'CARD', …)`, `sys.modules[…].__dict__`) or through an
   alias of `exec` or `globals` is not seen.
 
@@ -128,13 +125,13 @@ record and request read:
 
 | Record of `stage` | Now | Count |
 |---|---|---|
-| XSS, raw | `encoded` | 56 |
-| XSS, raw | `unknown`, with the gap | 52 |
+| XSS, raw | `encoded` | 52 |
+| XSS, raw | `unknown`, with the gap | 50 |
 | XSS, `unknown` | `encoded` | 8 |
 | XSS, `encoded` | `unknown` | 132 |
-| Template injection | removed, in 336 programs | – |
+| Template injection | removed, in 326 programs | – |
 
-**A true raw can become `unknown`.** In 4 of the 52 the entry is replaced by markup after the dictionary is
+**A true raw can become `unknown`.** In 4 of the 50 the entry is replaced by markup after the dictionary is
 built (`ctx['q'] = Markup(q)`, written with `{{ q }}` or `{{ q|e }}`). The page does not escape it, so the raw
 of `stage` is true there. The reader does not follow the change, so the record is `unknown`, with the gap.
 
@@ -177,12 +174,12 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 `TestPythonInlineArgumentsAgreeWithNamedForm` searches instead of listing. It builds 990 programs: 26 ways
 to give the data, 10 texts and 3 places for the text, and 14 more texts with 5 of the ways. Those are alternatives
 (`or`, `if`/`else`, `if not t`, `try`, a second assignment, a fallback of the file, an element, an `import *` with a
-fallback), an escaped tag, and the other known forms. Each is compared with the program
+fallback, a text with an escape) and the other known forms. Each is compared with the program
 that gives the text by position and the data by name. No program may credit an escape that the named form
 does not have, lose a raw value without the gap at the call, lose a request read, or leave nothing. A text that is
 not known must have the gap in both, and the template record next to it when it is not given by position. One way to give the data is exempt from the third property:
 `{'q': '', **request.args}`, which the reader does not have. For a text by position, a gap of the report for
-an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 561 fail on `stage`, 30 on `dbeb992fd`, none now.
+an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 571 fail on `stage`, none now.
 `TestPythonInlineArgumentsKeepsTemplateRecord` holds the rule for the records of `stage`.
 
 ## Implementation and review change log
@@ -196,6 +193,7 @@ an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 561 fail on `
 - Pass 6 found texts that are only one of several possible ones. The mark on the value is removed, and a text is
   known only where it is written in the code, by the rule of the mapping.
 - Pass 7 found an `import *` before a conditional assignment and an escape that hides a tag. Both were credited as
-  known, outside of what the owner accepted. The `import *` now counts wherever it stands, and an escape may not change the page.
-- Pass 8 found an escape that moves an output from text into an attribute. Each output must now stand in the same place
-  in both spellings. Escaped quotes around an output are a limit since then.
+  known, outside of what the owner accepted. The `import *` now counts wherever it stands, and an escape could not change the tags.
+- Pass 8 found an escape that moves an output from text into an attribute. Each output had to stand in the same place in both spellings.
+- Pass 9 found an escape that hides the place that a parent template gives. That was the third pass in a row on escapes, so the
+  stop rule was applied: the comparison of the two spellings is removed, and a literal with an escape is not known.

@@ -126,7 +126,7 @@ func TestPythonInlineArgumentsAgreeWithNamedForm(t *testing.T) {
 		{"", "('<p>' + '{{ q }}</p>')", true, true},
 		{"", "STAR", false, true},
 		{"", `'<p>{{ q }}\x7b\x7b q|safe \x7d\x7d</p>'`, false, true},
-		{"", `'<p>{{ q }}</p>\n'`, true, true},
+		{"", `'<p>{{ q }}</p>\n'`, false, true},
 	} {
 		texts = append(texts, other)
 	}

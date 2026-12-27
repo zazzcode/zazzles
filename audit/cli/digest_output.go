@@ -138,6 +138,17 @@ func (b bundle) inventorySource(i int, p model.Project) (*depdigest.InventorySou
 	for _, r := range packages.Releases {
 		source.Releases[r.Name] = r.Versions
 	}
+	if policy := b.inventoryAgePolicy(packages); policy.Minutes > 0 {
+		source.MinReleaseAge = policy.Minutes
+		source.AgeState = func(name, version string) string {
+			for _, r := range packages.Releases {
+				if r.Name == name {
+					return maveninv.AgeState(r, version, policy)
+				}
+			}
+			return "unknown"
+		}
+	}
 	for _, l := range packages.Limits {
 		// A kind without words stands in no report, so nothing sends the reader to its names.
 		if l.Kind != inventory.Supplied && len(l.Subjects) > 0 && model.InventoryLimit(l.Kind, l.Subjects) != "" {

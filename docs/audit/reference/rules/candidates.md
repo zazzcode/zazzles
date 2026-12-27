@@ -201,8 +201,8 @@ release that changes the packages its installed release provides or replaces sta
 
 ## Release age
 
-By default, Audit waits one day before recommending a new npm, pnpm or Yarn release,
-including a security fix. This waiting period, sometimes called a dependency
+By default, Audit waits one day before recommending a new npm, pnpm, Yarn, Maven or Gradle
+release, including a security fix. This waiting period, sometimes called a dependency
 cooldown, gives registries time to withdraw compromised releases. It cannot
 guarantee that a release is safe. Audit measures age from registry publication
 to the saved assessment time.
@@ -210,7 +210,10 @@ to the saved assessment time.
 The effective minimum is the longer of Audit's floor and the project's minimum.
 Use `--min-release-age` in whole minutes. For example, `72h` raises the floor
 to three days and `0` disables only Audit's floor. Composer and Python releases
-have no floor.
+have no floor. Maven and Gradle projects have the floor alone, also without
+`--remediation-facts`: Audit reads no minimum from their files.
+[The age of a Maven fix target](ecosystems.md#age-of-a-fix-target) says how Audit reads the time and
+what the reports show.
 
 | Project setting | Unit |
 |---|---|

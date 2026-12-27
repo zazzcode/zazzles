@@ -142,6 +142,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if canPrompt {
 		stdin = bufio.NewReader(env.Stdin)
 	}
+	b.minReleaseAge = detail.minReleaseAge
 	for i := range b.Manifest.Projects {
 		b.runProject(i, target, env, stdin, stderr, *timeout)
 	}

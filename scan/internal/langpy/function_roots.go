@@ -273,7 +273,15 @@ func (p *recordPicker) add(root analysis.Span, tmp *analysis.AnalysisReport, rou
 // commit adds the chosen records with their entries, and the gaps of each function that
 // was read: a failure always, the rest with the records.
 func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
-	slices.SortStableFunc(p.found, func(a, b foundRecord) int { return a.order - b.order })
+	slices.SortStableFunc(p.found, func(a, b foundRecord) int {
+		if a.use.Added != b.use.Added { // what statement_calls.go adds takes no place of another record
+			if a.use.Added {
+				return 1
+			}
+			return -1
+		}
+		return a.order - b.order
+	})
 	taken, over := map[string][]foundRecord{}, map[string]int{}
 	used, keep := map[string]bool{}, map[*analysis.AnalysisReport][]analysis.CandidateUse{}
 	var order []*analysis.AnalysisReport

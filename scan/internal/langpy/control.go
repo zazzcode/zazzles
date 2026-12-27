@@ -78,6 +78,11 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)
+		if last := n.ChildByFieldName("alternative"); last != nil { // it runs when no break ends the loop
+			e := f.clone()
+			e.block(pyBody(last))
+			f.merge(f.clone(), e)
+		}
 	case "import_statement", "import_from_statement":
 		// Local imports are resolved with lexical shadowing checks at their use sites.
 		temp := *f.module
@@ -241,6 +246,7 @@ func (f *pythonFlow) withBlock(n *sitter.Node) bool {
 		if c.Kind() == "with_clause" {
 			for j := uint(0); j < c.NamedChildCount(); j++ {
 				item := c.NamedChild(j)
+				before := f.valuesBefore(item)
 				v := item.ChildByFieldName("value")
 				if v == nil && item.NamedChildCount() > 0 {
 					v = item.NamedChild(0)
@@ -254,8 +260,8 @@ func (f *pythonFlow) withBlock(n *sitter.Node) bool {
 				} else {
 					f.eval(v)
 				}
+				f.readRest(since, before, item)
 			}
-			f.readRest(since, nil, c)
 		}
 	}
 	return f.block(n.ChildByFieldName("body"))
@@ -304,7 +310,7 @@ func (f *pythonFlow) tryBlock(n *sitter.Node) bool {
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		c := n.NamedChild(i)
-		if c.Kind() != "except_clause" {
+		if c.Kind() != "except_clause" && c.Kind() != "except_group_clause" {
 			continue
 		}
 		branch := base.clone()

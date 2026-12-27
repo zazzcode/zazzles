@@ -264,7 +264,7 @@ func (f *pythonFlow) staticCallable(call *sitter.Node) *pythonBoundCallable {
 	guessed := ""
 	h := &pythonStatic{guessed: &guessed, set: f.set, module: f.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &routes}
 	for k, v := range f.env {
-		if v.known != "" {
+		if v.constant {
 			h.env[k] = staticText(v.literal)
 		} else {
 			h.env[k] = staticUnknown()

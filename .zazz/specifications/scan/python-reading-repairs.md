@@ -142,22 +142,25 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 **1. A branch is left out only when its condition is decided by known values.** Before, each value made of constants counted as known, also when its text was not: one of a table, the result of a call, `p + 'b'`, `-1`.
 
 - A value is known when it is a literal that came here through plain names: an assignment, a parameter, two branches that set the same. Every other expression takes the mark away. So no list of operations is needed, and a new one is safe by default.
-- A name is not known where something else can bind it: a loop, `with`, `except`, `import`, `:=`, `global` or `nonlocal`, an unpacking. Inside a loop, a name that the loop sets is not known. In an inner function, a name with a second assignment is not known.
+- A name is known only when its parameters and plain assignments are all that binds it, and each assignment stands in straight code or in an `if`. In any other place (a loop, `try`, `with`, `match`) and with any other binding (`import`, `:=`, `nonlocal`, an unpacking) the name is not known.
+  This is asked at each use of the name, also when its value is copied or given to a function.
+- Not known either: the default value of a parameter, because code that is not read can give another; a parameter of a function that calls itself; in an inner function, a name with a second assignment; a text with an escape, and bytes.
 - Decided are `==`, `!=`, `and`, `or`, `not` and the truth of a value, for texts, integers, `True`, `False` and `None`. Values of different kinds compare as in Python, and where that is not clear (`1 == True`) the branch is read.
 
 **2. After a statement, each of its calls that no reader has read is read by itself.** The flow notes which calls it reads. A statement asks for the others, wherever they stand: a key, a slice, an unpacking, a target, a default value, a decorator, the body of a class.
 
 - Such a call is noted and runs after all old records, as in slice 1. It gets the values from before the statement. Its result goes nowhere.
-- A lambda or a comprehension around it, or in it, has its own names.
-- In a function that is read without a route, the call is read at once, because such an entry exists only when it has a record. The function that it calls keeps its own record.
+- A lambda, a comprehension or a class around it has its own names.
+- In a function that is read without a route, the call is read at once, because such an entry exists only when it has a record. The function that it calls keeps its own record, and where only four functions get a record of one operation, the old ones go first.
 - Limits for each entry, with one `work_limit` gap: 256 such calls, 24 functions entered with depth 3, 8 comprehensions around one call.
 
-**The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`, and `(go)(w)` as one of `(go)`. The file is parsed once more with spaces for these marks, so every reader gets the name, and no place moves.
+**The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`. The file is parsed once more with a space for such a star, so every reader gets the name, and no place moves. For `(go)(w)` the readers of a call take the name in the parentheses.
+The `else` of a loop and `except*` were not read at all. They are read now.
 
-**What changes in old records:** a branch that was left out without reason is read, so a record can get one more source. The two marks above can give a call a target that it did not have.
+**What changes in old records:** a branch that was left out without reason is read, so a record can get one more source. The star and the parentheses can give a call a target that it did not have. As always, a function that a route now reaches this way has no entry of its own beside the route.
 Everything else follows the one rule, and each test case compares the report with rule 2 off and on.
 
-**Not done:** the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; `(go)(w)` with a line break in the parentheses.
+**Not done:** the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; two functions that call each other, where only the inner call takes the branch.
 A lambda or a comprehension that the old path reads still uses the outer value of a name that it binds itself. That can only add a record that is not true, and removing it would change old records.
 
 **The five questions:** (1) A call runs, and the reader did not look there or took its branch for dead. (2) The two rules; a key, a decorator and `while` for the second, a table, a call and a loop for the first.

@@ -74,9 +74,18 @@ func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue)
 		at.note(notedCall{call: call, alone: true})
 		return
 	}
-	s := at.clone()
-	s.work, s.lateWork, s.inputs = f.aloneWork, nil, maps.Clone(f.inputs)
+	b := f.aloneBudget
+	if b.noted >= aloneCalls {
+		b.leaveOut(f.module, call)
+		return
+	}
+	b.noted++
+	s, uses := at.clone(), len(f.report.Uses)
+	s.budget, s.work, s.lateWork, s.inputs = b, &b.work, nil, maps.Clone(f.inputs)
 	s.runAlone(call)
+	for i := uses; i < len(f.report.Uses); i++ {
+		f.report.Uses[i].Added = true
+	}
 }
 
 // runAlone reads a call that readRest found, and then the calls that this has left in it.
@@ -96,7 +105,7 @@ func (f *pythonFlow) openScopes(call *sitter.Node) {
 	}
 	var around []*sitter.Node
 	deep := 0
-	for p := call.Parent(); p != nil && p.Kind() != "block" && p.Kind() != "module"; p = p.Parent() {
+	for p := call.Parent(); p != nil && !sameNode(p, f.route.fn) && !(p.Kind() == "function_definition" && holds(p.ChildByFieldName("body"))); p = p.Parent() {
 		around = append(around, p)
 		if comprehensions[p.Kind()] {
 			deep++
@@ -105,6 +114,9 @@ func (f *pythonFlow) openScopes(call *sitter.Node) {
 	for _, scope := range slices.Backward(around) {
 		if scope.Kind() == "lambda" && holds(scope.ChildByFieldName("body")) {
 			f.ownNames(scope.ChildByFieldName("parameters"))
+		}
+		if scope.Kind() == "class_definition" && holds(scope.ChildByFieldName("body")) {
+			f.classNames(scope, call)
 		}
 		if !comprehensions[scope.Kind()] {
 			continue
@@ -120,7 +132,7 @@ func (f *pythonFlow) openScopes(call *sitter.Node) {
 			var items pythonValue
 			if deep <= openedScopes {
 				quiet := f.clone()
-				quiet.report, quiet.work, quiet.repeats = &analysis.AnalysisReport{}, new(int), true
+				quiet.report, quiet.work, quiet.repeats, quiet.read = &analysis.AnalysisReport{}, new(int), true, nil
 				items = quiet.eval(c.ChildByFieldName("right"))
 			} else if f.budget != nil {
 				f.budget.leaveOut(f.module, call)
@@ -129,6 +141,23 @@ func (f *pythonFlow) openScopes(call *sitter.Node) {
 			f.loopItems(c.ChildByFieldName("left"), items)
 		}
 	}
+}
+
+// classNames takes the values from outside from the names in a call that the class around it has
+// bound before: they are those of the class.
+func (f *pythonFlow) classNames(class, call *sitter.Node) {
+	f.env = maps.Clone(f.env)
+	pyWalk(call, func(n *sitter.Node) {
+		if n.Kind() != "identifier" {
+			return
+		}
+		name := pyText(f.module, n)
+		if slices.ContainsFunc(f.module.bindingsIn(class, name), func(b *sitter.Node) bool {
+			return b.EndByte() <= call.StartByte() || b.Kind() != "assignment" && b.StartByte() < call.StartByte()
+		}) {
+			f.env[name] = pythonValue{unknown: true}
+		}
+	})
 }
 
 // ownNames opens a scope: the names that it binds no longer have the values from outside.
@@ -153,18 +182,17 @@ func defaultValue(n *sitter.Node) bool {
 
 var comprehensions = map[string]bool{"list_comprehension": true, "set_comprehension": true, "dictionary_comprehension": true, "generator_expression": true}
 
-// valuesBefore returns what the names hold that an assignment is about to set.
-func (f *pythonFlow) valuesBefore(n *sitter.Node) map[string]pythonValue {
-	if n.Kind() != "assignment" && n.Kind() != "augmented_assignment" {
+// valuesBefore returns what the names in a part hold before it runs.
+func (f *pythonFlow) valuesBefore(part *sitter.Node) map[string]pythonValue {
+	if len(f.module.callsIn(part)) == 0 {
 		return nil
 	}
-	var out map[string]pythonValue
-	pyWalk(n.ChildByFieldName("left"), func(t *sitter.Node) {
-		if v, ok := f.env[pyText(f.module, t)]; ok && t.Kind() == "identifier" {
-			if out == nil {
-				out = map[string]pythonValue{}
+	out := map[string]pythonValue{}
+	pyWalk(part, func(n *sitter.Node) {
+		if n.Kind() == "identifier" {
+			if v, ok := f.env[pyText(f.module, n)]; ok {
+				out[pyText(f.module, n)] = v
 			}
-			out[pyText(f.module, t)] = v
 		}
 	})
 	return out

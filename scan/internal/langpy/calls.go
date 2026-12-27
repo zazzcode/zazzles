@@ -12,7 +12,7 @@ import (
 
 func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	m := f.module
-	fn := n.ChildByFieldName("function")
+	fn := calledFunction(n)
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
@@ -398,7 +398,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
-	pos := 0
+	pos, recursive := 0, m.callsItself(fn)
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
 		if p.Kind() == "keyword_separator" {
@@ -423,6 +423,10 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
 		} else {
 			v = h.eval(p.ChildByFieldName("value"))
+			v.known = "" // code that is not read can give another
+		}
+		if recursive {
+			v.known = ""
 		}
 		h.env[pyText(m, name)] = v
 		pos++

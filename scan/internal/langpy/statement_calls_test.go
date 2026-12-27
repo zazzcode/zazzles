@@ -113,6 +113,14 @@ func TestEachCallOfAStatementIsRead(t *testing.T) {
 		{"what a comprehension goes over", "y = [1 for w in kept[go(w)]]", reached},
 		{"beside the default value of a lambda", "kept[lambda a=w: go(w)] = 1", reached},
 		{"default value of a lambda in a key", "kept[thing(lambda w=go(w): 1)] = 1", reached},
+		{"else of a loop", "for q in w:\n    pass\nelse:\n    go(w)", reached},
+		{"except of a group", "try:\n    thing()\nexcept* ValueError:\n    go(w)", reached},
+		{"parentheses at the start of a statement", "(print)(w)\ngo(w)", reached},
+		{"line break in parentheses", "(go\n    )(w)", reached},
+		{"value from before a chain", "y = w = kept[go(w)]", reached},
+		{"value from before a with target", "with thing(kept[go(w)]) as w: pass", reached},
+		{"class body before the class binds the name", "class H:\n    y = go(w)\n    w = 'a'", reached},
+		{"class that binds the name with a call", "class H:\n    w = go(w)", reached},
 		{"value from before the assignment", "w = kept[go(w)]", reached},
 
 		{"a constant", "kept[go('a')] = 1", "nothing"},
@@ -123,6 +131,9 @@ func TestEachCallOfAStatementIsRead(t *testing.T) {
 		{"name of a comprehension around", "y = [kept[go(w)] for w in ['a']]", "nothing"},
 		{"name of a lambda in a call", "kept[thing(lambda w: go(w))] = 1", "nothing"},
 		{"name of a comprehension in a call", "kept[thing([go(w) for w in ['a']])] = 1", "nothing"},
+		{"name of a class", "class H:\n    w = 'a'\n    y = go(w)", "nothing"},
+		{"loop name of a class", "class H:\n    for w in ['a']:\n        y = go(w)", "nothing"},
+		{"function of a class", "class H:\n    def go(v): return v\n    y = go(w)", "none"},
 		{"type", "y: go(w) = 1", "none"},
 		{"function that nobody calls", "def h():\n    kept[go(w)] = 1", "none"},
 	} {
@@ -189,6 +200,66 @@ func TestPlacesTakeNoLimitOfOtherCalls(t *testing.T) {
 	if got, _ := routeCommands(t, files); got != "request.args" {
 		t.Errorf("a lambda as handler: %s", got)
 	}
+	files = inView("pass")
+	files["main.py"] += "\nsite.add_url_rule('/y/<name>', 'y', lambda name: {go(name): 1})\n"
+	if got, _ := routeCommands(t, files); got != "name" {
+		t.Errorf("a parameter of a lambda as handler: %s", got)
+	}
+}
+
+// functionCommands returns the functions without a route that have a record of a command.
+func functionCommands(r *analysis.AnalysisReport) []string {
+	name := map[string]string{}
+	for _, e := range r.Entries {
+		if e.HTTP == nil {
+			name[e.ID] = e.Name
+		}
+	}
+	var out []string
+	for _, u := range r.Uses {
+		if u.Kind == "command_execution_candidate" && name[u.EntryID] != "" {
+			out = append(out, name[u.EntryID])
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// Only four functions get a record of one dangerous call. An old record goes first.
+func TestPlacesTakeNoRecordOfAnotherFunction(t *testing.T) {
+	code := "import os\nkept = {}\ndef go(v):\n    os.system(v)\n"
+	for i := range 6 {
+		code += fmt.Sprintf("def new%d(w):\n    kept[go(w)] = 1\n", i)
+	}
+	_, r := methodRecords(t, map[string]string{"job.py": code + "def old(w):\n    go(w)\n"})
+	if got := strings.Join(functionCommands(r), " "); !strings.Contains(got, "function old") {
+		t.Errorf("records of %s", got)
+	}
+}
+
+// Reading the loop of a comprehension for its variable does not count as reading its calls.
+func TestCallThatAComprehensionGoesOver(t *testing.T) {
+	_, r := methodRecords(t, map[string]string{"job.py": "import os\nkept = {}\ndef go(v):\n    os.system(v)\ndef job(w):\n    y = kept[[kept[go(q)] for q in os.popen(w)][0]]\n"})
+	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Sink.Text == "os.popen(w)" }) {
+		t.Error("the operation that the comprehension goes over is missing")
+	}
+}
+
+// A function without a route has the same limit, with its gap on the entry.
+func TestLimitOfCallsReadAloneInAFunction(t *testing.T) {
+	for _, calls := range []int{aloneCalls - 1, aloneCalls} { // and one operation, which gives the entry
+		r, err := Analyze(pythonFixture(t, map[string]string{"job.py": "import os\nkept = {}\ndef job(w):\n    os.system(w)\n" + strings.Repeat("    kept[str(w)] = 1\n", calls+1)}), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		cut := false
+		for _, e := range r.Entries {
+			cut = cut || slices.ContainsFunc(e.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, budgetAlone) })
+		}
+		if cut != (calls+1 > aloneCalls) {
+			t.Errorf("%d calls: limit %v", calls+1, cut)
+		}
+	}
 }
 
 func TestLimitOfCallsReadAlone(t *testing.T) {
@@ -240,7 +311,7 @@ func TestCallsReadAloneAtTheLastDepth(t *testing.T) {
 func TestParsePythonReadsTheFunctionOfACall(t *testing.T) {
 	for _, c := range []struct{ line, want string }{
 		{"[*go(w)]", "go"}, {"{*a.b(w)}", "a.b"}, {"[*a[0](w)]", "a[0]"}, {"(go)(w)", "go"}, {"((a.b))(w)", "a.b"}, {"[*(go)(w)]", "go"},
-		{"(a or b)(w)", "(a or b)"}, {"(go\n)(w)", "(go\n)"}, {"[*go, f(w)]", "f"},
+		{"(a or b)(w)", "(a or b)"}, {"(go\n)(w)", "go"}, {"[*\n go(w)]", "go"}, {"*go(w), 1", "*go"}, {"[*go, f(w)]", "f"},
 	} {
 		root := pythonFixture(t, map[string]string{"m.py": c.line + "\nlast = 1\n"})
 		py, err := newPythonSet(root)
@@ -253,7 +324,7 @@ func TestParsePythonReadsTheFunctionOfACall(t *testing.T) {
 			if n.Kind() != "call" {
 				return
 			}
-			fn := n.ChildByFieldName("function")
+			fn := calledFunction(n)
 			got = append(got, pyText(m, fn))
 			if int(fn.StartByte()) != strings.Index(c.line, c.want) {
 				t.Errorf("%s: the function starts at %d", c.line, fn.StartByte())

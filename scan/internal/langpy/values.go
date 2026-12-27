@@ -162,7 +162,7 @@ func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	if f.route.dispatch != nil {
 		v = f.wsgiFunction(v, n)
 	}
-	if n != nil && !knownExpressions[n.Kind()] {
+	if v.known != "" && (!knownExpressions[n.Kind()] || n.Kind() == "identifier" && !f.module.boundPlainly(scopeAround(n), pyText(f.module, n))) {
 		v.known = ""
 	}
 	v.finite = nil
@@ -218,7 +218,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return literalValue(pyText(m, n), n.Kind())
 	case "string":
 		if text, ok := pyLiteral(m, n); ok {
-			return literalValue(text, "string", m.evidence("literal", n))
+			return literalValue(text, textKind(pyText(m, n)), m.evidence("literal", n))
 		}
 		v := f.evalChildren(n)
 		v.built = true

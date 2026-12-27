@@ -29,6 +29,7 @@ type pythonImport struct {
 type pythonModule struct {
 	// calls are those of a part of the code (callsIn).
 	calls                 map[uintptr][]*sitter.Node
+	plain                 map[nameIn]bool            // boundPlainly
 	scoped                map[string]*scopedBindings // by name; see bindingsIn
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient

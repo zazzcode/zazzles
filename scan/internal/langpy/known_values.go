@@ -1,7 +1,9 @@
 package langpy
 
 import (
+	"slices"
 	"strconv"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -23,7 +25,9 @@ func literalValue(text, kind string, evidence ...analysis.Evidence) pythonValue 
 // value gives a text of the static reader to a flow.
 func (v *pythonStaticValue) value() pythonValue {
 	kind := "string"
-	if !v.proofString {
+	if strings.Contains(v.text, `\`) {
+		kind = ""
+	} else if !v.proofString {
 		switch _, err := strconv.Atoi(v.text); {
 		case v.text == "True":
 			kind = "true"
@@ -40,53 +44,91 @@ func (v *pythonStaticValue) value() pythonValue {
 	return literalValue(v.text, kind, v.evidence...)
 }
 
-// knownAt returns the literal that a name or a literal stands for, or nothing. The flow reads
-// assignments and parameters in their order. A name that anything else can bind is not known,
-// nor is one that a loop around this place sets: it can hold the value of an earlier round.
+// textKind is "string" when a literal has the text that its source shows. An escape and bytes
+// are not known.
+func textKind(source string) string {
+	prefix, _, _ := strings.Cut(strings.ToLower(source), source[len(source)-1:])
+	if strings.Contains(source, `\`) || strings.Contains(prefix, "b") {
+		return ""
+	}
+	return "string"
+}
+
+// knownAt returns the literal that a name or a literal stands for, or nothing.
 func (f *pythonFlow) knownAt(n *sitter.Node) (pythonValue, bool) {
 	switch n.Kind() {
 	case "string":
 		text, ok := pyLiteral(f.module, n)
-		return literalValue(text, "string"), ok
+		v := literalValue(text, textKind(pyText(f.module, n)))
+		return v, ok && v.known != ""
 	case "integer", "true", "false", "none":
 		return literalValue(pyText(f.module, n), n.Kind()), true
 	case "identifier":
 	default:
 		return pythonValue{}, false
 	}
-	name := pyText(f.module, n)
-	v := f.env[name]
-	if v.known == "" {
-		return pythonValue{}, false
-	}
-	scope := scopeAround(n)
+	v := f.env[pyText(f.module, n)]
+	return v, v.known != "" && f.module.boundPlainly(scopeAround(n), pyText(f.module, n))
+}
+
+// plainPlaces are the places of an assignment that the flow reads in the order in which they
+// run. In any other place, as a loop, try, with or match, the assignment can run again, or not.
+var plainPlaces = map[string]bool{"block": true, "expression_statement": true, "assignment": true, "if_statement": true, "elif_clause": true, "else_clause": true}
+
+type nameIn struct {
+	scope uintptr
+	name  string
+}
+
+// boundPlainly reports a name of a function that only its parameters and assignments in plain
+// places bind. The value that the flow has for such a name is the one at run time.
+func (m *pythonModule) boundPlainly(scope *sitter.Node, name string) bool {
 	if scope == nil {
-		return pythonValue{}, false
+		return false
 	}
-	for _, b := range f.module.bindingsIn(scope, name) {
+	key := nameIn{scope.Id(), name}
+	if plain, ok := m.plain[key]; ok {
+		return plain
+	}
+	plain := !slices.ContainsFunc(m.bindingsIn(scope, name), func(b *sitter.Node) bool {
 		switch b.Kind() {
 		case "parameters", "default_parameter", "typed_parameter", "typed_default_parameter", "lambda_parameters":
-			continue
+			return false
 		case "assignment", "augmented_assignment":
 		default:
-			return pythonValue{}, false
+			return true
 		}
 		for p := b.Parent(); p != nil && p.Id() != scope.Id(); p = p.Parent() {
-			if k := p.Kind(); (k == "for_statement" || k == "while_statement") && p.StartByte() <= n.StartByte() && n.EndByte() <= p.EndByte() {
-				return pythonValue{}, false
+			if !plainPlaces[p.Kind()] {
+				return true
 			}
 		}
+		return false
+	})
+	if m.plain == nil {
+		m.plain = map[nameIn]bool{}
 	}
-	return v, true
+	m.plain[key] = plain
+	return plain
 }
 
 // captured is the value that a function in a function has of a name around it. The function can
 // run later, so a name with more than one binding is not known in it.
 func (f *pythonFlow) captured(fn *sitter.Node, name string, v pythonValue) pythonValue {
-	if v.known != "" && len(f.module.bindingsIn(scopeAround(fn), name)) != 1 {
+	if around := scopeAround(fn); v.known != "" && (!f.module.boundPlainly(around, name) || len(f.module.bindingsIn(around, name)) != 1) {
 		v.known = ""
 	}
 	return v
+}
+
+// callsItself reports a function that uses its own name. Its inner call is not entered, so what
+// the first call gives its parameters is not known to be all that they get.
+func (m *pythonModule) callsItself(fn *sitter.Node) (found bool) {
+	name := pyText(m, fn.ChildByFieldName("name"))
+	pyWalk(fn.ChildByFieldName("body"), func(n *sitter.Node) {
+		found = found || n.Kind() == "identifier" && pyText(m, n) == name
+	})
+	return found
 }
 
 // number is the value of a known integer.

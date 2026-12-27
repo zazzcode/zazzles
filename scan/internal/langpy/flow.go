@@ -133,10 +133,10 @@ type pythonFlow struct {
 	// arguments were read before, so their calls are not noted again.
 	entered uintptr
 	repeats bool
-	// read holds which calls were read (statement_calls.go), and aloneWork the limit of those
+	// read holds which calls were read (statement_calls.go), and aloneBudget the limit of those
 	// that a function which is read on its own reads there.
-	read      *readCalls
-	aloneWork *int
+	read        *readCalls
+	aloneBudget *methodBudget
 	// alone: this reads such a call. A lambda or a comprehension in it then has its own names.
 	alone  bool
 	budget *methodBudget // of the calls that followed_methods.go runs, else nil
@@ -205,8 +205,13 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	work, lateWork := 0, 0
 	followed := wsgiFollowed{}
-	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}, aloneWork: new(int)}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}, aloneBudget: &methodBudget{what: budgetAlone}}
 	defer f.closeEntry()
+	defer func() {
+		if f.aloneBudget.cut != nil {
+			f.keepGaps([]analysis.Gap{f.aloneBudget.gap()})
+		}
+	}()
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}

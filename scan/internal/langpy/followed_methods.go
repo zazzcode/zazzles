@@ -216,6 +216,10 @@ func (f *pythonFlow) starredFunction(call, fn *sitter.Node) *methodTarget {
 	return &methodTarget{star: true, callable: &pythonBoundCallable{module: found.module, fn: found.node, open: !found.sure}}
 }
 
+func (b *methodBudget) gap() analysis.Gap {
+	return analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("An entry calls more %s than are followed: the limit is %d calls and a depth of 3", b.what, methodCalls), At: *b.cut}
+}
+
 func (b *methodBudget) leaveOut(m *pythonModule, call *sitter.Node) {
 	if b.cut == nil {
 		at := parse.Span(m.file, call)
@@ -291,7 +295,7 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	for _, c := range out.InvocationContexts {
 		for _, what := range []string{budgetMethods, budgetStars, budgetAlone} {
 			if b := s.methods.budgets[budgetOf{c.ID, what}]; b != nil && b.cut != nil {
-				leftOut(analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("An entry calls more %s than are followed: the limit is %d calls and a depth of 3", what, methodCalls), At: *b.cut})
+				leftOut(b.gap())
 			}
 		}
 	}

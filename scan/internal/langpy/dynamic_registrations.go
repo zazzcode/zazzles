@@ -69,8 +69,11 @@ type pythonStatic struct {
 // list, an object of a library or a setting from the environment. Its name is not the one of the
 // file all the same (openEnclosingNames). A route definition of aiohttp or Django counts as an
 // object. Evidence is needed, for an input cannot have an origin without it.
+//
+// The condition on module leaves out a module of the project, which would count as an empty text,
+// and a function, which always has the module that it stands in.
 func (v *pythonStaticValue) handedOver() bool {
-	return v.known && v.fn == nil && v.module == nil && v.fields == nil && v.items == nil && len(v.evidence) > 0
+	return v.known && v.module == nil && v.fields == nil && v.items == nil && len(v.evidence) > 0
 }
 
 // isText reports a value that is no class, object or route definition. For one that is handed

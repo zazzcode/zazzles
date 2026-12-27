@@ -56,7 +56,25 @@ sets, and the expression that a call runs, as in `make(c)()`. They have their ow
 
 ## Comparison with the other readers
 
-The JavaScript, TypeScript, PHP and Java readers are probed in a separate step. The lead fills in the tested inputs and the results here before the pull request is ready.
+The defect without syntax has two parts. Part 1: a handler reads a name of the function around it whose value is not known, and
+the route has a gap only when the name is used in a plain call. Part 2: code that the language runs at a definition is not read.
+Offline probes at `da29e80c7`; the other readers are unchanged from stage `a292a47c1`. Each probe ran the plain form as a control.
+
+| Reader | Part | Same defect? | Tracked in |
+|---|---|---|---|
+| Python | 1 and 2 | Yes | This change |
+| JavaScript and TypeScript | 1 | Not reproducible as stated: a plain `thing.go(input)` whose result is not used has no gap that names `thing` either, so there is no control to differ from. When the value reaches a dangerous call, the gap is there in most forms | – |
+| JavaScript and TypeScript | 2: a default value of a function that is called, a key in an assignment target, a class definition (static block, static field, computed member name, `extends`, a TypeScript `enum` and a decorator) | Yes. The first two have no record and no gap; a class has a gap and no record | [Issue 812](https://github.com/zazzcode/zazzles/issues/812) |
+| PHP | 1 | Not applicable: a captured parameter is a source of the record, not an unknown value | – |
+| PHP | 2: `new` in a default value of a nested function; an object creation as an argument of a dangerous call | Yes, without a gap. PHP runs no other code with request data at a definition: constant expressions hold no variables | [Issue 813](https://github.com/zazzcode/zazzles/issues/813) |
+| Java | 1 | Not applicable: the reader has no gap for a value that is not resolved | – |
+| Java | 2 | Not specific to definitions: any dangerous call inside `if` or `try`, or assigned to a local, has no record and no gap | [Issue 814](https://github.com/zazzcode/zazzles/issues/814) |
+
+Another defect seen on the way, in JavaScript and TypeScript: a spread argument of a dangerous call and a value returned by a
+function of the handler have no record and no gap ([Issue 815](https://github.com/zazzcode/zazzles/issues/815)).
+
+A rule that the readers can share: every expression that the language evaluates on the way through a statement is read, or the
+statement gets a gap. Which expressions a language evaluates at a definition stays with each reader.
 
 ## Verification
 

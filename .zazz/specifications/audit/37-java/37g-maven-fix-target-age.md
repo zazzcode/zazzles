@@ -1,7 +1,7 @@
 # Audit 37g — The age of a Java fix target
 
 [Plan](README.md) · **Branch:** `audit-java-fix-target-age`, on `stage`.
-**Size:** 51 counted files, fixtures and three schema mirrors. **Evaluator change:** none. No model is called.
+**Size:** 54 counted files, fixtures and three schema mirrors. **Evaluator change:** none. No model is called.
 
 ## 0. Capability
 
@@ -40,9 +40,10 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
 1. **Which pattern?** A tool recommends a release that is too new to be trusted.
 2. **Which rule, and three cases?** The target is chosen among the releases that are not too young; the young one that would have been
    the target is named beside it. Cases: an older release clears too; only the young one clears; the time is not known.
-3. **Every language?** The policy, its words and its list in the digest are the shared ones. Maven's own part is reading the time
-   (section 2): npm's registry sends a time for each release, Maven Central has none in its list. Python and Composer keep
-   no floor; that is not changed here.
+3. **Every language?** The policy, its words and its list in the digest are the shared ones. Two things are Java's own. One is reading the time
+   (section 2): npm's registry sends a time for each release, Maven Central has none in its list. The other is a rule: a release of
+   unknown age stays the target and is marked, while npm, pnpm and Yarn do not accept it. The owner has not decided on this difference yet (section 8).
+   Python and Composer keep no floor; that is not changed here.
 4. **The simplest version?** One time for each package, that of its list. It would leave out which release is young when the list
    changed in the last day, so that the older fix could not be chosen.
 5. **How does it fail, and who sees it?** A time that cannot be read is "not known" and stands in the report. A folder page that Central
@@ -145,3 +146,19 @@ Tests are in `audit/cli` unless a package is named. Times come from a stub of th
 
 - A third special case is needed to say how old a release is.
 - A golden file of another ecosystem changes.
+
+## 8. Where shared code decides or branches for Java alone
+
+This change adds these branches to code that every ecosystem shares. "Java" is a Maven or Gradle project. Each row says why the shared
+code makes the choice and what stays the same. A row with an end is temporary. Files that serve Java alone, such as `cli/maven.go` and the package
+`maveninv`, are no shared code and are not listed. Nor are lists that only register a word, such as the new limit in `inventory_limits.go`.
+
+| Kind | Place | What it does for Java | Why here, and what stays the same | Ends with |
+|---|---|---|---|---|
+| **Decides, by a rule of its own. The owner's decision is open** | `maveninv.agedFix`, beside `eligibilityAt` in `internal/facts/recommendation_routes.go` | A release of unknown age stays the fix target, with `age_reason` `release_age_unknown`. For npm, pnpm and Yarn it is not accepted as a target | A registry that does not answer would else remove the fixes of a report (section 4). The check of the age, `ReleaseAgePolicy.Check`, is the shared one and says "unknown" for both | The owner's decision |
+| Records an option | `recordOrigin` in `cli/run_record.go`, `AdvisoryOptions.valid` in `internal/model/run_record.go` | A run with a saved inventory records `min_release_age` without remediation facts. The check of a saved run accepts that for every ecosystem | The minimum decides Java's fix targets, which need no remediation facts. The options are written once for the run, so in a mixed repository the page shows the minimum though no npm candidates were asked for. A run without an inventory records what it did | — |
+| Chooses whose minimum counts | `loadManifestSide` and `applyManifestOptions` in `cli/compare.go` | The minimum of a project with an inventory comes from the options of the run and not from the last `enrich` step. The row `min_release_age` of the recommendations is written only with remediation facts, as before | The times were read for the minimum of the run. An npm project has its policy in `release_age_policy`, from its own files; Java has no such file. The row and its reason are the shared ones | — |
+| Routes to a reader | `digestNotes` in `cli/runtime_notes.go`, by `ReaderFix` | "Fixes too new to install" is filled from `fix.too_new`. "Fix targets of unknown age" exists only here | npm's rows come from the plan, and Java has none. The heading, the bound of five rows and the words "was published … and can be installed from …" are the same | [Audit 38](../38-java-remediation/README.md): with a plan, Java has two sources for the first list, and one of them has to go |
+| Routes to a reader | `inventorySource` in `cli/digest_output.go`, `newHeader` in `internal/digest/header.go`, by `MinReleaseAge` above zero | The release-age condition of the project comes from the run's minimum. The states of the ages go to the page | No file of a Java project declares a minimum that Audit reads. The text comes from the same function, `ReleaseAgeCondition` | — |
+| Adds text | `fixReason` in `internal/report/not_built.go`, by `ReaderFix` | The reason beside a package leaves out what only a young release clears, and says what is known about the age of the later release | The function was Java's before: only here does the reader of the scanner's output choose the target. The page of another ecosystem does not change | — |
+| Adds a fact | `Fix.TooNew` and `Fix.AgeReason` in `internal/model/findings.go`, with `fix_age.go`, the cell and the list in `report.html`, and `safeLibrary` in `internal/report/json.go` | Only a Java project gets the two fields. Their readers ask for the field and not for the ecosystem | npm says the same in `next_steps[].reason` of a copy, and a Java project has no copies yet. The reasons and the times mean the same | — |

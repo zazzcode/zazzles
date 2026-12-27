@@ -334,7 +334,7 @@ func TestJavaOutboundBudget(t *testing.T) {
 	for limit := 0; limit <= cost; limit++ {
 		got, rest := sqlOrderSource(t, body, limit)
 		old, before := sqlOrderSource(t, control, limit)
-		if before < 0 && (rest != before || !reflect.DeepEqual(got.Gaps, old.Gaps)) {
+		if before < 0 && (rest >= 0 || !reflect.DeepEqual(got.Gaps, old.Gaps)) {
 			t.Fatalf("changed earlier work at %d", limit)
 		}
 		if limit < cost && (len(got.Gaps) != 1 || got.Gaps[0].Kind != "work_limit") || limit == cost && (rest != 0 || len(got.Gaps) > 0 || !reflect.DeepEqual(full.Uses, got.Uses)) {

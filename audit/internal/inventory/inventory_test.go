@@ -404,3 +404,41 @@ func TestDecodeRefusesText(t *testing.T) {
 		}
 	}
 }
+
+func TestReleaseTimes(t *testing.T) {
+	const at = "2026-11-29T02:00:00Z"
+	with := func(change func(i *Inventory, r *Releases)) Inventory {
+		i := example()
+		i.ReleasesAt = "2026-11-29T12:00:00.5Z"
+		i.Releases = []Releases{{Name: "g:a", Versions: []string{"2", "10", "1"}, Changed: at}}
+		i.Releases[0].SetPublishTime("2", at)
+		i.Releases[0].SetPublishTime("10", at)
+		change(&i, &i.Releases[0])
+		return i
+	}
+	good := with(func(*Inventory, *Releases) {})
+	data, err := Encode(good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := read.Releases[0]; read.ReleasesAt != good.ReleasesAt || r.Changed != at || r.PublishTime("10") != at || r.PublishTime("1") != "" || r.Published[0].Version != "10" {
+		t.Errorf("%+v", read)
+	}
+	for name, change := range map[string]func(i *Inventory, r *Releases){
+		"another zone":           func(_ *Inventory, r *Releases) { r.Changed = "2026-11-29T03:00:00+01:00" },
+		"no time":                func(_ *Inventory, r *Releases) { r.Published[0].At = "" },
+		"no time of the run":     func(i *Inventory, _ *Releases) { i.ReleasesAt = "" },
+		"a bad time of the run":  func(i *Inventory, _ *Releases) { i.ReleasesAt = "now" },
+		"not listed":             func(_ *Inventory, r *Releases) { r.Published[0].Version = "0" },
+		"twice":                  func(_ *Inventory, r *Releases) { r.Published[0].Version = "2" },
+		"an empty list of times": func(_ *Inventory, r *Releases) { r.Published = []Published{} },
+	} {
+		if _, err := Encode(with(change)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

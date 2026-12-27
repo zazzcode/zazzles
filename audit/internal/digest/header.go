@@ -68,9 +68,10 @@ type ProjectHeader struct {
 	Way string
 	// state is what the run saved about a project that needs an inventory.
 	state InventoryState
-	// Provided is InventorySource.Provided, and limitNames its Path. Releases is its Releases.
+	// Provided is InventorySource.Provided, and limitNames its Path. Releases and AgeState are its own.
 	Provided      map[string]string
 	Releases      map[string][]string
+	AgeState      func(name, version string) string
 	limitNames    string
 	State         int
 	Reason        string
@@ -160,7 +161,10 @@ func newHeader(in Input) Header {
 		if i < len(in.Projects) && in.Projects[i].Inventory != nil {
 			source := *in.Projects[i].Inventory
 			ph.Source, ph.Provided, ph.limitNames = sourceText(p.Ecosystem, source, p.Status == "failed"), source.Provided, source.Path
-			ph.Releases = source.Releases
+			ph.Releases, ph.AgeState = source.Releases, source.AgeState
+			if source.MinReleaseAge > 0 {
+				ph.ReleaseAge = model.FloorCondition(source.MinReleaseAge, digestCode)
+			}
 		}
 		if ph.state = StateOf(p, nil); i < len(in.Projects) && in.Projects[i].State != nil {
 			ph.state = *in.Projects[i].State

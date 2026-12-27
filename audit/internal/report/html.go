@@ -79,6 +79,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"rank":                       displaySeverityRank,
 	"fixes":                      fixes,
 	"coverageNotBuilt":           coverageNotBuilt,
+	"fixAge":                     model.FixAgeText,
 	"unfixedNote":                unfixedNote,
 	"readerReason":               readerReason,
 	"limitText":                  limitText,
@@ -205,6 +206,8 @@ type unfixedLibrary struct {
 	Project, Name, Version, Severity string
 	// Why says why there is no fix, where the evidence tells.
 	Why string
+	// Age says what is known about the age of a release that clears it.
+	Age string
 }
 
 type unfixedGroup struct {
@@ -222,7 +225,7 @@ func unfixedGroups(f model.Findings, scope string, s screen) []unfixedGroup {
 				if library.Scope == scope.Scope && len(library.Advisories) > 0 && !library.Fix.Available {
 					group.Libraries = append(group.Libraries, unfixedLibrary{
 						Project: p.Dir, Name: library.Name, Version: library.Version,
-						Severity: librarySeverity(library), Why: s.FixReason(p, library),
+						Severity: librarySeverity(library), Why: s.FixReason(p, library), Age: model.FixAgeText(library),
 					})
 				}
 			}

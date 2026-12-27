@@ -63,7 +63,7 @@ func releaseLists(t *testing.T, releases map[string][]string) Env {
 	refuse := failingTransport(t)
 	env.packageTransport = adviceTransport(func(r *http.Request) (*http.Response, error) {
 		if text, ok := lists[r.URL.String()]; ok {
-			return releaseReply([]byte(text))
+			return listReply(text), nil
 		}
 		return refuse.RoundTrip(r)
 	})

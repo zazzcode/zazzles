@@ -219,7 +219,7 @@
 <td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .DirectnessUnknown}}Directness unknown{{else if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
 <td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
 <td class="scope-column">{{.Scope}}{{with $.Provided .}} · <span class="fix-note"><code>{{.}}</code></span>{{end}}</td><td class="severity-column">{{severity .}}</td>
-<td class="fix-column">{{template "fixTarget" .}}{{with $.FixReason .}}<span class="fix-note">{{inline .}}</span>{{end}}</td>
+<td class="fix-column">{{template "fixTarget" .}}{{with fixAge .}}<span class="fix-note">{{inline .}}</span>{{end}}{{with $.FixReason .}}<span class="fix-note">{{inline .}}</span>{{end}}</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</summary>
@@ -346,7 +346,7 @@
 {{with .NotChecked}}<h4>Not checked</h4><ul>{{range .}}<li>{{.Reason}} ({{len .Names}}): {{$names := capStrings .Names}}{{template "publisherNames" $names.Shown}}{{with $names.Rest}}<details><summary>{{len .}} more</summary>{{template "publisherNames" .}}</details>{{end}}</li>{{end}}</ul>{{end}}
 {{with .Undecided}}<h4>Undecided</h4><p>The publisher's text does not settle whether the installed version is affected. Read the advisory.</p><ul>{{$rows := .}}{{range $i, $u := .}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $rows) listCap}} more</summary><ul>{{end}}<li><code>{{$u.Package}} {{$u.Version}}</code> · {{$u.Project}} · {{$u.Severity}} · <a href="{{$u.URL}}">{{$u.ID}}</a>{{range $u.Entries}} · range as written <code>{{.Range}}</code>{{with .Patched}}, fix <code>{{.}}</code>{{end}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 <h4>What this check can miss</h4><ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end -}}
-{{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}{{with .Why}} · {{inline .}}{{end}}</li>{{end -}}
+{{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}{{with .Age}} · {{inline .}}{{end}}{{with .Why}} · {{inline .}}{{end}}</li>{{end -}}
 
 {{define "runtimeRows"}}<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 {{range .}}<tr data-runtime-row data-project="{{.Project}}" data-runtime="{{.Runtime}}" data-environment="{{.Environment}}" data-context="{{.Context}}" data-status="{{.Status}}"><td><code>{{.Project}}</code></td><td>{{.Runtime}}</td><td>{{.Environment}}{{with .Context}} <code>{{.}}</code>{{end}}</td>

@@ -106,6 +106,9 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[string][]analysis.Span, graph *functionGraph, done, read map[string]bool, entry string) ([]pythonDefinition, map[string][]analysis.Span) {
 	recorded := map[callSite][]analysis.CandidateUse{}
 	for _, u := range out.Uses {
+		if u.Added {
+			continue // it takes no entry from a function
+		}
 		site := callSite{u.Sink.Span.File, uint(u.Sink.Span.StartByte), 0}
 		recorded[site] = append(recorded[site], u)
 	}
@@ -251,6 +254,9 @@ type foundRecord struct {
 func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
 	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}}
 	for _, u := range out.Uses {
+		if u.Added {
+			continue
+		}
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
 	return p

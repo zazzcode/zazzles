@@ -61,6 +61,9 @@ func (f *pythonFlow) readRest(since int, before map[string]pythonValue, parts ..
 			if f.read.at[call.Id()] >= since {
 				continue
 			}
+			if !f.secondOnly() {
+				return
+			}
 			f.markRead(call) // also a call in one that is noted: that one reads it
 			if call.StartByte() >= done {
 				done = call.EndByte()
@@ -84,8 +87,7 @@ func (f *pythonFlow) blockInMatch(n *sitter.Node) pythonValue {
 }
 
 // readAlone reads one call with a copy of the state, for its records alone. A function that is
-// read on its own exists only when it has a record, so there runLater reads the call before the
-// entry is finished.
+// read on its own exists only when it has a record, so there the call is read at once.
 func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue) {
 	at := f
 	if before != nil {
@@ -106,20 +108,7 @@ func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue)
 	b.alone++
 	s := at.clone()
 	s.budget, s.work, s.lateWork, s.inputs, s.stack = b, &b.work, nil, maps.Clone(f.inputs), maps.Clone(f.stack)
-	b.later = append(b.later, notedCall{flow: s, call: call})
-}
-
-// runLater reads the calls that a function without a route has left, after all its own records:
-// at the limit of the ways to an operation, the first ones stay.
-func (f *pythonFlow) runLater() {
-	uses := len(f.report.Uses)
-	for i := 0; i < len(f.aloneBudget.later); i++ {
-		c := f.aloneBudget.later[i]
-		c.flow.runAlone(c.call)
-	}
-	for i := uses; i < len(f.report.Uses); i++ {
-		f.report.Uses[i].Added = true
-	}
+	s.runAlone(call)
 }
 
 // runAlone reads a call that readRest found, and then the calls that this has left in it.
@@ -270,9 +259,9 @@ func (m *pythonModule) callsIn(part *sitter.Node) []*sitter.Node {
 }
 
 // followedCall marks what a call runs as followed, so that it gets no entry of its own. What only
-// this file reads leaves such an entry as it is: its record comes in addition.
+// the second walk reads leaves such an entry as it is: its record comes in addition.
 func (f *pythonFlow) followedCall(call *sitter.Node) {
-	if !f.alone {
+	if !f.route.second {
 		f.set.followedCall(f.module, call)
 	}
 }

@@ -105,10 +105,9 @@ type pythonFlow struct {
 	depth         int
 	work          *int
 	followed      *wsgiFollowed
-	// late is set in the branches after the first elif of a chain, and in those that
-	// were left out before the scan asked whether a value is surely known. They have
+	// late is set in the branches after the first elif of a chain. They have
 	// their own limit of helper calls, so that they take none from the code that
-	// follows them.
+	// follows the chain.
 	late     bool
 	lateWork *int
 	// holds are the conditions under which the current statement runs. The context
@@ -253,7 +252,6 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	} else {
 		f.block(body)
 	}
-	f.runLater()
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.keepGaps(f.configuredLogs.Gaps())
 	f.finishValidation()

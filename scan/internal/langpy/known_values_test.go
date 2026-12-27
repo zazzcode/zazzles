@@ -9,6 +9,7 @@ import (
 // Only a value that is surely known leaves a branch out.
 func TestKnownValuesDecideABranch(t *testing.T) {
 	const read, leftOut = "request.args", "none"
+	const before = read // decided now, but the first walk has the record, and it stays
 	run := func(value, test string) string { return "m = " + value + "\nif " + test + ":\n    os.system(w)" }
 	for _, c := range []struct{ name, lines, want string }{
 		{"text", run("'a'", "m == 'b'"), leftOut},
@@ -18,10 +19,10 @@ func TestKnownValuesDecideABranch(t *testing.T) {
 		{"number", run("1", "m == 2"), leftOut},
 		{"same number in another form", run("1", "m == 0o1"), read},
 		{"number and true", run("1", "m == True"), read},
-		{"number and text", run("1", "m == '1'"), leftOut},
+		{"number and text", run("1", "m == '1'"), before},
 		{"false", run("False", "m"), leftOut},
 		{"none", run("None", "m"), leftOut},
-		{"zero", run("0", "m"), leftOut},
+		{"zero", run("0", "m"), before},
 		{"empty text", run("''", "m"), leftOut},
 		{"text False", run("'False'", "m"), read},
 		{"and", run("'a'", "m == 'a' and m == 'b'"), leftOut},
@@ -63,7 +64,7 @@ func TestKnownValuesDecideABranch(t *testing.T) {
 		{"name of a lambda", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nsorted(w, key=lambda n: h(w, n))", read},
 		{"set after a lambda", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nk = lambda: h(w, n)\nn = 1\nk()", read},
 		{"set after a generator", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nk = (h(w, n) for c in w)\nn = 1\nlist(k)", read},
-		{"set once around a lambda", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nsorted(w, key=lambda c: h(w, n))", leftOut},
+		{"set once around a lambda", "def h(v, n):\n    if n:\n        os.system(v)\nn = 0\nsorted(w, key=lambda c: h(w, n))", before},
 		{"handed on in a function that calls itself", "def h(v, n):\n    if n == 'b':\n        os.system(v)\n    else:\n        h(v, 'b')\nh(w, 'a')", read},
 		{"unpacked around a function", "m, k = 'ab'\ndef h():\n    if m == 'a':\n        os.system(w)\nh()", read},
 		{"escape", "m = '\\x62'\nif m == 'b':\n    os.system(w)", read},

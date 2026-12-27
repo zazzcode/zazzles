@@ -78,9 +78,8 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)
-		if last := n.ChildByFieldName("alternative"); last != nil { // it runs when no break ends the loop
+		if last := n.ChildByFieldName("alternative"); last != nil && f.secondOnly() { // it runs when no break ends the loop
 			e := f.clone()
-			e.late = true
 			e.block(pyBody(last))
 			f.merge(f.clone(), e)
 		}
@@ -151,8 +150,8 @@ func (f *pythonFlow) under(kind string, test *sitter.Node, recorded bool) {
 // chain does not join the state before it again for each clause.
 func (f *pythonFlow) conditional(n *sitter.Node) bool {
 	elifs, last := pyAlternatives(n)
-	late, after := f.late, f.late
-	defer func() { f.late = after }()
+	late := f.late
+	defer func() { f.late = late }()
 	rest := f // the flow in which every condition so far does not hold
 	var branches []*pythonFlow
 	var shared, sharedHolds []analysis.Evidence // the context that all open branches have
@@ -176,7 +175,7 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		since := rest.begin()
 		rest.eval(test)
 		rest.readRest(since, nil, test)
-		outcome, known := rest.constantCondition(test)
+		outcome, known := rest.decided(test)
 		if known && outcome {
 			rest.late = late || i > 1
 			rest.under("branch_precondition", test, true)
@@ -184,7 +183,6 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 			break
 		}
 		if !known {
-			late = late || rest.ofLiterals(test)
 			if failed == nil {
 				rest = f.clone()
 			}
@@ -225,7 +223,6 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 	case 0:
 		return true
 	case 1:
-		after = late // a branch ended, so what follows was perhaps left out too
 		f.merge(branches...)
 		f.context, f.holds = branches[0].context, branches[0].holds
 	default:
@@ -313,11 +310,10 @@ func (f *pythonFlow) tryBlock(n *sitter.Node) bool {
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		c := n.NamedChild(i)
-		if c.Kind() != "except_clause" && c.Kind() != "except_group_clause" {
+		if c.Kind() != "except_clause" && (c.Kind() != "except_group_clause" || !f.secondOnly()) {
 			continue
 		}
 		branch := base.clone()
-		branch.late = branch.late || c.Kind() == "except_group_clause"
 		branch.context = append(branch.context, f.module.evidence("exception_precondition", c))
 		for j, since := uint(0), branch.begin(); j < c.NamedChildCount(); j++ {
 			if part := c.NamedChild(j); part.Kind() != "block" {

@@ -1,0 +1,149 @@
+package langpy
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// newlyRead is code around a handler whose branches the first walk leaves out.
+const newlyRead = `import os
+from flask import Flask, request
+site = Flask(__name__)
+KINDS = {'1': 'full', '2': 'short'}
+kept = {}
+def keep(v):
+    if v:
+        print(v)
+    return len(v)
+def named(*, v):
+    if v:
+        print(v)
+def run(v):
+    if not v:
+        return 1
+    return os.system(v)
+class Report:
+    def row(self, v):
+        if v:
+            print(v)
+    def rows(self, v):
+        self.row(v)
+        self.row(v)
+        self.row(v)
+    def publish(self, v):
+        if v:
+            os.system(v)
+`
+
+// Code that is read now takes no call of a limit from the code that was read before, whatever
+// kind of call it has and wherever it stands.
+func TestNewlyReadCodeTakesNoCallOfALimit(t *testing.T) {
+	lines := func(n int, line string) string { return strings.Repeat(line+"\n", n) }
+	branch, early := "kind = KINDS[w]\nif kind == 'full':\n", "    kind = KINDS[v]\n    if kind != 'full':\n        return\n"
+	for _, c := range []struct{ name, before, lines, last string }{
+		{"branch", "", branch + lines(30, "    keep(w)"), "run(w)"},
+		{"alternative", "", "kind = KINDS[w]\nif kind != 'full':\n    pass\nelse:\n" + lines(30, "    keep(w)"), "run(w)"},
+		{"after a return", "def part(v):\n" + early + lines(30, "    keep(v)"), "part(w)", "run(w)"},
+		{"after a return in a nested branch", "def part(v):\n    if v:\n        kind = KINDS[v]\n        if kind != 'full':\n            return\n    else:\n        return\n" + lines(30, "    keep(v)"), "part(w)", "run(w)"},
+		{"after a return in a try", "def part(v):\n    try:\n        kind = KINDS[v]\n        if kind != 'full':\n            return\n    except KeyError:\n        return\n" + lines(30, "    keep(v)"), "part(w)", "run(w)"},
+		{"flag of a loop", "", "full = False\nfor q in w:\n    if q == 'f':\n        full = True\nif full:\n" + lines(30, "    keep(w)"), "run(w)"},
+		{"else of a loop", "", "for q in w:\n    pass\nelse:\n" + lines(30, "    keep(w)"), "run(w)"},
+		{"except of a group", "", "try:\n    keep(w)\nexcept* ValueError:\n" + lines(30, "    keep(w)"), "run(w)"},
+		{"more calls than any limit", "", branch + lines(300, "    keep(w)"), "run(w)"},
+		{"before a long chain", "", branch + lines(97, "    keep(w)") + "if w == 'a':\n    pass\n" + strings.Repeat("elif w == 'b':\n    keep(w)\n", 12), "run(w)"},
+		{"methods", "", branch + lines(30, "    Report().row(w)"), "Report().publish(w)"},
+		{"methods that call methods", "", branch + lines(8, "    Report().rows(w)"), "Report().publish(w)"},
+		{"functions with a bare star", "", branch + lines(30, "    named(v=w)"), "Report().publish(w)"},
+		{"keys", "", lines(30, "kept[keep(w)] = 1"), "run(w)"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			body := "    " + strings.ReplaceAll(strings.TrimRight(c.lines, "\n")+"\n"+c.last, "\n", "\n    ")
+			got, _ := routeCommands(t, map[string]string{"main.py": newlyRead + c.before + "@site.get('/x')\ndef view():\n    w = request.args['w']\n" + body + "\n    return 'x'\n"})
+			if got != "request.args" {
+				t.Errorf("a command gets %s", got)
+			}
+		})
+	}
+}
+
+// Whatever a program looks like, each line of a report without the second walk is still there
+// with it: methodRecords compares both. The programs are the same in each run.
+func TestSecondWalkOnlyAdds(t *testing.T) {
+	records := func(r *analysis.AnalysisReport) (first, added int) {
+		for _, u := range r.Uses {
+			if u.Added {
+				added++
+			} else {
+				first++
+			}
+		}
+		return first, added
+	}
+	first, added := 0, 0
+	for seed := range uint64(30) {
+		source := randomProgram(rand.New(rand.NewPCG(seed, 736)))
+		_, r := methodRecords(t, map[string]string{"main.py": source})
+		if t.Failed() {
+			t.Fatalf("program %d:\n%s", seed, source)
+		}
+		f, a := records(r)
+		first, added = first+f, added+a
+	}
+	if first < 100 || added < 100 {
+		t.Errorf("%d records of the first walk and %d of the second: the programs show too little", first, added)
+	}
+}
+
+// randomProgram has routes and functions that call each other, near the limits of calls.
+func randomProgram(r *rand.Rand) string {
+	pick := func(of ...string) string { return of[r.IntN(len(of))] }
+	calls := []string{"keep(w)", "run(w)", "run(str(int(w)))", "Report().row(w)", "Report().rows(w)", "Report().publish(w)", "named(v=w)", "open('/d/' + w)", "kept[run(w)] = 1", "kept[keep(w)] = 1", "eval(w)", "w = w.strip()", "kind = KINDS[w]"}
+	var block func(indent string, depth int) string
+	block = func(indent string, depth int) string {
+		var b strings.Builder
+		for range 1 + r.IntN(3) {
+			in, form := indent+"    ", r.IntN(10)
+			if depth == 0 {
+				form = 9
+			}
+			switch form {
+			case 0, 1:
+				b.WriteString(indent + "if " + pick("kind == 'full'", "kind != 'full'", "w", "kind == 'a'", "flag", "not flag", "w == 'a'") + ":\n" + block(in, depth-1))
+				if r.IntN(2) == 0 {
+					b.WriteString(indent + "elif w == 'b':\n" + block(in, depth-1))
+				}
+				if r.IntN(2) == 0 {
+					b.WriteString(indent + "else:\n" + block(in, depth-1))
+				}
+			case 2:
+				b.WriteString(indent + "if " + pick("kind != 'full'", "not flag", "not w") + ":\n" + in + "return " + pick("w", "'x'", "keep(w)") + "\n")
+			case 3:
+				b.WriteString(indent + "try:\n" + block(in, depth-1) + indent + pick("except ValueError", "except* ValueError") + ":\n" + in + pick("pass", "run(w)", "flag = True") + "\n")
+			case 4:
+				b.WriteString(indent + "for q in w:\n" + in + pick("flag = True", "run(q)", "keep(q)") + "\n")
+				if r.IntN(2) == 0 {
+					b.WriteString(indent + "else:\n" + block(in, depth-1))
+				}
+			case 5:
+				b.WriteString(strings.Repeat(indent+pick(calls...)+"\n", 5+r.IntN(25)))
+			case 6:
+				b.WriteString(indent + "other" + fmt.Sprint(r.IntN(3)) + "(" + pick("w", "w, True", "w, flag", "str(int(w))") + ")\n")
+			default:
+				b.WriteString(indent + pick(calls...) + "\n")
+			}
+		}
+		return b.String()
+	}
+	source := newlyRead
+	for i := range 3 {
+		source += fmt.Sprintf("def other%d(w, flag=False, kind='a'):\n", i) + block("    ", 2)
+	}
+	for i := range 2 {
+		source += fmt.Sprintf("@site.get('/r%d')\ndef view%d():\n    w = request.args['w']\n    flag, kind = False, KINDS[w]\n", i, i) + block("    ", 3) + "    return 'x'\n"
+	}
+	return source
+}

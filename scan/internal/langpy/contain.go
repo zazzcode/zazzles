@@ -52,7 +52,11 @@ func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.owner != nil && r.owner.doubt != nil {
 		r.gaps = append(r.gaps[:len(r.gaps):len(r.gaps)], *r.owner.doubt)
 	}
+	s.differs = false
 	s.analyze(out, r)
+	if s.differs && !followMethodsOff {
+		s.walkAgain(out, r, entries)
+	}
 }
 
 // failed describes a caught panic by its kind. A panic value that is no runtime

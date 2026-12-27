@@ -87,28 +87,7 @@ func TestWaysTakeNoPlaceOfAnotherFunction(t *testing.T) {
 	}
 }
 
-// A branch that was left out before takes no helper call from the code that follows it.
-func TestNewlyReadCodeHasItsOwnLimit(t *testing.T) {
-	head := "import os\nfrom flask import Flask, request\nsite = Flask(__name__)\ndef keep(v):\n    if v:\n        print(v)\n    return len(v)\ndef run(v):\n    if not v:\n        return 1\n    return os.system(v)\n"
-	many := strings.Repeat("        keep(w)\n", 30)
-	for name, body := range map[string]string{
-		"branch":               "    kind = 'a'.lower()\n    if kind == 'b':\n" + many,
-		"alternative":          "    kind = 'a'.lower()\n    if kind == 'a':\n        pass\n    else:\n" + many,
-		"after a return":       "    part(w)\n",
-		"alternative of loops": "    for i in w:\n        pass\n    else:\n" + many,
-		"group of exceptions":  "    try:\n        pass\n    except* ValueError:\n" + many,
-	} {
-		t.Run(name, func(t *testing.T) {
-			part := "def part(w):\n    kind = 'a'.lower()\n    if kind == 'a':\n        return w\n" + strings.ReplaceAll(many, "        ", "    ")
-			r := pythonReport(t, map[string]string{"main.py": head + part + "@site.get('/x')\ndef view():\n    w = request.args['w']\n" + body + "    run(w)\n    return 'x'\n"})
-			if n := operationsOf(r, "GET /x"); n != 1 {
-				t.Errorf("%d records, want 1", n)
-			}
-		})
-	}
-}
-
-// Calls that are read alone come after the function's own, so they do not fill its limit.
+// Calls that are read alone do not fill the limit of the function's own.
 func TestOwnCallsComeBeforeTheLimitOfWays(t *testing.T) {
 	r := pythonReport(t, map[string]string{"main.py": "import os\ndef run(v):\n    os.system(v)\ndef job(w, n):\n    kept = {}\n" + strings.Repeat("    kept[run(str(int(n)))] = 1\n", waysPerOperation) + "    run(w)\n"})
 	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool {

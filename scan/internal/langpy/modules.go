@@ -111,6 +111,8 @@ type pythonSet struct {
 	pageSetups   map[bool]*pageSetup
 	// methods are the calls that only followed_methods.go resolves; see there.
 	methods followedMethods
+	// differs: the first walk met code that only the second one reads; see second_walk.go.
+	differs bool
 	// hasStars reports an import * in the project. starredNames keeps what starredAt found.
 	hasStars     bool
 	waysOf       map[pythonPlace]pythonWays // by ways

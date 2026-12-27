@@ -245,17 +245,14 @@ func TestCallThatAComprehensionGoesOver(t *testing.T) {
 	}
 }
 
-// A function without a route has the same limit, with its gap on the entry.
+// A function without a route has the same limit, with its gap on the report.
 func TestLimitOfCallsReadAloneInAFunction(t *testing.T) {
 	for _, calls := range []int{aloneCalls - 1, aloneCalls} { // and one operation, which gives the entry
 		r, err := Analyze(pythonFixture(t, map[string]string{"job.py": "import os\nkept = {}\ndef job(w):\n    os.system(w)\n" + strings.Repeat("    kept[str(w)] = 1\n", calls+1)}), "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		cut := false
-		for _, e := range r.Entries {
-			cut = cut || slices.ContainsFunc(e.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, "a key, a target or a similar place") })
-		}
+		cut := slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, "a key, a target or a similar place") })
 		if cut != (calls+1 > aloneCalls) {
 			t.Errorf("%d calls: limit %v", calls+1, cut)
 		}

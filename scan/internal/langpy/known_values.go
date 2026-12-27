@@ -217,23 +217,3 @@ func (f *pythonFlow) constantCondition(n *sitter.Node) (outcome, known bool) {
 	}
 	return v.truth()
 }
-
-// ofLiterals reports a condition in which each name stands for a literal, known or not. When
-// constantCondition does not decide it, both of its branches are late, and what follows when one
-// of them ends.
-func (f *pythonFlow) ofLiterals(n *sitter.Node) bool {
-	switch n.Kind() {
-	case "identifier":
-		return f.env[pyText(f.module, n)].constant
-	case "string", "true", "false", "integer":
-		return true
-	case "comparison_operator", "boolean_operator", "not_operator":
-		for i := range n.NamedChildCount() {
-			if !f.ofLiterals(n.NamedChild(i)) {
-				return false
-			}
-		}
-		return true
-	}
-	return false
-}

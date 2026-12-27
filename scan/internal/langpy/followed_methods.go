@@ -38,7 +38,10 @@ type followedMethods struct {
 }
 
 // budgetOf is one limit of an entry. Each kind of call has its own, with all that runs in them.
-type budgetOf struct{ invocation, what string }
+type budgetOf struct {
+	invocation, what string
+	second           bool // a walk has limits of its own
+}
 
 // The kinds of calls, as the gap of the limit names them.
 const (
@@ -51,7 +54,6 @@ type methodBudget struct {
 	what        string
 	noted, work int           // functions that were noted, and those that were entered
 	alone       int           // calls that were noted to be read alone
-	later       []notedCall   // such calls of a function without a route
 	cut         *analysis.Gap // the limit at the first call that was left out
 }
 
@@ -155,10 +157,7 @@ func (f *pythonFlow) notes(call *sitter.Node) bool {
 
 func (f *pythonFlow) note(c notedCall) {
 	m := &f.set.methods
-	if m.budgets == nil {
-		m.budgets = map[budgetOf]*methodBudget{}
-	}
-	key := budgetOf{f.invocation.ID, budgetMethods}
+	key := budgetOf{f.invocation.ID, budgetMethods, f.route.second}
 	switch {
 	case c.alone:
 		key.what = budgetAlone
@@ -167,11 +166,7 @@ func (f *pythonFlow) note(c notedCall) {
 	case c.target.star:
 		key.what = budgetStars
 	}
-	b := m.budgets[key]
-	if b == nil {
-		b = &methodBudget{what: key.what}
-		m.budgets[key] = b
-	}
+	b := m.budget(key)
 	count, limit, says := &b.noted, methodCalls, b.functionLimit()
 	if c.alone {
 		count, limit, says = &b.alone, aloneCalls, aloneLimit
@@ -280,7 +275,12 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 			c.flow.budget.leaveOut(c.flow.module, c.call, c.flow.budget.functionLimit())
 			continue
 		}
+		again := s.inSecondWalk(c)
+		s.differs = false
 		found := s.runNoted(c, out.Entries)
+		if s.differs {
+			s.methods.noted = append(s.methods.noted, again)
+		}
 		for _, u := range found.Uses {
 			text, err := json.Marshal(u)
 			if known[pathOf(u)] || err != nil || same[string(text)] {
@@ -296,8 +296,10 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	}
 	for _, c := range out.InvocationContexts {
 		for _, what := range []string{budgetMethods, budgetStars, budgetAlone} {
-			if b := s.methods.budgets[budgetOf{c.ID, what}]; b != nil && b.cut != nil {
-				leftOut(*b.cut)
+			for _, second := range []bool{false, true} {
+				if b := s.methods.budgets[budgetOf{c.ID, what, second}]; b != nil && b.cut != nil {
+					leftOut(*b.cut)
+				}
 			}
 		}
 	}

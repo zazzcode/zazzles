@@ -9,9 +9,9 @@ Operational guidance for the agent. User-facing onboarding lives in `README.md`.
 
 ## Choose the implementation contract
 
-Check the project's contract standard first. A sufficiently detailed issue may already
-cover a narrow bug or small enhancement. In that case, identify any missing evidence
-and keep the issue as the contract. Skip the specification templates and index entry.
+Check the contract standard first. In Zazzles, check [language-specific conditionals](../../../.zazz/standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)
+before choosing a contract. If an issue covers a narrow bug or small enhancement, keep it
+as the contract, complete missing evidence and skip the specification templates and index entry.
 
 For a single deliverable needing more detail, write a standalone specification.
 For coordinated deliverables, use `initiative-builder` for the initiative map and

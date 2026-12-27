@@ -187,6 +187,37 @@ duplicates the fetch path for no observable difference.
 # The reviewer cannot see why this option won (review precedent)
 ```
 
+## Justifying a language-specific conditional in Zazzles
+
+For each conditional covered by [design principle 2](design-principles.md#2-one-rule-for-every-programming-language),
+identify the branch, the language difference it handles and why shared code needs to
+make that choice. Explain why a common fact or an existing reader cannot handle it
+alone. State what stays the same for equivalent evidence. Branches with the same
+behavior and reason can [share one explanation](../learnings/audit-java/shared-decisions.md#grouping-the-rationale)
+if a reviewer can identify every site it covers.
+
+Put the rationale in the [governing contract](#where-the-contract-lives). A sufficient
+issue can hold it directly. In an initiative, a slice specification can link to the exact
+decision in its plan and identify the branch it covers. A PR comment alone is insufficient.
+
+Only the owner can temporarily defer a capability or allow a difference in
+presentation. Record the scope, affected consumers, evidence, reason, owner decision
+and exit condition in the contract. An owner-approved contract that explicitly places
+the capability in a later slice already records that decision. Link it without asking
+again. List each applicable open decision in review. The approved difference within
+its scope is not a finding.
+Changing shared policy itself requires an explicit policy decision and an updated
+contract before implementation. See the [Java example](../learnings/audit-java/shared-decisions.md#what-changed-in-review).
+
+### Desired ✅
+
+A contract could justify a routing branch using the [runtime line conventions](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/audit/internal/freshness/runtime_schedule.go#L23).
+
+> The shared caller receives the runtime and raw version together. It has no
+> normalized line yet. Select the major-and-minor reader for Python because
+> `3.12.1` belongs to line `3.12`. A generic first-component rule would return 3.
+> The shared support calculation still applies the same policy to equivalent facts.
+
 ## Scope and exclusions are explicit
 
 A specification names the files it changes (path + new/modified + reason), the directory its diff is allowed to touch,

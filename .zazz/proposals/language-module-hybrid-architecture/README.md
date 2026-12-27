@@ -2,7 +2,10 @@
 
 **Proposal for Code Scan · 25 December 2026**
 
-Call it **Hybrid Architecture** in discussion. A fresh Astra-led session will challenge the design, write the first bounded specification and test PHP early. The design remains provisional.
+**Dependency update, 2026-12-27.** The owner [declined Language Adapters](../language-adapters.md#outcome).
+The hybrid design remains a separate proposal. Read the original plans below against
+the [current architecture](../../architecture/README.md#language-adapters-and-the-shared-core).
+The earlier session brief does not authorize implementing the declined design.
 
 ## The decision
 

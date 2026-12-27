@@ -12,6 +12,51 @@ package `testdata/` directories, and CI workflow changes. Sections 4, 5, and 7 a
 - Unit tests never call live Jev or LLM services. Semantic adapters use fixed typed responses.
 - A test that can only pass on the author's machine is a bug in the test.
 
+## Evidence for readers and shared decisions
+
+Test [reading and deciding](code-structure.md#shared-decisions-and-readers) separately.
+For a changed reader, exercise the applicable cases below using different names and
+forms. Check what reaches the consumer.
+
+| Input | Evidence to check |
+| --- | --- |
+| A declaration the reader understands | The normalized value and its source |
+| An inspected area without a declaration | Absence limited to the area inspected |
+| A declaration the reader cannot interpret | Its location and the reason it could not be read |
+| A source the reader could not inspect | The gap stays visible. No claim of absence follows. |
+
+These examples describe declarations. Preserve other observations, including partial
+results and why a reader stopped at a bound. Where cases coexist, check that one does
+not erase another. Compare **every affected summary** with the saved evidence, allowing
+only [approved differences](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)
+in presentation.
+
+- **Shared policy.** Compare equivalent inputs from a second applicable language when
+  available. Otherwise use independent examples and state the gap. Hold reference data,
+  date, policy and any model answer constant. Change one relevant fact as a control.
+  Check each affected implementation when behavior changes.
+- **Shared discovery.** Add a file relevant only to another language. Verify that the
+  results for an unaffected project stay the same with and without that file.
+- **Tool precedence.** Run the reader on independent, representative inputs collected
+  for another purpose. Record the cases and results. Prefer a comparison against the
+  tool itself where feasible. Use authorized local inputs and deterministic fixtures.
+  Keep live services out of tests.
+- **Proof of coverage.** Name the test and distinguishing assertion for each changed
+  rule. For a repair, show the failure on the original and success on the fix. If that
+  comparison cannot isolate the rule, coverage is disputed or a new reader could
+  return a plausible wrong value, temporarily disable the rule in isolation. Show
+  that the assertion fails for the expected reason and passes with the rule restored.
+  Keep the suite unchanged during this check. Follow the [repair requirements](#protect-existing-tests-during-a-repair)
+  and [Code Scan tracing checks](bug-fixes.md#compare-tracing-defects-across-readers).
+
+### Desired ✅
+
+For a project that sets a release explicitly, vary a lower-priority setting and
+assert the project release still wins. Then remove the project setting to show when
+the other source matters. Compare the saved result and its summaries. See the
+[Dependency Audit review](../learnings/audit-java/shared-decisions.md#what-changed-in-review)
+and the [verification discussion](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127439113).
+
 ## Protect existing tests during a repair
 
 The author MUST add a regression case, show it fails for the reported reason on the original

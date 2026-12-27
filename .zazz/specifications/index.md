@@ -19,6 +19,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | --- | --- | --- | --- |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
 | 2026-12-27 | Project | [Separate Zazz framework and Remediation skill authoring](skill-authoring.md) | In work |
+| 2026-12-27 | Project | [Shared decisions and language-specific readers](standalone/shared-decisions.md) | In work |
 | 2026-12-27 | Project | [Find initiatives and specifications by date](standalone/specification-history.md) | In work |
 | 2026-12-27 | Project | [Standards and agent guidance](standards-and-methodology.md) | In work |
 | 2026-12-26 | Remediation | [The installer connects AGENTS.md and CLAUDE.md](agent/agent-files.md) | In review |

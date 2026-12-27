@@ -41,7 +41,8 @@ standards:
     purpose: >-
       Every task. The Bitter Lesson, general algorithms independent of libraries, frameworks and
       databases, and package boundaries for language-specific and SAST code. Includes the design
-      questions, simplicity, robustness and the stop rule for repeated variants.
+      questions, contract justification for language-specific conditionals in shared code,
+      simplicity, robustness and the stop rule for repeated variants.
 
   - file: scan-design.md
     applies_to:
@@ -229,12 +230,13 @@ standards:
       activities:
         - creating or modifying Go packages, tests, scripts or agent skills
         - organizing imports, declaring library dependencies or reviewing conditional loading
+        - selecting language readers or sharing a file format across capabilities
         - splitting oversized Go files or functions
         - reviewing package layout, module cohesion, duplicated logic, or redundant computation
     purpose: >-
       Repository-wide. Import placement, Go file and function sizes, package cohesion, naming
-      and comments. Sections 1, 5 and 6 cover Code Scan package layout, computing once and
-      deterministic output.
+      and comments. Reader ownership and shared policy across products. Sections 1, 5 and 6
+      cover Code Scan package layout, computing once and deterministic output.
 
   - file: testing.md
     applies_to:
@@ -248,12 +250,15 @@ standards:
         - .github/workflows/
       activities:
         - writing or reviewing Go unit, golden-file, graph-fixture, or end-to-end tests
+        - checking reader evidence or comparing shared decisions across languages
         - checking saved report compatibility or gathering documentation-only evidence
         - protecting existing tests during bug fixes and reviewing requests to change expectations
         - deciding what evidence a change must carry before it lands on stage
     purpose: >-
       Repository-wide. Protect existing tests, choose deterministic Go tests, check concurrency
-      and record PR evidence. Include installer and asset checks for shipped Remediation changes.
+      and record PR evidence. Check reader gaps, precedence, unaffected controls,
+      rule coverage, summaries and shared outcomes across languages.
+      Include installer and asset checks for shipped Remediation changes.
       Sections 4, 5 and 7 cover Code Scan parsing fixtures, graph fixtures and adapter stubs.
 
   - file: agent-execution.md
@@ -471,6 +476,7 @@ standards:
         - .agents/skills/initiative-builder/
       activities:
         - choosing an implementation contract for a bug, enhancement or initiative
+        - adding or reviewing a language-specific conditional in shared code
         - maintaining the dated specification history or an initiative index
         - authoring or updating deliverable specifications
         - planning a work bundle with multiple specifications, dependencies or worktrees
@@ -478,4 +484,5 @@ standards:
     purpose: >-
       Across all products, choose a tracked issue, standalone specification or initiative
       plan with slice specifications. Maintain dates, links and state. Check scope,
-      portable paths, decisions, evidence, halt conditions and contract changes.
+      portable paths, decisions, language-specific justifications, evidence, halt conditions
+      and contract changes.

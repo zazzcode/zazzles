@@ -362,8 +362,7 @@ func normalizeText(runtime, source, field, text string, schedule *freshness.Snap
 	case "nvmrc", "node_version_file", "python_version_file", "php_version_file", "java_version_file", "sdkmanrc", "tool_versions":
 		return versionText(runtime, text), true
 	case "maven_compiler":
-		// An empty text marks a parent that was not read; the text alone does not say so.
-		return javaLevel(text), text != ""
+		return javaLevel(text), true
 	case "gradle_toolchain", "gradle_compatibility":
 		return gradleNorm(source, text), true
 	case "requires_python":

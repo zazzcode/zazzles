@@ -18,6 +18,15 @@ func TestJavaLevelOf(t *testing.T) {
 		c := strings.SplitN(coordinates, ":", 3)
 		return "<parent><groupId>" + c[0] + "</groupId><artifactId>" + c[1] + "</artifactId><version>" + c[2] + "</version></parent>"
 	}
+	profile := func(id, active, body string) string {
+		return "<profile><id>" + id + "</id><activation><activeByDefault>" + active + "</activeByDefault></activation>" + body + "</profile>"
+	}
+	level := func(name, value string) string {
+		return "<properties><maven.compiler." + name + ">" + value + "</maven.compiler." + name + "></properties>"
+	}
+	plugin := func(body string) string {
+		return "<build><plugins><plugin><artifactId>maven-compiler-plugin</artifactId>" + body + "</plugin></plugins></build>"
+	}
 	remote := map[string]string{"org/acme/base/3/base-3.pom": parentText("org.acme:base:3",
 		"<properties><java.version>1.8</java.version><maven.compiler.target>${java.version}</maven.compiler.target></properties>")}
 	for _, tc := range []struct {
@@ -38,20 +47,49 @@ func TestJavaLevelOf(t *testing.T) {
 			"<build><pluginManagement>"+compilerPluginText("<source>1.7</source>")+"</pluginManagement></build>")},
 			want: JavaLevel{File: "pom.xml", Line: 1, Field: "build.pluginManagement.plugins.maven-compiler-plugin.source", Text: "1.7"}},
 		{name: "a profile that is on by default", files: map[string]string{"pom.xml": pomText(own,
-			"<profiles><profile><id>std</id><activation><activeByDefault>true</activeByDefault></activation>\n<properties><java.version>21</java.version></properties></profile></profiles>")},
-			want: JavaLevel{File: "pom.xml", Line: 2, Field: "properties.java.version", Text: "21"}},
+			"<profiles><profile><id>std</id><activation><activeByDefault>true</activeByDefault></activation>\n"+level("target", "21")+"</profile></profiles>")},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "properties.maven.compiler.target", Text: "21"}},
+		{name: "release goes before target", files: map[string]string{"pom.xml": pomText(own, level("target", "11")+"<build>\n"+compilerPluginText("<target>17</target><release>9</release>")+"</build>")},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "build.plugins.maven-compiler-plugin.release", Text: "9"}},
+		{name: "a release property goes before the target of the plugin", files: map[string]string{"pom.xml": pomText(own, level("release", "9")+"<build>\n"+compilerPluginText("<target>17</target>")+"</build>")},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.release", Text: "9"}},
+		{name: "target goes before source", files: map[string]string{"pom.xml": pomText(own, "<build>"+compilerPluginText("<source>9</source><target>17</target>")+"</build>")},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "build.plugins.maven-compiler-plugin.target", Text: "17"}},
+		{name: "the plugin goes before the property of the same name", files: map[string]string{"pom.xml": pomText(own, level("release", "17")+"<build>"+compilerPluginText("<release>11</release>")+"</build>")},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "build.plugins.maven-compiler-plugin.release", Text: "11"}},
+		{name: "plugins go before the plugin management", files: map[string]string{"pom.xml": pomText(own,
+			"<build><pluginManagement>"+compilerPluginText("<release>21</release>")+"</pluginManagement>"+compilerPluginText("<release>11</release>")+"</build>")},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "build.plugins.maven-compiler-plugin.release", Text: "11"}},
+		{name: "an active profile goes before the main part", files: map[string]string{"pom.xml": pomText(own,
+			"<build>"+compilerPluginText("<release>11</release>")+"</build><profiles>\n"+profile("next", "true", "<build>"+compilerPluginText("<release>21</release>")+"</build>")+"</profiles>")},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "build.plugins.maven-compiler-plugin.release", Text: "21"}},
+		{name: "a profile that is off states nothing", files: map[string]string{"pom.xml": pomText(own,
+			"<build>"+compilerPluginText("<release>11</release>")+"</build><profiles>\n"+profile("next", "false", "<build>"+compilerPluginText("<release>21</release>")+"</build>")+"</profiles>")},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "build.plugins.maven-compiler-plugin.release", Text: "11"}},
+		{name: "a first setting without a value states no line", files: map[string]string{"pom.xml": pomText(own, level("release", "${corp.level}")+"<build>"+compilerPluginText("<target>17</target>")+"</build>")},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.release", Text: "${corp.level}"}},
+		{name: "an execution with a level", files: map[string]string{"pom.xml": pomText(own, plugin("<configuration><release>17</release></configuration><executions>\n<execution><id>old</id><configuration><release>9</release></configuration></execution></executions>"))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "build.plugins.maven-compiler-plugin.executions.release", Text: "9", Open: "unsupported_syntax"}},
+		{name: "an execution without a level", files: map[string]string{"pom.xml": pomText(own, level("release", "17")+plugin("<executions><execution><id>off</id><phase>none</phase></execution></executions>"))},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.release", Text: "17"}},
+		{name: "a plugin that modules do not inherit", files: map[string]string{
+			"pom.xml":     parentText("org.acme:all:1", "\n"+plugin("<inherited>false</inherited><configuration><release>7</release></configuration>")),
+			"svc/pom.xml": pomText(own, parent("org.acme:all:1")+level("release", "17"))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "build.plugins.maven-compiler-plugin.inherited", Text: "false", Open: "unsupported_syntax"}},
+		{name: "java.version alone", files: map[string]string{"pom.xml": pomText(own, "<properties><java.version>17</java.version></properties>")}, none: true},
+		{name: "packaging pom", files: map[string]string{"pom.xml": parentText(own, level("release", "7"))}, none: true},
 		{name: "a parent in the target", files: map[string]string{
-			"pom.xml":     parentText("org.acme:all:1", "<properties><java.version>17</java.version></properties>"),
+			"pom.xml":     parentText("org.acme:all:1", level("source", "17")),
 			"svc/pom.xml": pomText(own, parent("org.acme:all:1"))},
-			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.java.version", Text: "17"}},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.source", Text: "17"}},
 		{name: "a parent of the registry", files: map[string]string{"pom.xml": pomText(own, "\n"+parent("org.acme:base:3"))},
 			want: JavaLevel{File: "pom.xml", Line: 2, Field: "properties.java.version of org.acme:base:3", Text: "1.8", FromRegistry: true}},
 		{name: "a parent that cannot be read", files: map[string]string{"pom.xml": pomText(own, "\n"+parent("org.acme:gone:9"))},
-			want: JavaLevel{File: "pom.xml", Line: 2, Field: "parent"}},
-		{name: "its own level beside such a parent", files: map[string]string{"pom.xml": pomText(own, parent("org.acme:gone:9")+"\n<properties><java.version>25</java.version></properties>")},
-			want: JavaLevel{File: "pom.xml", Line: 2, Field: "properties.java.version", Text: "25"}},
-		{name: "a property that nothing sets", files: map[string]string{"pom.xml": pomText(own, "<properties><java.version>${env.JDK}</java.version></properties>")},
-			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.java.version", Text: "${env.JDK}"}},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "parent", Open: "parent_not_read"}},
+		{name: "its own level beside such a parent", files: map[string]string{"pom.xml": pomText(own, parent("org.acme:gone:9")+"\n"+level("release", "25"))},
+			want: JavaLevel{File: "pom.xml", Line: 2, Field: "properties.maven.compiler.release", Text: "25", Open: "parent_not_read"}},
+		{name: "a property that nothing sets", files: map[string]string{"pom.xml": pomText(own, level("release", "${env.JDK}"))},
+			want: JavaLevel{File: "pom.xml", Line: 1, Field: "properties.maven.compiler.release", Text: "${env.JDK}"}},
 		{name: "nothing", files: map[string]string{"pom.xml": pomText(own, "")}, none: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

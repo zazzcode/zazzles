@@ -27,7 +27,7 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 | PHP | `composer_require` | `composer.json` `require.php` | `project` |
 | PHP | `composer_platform`, `lock_platform_override` | `config.platform.php`, `composer.lock` `platform-overrides.php` | `platform` |
 | PHP | `php_version_file` | `.php-version` | `local` |
-| Java | `maven_compiler` | The compiler level of each `pom.xml` of the project: `release`, `target` or `source` of the compiler plugin, the `maven.compiler.*` properties, `java.version` | `project` |
+| Java | `maven_compiler` | The compiler level of each `pom.xml` of the project: `release`, `target` or `source` of the compiler plugin, and the `maven.compiler.*` properties | `project` |
 | Java | `gradle_toolchain`, `gradle_compatibility` | Literals in the project's `build.gradle` or `build.gradle.kts`: the `languageVersion` of the toolchain, `sourceCompatibility`, `targetCompatibility` | `project` |
 | Java | `java_version_file`, `sdkmanrc`, `tool_versions` | `.java-version`, `java=` in `.sdkmanrc`, `java` in `.tool-versions` | `local` |
 | Java | `azure_task` | `jdkVersionOption` of a Maven or Gradle task in an `azure-pipelines*.yml` file | `ci` |
@@ -131,8 +131,17 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
 - **What names a line.** `1.8`, `8` and `8.0` are line 8. A vendor may stand before the number or after it, as in
   `temurin-17.0.9` or `21.0.2-tem`. A Gradle expression, a property that no file sets and a list of versions in one
   `java-version` name no line. Neither does `latest`.
+- **Which Maven setting decides.** `release`, then `target`, then `source`. For each, the plugin's configuration goes
+  before the property, the plugins before the plugin management, and an active profile before the main part. The first
+  one that is set decides. If it has no known value, the POM names no line. `java.version` counts only when one of
+  these settings uses it, as in the Spring Boot parent.
 - **Parents.** Audit takes a level from a parent of Maven Central when the audit of the packages read that parent.
-  When it did not, and nothing else states a level, the row has `parent_not_read`. No request is added.
+  When a parent was not read, the level is open, because that parent can set another one. The declaration then keeps
+  the level that the POM states, names no line and has `parent_not_read`. No request is added.
+- **Parts of the plugin that Audit does not follow.** When an `<execution>` of the compiler plugin sets a level, or
+  `<inherited>` is not `true`, in the POM or in a parent, the declaration names no line and has `unsupported_syntax`.
+- **A POM with packaging `pom`** compiles no code, so it states no level. A module that inherits its level names
+  the place that writes it.
 - **Images are not read for Java.** The `project` row says so with `image_java_not_read`.
 - **No suggestion.** A Java row names no line to move to.
 - **Older bundles.** A bundle whose snapshot has no Java gets no Java row.

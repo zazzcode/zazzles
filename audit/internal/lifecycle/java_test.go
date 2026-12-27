@@ -85,7 +85,6 @@ func TestJavaRowStatus(t *testing.T) {
 		{"22", "eol", "upstream_retired", updatesPage, assessed, []string{"22"}},
 		{"41", "unknown", "line_newer_than_schedule", updatesPage, assessed, []string{"41"}},
 		{"${corp.jdk}", "unknown", "unresolved", updatesPage, assessed, []string{}},
-		{"", "unknown", "unresolved", updatesPage, assessed, []string{}},
 	} {
 		_, rows := captureJava(t, "maven", tc.at, nil, compilerLevel(tc.level))
 		if len(rows.Summary) != 1 {
@@ -100,6 +99,21 @@ func TestJavaRowStatus(t *testing.T) {
 	_, rows := captureJava(t, "maven", assessed, nil)
 	if r := row(t, rows, ".", "project"); r.Status != "unknown" || !slices.Equal(r.Reasons, []string{"no_declaration"}) {
 		t.Errorf("no declaration: %+v", r)
+	}
+	// A level that something unread can change keeps its text, and names no line. captureJava also
+	// validates the saved declaration, whose text alone would be line 21.
+	for text, open := range map[string]string{"": "parent_not_read", "21": "parent_not_read", "9": "unsupported_syntax"} {
+		level := compilerLevel(text)
+		level.Open = open
+		raw, rows := captureJava(t, "maven", assessed, nil, level)
+		if r := row(t, rows, ".", "project"); r.Status != "unknown" || !slices.Equal(r.Reasons, []string{"unresolved"}) || len(r.Lines) != 0 ||
+			!slices.Contains(r.Limits, open) || raw.Declarations[0].Declaration != text {
+			t.Errorf("open level %q: %+v %+v", text, r, raw.Declarations)
+		}
+		raw.Declarations[0].Normalized = []string{"21"}
+		if Validate(raw, raw.Projects, freshness.Embedded()) == nil {
+			t.Errorf("open level %q: a saved declaration that also names a line is accepted", text)
+		}
 	}
 	// Modules of two levels are two floors: both lines, and no conflict.
 	module := maven.JavaLevel{File: "worker/pom.xml", Line: 4, Field: "properties.java.version", Text: "21"}

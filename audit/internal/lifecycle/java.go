@@ -54,8 +54,8 @@ func (c *collector) mavenLevels(p model.Project, levels []maven.JavaLevel) {
 		s := site{project: p, runtime: javaRuntime, source: "maven_compiler", file: level.File, field: level.Field,
 			line: level.Line, environment: "project", binding: binding, occurrence: len(seen)}
 		c.add(s, level.Text, func(text string) norm {
-			if text == "" {
-				return norm{kind: "unresolved", limits: []string{"parent_not_read"}}
+			if level.Open != "" {
+				return norm{kind: "unresolved", limits: []string{level.Open}}
 			}
 			return javaLevel(text)
 		})

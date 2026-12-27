@@ -9,8 +9,8 @@ import (
 )
 
 // JavaLevel is the Java level that the code of a POM file is built for, at the place that writes
-// it. Text is the value after its properties are replaced. An empty Text says that no level was
-// found and that a parent could not be read, which can state one.
+// it. Text is the value after its properties are replaced, empty when only an unread parent can
+// state one.
 type JavaLevel struct {
 	File  string // the file of the target that writes the value, or that names the parent which does
 	Line  int
@@ -18,7 +18,14 @@ type JavaLevel struct {
 	Text  string
 	// FromRegistry says that a parent outside the target writes the value.
 	FromRegistry bool
+	// Open says why Text does not decide the level, "" when it does.
+	Open string
 }
+
+const (
+	parentNotRead     = "parent_not_read"    // a parent that was not read can set another level
+	settingNotModeled = "unsupported_syntax" // an execution of the plugin sets it, or a plugin is not inherited
+)
 
 // Held answers from the documents that h has read. It sends no request, also when h is nil.
 func (h *HTTPRegistry) Held() Registry { return heldRegistry{h} }
@@ -42,15 +49,15 @@ func (h heldRegistry) Document(_ context.Context, path string) ([]byte, bool, er
 }
 
 // JavaLevelOf reads the Java level of a POM file with its parents: the release, target and source
-// of the compiler plugin, each before the property that Maven reads for it, and then
-// java.version, the property of the Spring Boot parent. A parent that cannot be read ends the
-// line of parents there. It reports false when nothing states a level.
+// of the compiler plugin, each before the property that Maven reads for it. The first of them that
+// is set decides. It reports false when nothing states a level, and for a POM with packaging pom,
+// which compiles no code: a module that inherits its level names it.
 func JavaLevelOf(ctx context.Context, registry Registry, file string, opts Options) (JavaLevel, bool) {
 	r := newReader(newSource(registry, opts))
 	// A parent that is a member is found by its path too, so an error here ends nothing.
 	_ = r.findMembers(ctx, opts.Members)
 	p, err := r.source.file(file)
-	if err != nil {
+	if err != nil || p.project.Packaging == "pom" {
 		return JavaLevel{}, false
 	}
 	line, parentErr := r.line(ctx, p)
@@ -62,21 +69,25 @@ func JavaLevelOf(ctx context.Context, registry Registry, file string, opts Optio
 		return JavaLevel{}, false
 	}
 	l := levelReader{m: m, trees: map[*pom]*element{}, texts: map[*pom][]byte{}, source: r.source}
-	var first *stated
-	for _, s := range l.candidates() {
-		if s = l.follow(s); numericVersion.MatchString(s.value) {
-			return l.at(file, s), true
-		} else if first == nil {
-			first = &s
+	l.compilers = l.findCompilers()
+	open := ""
+	s, found := l.notModeled()
+	if found {
+		open, s.value = settingNotModeled, strings.TrimSpace(m.text(s.text))
+	} else if s, found = l.first(); found {
+		s = l.follow(s)
+	}
+	if parentErr != nil {
+		open = parentNotRead
+		if last := line[len(line)-1]; !found {
+			s = stated{pom: last, field: "parent", element: l.tree(last).child("parent")}
 		}
+	} else if !found {
+		return JavaLevel{}, false
 	}
-	switch {
-	case first != nil:
-		return l.at(file, *first), true
-	case parentErr != nil:
-		return l.at(file, stated{pom: line[len(line)-1], field: "parent", element: l.tree(line[len(line)-1]).child("parent")}), true
-	}
-	return JavaLevel{}, false
+	level := l.at(file, s)
+	level.Open = open
+	return level, true
 }
 
 // stated is one place that states a level: the element, its text and the text's value.
@@ -87,10 +98,11 @@ type stated struct {
 }
 
 type levelReader struct {
-	m      *model
-	source *source
-	trees  map[*pom]*element
-	texts  map[*pom][]byte
+	m         *model
+	source    *source
+	trees     map[*pom]*element
+	texts     map[*pom][]byte
+	compilers []compiler
 }
 
 // tree returns the elements of a POM of the line. It was parsed before, so it parses again.
@@ -113,26 +125,37 @@ func (l levelReader) tree(p *pom) *element {
 
 const compilerPlugin = "maven-compiler-plugin"
 
-func (l levelReader) candidates() []stated {
-	var found []stated
-	for _, part := range []string{"release", "target", "source"} {
+// first is the setting that decides the level.
+func (l levelReader) first() (stated, bool) {
+	for _, part := range levelParts {
 		if s, ok := l.configured(part); ok {
-			found = append(found, s)
+			return s, true
 		}
 		if s, ok := l.property("maven.compiler." + part); ok {
-			found = append(found, s)
+			return s, true
 		}
 	}
-	if s, ok := l.property("java.version"); ok {
-		found = append(found, s)
-	}
-	return found
+	return stated{}, false
 }
 
-// configured finds a setting of the compiler plugin, in the nearest POM first and in an active
-// profile before the main part. As in Maven, the plugins of every POM go before the plugin
-// management of any.
-func (l levelReader) configured(part string) (stated, bool) {
+var levelParts = []string{"release", "target", "source"}
+
+// compiler is one place that configures the compiler plugin.
+type compiler struct {
+	pom     *pom
+	element *element
+	field   string
+}
+
+func (c compiler) states(element *element, field string) stated {
+	return stated{pom: c.pom, element: element, text: element.text, field: c.field + "." + field}
+}
+
+// findCompilers lists the places of the compiler plugin, the nearest POM first and an active profile
+// before the main part. As in Maven, the plugins of every POM go before the plugin management of
+// any.
+func (l levelReader) findCompilers() []compiler {
+	var found []compiler
 	for _, list := range [][]string{{"build", "plugins", "plugin"}, {"build", "pluginManagement", "plugins", "plugin"}} {
 		for _, layer := range l.m.layers {
 			project := l.tree(layer.pom)
@@ -145,16 +168,40 @@ func (l levelReader) configured(part string) (stated, bool) {
 			slices.Reverse(sections)
 			for _, section := range append(sections, project) {
 				for _, plugin := range section.all(list...) {
-					if plugin.childText("artifactId") != compilerPlugin {
-						continue
-					}
-					for _, setting := range slices.Backward(plugin.all("configuration", part)) {
-						if setting.text != "" {
-							return stated{pom: layer.pom, element: setting, text: setting.text,
-								field: strings.Join(list[:len(list)-1], ".") + "." + compilerPlugin + "." + part}, true
-						}
+					if plugin.childText("artifactId") == compilerPlugin {
+						found = append(found, compiler{layer.pom, plugin, strings.Join(list[:len(list)-1], ".") + "." + compilerPlugin})
 					}
 				}
+			}
+		}
+	}
+	return found
+}
+
+// notModeled finds a setting that can decide the level by rules of Maven that are not followed
+// here: a level inside an execution, or a plugin that its modules may not inherit.
+func (l levelReader) notModeled() (stated, bool) {
+	for _, c := range l.compilers {
+		if inherited := c.element.child("inherited"); inherited != nil && inherited.text != "" && inherited.text != "true" {
+			return c.states(inherited, "inherited"), true
+		}
+		for _, part := range levelParts {
+			for _, setting := range c.element.all("executions", "execution", "configuration", part) {
+				if setting.text != "" {
+					return c.states(setting, "executions."+part), true
+				}
+			}
+		}
+	}
+	return stated{}, false
+}
+
+// configured finds a setting in the plugin's own configuration.
+func (l levelReader) configured(part string) (stated, bool) {
+	for _, c := range l.compilers {
+		for _, setting := range slices.Backward(c.element.all("configuration", part)) {
+			if setting.text != "" {
+				return c.states(setting, part), true
 			}
 		}
 	}

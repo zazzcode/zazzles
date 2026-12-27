@@ -46,7 +46,7 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
 4. **The simplest version?** One time for each package, that of its list. It would leave out which release is young when the list
    changed in the last day, so that the older fix could not be chosen.
 5. **How does it fail, and who sees it?** A time that cannot be read is "not known" and stands in the report. A folder page that Central
-   writes again makes a release look too young for one day; the report still names it, with both times.
+   writes again makes a release look too young for as long as the minimum; the report still names it, with both times.
 
 ## 4. Decisions
 
@@ -107,7 +107,7 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
 | Findings | `internal/model/findings.go`, `fix_age.go` (new), `inventory_limits.go`, `internal/report/json.go`, the schemas of the findings and the run, and mirrors | The fields, their words, the limit |
 | Reports | `internal/report/not_built.go`, `report.html`, `internal/digest/source.go`, `header.go`, `cli/digest_output.go`, `cli/runtime_notes.go`, `internal/model/release_age.go` | The texts |
 | Comparison | `cli/compare.go` | The minimum of a Java project |
-| Guides | `docs/audit/`: `rules.md`, `reference/rules/candidates.md`, `reference/rules/ecosystems.md`, `reference/manifest.md`, `reference/commands.md`, `reference/compare.md`, `findings-schema.md`, `guides/recommendations.md`, `how-it-works.md` | What a reader needs |
+| Guides | `docs/audit/`: `rules.md`, `reference/rules/candidates.md`, `reference/rules/reasons.md`, `reference/rules/ecosystems.md`, `reference/manifest.md`, `reference/commands.md`, `reference/compare.md`, `findings-schema.md`, `guides/recommendations.md`, `how-it-works.md` | What a reader needs |
 
 **Golden files.** The saved minimum and the times change the evidence, so these are written again, and nothing else in them changes
 than the digest of the inventory, the times, the line "24h0m0s" where the page said "Unrecorded", and the release-age condition of the project:

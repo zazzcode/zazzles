@@ -599,7 +599,7 @@ unknown age", five rows each. They also give the size of both steps: the young r
 2. Otherwise, when the page of the release's folder was written, such as `.../activemq-client/6.4.1/`. Audit asks only for the releases on which the target depends, for at most ten
    releases of a package. Beyond that, the time is not known. After a read that fails, or takes longer than 30 seconds, the run asks for no other release.
 
-The time that a report gives is mostly minutes, and up to about two hours, after the publication. Maven Central can write the page of an old release again. For one day such a release then looks too young. Audit
+The time that a report gives is mostly minutes, and up to about two hours, after the publication. Maven Central can write the page of an old release again. For as long as the minimum, such a release then looks too young. Audit
 does not use the time of the release's POM file: many publishers upload a release days before they publish it, so a new release would look old.
 
 Age is measured against the time of the run, which the run saves, so a replay gives the same answer. The minimum is that of `audit run`: `--min-release-age` of `audit enrich` changes no fix target of a Maven or Gradle project. With `--min-release-age 0` Audit reads no

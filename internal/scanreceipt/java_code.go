@@ -46,6 +46,11 @@ func fieldEvidence[E any](sink, source, transfer Site, role string, context []E,
 	if len(handler) != 1 || site(handler[0]).Kind != "invoked_callable" || !site(handler[0]).contains(source) {
 		return false
 	}
+	return fieldBinding(sink, transfer, context, binding, site)
+}
+
+// An operation must use its own declared receiver, before its operand.
+func fieldBinding[E any](sink, transfer Site, context, binding []E, site func(E) Site) bool {
 	if len(binding) < 2 || len(binding) > 3 || len(context) < len(binding) {
 		return false
 	}

@@ -85,15 +85,10 @@ func TestHTTPRejectsUnprovedForms(t *testing.T) {
 		{"array", httpImports + strings.Replace(valid, `"/items"`, `{"/a","/b"}`, 1)},
 		{"conflicting mappings", httpImports + strings.Replace(valid, "public", `@other.Get("/b") public`, 1)},
 		{"dynamic prefix", httpImports + "@other.RequestMapping(prefix) " + valid},
-		{"mixed namespace", httpImports + strings.Replace(valid, "@RequestParam", "@other.RequestParam", 1)},
 		{"placeholder", httpImports + strings.Replace(valid, "/items", "/${path}", 1)},
 		{"escaped path", httpImports + strings.Replace(valid, "/items", `/it\ems`, 1)},
 		{"static", httpImports + strings.Replace(valid, "public", "public static", 1)},
-		{"shadowed type", httpImports + "class String {}" + valid},
 		{"private", httpImports + strings.Replace(valid, "public", "private", 1)},
-		{"array parameter", httpImports + strings.Replace(valid, "String local", "String local[]", 1)},
-		{"unbound", httpImports + strings.Replace(valid, `@RequestParam("term")`, "", 1)},
-		{"unnamed", httpImports + strings.Replace(valid, `@RequestParam("term")`, "@RequestParam", 1)},
 		{"too many", httpImports + strings.Replace(valid, "String local", "String local"+strings.Repeat(`, @RequestParam("other") String more`, 16), 1)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -140,24 +135,25 @@ func TestHTTPScopedNames(t *testing.T) {
 	}`
 	for _, tc := range []struct {
 		name, old, replacement string
-		want                   int
+		want, unread           int
 	}{
-		{"sibling generic method", "@RestController", "class Other { <String> void other() {} } @RestController", 1},
-		{"sibling type declaration", "@RestController", "class Other { @interface RequestParam {} } @RestController", 1},
-		{"unrelated method type parameter", "{}", "{} <String> void other() {}", 1},
-		{"unrelated local class", "{}", "{} void other() { class String {} }", 1},
-		{"member type", "{}", "{} class String {}", 0},
-		{"member annotation", "{}", "{} @interface RestController {}", 0},
-		{"member parameter annotation", "{}", "{} @interface RequestParam {}", 0},
-		{"enclosing type parameter", "class C", "class C<String>", 0},
-		{"method type parameter", "public void", "public <String> void", 0},
-		{"qualified annotation shadow", "class C", "class C<org>", 0},
+		{"sibling generic method", "@RestController", "class Other { <String> void other() {} } @RestController", 1, 0},
+		{"sibling type declaration", "@RestController", "class Other { @interface RequestParam {} } @RestController", 1, 0},
+		{"unrelated method type parameter", "{}", "{} <String> void other() {}", 1, 0},
+		{"unrelated local class", "{}", "{} void other() { class String {} }", 1, 0},
+		{"member type", "{}", "{} class String {}", 1, 1},
+		{"member annotation", "{}", "{} @interface RestController {}", 0, 0},
+		{"member parameter annotation", "{}", "{} @interface RequestParam {}", 1, 1},
+		{"enclosing type parameter", "class C", "class C<String>", 1, 1},
+		{"method type parameter", "public void", "public <String> void", 1, 1},
+		{"qualified annotation shadow", "class C", "class C<org>", 0, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := strings.Replace(source, tc.old, tc.replacement, 1)
 			r := httpReport(t, src)
-			if len(r.Entries) != tc.want {
-				t.Fatalf("got %d entries, want %d", len(r.Entries), tc.want)
+			_, unread := splitUnread(r.Gaps)
+			if len(r.Entries) != tc.want || len(unread) != tc.unread {
+				t.Fatalf("got %d entries and %d unread, want %d and %d", len(r.Entries), len(unread), tc.want, tc.unread)
 			}
 		})
 	}
@@ -165,17 +161,17 @@ func TestHTTPScopedNames(t *testing.T) {
 
 func TestHTTPExplicitImports(t *testing.T) {
 	for _, tc := range []struct {
-		prefix, typ string
-		want        int
+		prefix, typ  string
+		want, unread int
 	}{
-		{"", "String", 1},
-		{"import /* note */ other.String;", "String", 0},
-		{"import static other.Types.String;", "String", 0},
-		{"import /* note */ static /* note */ other.Types.String;", "String", 0},
-		{"import static other.Types.String;", "java.lang.String", 1},
-		{"import other./* note */String;", "String", 0},
-		{"import /* note */ java.lang.String;", "String", 1},
-		{"import /* note */ static other.Types.GetMapping;", "String", 0},
+		{"", "String", 1, 0},
+		{"import /* note */ other.String;", "String", 1, 1},
+		{"import static other.Types.String;", "String", 1, 1},
+		{"import /* note */ static /* note */ other.Types.String;", "String", 1, 1},
+		{"import static other.Types.String;", "java.lang.String", 1, 0},
+		{"import other./* note */String;", "String", 1, 1},
+		{"import /* note */ java.lang.String;", "String", 1, 0},
+		{"import /* note */ static other.Types.GetMapping;", "String", 0, 0},
 	} {
 		imports := httpImports
 		if tc.prefix == "" {
@@ -184,8 +180,10 @@ func TestHTTPExplicitImports(t *testing.T) {
 		src := tc.prefix + imports + `@RestController class C {
 			@GetMapping("/items") public void read(@RequestParam("term") ` + tc.typ + ` /* note */ value) {}
 		}`
-		if got := len(httpReport(t, src).Entries); got != tc.want {
-			t.Errorf("%s %s: got %d want %d", tc.prefix, tc.typ, got, tc.want)
+		r := httpReport(t, src)
+		_, unread := splitUnread(r.Gaps)
+		if len(r.Entries) != tc.want || len(unread) != tc.unread {
+			t.Errorf("%s %s: got %d entries and %d unread, want %d and %d", tc.prefix, tc.typ, len(r.Entries), len(unread), tc.want, tc.unread)
 		}
 	}
 }

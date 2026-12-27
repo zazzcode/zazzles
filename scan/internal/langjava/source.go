@@ -26,6 +26,8 @@ type source struct {
 	// Invocations grouped by top-level declaration, only for files with method references.
 	invocations map[uint][]*sitter.Node
 	pending     []pendingCall
+	// Direct calls that the walk of their handler has decided, by position.
+	walked map[uint]bool
 
 	wildcardImport bool
 	unicodeEscape  bool
@@ -46,10 +48,12 @@ type class struct {
 }
 
 type method struct {
-	shadows    map[string]bool
-	class      *class
-	node, body *sitter.Node
-	callable   analysis.Callable
+	helper                *helperDeclaration
+	checkedStatic, static bool
+	shadows               map[string]bool
+	class                 *class
+	node, body            *sitter.Node
+	callable              analysis.Callable
 }
 
 func (s *source) text(n *sitter.Node) string {
@@ -223,6 +227,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 	if s.invocations != nil {
 		s.registrations.collect(s, root, byStart)
 	}
+	var unbound []*method
 	for _, n := range parse.Children(root) {
 		if n.Kind() != "class_declaration" {
 			continue
@@ -230,7 +235,7 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 		c := &class{src: s, node: n, methods: make(map[string]*method)}
 		c.inherited = n.ChildByFieldName("superclass") != nil || n.ChildByFieldName("interfaces") != nil
 		c.http = readController(c)
-		if c.http.namespace == "" {
+		if c.http.mark == nil {
 			continue
 		}
 		var ordered []*method
@@ -256,6 +261,9 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if !ok {
 				continue
 			}
+			if len(h.hidden) > 0 {
+				unbound = append(unbound, m)
+			}
 			if routes != nil {
 				*routes = append(*routes, h.route)
 				continue
@@ -263,21 +271,23 @@ func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs 
 			if s.registrations != nil {
 				s.registrations.handler(m, h)
 			}
+			out.Gaps = append(out.Gaps, h.gaps...)
 			entry := parse.HTTPEntry(h.route, h.registration, h.instance)
 			ctx := parse.RegisterKnownInvocation(out, entry, m.callable, "java_http_handler", h.inputs)
-			if len(ctx.Inputs) == 0 {
-				continue
-			}
 			if members == nil {
 				members = indexFields(c)
 			}
-			m.analyze(out, ctx, members, h.response)
+			m.analyze(out, ctx, members, h)
 		}
 	}
 	s.resume(out, fileReads)
 	s.resume(out, statementsSQL)
 	s.resume(out, launches)
 	s.resume(out, responseHandlers)
+	s.resume(out, fixedHandlers)
+	for _, m := range unbound {
+		m.unboundOperations(out)
+	}
 	if s.remaining < 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", At: s.file.Span, Detail: "Java invocation expansion reached its per-file limit."})
 	}

@@ -1,12 +1,9 @@
 ```text
   TEMPLATE — Regular / Non-Stacked Deliverable Specification (spec-builder skill)
 
-  Copy this file to:
-    <DOCS_ROOT>/specifications/<slug>.md
-
-  For milestone branches with multiple deliverables and specifications, use a consistent ordered
-  pattern such as:
-    <DOCS_ROOT>/specifications/m2-spec-1-service-layer-foundation.md
+  Follow the repository's specification layout and index rules. For example:
+    <DOCS_ROOT>/specifications/standalone/<slug>.md
+    <DOCS_ROOT>/specifications/initiatives/<slug>/<slice>.md
 
   Stable rule:
     one deliverable = one deliverable specification
@@ -80,7 +77,7 @@ Read this specification end to end first.
 
 {{ Link the earlier specifications in this milestone, or state N/A. }}
 
-- `{{ <DOCS_ROOT>/specifications/prior-spec.md }}` — read {{ sections }}.
+- `{{ repository-relative path to prior specification }}` — read {{ sections }}.
 
 ### 1.d Standards
 

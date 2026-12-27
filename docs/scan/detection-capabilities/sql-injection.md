@@ -52,7 +52,7 @@ These are not read:
 | A class with `@WebServlet` inside another class | Nothing |
 | The request object given to another class, as in `new Helper(request)`, or put into an array | Gap `java_call_unread` when the result is used. No request value starts there |
 | Any other call on the request object that returns an object, such as `getSession`, `getAttribute`, `startAsync`, `toString`, or `getFile` after a cast to a wider type | Gap `java_call_unread` when the result is used. No request value starts there |
-| A call on the request object that returns a number, a truth value or nothing, such as `getIntHeader` | Nothing |
+| A call on the request object that returns a number, a truth value or nothing, such as `getIntHeader` | No request value and no gap. Inside statement text it counts as text that was not read, so such a record is not reported as protected |
 | A servlet that only `web.xml` or `addServlet` maps | Nothing |
 | `service`, `doPut`, `doDelete` and the other methods, beside `doGet` or `doPost` | Nothing |
 | Values stored in the session or in request attributes | Gap `java_call_unread` where they are read. No request value starts there |

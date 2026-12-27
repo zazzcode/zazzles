@@ -120,7 +120,7 @@ and 25. The numbers are evidence for the decisions, and the implementation repor
      | Call on the request object | Outcome |
      |---|---|
      | A read | A source |
-     | Returns a primitive or nothing: `getIntHeader`, `isSecure`, `setAttribute` | No input and no gap, also when it stands in the statement text. A number or a truth value can hold neither text nor the request |
+     | Returns a primitive or nothing: `getIntHeader`, `isSecure`, `setAttribute` | No input and no gap: it cannot hold the request. In the statement text it counts as text that was not read (`java_sql_text_unread`), because the sender chooses it and a cast makes a number a character |
      | Any other method of the interface: `getSession`, `getAttribute`, `startAsync`, `getServletContext` | Code that is not read and that got the request object (Decision 5): no input, and the gap `java_call_unread` when the result is used |
      | A name that the interface does not have | The same |
 
@@ -215,7 +215,8 @@ other classes; values put into an object by a call; the shared SQL recognizer; t
    - `TestJavaRequestReadTable`: its own list of the interface by return type, and for each method the outcome from a scan: a read is a
      source, a primitive or nothing gives nothing, any other object gives the gap; a name outside the interface, also `toString`,
      `hashCode`, `equals` and `getClass`: the gap. It fails for a method of the table that the list lacks, and the reverse;
-   - a number, a truth value and a number through a local in the statement, beside a read: the record has no limit;
+   - a number, a truth value, a number through a local, a number cast to `char` and a number added to a `char` in the statement,
+     beside a read: the record has the limit `java_sql_text_unread`;
    - the request again through `startAsync` and `getAsyncContext`, also in a lambda; a session or request attribute in the statement: the gap;
    - a method of a wider type after a cast and after a type pattern, `getRequest` of a wrapper: the gap; beside a read in one
      statement: the record has the gap;
@@ -287,7 +288,8 @@ check runs on the owner's word and is no part of this step.
   that code does with it, or keeps of it for later, is not seen;
 - the request object stored in a field or in an element of an existing array. What is read from there later has no mark;
 - the request object as the qualifier of a creation, as in `((MyRequest) request).new Inner()`: only the arguments are evaluated;
-- a string template, as in `STR."…"`, a preview feature that Java removed.
+- a string template, as in `STR."…"`, a preview feature that Java removed;
+- a value thrown inside an exception and read in the `catch`, as in `throw new IllegalStateException(q)` and `e.getMessage()`.
 
 **Likely first extension.** `import javax.servlet.http.*;` gives no entry and the gap `java_servlet_unread`, because a wildcard import
 does not say where a name comes from. It is common in servlets that are written by hand; BenchmarkJava has none.
@@ -325,5 +327,10 @@ contract: the added start changed no result. Forms that are lost without a gap a
 
 2026-12-27. Fix pass 4. A number or truth value of the request in the statement text no longer marks the text as unread (Decision 4).
 The stated limits name every form that is lost without a gap, also a dropped call, a qualified creation and a string template.
+
+2026-12-27. Fix pass 5. The code change of fix pass 4 is taken back, and Decision 4 is corrected instead: a number or truth value of
+the request in the statement text counts as text that was not read. Pass 5 showed that a number cast to `char` is text the sender
+chooses, and a rule for the cast would start a list. Such a record cannot be reported as protected. The stated limits name a value
+thrown in an exception.
 
 2026-12-27. #760 is merged. This pull request targets `stage`; `stage` is merged in.

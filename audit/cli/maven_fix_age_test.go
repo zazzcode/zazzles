@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
@@ -379,6 +380,51 @@ func TestMavenMinimumAfterEnrich(t *testing.T) {
 	other, _ := oneProbe(t, []string{"1.33", "2.0"}, map[string]string{"2.0": youngRelease}, []string{"0 <2.0"}, "--min-release-age", "48h")
 	if !strings.Contains(rows(other), "release_age_policy_changed") {
 		t.Error("a run with another minimum is not told apart")
+	}
+}
+
+// A project whose vulnerable packages were all repaired asked for no release, and has the minimum of its run all the same.
+func TestMavenMinimumOfCleanProject(t *testing.T) {
+	parallel(t)
+	var scan map[string]any
+	if err := json.Unmarshal(probeScan(t), &scan); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range scan["results"].([]any)[0].(map[string]any)["packages"].([]any) {
+		delete(row.(map[string]any), "vulnerabilities")
+		delete(row.(map[string]any), "groups")
+	}
+	clean, err := json.Marshal(scan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(raw []byte, exit int, minimum string) string {
+		target, out := mavenTarget(t), filepath.Join(t.TempDir(), "out")
+		mavenScanner(t, raw, exit)
+		expect(t, 0, mavenCentral(t, nil), "run", "--target", target, "--out", out, "--min-release-age", minimum)
+		if n := len(mavenProjectOf(t, findings(t, out)).Libraries); (n == 0) != (exit == 0) {
+			t.Fatalf("%d vulnerable packages with exit %d", n, exit)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		before, after string
+		changed       bool
+	}{{"24h", "24h", false}, {"0", "0", false}, {"24h", "48h", true}, {"24h", "0", true}} {
+		r := invoke(ownEnv(t, testEnv()), append(compareArgs(run(probeScan(t), 1, c.before), run(clean, 0, c.after)), "--format", "jsonl")...)
+		if r.code != 0 {
+			t.Fatalf("exit %d: %s", r.code, r.stderr)
+		}
+		if got := strings.Contains(r.stdout, "release_age_policy_changed"); got != c.changed {
+			t.Errorf("%s and %s: a changed policy %v, want %v", c.before, c.after, got, c.changed)
+		}
+	}
+	// A run of an earlier build with remediation facts saved a minimum and applied none to the releases that it lists.
+	b := bundle{}
+	b.Manifest.Run = &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{MinReleaseAge: "24h0m0s"}}}
+	listed := inventory.Inventory{Releases: []inventory.Releases{{Name: "g:a", Versions: []string{"1"}}}}
+	if got := b.inventoryAgeCondition(listed); got != "" {
+		t.Errorf("releases without a time: %q", got)
 	}
 }
 

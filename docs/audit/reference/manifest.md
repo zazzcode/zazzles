@@ -178,7 +178,7 @@ and the one pass.
 | `files[]` | The paths of the target that were read, or looked for, to find the packages, and that are no module's manifest, such as a parent: `path`, `state` and `sha256`, sorted by `path`. The state is `read` for a file that was read, `absent` where nothing was, and `unreadable` for something that was not read, such as a link or a file over a bound. `sha256` is there exactly for `read`. A BOM of the target is read only when it is a module. Absent when there is none |
 | `files_not_named` | How many such paths `files[]` cannot hold, for example because of a colon in the path. Absent when there is none |
 | `releases[]` | The versions that the registry listed for a package when Audit asked: `name` and `versions` in the registry's order, at most 20,000. Absent when nothing was asked. `audit run` asks for each package with an advisory. `changed` is when the list last changed, a time at or after the publication of each version. `published[]` has the `version` and the time `at` of each version that was asked for by itself, at most ten ([age of a fix target](rules/ecosystems.md#age-of-a-fix-target)). Either is absent when it is not known |
-| `releases_at` | The time against which the age of a release is measured, that of the run. Absent when no publish times were asked, as with `--min-release-age 0` |
+| `releases_at` | The time against which the age of a release is measured, that of the run. Absent when no publish times were asked, as with `--min-release-age 0` or without a vulnerable package |
 
 The list lets a reader compare the saved run with a commit. The commit must hold every manifest and every
 file with the state `read` with the same digest, and nothing at a path with the state `absent`. With another

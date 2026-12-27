@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -150,11 +151,27 @@ func releaseAgePolicy(packages inventory.Inventory, minimum time.Duration) facts
 // inventoryAgePolicy is the policy of the saved run. Rule: a later enrich step does not change it, because the
 // times were read for the minimum of the run.
 func (b bundle) inventoryAgePolicy(packages inventory.Inventory) facts.ReleaseAgePolicy {
+	return releaseAgePolicy(packages, b.savedMinimumAge())
+}
+
+// savedMinimumAge is the minimum release age in the options of the saved run, zero without one.
+func (b bundle) savedMinimumAge() time.Duration {
 	var minimum time.Duration
 	if r := b.Manifest.Run; r != nil && r.Options != nil {
-		minimum, _ = time.ParseDuration(r.Options.MinReleaseAge) // Zero without one.
+		minimum, _ = time.ParseDuration(r.Options.MinReleaseAge)
 	}
-	return releaseAgePolicy(packages, minimum)
+	return minimum
+}
+
+// inventoryAgeCondition is the release-age policy of a project with an inventory, for a comparison, "" when the
+// run had none for it. A project without a vulnerable package asked for no release and saved no time, and the minimum of the run
+// holds for it as well. Releases without a time are of an earlier build, which applied no minimum to them.
+func (b bundle) inventoryAgeCondition(packages inventory.Inventory) string {
+	minimum := b.savedMinimumAge()
+	if minimum <= 0 || packages.ReleasesAt == "" && len(packages.Releases) > 0 {
+		return ""
+	}
+	return model.FloorCondition(int(minimum/time.Minute), strconv.Quote)
 }
 
 // projectPackages returns the packages of a project, or the reason why there are none.

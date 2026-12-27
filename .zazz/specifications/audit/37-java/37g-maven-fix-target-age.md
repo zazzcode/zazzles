@@ -86,8 +86,10 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
   to wait a day for the smaller one. A new limit counts the packages without a target for which a young release clears at least one advisory.
 - **The "later release"** that the page can name for advisories that stay open is no target. Its age is not asked. The page
   says what the saved times tell: nothing for one that is old enough, that it is too young, or that its age is not known.
-- **`audit compare`** reads the minimum where it decides: for a project with saved times as that project's release-age policy, from the run itself, and for the
-  recommendations as `min_release_age`, as before. So an `enrich` step without a minimum is no change of the policy of a Java project.
+- **`audit compare`** reads the minimum where it decides: for a project with an inventory as that project's release-age policy, from the options of the run itself, and for the
+  recommendations as `min_release_age`, as before. So an `enrich` step without a minimum is no change of the policy of a Java project. A project without a
+  vulnerable package saves no time, and the minimum of its run holds all the same: else a project that was repaired would show a changed policy. Why not save
+  `releases_at` for it: that changes the saved inventory of every clean run. Releases without `releases_at` are of an earlier build, and such a project has no minimum.
 - **The SBOM** holds no fix and does not change.
 
 ## 5. Scope
@@ -102,7 +104,7 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
 | Findings | `internal/model/findings.go`, `fix_age.go` (new), `inventory_limits.go`, `internal/report/json.go`, the schemas of the findings and the run, and mirrors | The fields, their words, the limit |
 | Reports | `internal/report/not_built.go`, `report.html`, `internal/digest/source.go`, `header.go`, `cli/digest_output.go`, `cli/runtime_notes.go`, `internal/model/release_age.go` | The texts |
 | Comparison | `cli/compare.go` | The minimum of a Java project |
-| Guides | `docs/audit/`: `rules.md`, `reference/rules/candidates.md`, `reference/rules/ecosystems.md`, `reference/manifest.md`, `reference/commands.md`, `findings-schema.md`, `guides/recommendations.md`, `how-it-works.md` | What a reader needs |
+| Guides | `docs/audit/`: `rules.md`, `reference/rules/candidates.md`, `reference/rules/ecosystems.md`, `reference/manifest.md`, `reference/commands.md`, `reference/compare.md`, `findings-schema.md`, `guides/recommendations.md`, `how-it-works.md` | What a reader needs |
 
 **Golden files.** The saved minimum and the times change the evidence, so these are written again, and nothing else in them changes
 than the digest of the inventory, the times, the line "24h0m0s" where the page said "Unrecorded", and the release-age condition of the project:
@@ -133,7 +135,7 @@ Tests are in `audit/cli` unless a package is named. Times come from a stub of th
 | 11 | The saved inventory refuses times that are not in one form, not sorted, or of a release that is not listed | `TestReleaseTimes` in `internal/inventory` |
 | 12 | The reason beside a package does not say that no release clears what the young one clears, and the text about it stays short | `TestFixReasonBesideYoungRelease` in `internal/report`, `TestTooNewRowsAreBounded` in `internal/model`, `TestMavenNextReleaseAge` |
 | 13 | A release that is too young does not change the answer among the others, on random ranges; the times that were read are enough to give it again | `TestYoungReleasesChangeNothing` in `internal/parse/maveninv`, `TestMavenYoungReleaseTakesNoTarget` |
-| 14 | An `enrich` step changes no target of a Java project, and a comparison reports no change of its minimum | `TestMavenMinimumAfterEnrich` |
+| 14 | An `enrich` step changes no target of a Java project. A comparison reports no change of its minimum after such a step, or when all its packages were repaired | `TestMavenMinimumAfterEnrich`, `TestMavenMinimumOfCleanProject` |
 | 15 | After the first failed read, no other release is asked | `TestMavenFailedTimeEndsTheQuestions` |
 
 ## 7. Halt conditions

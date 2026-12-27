@@ -397,8 +397,8 @@ func loadManifestSide(dir string, q *queryBundle, f model.Findings, side *compar
 		readGraph(b, i, p, f.Scope, &sp)
 		if saved := m.Projects[i].Inventory; saved != nil {
 			// An inventory that cannot be read has failed the checks above, or its project.
-			if packages, err := inventory.Decode(b.Raw[saved.Path]); err == nil && packages.ReleasesAt != "" {
-				sp.ReleaseAge = model.FloorCondition(b.inventoryAgePolicy(packages).Minutes, strconv.Quote)
+			if packages, err := inventory.Decode(b.Raw[saved.Path]); err == nil {
+				sp.ReleaseAge = b.inventoryAgeCondition(packages)
 			}
 		}
 		sp.PublisherClear = publisherClear(answers, p.Ecosystem)

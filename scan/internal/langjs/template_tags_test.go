@@ -36,8 +36,14 @@ func TestTemplateTags(t *testing.T) {
 		{"brace in a string", "hbs", wrap, "", "{{wrap '{'}}{{q}}", "{{q}}", "unknown", "unknown"},
 		{"comment opener in a string", "hbs", wrap, "", "{{wrap '{{!-- '}}{{{q}}}{{!-- --}}", "{{{q}}}", "html_text", "raw"},
 		{"raw block", "hbs", "", "", "<p>{{{{raw}}}}<script>{{{{/raw}}}}{{q}}", "{{q}}", "unknown", "unknown"},
-		{"closing braces in text", "hbs", "", "", "<p>}}{{q}}", "{{q}}", "unknown", "unknown"},
+		// Handlebars writes a closing delimiter without an opener. EJS removes it.
+		{"closing braces in text", "hbs", "", "", "<p>}}{{q}}", "{{q}}", "html_text", "encoded"},
+		{"nested braces in a script", "hbs", "", "", "<script>var a={b:{c:1}};</script><p>{{q}}", "{{q}}", "html_text", "encoded"},
+		{"field in that script", "hbs", "", "", "<script>var a={b:{c:1}};var d='{{q}}';</script>", "{{q}}", "script", "unknown"},
+		{"nested braces in a style", "hbs", "", "", "<style>@media x{p{color:red}}</style><p>{{q}}</p>", "{{q}}", "html_text", "encoded"},
+		{"opening braces in a script", "hbs", "", "", "<script>var a={{b:1},2};</script><p>{{q}}", "{{q}}", "unknown", "unknown"},
 		{"closing delimiter in EJS text", "ejs", "", "", "<p>%><%= q %>", "<%= q %>", "unknown", "unknown"},
+		{"tag that a removed EJS delimiter joins", "ejs", "", "", "<scr%>ipt><%= q %>", "<%= q %>", "unknown", "unknown"},
 		// The whitespace next to a tag, and a split closing tag.
 		{"tag opener before a trimmed space", "hbs", "", "", "< {{~q}}><p>", "{{~q}}", "unknown", "unknown"},
 		{"split opener, trimmed", "hbs", "", "r:''", "< {{~r}}script>{{q}}", "{{q}}", "unknown", "unknown"},

@@ -42,20 +42,24 @@ const (
 // readTemplate reads the tags of a page. It stops at the first delimiter that
 // does not belong to a tag it knows: what follows can be text, a comment or a
 // tag, so nothing after it is taken for a comment.
+//
+// A closing delimiter without an opener is text in Handlebars, and inline
+// scripts and styles often have one. EJS removes it from the output, so the
+// text around it joins to something that the page does not show.
 func readTemplate(text, ext string) templatePage {
 	page := templatePage{visible: text, read: len(text)}
-	open, end, tagAt := "<%", "%>", ejsTagAt
+	open, tagAt := "<%", ejsTagAt
 	switch ext {
 	case "ejs":
 	case "hbs", "handlebars":
-		open, end, tagAt = "{{", "}}", handlebarsTagAt
+		open, tagAt = "{{", handlebarsTagAt
 	default:
 		return page
 	}
 	visible := []byte(text)
 	for at := 0; ; {
 		next := strings.Index(text[at:], open)
-		if stray := strings.Index(text[at:], end); stray >= 0 && (next < 0 || stray < next) {
+		if stray := strings.Index(text[at:], "%>"); ext == "ejs" && stray >= 0 && (next < 0 || stray < next) {
 			page.read = at + stray
 			break
 		}

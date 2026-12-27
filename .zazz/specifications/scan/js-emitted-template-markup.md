@@ -49,9 +49,11 @@ characters, `Lose` for output that was not read.
 
 **The reader.** `readTemplate` reads the delimiters of a page from left to right. Text reaches the walk only while every delimiter
 before it belongs to a tag that the reader knows. At the first other one, the reader calls `Lose`: an escaped mustache (`\{{`), a
-raw block, a brace inside a string, a comment without its end, `<%%`, or a closing delimiter in text. From there on it also takes
+raw block, a brace inside a string, a comment without its end, `<%%`, or a stray `%>`. From there on it also takes
 nothing for a comment, so no field can disappear in one. The fields are still recorded.
 
+- A `}}` without an opener is plain text: the Handlebars lexer looks only for `{{` there, and inline scripts and styles have it.
+  EJS removes a stray `%>` from the output (checked with 3.1.10: `<scr%>ipt>` writes a script opener), so it ends the known part.
 - A comment writes nothing. Handlebars comments follow its lexer, with the `~` markers. `<%# %>` is the EJS form.
 - EJS code can write, so it ends the known part of the page. A first loop `rows.forEach(function (r) { … })` or `rows.map` is the
   exception when its body starts and ends in plain text, also when it runs again (`HTMLPlacement.Repeats`). This is decided before
@@ -84,7 +86,7 @@ in a script. A `<title>` in an SVG gives no placement. A script with only an HTM
 ## Limits
 
 - A page that starts with an include, a block or EJS code has no placement for its escaped fields. On `stage` they were `encoded`.
-- A `}}` or `%>` in plain text, for example in an inline script of a Handlebars page, ends the known part of the page.
+- A stray `%>` in an EJS page, or a `{{` that opens no known tag in a Handlebars page, ends the known part of the page.
 - A Handlebars page has no placement after a field whose value is not read, such as `{{title}}` with a value from a call.
 - Only the first loop of an EJS page is read, and only before any other output or code. Its callback needs one parameter in parentheses.
 - A `{{~name}}` field, a helper call and a path with `/` or `-` end the known part of a Handlebars page after them.

@@ -107,7 +107,8 @@ the tags of the page from left to right and follows the output as long as it kno
   quoted attribute value and in the body of a script or style element. A tag, a comment or a closing delimiter that is split
   over two pieces gives no placement.
 - After output that was not read, no later field has a placement. Such output is a raw value from a call, an include, a block,
-  EJS code, or a delimiter that is not part of a tag that the scanner knows, such as `\{{`, `<%%` or a `}}` in text.
+  EJS code, or a delimiter that is not part of a tag that the scanner knows, such as `\{{`, `<%%` or a
+  stray `%>`. A `}}` without an opener is plain text in Handlebars.
 - The first loop of an EJS page (`rows.forEach(function (r) { … })`) is followed when its body starts and ends in plain text
   and has only escaped outputs, or one raw output. A body that opens a script gives its fields no placement, because the
   body runs again.

@@ -64,7 +64,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "for_statement", "while_statement":
 		var items pythonValue
 		if n.Kind() == "for_statement" {
-			items = f.consumeGenerator(f.eval(n.ChildByFieldName("right"))) // it runs once, whether the body runs or not
+			items = f.eval(n.ChildByFieldName("right")) // it runs once, whether the body runs or not
 		}
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
@@ -81,67 +81,29 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			f.imports[k] = v
 		}
 	case "function_definition":
-		f.env[pyText(f.module, n.ChildByFieldName("name"))] = f.localCallable(n)
+		defaults := f.readHeader(n)
+		closure := map[string]pythonValue{}
+		for k, v := range f.env {
+			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
+		}
+		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, defaults: defaults}}
 		return false
 	case "decorated_definition":
 		fn := n.ChildByFieldName("definition")
-		if fn == nil {
-			return false
-		}
-		f.definitionInputs(fn)
-		if fn.Kind() == "function_definition" {
+		f.readHeader(fn)
+		if fn != nil && fn.Kind() == "function_definition" {
 			gap := f.gap("python_callback_unresolved", "Decorated local callback requires its wrapper contract", n)
 			f.env[pyText(f.module, fn.ChildByFieldName("name"))] = pythonValue{unknown: true, gaps: []analysis.Gap{gap}}
 			f.gaps = append(f.gaps, gap)
 		}
 		return false
 	case "class_definition":
-		f.definitionInputs(n)
+		f.readHeader(n)
 		return false
 	default:
 		f.evalChildren(n)
 	}
 	return false
-}
-
-// localCallable captures the inputs to a def or lambda, leaving the
-// body for helperFrame when the callable is actually invoked.
-func (f *pythonFlow) localCallable(n *sitter.Node) pythonValue {
-	defaults := f.definitionInputs(n)
-	closure := map[string]pythonValue{}
-	for k, v := range f.env {
-		closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
-	}
-	return pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, defaults: defaults}}
-}
-
-// definitionInputs runs in the defining scope, even when the function is
-// never called. A decorated callback still needs its wrapper contract.
-func (f *pythonFlow) definitionInputs(fn *sitter.Node) map[uintptr]pythonValue {
-	for _, mark := range decorators(fn) {
-		f.eval(mark)
-	}
-	if args := fn.ChildByFieldName("superclasses"); args != nil {
-		for i := uint(0); i < args.NamedChildCount(); i++ {
-			arg := args.NamedChild(i)
-			if arg.Kind() == "keyword_argument" {
-				arg = arg.ChildByFieldName("value")
-			}
-			f.eval(arg)
-		}
-	}
-	var defaults map[uintptr]pythonValue
-	ps := fn.ChildByFieldName("parameters")
-	for i := uint(0); ps != nil && i < ps.NamedChildCount(); i++ {
-		p := ps.NamedChild(i)
-		if value := p.ChildByFieldName("value"); value != nil {
-			if defaults == nil {
-				defaults = map[uintptr]pythonValue{}
-			}
-			defaults[p.Id()] = f.eval(value)
-		}
-	}
-	return defaults
 }
 
 // pyAlternatives returns the elif clauses of an if statement in order, and its
@@ -339,12 +301,6 @@ func (f *pythonFlow) tryBlock(n *sitter.Node) bool {
 		}
 		branch := base.clone()
 		branch.context = append(branch.context, f.module.evidence("exception_precondition", c))
-		if value := c.ChildByFieldName("value"); value != nil {
-			if value.Kind() == "as_pattern" {
-				value = value.NamedChild(0)
-			}
-			branch.eval(value)
-		}
 		if branch.block(pyBody(c)) {
 			f.returns = pyCombine(f.returns, branch.returns)
 		} else {

@@ -56,6 +56,8 @@ type pythonModule struct {
 	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
 	locals map[uintptr]*localNames
+	// reads is filled by readsIn, by function.
+	reads  map[uintptr]*nameReads
 	owners map[uintptr]*pythonOwner
 	// clients is lazily built; see clientObjects.
 	clients map[string]bool

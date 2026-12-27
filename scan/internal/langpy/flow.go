@@ -21,7 +21,7 @@ type pythonBoundCallable struct {
 	module   *pythonModule
 	fn       *sitter.Node
 	closure  map[string]pythonValue
-	defaults map[uintptr]pythonValue // by parameter, evaluated at the local def
+	defaults map[uintptr]pythonValue // by parameter, as the def in a handler computed them
 	evidence []analysis.Evidence
 	open     bool // another import can give another function (importOpen)
 }
@@ -30,7 +30,6 @@ type pythonValue struct {
 	configuration parse.ConfigurationPaths
 	finite        *pythonFiniteValue
 	callable      *pythonBoundCallable
-	generator     *pythonGenerator
 	// others are functions that this value can be instead of callable; replaced: it
 	// can also be one that is not known. Only an entry of a path table sets them.
 	others   []*pythonBoundCallable
@@ -104,6 +103,7 @@ type pythonFlow struct {
 	gaps          []analysis.Gap
 	depth         int
 	work          *int
+	headerWork    *int // the calls that readHere follows
 	followed      *wsgiFollowed
 	// late is set in the branches after the first elif of a chain. They have
 	// their own limit of helper calls, so that they take none from the code that
@@ -198,9 +198,9 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.generated {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}
-	work, lateWork := 0, 0
+	work, lateWork, headerWork := 0, 0, 0
 	followed := wsgiFollowed{}
-	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, headerWork: &headerWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
 	defer f.closeEntry()
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
@@ -233,6 +233,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	f.context = append(f.context, r.provenance...)
 	f.parameters(r.fn)
+	f.noteReads(r.fn)
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
 	if body := r.fn.ChildByFieldName("body"); r.fn.Kind() == "lambda" {
 		f.eval(body)

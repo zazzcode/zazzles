@@ -1,22 +1,65 @@
-# Python reads at nested definitions and store targets
+# Python names of a function around a handler, and what a definition computes
 
-[Issue 767](https://github.com/zazzcode/zazzles/issues/767) covers one repair in `scan/internal/langpy`. A handler evaluates decorators, class bases and function defaults at definition time. Keep the default values for subsequent local calls. Read the object and index expressions evaluated by a store without treating plain assignment names as reads. Include exception type expressions and simple name defaults because the interpreter looks them up at those sites.
+[Issue 767](https://github.com/zazzcode/zazzles/issues/767) covers one repair in `scan/internal/langpy`. A handler can use a value that the reader does not know, or compute something
+in the header of a nested function, and the report shows nothing about it.
 The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go to `parse` unchanged in shape. No new provider, analyzer or judgment rule.
+
+## The two rules
+
+1. **One walk over the names, whatever the statement.** `noteReads` in `name_reads.go` visits each identifier in the body of the handler, and of each function that it calls. The scope rule
+   of Python says whose name it is at that place. A name of a function around whose value is not known leaves one gap `python_value_unresolved` on the route, at the name.
+2. **A header is read where it stands.** What a `def` or a `class` in a handler computes at that place is read there once, like any other expression: default values, decorators and base
+   classes (`definition_headers.go`). A call of the function gets the default values from there.
+
+The walk knows which places set a name. Every other place counts as a read, so a form that the walk does not know adds a gap and never hides one. The flow still adds its own gaps, and no
+record of `stage` depends on the walk.
+
+Each read gets the gap, also `except thing` and a default that only names `thing`. The reader cannot tell what the name stands for, and a list of harmless uses would be a list of forms again.
+
+The walk also marks a name of the handler that a nested function reads and that is set again after that function is made. The flow reads the nested function with the first value, so the
+later one is not in the result.
+
+## What the reader does not follow
+
+The reader does not follow when a lambda or a generator runs. It reads the body of both where they stand, in a default as in an assignment on `stage`. Earlier versions of this repair
+followed returned functions, consumed generators and the moment of a call. Three reviews each found one more form, so that code is gone.
+
+These expressions are read now because a header can hold them, and they are read the same way elsewhere: a computed key and `**` in a dictionary, the object and the key that an assignment
+sets, and the expression that a call runs, as in `make(c)()`. They have their own limit of helper calls, so the statements around them are followed as far as before.
 
 ## Acceptance
 
-1. Record an unresolved enclosing name in class bases, decorators, exception types, defaults and attribute or subscript targets on the route that reads it.
-2. Evaluate defaults once when the definition executes, even if the function is never called or receives an explicit argument. Retain the definition-time value for a later call.
-3. Keep nested bodies inactive until called. Preserve gaps for unread wrappers and avoid treating a plain store as a read.
+1. Each route of the first program in the issue has a gap that names `thing`.
+2. The second program has one command record, whether the inner function runs, gets a value or is never called.
+3. The gap does not depend on the place. `TestNameReadPlaces` builds programs from one template for each place that reads a name, six meanings of the name, and a statement with and without
+   request data. It fails when a kind of node of the grammar is in no template and has no reason to be left out. The list of kinds comes from the Tree-sitter grammar at test time.
+4. A name with a known value leaves no gap: a constant that a call hands over, a name of the file, a local of the handler, a function of the language.
+5. Every record of `stage` stays, except the one in the first limit below, and nothing counts as protected that did not before.
+6. A name that the nested code binds itself leaves no gap (`TestNameReadScopes`).
+
+## Design questions
+
+1. **Pattern:** code uses a value that the reader does not know, or runs at a place that the reader passes over, and the report does not say so.
+2. **Rule:** the two rules above. A base class, a pattern of a `match` and a nested function that is never called are three different cases of the first.
+3. **Languages:** the question is the same for each reader. The comparison is below.
+4. **Simplest version:** the first rule alone. It would leave the command of the second program without a record.
+5. **Failure:** a binding that the walk does not know gives one gap too many on the route, where a reader of the report sees it.
+
+## Limits
+
+- `def inner(a, b=a)`: the default is now the `a` outside, as in Python. `stage` took the parameter, so its record for `inner(request.args['q'])` with `b` in the page is gone.
+- A command in a lambda or a generator is recorded also when it never runs.
+- A name that is set again below a nested function gives a gap, and no record with the later value.
+- A name that the handler sets through `nonlocal` counts as not known everywhere in the handler.
+- The variable of a lambda or a comprehension that is spelled like an open name also has a gap, as on `stage`.
+- The body of a nested class, the type in `except`, and a target in `for` or `with` give gaps for names. A command in them has no record, as on `stage`.
+
+## Comparison with the other readers
+
+The JavaScript, TypeScript, PHP and Java readers are probed in a separate step. The lead fills in the tested inputs and the results here before the pull request is ready.
 
 ## Verification
 
-One PR against `stage`, estimated 6 counted files. Use synthetic programs based on the issue in `TestPythonDefinitionReads`.
-Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
-Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
-
-## Review changes
-
-Pass 1 exposed two timing errors in compound defaults. Read computed dictionary keys and unpacked mappings, keep lambda bodies for their invocation, and read the first iterable of a stored generator at creation. This leaves callback and iteration behavior outside definition headers under the existing reader. Check command counts on both dormant and invoked defaults.
-
-Pass 2 showed two deferred expressions need to survive a call. Preserve a lambda returned by another lambda. Store a generator with its first iterable and defining environment so a loop or a recognized consuming builtin can read it. Both spellings of a generator argument to list must agree. Arbitrary iteration protocols and unknown consumers remain outside the model.
+One PR against `stage`. The programs are synthetic: `TestDefinitionReadsIssue`, `TestNameReadPlaces`, `TestNameReadScopes`, `TestNameSetAgain`, `TestDefinitionHeader`,
+`TestDefaultThatRunsLater` and `TestDefinitionHeaderLimit`. Run them on the code of `stage` first, then the Python package under the race detector, the Scan suites, vet and the documentation checks.
+Follow the [testing rules](../../standards/testing.md) and the [rules for bug fixes](../../standards/bug-fixes.md).

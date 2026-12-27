@@ -233,21 +233,6 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
 	}
 	called := f.env[name]
-	if fn.Kind() == "call" && f.route.dispatch == nil {
-		// Calling a local helper can itself return a callable.
-		if start := leftmostName(fn); start != nil && f.env[pyText(m, start)].callable != nil {
-			called = f.eval(fn)
-		}
-	}
-	if fn.Kind() == "parenthesized_expression" {
-		target := fn
-		for target != nil && target.Kind() == "parenthesized_expression" {
-			target = target.NamedChild(0)
-		}
-		if target != nil && target.Kind() == "lambda" && definitionInput(target) {
-			return f.boundHelper(n, f.localCallable(target).callable, values, kwValues...)
-		}
-	}
 	if f.route.dispatch != nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
 		called = f.eval(fn)
 		if called.callable == nil && len(called.others) == 0 && called.replaced && slices.ContainsFunc(values, func(v pythonValue) bool { return v.binding == "flask_request" }) {
@@ -273,6 +258,12 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return pyTransfer(all, m.evidence("trusted_html_wrapper", n))
 	}
 
+	if f.route.dispatch == nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
+		// What is called is an expression of its own: make(c)(), (lambda: c)().
+		if made := f.readHere(fn); len(made.deps) > 0 {
+			receiver = pyCombine(receiver, pythonValue{deps: made.deps, gaps: made.gaps})
+		}
+	}
 	v := pyCombine(receiver, all)
 	v.file = ""
 	if v.binding == wsgiItemBinding {
@@ -398,6 +389,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	}
 	h.imports = map[string]pythonImport{}
 	h.openEnclosingNames(fn)
+	h.noteReads(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
 	params := fn.ChildByFieldName("parameters")
@@ -444,9 +436,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		h.env[pyText(m, name)] = v
 		pos++
 	}
-	if fn.Kind() == "lambda" {
-		h.returns = h.eval(fn.ChildByFieldName("body"))
-	} else if plan == nil {
+	if plan == nil {
 		h.block(fn.ChildByFieldName("body"))
 	} else {
 		h.witnessValues = map[uintptr]pythonValue{}
@@ -483,15 +473,6 @@ func (f *pythonFlow) callArgumentsKW(n *sitter.Node) ([]*sitter.Node, []pythonVa
 	var all pythonValue
 	for i, a := range nodes {
 		values[i] = f.eval(a)
-		if i == 0 && values[i].generator != nil {
-			name := pyText(f.module, n.ChildByFieldName("function"))
-			switch name {
-			case "list", "tuple", "dict", "set", "frozenset", "bytes", "bytearray", "sorted", "all", "any", "sum", "min", "max", "next":
-				if f.builtin(name) {
-					values[i] = f.consumeGenerator(values[i])
-				}
-			}
-		}
 		all = pyCombine(all, values[i])
 	}
 	var kwNodes []*sitter.Node

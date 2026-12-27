@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-26
+last_updated_at: 2026-12-27
 ---
 
 # Analyzers
@@ -157,13 +157,14 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 
 ## Change an existing analyzer
 
-- [ ] **Facts.** Change the type and its `Validate` in `analysis/<weakness>.go`, then every producer. A new saved field is optional, and
-  both readers accept it ([saved records](scan-design.md#saved-records-are-contracts)). A new fact goes into the report first. It goes
+- [ ] **Facts.** Change the type and its `Validate` in `analysis/<weakness>.go`, then every producer. Update both readers together.
+  A field added within the current schema can be optional. Follow
+  [saved records](scan-design.md#saved-records-are-contracts) for required or renamed fields. A new fact goes into the report first. It goes
   to the model only when the specification says so, with the version change and the paid measurement that
   [requests](decision-model-requests.md#keep-proven-facts-in-the-record) requires.
 - [ ] **Question, choice, contract or instruction text.** Take a new protocol version and write its answer texts. Regenerate the
   answer meanings of the Agent ([command](#create-a-new-analyzer)), and correct the pages that name the protocol
-  (`git grep -n '<old protocol>' docs`). The old version stays readable. Which step follows depends on who gets the new text:
+  (`git grep -n '<old protocol>' docs`). Keep prior question protocols readable within supported reports. Which step follows depends on who gets the new text:
   - *Every record of the family:* raise the family's protocol constant, for example `AuthorizationProtocol` in
     `analysispacks/authorization.go`. `familyProtocol` and `meaningSources` pick it up.
   - *Only some records:* add a protocol of their own, as `MassAssignmentProtocolV2` is. Choose it in `protocolVersion`
@@ -321,7 +322,8 @@ records. Remove an analyzer when its weakness is covered by another one, or when
 - The comparison is made record by record. No record may be lost, except one that the specification names.
 - The owner decides, because the family name, the finding type and the coverage are visible to users
   (lead default, 2026-12-15, open to the owner's revision).
-- Saved reports stay readable. Both readers keep the kind, the protocol and the answers. A published finding type or strategy ID is
+- Within a supported [report version](scan-design.md#saved-records-are-contracts), both readers
+  keep the kind, protocol and answers readable. A published finding type or strategy ID is
   never reused for another meaning (lead default, 2026-12-15, open to the owner's revision).
 - The same change removes the old code, its components, its tests and its documents. Two ways to make the same record do not stay
   side by side, unless one adds evidence that the other cannot.

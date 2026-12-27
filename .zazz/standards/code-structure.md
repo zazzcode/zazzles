@@ -1,8 +1,53 @@
 # Code Structure
 
-Structure rules for authored Go source and for the durable documents and skills in this repo. Applies
-to `cmd/`, `scan/`, `audit/`, `agent/`, `tools/`, `docs/`, `.zazz/`, and `.agents/skills/`. Sections 1,
-5, and 6 are written for Code Scan.
+Use this standard for authored code, tests and scripts. [Imports](#8-imports-and-library-dependencies)
+apply across languages. Sections 1, 5 and 6 cover Code Scan. For document organization,
+use [Markdown structure](markdown-structure.md).
+
+## Shared decisions and readers
+
+Across Zazzles, start with [the shared rule](design-principles.md#2-one-rule-for-every-programming-language).
+Name the question each function answers. If the same mapping or interpretation has
+to change in two places, give it one owner, even across packages. Callers may add
+information to its answer without working out the mapping again. Keep three
+responsibilities distinct.
+
+- **Selecting a reader.** When a capability needs language selection, give that choice
+  one owner. Reuse its existing function or registration point from every caller.
+  Recognizing a file and selecting a runner answer different questions. If a consumer
+  works entirely from common facts, it needs no language dispatch.
+- **Reading the source.** Share a reader across consumers of the same format and
+  meaning. For example, a `.tool-versions` reader can take a tool name as input.
+  Keep interpretation of a tool's version syntax local. A common CI provider and
+  schema may allow one file walk. Two providers using YAML can mean different things
+  by the same key. Preserve the kind and precision of the source. In Dependency Audit,
+  distinguish a floor, range, line and exact release. A minimum version cannot
+  establish which release is installed.
+- **Applying policy.** Let shared logic decide status, confidence, limits and advice
+  from the facts. Supply changing reference values as data with a source and date.
+  A view can explain an observation without recalculating the outcome.
+
+A language name in a label is harmless by itself. Check who makes the choice and
+whether another caller repeats it. Follow the [contract rule](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)
+even when selection is indirect. Introduce a new abstraction only when it simplifies
+a demonstrated use while preserving results. If a coverage view is needed, derive
+it from registrations or tests. Distinguish a registered reader from behavior a test
+actually exercises.
+
+Apply [review sizing](pr-process.md#review-passes-run-in-series) by
+[impact](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127425932). A
+different shared verdict for equivalent evidence normally warrants `[rock]`. Sound
+routing with only a missing rationale may warrant `[pebble]`. Both block approval.
+Keep stricter product checks, including those for [tracing repairs](bug-fixes.md#compare-tracing-defects-across-readers).
+
+### Desired ✅
+
+Two consumers need a version line. One also needs to know whether the declaration
+identifies an exact release. Both can use the same mapping and keep the additional
+detail where needed. See the [Audit example](../learnings/audit-java/shared-decisions.md#one-mapping-with-two-callers).
+
+See the [Code Scan package map](../architecture/README.md#language-adapters-and-the-shared-core)
+and [Dependency Audit lifecycle](../architecture/sca-design.md#runtime-lifecycle-reporting).
 
 ## 1. Package layout
 
@@ -28,7 +73,7 @@ Rules:
   and `parse.Assemble` combines their reports. See the [change guide](../architecture/README.md#changing-a-language-reader-or-analyzer).
   `judge` owns model transport and claim gates. `walk` MUST remain independent of those stages. Future
   IR/graph/flow packages require actual consumers and a scoped contract.
-- The specification for a reader change MUST name the package that owns the syntax, the shared
+- The Code Scan specification for a reader change MUST name the package that owns the syntax, the shared
   consumer and the types crossing that boundary. Keep each syntax adapter small and test it beside
   the reader. Explain each dependency on another reader with a concrete use. For example,
   `langpy` delegates literal inline scripts to `langjs` in `scan/internal/langpy/browser.go`.
@@ -41,25 +86,25 @@ Rules:
 
 ## 2. File size thresholds
 
-Thresholds are guidance for when to act, not hard limits:
+Use [package responsibilities](#1-package-layout) to decide where Go code belongs.
+A file that mixes independent responsibilities should split even when it is short.
 
-- **Go source file:** 400 lines is comfortable; 700 lines means split now.
-- **Single function:** 60 lines is comfortable; 100 lines means extract.
-- **Document (`docs/`, `standards/`, `specifications/`):** 300 lines is comfortable; 500 lines means
-  split by concern.
+- **Go source files.** Use 600–750 lines as a review range (owner direction, 2026-12-27).
+  Around 600 lines, check which parts change together, what they depend on and how they
+  are tested. By 750 lines, explain in review why the file belongs together or identify
+  a boundary that simplifies the design. Keep a cohesive implementation together when
+  splitting it would scatter a single responsibility or expose package internals.
+- **Single function:** 60 lines is comfortable. At 100 lines, extract a function.
 - **`SKILL.md`:** keep the always-loaded body under 200 lines; push detail into `references/`.
 
-A file that exceeds a threshold for a real reason (a generated table, a golden fixture) is fine — say
-so in a comment so the next reader does not try to split it.
+Explain justified exceptions such as generated tables or golden fixtures in a comment
+so the next reader knows why they stay together. For documentation, follow
+[Markdown structure](markdown-structure.md#document-length).
 
 ## 3. Contextual splitting
 
-Split by **concern**, not by line count. A split is good when each resulting file can be read and
-understood on its own:
-
-- one pipeline stage per file group inside `scan/internal/langjs`, `scan/internal/judge`, and so on
-- one standard per concern in `.zazz/standards/`
-- one deliverable per specification directory in `.zazz/specifications/`
+Split by concern. A reader should be able to understand each file on its own. For example,
+keep one pipeline stage per file group inside `scan/internal/langjs` or `scan/internal/judge`.
 
 Do not create `part1.go` / `part2.go`. Do not split a cohesive type across files just to hit a number.
 Prefer moving a function to the package that actually owns its concern over splitting within a file.
@@ -104,3 +149,34 @@ depend on a stable graph.
 - Comments explain *why*, not *what*. A comment restating the code is noise.
 - Do not cite specifications, task IDs, or PR numbers in source comments — those live in the
   specification and the PR, not in code that outlives them.
+
+## 8. Imports and library dependencies
+
+Keep dependencies visible where readers expect to find them. Declare library imports
+at the top of the file or module, after any required header, module documentation or
+package declaration. Follow the language's syntax and use ordinary, unconditional
+imports by default (owner direction, 2026-12-27).
+
+- When a language permits conditional imports, use one only for a concrete constraint.
+  If the condition is known at load time, keep the conditional with the other imports.
+- Defer an import to first use only when early loading would break a requirement,
+  such as making an optional feature's dependency mandatory for everyone.
+- Explain the reason for an exception beside the import. Never hide a dependency
+  cycle with a local import. Correct the boundary between modules.
+
+### Go example
+
+Imports MUST follow the `package` clause and precede other declarations.
+Go does not allow conditional, function-local or deferred imports
+([Go source file organization](https://go.dev/ref/spec#Source_file_organization)).
+For platform-specific dependencies use a file selected by its name or by a
+[build constraint](https://pkg.go.dev/cmd/go#hdr-Build_constraints).
+Keep imports at the top of that file, immediately after `package`.
+
+### Desired ✅
+
+The [PR size tool](../../tools/prsize/main.go) puts imports directly after its package
+declaration. For platform-specific Go code, keep the import with the implementation
+selected by the build. The [Linux installer file](../../agent/install/publish_linux.go)
+imports `runtime` at file scope. The [Darwin file](../../agent/install/publish_darwin.go)
+needs no such import.

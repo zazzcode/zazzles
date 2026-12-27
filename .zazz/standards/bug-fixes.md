@@ -14,11 +14,14 @@ target applications.
 ## Define the contract
 
 For a narrow bug the linked issue MAY serve as the
-[implementation contract](../docs/human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks)
+[implementation contract](agent-execution.md#authorization-and-delivery)
 when it names observed and expected behavior, a reproduction or diagnostic evidence, pass
 criteria, required proof and regression coverage. The lead MUST fill missing details before
 implementation and resolve any product or architecture decision in the governing contract.
-An issue describes the outcome. Repository standards still apply.
+Include the [issue evidence](agent-execution.md#evidence-for-bugs-and-simple-tasks).
+For a complex repair that exceeds the issue, link a standalone specification or the
+relevant initiative specifications [before continuing](spec-hygiene.md#where-the-contract-lives).
+Repository standards and issue checkpoints still apply.
 
 For a code fix the author MUST preserve [existing tests](testing.md#protect-existing-tests-during-a-repair)
 and show the new regression fails on the original and passes on the fix. A proposed exception

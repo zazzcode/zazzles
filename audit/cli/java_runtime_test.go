@@ -235,7 +235,7 @@ func TestJavaMeasuredRelease(t *testing.T) {
 			t.Errorf("%s: a measured release leaves the project row with %v", version, project.Limits)
 		}
 	}
-	for _, version := range []string{"latest", "17.0.9 ", "21 35", "17.0.9+<b>", "graalvm-22.3.1+java17"} {
+	for _, version := range []string{"latest", "17.0.9 ", "21 35", "17.0.9+<b>", "graalvm-22.3.1+java17", "24.2.0.0-mandrel", "21.0.4-acmejdk"} {
 		record := observationRecord(t, t.TempDir(), "java.json", ".", "java", version)
 		javaRun(t, freshness.Embedded(), at, 2, map[string]string{}, "--runtime-evidence", record)
 	}

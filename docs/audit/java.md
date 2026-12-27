@@ -81,6 +81,11 @@ You can also give Audit a measured release, as a [runtime evidence record](how-i
 version that `java -version` prints, such as `17.0.9`, `1.8.0_402` for Java 8, or `25` and `21+35` for the first
 release of a line. An alias such as `latest` is refused.
 
+A version may name its vendor, as `21.0.2-tem` or `temurin-17.0.9` do. Audit takes the line from it only for the vendors
+on its list, whose number is Java's version. Any other name gives no line, because its number can be a product's:
+`23.1.13.1+1-nik` holds Java 21. The state is then unknown, with the file, and a measured release with such a name is
+refused. Write the version without the name. [The rule in full](reference/rules/lifecycle.md#the-java-line)
+
 ### What the report says
 
 | The project's Java | State |

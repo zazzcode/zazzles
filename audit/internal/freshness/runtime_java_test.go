@@ -1,6 +1,7 @@
 package freshness
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -60,13 +61,50 @@ func TestJavaLine(t *testing.T) {
 	}{
 		{"8", "8", false}, {"1.8", "8", false}, {"8.0", "8", false}, {"1.17", "17", false}, {"21-ea", "21", false},
 		{"17.0.9", "17", true}, {"1.8.0_292", "8", true}, {"8u292-b10", "8", true}, {"21.0.2-tem", "21", true},
-		{"temurin-21.0.2+13.0.LTS", "21", true}, {"openjdk64-11.0.2", "11", true}, {"corretto-17", "17", false},
+		{"temurin-21.0.2+13.0.LTS", "21", true}, {"openjdk64-11.0.2", "", false}, {"corretto-17", "17", false},
 		{"", "", false}, {"latest", "", false}, {"17.x", "", false}, {"[17,18)", "", false}, {">=17", "", false},
 		{"8, 11", "", false}, {"0", "", false}, {"22.3.r17-grl", "", false}, {"graalvm-22.3.1+java17", "", false},
 		{"graalvm-ce-java11-21.3.0", "", false}, {"${jdk.level}", "", false},
+		// The number of these names is the product's. The first two hold Java 21.
+		{"23.1.13.1+1-nik", "", false}, {"23.1.13.1-fx+1-nik", "", false}, {"24.2.0.0-mandrel", "", false}, {"graalvm-19.0.0", "", false},
+		{"mandrel-23.1.6.0-Final+java21", "", false},
+		// Names that no list has, also beside a listed one.
+		{"25-acmejdk", "", false}, {"acme-jdk-17.0.9", "", false}, {"temurin-acme-17.0.9", "", false}, {"temurin-17.0.9-acme", "", false},
+		{"acme-17.0.9-tem", "", false}, {"17.0.9+9-Acme-1", "", false}, {"jre-17", "", false}, {"22.3.1+java17", "", false},
+		// Words of the version and of its packaging are no names.
+		{"25+36-LTS", "25", false}, {"17.0.9+11-LTS-201", "17", true}, {"28.0.0.0+ea.29-open", "28", true}, {"22-ea+31", "22", false},
+		{"21.0.13.1-crac+6-librca", "21", true}, {"11.0.33.0-fx+10-zulu", "11", true}, {"zulu-jre-javafx-8.50.0.21", "8", true},
+		{"semeru-openj9-8u302-b08_openj9-0.27.0", "8", true}, {"adoptopenjdk-jre-openj9-large_heap-11.0.11+9", "11", true},
+		{"kona-17.0.19.b1", "17", true}, {"jetbrains-jre-21.0.7b1034.51", "21", true}, {"25.6.5.1-graalce", "25", true},
 	} {
 		if line, exact := JavaLine(tc.version); line != tc.line || exact != tc.exact {
 			t.Errorf("%q: line %q exact %t, want %q %t", tc.version, line, exact, tc.line, tc.exact)
+		}
+	}
+}
+
+// TestJavaVendorNames states every name whose number is Java's version. A name that is added to the
+// list or lost from it fails here; the table of vendors in specification 37h is the source.
+func TestJavaVendorNames(t *testing.T) {
+	suffixes := strings.Fields("albba amzn dragonwell graal graalce jbr kona librca ms open oracle sapmchn sem tem zulu")
+	prefixes := strings.Fields("adoptopenjdk corretto dragonwell graalvm-community jetbrains kona liberica microsoft openjdk oracle " +
+		"oracle-graalvm sapmachine semeru temurin zulu")
+	if got := slices.Sorted(maps.Keys(javaSuffixes)); !slices.Equal(got, suffixes) {
+		t.Errorf("suffixes %v", got)
+	}
+	if got := slices.Sorted(maps.Keys(javaPrefixes)); !slices.Equal(got, prefixes) {
+		t.Errorf("prefixes %v", got)
+	}
+	texts := []string{}
+	for _, name := range suffixes {
+		texts = append(texts, "17.0.21-"+name, "17.0.21.1+1-"+name)
+	}
+	for _, name := range prefixes {
+		texts = append(texts, name+"-17.0.21", name+"-musl-17.0.21+10", strings.ToUpper(name)+"-17.0.21")
+	}
+	for _, text := range texts {
+		if line, exact := JavaLine(text); line != "17" || !exact {
+			t.Errorf("%q: line %q exact %t", text, line, exact)
 		}
 	}
 }

@@ -14,10 +14,14 @@ const staleAfterDays = 90
 
 var (
 	majorMinor = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)(?:\.|$)`)
-	// javaVersion is a Java version after an optional vendor: 8, 1.8, 1.8.0_292, 8u292-b10,
-	// 21.0.2-tem or temurin-21.0.2+13. Before Java 9 the line is the second number.
-	javaVersion = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9]*-)*(?:1\.)?([1-9][0-9]*)((?:\.[0-9]+)*(?:[_u][0-9]+)?)(?:[-+]\S*)?$`)
-	majorOnly   = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)
+	// javaVersion is a Java version with its optional prefix and suffix: 8, 1.8, 1.8.0_292, 8u292-b10,
+	// 21-ea, 21.0.2-tem or temurin-21.0.2+13. Before Java 9 the line is the second number. After the
+	// number only a build, ea, lts, fx and crac are words of the version; any other word is a name.
+	javaVersion = regexp.MustCompile(`^(?:([a-z][a-z0-9_]*(?:-[a-z][a-z0-9_]*)*)-)?(?:1\.)?([1-9][0-9]*)((?:\.[0-9]+)*(?:[_u][0-9]+)?)(?:\.?b[0-9][0-9.]*)?` +
+		`(?:[-+](?:b?[0-9][^\s+-]*|ea(?:\.[0-9]+)*|lts|fx|crac))*(?:-([a-z][a-z0-9_]*))?$`)
+	// javaPackaging are the words that asdf-java writes between a vendor and the number.
+	javaPackaging = regexp.MustCompile(`(?:-(?:jre|musl|openj9|large_heap|certified|javafx|crac|lite|fiber))+$`)
+	majorOnly     = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)
 )
 
 // LineKey is the release line of a version: "22" or "0.10" for Node, "3.12" or "8.3" for
@@ -44,15 +48,37 @@ func LineKey(runtime, version string) string {
 	return ""
 }
 
+// javaSuffixes and javaPrefixes are the names whose number is Java's version, with their vendor:
+// SDKMAN's suffixes and asdf-java's prefixes. This is the only list. Its source is the table of
+// vendors in .zazz/specifications/audit/37-java/37h-java-runtime-support.md, without the names whose
+// number is a product's: nik, mandrel and graalvm.
+var (
+	javaSuffixes = map[string]string{
+		"tem": "Temurin", "amzn": "Corretto", "zulu": "Zulu", "ms": "Microsoft", "sapmchn": "SapMachine", "sem": "Semeru",
+		"librca": "Liberica", "dragonwell": "Dragonwell", "albba": "Dragonwell", "kona": "Kona", "jbr": "JetBrains Runtime",
+		"oracle": "Oracle JDK", "open": "Oracle's OpenJDK builds", "graal": "Oracle GraalVM", "graalce": "GraalVM Community",
+	}
+	javaPrefixes = map[string]string{
+		"temurin": "Temurin", "adoptopenjdk": "AdoptOpenJDK", "corretto": "Corretto", "zulu": "Zulu", "microsoft": "Microsoft",
+		"sapmachine": "SapMachine", "semeru": "Semeru", "liberica": "Liberica", "dragonwell": "Dragonwell", "kona": "Kona",
+		"jetbrains": "JetBrains Runtime", "oracle": "Oracle JDK", "openjdk": "Oracle's OpenJDK builds",
+		"oracle-graalvm": "Oracle GraalVM", "graalvm-community": "GraalVM Community",
+	}
+)
+
 // JavaLine is the line a Java version names, "" for none, and whether the text names one release
-// of it rather than the line. A text that names Java beside another version, such as
-// graalvm-22.3.1+java17, states a product's version first, so it names no line.
+// of it rather than the line. Beside a name that is not listed the number can be a product's, as
+// in 23.1.13.1+1-nik, which holds Java 21, so such a text names no line.
 func JavaLine(version string) (line string, exact bool) {
-	parts := javaVersion.FindStringSubmatch(version)
-	if parts == nil || strings.Contains(strings.ToLower(version), "java") {
+	parts := javaVersion.FindStringSubmatch(strings.ToLower(version))
+	if parts == nil {
 		return "", false
 	}
-	return parts[1], strings.Count(parts[2], ".") >= 2 || strings.ContainsAny(parts[2], "_u")
+	prefix, suffix := javaPackaging.ReplaceAllString(parts[1], ""), parts[4]
+	if prefix != "" && javaPrefixes[prefix] == "" || suffix != "" && javaSuffixes[suffix] == "" {
+		return "", false
+	}
+	return parts[2], strings.Count(parts[3], ".") >= 2 || strings.ContainsAny(parts[3], "_u")
 }
 
 // endInstants are the earliest and latest first unsupported instants of an end value: equal

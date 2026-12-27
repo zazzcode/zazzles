@@ -242,6 +242,30 @@ func TestJavaVersionFiles(t *testing.T) {
 	}
 }
 
+// TestJavaProductVersion: the number beside a name that is not listed can be a product's, so a
+// version file or a setup step that has one names no line and never makes a supported Java end of life.
+func TestJavaProductVersion(t *testing.T) {
+	const step = "jobs:\n  a:\n    steps:\n      - uses: actions/setup-java@v5\n        with: {java-version: 19-acmejdk}\n"
+	for _, tc := range []struct {
+		file, text, environment, declared string
+		line                              int
+	}{
+		{".sdkmanrc", "gradle=8.5\njava=23.1.13.1+1-nik\n", "local", "23.1.13.1+1-nik", 2},
+		{".tool-versions", "java mandrel-22.3.5.0-Final+java17\n", "local", "mandrel-22.3.5.0-Final+java17", 1},
+		{".java-version", "graalvm-19.0.0\n", "local", "graalvm-19.0.0", 1},
+		{".github/workflows/native.yml", step, "ci", "19-acmejdk", 5},
+	} {
+		raw, rows := captureJava(t, "maven", assessed, map[string]string{tc.file: tc.text}, compilerLevel("21"))
+		if r := row(t, rows, ".", tc.environment); r.Status != "unknown" || !slices.Equal(r.Reasons, []string{"unsupported_syntax"}) || len(r.Lines) != 0 {
+			t.Errorf("%s: %+v", tc.file, r)
+		}
+		if i := slices.IndexFunc(raw.Declarations, func(d model.RuntimeDeclaration) bool { return d.File == tc.file }); i < 0 ||
+			raw.Declarations[i].Kind != "unsupported_syntax" || raw.Declarations[i].Line != tc.line || raw.Declarations[i].Declaration != tc.declared {
+			t.Errorf("%s: %+v", tc.file, raw.Declarations)
+		}
+	}
+}
+
 func TestGradleLevels(t *testing.T) {
 	raw, rows := captureJava(t, "jvm", assessed, map[string]string{"build.gradle.kts": `
 // sourceCompatibility = JavaVersion.VERSION_1_7

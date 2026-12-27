@@ -148,7 +148,13 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   texts that show no reasons, `digest.md` and the first lines of `summary.md` and the report, say "a level that is not
   known" beside the status.
 - **What names a line.** `1.8`, `8` and `8.0` are line 8. A vendor may stand before the number or after it, as in
-  `temurin-17.0.9` or `21.0.2-tem`. A Gradle expression, a property that no file sets and a list of versions in one
+  `temurin-17.0.9` or `21.0.2-tem`, when the name is on Audit's list of names whose number is Java's version. The list
+  has SDKMAN's suffixes and the prefixes of asdf-java, also with a packaging word such as `-jre` or `-musl`; it stands in
+  [the table of vendors](../../../../.zazz/specifications/audit/37-java/37h-java-runtime-support.md#the-vendor-d-3).
+  Beside any other name the number can be a product's: `23.1.13.1+1-nik` holds Java 21. So `nik`, `mandrel`, `graalvm-`
+  and every name that is not listed, such as jEnv's `openjdk64-`, name no line and have `unsupported_syntax`. A measured
+  release with such a name is refused.
+- **What else names no line.** A Gradle expression, a property that no file sets and a list of versions in one
   `java-version` name no line. Neither does `latest`.
 - **Which Maven setting decides.** `release`, then `target`, then `source`. For each, the plugin's configuration goes
   before the property, the plugins before the plugin management, and an active profile before the main part. The first

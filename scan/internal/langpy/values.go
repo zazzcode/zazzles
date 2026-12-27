@@ -248,10 +248,8 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		f.env[pyText(m, n.ChildByFieldName("name"))] = v
 		return v
 	case "attribute", "subscript":
-		f.noteRebound(n)
 		return f.project(n)
 	case "call":
-		f.noteRebound(n.ChildByFieldName("function"))
 		if v, ok := f.decodeCall(n); ok {
 			return v
 		}

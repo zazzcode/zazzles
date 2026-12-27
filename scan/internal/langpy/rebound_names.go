@@ -16,12 +16,12 @@ import (
 // The scan still reads an open name as what it knows, because that can be right: an operation, a
 // request object and a followed function keep their records. But an open name protects nothing.
 // Two rules say so. An entry that reads one has a limit, and none of its records is Protected
-// (noteRebound). What a call of one gives has no protection (underOpenName).
+// (limitOpenNames). What a call of one gives has no protection (underOpenName).
 //
-// What the scan takes from a name without a call of it, or without a record, asks rebound
-// itself: a type of a parameter, a loader, a call that ends the request, a cleaned file name.
+// Two other places ask whether a name is open. Under an open loader that is safe there would be no
+// record (deserializationYAML), and a function that is summed up is not entered (buildSummary).
 
-// noteRead notes a statement that declarations takes a name of the file from.
+// noteRead notes a definition or an assignment that declarations takes a name of the file from.
 func (m *pythonModule) noteRead(n *sitter.Node) {
 	if m.read == nil {
 		m.read = map[uintptr]bool{}
@@ -48,11 +48,12 @@ func (m *pythonModule) nameOpen(name string) bool {
 }
 
 // boundUnread asks the index of bindings what binds the name. So there is no list of statements
-// here: one that the index does not know as a plain read counts.
+// here: one that the index does not know as a plain read counts. declarations reads each import of
+// the file, but none of a function.
 func (m *pythonModule) boundUnread(name string) bool {
 	found := m.bindingsByScope(name)
 	reads := func(at *sitter.Node) bool {
-		return m.read[at.Id()] || inComprehension(at) || notOwn[at.Kind()] && !isImport(at)
+		return m.read[at.Id()] || inComprehension(at) || notOwn[at.Kind()] && (!isImport(at) || scopeAround(at) == nil)
 	}
 	if slices.ContainsFunc(found.in[0], func(at *sitter.Node) bool { return !reads(at) }) {
 		return true
@@ -73,67 +74,195 @@ func isImport(n *sitter.Node) bool {
 	return n.Kind() == "import_statement" || n.Kind() == "import_from_statement"
 }
 
-// rebound reports an open name on the way from a name to what it stands for. The way goes through
-// the imports of the project, as in resolve, and from an object of a file to the call that makes
-// it: env = Environment(autoescape=True).
-func (s *pythonSet) rebound(m *pythonModule, name string) bool {
-	for range maxImportSteps + 1 { // each file that resolve looks at
+// leadsToOpen reports an open name on the way from a name of a file to what it stands for. The way
+// goes through the imports of the project and through what a file assigns: each name in
+// env = Environment(autoescape=True, loader=FileSystemLoader(folder)) says what env is.
+func (s *pythonSet) leadsToOpen(at pythonPlace, seen map[pythonPlace]bool) bool {
+	if seen[at] {
+		return false
+	}
+	seen[at] = true
+	m := at.module
+	root, rest, _ := strings.Cut(at.name, ".")
+	if m.nameOpen(root) {
+		return true
+	}
+	if to, ok := s.importedPlace(m, m.imports[root], rest); ok && s.leadsToOpen(to, seen) {
+		return true
+	}
+	open := false
+	if made := m.vars[root]; made != nil && made.Kind() != "class_definition" {
+		readNames(m, made, func(_ *sitter.Node, name string) { open = open || s.leadsToOpen(pythonPlace{m, name}, seen) })
+	}
+	return open
+}
+
+// importsOpen asks the same of a statement in a function, when it imports the name.
+func (s *pythonSet) importsOpen(m *pythonModule, at *sitter.Node, name string) bool {
+	root, rest, _ := strings.Cut(name, ".")
+	imp, ok := m.importedBy([]*sitter.Node{at}, root)
+	if !ok {
+		return false
+	}
+	to, ok := s.importedPlace(m, imp, rest)
+	return ok && s.leadsToOpen(to, map[pythonPlace]bool{})
+}
+
+// canBeOpen reports a name that is open somewhere in the file. Nearly every name is not, and the
+// answer is kept, so openAt looks at the functions around a place for few names only.
+func (s *pythonSet) canBeOpen(m *pythonModule, name string) bool {
+	open, known := m.canOpen[name]
+	if !known {
+		open = s.leadsToOpen(pythonPlace{m, name}, map[pythonPlace]bool{})
 		root, _, _ := strings.Cut(name, ".")
-		if m.nameOpen(root) {
+		for _, bound := range m.bindingsByScope(root).in {
+			open = open || slices.ContainsFunc(bound, func(at *sitter.Node) bool { return s.importsOpen(m, at, name) })
+		}
+		if m.canOpen == nil {
+			m.canOpen = map[string]bool{}
+		}
+		m.canOpen[name] = open
+	}
+	return open
+}
+
+// openAt reports a name, or a dotted name, that is open where the code reads it. Python decides by
+// the text whose name it is. A name of a function is not the one of the file, but an import in a
+// function leads to the file that it names.
+func (s *pythonSet) openAt(m *pythonModule, n *sitter.Node, name string) bool {
+	if !s.canBeOpen(m, name) {
+		return false
+	}
+	root, _, _ := strings.Cut(name, ".")
+	for fn := readIn(n); fn != nil; fn = readIn(fn) {
+		bound, global := m.boundIn(fn, root)
+		if global {
+			break
+		}
+		if slices.ContainsFunc(bound, func(at *sitter.Node) bool { return s.importsOpen(m, at, name) }) {
 			return true
 		}
-		if target, rest, ok := s.importStep(m, name); ok {
-			m, name = target, rest
-		} else if maker := pyField(m.vars[root], "function"); maker != nil {
-			name = pyText(m, maker)
-		} else {
+		if slices.ContainsFunc(bound, settles) {
 			return false
 		}
 	}
-	return false
+	return s.leadsToOpen(pythonPlace{m, name}, map[pythonPlace]bool{})
 }
 
-// rebound asks the same of an expression: of the whole dotted name that it starts with.
-// A name of the function itself, or of one around it, is not the one of the file.
+// settles reports a statement that makes a name one of its function for sure. The index of
+// bindings also has forms that need not, such as except name. Then the name of the file counts.
+func settles(at *sitter.Node) bool {
+	return isImport(at) || at.Kind() == "function_definition" || at.Kind() == "class_definition" ||
+		pyBindingForms.Inner(at.Kind(), "name") || pyBindingForms.Inner(at.Kind(), "left")
+}
+
+// readIn returns the function or lambda in whose body a node stands. The marks of a function, the
+// default values and the types of its parameters are read outside of it.
+func readIn(n *sitter.Node) *sitter.Node {
+	for p := n.Parent(); p != nil; n, p = p, p.Parent() {
+		if (p.Kind() == "function_definition" || p.Kind() == "lambda") && sameNode(p.ChildByFieldName("body"), n) {
+			return p
+		}
+	}
+	return nil
+}
+
+// readNames visits each name that a part of the code reads, with the dotted name that starts
+// there. It leaves out a name that the code gives to something. One that it does not leave out can
+// only add a limit.
+func readNames(m *pythonModule, n *sitter.Node, visit func(n *sitter.Node, name string)) {
+	switch n.Kind() {
+	case "identifier":
+		visit(n, pyText(m, n))
+		return
+	case "attribute":
+		start := n
+		for start.Kind() == "attribute" {
+			start = start.ChildByFieldName("object")
+		}
+		if start.Kind() == "identifier" {
+			visit(start, pyText(m, n))
+		} else {
+			readNames(m, start, visit)
+		}
+		return
+	case "dotted_name":
+		return // of an import or a pattern
+	}
+	given := n.ChildByFieldName("name")
+	parameters := pyBindingForms.Inner(n.Kind(), "")
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		c := n.NamedChild(i)
+		if given != nil && c.Id() == given.Id() || parameters && c.Kind() == "identifier" {
+			continue
+		}
+		readNames(m, c, visit)
+	}
+}
+
+// limitOpenNames gives the entry two gaps for each open name that the text of a function reads: one
+// names it, and the other is the limit of an entry, so none of its records is Protected. This does
+// not depend on what the scan evaluates of the function. The text counts with the marks of the
+// function, its parameters and the functions in it, and it is read once.
+func (f *pythonFlow) limitOpenNames(fn *sitter.Node) {
+	m := f.module
+	gaps, known := m.openText[fn.Id()]
+	if !known {
+		text := fn
+		if p := fn.Parent(); p != nil && p.Kind() == "decorated_definition" {
+			text = p
+		}
+		noted := map[string]bool{}
+		readNames(m, text, func(n *sitter.Node, name string) {
+			root := pyText(m, n)
+			if noted[root] || !f.set.openAt(m, n, name) {
+				return
+			}
+			noted[root] = true
+			gaps = append(gaps, f.unresolvedName(n),
+				f.gap(analysis.ImportUncertain, "a file also gives this name a value in a way that is not read: "+root, n))
+		})
+		if m.openText == nil {
+			m.openText = map[uintptr][]analysis.Gap{}
+		}
+		m.openText[fn.Id()] = gaps
+	}
+	if len(gaps) > 0 {
+		f.keepGaps(gaps)
+	}
+}
+
+func (f *pythonFlow) unresolvedName(n *sitter.Node) analysis.Gap {
+	return f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(f.module, n), n)
+}
+
+// rebound reports an expression that starts with an open name.
 func (f *pythonFlow) rebound(n *sitter.Node) bool {
-	name := leftmostName(n)
-	if name == nil {
+	start := leftmostName(n)
+	if start == nil {
 		return false
 	}
-	root := pyText(f.module, name)
-	if _, local := f.env[root]; local || f.imports[root].node != nil {
-		return false
+	whole := start
+	for whole.Parent().Kind() == "attribute" {
+		whole = whole.Parent()
 	}
-	for name.Parent().Kind() == "attribute" {
-		name = name.Parent()
-	}
-	return f.set.rebound(f.module, pyText(f.module, name))
+	return f.set.openAt(f.module, start, pyText(f.module, whole))
 }
 
-// noteRebound keeps two gaps of the entry where the code reads an open name, and returns the one
-// that names it. The other is the limit of an entry: none of its records is Protected.
-func (f *pythonFlow) noteRebound(n *sitter.Node) *analysis.Gap {
-	if !f.rebound(n) {
-		return nil
-	}
-	n = leftmostName(n)
-	name := pyText(f.module, n)
-	gap := f.gap("python_value_unresolved", "Value definition is not resolved: "+name, n)
-	limit := f.gap(analysis.ImportUncertain, "a file also gives this name a value in a way that is not read: "+name, n)
-	f.keepGaps([]analysis.Gap{gap, limit})
-	return &gap
-}
-
-// underOpenName takes from a value what the call of an open name would protect. The data that the
+// underOpenName takes from the result of a call what an open name would protect. The data that the
 // call gets can be in the result, also when the known function drops it. Raw data stays raw. An
 // answer that is no page, such as JSON, counts as one when the call has no record. own is the
 // number of records before the call. A page that the call itself writes is not escaped for sure.
-func (f *pythonFlow) underOpenName(v pythonValue, arguments []pythonValue, own int) pythonValue {
-	for i := range arguments {
-		arguments[i] = pyProtect(arguments[i], "unknown")
-	}
-	if v.rendered && len(f.report.Uses) == own {
+func (f *pythonFlow) underOpenName(fn *sitter.Node, v pythonValue, arguments []pythonValue, own int) pythonValue {
+	page := v.rendered && len(f.report.Uses) == own
+	if page {
 		v = pythonValue{}
+	}
+	for i := range arguments {
+		if page {
+			arguments[i] = withoutNumbers(arguments[i])
+		}
+		arguments[i] = pyProtect(arguments[i], "unknown")
 	}
 	for i := own; i < len(f.report.Uses); i++ {
 		// A record of a function that was followed has a longer path. It keeps what that function does.
@@ -144,6 +273,8 @@ func (f *pythonFlow) underOpenName(v pythonValue, arguments []pythonValue, own i
 			}
 		}
 	}
+	gap := f.unresolvedName(leftmostName(fn))
+	v.unnamed = &gap // a template that comes from the call is not known
 	return markGuessed(withArguments(v, arguments), func(v pythonValue) pythonValue {
 		v.deps = slices.Clone(v.deps)
 		for i := range v.deps {
@@ -161,11 +292,4 @@ func withoutProtection(p string) string {
 		return p
 	}
 	return "unknown"
-}
-
-// sameNameStart reports two dotted names that start with the same name: when one is what the
-// scan takes it for, so is the other.
-func sameNameStart(m *pythonModule, a, b *sitter.Node) bool {
-	a, b = leftmostName(a), leftmostName(b)
-	return a != nil && b != nil && pyText(m, a) == pyText(m, b)
 }

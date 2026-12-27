@@ -36,10 +36,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 			} else if v.unnamed != nil {
 				// The template comes from a name whose value is not known, and it decides whether
 				// the page escapes its data. A number or no content holds no markup in any template.
-				all.deps = slices.DeleteFunc(slices.Clone(all.deps), func(d pythonDep) bool {
-					return d.protection == "numeric" || d.protection == "non_content"
-				})
-				page := pyProtect(all, "unknown")
+				page := pyProtect(withoutNumbers(all), "unknown")
 				page.gaps = append(slices.Clone(page.gaps), *v.unnamed)
 				f.recordXSS(m.evidence("template_source", nodes[0]), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
 			} else if v.constant {
@@ -109,6 +106,14 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		return pyTransfer(v, m.evidence("template_source_construction", n)), true
 	}
 	return pythonValue{}, false
+}
+
+// withoutNumbers leaves out the data of a value that holds no markup in any page.
+func withoutNumbers(v pythonValue) pythonValue {
+	v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d pythonDep) bool {
+		return d.protection == "numeric" || d.protection == "non_content"
+	})
+	return v
 }
 
 func (f *pythonFlow) outboundCall(n *sitter.Node, q string, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) pythonValue {

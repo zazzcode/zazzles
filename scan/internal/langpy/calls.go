@@ -18,7 +18,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	var given []pythonValue
 	own := len(f.report.Uses)
 	if f.rebound(fn) {
-		defer func() { out = f.underOpenName(out, given, own) }()
+		defer func() { out = f.underOpenName(fn, out, given, own) }()
 	}
 	if q == "flask.render_template" {
 		f.set.followedCall(m, n)
@@ -79,6 +79,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	var receiver pythonValue
 	if object != nil {
 		receiver = f.eval(object)
+		own = len(f.report.Uses)
 	}
 	f.clientCall(n, fn, q, method, object, nodes, values, kwNodes, kwValues)
 	f.networkClient(n, fn, q, values, kwNodes, kwValues)
@@ -392,6 +393,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	}
 	h.imports = map[string]pythonImport{}
 	h.openEnclosingNames(fn)
+	h.limitOpenNames(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
 	params := fn.ChildByFieldName("parameters")

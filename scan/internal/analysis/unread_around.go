@@ -6,14 +6,16 @@ import "slices"
 // framework_unknown is a route that is known by its shape only, unresolved_wrapper a
 // handler inside a function that is not read, function_origin_unread a function that the
 // project does not call. operation_from_name is an operation that is known by its name only,
-// import_uncertain a called function that another import can replace.
+// import_uncertain a called function that another import can replace, or a name that a file also
+// binds in a way that is not read.
 func AroundHandler(g Gap) bool {
 	return g.Kind == "framework_unknown" || g.Kind == "unresolved_wrapper" || g.Kind == FunctionOriginGap || g.Kind == OperationFromName || g.Kind == ImportUncertain
 }
 
 // ImportUncertain is the kind of the limit of an entry that runs a function of the last import
 // of a name, when another import of that name can apply and gives other code. An entry has it
-// also when it reads a name that a file binds a second time in a way that is not read.
+// also when a function that it runs has a name in its text that a file binds a second time in a
+// way that is not read.
 const ImportUncertain = "import_uncertain"
 
 // OperationFromName is the kind of the gap of OperationFromNameGap.

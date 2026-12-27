@@ -195,12 +195,16 @@ Then it is not known what the name stands for when a handler runs. The same hold
 
 - **Records stay.** The scan still reads the name as the import or the function. A call of `os.system`, the request object and a function that
   is followed have the same records as before. One common form is `except ImportError: yaml = pickle = None`.
-- **Protection goes.** What a call of the name gives does not count as escaped, as a number or as a checked path, and data that the call gets
-  can be in its result. A safe loader, a type such as `q: int` in FastAPI and a call that ends the request, such as `abort`, do not count either.
-- A route that uses the name has two gaps with the name: `python_value_unresolved` and `import_uncertain`. As above, none of the records of that
-  route is Protected.
-- The same holds for a name that a file imports from such a file, and for an object that the file makes with such a name,
-  as in `env = Environment(autoescape=True)`.
+- **Protection goes.** What a call of the name gives does not count as escaped or as a number, and data that the call gets can be in its
+  result. A YAML loader does not count as a safe one.
+- **No Protected.** A route has two gaps for each such name in the text of its handler, and two for each in a function that is followed:
+  `python_value_unresolved` and `import_uncertain`. The text includes the decorators, the default values and the types of the parameters. As above,
+  none of the records of that route is Protected. A record can still say `encoded` or `guarded`, as with `q: int` in FastAPI, a path that
+  `secure_filename` gives, or a check that calls `abort`, but its status is Review.
+- The same holds for a name that comes from such a file, also when the function itself imports it, and for what a file assigns with such a name,
+  as in `env = Environment(autoescape=True, loader=FileSystemLoader('pages'))`.
+- A name that the function binds itself is not the one of the file, and has no gap. For a loop variable, a `with` target or one of several targets
+  the scan does not decide this, so it keeps the gap.
 - The order of the statements does not count, and `del` counts too.
 - A name that is set by its text, as in `globals()['escape'] = raw`, is not noticed.
 

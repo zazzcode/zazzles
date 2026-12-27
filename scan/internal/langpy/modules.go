@@ -52,10 +52,11 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
-	// read has the statements that declarations took a name of the file from. opened is filled by
-	// nameOpen, by name.
-	read   map[uintptr]bool
-	opened map[string]bool
+	// read has the definitions and assignments that declarations took a name of the file from.
+	// opened, canOpen and openText keep the answers of rebound_names.go, the last one by function.
+	read            map[uintptr]bool
+	opened, canOpen map[string]bool
+	openText        map[uintptr][]analysis.Gap
 	// source is what parse.AttachSQLTextSource reads of this file, built once.
 	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
@@ -351,9 +352,6 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 	}
 	switch n.Kind() {
 	case "import_statement", "import_from_statement":
-		if top {
-			m.noteRead(n)
-		}
 		from := pyText(m, n.ChildByFieldName("module_name"))
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
@@ -429,27 +427,35 @@ func (s *pythonSet) importModule(m *pythonModule, module string) *pythonModule {
 	return nil
 }
 func (s *pythonSet) resolve(m *pythonModule, name string, depth int) (*pythonModule, string) {
-	if depth > maxImportSteps {
+	if depth > 8 {
 		return nil, ""
 	}
-	if target, rest, ok := s.importStep(m, name); ok {
+	parts := strings.Split(name, ".")
+	imp, ok := m.imports[parts[0]]
+	if !ok {
+		return m, name
+	}
+	if imp.name != "" {
+		path := imp.module
+		if !strings.HasSuffix(path, ".") {
+			path += "."
+		}
+		path += imp.name
+		if target := s.importModule(m, path); target != nil {
+			return s.resolve(target, strings.Join(parts[1:], "."), depth+1)
+		}
+	}
+	if target := s.importModule(m, imp.module); target != nil {
+		rest := imp.name
+		if len(parts) > 1 {
+			if rest != "" {
+				rest += "."
+			}
+			rest += strings.Join(parts[1:], ".")
+		}
 		return s.resolve(target, rest, depth+1)
 	}
 	return m, name
-}
-
-const maxImportSteps = 8
-
-// importStep follows the import of a name into the file of the project that it names. ok is false
-// for a name that no such import gives.
-func (s *pythonSet) importStep(m *pythonModule, name string) (target *pythonModule, rest string, ok bool) {
-	root, rest, _ := strings.Cut(name, ".")
-	imp, ok := m.imports[root]
-	if !ok {
-		return nil, "", false
-	}
-	to, ok := s.importedPlace(m, imp, rest)
-	return to.module, to.name, ok
 }
 func (s *pythonSet) qualified(m *pythonModule, name string) string {
 	target, key := s.resolve(m, name, 0)

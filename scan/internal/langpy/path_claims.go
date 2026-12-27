@@ -139,7 +139,7 @@ func (f *pythonFlow) modeledPathGap(g analysis.Gap) (analysis.Evidence, bool) {
 	fn := node.ChildByFieldName("function")
 	q := f.set.qualified(m, pyText(m, fn))
 	if pyModeledPathCalls[q] || pyPathObjectNames[q] {
-		if f.set.commandTampered(m, strings.Split(q, ".")[0]) || q == "werkzeug.utils.secure_filename" && f.set.rebound(m, pyText(m, fn)) {
+		if f.set.commandTampered(m, strings.Split(q, ".")[0]) {
 			return analysis.Evidence{}, false
 		}
 		return m.evidence("transformation", node), true

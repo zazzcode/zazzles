@@ -48,7 +48,7 @@ func (f *pythonFlow) openName(fn, n *sitter.Node, seen map[string]bool, depth in
 	handler := f.route.fn
 	v := pythonValue{unknown: true, taken: true, inner: m != f.route.module || handler.StartByte() < scope.StartByte() || handler.EndByte() > scope.EndByte() || sameNode(handler, scope)}
 	if imp, ok := m.importedBy(bound, name); ok {
-		if imp.sameAs(m.imports[name]) && m.vars[name] == nil && m.funcs[name] == nil && !m.nameOpen(name) {
+		if imp.sameAs(m.imports[name]) && m.vars[name] == nil && m.funcs[name] == nil {
 			return // the function repeats the import of the file
 		}
 		f.imports[name] = imp
@@ -112,9 +112,6 @@ func (f *pythonFlow) hidesKnown(name string) bool {
 // an import, an object of a package or a name of the handler itself either, when it hides nothing
 // that is known. n is the name, or the expression that a call runs.
 func (f *pythonFlow) noteOpen(n *sitter.Node) *analysis.Gap {
-	if gap := f.noteRebound(n); gap != nil {
-		return gap // the file itself binds the name in a way that is not read
-	}
 	if n = leftmostName(n); n == nil {
 		return nil
 	}

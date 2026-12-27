@@ -60,7 +60,7 @@ func (f *pythonFlow) pyAlwaysExits(n *sitter.Node) bool {
 		return true
 	case "expression_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if c := n.NamedChild(i); c.Kind() == "call" && pythonExitCalls[f.qualified(pyText(f.module, c.ChildByFieldName("function")))] && !f.rebound(c.ChildByFieldName("function")) {
+			if c := n.NamedChild(i); c.Kind() == "call" && pythonExitCalls[f.qualified(pyText(f.module, c.ChildByFieldName("function")))] {
 				return true
 			}
 		}

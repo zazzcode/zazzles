@@ -203,8 +203,9 @@ func (f *pythonFlow) deserializationYAML(call *sitter.Node, args []*sitter.Node,
 		facts.Option = pyText(m, loader)
 		switch f.deserializationBinding(m, loader) {
 		case "yaml.SafeLoader", "yaml.CSafeLoader", "yaml.BaseLoader", "yaml.CBaseLoader":
-			// Under a name of its own that is bound again, it need not be the safe one.
-			if !f.rebound(loader) || sameNameStart(m, loader, pyField(call, "function")) {
+			// Under a name of its own that is open, it need not be the safe one. When the call starts
+			// with the same name, both are of the package or none is.
+			if !f.rebound(loader) || pyText(m, leftmostName(loader)) == pyText(m, leftmostName(pyField(call, "function"))) {
 				return false
 			}
 			facts.Capability, facts.OptionGap = analysis.DeserializationUnresolved, "loader_unresolved"

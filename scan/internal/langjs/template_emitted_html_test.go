@@ -62,7 +62,7 @@ func TestTemplateEmittedHTML(t *testing.T) {
 
 func TestTemplateEmittedHTMLBindings(t *testing.T) {
 	for _, tc := range []struct{ name, engine, setup, locals, page, context string }{
-		{"wrong closer", "ejs", "", "end:'</scripture>'", "<script><%- end %><%= q %>", "unknown"},
+		{"wrong closer", "ejs", "", "end:'</scripture>'", "<script><%- end %><%= q %>", "script"},
 		{"overwritten key", "ejs", "", "end:'</script>',\\u0065nd:''", "<script><%- end %><%= q %>", "unknown"},
 		{"overwritten text", "ejs", "", "end:'<p>',\\u0065nd:'<script>'", "<%- end %><%= q %>", "unknown"},
 		{"conditional ejs", "ejs", "", "end:'<script>'", "<%- end %><% if (show) { %></script><% } %><%= q %>", "unknown"},

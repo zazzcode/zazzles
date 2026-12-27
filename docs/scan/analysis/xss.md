@@ -95,6 +95,24 @@ content, active attributes and unresolved/mixed contexts. HTML escaping establis
 for HTML text and quoted non-active attributes. It does not establish URL scheme policy, JavaScript
 encoding, safe CSS or protection in an unquoted attribute.
 
+### Where a template field appears
+
+The context of a field in an EJS or Handlebars page comes from the markup that the page writes before it, read with the
+tokenizer states of the [HTML standard](https://html.spec.whatwg.org/multipage/parsing.html#tokenization). The scanner
+reads no template language for this. It gets the page as pieces: markup between two template tags, the text of an earlier
+field when a literal in the render call gives it, an escaped value, or output that was not read.
+
+- A raw field with a literal `<script>` puts the next field into a script. An escaped one leaves it in text.
+- An engine can remove the whitespace next to a tag, and a comment or a block tag writes nothing. So two pieces join only in
+  text, inside a quoted attribute value and in the body of a script or style element. A tag, a comment or a closing
+  delimiter that is split over two pieces gives no placement.
+- After output that was not read, such as a raw value from a call, a block or EJS code, no later field has a placement.
+- The standard reads some markup in two ways, such as `<title>` in HTML and in SVG, a script with `<!--` and a CDATA
+  section. Where the two ways differ, there is no placement.
+
+A field without a placement keeps its input and its place in the file. Its context is `unknown`, it has the limit
+`render_protection_unresolved`, and it is never Protected by HTML escaping.
+
 Verified imports for `entities`/`he` HTML encoders, `escape-html`, `sanitize-html` and DOMPurify
 sanitization supply bounded protection contracts for appropriate contexts. Plain `dompurify` is trusted only in
 browser code (without a window it returns its input); a verified Handlebars `SafeString` disables

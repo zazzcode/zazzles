@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"html"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -272,7 +273,7 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 
 func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string, pattern *regexp.Regexp, call, locals *sitter.Node, config []analysis.Evidence) {
 	env, literals, bindings := f.templateLocals(m, locals)
-	var markup parse.RenderedHTML
+	var markup parse.HTMLPlacement
 	if ext == "hbs" || ext == "handlebars" {
 		of := pageScope{f.set.packageDir(f.module.file), parse.TestFile(f.module.file)}
 		for name := range f.set.helperIndex(of) {
@@ -286,25 +287,26 @@ func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string,
 		mode := file.Text[match[2]:match[3]]
 		raw := file.Text[match[4]:match[5]]
 		expression := strings.TrimSpace(raw)
-		// Source offsets always refer to the original file. Only text that
-		// will actually reach the browser belongs in the placement walk.
+		// Source offsets always refer to the original file. The placement
+		// walk gets each run of markup between two template tags as its own
+		// piece, because an engine can remove the whitespace next to a tag.
 		literal := file.Text[cursor:match[0]]
-		switch ext {
-		case "hbs", "handlebars":
-			literal = handlebarsComment.ReplaceAllString(literal, "")
-		case "ejs":
+		silent := handlebarsComment
+		if ext == "ejs" {
+			silent = ejsCode
 			if ejsCode.MatchString(literal) {
 				clear(literals)
 				if cursor != 0 || !silentIteratorStart(m, literal) {
-					markup.Field("", false, false)
+					markup.Lose()
 				}
-				literal = ejsCode.ReplaceAllString(literal, "")
 			}
 		}
-		markup.Literal(literal)
+		for _, piece := range silent.Split(literal, -1) {
+			markup.Text(piece)
+		}
 		cursor = match[1]
 		if expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") {
-			markup.Field("", false, false)
+			markup.Lose()
 			clear(literals)
 			continue
 		}
@@ -312,7 +314,7 @@ func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string,
 		end := start + len(expression)
 		node := parse.NodeAt(m.tree.RootNode(), start, end)
 		if node == nil {
-			markup.Field("", false, false)
+			markup.Lose()
 			f.gaps = append(f.gaps, f.gap("template_expression_unresolved", "template output expression is not resolved", call))
 			continue
 		}
@@ -323,8 +325,8 @@ func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string,
 		if ext == "pug" || ext == "jade" {
 			context = pugOutputContext(file.Text[:match[0]])
 		} else {
-			if prefix, ok := markup.Prefix(); ok {
-				context = parse.HTMLOutputContext(prefix)
+			if placed, ok := markup.Context(); ok {
+				context = placed
 			} else {
 				v.gaps = append(slices.Clip(v.gaps), analysis.Gap{Kind: "render_protection_unresolved", Detail: "An earlier field can change where this value appears. Check the markup before this field.", At: sink.Span})
 			}
@@ -334,7 +336,16 @@ func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string,
 			if ext != "ejs" && !known {
 				escapesMarkup = escaped && len(v.deps) > 0 && !slices.ContainsFunc(v.deps, f.handlebarsSafeString)
 			}
-			markup.Field(text, known && len(v.deps) == 0, escapesMarkup)
+			switch {
+			case known && len(v.deps) == 0 && escapesMarkup:
+				markup.Text(html.EscapeString(text))
+			case known && len(v.deps) == 0:
+				markup.Text(text)
+			case escapesMarkup:
+				markup.Escaped()
+			default:
+				markup.Lose()
+			}
 			if node.Kind() != "identifier" {
 				clear(literals)
 			}

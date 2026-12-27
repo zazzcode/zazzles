@@ -1,0 +1,145 @@
+package parse
+
+import (
+	"strings"
+	"testing"
+)
+
+// Each piece is markup, or one of: {e} an escaped value, {r} output that
+// was not read, {} a template tag that writes nothing.
+func placement(pieces string) (string, bool) {
+	var p HTMLPlacement
+	for len(pieces) > 0 {
+		open := strings.Index(pieces, "{")
+		if open < 0 {
+			p.Text(pieces)
+			break
+		}
+		end := open + strings.Index(pieces[open:], "}")
+		p.Text(pieces[:open])
+		switch pieces[open+1 : end] {
+		case "e":
+			p.Context()
+			p.Escaped()
+		case "r":
+			p.Lose()
+		}
+		pieces = pieces[end+1:]
+		if pieces == "" {
+			p.Text("")
+		}
+	}
+	return p.Context()
+}
+
+func TestHTMLPlacement(t *testing.T) {
+	for _, tc := range []struct{ pieces, want string }{
+		{"<p>", "html_text"},
+		{"<p>{e}</p><b>", "html_text"},
+		{"<script>", "script"},
+		{"<SCRIPT type=module>var a = ", "script"},
+		{"<script></script>", "html_text"},
+		{"<script></scripture>", "script"},
+		{"<script></script\n>", "html_text"},
+		{"<script>a</script x=\"", "html_attribute"},
+		{"<style>", "style"},
+		{"<style></style>", "html_text"},
+		{"<a href=\"", "url"},
+		{"<a href='/x?q=", "url"},
+		{"<a href=", "url"},
+		{"<a title=\"it's ", "html_attribute"},
+		{"<a title=x", "unquoted_attribute"},
+		{"<a onclick=\"", "active_attribute"},
+		{"<a style=", "active_attribute"},
+		{"<iframe srcdoc=\"", "active_attribute"},
+		{"<a title=\"x\" ", "html_tag"},
+		{"<a ", "html_tag"},
+		{"<a title=\"<script>\">", "html_text"},
+		{"<a title='\"<script>'>", "html_text"},
+		{"<a title=x\"y><script>", "script"},
+		{"<a \"x>y\"><script>", "script"},
+		{"<!DOCTYPE html><p>", "html_text"},
+		{"<!-- <script> -->", "html_text"},
+		{"<!-- > <a title=\"--><script>\">", "script"},
+		{"<!--><script>", "script"},
+		{"<!---><script>", "script"},
+		{"<!-- --!><script>", "script"},
+		{"<!-- ---!><script>-->", "script"},
+		{"a < b <script>", "script"},
+		{"</><script>", "script"},
+		{"</ a=\"><script>\">", "script"},
+		{"<? a=\"><script>\">", "script"},
+		{"<br/><script/>", "script"},
+		{"<script><!-- </script>", ""},
+		{"<script><!--<script></script>", ""},
+		{"<title>a</title><p>", "html_text"},
+		{"<textarea>{e}</textarea>", "html_text"},
+		{"<noscript><img src=\"x\"></noscript>", "html_text"},
+		{"<textarea><a title=\"</textarea><script>\">", ""},
+		{"<title><script></title>", ""},
+		{"<svg><title>a</title></svg>", "html_text"},
+		{"<plaintext>", ""},
+		{"<svg><![CDATA[ x ]]>", ""},
+
+		// Pieces join in text, in a quoted value and in a script or style body.
+		{"<p>{}</p>", "html_text"},
+		{"<a class=\"a {}b\" href=\"", "url"},
+		{"<a href=\"/x/{e}\" title=\"", "html_attribute"},
+		{"<script>var a = {};{}", "script"},
+		{"<script>a{}</script>", "html_text"},
+		{"<script>{e}</script>", "html_text"},
+		// They do not join inside a tag or a delimiter.
+		{"<scr{}ipt>", ""},
+		{"<{}script>", ""},
+		{"<script></scr{}ipt>", ""},
+		{"<script></script{}>", ""},
+		{"<script><{}/script>", ""},
+		{"<script><!{}--", ""},
+		{"<script>a <{e}", ""},
+		{"<a {}href=\"", ""},
+		{"<a href=x{} title=\"", ""},
+		{"<a href={e} title=\"", ""},
+		{"<a {e}>", ""},
+		{"<!-- {} -->", ""},
+		{"<!-- {e} -->", ""},
+		{"<!{}-- -->", ""},
+		{"<p>{r}</p>", ""},
+	} {
+		got, ok := placement(tc.pieces)
+		if !ok {
+			got = ""
+		}
+		if got != tc.want {
+			t.Errorf("%q: got %q, want %q", tc.pieces, got, tc.want)
+		}
+	}
+}
+
+// A field inside a tag has a context of its own, and loses what follows.
+func TestHTMLPlacementInsideTag(t *testing.T) {
+	var p HTMLPlacement
+	p.Text("<input value=")
+	if got, ok := p.Context(); !ok || got != "unquoted_attribute" {
+		t.Errorf("got %q, %v", got, ok)
+	}
+	p.Escaped()
+	p.Text("><p>")
+	if _, ok := p.Context(); ok {
+		t.Error("an unquoted value can end the attribute")
+	}
+}
+
+// The classifier of one prefix and the walk agree on ordinary markup.
+func TestHTMLPlacementMatchesPrefixContext(t *testing.T) {
+	for _, prefix := range []string{
+		"", "<p>", "<p class=\"a\">text", "<script>", "<script>var a=1;</script><p>", "<style>p{", "<a href=\"", "<a href='",
+		"<a class=\"x\" href=\"/u/", "<img src=", "<div onclick=\"", "<div style=\"", "<input value=", "<input value=\"", "<input ",
+		"<form action=\"", "<button formaction=\"", "<p title='", "<ul><li>", "<table><tr><td class=\"c\">",
+	} {
+		var p HTMLPlacement
+		p.Text(prefix)
+		if got, ok := p.Context(); !ok || got != HTMLOutputContext(prefix) {
+			t.Errorf("%q: walk %q, prefix %q", prefix, got, HTMLOutputContext(prefix))
+		}
+	}
+}

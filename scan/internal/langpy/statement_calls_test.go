@@ -151,7 +151,7 @@ func TestEachCallOfAStatementIsRead(t *testing.T) {
 
 // Another import of the function gives the entry its limit wherever the call stands.
 func TestUncertainImportInEachPlace(t *testing.T) {
-	for _, line := range []string{"y = go(w)", "kept[go(w)] = 1", "y = {**go(w)}", "y = (go)(w)", "y = [*go(w)]"} {
+	for _, line := range []string{"y = go(w)", "kept[go(w)] = 1", "y = {**go(w)}", "y = (go)(w)", "y = [*go(w)]", "kind = 'a'.lower()\nif kind == 'b':\n    go(w)"} {
 		files := inView(line)
 		files["main.py"] = strings.Replace(files["main.py"], "def go(v):\n    os.system(v)\n    return v\n", "try:\n    from first import go\nexcept ImportError:\n    from second import go\n", 1)
 		files["first.py"] = "import os\ndef go(v):\n    return v\n"

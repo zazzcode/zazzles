@@ -99,16 +99,7 @@ func (s *pythonSet) walkAgain(out *analysis.AnalysisReport, r pythonRoute, at in
 		}()
 		s.analyze(again, r)
 	}()
-	for key, all := range s.writes {
-		kept := writes[key]
-		for _, w := range all[len(kept):] {
-			if !slices.ContainsFunc(kept, func(k pythonWrite) bool { return k.entry == w.entry && k.evidence.Span == w.evidence.Span }) {
-				kept = append(kept, w)
-			}
-		}
-		writes[key] = kept
-	}
-	s.writes = writes
+	s.writes = writes // as with a method, what it stores is not linked: that would change the record of a page
 	for _, e := range again.Entries {
 		for _, g := range e.Gaps {
 			switch {

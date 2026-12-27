@@ -34,6 +34,14 @@ class Report:
         self.row(v)
         self.row(v)
         self.row(v)
+    def pick(self, v):
+        kind = KINDS[v]
+        if kind == 'full':
+            print(v)
+    def choose(self, v):
+        kind = KINDS[v]
+        if kind == 'full':
+            os.system(v)
     def publish(self, v):
         if v:
             os.system(v)
@@ -58,6 +66,9 @@ func TestNewlyReadCodeTakesNoCallOfALimit(t *testing.T) {
 		{"methods", "", branch + lines(30, "    Report().row(w)"), "Report().publish(w)"},
 		{"methods that call methods", "", branch + lines(8, "    Report().rows(w)"), "Report().publish(w)"},
 		{"functions with a bare star", "", branch + lines(30, "    named(v=w)"), "Report().publish(w)"},
+		{"methods that hold the branch", "", lines(20, "Report().pick(w)"), "Report().publish(w)"},
+		{"method in a branch before others", "", branch + "    Report().publish(w)\n" + lines(24, "Report().row(w)"), "keep(w)"},
+		{"method that holds the only branch", "", "Report().choose(w)", "keep(w)"},
 		{"keys", "", lines(30, "kept[keep(w)] = 1"), "run(w)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -68,6 +79,28 @@ func TestNewlyReadCodeTakesNoCallOfALimit(t *testing.T) {
 			}
 		})
 	}
+}
+
+// What only the second walk stores changes no record of the page that shows it.
+func TestSecondWalkStoresNothing(t *testing.T) {
+	methodRecords(t, map[string]string{"app.py": `from flask import Flask, request, render_template
+import sqlite3
+app = Flask(__name__)
+KINDS = {'1': 'full', '2': 'short'}
+@app.post('/write')
+def write():
+    kind = KINDS[request.form['kind']]
+    cur = sqlite3.connect('app.db').cursor()
+    if kind == 'full':
+        cur.execute('INSERT INTO users (email) VALUES (?)', (request.form['email'],))
+    return 'ok'
+@app.get('/read')
+def read():
+    cur = sqlite3.connect('app.db').cursor()
+    cur.execute('SELECT * FROM users WHERE id = ?', (request.args['id'],))
+    user = cur.fetchone()
+    return render_template('view.html', user=user)
+`, "templates/view.html": `<p>{{ user.email | safe }}</p>`})
 }
 
 // Whatever a program looks like, each line of a report without the second walk is still there

@@ -185,7 +185,7 @@ report is accepted.
 
 ## Scope and files
 
-One pull request on `scan-java-servlet-entries`, stacked on [#760](https://github.com/zazzcode/zazzles/pull/760). 21 files.
+One pull request on `scan-java-servlet-entries` against `stage`, on top of the value walk of [#760](https://github.com/zazzcode/zazzles/pull/760), which is merged. 21 files.
 
 | Action | Files | What |
 |---|---|---|
@@ -255,7 +255,7 @@ other classes; values put into an object by a call; the shared SQL recognizer; t
 8. **Requests.** Build the offline preview for one record of `BenchmarkTest00018` and show that `request_values` holds the
    `getHeaders` call. No live call.
 9. **Gates.** `gofmt -l agent scan internal` prints nothing; `go vet ./...`; `go test -count=1 ./...`; `go test ./tools/docguard`;
-   `go run ./tools/prsize -base scan-java-value-walk`.
+   `go run ./tools/prsize -base origin/stage`.
 
 Stay offline. Write nothing into a sample application. Keep scan output under `.zazz/ephemeral/`.
 
@@ -325,3 +325,5 @@ contract: the added start changed no result. Forms that are lost without a gap a
 
 2026-12-27. Fix pass 4. A number or truth value of the request in the statement text no longer marks the text as unread (Decision 4).
 The stated limits name every form that is lost without a gap, also a dropped call, a qualified creation and a string template.
+
+2026-12-27. #760 is merged. This pull request targets `stage`; `stage` is merged in.

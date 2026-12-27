@@ -7,11 +7,11 @@ How to use the **spec-builder** skill to write deliverable specifications.
 Helps you draft a deliverable specification for a bounded deliverable: a feature slice,
 bug fix, refactor, milestone slice, or other implementation unit.
 
-The stable rule is:
-
-```text
-one deliverable = one deliverable specification
-```
+First check the repository's implementation contract rules. A tracked issue can cover
+a narrow bug or small enhancement. When a spec is needed, write one per deliverable,
+standalone or within an initiative's work bundle. Link each slice to its shared plan.
+The repository controls the available branch arrangements. A milestone is a delivery
+target and never implies the optional milestone branch described below.
 
 The flexible rule is delivery topology:
 
@@ -111,14 +111,10 @@ deliverable is done.
 
 ## Output paths
 
-- **Specification**:
-  `<DOCS_ROOT>/specifications/<slug>.md` unless the repo declares a more specific naming
-  policy. The repo's operating model determines whether `specifications/` is tracked,
-  ignored, mirrored to Zazz Board/Jira, or promoted after merge to GitHub Wiki,
-  Confluence, or another durable surface.
-- **Milestone branch specifications**:
-  `<DOCS_ROOT>/specifications/<milestone>-spec-<n>-<slug>.md` or another
-  Deliverable Owner-approved consistent naming pattern under `specifications/`.
+- For a Git-backed project, follow local naming and index rules. In Zazzles, new specs
+  live under `.zazz/specifications/standalone/` or `.zazz/specifications/initiatives/<slug>/`.
+  Update the root `index.md` and any initiative index together. Other projects may use
+  milestone-specific names, ignored files, mirrors or external storage.
 - **Run log**:
   default local path: `<DOCS_ROOT>/ephemeral/<slug>-run-log.md`; for milestones or
   stacks, use `<DOCS_ROOT>/ephemeral/<milestone-or-lane-slug>-run-log.md`. This

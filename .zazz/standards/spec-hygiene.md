@@ -1,106 +1,117 @@
 ---
-last_updated_at: 2026-12-13
+last_updated_at: 2026-12-27
 ---
 
 # Spec hygiene
 
-This standard governs how deliverable specifications under `docs/specifications/` are written so they stay portable,
-verifiable, and reviewable. It covers path and link portability, linking instead of inlining, how to reference work
-that is not yet merged, and the content-quality bar a reviewer holds a specification to. The audience is anyone
-authoring or reviewing a specification — human or agent.
+This standard covers the quality of a Zazzles implementation contract. Use
+[docs hygiene](docs-hygiene.md) for writing and [reference structure](docs-hygiene-reference-structure.md)
+for citations. Follow [Markdown structure](markdown-structure.md#proposals-specifications-and-implementation-plans)
+for long specifications and their length exemption.
 
-For the general markdown conventions that apply to every document in the repository — RFC-2119 voice, paired
-Desired/Not-desired examples, relative-path cross-linking, cleanup discipline, and the rule that working-doc
-identifiers must not leak into committed code — follow [docs-hygiene.md](./docs-hygiene.md) and
-[docs-hygiene-reference-structure.md](./docs-hygiene-reference-structure.md). This standard adds only the rules
-specific to specifications and does not restate those.
+## Where the contract lives
 
-## Specifications are often uncommitted
+An **implementation contract** (or **contract**) records what the owner wants changed,
+what stays outside the work and how a reviewer can verify the result. Choose the smallest
+form that answers those questions (owner decision, 2026-12-27).
 
-A specification is the contract for one deliverable. It may be committed under `docs/specifications/{slug}.md`, or it
-may live only on its feature branch while the PR is open, or in an external tracker. All three are normal. Treat a
-specification as portable reference material that any reviewer or agent might open from any worktree, on any branch,
-before or after merge. The rules below follow from that: nothing in a specification may depend on one machine's
-directory layout or on a file that only exists in the author's checkout.
+| When | Contract | What to record |
+| --- | --- | --- |
+| A narrow bug, small enhancement or simple task fits in a tracked issue | The issue itself | Include the change, constraints, pass criteria and [validation evidence](agent-execution.md#evidence-for-bugs-and-simple-tasks). Apply the [bug requirements](bug-fixes.md#define-the-contract) for a repair. Link the issue from the PR. No spec or catalog entry is needed. |
+| One deliverable needs more detail, such as a complex repair or a feature with design decisions | A standalone specification | Set the scope, decisions, dependencies and verifiable acceptance criteria in one file. Link the originating issue when there is one. |
+| Several deliverables must fit together to achieve an outcome | An initiative's implementation plan and specifications | Put shared decisions, order and combined verification in the plan. Each specification defines the contract for its assigned slice and links the plan section and any examples its checks use. |
+
+Features beyond a small enhancement, refactors, changes across layers and changes to
+architecture, data or services require a specification. Every contract MUST name the
+change, constraints, pass criteria and validation evidence. Complete missing issue
+details before starting. If the work outgrows its contract, follow the
+[change protocol](#halt-conditions-and-contract-changes).
+Link the original and successor records both ways and identify which one now governs.
+Keep the issue for discussion and bug checkpoints. Avoid maintaining requirements twice.
+
+Reviewers MUST be able to verify the contract from another checkout. Track specifications
+in Git on the deliverable's branch and review them with the change. Follow
+[the layout](implementation-planning.md#where-to-put-the-work) and
+[authorization and execution rules](agent-execution.md#authorization-and-delivery).
+A run log records work performed. It cannot supply missing acceptance criteria.
+
+## Maintaining the specification index
+
+[The root index](../specifications/index.md) owns the dated history and recorded workflow
+state. Its overview links every standalone specification and initiative. Below it, group
+direct links to each initiative's plan, specifications and related documents by initiative.
+Use one short, descriptive link per document. An initiative's own `index.md` links its plan,
+dated specifications and useful supporting material. Keep the delivery sequence in the plan.
+
+- Add entries on the branch that adds the document. Use the first commit's author date
+  (`YYYY-MM-DD`), newest first within a list, with path as the tie breaker. Date a new
+  initiative from its first entry. For an existing initiative use the first plan date. Preserve dates through edits and moves.
+- Update both levels together. Verify relative links, dates, the return route and any moved
+  references. When reconciling parallel edits, keep the other branch's entries.
+- Update the root state when work changes hands or merges. Record partial merges by slice
+  and link the PR. Leave uncertain history unmarked. Keep proof in the contract and PR.
+  The [project plan](../project/implementation-plan.md) owns product status.
+- Keep unwritten work in the roadmap. The [earlier module record](../specifications/spec-index.md)
+  preserves delivery numbers and per-branch history. Add new entries to the root `index.md`
+  even when an older instruction names that record. Continue existing series in place.
 
 ## Paths are repository-relative, never absolute
 
-Every path a specification names — in prose, in a markdown link, in a required-reading list, in an agent prompt — MUST
-be relative to the repository root. Absolute machine paths and paths that climb into a sibling checkout MUST NOT
-appear. They resolve only for the author, break for other reviewers and agents, and silently encode one person's
-checkout layout into a shared document
-.
+Use repository-relative paths in prose, required reading and prompts. Markdown links MUST
+resolve from the containing file. Absolute machine paths and links into another checkout
+MUST NOT appear. See [portable paths](run-artifacts.md#paths-in-tracked-pages).
 
 ### Desired ✅
 
 ```markdown
-Open `docs/standards/index.yaml` and load only the standards whose
-`applies_to` matches this deliverable's file list.
+Select the applicable rules from [the index](../standards/index.yaml).
 ```
 
 ### Not desired ❌
 
-```markdown
-Open `<absolute-checkout-path>/docs/standards/index.yaml`
-and load only the matching standards.
-<!-- machine-specific checkout path; resolves only for the author and
-     breaks for every other reviewer/agent.
+```text
+Open <absolute-checkout-path>/docs/standards/index.yaml
+# Machine-specific path, spec-hygiene.md at a292a47c1, Paths
 ```
 
 ## Link to standards and prior specifications; do not inline them
 
-A specification references standards, prior specifications in the same effort, and existing-code patterns by
-relative-path link and section number. It MUST NOT paste their content inline. Inlining duplicates a source that has
-its own home and its own lifecycle: the copy drifts the moment the original changes, and it inflates the specification
-past the size a reviewer or agent can hold in context. When the implementing contract genuinely needs a constraint from
-another document, link to that document's section and state the one constraint — not the whole section
-.
-
-This is also why a superseded specification is a liability once its deliverable ships: later specifications should link
-to it as historical context, not copy its contents forward to "stand alone."
+Cite the owning section of a standard, earlier specification or implementation pattern by
+relative link and section number where available. State only the constraint the deliverable
+needs. A superseded contract provides history. Copying it forward can reinstate obsolete rules.
 
 ### Desired ✅
 
 ```markdown
-### Required reading
-
-- [reporting-m3-d1-frontend-pdf-slice-SPEC.md §4 Decisions](./reporting-m3-d1-frontend-pdf-slice-SPEC.md) —
-  the page-slug vs apiSlug split this deliverable reuses.
-- [frontend.md](../standards/frontend.md) — RTK Query placement and response-schema discipline.
+Use [document length](markdown-structure.md#document-length)
+when splitting the reference guide.
 ```
 
 ### Not desired ❌
 
-```markdown
-### 1.d Pathfinder pattern — INLINED (this SPEC stands alone)
-
+```text
+1.d Pathfinder pattern — INLINED (this SPEC stands alone)
 The prior PR shipped the viewer + hook + state-machine + registry...
-<!-- hundreds of lines of another spec's content pasted forward so the
-     document "stands alone"; drifts from the source and bloats the spec.
+# Copied contract, spec-hygiene.md at a292a47c1, prior specifications
 ```
 
 ## Reference unmerged work by relative path, annotated
 
-A specification may legitimately depend on a file that is not yet on the integration branch — an in-flight standard, a
-sibling deliverable's spec, a not-yet-merged PR. Reference it by the repository-relative path it will have once merged,
-and annotate the dependency as not-yet-merged with the PR number so a reader knows why the link may not resolve on
-the integration branch yet. Do not reach outside the repository to another worktree's absolute path to "make the link work today"
-.
+For an in-flight dependency, name its expected repository-relative path, say it is unmerged
+and include the PR number. The reader can inspect the dependency even if the eventual link
+does not yet resolve on the integration branch.
 
 ### Desired ✅
 
-```markdown
-Follow the iterated standards at `docs/standards/` (not yet merged to the
-integration branch; tracked in PR 1234).
+```text
+The change depends on .zazz/standards/pr-slices.md (unmerged, PR <number>).
 ```
 
 ### Not desired ❌
 
-```markdown
-Follow the iterated standards at
-`../sibling-worktree/docs/standards/`.
-<!-- points at a second checkout because the files are
-     not yet merged; unreadable from any other checkout.
+```text
+../sibling-worktree/docs/standards/
+# Depends on another checkout, spec-hygiene.md at a292a47c1, unmerged work
 ```
 
 ## Acceptance criteria are testable from the criterion alone
@@ -122,8 +133,7 @@ extras-ordering cases in `tests/unit/api/v1/reports.test.ts`.
 
 ```markdown
 The report endpoint works correctly for both report modes.
-<!-- no observable contract, no verifying test named; nothing a test can
-     be written from and nothing a reviewer can check -->
+# No observable result or verifying test (review precedent)
 ```
 
 ## Test strategy is high-signal and proportional
@@ -150,8 +160,7 @@ rather than a gap.
 - Test the YTD link renders.
 - Test the by-month link is enabled.
 - Test the YTD link is enabled.
-<!-- one copied block per report; the matrix is the behavior boundary and
-     should be one table, not N near-identical assertions -->
+# These cases share a single behavior and fit in a table (review precedent)
 ```
 
 ## Decisions carry a rationale; rejected alternatives only when weighed
@@ -175,9 +184,39 @@ duplicates the fetch path for no observable difference.
 
 ```markdown
 **Decision.** Use a registry query extra to distinguish the reports.
-<!-- no "Why"; reads as a description, not a decision a reviewer can
-     weigh -->
+# The reviewer cannot see why this option won (review precedent)
 ```
+
+## Justifying a language-specific conditional in Zazzles
+
+For each conditional covered by [design principle 2](design-principles.md#2-one-rule-for-every-programming-language),
+identify the branch, the language difference it handles and why shared code needs to
+make that choice. Explain why a common fact or an existing reader cannot handle it
+alone. State what stays the same for equivalent evidence. Branches with the same
+behavior and reason can [share one explanation](../learnings/audit-java/shared-decisions.md#grouping-the-rationale)
+if a reviewer can identify every site it covers.
+
+Put the rationale in the [governing contract](#where-the-contract-lives). A sufficient
+issue can hold it directly. In an initiative, a slice specification can link to the exact
+decision in its plan and identify the branch it covers. A PR comment alone is insufficient.
+
+Only the owner can temporarily defer a capability or allow a difference in
+presentation. Record the scope, affected consumers, evidence, reason, owner decision
+and exit condition in the contract. An owner-approved contract that explicitly places
+the capability in a later slice already records that decision. Link it without asking
+again. List each applicable open decision in review. The approved difference within
+its scope is not a finding.
+Changing shared policy itself requires an explicit policy decision and an updated
+contract before implementation. See the [Java example](../learnings/audit-java/shared-decisions.md#what-changed-in-review).
+
+### Desired ✅
+
+A contract could justify a routing branch using the [runtime line conventions](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/audit/internal/freshness/runtime_schedule.go#L23).
+
+> The shared caller receives the runtime and raw version together. It has no
+> normalized line yet. Select the major-and-minor reader for Python because
+> `3.12.1` belongs to line `3.12`. A generic first-component rule would return 3.
+> The shared support calculation still applies the same policy to equivalent facts.
 
 ## Scope and exclusions are explicit
 
@@ -188,10 +227,23 @@ to" aside. A specification that plans more than one pull request MUST carry the 
 base, estimated counted files, prerequisites and boundary checks. Status fields (Draft/Approved) and verbatim copies of standards text do not belong in the document; workflow
 state lives in the tracker and standards are cited, not restated.
 
+## Halt conditions and contract changes
+
+Name the conditions that stop work and the decision or evidence needed to resume. If feedback
+changes scope, behavior, acceptance, tests or review shape, pause the affected work. Obtain
+the owner's decision, update the affected sections in place, append the change and its reason
+to the contract history, and repeat any invalidated checks. Routine progress goes in the run log
+([change protocol](../../.agents/skills/spec-driven/SKILL.md#change-protocol)).
+
+### Desired ✅
+
+A review changes the definition of success. The author records the owner's decision, revises
+the acceptance criterion and repeats the check against the new expectation.
+
 ## What this standard does not contain
 
 - A reviewer checklist. Per
-  [docs-hygiene-reference-structure.md §What standards docs do not contain](./docs-hygiene-reference-structure.md), a
+  [reference exclusions](docs-hygiene-reference-structure.md#what-standards-docs-do-not-contain), a
   standard states the rule; the reviewer (or the review skill) applies it. The rules above are what a spec review
   checks.
 - The full list of sections a specification must contain. That belongs to the spec-authoring workflow; this standard

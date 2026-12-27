@@ -11,7 +11,7 @@ from unresolved questions about historical data. Preserve the other five outcome
 Read the [delivery boundaries](README.md#delivery-boundaries), [outcomes](../../report-shared-code-middleware/350-result-columns.md#what-the-six-columns-mean),
 [priority and counting](../../report-shared-code-middleware/350-result-columns.md#priority-ordering-and-units),
 [installation rule](../../../standards/scan-design.md#reaching-a-target-application),
-[skill body guidance](../../../standards/agent-skills.md#cross-runtime-body-guidance),
+[Remediation skill body guidance](../../../standards/remediation-skill-authoring.md#cross-runtime-body-guidance),
 [workflow](../source-remediation-workflow/README.md#the-loop-in-brief) and
 [shared repair planning](../../../../docs/agent/code-scan-evidence.md#plan-by-card).
 

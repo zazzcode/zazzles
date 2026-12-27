@@ -76,7 +76,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	f.namedRedirect(n, fn, object, method, receiver, nodes, values, kwNodes, kwValues)
 	// Recording a filesystem candidate is additive and precedes framework call
 	// models, which can consume a call such as send_from_directory whole.
-	f.pathCall(n, fn, receiver, object, method)
+	f.pathCall(n, fn, receiver, object, method, false)
 	f.uploadCall(n, fn, object, receiver, method, nodes, values)
 	if receiver.binding == "jinja_environment" && method == "from_string" && len(values) > 0 && len(values[0].deps) > 0 {
 		f.pythonInterpreter(n, "jinja2.Environment.from_string", fn, values[0], "code", "python-template-source-v1")
@@ -422,7 +422,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		v, settled := pythonValue{}, false
 		if pos < len(values) {
 			v = pyTransfer(values[pos], m.evidence("argument_to_parameter", p))
-			settled = self >= 0 && pos >= self && f.settledPath(given[pos-self], 0, f.settled)
+			settled = pos >= self && f.settledPath(given[pos-self], 0, f.settled)
 		} else if keyword := pyKeywordIn(f.module, call, pyText(m, name)); keyword != nil {
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
 			settled = f.settledPath(keyword, 0, f.settled)

@@ -1,8 +1,6 @@
 package langpy
 
 import (
-	"strings"
-
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -35,16 +33,17 @@ func (m *pythonModule) nameAt(n *sitter.Node) pyNameRead {
 				return pyNameRead{}
 			}
 		case "function_definition", "lambda":
+			if spans(p.ChildByFieldName("parameters"), n) {
+				continue // a default is read where the function is defined
+			}
 			bound, global := m.boundIn(p, name)
 			switch {
 			case global:
 				return pyNameRead{bound: m.fileBindings(name)}
 			case len(bound) > 0 && own:
 				return pyNameRead{m.reachingBinding(p, n, bound), p, true}
-			case len(bound) == 1 && assignsName(m, bound[0], name):
-				return pyNameRead{bound, p, false}
 			case len(bound) > 0:
-				return pyNameRead{}
+				return pyNameRead{bound, p, false}
 			}
 			own = false
 		}
@@ -74,11 +73,22 @@ func (m *pythonModule) fileBindings(name string) []*sitter.Node {
 	return out
 }
 
-// assignsName reports name = value as a statement of its own.
-func assignsName(m *pythonModule, at *sitter.Node, name string) bool {
-	left := at.ChildByFieldName("left")
-	return at.Kind() == "assignment" && left != nil && left.Kind() == "identifier" && pyText(m, left) == name &&
-		at.ChildByFieldName("right") != nil && at.Parent() != nil && at.Parent().Kind() == "expression_statement"
+// assignment reports name = value as a statement of its own.
+func assignment(at *sitter.Node) bool {
+	return at.Kind() == "assignment" && at.Parent().Kind() == "expression_statement"
+}
+
+// onlyValue returns the value of the one binding of a name when that is an assignment.
+func onlyValue(bound []*sitter.Node) *sitter.Node {
+	if len(bound) == 1 && assignment(bound[0]) {
+		return bound[0].ChildByFieldName("right")
+	}
+	return nil
+}
+
+// spans reports that n is outer or a part of it.
+func spans(outer, n *sitter.Node) bool {
+	return outer != nil && n.StartByte() >= outer.StartByte() && n.EndByte() <= outer.EndByte()
 }
 
 // reachingBinding returns the parameter or the assignment of fn that alone gives a name its value
@@ -86,12 +96,9 @@ func assignsName(m *pythonModule, at *sitter.Node, name string) bool {
 // parameter or a plain assignment binds the name, or when a loop around n can bring a later value.
 func (m *pythonModule) reachingBinding(fn, n *sitter.Node, bound []*sitter.Node) []*sitter.Node {
 	params := fn.ChildByFieldName("parameters")
-	parameter := func(at *sitter.Node) bool {
-		return params != nil && at.StartByte() >= params.StartByte() && at.EndByte() <= params.EndByte()
-	}
 	var last *sitter.Node
 	for _, at := range bound {
-		if !parameter(at) && !assignsName(m, at, pyText(m, n)) {
+		if !spans(params, at) && !assignment(at) {
 			return nil
 		}
 		if at.EndByte() <= n.StartByte() && (last == nil || at.StartByte() > last.StartByte()) {
@@ -102,7 +109,7 @@ func (m *pythonModule) reachingBinding(fn, n *sitter.Node, bound []*sitter.Node)
 		return nil
 	}
 	block := fn
-	if !parameter(last) {
+	if !spans(params, last) {
 		block = last.Parent().Parent()
 	}
 	for p := n.Parent(); p != nil; p = p.Parent() {
@@ -111,7 +118,7 @@ func (m *pythonModule) reachingBinding(fn, n *sitter.Node, bound []*sitter.Node)
 		}
 		if p.Kind() == "for_statement" || p.Kind() == "while_statement" {
 			for _, at := range bound {
-				if at.StartByte() >= p.StartByte() && at.EndByte() <= p.EndByte() {
+				if spans(p, at) {
 					return nil
 				}
 			}
@@ -142,15 +149,20 @@ func (f *pythonFlow) settledPath(n *sitter.Node, depth int, given map[string]boo
 		if !read.own {
 			given = nil // they are not the arguments of the function around
 		}
-		if at := read.bound[0]; at.Kind() == "assignment" {
-			return f.settledPath(at.ChildByFieldName("right"), depth+1, given)
+		if value := onlyValue(read.bound); value != nil {
+			return f.settledPath(value, depth+1, given)
 		}
 		return read.scope.Kind() == "function_definition" && given[name]
 	case "subscript":
 		return f.application(m, configured(m, n), depth+1) && f.settledPath(n.ChildByFieldName("subscript"), depth+1, given)
 	case "attribute":
 		if target, key := f.importedName(m, n); target != nil && target.vars[key] != nil {
-			return len(target.fileBindings(key)) > 0
+			set := f.set.patches()
+			return len(target.fileBindings(key)) > 0 && !set["set:"+target.file+":"+key] && !set["set:"+target.file+":"]
+		}
+		switch pyText(m, n.ChildByFieldName("attribute")) {
+		case "root_path", "static_folder", "instance_path":
+			return f.application(m, n.ChildByFieldName("object"), depth+1)
 		}
 	}
 	parts, read := f.pathParts(m, n)
@@ -163,7 +175,7 @@ func (f *pythonFlow) settledPath(n *sitter.Node, depth int, given map[string]boo
 // configured returns app of app.config[key]. The key of a[k, l] is a pair, which is not read.
 func configured(m *pythonModule, n *sitter.Node) *sitter.Node {
 	config := unwrapped(n.ChildByFieldName("value"))
-	if config == nil || config.Kind() != "attribute" || pyText(m, config.ChildByFieldName("attribute")) != "config" || n.NamedChildCount() != 2 {
+	if pyText(m, config.ChildByFieldName("attribute")) != "config" || n.NamedChildCount() != 2 {
 		return nil
 	}
 	return config.ChildByFieldName("object")
@@ -173,14 +185,23 @@ func configured(m *pythonModule, n *sitter.Node) *sitter.Node {
 // stands for when it starts with an import at the top of this file.
 func (f *pythonFlow) importedName(m *pythonModule, n *sitter.Node) (*pythonModule, string) {
 	start := leftmostName(n)
-	if start == nil || !dottedNames(n) {
+	if start == nil {
 		return nil, ""
 	}
 	read := m.nameAt(start)
-	if read.scope != nil || len(read.bound) != 1 || !strings.HasPrefix(read.bound[0].Kind(), "import_") {
+	if _, same := m.importedBy(read.bound, pyText(m, start)); read.scope != nil || len(read.bound) == 0 || !same {
 		return nil, ""
 	}
 	return f.set.resolve(m, pyText(m, n), 0)
+}
+
+// importedAs returns the name of a package's object, such as os.path.join, that a name or a chain
+// of names stands for at its place.
+func (f *pythonFlow) importedAs(m *pythonModule, n *sitter.Node) string {
+	if target, _ := f.importedName(m, unwrapped(n)); target == nil {
+		return ""
+	}
+	return f.set.qualified(m, pyText(m, unwrapped(n)))
 }
 
 // application reports the Flask application: the result of flask.Flask(...) under a name with one
@@ -190,27 +211,19 @@ func (f *pythonFlow) application(m *pythonModule, n *sitter.Node, depth int) boo
 		return false
 	}
 	if n.Kind() == "call" {
-		return f.set.qualified(m, pyText(m, unwrapped(n.ChildByFieldName("function")))) == "flask.Flask"
+		return f.importedAs(m, n.ChildByFieldName("function")) == "flask.Flask"
+	}
+	if q := f.importedAs(m, n); q != "" {
+		return q == "flask.current_app"
 	}
 	if target, key := f.importedName(m, n); target != nil {
-		if target == m {
-			return key == pyText(m, n) && f.set.qualified(m, key) == "flask.current_app"
-		}
-		bound := target.fileBindings(key)
-		return len(bound) == 1 && assignsName(target, bound[0], key) && f.application(target, bound[0].ChildByFieldName("right"), depth+1)
+		return f.application(target, onlyValue(target.fileBindings(key)), depth+1)
 	}
-	if n.Kind() != "identifier" {
-		return false
-	}
-	bound := m.nameAt(n).bound
-	return len(bound) == 1 && assignsName(m, bound[0], pyText(m, n)) && f.application(m, bound[0].ChildByFieldName("right"), depth+1)
+	return f.application(m, onlyValue(m.nameAt(n).bound), depth+1)
 }
 
 // fileApplication reports a name that the file itself sets, once, to flask.Flask(...).
 func (f *pythonFlow) fileApplication(m *pythonModule, n *sitter.Node) bool {
-	if n == nil || n.Kind() != "identifier" {
-		return false
-	}
 	made := m.vars[pyText(m, n)]
-	return made != nil && made.Kind() == "call" && m.nameAt(n).scope == nil && f.application(m, n, 0)
+	return made != nil && made.Kind() == "call" && f.application(m, n, 0)
 }

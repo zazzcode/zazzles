@@ -265,8 +265,8 @@ func (f *pythonFlow) verifiedSanitizers(d analysis.Dependency) []analysis.Eviden
 
 // pathCall records a path_traversal_candidate when request data reaches the
 // path operand of a verified filesystem call. It is additive: the call is then
-// handled exactly as before.
-func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, object *sitter.Node, method string) {
+// handled exactly as before. With open, no framework root protects the path.
+func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, object *sitter.Node, method string, open bool) {
 	op, contract, role, pathNode, destNode, contentNode, binding, ok := f.pathOperation(call, fn, receiver, object, method)
 	if !ok {
 		return
@@ -302,14 +302,27 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		b.operand(analysis.PathSlotContent, "path_content", contentNode, f.quiet(contentNode))
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, m.file, call.StartByte(), "path_traversal_candidate")
-	for _, existing := range f.report.Uses {
-		if existing.ID == id {
-			return // several syntactic paths reach one call in one invocation; one record
-		}
-	}
 	var root *sitter.Node
 	if op == "flask.send_from_directory" {
-		root = f.sendRoot(call, b)
+		root = f.sendRoot(call, b, open)
+	}
+	for i, existing := range f.report.Uses {
+		if existing.ID == id {
+			// Several syntactic paths reach one call in one invocation; one record. The framework
+			// root holds only when the directory is settled on each of them.
+			if unrooted, ok := f.set.unrooted[id]; ok && root == nil {
+				f.report.Uses[i] = unrooted
+			}
+			return
+		}
+	}
+	if root != nil {
+		f.pathCall(call, fn, receiver, object, method, true)
+		last := len(f.report.Uses) - 1
+		if f.set.unrooted == nil {
+			f.set.unrooted = map[string]analysis.CandidateUse{}
+		}
+		f.set.unrooted[id], f.report.Uses = f.report.Uses[last], f.report.Uses[:last]
 	}
 	var all pythonValue
 	for _, d := range b.deps {
@@ -380,8 +393,8 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 
 // sendRoot returns the directory of send_from_directory when no request can choose it: the library
 // joins the path to it with safe_join and rejects an escape. A directory that is not read, and
-// that shows no request source of its own, leaves a gap.
-func (f *pythonFlow) sendRoot(call *sitter.Node, b *pyPathBuilder) *sitter.Node {
+// that shows no request source of its own, leaves a gap. With open, no directory counts as read.
+func (f *pythonFlow) sendRoot(call *sitter.Node, b *pyPathBuilder, open bool) *sitter.Node {
 	directory := pyKeywordIn(f.module, call, "directory")
 	if args := pyArgs(call); directory == nil && len(args) > 0 {
 		directory = args[0]
@@ -389,7 +402,7 @@ func (f *pythonFlow) sendRoot(call *sitter.Node, b *pyPathBuilder) *sitter.Node 
 	switch {
 	case directory == nil || len(f.quiet(directory).deps) > 0:
 		return nil
-	case f.settledPath(directory, 0, f.settled):
+	case !open && f.settledPath(directory, 0, f.settled):
 		return directory
 	}
 	b.gaps = append(b.gaps, f.gap("python_value_unresolved", "Directory of send_from_directory is not resolved", directory))

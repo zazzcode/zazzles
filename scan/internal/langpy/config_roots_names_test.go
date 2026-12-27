@@ -53,11 +53,17 @@ var (
 		{"global write elsewhere", "FILE", "def change(t):\n    global FILE\n    FILE = load(t)\n@FILE.get('/PATH')\ndef PATH():\n    LOOKUP\n    SINK\n", false},
 		{"parameter around", "app", "def register(app):\n    @FILE.get('/PATH')\n    def PATH():\n        LOOKUP\n        SINK\n", false},
 		{"local around", "app", "def register(t):\n    app = load(t)\n    @FILE.get('/PATH')\n    def PATH():\n        LOOKUP\n        SINK\n", false},
+		{"current application", "current_app", "@FILE.get('/PATH')\ndef PATH():\n    LOOKUP\n    SINK\n", true},
+		{"hidden constructor", "Flask('x')", "def send(Flask):\n    LOOKUP\n    SINK\n@FILE.get('/PATH')\ndef PATH():\n    return send(lambda x: load(request.args['t']))\n", false},
+		{"loop over constructors", "Flask('x')", "@FILE.get('/PATH')\ndef PATH():\n    for Flask in tenants():\n        LOOKUP\n        SINK\n", false},
+		{"rebound after a function inside", "other", "@FILE.get('/PATH')\ndef PATH():\n    other = FILE\n    def inner():\n        LOOKUP\n        SINK\n    other = load(request.args['t'])\n    return inner()\n", false},
+		{"first of two calls", "FILE", "def send(root):\n    return send_from_directory(root, request.args['n'])\ndef pick(root):\n    return send(root)\n@FILE.get('/PATH')\ndef PATH():\n    LOOKUP\n    if request.args.get('a'):\n        return pick(EXPR)\n    return pick(load(request.args['t']).name)\n", false},
+		{"last of two calls", "FILE", "def send(root):\n    return send_from_directory(root, request.args['n'])\ndef pick(root):\n    return send(root)\n@FILE.get('/PATH')\ndef PATH():\n    LOOKUP\n    if request.args.get('a'):\n        return pick(load(request.args['t']).name)\n    return pick(EXPR)\n", false},
 		{"alias around", "other", "def register():\n    other = FILE\n    @FILE.get('/PATH')\n    def PATH():\n        LOOKUP\n        SINK\n", true},
 	}
 	rootLookups = []struct {
 		name, before, expr string
-		fixed              bool // the key is one text of the file
+		fixed              bool // the files decide what is read from the application
 	}{
 		{"index", "", "RECV.config['DIR']", true},
 		{"grouped", "", "((RECV).config)['DIR']", true},
@@ -75,6 +81,10 @@ var (
 		{"pair of keys", "", "(RECV.config)['DIR', request.args.get('t')]", false},
 		{"grouped pair of keys", "", "RECV.config[('DIR', request.args.get('t'))]", false},
 		{"walrus key", "key = 'DIR'; (key := request.args['t'])", "RECV.config[key]", false},
+		{"folder", "", "RECV.root_path", true},
+		{"joined folder", "", "os.path.join(RECV.static_folder, 'x')", true},
+		{"key of an unread object", "", "RECV.config[g.name]", false},
+		{"unread object", "g.name = request.args['t']", "g.name", false},
 		{"stored request key", "base = RECV.config[request.args['t']]", "base", false},
 	}
 	rootSinks = []struct{ name, text string }{
@@ -84,7 +94,7 @@ var (
 	}
 )
 
-const rootHead = "import os\nfrom flask import Flask, abort, request, send_from_directory\nfrom tenants import load, tenants\nFILE = Flask(__name__)\n"
+const rootHead = "import os\nfrom flask import Flask, abort, current_app, g, request, send_from_directory\nfrom tenants import load, tenants\nFILE = Flask(__name__)\n"
 
 var (
 	rootOther = regexp.MustCompile(`\bzzz\b`)
@@ -148,7 +158,7 @@ func rootReport(t *testing.T, files map[string]string) (*analysis.AnalysisReport
 
 // TestPythonConfigRootNames holds that the name of the file's application decides nothing: with
 // another name every entry, record, protection and gap is the same. The framework's root counts
-// exactly where the receiver is that application and the key is one text of the file, so never
+// exactly where the receiver is that application and the files decide what is read from it, so never
 // where a request chooses the directory, and each record keeps the source of the path.
 func TestPythonConfigRootNames(t *testing.T) {
 	for _, recv := range rootReceivers {

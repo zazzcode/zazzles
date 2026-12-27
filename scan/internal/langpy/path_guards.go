@@ -193,15 +193,16 @@ func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node,
 	case "binary_operator":
 		return []*sitter.Node{n.ChildByFieldName("left"), n.ChildByFieldName("right")}, true
 	case "attribute":
-		if strings.HasSuffix(pyText(m, n), "os.sep") {
+		if f.importedAs(m, n) == "os.sep" {
 			return nil, true
 		}
 		switch pyText(m, n.ChildByFieldName("attribute")) {
-		case "parent", "name", "stem", "suffix", "sep":
-			return []*sitter.Node{n.ChildByFieldName("object")}, true
+		case "parent", "name", "stem", "suffix":
+			object := n.ChildByFieldName("object")
+			return []*sitter.Node{object}, f.pathObject(m, object)
 		}
 	case "call":
-		q := f.set.qualified(m, pyText(m, n.ChildByFieldName("function")))
+		q := f.importedAs(m, n.ChildByFieldName("function"))
 		if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
 			return nil, false
 		}
@@ -216,6 +217,32 @@ func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node,
 		return parts, true
 	}
 	return nil, false
+}
+
+// pathObject reports an expression that starts with a path of pathlib: Path(...), what its
+// attributes, methods and / give, and a name that one assignment sets to such an expression.
+func (f *pythonFlow) pathObject(m *pythonModule, n *sitter.Node) bool {
+	for range 12 {
+		if n = unwrapped(n); n == nil {
+			return false
+		}
+		switch n.Kind() {
+		case "call":
+			n = n.ChildByFieldName("function")
+			if pyPathObjectNames[f.importedAs(m, n)] {
+				return true
+			}
+		case "attribute":
+			n = n.ChildByFieldName("object")
+		case "binary_operator":
+			n = n.ChildByFieldName("left")
+		case "identifier":
+			n = onlyValue(m.nameAt(n).bound)
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 // pythonPathGuards finds statements that dominate or enclose the call and

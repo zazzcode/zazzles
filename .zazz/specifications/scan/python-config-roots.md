@@ -79,6 +79,20 @@ A request value in the key of a lookup is not a source of the path record. The g
 
 ## Cross-reader comparison
 
-<!-- PLACEHOLDER (lead fills in): results of agent 768-X for JavaScript, TypeScript, PHP and Java, as bug-fixes.md requires. -->
+The defect without syntax: a protection is credited because a name spells like a trusted object of the framework, although at
+that place the name stands for something else. Offline probes at `05ea511cc`; the other readers are unchanged from stage
+`a292a47c1`. Each probe ran a control, the hidden form and a renamed form.
+
+| Reader | Trusted name or read | Same defect? | Tracked in |
+|---|---|---|---|
+| Python | `app.config[…]` of a name that is not the file's Flask application | Yes | This change |
+| JavaScript and TypeScript | Send root from `process.cwd()`, `path.sep`, `__dirname`, a module constant; `path.join`; an encoder import; a module allowlist; `Object.hasOwn`; `Number`; `URL`; `encodeURIComponent` in a Next client request | Yes, when a destructured name, an arrow parameter, `catch`, `for…of` or an inner function hides the name | [Issue 808](https://github.com/zazzcode/zazzles/issues/808) |
+| JavaScript and TypeScript | `app.get('dir')` and `config.dir` as a send root | No: never trusted | – |
+| PHP | A function of the project with the name of a builtin (`htmlspecialchars`, `intval`, `basename`, `escapeshellarg`, `is_numeric`, `md5`) in another file of the namespace or through `use function … as` | Yes | [Issue 809](https://github.com/zazzcode/zazzles/issues/809) |
+| PHP | A parameter or local with a trusted name; `$this->getParameter(…)` | Not applicable or correct: variables are a separate namespace, and the controller is checked by its qualified name | – |
+| Java | Any protection or guard | Not applicable: the reader credits none; paths are raw or unknown | – |
+
+A rule that the readers can share: a protection from a trusted name is credited only when the reader has resolved the name to the
+trusted binding at that place, through one function that every credit uses. How a name is bound stays with each reader.
 
 **Not filled in yet.** Agent 768-X probes the other readers, and the lead adds the result here.

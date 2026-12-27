@@ -1,10 +1,15 @@
-# Facts about code that is not read: one checked table, bound by where a name comes from
+# Declared facts: one checked table for code that the scanner does not read
 
-**Proposal · 2026-12-27 · Code Scan.** Nothing here is built or approved. The owner asked on
-2026-12-27 whether a text file or a table can hold what the scanner must know about libraries,
-frameworks and builtins, in a general way for every language. Statements about the code were read
-on the branch `fix-785-php-emitted-twig-markup` at `f726a044b`, and line numbers are of that
-commit. The counts are in the [inventory](../evaluation/unread-code-facts-inventory.md).
+**Proposal · 2026-12-27, second version · Code Scan.** Nothing here is built or approved. The owner
+asked on 2026-12-27 for "a txt file or table to deal with these situations in a more general and
+flexible way across language". This page is what the owner reads to decide. The
+[implementation plan](unread-code-facts-implementation.md) is what a new session reads to build
+it. The counts come from the [inventory](../evaluation/unread-code-facts-inventory.md), which was
+read at `f726a044b`. Every package, type, function and path named here was checked on the branch
+`fix-785-php-emitted-twig-markup` at `914c77471`. That branch holds the drafts
+[#786](https://github.com/zazzcode/zazzles/pull/786) and
+[#788](https://github.com/zazzcode/zazzles/pull/788): `scan/internal/langphp/twig_write.go` and
+`parse.HTMLPlacement` are not on `stage` yet.
 
 ## Outcome
 
@@ -12,643 +17,494 @@ commit. The counts are in the [inventory](../evaluation/unread-code-facts-invent
 
 ## Contents
 
-- [Decision requested](#decision-requested)
-- [The answer in short](#the-answer-in-short)
-- [The need](#the-need)
-- [The evidence: what the readers hold today](#the-evidence-what-the-readers-hold-today)
-- [Two problems, not one](#two-problems-not-one)
-- [The options](#the-options)
-- [The design](#the-design)
-  - [Words](#words)
-  - [The kinds of fact](#the-kinds-of-fact)
-  - [The format, and where the table lives](#the-format-and-where-the-table-lives)
-  - [What a row holds](#what-a-row-holds)
-  - [Three worked rows](#three-worked-rows)
-  - [What a row may not hold](#what-a-row-may-not-hold)
-  - [How a reader binds a name to a row](#how-a-reader-binds-a-name-to-a-row)
-  - [Precedence and conflicts](#precedence-and-conflicts)
-  - [The safety rule](#the-safety-rule)
-  - [How a row is tested](#how-a-row-is-tested)
-  - [What the report and the saved results show](#what-the-report-and-the-saved-results-show)
-  - [How the table stays small](#how-the-table-stays-small)
-  - [Language-specific conditionals](#language-specific-conditionals)
-  - [Where the code lives](#where-the-code-lives)
-- [Which names move first](#which-names-move-first)
-- [The trial before a decision](#the-trial-before-a-decision)
-- [The first slice](#the-first-slice)
+- [Recommendation](#recommendation)
+- [Decisions for the owner](#decisions-for-the-owner)
+- [General code and library-specific facts: the balance](#general-code-and-library-specific-facts-the-balance)
+- [Does a new library need reader code?](#does-a-new-library-need-reader-code)
+- [Why this did not exist before](#why-this-did-not-exist-before)
+- [Where it applies and how it fits the architecture](#where-it-applies-and-how-it-fits-the-architecture)
+  - [Where it applies](#where-it-applies)
+  - [Which languages it serves](#which-languages-it-serves)
+  - [The path of a fact through the scan](#the-path-of-a-fact-through-the-scan)
+  - [The files, their size and the lookup](#the-files-their-size-and-the-lookup)
+  - [What it sits beside and what it replaces](#what-it-sits-beside-and-what-it-replaces)
+  - [What changes in each reader](#what-changes-in-each-reader)
+  - [Three defects of this session, before and after](#three-defects-of-this-session-before-and-after)
+- [The safety rule](#the-safety-rule)
+- [What a row holds](#what-a-row-holds)
+- [Changes to standards and architecture documents](#changes-to-standards-and-architecture-documents)
+- [The options that were weighed](#the-options-that-were-weighed)
+- [The trial and the first slice](#the-trial-and-the-first-slice)
 - [The five questions](#the-five-questions)
 - [Risks, and who sees a failure](#risks-and-who-sees-a-failure)
 - [What we tried and what failed](#what-we-tried-and-what-failed)
 - [What this proposal does not cover](#what-this-proposal-does-not-cover)
-- [Open questions for the owner](#open-questions-for-the-owner)
 - [Not checked](#not-checked)
 
-## Decision requested
+## Recommendation
 
-1. **A table, yes. A list of spellings, no.** Facts about code that the scanner does not read
-   go into one typed table with a closed list of ten kinds. A row is bound to code by where the
-   name comes from, never by how it is spelled.
-2. **The direction of a fact decides its proof.** A fact that adds a record needs only the
-   origin of the name. A fact that credits a protection needs the origin proven at that place,
-   a version inside a checked range and a check of the row against the real library.
-3. **The decision model proposes rows. It does not credit.** A model answer about code that
-   the request does not show never moves a record toward Protected.
-4. **A trial comes first,** on the output of Twig functions, with three arms: no facts, the
-   table, and the model with the source of the called function.
-5. **Only the names that can hide a weakness move,** in the [order below](#which-names-move-first).
-   The other names stay where they are.
+**The purpose,** in the owner's words: "a flexible place to define libraries and allow us to
+generalize and add easily but not hard code library names throughout the code". One place holds
+what the scanner knows about libraries. The readers ask it through one lookup, and they no
+longer name libraries in their own code.
 
-## The answer in short
+**Build one table of declared facts as typed rows in Go, in `scan/internal/analysispacks`.** A
+**declared fact** is one checked statement of a closed kind about a symbol that the scanner does
+not read: a function of a package, a class of a framework, a builtin of the language.
 
-The scanner needs such facts. Without them the result is right and of little use: in the sample
-application vuln-symfony all 15 escaped Twig fields are `unknown` when two function names are
-removed ([#788](https://github.com/zazzcode/zazzles/pull/788)).
+- **The format: typed rows in Go.** The deciding fact: the rows ship with the scanner, live in
+  this repository and change only through a pull request. No end user edits them. So a file
+  format would have no second reader, and Go gives four things for free. The compiler closes the
+  vocabulary: an unknown kind, a misspelled field or a wrong type does not build. A row names an
+  operation contract as a Go constant, so a rename breaks the build. It is the form that the 91
+  operation contracts and the 33 protection forms already have. No loader, no schema and no
+  quoting rules have to be built and kept right.
+- **Where the rows live.** One file is shared by all languages: `declared_facts.go` holds the
+  kinds, the row type and the lookup. The rows stand in small files beside it, first by
+  language group and then by package family: `declared_facts_php_twig.go`,
+  `declared_facts_js_express.go`, `declared_facts_python_flask.go`.
+- **What a row holds.** The ecosystem and the package, the version range that was checked, the
+  namespace and the symbol, one of ten kinds with the fields of that kind, the source and the
+  check. [The fields](#what-a-row-holds) are below.
+- **Who changes it, and how a change is checked.** A pull request adds a row. The compiler checks
+  its form. One test checks the rules that the compiler cannot. Generated programs check that
+  the row binds by where the name comes from. A row that credits a protection carries its source
+  and its check against the real library. A person who does not read Go reads the generated
+  page `docs/scan/declared-facts.md`, as [protection forms](../../docs/scan/protection-forms.md)
+  is generated today.
+- **The safety rule.** A fact that only adds a record needs the origin of the name. A fact that
+  credits a protection needs the origin proven at that place, a version inside the checked range
+  and a check against the real library. It never comes from a model answer at scan time or from
+  a file in the scanned project. Without a proven origin or without a row the result is as
+  today: `unknown` with a gap.
+- **The first slice.** What a Twig function or filter writes: 12 names of the PHP reader become
+  rows of the kind `writes`. It is the open need of
+  [#788](https://github.com/zazzcode/zazzles/pull/788), and it is one kind in one reader.
 
-A table is the right place for **what a named thing does**. It is the wrong tool for two other
-jobs, and this session's bugs came from those two:
+A YAML file in the binary was weighed and not chosen. YAML has one later use: a file of the
+scanned project under `.zazzles/policies/`, if the owner allows one. Such a file may only add
+records. [The options](#the-options-that-were-weighed) have the reasons.
 
-- **Whether a name at a place is that thing.** A parameter named `app`, a project function named
-  `htmlspecialchars` and a destructured `escape` each got the credit of the real one
-  ([#768](https://github.com/zazzcode/zazzles/issues/768),
-  [#809](https://github.com/zazzcode/zazzles/issues/809),
-  [#808](https://github.com/zazzcode/zazzles/issues/808)). A table keyed by spelling makes this
-  worse. The reader must prove the origin, and without proof there is no fact.
-- **How code can be written.** A list of forms is never complete
-  ([what failed](../learnings/tried-and-dropped.md#finding-the-weak-code)). A row describes a
-  package and a symbol. It never describes a form of code.
+## Decisions for the owner
 
-The format matters least. The parts that matter are the closed kinds, the binding by origin,
-the proof by direction and the check of each row.
+| # | Decision | Recommendation |
+| ---: | --- | --- |
+| 1 | The format | Typed rows in Go now. YAML only if and when a project-side file is allowed |
+| 2 | Run the trial on Twig output, and with which arms? | Yes. Arms N (no names) and T (the table) run offline inside the first slice. Arm M (the model with the source of the called function) is one paid probe after the first slice |
+| 3 | The paid request count of arm M | 60 requests on `gemini-decision-1`: 30 functions and filters, each with one question and one neutral control, one attempt each. 56 when the Encore bundle is not installed in a copy of the sample |
+| 4 | Is the manifest enough proof for a name that has no import, such as a Twig function? | Yes, when the lock file of the project that owns the template lists the package, and the reader read every place where the project can define such a name. Another package that registers the same name is a stated limit |
+| 5 | May a project add a file of its own under `.zazzles/policies/`? | Later, and only kinds that add a record. A file in a scanned project never credits a protection |
+| 6 | The first slice | The output of Twig functions and filters as rows, in the PHP reader |
+| 7 | Must a crediting row of a package have a locked or exact version of the project? | Yes. A project without a lock file then loses the credit, and the record says why. Each slice counts these records on the samples before the merge. The Symfony sample has a lock file. For the six JavaScript packages of today's catalog, decide in their slice with that count |
+| 8 | The changes to standards | Approve the [proposed wording](#changes-to-standards-and-architecture-documents). It is applied with the first slice. One new standard `declared-facts.md` and one linked sentence in each other standard, not full text in five places |
 
-**Against the [Bitter Lesson](../standards/design-principles.md#the-bitter-lesson).** A table is
-a rule made by hand, and such rules lose to general methods. So the table is the last layer and
-stays small. The general rules come first for each kind, a missing row costs precision and never
-a record, and the trial measures the table against the general method: the model that reads the
-source of the called function.
+## General code and library-specific facts: the balance
 
-## The need
+The owner asked: "will this allow us to have a balance of general code but library specific
+functionality to improve accuracy?" Yes. The two parts are kept apart, and each does one job.
 
-**The pattern, without a name.** The scanner meets a call or a name whose code it does not read,
-and a result depends on what that code does. Today the answer is a name written into the Go code
-of one reader.
-
-In one day of bug fixing the same need came up in six shapes:
-
-| Need | Example | Issue or draft |
-| --- | --- | --- |
-| What a template function writes | `encore_entry_script_tags` writes complete elements | [#788](https://github.com/zazzcode/zazzles/pull/788) |
-| Which value passes escaping | Handlebars `SafeString`, Jinja and Django `Markup`, Twig `Markup` | [#804](https://github.com/zazzcode/zazzles/issues/804), [#300](https://github.com/zazzcode/zazzles/issues/300), [#819](https://github.com/zazzcode/zazzles/issues/819) |
-| Which name is a trusted encoder, converter or builtin | `escape-html`, `Number`, `htmlspecialchars`, `intval` | [#808](https://github.com/zazzcode/zazzles/issues/808), [#809](https://github.com/zazzcode/zazzles/issues/809) |
-| Which call gives a root or a guard of a framework | Flask `send_from_directory`, Express `res.sendFile` with `root` | [#768](https://github.com/zazzcode/zazzles/issues/768), [#818](https://github.com/zazzcode/zazzles/issues/818), [#821](https://github.com/zazzcode/zazzles/issues/821) |
-| Which argument is the template and which the data | `render_template_string(source=…)`, `render(view: …)` | [#766](https://github.com/zazzcode/zazzles/issues/766), [#798](https://github.com/zazzcode/zazzles/issues/798) to [#802](https://github.com/zazzcode/zazzles/issues/802) |
-| What an unread call does at all | `Storage::put`, `$client->send(…)` | [#329](https://github.com/zazzcode/zazzles/issues/329) |
-
-Each repair of this session ended with the same positive rule: **credit only what was read**
-([#779](https://github.com/zazzcode/zazzles/pull/779),
-[#781](https://github.com/zazzcode/zazzles/pull/781)). This proposal keeps that rule and says
-what "read" means for a library: the origin of the name was read, and the fact about the library
-was checked against the library.
-
-## The evidence: what the readers hold today
-
-A script and a reading of the four readers and the shared core gave these numbers. A **site** is
-one function or one table. A **name** is one quoted word that names code outside the scanner.
-The method, its limits and every site are in the
-[inventory](../evaluation/unread-code-facts-inventory.md). Treat each number as approximate: the
-kind of a site was read from its file and its function, not from each line.
-
-| Kind of fact that the name encodes | `langjs` | `langpy` | `langphp` | `langjava` | `parse` | All |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| A call is an operation, with its operand | 97 / 437 | 38 / 246 | 59 / 295 | 11 / 28 | 2 / 2 | 207 / 1,008 |
-| A call renders a template: template and data | 16 / 52 | 6 / 26 | 2 / 5 | 1 / 2 | 0 / 0 | 25 / 85 |
-| What a function or filter of a template writes | 0 / 0 | 0 / 0 | 2 / 67 | 0 / 0 | 0 / 0 | 2 / 67 |
-| A value passes escaping | 3 / 13 | 3 / 9 | 2 / 5 | 0 / 0 | 0 / 0 | 8 / 27 |
-| A call escapes or sanitizes for a place of use | 9 / 17 | 3 / 5 | 2 / 12 | 0 / 0 | 0 / 0 | 14 / 34 |
-| A result cannot carry the text of the request | 18 / 116 | 3 / 10 | 5 / 69 | 0 / 0 | 0 / 0 | 26 / 195 |
-| A result keeps the content of an argument | 18 / 73 | 16 / 99 | 6 / 45 | 0 / 0 | 3 / 28 | 43 / 245 |
-| A check, an exit or a root of a framework | 30 / 69 | 9 / 36 | 11 / 29 | 0 / 0 | 1 / 3 | 51 / 137 |
-| A value is decided before a request arrives | 6 / 14 | 4 / 16 | 4 / 21 | 0 / 0 | 0 / 0 | 14 / 51 |
-| **These nine kinds** (sites / names) | **197 / 791** | **82 / 447** | **93 / 548** | **12 / 30** | **6 / 33** | **390 / 1,849** |
-
-The same count found 293 sites with 957 names for request inputs, entries, access rules and data
-models of frameworks, and 201 sites with 686 names for the language itself and for public
-standards. Those are [outside this proposal](#what-this-proposal-does-not-cover).
-
-What the inventory shows:
-
-- **Most names add records. Fewer credit a protection.** 240 sites with 1,120 names say "this is
-  an operation", "this renders a template" or "this value is trusted markup". 150 sites with 729
-  names can move a record toward Protected. Every bug of this session that gave a wrong
-  protection is in the second group. The lost records of the render calls
-  ([#766](https://github.com/zazzcode/zazzles/issues/766),
-  [#798](https://github.com/zazzcode/zazzles/issues/798) to
-  [#802](https://github.com/zazzcode/zazzles/issues/802)) are in the first.
-- **Many names belong to the language.** At least 190 of the PHP names are in PHP's own list, and
-  at least 174 of the Python names are in the standard library. A language's own list is closed
-  and changes slowly. A list of third-party packages is open.
-- **Part of this is already data.** `scan/internal/analysispacks` holds 91 operation contracts
-  and 33 protection forms. The protection forms are a table of library, methods, contexts and
-  effect, and tests compare the table with the recognizers in both directions
-  ([specification](../specifications/scan/remediation-evidence/03a-protection-catalog.md)). They
-  cover JavaScript and TypeScript only.
-- **Each reader finds the origin of a name in its own way, and in several places.** The table in
-  the [inventory](../evaluation/unread-code-facts-inventory.md#how-a-reader-knows-where-a-name-comes-from-today)
-  lists them with the known gap of each.
-- **The shared core has one table that decides by spelling.** `pathTransformKinds`
-  (`scan/internal/parse/path_claims.go:47`) maps the last member name of a callee to a kind, for
-  names of JavaScript and Python together.
-
-## Two problems, not one
-
-| | Question | Who can answer it | What went wrong this session |
+| Part | What it is | How often it changes | Example |
 | --- | --- | --- | --- |
-| **Binding** | Is the name at this place the thing that the fact is about? | Only the reader: it knows the scopes and the imports of its language | A name was trusted by its spelling: [#768](https://github.com/zazzcode/zazzles/issues/768), [#808](https://github.com/zazzcode/zazzles/issues/808), [#809](https://github.com/zazzcode/zazzles/issues/809) |
-| **Content** | What does the thing do? | Nobody inside the scan: the code is not read | A fact was a little wrong: the two Encore functions "count as exactly one element, but they can write none" (review pass 3 of [#788](https://github.com/zazzcode/zazzles/pull/788)) |
+| **General code** | The shared rules and the ten kinds | Rarely. Each rule is written and tested once, for every language | "An escaped value is protected in HTML text, but not inside a script" |
+| **Library-specific knowledge** | Rows | Often, and cheaply: a few lines and their check | "The npm package `escape-html` escapes its first argument for HTML text" |
 
-A table answers the second question. It cannot answer the first one. So the design has two
-parts, and the binding part is the one that the positive rule of this session asks for.
+**The general code makes every decision. A row only supplies a fact.** So accuracy improves by
+adding rows, and the logic stays in one place.
 
-## The options
+**Accuracy improves in both directions.**
 
-Every option is compared on the same points. "Credit" means that a record moves toward
-Protected.
-
-| Point | A. Facts as data | B. Read the library's source | C. Ask the model, and keep the answer | Null. No facts | D. Proposed |
-| --- | --- | --- | --- | --- | --- |
-| Can a wrong fact credit a protection that the code does not have? | Yes, when a row is wrong or is bound by spelling | Yes, when the reading is wrong. Proving what a function returns lost records in three reviews | Yes. The nearest test had 8 wrong claims in 39 functions | No. Nothing is credited | Only when a checked row is wrong. A model answer and a name without a proven origin credit nothing |
-| Who adds a fact, and how is it reviewed? | A pull request with the row and its check | Nobody. It is computed | The model. A person corrects a saved answer | Nobody | A pull request with the row and its check. The model and the gaps of scans propose rows |
-| How is a fact proven? | A check against the real library, and fixtures | By the reading itself | By sampling answers | Not applicable | The check against the real library for a crediting row. Fixtures for every row |
-| What happens when a library changes? | The row has a version range. Outside it there is no fact | It follows the installed version | The answer is tied to a version. It must be asked again | Nothing | The version range. Outside it the result is that of Null |
-| Model calls and tokens | None | None. More scan time | One request for each called function and kind, in each scan or once | None | None for the table. The two existing questions for the adding kinds |
-| One rule for every language? | Yes, when the kinds are shared | No. Each reader reads its own language, and builtins have no source in that language | Yes. One question | Yes | Yes for the kinds, the lookup and the saved field. Each reader finds the origin |
-| What does the report show when a fact is missing? | `unknown` and a gap that names the callee | `unknown` and a gap | `unknown` when the model cannot tell | `unknown` and a gap, everywhere | `unknown` and a gap that names the callee |
-| Fit with the packages | The catalog in `analysispacks` exists | The walk leaves out `vendor` and `node_modules` | Two closed questions about unread code exist | Removes code | It extends the catalog. No new package |
-
-**A. Facts as data.** This is what the protection-form catalog does for six JavaScript packages,
-and what `storePackages` does for `mongodb`. It works when a row names a package and a general
-kind. It fails when rows turn into a list of the methods and forms of each library: 683 lines of
-driver forms found 0 of 30 on code they were not written for
-([package origin](../learnings/detection-generalization/database-package-operations.md#recording-what-did-not-work-or-cost-more-than-expected)).
-
-**B. Read the library's source.** It needs the installed packages, and none of our samples has
-them ([other ways that were rejected](../learnings/report-shared-code-middleware/the-weak-line.md#other-ways-that-were-rejected)).
-[The walk](../../scan/internal/walk/walk.go) leaves out `node_modules` and `vendor`. It can never
-work for `htmlspecialchars`, `Number` or `len`, which have no source in the scanned
-language. Where the source is there, following it adds records inside the library, which is
-safe. Deriving a credit from it is the attempt to prove what a function's result contains, which
-was dropped after three reviews and an exponential run time
-([following calls](../learnings/detection-generalization/following-calls.md#what-it-teaches)). B
-has one good use: a person or an agent reads the tagged source to **check a row**, as the builder
-of [#788](https://github.com/zazzcode/zazzles/pull/788) did for the Encore bundle.
-
-**C. Ask the model.** For facts that add a record this is the preferred way, and part of it
-exists: `resolve_named_operation` asks whether a call known by its name is the operation, and
-`resolve_unread_calls` asks what calls that were not followed let through
-(`scan/internal/analysispacks/named_operation.go`, `unread_calls.go`). Issue
-[#329](https://github.com/zazzcode/zazzles/issues/329) asks for one question for each called
-function in place of word lists. For facts that credit, three findings speak against it:
-
-- Protected needs evidence that the scanner read
-  ([facts are true of the lines they cite](../standards/scan-design.md#facts-are-true-of-the-lines-they-cite)).
-- A model must not judge code that it is not shown
-  ([send everything the answer depends on](../standards/decision-model-requests.md#send-everything-the-answer-depends-on)).
-- A question on what a function does had 8 wrong claims in 39 functions, where the limit was
-  10 % ([the test](../learnings/detection-generalization/middleware-behavior-questions.md)).
-
-A file of saved answers is also a new saved format, and an answer "this is no operation" in it
-would close a record without a request. Today there is no cache between runs
-([pipeline](../architecture/README.md#pipeline)). So no such file is proposed. If the owner wants
-one later, this is its shape:
-
-| Point | Answer |
-| --- | --- |
-| Key | Ecosystem, package, locked version, namespace, symbol, kind of fact, judge model and version of the question. An answer of one model is not that of another ([one judge per scan](../standards/scan-design.md#one-judge-per-scan)) |
-| What it may hold | Answers that add. An answer that closes a record or credits a protection is asked again in each scan, or becomes a checked row |
-| How an answer is verified | A person or an agent reads a sample of answers against the tagged source. An answer that passes becomes a row with its check |
-| What an offline scan does | It asks nothing. The general records stay with `not_run`, and no saved answer credits anything |
-
-**Null.** It is the base line, and it has a measured cost:
-
-| Measured | Result |
-| --- | --- |
-| vuln-symfony without the two Encore names ([#788](https://github.com/zazzcode/zazzles/pull/788)) | 15 of 15 escaped Twig fields `unknown`. With them 9 keep their credit |
-| The Django sample with every unread result kept `unknown` ([#300](https://github.com/zazzcode/zazzles/issues/300)) | 122 records became 212: 90 more in Review |
-| Safe `send_from_directory` forms after [#781](https://github.com/zazzcode/zazzles/pull/781) ([#818](https://github.com/zazzcode/zazzles/issues/818)) | Review where `stage` said Protected |
-
-Without the builtins of the language, no record behind `htmlspecialchars` or `intval` could be
-Protected. That was not measured.
-
-**D. The combination that is proposed.** A is the place of facts. C proposes rows and judges the
-adding kinds at scan time, as it does today. B checks a row before it is merged. Null is what
-every reader falls back to when a name has no proven origin or no row. The
-[trial](#the-trial-before-a-decision) measures D against Null and against the model that reads
-the source of the called function, which is the general method that the
-[Bitter Lesson](../standards/design-principles.md#the-bitter-lesson) asks us to compare.
-
-## The design
-
-### Words
-
-| Word | Meaning |
-| --- | --- |
-| **Unread code** | Code that a call runs and that the scanner did not read: a library, a framework, a builtin of the language |
-| **Fact** | One statement of a closed kind about what a named piece of unread code does |
-| **Row** | One fact in the table, for one symbol of one package |
-| **Origin** | Where a name at a place comes from: the language itself, or a symbol of a package, with the proof |
-| **Credit** | An effect that removes a dependency, a gap or an uncertainty, so that a record can move toward Protected |
-| **Add** | An effect that only adds a record, a dependency or a `raw` |
-
-### The kinds of fact
-
-The list is closed. Each kind means the same in every language
-([design principle 2](../standards/design-principles.md#2-one-rule-for-every-programming-language)).
-A kind is allowed only where the general steps of
-[when something is not detected](../standards/general-detection.md#when-something-is-not-detected)
-cannot give the result. The last column says which general rule comes first.
-
-| Kind | Meaning | Fields | Effect | Without the fact | The general rule that comes first |
-| --- | --- | --- | --- | --- | --- |
-| `operation` | A call on a value of this origin is an operation of one family | `family`; for a symbol also `operand` | Adds | The general records stay. A named operation keeps its question | SQL by its text, and one row for a package with the model's answer on what the call does (steps 1 and 3) |
-| `render` | The call renders a template. One slot is the name or the text of the template, one is the data | `template`, `template_is`, `data` | Adds | The call is recorded with a gap at the call | A request value in any argument of a call that compiles template text ([#802](https://github.com/zazzcode/zazzles/issues/802)). The slots cannot be asked |
-| `trusted_markup` | The result is a value that an escaping output writes as it is | `engine` | Adds: `raw` in place of `unknown` | A value with a step that was not read is `unknown` at an escaping output | The rule of [#819](https://github.com/zazzcode/zazzles/issues/819), which needs no name of a wrapper |
-| `carries` | The result holds the content of the named slots and of nothing else | `from` | Credits: it removes the other arguments and the gap of an unread call | The result holds every argument, and the gap stays | None |
-| `encodes` | The result is one argument, encoded or sanitized for the named places of use | `from`, `contexts` | Credits | Protection `unknown`. The model sees the call | None |
-| `independent` | The result holds no text of its arguments beyond one class | `class`: number, boolean, digest, length, random | Credits | The result holds every argument | None |
-| `writes` | In a template, the call writes plain text that the engine escapes, or zero or more complete elements | `output`: `text`, `balanced_markup` | Credits: the fields after it keep their place | The place after it is lost, and later escaped fields are `unknown` | Follow what the page writes while each piece is known ([#786](https://github.com/zazzcode/zazzles/pull/786)) |
-| `contains` | The call refuses an operand that leaves the directory in another slot | `root`, `operand` | Credits | The path is raw | None |
-| `settled` | The value is decided before a request arrives | none | Credits, together with another fact | The value is not settled | The forms that the reader reads ([#781](https://github.com/zazzcode/zazzles/pull/781)) |
-| `stops` | The call does not return | none | Credits: a check before it holds on every way | The branch is no exit | `return`, `throw` and `exit` of the language are read as syntax |
-
-Three points about this list:
-
-- **`balanced_markup` is a property, not a sample text.** Draft
-  [#788](https://github.com/zazzcode/zazzles/pull/788) models the Encore functions as one
-  `<script>` element, and review pass 3 found that they can write none. The kind says "zero or
-  more complete elements". In HTML text the place stays as it was. At any other place the place
-  is lost.
-- **What a check accepts is not a kind.** The texts of `guardSemantics`
-  (`scan/internal/analysispacks/guard_contracts.go:27`) go to the model, which decides whether a
-  check is enough ([how far to trace](../standards/tracing.md#how-far-to-trace)). They stay as
-  they are.
-- **No kind says "safe".** Each kind states what the code does. The policy of the family decides
-  what follows.
-
-### The format, and where the table lives
-
-**Recommended: typed rows in Go in `scan/internal/analysispacks`, one file for each ecosystem,
-with a generated page in `docs/scan/`.** This is the form that the protection-form catalog has
-(`scan/internal/analysispacks/protection_forms.go`, with the generated
-[protection forms](../../docs/scan/protection-forms.md)).
-
-| Format | For | Against |
+| Direction | Kinds that serve it | Example from this session |
 | --- | --- | --- |
-| **Typed rows in Go, as the catalog today** | The compiler closes the list of kinds. A row can name a contract ID as a constant. No parser and no new saved format. The digest of the catalog exists (`ProtectionCatalogDigest`) | A project cannot bring rows of its own |
-| A YAML file in the binary | A person who knows the library and not Go can review it. A project file can have the same form, as `.zazzles/policies/sensitive-data-fields.yaml` has ([reader](../../internal/sensitivefields/load.go)) | A loader, strict decoding and a test must do what the compiler does. Needed only when a second writer of rows exists |
-| A text file with one name on a line | Simple. `php_builtins.txt` is one | It cannot hold a kind, a slot or a version. It leads to a list of spellings |
-| TOML | None over YAML here | The repository has no TOML reader |
+| **Fewer false positives:** a safe record is no longer in Review | `encodes`, `writes`, `contains`, `settled`, `independent`, `carries`, `stops` | The two rows of the Encore bundle take a Symfony project that declares the bundle from 0 of 15 escaped Twig fields credited to 9 of 15 ([#788](https://github.com/zazzcode/zazzles/pull/788)) |
+| **Fewer misses:** a weak place gets a record, or is no longer called safe | `trusted_markup`, `operation`, `render` | A helper that returns a `SafeString` or a `Markup` object is credited as escaped today ([#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300)). A template text that is rendered in code has no record ([#801](https://github.com/zazzcode/zazzles/issues/801)) |
 
-The fields below map one to one to YAML. So the table can move to a file when the owner allows a
-[project file](#open-questions-for-the-owner) or rows that a run proposes. Until then a file
-format is a part to build that nobody needs yet
-([elegant before complex](../standards/design-principles.md#3-elegant-before-complex)).
+Of the names that the inventory counted, 729 at 150 places can move a record toward Protected,
+and 1,120 at 240 places only add a record. The first group is the lever against false
+positives. It is also the risk: a wrong Protected hides a weakness.
 
-The table ships with the scanner. Nothing is installed in a target application: the operator
-runs the scanner, and the installer brings the remediation framework. If the Agent shows the new
-saved field, its meaning must reach the target through the installer
-([reaching a target application](../standards/scan-design.md#reaching-a-target-application)).
+**Three rules keep the balance.**
 
-### What a row holds
+1. **A row holds data, never logic.** No pattern, no condition, no special case. Behavior that
+   no kind can express is a design question for a new kind, decided once for every language.
+2. **The general rule comes first.** A row stands only where the general rule cannot do the job
+   without a name. SQL is found from the statement text and needs no row for a driver.
+3. **A row that credits a protection is proven,** with its source and how it was checked.
 
-| Field | Content | Closed? |
+**The limit.** The table makes the good path easy. It does not enforce discipline by itself. If
+kinds multiply, or rows start to encode behavior, the result is the old lists in a new place.
+Two guards make that visible: a test that holds the number of rows for each kind and language
+group, and the owner's review of every new kind.
+
+## Does a new library need reader code?
+
+**For most libraries, no. Rows are enough:** a sanitizer or encoder package, a call that sends
+files or runs commands, a template helper that writes markup, a type that passes escaping. The
+plan has the [checklist](unread-code-facts-implementation.md#checklist-add-a-library).
+
+Reader code is still needed in four cases.
+
+| Case | Example | Why |
 | --- | --- | --- |
-| `id` | Ecosystem, package, symbol and kind, joined | Unique |
-| `ecosystem` | The language itself (`php`, `javascript`, `python`, `java`) or a package registry (`composer`, `npm`, `pypi`, `maven`) | Yes |
-| `package` | The name as the manifest writes it. Empty for the language itself | No |
-| `versions` | The range for which the row was checked. Required for a crediting row of a package | Range syntax |
-| `namespace` | Where the symbol lives: `function`, `method`, `class`, `constant`, `template_function`, `template_filter` | Yes |
-| `symbol` | The name as the package exports it. A package row of `operation` has none | No |
-| `kind` | One of the ten kinds | Yes |
-| The fields of the kind | For example `from`, `contexts`, `output`, `root` | Yes, for each kind |
-| `source` | A public address of the tagged source or of the documentation | Required for a crediting row |
-| `checked` | How the row was checked (`run` or `source`), for which versions and when | Required for a crediting row |
+| A new kind of fact | "This call checks a signature" has no kind today | The shared rule that uses a kind is written once, for every language ([checklist](unread-code-facts-implementation.md#checklist-add-a-kind)) |
+| The reader cannot yet prove where a name comes from | A Twig function of a bundle has no import. A Python name that only an `import *` gives | Binding is reading, and only the reader knows the scopes and imports of its language. The first slice adds the proof for Twig |
+| New syntax | A new template engine, such as Blade. A language feature that the reader does not read, such as a named argument in PHP ([#798](https://github.com/zazzcode/zazzles/issues/798)) | A row describes a symbol. It cannot read a form of code |
+| The routes and request inputs of a new web framework | A new router | Outside this proposal. The inventory counted 293 places with 957 names there. Each kind of entry brings its input in its own way, so code for a kind of entry is allowed ([the general rule first](../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)) |
 
-A **slot** names one argument in a neutral way: its position, its parameter name, or a key of an
-option object. The reader maps the arguments of a call to slots once. Issue
-[#798](https://github.com/zazzcode/zazzles/issues/798) asks for that single reading in PHP.
+## Why this did not exist before
 
-### Three worked rows
+Parts of it did. The 91 operation contracts and the 33 protection forms are data, the second
+for JavaScript and TypeScript only. Issue [#329](https://github.com/zazzcode/zazzles/issues/329)
+asks for one question in place of word lists. The standards say since 2026-12-16 that a library
+name may only add precision. What did not exist is one place for every kind across every
+reader, bound by where a name comes from. The evidence of this session supports two reasons,
+and no more is claimed. Each name was added where it was needed, and nobody had counted them
+until the inventory. And the pattern shows only across languages: this session compared each
+bug across the readers, and found the same defect in more than one of them
+([#808](https://github.com/zazzcode/zazzles/issues/808),
+[#809](https://github.com/zazzcode/zazzles/issues/809)).
 
-The values are examples. No row here was checked against its library in this session.
+## Where it applies and how it fits the architecture
 
-```go
-// PHP and Twig: what a function of a template writes. Need of draft #788.
-{ID: "composer/symfony/webpack-encore-bundle/encore_entry_script_tags/writes",
-	Ecosystem: Composer, Package: "symfony/webpack-encore-bundle", Versions: ">=2.0 <3.0",
-	Namespace: TemplateFunction, Symbol: "encore_entry_script_tags",
-	Kind: Writes, Output: BalancedMarkup,
-	Source: "the tagged source of the Twig extension of the bundle", Checked: Check{How: "source"}},
+### Where it applies
 
-// JavaScript: a call that encodes. The same content as the row xss.js.escape-html today.
-{ID: "npm/escape-html/default/encodes",
-	Ecosystem: NPM, Package: "escape-html", Versions: ">=1.0.3 <2.0",
-	Namespace: Function, Symbol: "default",
-	Kind: Encodes, From: Slot{Position: 0}, Contexts: []string{"html_text", "html_attribute"}},
+The inventory counted names of unread code in the Go code of the four readers and the shared
+core. A **place** is one function or one table. Each cell is places / names, at `f726a044b`.
 
-// Python: a root that a framework enforces. Need of #768 and #818.
-{ID: "pypi/flask/send_from_directory/contains",
-	Ecosystem: PyPI, Package: "flask", Versions: ">=2.0 <4.0",
-	Namespace: Function, Symbol: "send_from_directory",
-	Kind: Contains, Root: Slot{Position: 0, Name: "directory"}, Operand: Slot{Position: 1, Name: "path"}},
+| Kind of fact | Families it serves | `langjs` | `langpy` | `langphp` | `langjava` | `parse` | Representative places today | Can a wrong fact move a record toward Protected? |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| `operation`: a call is an operation of one family | Every family: `sql`, `nosql`, `command`, `code`, `path`, `ssrf`, `redirect`, `deserialization`, `logging` | 97 / 437 | 38 / 246 | 59 / 295 | 11 / 28 | 2 / 2 | `storePackages` in `scan/internal/langjs/package_origin.go`, `pythonCommandOps` in `scan/internal/langpy/command.go`, `scriptBinding` in `scan/internal/langjava/code.go` | No. It adds a record |
+| `render`: a call renders a template | `xss`, `code` (template injection), `path` | 16 / 52 | 6 / 26 | 2 / 5 | 1 / 2 | 0 / 0 | `jsTemplateEngines` in `scan/internal/langjs/code_redirect.go`, `frameworkCall` in `scan/internal/langpy/frameworks.go`, `templateBinding` in `scan/internal/langjava/template.go` | No. It adds a record |
+| `writes`: what a function or filter of a template writes | `xss` | 0 / 0 | 0 / 0 | 2 / 67 | 0 / 0 | 0 / 0 | `twigMarkupFunctions` and `callWrite` in `scan/internal/langphp/twig_write.go` | **Yes** |
+| `trusted_markup`: a value that passes escaping | `xss` | 3 / 13 | 3 / 9 | 2 / 5 | 0 / 0 | 0 / 0 | `handlebarsSafeString` in `scan/internal/langjs/xss_protection.go`, `pyTrustedHTMLName` in `scan/internal/langpy/calls.go` | No. It turns `unknown` into `raw` |
+| `encodes`: a call escapes or sanitizes for a place of use | `xss`, `path`, `command`, `sql`, `redirect` | 9 / 17 | 3 / 5 | 2 / 12 | 0 / 0 | 0 / 0 | `verifiedOutputProtection` in `scan/internal/langjs/xss_protection.go`, `callValues` in `scan/internal/langphp/calls.go` | **Yes** |
+| `independent`: a result cannot carry the text of the request | Every family that follows a value | 18 / 116 | 3 / 10 | 5 / 69 | 0 / 0 | 0 / 0 | `jsIndependentResults` in `scan/internal/langjs/call_effects.go`, `callValues` in `scan/internal/langphp/calls.go` | **Yes** |
+| `carries`: a result keeps the content of an argument | `path`, `deserialization`, `logging`, `redirect`, `xss` | 18 / 73 | 16 / 99 | 6 / 45 | 0 / 0 | 3 / 28 | `pyModeledPathCalls` in `scan/internal/langpy/path.go`, `PHPBuiltinContentEffect` in `scan/internal/analysispacks/php_effects.go`, `pathTransformKinds` in `scan/internal/parse/path_claims.go` | **Yes**. It removes the other arguments and a gap |
+| `stops` and `contains`: a call does not return; a call keeps a path inside a directory | `path`, and every family with a check | 30 / 69 | 9 / 36 | 11 / 29 | 0 / 0 | 1 / 3 | `pythonExitCalls` in `scan/internal/langpy/guard_lang.go`, `pathCall` in `scan/internal/langpy/path.go`, `attachImplicitGuards` in `scan/internal/langjs/path_guards.go` | **Yes** |
+| `settled`: a value is decided before a request arrives | `path`, `upload`, `redirect`, `ssrf` | 6 / 14 | 4 / 16 | 4 / 21 | 0 / 0 | 0 / 0 | `constantPathValue` in `scan/internal/langjs/path_modeled.go`, `pyConstantPath` in `scan/internal/langpy/path_guards.go` | **Yes**, together with another fact |
+| **All** (390 places, 1,849 names) | | 197 / 791 | 82 / 447 | 93 / 548 | 12 / 30 | 6 / 33 | | 150 places with 729 names can. 240 places with 1,120 names cannot |
+
+The inventory counts `stops` and `contains` in one group with the checks. Of its 51 places, 9
+name a call that ends the request, 1 names a root that a framework enforces, and 41 name a check.
+What a check accepts is not a kind: the model decides that.
+
+**Where it does not apply.** Request inputs, entries, access rules and data models of frameworks
+(293 places, 957 names) stay code. The words of a grammar and of public standards (201 places,
+686 names) stay with the readers. What the general rules already find without a name stays as
+it is: SQL by its statement text, the project's own code, and a package with a closed question
+([the order of decisions](../standards/general-detection.md#when-something-is-not-detected)).
+
+### Which languages it serves
+
+The owner asked whether it applies "to Java and PHP mostly". It does not: it serves every
+supported language, and JavaScript has the most names.
+
+| Reader | Places | Names | What that means |
+| --- | ---: | ---: | --- |
+| JavaScript and TypeScript | 197 | 791 | The largest share, and the most to gain |
+| PHP | 93 | 548 | Second |
+| Python | 82 | 447 | Third |
+| Java | 12 | 30 | The smallest. The Java reader is young, and all its names add a record |
+| Shared code | 6 | 33 | One table keyed by spelling holds names of JavaScript and Python together |
+
+- **It is a solid addition for the supported languages as they are.** Every reader has names
+  that credit, except Java.
+- **Java starts on the table.** When support for Spring, JSP or Thymeleaf is added, their names
+  are rows from the start, and the Java reader grows no lists of its own.
+- **A future language needs one thing:** a reader that resolves imports and gives the origin of
+  a name. Then every kind works for it, with no new code for a library.
+
+### The path of a fact through the scan
+
+```mermaid
+flowchart TD
+    Name["1. A reader meets a name at a place"] --> Origin["2. The reader proves where the name comes from:<br/>analysis.NameOrigin"]
+    Origin --> Lookup["3. analysispacks.FactFor(origin, kind):<br/>a typed row, or nothing"]
+    Lookup -->|"nothing"| Unknown["unknown and a gap that names the callee, as today"]
+    Lookup -->|"a row"| Apply["4. The reader applies the fact to its values<br/>and hands them to the shared rule"]
+    Apply --> Record["5. analysis.CandidateUse:<br/>the effect in the existing fields, the reference in declared_facts"]
+    Unknown --> Record
+    Record --> Saved["6. findings.json: declared_facts on the record,<br/>declared_fact_table for the run"]
+    Saved --> Views["7. Report: one line. Request to the model: nothing new"]
+    Saved --> Agent["8. Agent reader: accepts the fields, checks their structure"]
 ```
 
-How each one binds:
+1. **A reader meets a name at a place.** This is in a language package: `callWrite` in
+   `langphp`, `verifiedOutputProtection` in `langjs`, `frameworkCall` in `langpy`.
+2. **The reader proves where the name comes from.** Each reader has the parts today:
+   `sourceModule.imports`, `shadowed`, `bindingReassigned`, `callResolution` and `resolvePackage`
+   in `langjs`; `builtin`, `nativeCall`, `symfonyProject.requires` and `twigExtensions` in
+   `langphp`; `qualified` in `langpy`; `source.resolve` in `langjava`. The proposal adds one
+   function in each reader that returns a shared `analysis.NameOrigin`: ecosystem, package,
+   namespace, symbol, version, and the proof with its line.
+3. **One shared lookup.** `analysispacks.FactFor(origin, kind)` returns a typed row or nothing.
+   `scan/internal/analysispacks` owns it. That package imports `analysis`, `guidelines`, `lang`
+   and two shared packages under `internal/`. It imports no reader and not `parse`. The readers,
+   `parse`, `judge`, `pipeline` and `report` import it today. Nothing changes in these
+   directions ([import directions](../architecture/README.md#language-adapters-and-the-shared-core)).
+4. **The reader applies the fact and hands the result to the shared rule.** No shared rule
+   changes. `writes` moves a `parse.HTMLPlacement`. `encodes` and `trusted_markup` set
+   `analysis.XSSPath.Protection`, which `applyXSSPolicy` in `judge` reads. `contains`, `settled`
+   and `stops` give the guards that `parse.FinishPathFlows` and `parse.ClassifyPathGuardAST`
+   read, and then `applyPathPolicy`. `operation` and `render` give the `analysis.APIModel` that
+   `analysispacks.Attach` selects components for. `carries` and `independent` change the
+   `Dependencies` of the record.
+5. **The record.** The effect stands in the fields that exist. One new optional field,
+   `DeclaredFacts` on `analysis.CandidateUse`, names each row that the record rests on, with the
+   origin and the place of the call.
+6. **The saved result.** `declared_facts` on the record and `declared_fact_table` for the run
+   (version, digest, number of rows) are additive, as `sensitive_field_entries` and
+   `sensitive_fields` are. Both saved readers learn them in the same change
+   ([saved records are contracts](../standards/scan-design.md#saved-records-are-contracts)).
+   `scan-run.json` gets no new field.
+7. **The report and the request.** The HTML and text views say in one line which declared fact a
+   record rests on. The request to the decision model says nothing about it: a fact is saved,
+   not sent ([keep proven facts in the record](../standards/decision-model-requests.md#keep-proven-facts-in-the-record)).
+   Moving a name from code to a row changes no request byte.
+8. **The installed Agent.** `agent/internal/codescan` accepts both fields and checks their
+   structure. It does not know the table, and it shows nothing new in the first slice. If the
+   Agent shows the field later, its meaning reaches a target application through the installer
+   ([reaching a target application](../standards/scan-design.md#reaching-a-target-application)).
 
-| Row | The reader must show | No fact when |
+### The files, their size and the lookup
+
+**Two levels of files,** both in the file name, because Go keeps one package in one directory.
+
+| Level | Rule | Reason |
 | --- | --- | --- |
-| Encore | The `composer.json` of the project that owns the template requires the package, in a version inside the range. The reader read every Twig function that the project defines, and none has this name | A project function or a macro has the name, the template imports macros, or the package is not required |
-| `escape-html` | The called name is bound by an import of `escape-html` that the reader resolved, and nothing binds the name again before the call | `const { escape } = req.app.locals` or a parameter hides it ([#808](https://github.com/zazzcode/zazzles/issues/808)) |
-| `send_from_directory` | The called name resolves to `flask.send_from_directory` through the imports. The credit also needs the directory to be `settled` | The name is a parameter or a local, or the directory comes from the request ([#768](https://github.com/zazzcode/zazzles/issues/768)) |
+| The language group: `js`, `php`, `python`, `java` | JavaScript and TypeScript are one group: they use the same npm packages | Nothing in a row is shared across languages except the vocabulary |
+| The package family | The language's own library first, then one file for each family | A small file gives a small diff, and two authors do not collide |
 
-A row of the language itself has no package and no version, for example `intval` of PHP with
-`Kind: Independent, Class: Number`. Its binding is the test "this call is the builtin" that
-[#809](https://github.com/zazzcode/zazzles/issues/809) asks for.
+Examples: `declared_facts_js_builtins.go`, `declared_facts_js_express.go`,
+`declared_facts_php_builtins.go`, `declared_facts_php_symfony.go`, `declared_facts_php_twig.go`,
+`declared_facts_python_stdlib.go`, `declared_facts_python_flask.go`,
+`declared_facts_java_jdk.go`. The package name inside a row is the truth. The file name is only
+a place.
 
-One example for each of the other kinds:
+**The size.** The inventory has 1,849 names. At three to five lines for a row that is about
+6,000 to 10,000 lines in a few dozen files, if every name moved. They do not move at once, and
+the 1,008 names of operations move last or never. Three things keep the table small: a row
+only where the general rule cannot do the job without a name; no row for one sample
+application; and `TestDeclaredFactsCount`, which holds the number of rows for each kind and
+language group, so that growth is visible in review.
 
-| Kind | Example origin | Language |
-| --- | --- | --- |
-| `operation` | The package `mongodb`, family document query. This is `storePackages` today | JavaScript |
-| `render` | `flask.render_template_string`: the template text is slot 0 or `source`, the data are the keywords | Python |
-| `trusted_markup` | The class `SafeString` of `handlebars`; `markupsafe.Markup` | JavaScript, Python |
-| `carries` | `trim` of PHP: the result holds slot 0 | PHP |
-| `independent` | `intval` of PHP; `Number` of JavaScript; `len` of Python | All three |
-| `settled` | `process.cwd` of Node; `os.getcwd` of Python | JavaScript, Python |
-| `stops` | `flask.abort`; `process.exit` | Python, JavaScript |
+**Performance.** The rows are compiled into the binary. On the first lookup they are put once
+into a map in memory, keyed by ecosystem, package, namespace, symbol and kind. A lookup is then
+one map read. Building the map refuses a second row with the same key, and
+`TestDeclaredFactsValid` fails on it. A few thousand rows cost microseconds and a few hundred
+kilobytes. A scan spends its time on parsing source files. No special file structure is needed.
 
-### What a row may not hold
+### What it sits beside and what it replaces
 
-- **No form of code.** No pattern, no wildcard in a name, no name of a variable or a receiver,
-  no shape of a call.
-- **No name without an origin.** A symbol always has a package, or it is the language's own.
-- **No condition on a value.** Where the effect depends on an argument, as with the flags of
-  `htmlspecialchars`, the reader keeps that reading and its gap. The row holds what is true of
-  every call.
-- **No verdict.** No status, no severity, no confidence, no "safe", no text for the model.
-- **No name of a sample:** no application, route, file or field
-  ([general patterns](../standards/general-detection.md#general-patterns-not-sample-fixes)).
-- **No code of the project.** Project code is read. Where it is not, it stays `unknown`.
-- **No second kind.** One row, one fact.
-- **No crediting row of a package without a version range, a source and a check.**
-
-### How a reader binds a name to a row
-
-The reader gives the shared lookup an **origin**. The origin is a small shared type in
-`scan/internal/analysis`, because it is saved with the record.
-
-| Field | Content |
-| --- | --- |
-| Ecosystem, package, namespace, symbol | As in a row |
-| Version | The locked or exact version that the reader read from the manifest of the project, or none |
-| Proof | `language`, `import` or `manifest`, as below |
-| Evidence | The line of the import or of the manifest |
-
-| Proof | Meaning | Example |
-| --- | --- | --- |
-| `language` | The name is the language's own at this place. No definition of the project, no import and no local binding can be meant | `intval(…)` in a file of a namespace that declares no `intval` and imports none |
-| `import` | An import that the reader resolved binds the name to the package, and nothing binds it again before this place | `from flask import send_from_directory` |
-| `manifest` | The language has no import for this name. The manifest of the project that owns the file declares the package, and the reader read every place where the project can define such a name | A Twig function of a bundle |
-
-Rules of the binding:
-
-- **Accept only the binding forms that the reader reads.** Any other form gives no origin. This
-  needs no list of the ways in which a name can be hidden, as
-  [#808](https://github.com/zazzcode/zazzles/issues/808) says, and it is how `nameAt` of draft
-  [#781](https://github.com/zazzcode/zazzles/pull/781) treats `with`, `match` and `:=`.
-- **One function for each reader, used by every credit.** Today the same question is answered in
-  several places of a reader, and some of them compare text. The algorithm is the reader's own.
-  The result has the same type in every language.
-- **The manifest is that of the project which owns the file.** When two projects in the
-  repository can own it, there is no origin. Settings of another application once made a raw
-  page Protected
-  ([the shortcut](../learnings/held-back-findings/asking-about-a-page.md#the-shortcut-that-caused-both-boulders)).
-- **The version comes from a lock file or an exact requirement.** A crediting row of a package
-  applies only when that version lies inside the range of the row. Rows that move from today's
-  code are an [open question](#open-questions-for-the-owner), because the catalog credits
-  `sanitize-html` today when the project declares only a range.
-
-### Precedence and conflicts
-
-1. **A definition of the project wins.** When the project defines the name, the reader reads
-   that code, and no row applies.
-2. **A nearer binding wins:** a parameter, a local, an import of another package.
-3. **No proven origin, no fact.** The result is what an unread call gives today.
-4. **Two rows for one origin and kind make the table invalid.** The scanner refuses to start,
-   as it does for an invalid catalog
-   ([selection contract](../architecture/analysis-packs.md#descriptor-and-selection-contract)).
-5. **The reader's own reading wins over a row.** A call whose arguments the reader cannot map to
-   the slots of the row gets no fact and a gap at the call.
-
-### The safety rule
-
-**A fact may only add precision.** Without a crediting row the record is still there, with
-`unknown` and a gap that names the callee. An adding row can only add a record, a dependency or
-a `raw`.
-
-| The row | Proof that the reader needs | Check that the row needs | From the model at scan time? |
+| Data that exists | Where | What happens | When |
 | --- | --- | --- | --- |
-| Adds (`operation`, `render`, `trusted_markup`) | An origin with any of the three proofs | Fixtures | Yes. This is what the two closed questions do today |
-| Credits (the other seven kinds), language itself | Proof `language` at this place | Fixtures and a check against the language | No |
-| Credits, a package | Proof `import` or `manifest` at this place, and a version inside the range | Fixtures and a check against the real library for the range | No |
+| 91 operation contracts (`analysis.APIModel`) | `scan/internal/analysispacks/contracts.go` and 13 more files | Stay. A row of the kind `operation` names a contract as a constant | Never moves |
+| 33 protection forms | `scan/internal/analysispacks/protection_forms*.go` | Stay: a form is a repair shape with an example, not a fact about a symbol. Its six library rows are also read through the lookup | Slice 3 |
+| The contracts of an operation known by its name, and the two closed questions | `scan/internal/analysispacks/named_operation.go`, `unread_calls.go` | Stay. They judge the adding kinds at scan time | Never moves |
+| `guardSemantics`: what a check accepts | `scan/internal/analysispacks/guard_contracts.go` | Stays. It is text for the model | Never moves |
+| `storePackages`: a package and its query language | `scan/internal/langjs/package_origin.go` | Moves into the table as a package row of `operation` | With the first second package |
+| `PHPBuiltinContentEffect`: 6 names | `scan/internal/analysispacks/php_effects.go` | Moves into the table as rows of `carries` | Slice 2 |
+| `php_builtins.txt`: PHP's own names | `scan/internal/langphp/php_builtins.txt` | Stays. It is the list that the proof `language` uses | Never moves |
+| `pathTransformKinds`: a kind by the last member name | `scan/internal/parse/path_claims.go` | Read through the lookup: the reader gives the origin, and the spelling no longer decides | Slice 5 |
+| The sensitive-fields policy | `internal/sensitivefields`, `.zazzles/policies/sensitive-data-fields.yaml` | Stays as it is. It is a file of the project, and it only adds records | Never moves |
 
-Three more rules:
+### What changes in each reader
 
-- **A crediting fact is a change that moves records toward Protected.** The slice that adds it
-  shows every such record with the table off and on, and the owner accepts them, as for
-  decision 3 of [#788](https://github.com/zazzcode/zazzles/pull/788)
+Each reader gets one function that returns the origin of a name, and one call of the lookup.
+Every place that credits a name uses them.
+
+| Reader | How a name is bound today | What is missing | First moves, with the names that leave the code |
+| --- | --- | --- | --- |
+| JavaScript and TypeScript | `sourceModule.imports` gives module and export. `shadowed` and `bindingReassigned` check the scope. `resolvePackage` reads the version from `package-lock.json`, `pnpm-lock.yaml` or `yarn.lock` | Some places compare text without a scope check ([#808](https://github.com/zazzcode/zazzles/issues/808)) | `xssLibraryForms` (6 packages); `conversionCallees` (6); `constantPathValue` and `coreModuleReference` (10); `jsIndependentResults` (56) |
+| PHP | `builtin` reads the functions of the same file. `nativeCall` also reads namespaces and imports. `symfonyProject.requires` holds the `require` of `composer.json` | The crediting arms have no namespace check ([#809](https://github.com/zazzcode/zazzles/issues/809)). `composer.lock` is not read | `twigMarkupFunctions` and the plain arm of `callWrite` (12); the crediting arms of `callValues` (37); `PHPBuiltinContentEffect` (6) |
+| Python | `qualified` resolves a name through the imports to `flask.send_from_directory` | A parameter or a local with the name of an import ([#768](https://github.com/zazzcode/zazzles/issues/768)). The lock reader reads one package only | `pathCall` and `verifiedSanitizers` (2); the encoders and markup wrappers of `frameworkCall` (6); `pythonExitCalls` (4); `pyConstantPath` (7) |
+| Java | `source.resolve` gives the full class name from the imports | No manifest is read. Only one form of each call is read ([#802](https://github.com/zazzcode/zazzles/issues/802)) | `templateBinding` (2) and `scriptBinding` (2), when a second package needs them. Java has no crediting name today |
+
+The [plan](unread-code-facts-implementation.md#binding-in-each-reader) has a worked example for
+each reader, from the source line to the fact.
+
+### Three defects of this session, before and after
+
+| Defect | What the code does | Which step fails | With the table and the binding rule |
+| --- | --- | --- | --- |
+| The two Encore names ([#788](https://github.com/zazzcode/zazzles/pull/788)) | `twigMarkupFunctions` holds two function names and their package. The first draft counted them as exactly one element | Step 3: the fact was a little wrong, because the functions can write no element. Step 2 in the first draft: the name counted by its spelling | A row of `writes` says "zero or more complete elements", with its source and check. It binds only when the lock file of the owning project lists the bundle. vuln-symfony does not list it, so its 15 fields stay `unknown`, as at the head of the draft |
+| A project function with the name of a builtin ([#809](https://github.com/zazzcode/zazzles/issues/809)) | The crediting arms of `callValues` give `encoded` for `htmlspecialchars`. `builtin` reads the same file only | Step 2: a declaration in another file of the namespace, or `use function`, is not seen | The origin has the proof `language` only when no scanned file declares the name in that namespace and no import binds it. Otherwise the project's function is read, and no row applies |
+| The framework root of `send_from_directory` ([#768](https://github.com/zazzcode/zazzles/issues/768)) | `pathCall` gave the guard `framework_root` when the directory was `app.config[…]` of any name spelled `app` | Step 2, for the directory: `app` was a parameter | The row of `contains` credits only together with a directory that the reader read as settled. A parameter has no proven origin, so the path is raw with a gap. The table does not repair this one: the binding rule does, as draft [#781](https://github.com/zazzcode/zazzles/pull/781) shows |
+
+## The safety rule
+
+**A declared fact may only add precision.** Without a row the record is still there, with
+`unknown` and a gap that names the callee.
+
+| The row | Kinds | Proof that the reader needs | Check that the row needs | From the model at scan time? |
+| --- | --- | --- | --- | --- |
+| Adds a record, a dependency or a `raw` | `operation`, `render`, `trusted_markup` | An origin | The generated programs | Yes. The two closed questions do this today |
+| Credits, the language itself | The other seven | The proof `language` at this place | The generated programs and a run against the language | No |
+| Credits, a package | The other seven | The proof `import` or `manifest` at this place, and a locked version inside the range | The generated programs and a check against the real library for the range | No |
+
+- **Two rules hold in any format.** A row that credits a protection carries its source and how
+  it was checked. A file in a scanned project never credits a protection.
+- **A spelling may deny a credit. It may never give one.** `pyTrustedHTMLName` takes an unread
+  call for trusted markup when its name ends in `Markup`. That is the safe direction and stays.
+- **A crediting row is a change that moves records toward Protected.** The slice that adds it
+  lists every such record with the row off and on, and the owner accepts them
   ([following more code only adds records](../standards/tracing.md#following-more-code-only-adds-records)).
-- **A spelling may deny a credit. It may never give one.** `pyTrustedHTMLName`
-  (`scan/internal/langpy/calls.go:302`) takes an unread call for trusted markup when the last
-  part of its name is `Markup`, `mark_safe`, `SafeString` or `SafeText`. That is the safe
-  direction and may stay.
-- **A fact is saved, not sent.** It reaches a request only when a specification says so, with a
-  new wire version and a paid measurement
-  ([keep proven facts in the record](../standards/decision-model-requests.md#keep-proven-facts-in-the-record)).
+- **Precedence.** A definition of the project wins, and the reader reads it. A nearer binding
+  wins. No proven origin, no fact. Two rows for one origin and kind do not pass the test.
 
-### How a row is tested
+## What a row holds
 
-| Test | What it shows | Where it runs |
-| --- | --- | --- |
-| **Three programs for each row and reader,** made by one generator for each namespace: the name bound, the name defined by the project, and the same spelling from another package | The row binds by origin and not by spelling | CI |
-| **A check against the real library** for each crediting row: generated inputs, and the property that the kind claims. For `encodes` no markup character is left. For `writes` the HTML parser is in the same state after the output. For `contains` an operand that leaves the root is refused | The content of the row is true for the checked versions | A separate job with pinned versions, or by hand with the result recorded in `checked`. This session compared with the real EJS, Handlebars, Twig and parse5 in this way |
-| **One program for each kind in each reader that has a row of it** | The same kind gives the same saved facts in every language | CI |
-| **The table itself:** closed kinds, unique IDs, no two rows for one origin and kind, every crediting row with range, source and check | The rules of this page hold | CI, at build and at start |
-| **Off and on:** every fixture and every saved sample scanned with the crediting rows off and on | No record is lost, and each record that moves toward Protected is listed | CI for fixtures; by hand for samples ([how to compare](../learnings/detection-generalization/experiment-method.md#compare-with-the-change-off-and-on)) |
-| **Both directions,** as `TestProtectionCatalogBijection` does today | A reader accepts nothing of a moved kind that the table does not list | CI |
+| Field | Go type | Required | Content |
+| --- | --- | --- | --- |
+| `Ecosystem` | closed set | Yes | The language's own library (`php`, `javascript`, `python`, `java`) or a registry (`composer`, `npm`, `pypi`, `maven`) |
+| `Package` | `string` | For a registry | The name as the manifest writes it. Empty for the language itself |
+| `Versions` | `string` | For a crediting row of a package | The range that was checked: `>=3.21.1 <3.32.0` |
+| `Namespace` | closed set | Yes | `function`, `method`, `class`, `constant`, `template_function`, `template_filter`, or `package` for a row about the whole package |
+| `Symbol` | `string` | Unless the namespace is `package` | The name as the code imports it |
+| `Kind` | closed set | Yes | One of the ten kinds |
+| The fields of the kind | typed | By kind | `Family` and `Contract`; `Template`, `TemplateIs` and `Data`; `Engine`; `From`; `Contexts`; `Class`; `Output`; `Root` and `Operand` |
+| `Source` | `string` | For a crediting row | A public address of the tagged source or of the manual |
+| `Check` | `FactCheck` | For a crediting row | How it was checked (`run` or `source`), for which versions, and the date |
+| `Limit` | `string` | No | One sentence: what the fact does not say |
 
-A test of a kind covers at least three packages, one of them made up
-([the general rule first](../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)).
+A **slot** names one argument: its position, its parameter name, or a key of an option object.
+One row, as it stands in `declared_facts_php_twig.go`:
 
-### What the report and the saved results show
+```go
+// What the filter writes. Checked: twig/twig 3.31.1, src/Extension/CoreExtension.php,
+// where length returns int and has no is_safe option.
+{Ecosystem: analysis.EcosystemComposer, Package: "twig/twig", Versions: ">=3.31.1 <3.32.0",
+	Namespace: analysis.NamespaceTemplateFilter, Symbol: "length",
+	Kind: FactWrites, Output: WritesText,
+	Source: "https://github.com/twigphp/Twig/blob/v3.31.1/src/Extension/CoreExtension.php",
+	Check:  FactCheck{How: CheckSource, Versions: "3.31.1", Date: "2026-12-27"}},
+```
 
-- **On the record.** One new optional field on the candidate use, `declared_facts`: for each fact
-  that the record rests on, the ID of the row, the kind, the origin with its proof and version,
-  and the place of the call. The field is additive. Both saved readers learn it in the same
-  change ([saved records are contracts](../standards/scan-design.md#saved-records-are-contracts)).
-  The Agent checks its structure only, because it does not know the table.
-- **For the run.** One summary in `findings.json`, as `sensitive_fields` is today: the version
-  and the digest of the table and the number of rows. `scan-run.json` gets no new field.
-- **In the views.** A record that rests on a crediting fact says so in one line: the package,
-  the symbol, what the fact states and the checked range.
-- **When a fact is missing.** The record has `unknown` and the gap of an unread call, as today.
-  The gap names the callee, so the callees that cost the most records can be counted from a
-  saved report. That count is the input for the next rows.
-- **Requests.** A record whose facts do not change keeps its request bytes. Moving a name from
-  code to the table must change no byte (`TestArchitectureBaseline`).
+The plan has the [Go types](unread-code-facts-implementation.md#the-types),
+[each kind](unread-code-facts-implementation.md#the-ten-kinds) with three example rows, and
+[six example files](unread-code-facts-implementation.md#example-files). It says for each row
+whether it was checked against the library, and with which version.
 
-### How the table stays small
+**What a row may not hold.** The plan shows one refused example for each.
 
-1. **The kind comes with its general rule.** The [table of kinds](#the-kinds-of-fact) names the
-   rule that is tried first.
-2. **A row needs a reason and a check.** The pull request says which scan showed the gap, why the
-   general steps do not close it, and how the row was checked. A measurement may name a sample.
-   The row may not.
-3. **A package before its symbols.** For `operation`, one row for the package comes first, as for
-   `mongodb`. The model says what a call does. A symbol row is for the language itself and for a
-   slot that a question cannot compute.
-4. **Rows follow demand.** A row is added for a callee that a scan of a real application shows
-   in its gaps, not for a library that somebody thinks of.
-5. **The stop rule.** When a third row of one kind is asked for one package, stop. Ask whether
-   the package declares the fact itself (Twig functions declare `is_safe`), or whether a closed
-   question fits better ([nothing fragile](../standards/design-principles.md#4-nothing-fragile)).
-6. **A kind enters the code with its first row.** The list of ten is the design. No kind is
-   built before a row needs it ([anti-slop rules](../standards/code-structure.md#4-anti-slop-rules)).
-7. **Every pull request with a row states the number of rows** for each kind and ecosystem.
-
-### Language-specific conditionals
-
-Every language-specific conditional in shared code needs a
-[justification in the contract](../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
-The table changes where such choices stand:
-
-- **A row is data.** The rule that selects it, "a row binds only in code of its ecosystem", is
-  justified once, in the contract of the table.
-- **A row cannot bring a behavior of its own.** The effect of a kind is defined once for every
-  language. So a row is no policy exception in a table.
-- **The shared lookup has no branch on a language.** It gets an origin and returns rows.
-- **Two things stay language-specific, each with its reason in the contract:** how a reader finds
-  the origin, because the language defines scopes and imports, and how a reader applies a typed
-  fact to its own values.
-- **The test of principle 2 applies.** With the same origin and the same facts, changing only the
-  name of the ecosystem must change no status, confidence, limit, reason, order or advice.
-
-### Where the code lives
-
-| Part | Package | Why |
-| --- | --- | --- |
-| The rows, the kinds, the lookup, the validation, the digest | `scan/internal/analysispacks` | It owns "what a library operation does", which "applies only after its binding is verified" ([terms](../architecture/README.md#analyzer-terminology)). It imports no reader |
-| The origin and the saved reference to a fact | `scan/internal/analysis` | Shared records, without Tree-sitter |
-| Finding the origin, mapping arguments to slots, applying a fact | Each language package | Reading stays in the reader ([where a rule belongs](../architecture/README.md#where-a-rule-belongs)) |
-| Nothing | `scan/internal/parse` | No shared lookup of names is added |
-
-No package is new, and no file moves.
-
-**The Language Adapters proposal** made tables of syntax answers the structure of every language
-package, and the owner declined it after a trial that proved too fragile
-([outcome](language-adapters.md#outcome)). This proposal has no table of syntax and changes no
-package structure. One thing is alike, and it is the main risk: every reader must answer the
-same question, here "where does this name come from". The readers answer it with the lookups
-that they have.
-
-**The shared symbol index** was not built on 2026-12-25. It is to be taken up again when a second
-user of the lookup needs it ([when to build it](shared-symbol-index.md#when-to-build-it)). This
-proposal does not need it. If the trial shows that a reader cannot give the origin with its own
-lookup, that is such a second user, and the owner decides again.
-
-## Which names move first
-
-The proposal does not ask to move every name. A move is worth its risk only where a wrong name
-can hide a weakness, or where two readers hold the same fact.
-
-| Order | What moves | From | Why first |
-| ---: | --- | --- | --- |
-| 1 | The output of Twig functions and filters: 30 names, among them the two of Encore | `scan/internal/langphp/twig_write.go:115` to `127` | The open decision of [#788](https://github.com/zazzcode/zazzles/pull/788). One kind, one reader, a real sample with a measured base line |
-| 2 | The encoders, converters and tests of PHP itself: about 60 names in the arms that credit | `scan/internal/langphp/calls.go:140` to `267`, `guards.go:26` | One test "this call is the builtin" for every credit closes the class of [#809](https://github.com/zazzcode/zazzles/issues/809) |
-| 3 | The trusted names of JavaScript: the six library rows of the catalog, `Number`, `Object.hasOwn`, `encodeURIComponent`, `process.cwd`, `__dirname` | `scan/internal/langjs/xss_protection.go:175`, `js_summary_witness.go:341`, `path_modeled.go:103` | The rows exist. One origin function for every credit closes the class of [#808](https://github.com/zazzcode/zazzles/issues/808) |
-| 4 | The roots that a framework enforces: `send_from_directory` and `sendFile` with `root` | `scan/internal/langpy/path.go:269`, `scan/internal/langjs/path_node.go:256` | The first kind with rows in two languages. It shows whether the kind is really shared |
-| Later | Trusted markup for each engine, with the shared judgment of [#819](https://github.com/zazzcode/zazzles/issues/819) | Three readers | It needs the measurement that [#300](https://github.com/zazzcode/zazzles/issues/300) asks for |
-
-What does not move: the 1,008 names of operations, which add records and are mostly the
-language's own; the entries, inputs, access rules and data models of frameworks; the words of
-grammars and of public standards.
-
-## The trial before a decision
-
-**Question.** Does the table give the credits that Null loses, with no wrong credit? How far does
-the model get when it reads the source of the called function?
-
-| Arm | What it does |
+| Not in a row | Refused by |
 | --- | --- |
-| **N** | No names of packages in the Twig reader. An unread function ends the known part of a page |
-| **T** | The rows of step 1, bound by the manifest |
-| **M** | No rows. For each distinct unread function whose source is in the tree, one closed question with that source: does it write only complete elements, only text that the engine escapes, or something else |
+| A regular expression, a wildcard or a form of code | The compiler: no field can hold one. The test: a symbol is a plain name |
+| A bare spelling without an origin | The test: a registry row without a package does not pass |
+| A protection without a source and a check | The test |
+| An entry for one sample application: a file, a route, a field | The compiler: no such field |
+| A list of the forms of a call | The compiler: one row is one symbol and one kind |
+| A verdict: a status, a severity, "safe", a text for the model | The compiler: no such field |
+| A condition on a value | The reader keeps that reading. The row holds what is true of every call |
 
-- **Samples.** vuln-symfony, which has 15 escaped and 3 raw Twig fields. One more Symfony
-  application of the series. Generated pages against the real Twig and parse5, with the
-  generators of the reviews of [#788](https://github.com/zazzcode/zazzles/pull/788). Arm M needs
-  the packages of the sample installed in the sample's own folder.
-- **Counted for each arm.** Escaped fields that are `encoded` and that are `unknown`. Credits at
-  a wrong place, against the real engine. Raw records that changed. Records nearer to Protected
-  than on `stage`, one by one. Rows needed, or requests and tokens. Scan time.
-- **The pass rule, fixed before the first run.** T passes with no wrong credit on the generated
-  pages, no changed raw record, and at least the 9 fields of #788 credited with the names gone
-  from the Go code. M passes with no wrong credit and at least as many credited fields as T.
-- **Cost.** Arms N and T are offline. Arm M needs paid requests on `gemini-decision-1`: one for
-  each distinct unread function, and the same number for a neutral control. The exact count is
-  written before the first request. It needs the owner's word, because it is no judged scan
-  ([experiments](../standards/scan-design.md#experiments-and-measurement)).
-- **Then two more languages.** `encodes` in JavaScript and `contains` in Python, offline. The
-  list of kinds is called shared only after three readers used it.
+**A bad row cannot reach a user.** It does not build, or it fails `TestDeclaredFactsValid`. The
+scanner reads no fact file at run time, so there is nothing to refuse at start. If the owner
+later allows a project file, that file is read at run time, and the rule of the sensitive-fields
+policy applies: the scan goes on without the file and says why.
 
-What the trial decides: T passes and M fails, build the table. Both pass, compare rows against
-requests, and prefer the model where its cost is acceptable. T fails, keep Null and decide on
-the two names of #788 alone.
+## Changes to standards and architecture documents
 
-## The first slice
+This pull request changes none of these documents. The
+[proposed wording](unread-code-facts-implementation.md#proposed-wording-for-standards-and-architecture-documents)
+is in the plan, in marked blocks. Recommended: one new standard, `declared-facts.md`, holds the
+rules, and each other standard gets one sentence with a link. Five places with full text would
+drift apart, and a standard covers one topic that an agent can load alone
+([one topic per standard](../standards/markdown-structure.md#one-topic-per-standard)).
 
-**The output of Twig functions as facts.** It can be built and judged alone, after
-[#788](https://github.com/zazzcode/zazzles/pull/788) is merged.
+| Document | Section | The change in one line | When |
+| --- | --- | --- | --- |
+| This proposal and the [index](proposals.imdex.md) | Outcome | The owner's decision | With the acceptance |
+| `.zazz/standards/declared-facts.md` (new) and `index.yaml` | The whole standard | What a row may hold, the binding, the safety rule, the tests | First slice |
+| [General detection](../standards/general-detection.md) | The general rule first; when something is not detected | A name that Go needs is a row, not a string in a reader. A declared fact is a step of its own, before specific code | First slice |
+| [Design principles](../standards/design-principles.md) | Principles 1 and 2 | A name that adds precision is a declared fact. A row for one package is data, and the lookup has no branch on a language | First slice |
+| [Code structure](../standards/code-structure.md) | Shared decisions and readers; package layout | Finding the origin is reading: one function in each reader. Where the table and the origin live | First slice |
+| [Analyzers](../standards/analyzers.md) | What Protected needs; unknown names; add a form | A crediting fact counts as evidence only with its origin. A new name is a row | First slice |
+| [Scan design](../standards/scan-design.md) | Facts are true of the lines they cite | What a declared fact cites, and why a crediting fact is the one stated exception | First slice |
+| [Tracing](../standards/tracing.md) | How far to trace; following more code | Unread code bars Protected unless a crediting fact applies. A crediting row is listed off and on | First slice |
+| [Testing](../standards/testing.md) | Evidence for readers and shared decisions | The evidence for a row | First slice |
+| [Spec hygiene](../standards/spec-hygiene.md) | Scope and exclusions | A contract lists the rows it adds, with the gap and the check | First slice |
+| [Architecture](../architecture/README.md) | Analyzer terminology; where a rule belongs; packages | The word, the layer and the two packages | First slice |
+| [Saved results](../architecture/saved-results.md) and [decisions](../architecture/decisions.md) | A new section; what must not break | The two saved fields, and what the readers check | First slice |
+| `docs/scan/` | The generated page, the README, the findings schema, the Twig page | The page and its link. The members of the two fields. Which Twig names are rows | First slice |
+| `AGENTS.md` | The task table | One row: add or change a fact about a library, a framework or a builtin | First slice |
+| The analysis guides in `docs/scan/analysis/` | The guide of the family | One sentence when names of that family move | The slice that moves them |
 
-- The type of a row, the lookup and the validation in `analysispacks`, with the one kind
-  `writes`.
-- The origin with the proof `manifest` in `langphp`, from the project that owns the template.
-  The PHP reader reads neither `composer.lock` nor `config/bundles.php` at this commit. The
-  slice adds the reading of the locked version.
-- The names of `callWrite` become rows. `raw` and `escape` stay in the reader: they are the
-  language of Twig, and their effect depends on an argument.
-- `declared_facts` on the record, in both saved readers.
-- Accepted when: vuln-symfony has the records of the head of #788. A project function with the
-  name of a row gets no fact. A project without the package gets no fact. A version outside the
-  range gets no fact. The generated pages show no wrong credit.
+## The options that were weighed
+
+**The format.**
+
+| Format | For | Against | Decision |
+| --- | --- | --- | --- |
+| **Typed rows in Go** | The compiler closes the vocabulary. A row names a contract as a constant. One form with the contracts and the protection forms. No loader | A person who does not read Go needs the generated page. A check that runs in PHP, Node or Python needs an export | **Chosen.** The page and a JSON export are part of the first slice |
+| A YAML file in the binary | A person who knows a library and not Go can read and correct a row. A row that the model proposes is a small text change | A loader with strict decoding, a schema test that does what the compiler does, quoting rules (`1.10` is a number, `>=3.0` starts a block), a second form beside the contracts. Its one advantage needs a writer outside this repository, and there is none | Not chosen |
+| A text file with one name on a line | Simple. `php_builtins.txt` is one | It cannot hold a kind, a slot or a version. It is a list of spellings | Not chosen |
+| A YAML file of the scanned project | The project knows its own packages. `.zazzles/policies/sensitive-data-fields.yaml` is the model | The project is not trusted, so it cannot credit. A new saved format to keep | Later, by decision 5. The [mapping](unread-code-facts-implementation.md#the-later-step-a-project-file) is ready |
+
+**The way to know a fact.** "Credit" means that a record moves toward Protected.
+
+| Way | Can a wrong fact credit? | What speaks against it |
+| --- | --- | --- |
+| A. Facts as data | Yes, when a row is wrong or bound by spelling | A list of the forms of a driver, 683 lines, found 0 of 30 on other code ([package origin](../learnings/detection-generalization/database-package-operations.md#recording-what-did-not-work-or-cost-more-than-expected)) |
+| B. Read the library's source | Yes, when the reading is wrong | None of our samples has its packages installed. Builtins have no source in their language. Proving what a result contains lost records in three reviews ([following calls](../learnings/detection-generalization/following-calls.md#what-it-teaches)) |
+| C. Ask the model and keep the answer | Yes. 8 wrong claims in 39 functions ([the test](../learnings/detection-generalization/middleware-behavior-questions.md)) | Protected needs evidence that the scanner read. A model must not judge code that it is not shown. There is no cache between runs |
+| Null. No facts | No | 15 of 15 escaped Twig fields `unknown`. On the Django sample 122 records became 212 ([#300](https://github.com/zazzcode/zazzles/issues/300)) |
+| **D. Proposed** | Only when a checked row is wrong | The rows are a rule made by hand. So the table is the last layer, and the trial compares it with the model |
+
+D combines them. A is the place of facts. C judges the adding kinds at scan time, as today, and
+proposes rows as Go literals in a pull request. B checks a row before it is merged. Null is what
+every reader falls back to.
+
+**Against the [Bitter Lesson](../standards/design-principles.md#the-bitter-lesson).** A table is
+a rule made by hand, and such rules lose to general methods. So the general rule of each kind
+comes first, a missing row costs precision and never a record, and arm M of the trial measures
+the table against the general method: the model that reads the source of the called function.
+
+## The trial and the first slice
+
+**The first slice** moves 12 names from `scan/internal/langphp/twig_write.go` into rows of the
+kind `writes`: the two Encore functions, and ten functions and filters that always write a
+string or a number. It adds the types, the lookup, the origin with the proof `manifest` from
+`composer.lock`, the two saved fields, the generated page and the export. `raw` and `escape`
+stay in the reader: they are the language of Twig. The
+[plan](unread-code-facts-implementation.md#slice-1-what-a-twig-function-writes) has the files,
+the acceptance criteria and what must not change.
+
+**The trial** is the measurement of that slice, plus one paid probe.
+
+| Arm | What it does | Cost |
+| --- | --- | --- |
+| **N** | No package names in the Twig reader. An unread function ends the known part of a page | Offline |
+| **T** | The rows of the first slice, bound by the lock file | Offline |
+| **M** | No rows. For each function or filter, one closed question with its source: does it write only complete elements, only text that cannot change the place, or something else | 60 paid requests, by decision 3 |
+
+- **Samples.** vuln-symfony as it is, a copy that declares the Encore bundle, and generated
+  pages against the real Twig. The generator reports how many of its pages are different.
+- **The pass rule, fixed before the first run.** T passes with no credit at a wrong place on the
+  generated pages, no changed raw record, 0 of 15 fields credited in vuln-symfony as it is, and
+  9 of 15 in the copy. M passes with no wrong answer on the 30 names and at least the credits
+  of T.
+- **What it decides.** T passes and M fails: go on with the slices. Both pass: the owner
+  compares rows against requests for the next kind. T fails: keep the two names in the reader
+  and stop.
+
+The later slices, in order: the builtins of PHP that credit; the trusted names of JavaScript;
+the roots that a framework enforces, in two languages; the shared table of path transformations.
 
 ## The five questions
 
-The [five questions](../standards/design-principles.md#before-you-build-five-questions), answered
-for this design:
+The [five questions](../standards/design-principles.md#before-you-build-five-questions):
 
 1. **Which pattern is this?** The scanner meets a call or a name whose code it does not read, and
    a result depends on what that code does.
 2. **Which rule finds it, and which three cases show that?** An unread callee gives `unknown` and
    a gap that names it. A fact of a closed kind applies only when the reader proves the origin of
-   the name, and a crediting fact also needs its check. The cases: a Twig function of a bundle
-   (`writes`), a PHP builtin that a project function hides (`encodes`,
-   [#809](https://github.com/zazzcode/zazzles/issues/809)), and a Flask call whose application is
-   a parameter (`contains` with `settled`, [#768](https://github.com/zazzcode/zazzles/issues/768)).
-3. **Does it hold in every language?** The kinds, the lookup, the precedence and the saved field
-   are shared, and `analysispacks` owns them. Finding the origin needs language-specific reading,
-   because each language defines its scopes and imports.
-4. **What is the simplest version, and what is lost with it?** Null: no facts. It loses 15 of 15
-   credits in vuln-symfony and every protection behind a builtin. The next simplest is the first
-   slice: one kind, one reader.
+   the name, and a crediting fact also needs its check. The cases: a Twig function of a bundle,
+   a PHP builtin that a project function hides, and a Flask call whose application is a
+   parameter.
+3. **Does it hold in every language?** The kinds, the lookup, the precedence and the saved fields
+   are shared, and `analysispacks` owns them. Finding the origin is language-specific reading,
+   because each language defines its scopes and imports. It stays in the language package.
+4. **What is the simplest version, and what is lost with it?** Null: no facts. It loses every
+   credit behind a Twig function and behind a builtin. The next simplest is the first slice.
 5. **How does it fail, and does somebody see it?** See the next section.
 
 ## Risks, and who sees a failure
@@ -659,10 +515,11 @@ for this design:
 | **A name is bound wrongly** | The three generated programs for each row and reader. A binding form that is not read gives no origin |
 | **The library changes** | The version range. Outside it the fact does not apply, and the gap is visible |
 | **A manifest of another project is read** | The rule of the owning project, with a test of two projects in one repository |
-| **The table grows into a list** | The count of rows in each pull request, the check that each row costs, and the stop rule |
-| **The origin functions of the readers drift apart** | The test of one kind in every reader. This is the risk that ended the Language Adapters trial, and the trial of this proposal must show it early |
-| **A moved name changes a request** | The architecture baseline. A move changes no byte |
-| **Less uncertainty hides a record elsewhere** | The comparison with the rows off and on ([what it teaches](../learnings/detection-generalization/following-calls.md#what-it-teaches)) |
+| **The table grows into a list of libraries.** A row is easy to add | `TestDeclaredFactsCount`, the check that a crediting row costs, and the stop rule: at the third row of one kind for one package, change the approach |
+| **Rows start to encode behavior, or kinds multiply** | The owner's review of every new kind. A row has no field for a pattern or a condition |
+| **The origin functions of the readers drift apart** | One program for each kind in each reader. This is the risk that ended the Language Adapters trial |
+| **A moved name changes a request** | `TestArchitectureBaseline`. A move changes no byte |
+| **Less uncertainty hides a record elsewhere** | The comparison with the rows off and on |
 | **A row is missing** | `unknown` and a gap on the record. Nothing is hidden |
 
 ## What we tried and what failed
@@ -671,63 +528,54 @@ Read with [what we tried and dropped](../learnings/tried-and-dropped.md).
 
 | Tried | Result | What this proposal takes from it |
 | --- | --- | --- |
-| A list of the forms of a database driver, 683 lines | 0 of 30 on code that it was not written for ([package origin](../learnings/detection-generalization/database-package-operations.md#recording-what-did-not-work-or-cost-more-than-expected)) | A row never describes a form of code |
-| Word lists for calls known by their name | Python: a review found four names that passed both lists, and the lists were removed ([review 1](../learnings/detection-generalization/operations-known-by-name.md#what-review-1-changed-and-why)). PHP: 517 lines, and each review found more forms ([#329](https://github.com/zazzcode/zazzles/issues/329)) | Words are no origin. Adding kinds go to the closed question |
-| Checks that accept only listed libraries | A repeated cause of misses in 12 applications ([what lists cost](../learnings/detection-generalization/package-knowledge.md#what-lists-of-libraries-cost-2026-12-15)) | A missing row must leave a record or a gap, never silence ([unknown names](../standards/analyzers.md#unknown-names-are-never-silent)) |
-| Prove what the result of a function contains | Three reviews, each with a lost record, and exponential time ([following calls](../learnings/detection-generalization/following-calls.md)) | Reading the library's source does not credit |
-| Settings of another file, used by the scanner to decide | A real weakness was Protected ([the shortcut](../learnings/held-back-findings/asking-about-a-page.md#the-shortcut-that-caused-both-boulders)) | The manifest of the owning project only. "A fact that the scanner concludes itself has the strongest effect, so it needs the strongest evidence" |
+| A list of the forms of a database driver | 0 of 30 on other code ([package origin](../learnings/detection-generalization/database-package-operations.md#recording-what-did-not-work-or-cost-more-than-expected)) | A row never describes a form of code |
+| Word lists for calls known by their name | Each review found more names ([review 1](../learnings/detection-generalization/operations-known-by-name.md#what-review-1-changed-and-why), [#329](https://github.com/zazzcode/zazzles/issues/329)) | Words are no origin |
+| Checks that accept only listed libraries | A repeated cause of misses in 12 applications ([what lists cost](../learnings/detection-generalization/package-knowledge.md#what-lists-of-libraries-cost-2026-12-15)) | A missing row leaves a record or a gap ([unknown names](../standards/analyzers.md#unknown-names-are-never-silent)) |
+| Prove what the result of a function contains | Three reviews with lost records, and exponential time ([following calls](../learnings/detection-generalization/following-calls.md)) | Reading the library's source does not credit |
+| Settings of another file, used to decide | A real weakness was Protected ([the shortcut](../learnings/held-back-findings/asking-about-a-page.md#the-shortcut-that-caused-both-boulders)) | The manifest of the owning project only |
 | Ask the model what a function does | 8 wrong claims in 39 functions ([the test](../learnings/detection-generalization/middleware-behavior-questions.md)) | The model does not credit until arm M passes |
-| Let the project state its routes in a file | Refused: a saved format to keep for good, for very few lines ([other ways](../learnings/report-shared-code-middleware/the-weak-line.md#other-ways-that-were-rejected)) | No project file in the first design |
-| Tables of syntax answers as the structure of every language package | Declined: the trial was too fragile ([outcome](language-adapters.md#outcome)) | No change to the package structure |
-| Another tool with its own rules | "A second engine with its own lists" ([the numbers](../learnings/detection-generalization/same-weakness-same-result.md#another-tool-as-a-yardstick)) | The table stays small and holds no rules |
+| Let the project state its routes in a file | Refused: a saved format to keep, for few lines ([other ways](../learnings/report-shared-code-middleware/the-weak-line.md#other-ways-that-were-rejected)) | No project file in the first design |
+| Tables of syntax answers as the structure of every language package | Declined as too fragile ([outcome](language-adapters.md#outcome)) | No change to the package structure. The [shared symbol index](shared-symbol-index.md#when-to-build-it) is not needed either |
 
-What worked, and is the model for this design:
-
-- **One table line for a package, and the model says what the call does:** 0 to 57 of 57 lab
-  routes recorded ([recording: what worked](../learnings/detection-generalization/database-package-operations.md#recording-what-worked)).
-- **A rule from what the language or a standard defines:** SQL by its text, 159 of 159 in three
-  languages ([SQL driver independence](../learnings/detection-generalization/sql-driver-independence.md)).
-- **A catalog that tests tie to the recognizers in both directions**
-  ([protection catalog](../specifications/scan/remediation-evidence/03a-protection-catalog.md)).
+What worked, and is the model: one table line for a package with the model's answer, 0 to 57 of
+57 lab routes ([what worked](../learnings/detection-generalization/database-package-operations.md#recording-what-worked));
+SQL by its text, 159 of 159
+([SQL driver independence](../learnings/detection-generalization/sql-driver-independence.md)); a
+catalog that tests tie to the recognizers in both directions
+([protection catalog](../specifications/scan/remediation-evidence/03a-protection-catalog.md)).
 
 ## What this proposal does not cover
 
-- **Entries, request inputs, access rules and data models of frameworks:** 293 sites. Code for a
-  kind of entry is allowed, and each has its own rules
-  ([the general rule first](../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)).
-- **What a check accepts.** The texts for the model stay in `guardSemantics`.
-- **The words of grammars, of the language's callbacks and of public standards.**
-- **Replacing the word rules for unread calls.** That is [#329](https://github.com/zazzcode/zazzles/issues/329).
-  It can use the kind `operation` and write its answers as proposed rows.
-- **A cache of model answers between runs.**
-- **A file of facts in the scanned project.**
-- **A language for rules of flow,** as other scanners have.
-- **A shared lookup of names in `parse`.**
-- **The questions, the policies and the statuses.** No question and no status changes.
-- **Dependency Audit.**
-
-## Open questions for the owner
-
-| # | Question | Recommendation |
-| ---: | --- | --- |
-| 1 | Typed rows in Go, or a YAML file in the binary? | Go rows now, with a generated page. YAML when a second writer of rows exists |
-| 2 | Is the proof `manifest` enough for a credit? A Twig function has no import, so the binding rests on `composer.json` and on the reading of the project's own functions | Yes, with the proof saved on the record. Another bundle that registers the same name is a stated limit, until the dependency folder is read for names |
-| 3 | Must the version be locked or exact for a crediting row of a package? | Yes for new rows. For the six JavaScript rows of the catalog keep today's behavior and state it as a limit, or accept that some records leave Protected. The owner chooses |
-| 4 | Where does the check against the real library run? | A separate job with pinned versions. Until it exists, by hand, with the result in `checked` |
-| 5 | May a project declare facts about its own packages in `.zazzles/policies/`? | Not now: nobody has asked. Later only adding kinds, and never an answer that closes a record |
-| 6 | Does arm M get its paid requests? | Yes, with the count fixed first. It is the comparison with the general method |
-| 7 | Does [#329](https://github.com/zazzcode/zazzles/issues/329) build on these kinds? | Yes. It stays its own issue. Its answers add records and never credit |
-| 8 | Do the operation contracts and the protection forms join the new table, or stay beside it? | Stay beside it in the first slices. Join when a second kind has rows in two languages |
+- Entries, request inputs, access rules and data models of frameworks.
+- What a check accepts. The texts for the model stay in `guardSemantics`.
+- The words of grammars and of public standards.
+- Replacing the word rules for unread calls. That is
+  [#329](https://github.com/zazzcode/zazzles/issues/329). It can use the kind `operation`.
+- A cache of model answers between runs, and a file of facts in the scanned project.
+- A language for rules of flow, and a shared lookup of names in `parse`.
+- The questions, the policies and the statuses. None changes.
+- Dependency Audit.
 
 ## Not checked
 
-- No row was checked against a library in this session. The versions and slots in the examples
-  are from memory.
-- The counts come from a script and a rule for each file and function. A sample of 16 sites was
-  read again. `langjs` was not checked for names of the language itself.
-- Whether each reader can give the origin for every namespace with its own lookup. The trial
-  shows it for Twig first.
-- What a move does to request bytes, to scan time and to the saved readers.
-- How other scanners keep such facts. They are known to hold models of libraries as data. No
-  source was opened for this page.
+- **Example rows.** Checked against the source or by a run: `twig/twig` 3.31.1,
+  `symfony/twig-bridge` 6.4.51, `escape-html` 1.0.3, `handlebars` 4.7.8, `ejs` 3.1.10, `express`
+  5.3.0 with `send` 1.2.1, PHP 8.6.0, Python 3.14.7 and Node 24.21.0. Not checked, because the
+  package is not on this computer: `symfony/webpack-encore-bundle`, `flask`, `werkzeug`,
+  `markupsafe`, `django` and every Maven package. The plan marks each row.
+- **One version of each library was read.** No range was checked at both ends, so the example
+  ranges are narrow. The source addresses in the example rows were not opened.
+- **The names in the Go sketches are proposed.** `DeclaredFact`, `FactFor`, `analysis.NameOrigin`,
+  the constants, the tests and the file names do not exist. The plan
+  [lists them](unread-code-facts-implementation.md#names-that-do-not-exist-yet), with what could
+  not be confirmed in the code.
+- **The counts** are those of the first version, at `f726a044b`. The readers changed since then:
+  the two Encore names moved from `callWrite` into `twigMarkupFunctions`. The counts were not
+  made again.
+- Whether each reader can give the origin for every namespace with the functions it has. The
+  first slice shows it for Twig.
+- What a move does to request bytes, to scan time and to the saved readers. The figures for the
+  size of the table and for the cost of a lookup are estimates. Nothing was measured.
+- How other scanners keep such facts. One file of a CodeQL checkout on this computer was opened:
+  it holds library models as YAML rows of package, access path and kind. Nothing else was read.
 - No scan was run and no model was asked. No answer key was opened.

@@ -1,7 +1,7 @@
 # Inventory: names of code that the scanner does not read
 
 This is the raw inventory behind the proposal
-[Facts about code that is not read](../proposals/unread-code-facts.md). It lists the places in the four
+[Declared facts](../proposals/unread-code-facts.md). It lists the places in the four
 language readers and in the shared core where Go code names a library, a framework, a package,
 a function, a method, a class, a filter or a builtin, and what kind of fact each place holds.
 

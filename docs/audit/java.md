@@ -41,7 +41,7 @@ the older release that also clears, or says that only a young release clears.
 
 ## The Java version
 
-Audit says which Java line a project uses and whether OpenJDK still maintains it. It does not read yet who
+Audit says which Java line the files of a project state and whether OpenJDK still maintains it. It does not read yet who
 publishes your build, the vendor, and says so in every Java row. [The rules in full](reference/rules/lifecycle.md#the-java-line)
 
 ### What Audit reads for the Java line
@@ -54,11 +54,20 @@ Audit runs nothing. It reads the files of the project.
 | Version files | `.java-version`, `.sdkmanrc`, `.tool-versions` |
 | Pipelines | `actions/setup-java` in a GitHub workflow, also with a matrix; `jdkVersionOption` of a Maven or Gradle task in Azure Pipelines |
 
-Audit names a line only when the files that it read decide it. When a parent POM could not be read, an execution of
-the compiler plugin sets a level, or a profile with a condition on the JDK, the system or a file sets one, the state is
-unknown and the report shows the place. The same holds when a Gradle
-file sets a level in another place, such as `subprojects { }` or `options.release`. A `java.version` property counts
-when the compiler settings use it, as they do under the Spring Boot parent.
+**The line is what the build files state in the places that Audit reads.** Something else can set another level: another
+script (the `subprojects` block of a root script, a convention plugin), a plugin, a compiler argument, or the command line
+(also `.mvn/maven.config`). Audit does not see that. A measured release decides which Java runs.
+
+Where Audit sees that a level is open, that level names no line, and the report shows the place:
+
+- a parent POM could not be read
+- an execution of the compiler plugin sets a level
+- a profile sets a level, and its condition is about the JDK, the system or a file
+- a Gradle file sets a level in another place, such as `subprojects { }` or `options.release`
+
+The state is then unknown. When another level of the project is known, that one gives the state, and the report says
+that a level is not known. A `java.version` property counts when the compiler settings use it, as they do under the
+Spring Boot parent.
 
 You can also give Audit a measured release, as a [runtime evidence record](how-it-works.md#runtime-lifecycle): the
 version that `java -version` prints, such as `17.0.9`, `1.8.0_402` for Java 8, or `25` and `21+35` for the first
@@ -71,7 +80,7 @@ release of a line. An alias such as `latest` is refused.
 | A line that OpenJDK has retired, such as 9, 10 or 24 | End of life |
 | A line that is not long-term, once the next feature release is out and six months have passed since its own | End of life |
 | A line that OpenJDK maintains: the long-term lines 8, 11, 17, 21 and 25, and the newest feature release, now 27 | Supported, with `upstream_only`: OpenJDK maintains the line, and the end depends on your vendor |
-| No line could be read | Unknown, with the file and the reason |
+| No line could be read | Unknown, with the reason, and the file when one sets a level |
 
 **Java 8 is not retired.** It is not on OpenJDK's list of update releases because it has a project of its own. The page
 of that project names a release of November 2026. Whether your Java 8 gets fixes depends on your vendor.

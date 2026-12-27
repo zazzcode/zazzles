@@ -126,6 +126,10 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   release of 27. Such a row links the page with the release dates instead.
 - **The source.** `sources` has the page that the status rests on and the day on which the snapshot read it.
   `vendor` is `not_read`. A row without a line links the list of update releases.
+- **What the build files state, and no more.** The line of a `project` row is what the build files state in the places
+  that Audit reads. Another script (the `subprojects` block of a root script, a convention plugin), a plugin, a compiler
+  argument or the command line (also `.mvn/maven.config`) can set another level, and Audit does not see that. A measured
+  release decides which Java runs.
 - **The compiler level is a floor.** It is the oldest Java that the code is built for; a newer one can run it. A
   Gradle toolchain is a line, because Gradle builds and tests with that Java. Each module of a Maven project
   counts, and two levels are no conflict.
@@ -148,7 +152,7 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   `java-version` name no line. Neither does `latest`.
 - **Which Maven setting decides.** `release`, then `target`, then `source`. For each, the plugin's configuration goes
   before the property, the plugins before the plugin management, and an active profile before the main part. The first
-  one that is set decides. If it has no known value, the POM names no line. `java.version` counts only when one of
+  one that is set gives the line. If it has no known value, the POM names no line. `java.version` counts only when one of
   these settings uses it, as in the Spring Boot parent.
 - **Version files.** A `.sdkmanrc` or `.tool-versions` that names no Java does not end the walk up to an ancestor.
 - **Parents.** Audit takes a level from a parent of Maven Central when the audit of the packages read that parent.

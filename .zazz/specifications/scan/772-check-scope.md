@@ -44,9 +44,15 @@ function that holds the condition, or in a function around that one.**
 - A variable bound in another function, in a function inside, or in another file does not count.
 - An expression that reads a request input, a field of an object or an element
   (`request.args['x']`, `req.query.x`, `self.tool`, `$this->v`, `row[0]`) is no variable of one
-  function. It names the same place wherever it stands, so it is compared as before this part:
-  in every function. Review pass 1 showed that tying it to one function loses true checks
-  ([history](#history)).
+  function. It is compared as before this part: in every function. For a request input and for a
+  field of one object that is right, because it is the same place wherever it stands, and review
+  pass 1 showed that tying it to one function loses true checks ([history](#history)). For a member
+  or element of a local object it is not right, and the false control of this issue stays there
+  ([still wrong](#what-is-lost-and-what-stays-wrong)).
+- A name counts as a variable only when its text surely is one: nothing follows the name, or a
+  value, a type or a neighbour does (`cmd = w`, `cmd: str`, `a, b = pair`). Every other form,
+  also one that the test does not know, is compared as before. So a mistake of this test keeps an
+  old control and loses none.
 - A value computed from the path's value (`clean = cmd.strip()`) counts in the scope where it was
   computed, and starts from the names that the path has there.
 - Code outside every function, and a file that was not parsed, is held by the whole file.
@@ -105,7 +111,9 @@ answer is the same under each language's file name
 and `.java`).
 
 Whether a name is a variable is read from its text by one test for every language
-(`variableName`): what follows the name is no member, element or call (`.`, `[`, `(`, `->`, `::`, `?.`).
+(`variableName`): after the name, and after white space, the text ends or goes on with `=`, `:`
+or `,`, and not with `==`, `=>` or `::`. The test names the few forms that bind or read a
+variable, not the many that build an expression.
 
 ## Scope
 
@@ -132,8 +140,8 @@ evaluated code, redirect and deserialization, in Python, JavaScript, TypeScript 
 
 Out, each with its own record:
 
-- The two Python forms of [what stays wrong](#what-is-lost-and-what-stays-wrong). They need the
-  reader to record which value a condition read (second step, issue 772).
+- The forms of [what stays wrong](#what-is-lost-and-what-stays-wrong). They need the reader to
+  record which value a condition read (second step, issue 772).
 - Families with a guard model of their own: file paths, SQL and document queries, page output. A
   probe of a file path showed no false guard for the forms above.
 - Which conditions a reader collects, and which names it records. JavaScript and TypeScript show
@@ -174,13 +182,18 @@ It was `guarded` only because both variables are called `tool`, and is `raw` now
 `const tool = req.query.tool` in the handler it is `guarded` before and after, because the
 variable is then derived from the input that the helper reads.
 
-**Still wrong after this part** (Python, measured on the build of this part):
+**Still wrong after this part** (measured on the build of this part; the first three in Python,
+the last in every reader):
 
 | Form | Result | Why this rule does not reach it |
 | --- | --- | --- |
 | `cmd = a; if cmd not in ALLOWED: return; cmd = b; os.system(cmd)` | `b` is `guarded` | The path of `b` has the name `cmd` in the function of the check |
 | `step(w, True); y = step(z, False); os.system(y)`, where `step` checks only when its flag is set | `z` is `guarded` | The path of `z` has the name `cmd` in `step`, from another call of it |
 | `self.path = value`, then a condition on another field of the same object, `name in self.other` | `value` is `guarded`, as before this part | The name taken from an assignment to a field is the first word, here `self`, and it is no variable of one function. Seen in a sample record (`modulefinder.py` of Python's own library) |
+| A member or element of a local object, with the same name in two functions: `row = request.form; if row["prog"] not in OK: return; launch(request.args)`, and `def launch(row): os.system(row["prog"])` | the path of `request.args` is `guarded`, as before this part; with another parameter name it is `raw` | `row["prog"]` is no variable, so it is compared in every function, but `row` in `launch` is another object. The same in PHP (`$r['a']`, `$o->a`) and in JavaScript and TypeScript (`o.tool`). Found by review pass 2 |
+
+The last row means that this part repairs the false control for variables only. Acceptance 1
+says so. The owner has to accept that limit ([history](#history)).
 
 **Limits of the reading**, all toward keeping a control that the old code also kept:
 
@@ -193,11 +206,13 @@ variable is then derived from the input that the helper reads.
 
 ## Acceptance
 
-1. A path whose value has the checked name only in another function is `raw`, and the check is
-   not among its controls. Verified for Python by `TestPythonCheckOfAnotherValueIsNoGuard`
-   (eight routes: parameter, local, returned call, raising call, `abort`, derived name), for
-   JavaScript and TypeScript by `TestCheckOfAnotherValueIsNoGuard` (three routes, each as `.js`
-   and `.ts`), for PHP by `TestPHPCheckOfAnotherValueIsNoGuard` (three cases).
+1. A path whose value has the checked variable only in another function is `raw`, and the check is
+   not among its controls. A member or element of an object is no variable and is not covered
+   ([still wrong](#what-is-lost-and-what-stays-wrong)). Verified for Python by
+   `TestPythonCheckOfAnotherValueIsNoGuard` (eight routes: parameter, local, returned call, raising
+   call, `abort`, derived name), for JavaScript and TypeScript by `TestCheckOfAnotherValueIsNoGuard`
+   (three routes, each as `.js` and `.ts`), for PHP by `TestPHPCheckOfAnotherValueIsNoGuard`
+   (four cases).
 2. A check that read the value stays a control: in the function of the operation, in its caller,
    around a nested function, on a value derived beside the check, on a field of an object in the
    method of the operation, and on a request input that the called function reads again. Verified by
@@ -214,8 +229,9 @@ variable is then derived from the input that the helper reads.
    test changes. Verified by running them with `go test -overlay` over the old files, and by
    `go test ./scan/...`.
 6. In the sample applications no record, entry or gap is lost, and each path whose protection
-   changes is listed with its reason. Verified by `TestCompareApplications` and a comparison of
-   every record, both in the pull request ([evidence](#sample-applications)).
+   changes is listed with its reason. Verified by a comparison of every record of every sample,
+   and by `TestCompareApplications` over the samples that it gets through within its limit of one
+   hour; both are in the pull request ([evidence](#sample-applications)).
 
 ## Evidence
 
@@ -275,3 +291,9 @@ is not repeated here.
   before. This removes fewer controls than the first build and adds none. The destructuring form
   under [what is lost](#what-is-lost-and-what-stays-wrong) was added as a second example of the
   approved cost.
+- 2026-12-27, after review pass 2: the test for a variable looked for a member sign directly
+  after the name, so `$this -> v` or a line break before `.query` was taken for a variable and its
+  true check was lost. The test now names what surely is a variable, and every other form is
+  compared as before. Pass 2 also showed that the false control stays for a member or element of
+  a local object with the same name in two functions. Acceptance 1 was narrowed to variables, and
+  this limit waits for the owner's word.

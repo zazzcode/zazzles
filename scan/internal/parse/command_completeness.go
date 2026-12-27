@@ -50,23 +50,26 @@ func CommandDepNames(d analysis.Dependency) []string {
 	return depNames(d, func(analysis.Evidence) bool { return true })
 }
 
-// variableName returns the name at the start of text, and whether text binds
-// or reads that name as a variable by itself. A name that goes on with a member,
-// an element or a call (`self.tool`, `$this->v`, `row[0]`, `load(x)`) is the
-// root of an expression, and the place that the expression names is no variable
-// of one callable.
+// variableName returns the name at the start of text, and whether text surely
+// binds or reads that name as a variable by itself: nothing follows the name, or
+// what follows gives it a value, a type or a neighbour (`cmd = w`, `cmd: str`,
+// `a, b = pair`). With any other continuation the name is the root of an
+// expression or the form is not known (`self.tool`, `$this -> v`, `row[0]`,
+// `load(x)`, `await x`), and it is no variable: such a name is compared as it
+// was before variables were tied to their callable.
 func variableName(text string) (name string, variable bool) {
 	m := commandIdentifier.FindStringSubmatch(text)
 	if len(m) != 2 {
 		return "", false
 	}
-	rest := text[len(m[0]):]
-	for _, access := range []string{".", "[", "(", "->", "::", "?."} {
-		if strings.HasPrefix(rest, access) {
-			return m[1], false
-		}
+	rest := strings.TrimSpace(text[len(m[0]):])
+	switch {
+	case rest == "":
+		return m[1], true
+	case strings.HasPrefix(rest, "=="), strings.HasPrefix(rest, "=>"), strings.HasPrefix(rest, "::"):
+		return m[1], false
 	}
-	return m[1], true
+	return m[1], rest[0] == '=' || rest[0] == ':' || rest[0] == ','
 }
 
 // depNames lists the names of d. A variable is a name only where its binding

@@ -1,6 +1,7 @@
 package parse
 
 import (
+	"html"
 	"regexp"
 	"strings"
 )
@@ -56,4 +57,58 @@ func HTMLAttributeValue(prefix string) (tag, attribute, quote, value string, ok 
 		return "", "", "", "", false
 	}
 	return strings.ToLower(name[1]), strings.ToLower(match[1]), match[2], match[3], true
+}
+
+// RenderedHTML keeps the text emitted before the next field. Readers own
+// template syntax, binding and escaping. A raw value of unknown content can
+// change the placement of every later field. Never parse it as template code.
+type RenderedHTML struct {
+	text       strings.Builder
+	unresolved bool
+}
+
+// Literal adds markup outside template expressions.
+func (h *RenderedHTML) Literal(text string) {
+	if h.unresolved {
+		return
+	}
+	// Substituting the same literal repeatedly can amplify a short source.
+	const limit = 1 << 20
+	if len(text) > limit-h.text.Len() {
+		h.unresolved = true
+		return
+	}
+	h.text.WriteString(text)
+}
+
+// Field adds an output, after its filters. An escaped field cannot introduce
+// markup in HTML text or close a quoted attribute. In a partial tag even
+// plain letters can change which tag or attribute is being written.
+func (h *RenderedHTML) Field(text string, known, escaped bool) {
+	if h.unresolved {
+		return
+	}
+	if !known {
+		if escaped {
+			switch HTMLOutputContext(h.text.String()) {
+			case "html_text", "html_attribute", "url", "active_attribute", "script", "style":
+				h.Literal("x")
+				return
+			}
+		}
+		h.unresolved = true
+		return
+	}
+	if escaped {
+		text = html.EscapeString(text)
+	}
+	h.Literal(text)
+}
+
+// Prefix returns the emitted prefix only when its placement is usable.
+func (h *RenderedHTML) Prefix() (string, bool) {
+	if h.unresolved {
+		return "", false
+	}
+	return h.text.String(), true
 }

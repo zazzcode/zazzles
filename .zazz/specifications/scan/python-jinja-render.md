@@ -22,3 +22,17 @@ The eighth file documents constructed templates in the Python guide. Stop after 
 Pass 1 covers comments and tag spacing, rebindings and custom delimiters that can select another field, and the individual path contexts in mixed markup.
 
 Pass 2 limits constructed template flags to literal booleans. Markup excludes comments and control tags. A response that embeds rendered HTML contributes the effective context used for each path.
+
+
+## Additional review
+
+The new `scan/internal/langpy/jinja_markup.go` follows constructed template outputs in order. Reuse filter behavior from `scan/internal/langpy/templates.go`. A literal emitted by an earlier field can start a script. Unknown source spelling or emitted markup must not give a later field credit for escaping. Keep explicit escaping distinct from trusting raw markup. In the shared record, ordinary HTML text already has a common context. Keep per-path placements for mixed and special contexts. No duplicate field is required for a plain HTML response.
+
+The new `scan/internal/langpy/jinja_emitted_markup_test.go` checks raw, escaped and unknown earlier output, chained filters, and escaped delimiters. The unchanged `scan/internal/langpy/jinja_render_test.go` checks the original controls. Ten files in total. Analogous JS/TS and PHP findings are tracked separately in [#784](https://github.com/zazzcode/zazzles/issues/784) and [#785](https://github.com/zazzcode/zazzles/issues/785).
+
+The Python syntax owner is `scan/internal/langpy`. The pipeline passes its `*analysis.AnalysisReport` to `parse.Assemble` with the existing `analysis.EntryPoint`, `analysis.Gap` and `analysis.CandidateUse` records. Shared report formats, existing tests, baselines and judgment rules are excluded.
+Verify the criteria above and these additional cases with `go test -race ./scan/internal/langpy -run ^TestPythonJinjaRender -count=1`. Run the full Python suite and the scan CLI architecture baseline separately.
+
+The comparison reproduced the same placement error in EJS and Handlebars on JS and TS and in PHP Twig. Shared `parse.RenderedHTML` lives with `HTMLOutputContext` in `scan/internal/parse/html_context.go`, listed in `scan/internal/parse/core_api.go` and checked by `scan/internal/parse/rendered_html_test.go`. It takes emitted literals and field values with known and escaped flags, never template syntax. Readers own those flags. The follow-up branches for #784 and #785 reuse the same helper. Java has no corresponding template reader for these formats. Keep the 1 MiB markup bound and account for comments and control tags within 256 tokens. The constructed page still has a separate limit of 128 substitutions. Thirteen files in total.
+
+The existing CLI fixture at `internal/langpy/testdata/templates` changed solely by repeating `html_text` on the path. Compare the entire emitted candidate list before and after. Verify the architecture baseline without updating any fixture.

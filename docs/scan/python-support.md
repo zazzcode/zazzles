@@ -312,8 +312,11 @@ Details that apply to Python only:
   An output that escapes decides only when the value's own way was read: a value that passes a function past the
   limit of followed calls, or more paths or steps than are followed, stays unknown.
   For `jinja2.Template(...).render(...)`, the reader checks each substitution against the
-  constructor setting, surrounding blocks and filters. It follows up to 128 outputs. Unread text,
-  changed delimiters and larger templates keep the render data with a gap.
+  constructor setting, surrounding blocks and filters. For example, if an earlier field emits
+  `<script>`, check how the page handles the next field inside that script. An explicit escape
+  still counts when a later filter marks the result safe. The reader follows up to 128 outputs
+  and 256 tags including comments. It keeps up to 1 MiB of preceding markup. Unread text,
+  changed delimiters and limits on placement keep the input visible with a gap.
 - **Browser code in templates.** Inline scripts are read like other browser code. jQuery is
   recognized when a versioned `code.jquery.com` script tag loads it.
 - **Logging.** `print`, the `logging` module and [loggers of installed

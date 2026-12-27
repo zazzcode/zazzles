@@ -52,7 +52,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		result.deps = append([]pythonDep{}, all.deps...)
 		for i := range result.deps {
 			d := &result.deps[i]
-			if q == "markupsafe.escape" && pythonMarkupPath(d.dep) {
+			if q == "markupsafe.escape" && pythonMarkupPath(d.dep.Transfers) {
 				continue
 			}
 			d.protection = "encoded"
@@ -62,7 +62,11 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		}
 		return pyTransfer(result, m.evidence("html_encoder", n)), true
 	case "markupsafe.Markup", "django.utils.safestring.mark_safe", "django.utils.safestring.SafeString", "django.template.defaultfilters.safe":
-		return pyTransfer(all, m.evidence("trusted_html_wrapper", n)), true
+		step := m.evidence("trusted_html_wrapper", n)
+		if all.constant {
+			all.evidence = append(slices.Clip(all.evidence), step)
+		}
+		return pyTransfer(all, step), true
 	case "fastapi.responses.HTMLResponse", "starlette.responses.HTMLResponse":
 		v := all
 		f.recordXSS(m.evidence("html_response", n), v, "html_text", nil)

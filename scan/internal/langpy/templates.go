@@ -15,10 +15,6 @@ import (
 
 var pythonJinjaOutput = regexp.MustCompile(`(?s)\{\{\s*(.*?)\s*\}\}`)
 
-// Comments and block tags emit no text. A minus sign at either end
-// also consumes the adjacent whitespace.
-var pythonJinjaComment = regexp.MustCompile(`(?s)(?:\s*\{#-|\{#).*?(?:-#\}\s*|#\})`)
-var pythonJinjaBlock = regexp.MustCompile(`(?s)(?:\s*\{%-|\{%).*?(?:-%\}\s*|%\})`)
 var pythonJinjaTag = regexp.MustCompile(`(?s)\{%\s*(.*?)\s*%\}`)
 
 func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context string, extra []analysis.Evidence) {
@@ -41,6 +37,11 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 				pathContext = placements[i]
 			}
 			d.dep.OutputContext = pathContext
+			// A plain HTML response already carries this common context.
+			// Preserve per-path contexts when embedded or mixed.
+			if context == "html_text" {
+				d.dep.OutputContext = ""
+			}
 		}
 		p := d.protection
 		if p == "text_encoded" {
@@ -250,10 +251,6 @@ func jinjaDirective(tag string) string {
 // one substitution. A constructed template uses its own environment.
 func (f *pythonFlow) jinjaOutput(call *sitter.Node, text string, at int, filters []string, v pythonValue, auto, configUnknown bool) (pythonValue, string, bool) {
 	escaped := auto
-	markedSafe, force := false, false
-	for _, d := range v.deps {
-		markedSafe = markedSafe || pythonMarkupPath(d.dep)
-	}
 	stack := []bool{}
 	unsupported := false
 	context := parse.HTMLOutputContext(text[:at])
@@ -284,37 +281,43 @@ func (f *pythonFlow) jinjaOutput(call *sitter.Node, text string, at int, filters
 			unsupported = true
 		}
 	}
+	v, escapes := f.jinjaFilters(call, filters, v, escaped, unsupported || configUnknown)
+	return v, context, escapes
+}
+
+// Trusting markup disables automatic escaping. It cannot undo an explicit
+// escape. Ordinary escape respects trusted markup while forceescape does not.
+func (f *pythonFlow) jinjaFilters(call *sitter.Node, filters []string, v pythonValue, auto, unsupported bool) (pythonValue, bool) {
+	marked := pythonMarkupPath(v.evidence)
+	for _, d := range v.deps {
+		marked = marked || pythonMarkupPath(d.dep.Transfers)
+	}
+	explicit := false
 	for _, filter := range filters {
 		switch strings.TrimSpace(filter) {
 		case "safe":
-			escaped = false
-			markedSafe = true
-
+			marked = true
 		case "escape", "e":
-			escaped = !markedSafe
+			explicit = explicit || !marked
 		case "forceescape":
-			escaped = true
-			force = true
-			markedSafe = false
+			explicit = true
 		default:
 			unsupported = true
 		}
 	}
-	if escaped {
-		v.deps = append([]pythonDep{}, v.deps...)
-		for i := range v.deps {
-			// The output escapes what it writes, whatever the value went through, as a
-			// Twig output does; only a value marked as markup passes unescaped.
-			if force || (!markedSafe && !pythonMarkupPath(v.deps[i].dep)) {
-				v.deps[i].protection = "encoded"
-			}
-		}
-	}
-	if unsupported || configUnknown {
+	if unsupported {
 		v = pyProtect(v, "unknown")
-		v.gaps = append(v.gaps, f.gap("render_configuration_unresolved", "custom Jinja settings, tags or filters require review", call))
+		v.gaps = append(slices.Clone(v.gaps), f.gap("render_configuration_unresolved", "custom Jinja settings, tags or filters require review", call))
+		return v, false
 	}
-	return v, context, escaped && !unsupported && !configUnknown
+	if explicit || auto && !marked {
+		v.deps = slices.Clone(v.deps)
+		for i := range v.deps {
+			v.deps[i].protection = "encoded"
+		}
+		return v, true
+	}
+	return v, false
 }
 
 // templateArguments gives the source operand to both the interpreter and
@@ -333,96 +336,8 @@ func (m *pythonModule) templateArguments(call *sitter.Node, nodes []*sitter.Node
 // jinjaArguments keeps render() as a value until it reaches a response.
 // Reuse the arguments already evaluated by the caller. Substitution can
 // escape one of them and write another one unchanged.
-func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, values []pythonValue, keys []*sitter.Node, named []pythonValue) pythonValue {
-	if len(all.deps) == 0 {
-		return all
-	}
-	unknown := func(detail string) pythonValue {
-		v := pyProtect(all, "unknown")
-		v.gaps = append(slices.Clone(v.gaps), f.gap("template_output_unresolved", detail, call))
-		return v
-	}
-	if !page.constant || page.unknown || page.unreadText || page.built || page.unnamed != nil || len(page.choices) > 0 || len(page.gaps) > 0 {
-		return unknown("Jinja template text is not resolved")
-	}
-	if page.templateEscape == "unknown" {
-		return unknown("Jinja constructor options are not resolved")
-	}
-	// A tag that changes the bindings can write any input, even if the
-	// names in the visible substitutions only refer to one of them.
-	page.literal = pythonJinjaComment.ReplaceAllString(page.literal, "")
-	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(page.literal, -1) {
-		switch jinjaDirective(tag[1]) {
-		case "autoescape true", "autoescape false", "endautoescape":
-			// Only literal booleans are flags here. Jinja can resolve
-			// names such as on and off from the render arguments.
-		default:
-			return unknown("Jinja block may change the render bindings")
-		}
-	}
-	locals := map[string]pythonValue{}
-	for _, value := range values {
-		if value.fields == nil && len(value.deps) > 0 {
-			return unknown("Jinja render mapping is not resolved")
-		}
-		for key, v := range value.fields {
-			locals[key] = v
-		}
-	}
-	for i, node := range keys {
-		locals[pyText(f.module, node.Parent().ChildByFieldName("name"))] = named[i]
-	}
-	// Each output checks the preceding tags and markup.
-	const limit = 128
-	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(page.literal, limit+1)
-	if len(matches) > limit {
-		return unknown("Jinja render output limit reached")
-	}
-	var out pythonValue
-	var unresolved string
-	for _, match := range matches {
-		parts := strings.Split(pyTagCommand(page.literal[match[2]:match[3]]), "|")
-		field := strings.TrimSpace(parts[0])
-		if !parse.SimpleTemplateField.MatchString(field) {
-			unresolved = "Jinja output is outside the supported field subset"
-			continue
-		}
-		path := strings.Split(field, ".")
-		v, ok := locals[path[0]]
-		if !ok {
-			unresolved = "Jinja render binding is not resolved for " + path[0]
-			continue
-		}
-		for _, key := range path[1:] {
-			v = f.projectValue(v, key, call)
-		}
-		gaps := len(v.gaps)
-		v, _, _ = f.jinjaOutput(call, page.literal, match[0], parts[1:], v, page.templateEscape == "encoded", false)
-		markup := pythonJinjaBlock.ReplaceAllString(page.literal[:match[0]], "")
-		context := parse.HTMLOutputContext(markup)
-		if len(v.gaps) > gaps {
-			unresolved = "Jinja filter may use other render inputs"
-		}
-		if len(v.deps) == 0 {
-			continue
-		}
-		v.deps = slices.Clone(v.deps)
-		for i := range v.deps {
-			v.deps[i].dep.OutputContext = context
-		}
-		out = pyCombine(out, v)
-	}
-	if unresolved != "" {
-		return pyCombine(out, unknown(unresolved))
-	}
-	if len(out.deps) == 0 {
-		return unknown("No Jinja output could be linked to the render data")
-	}
-	return out
-}
-
-func pythonMarkupPath(d analysis.Dependency) bool {
-	for _, e := range d.Transfers {
+func pythonMarkupPath(steps []analysis.Evidence) bool {
+	for _, e := range steps {
 		if e.Kind == "trusted_html_wrapper" {
 			return true
 		}

@@ -1,20 +1,31 @@
 ---
 name: spec-driven
-description: "Apply or explain the lifecycle after a deliverable specification is greenlit: Lead Agent coordination, Contributor Agent implementation, Deliverable Owner steering, AC/TDD, in-place spec contract updates, run logs, QA/UAT, PR feedback, re-verification, and final human sign-off. Use for questions about how the specification-driven cycle coordinates Project Owners, Deliverable Owners, Contributors, and AI agents."
+description: "Apply the authorized implementation contract through delivery, steering, verification, QA, PR feedback, change history and human sign-off. Use for work governed by an issue, standalone spec or assigned initiative slice."
 ---
 
 # Spec-Driven Development
 
-Use this skill for the lifecycle around an approved deliverable specification from
-greenlight through human-reviewed merge. It does not replace `spec-builder`,
-`pr-builder`, `pr-review`, `pr-review-fix-loop`, `gh-stack`, or Contributor Agents. It defines
-how those roles coordinate around the specification as the current implementation
-contract.
+Use this skill after the owner authorizes the work. Identify the governing contract
+from the project's standards. If a tracked issue suffices, apply the evidence, change
+and review steps to that issue. Skip specification-only steps and catalog updates.
+For specification work, keep the assigned spec current and update recorded state
+in the project's index at handoff and merge.
 
-If the user is drafting or refining the initial specification before greenlight, use
-`spec-builder`. If the user is asking how an approved specification moves through
-implementation, steering, QA, PR feedback, controlled contract updates, rework,
-re-verification, and sign-off, use this skill.
+For initial authoring use `spec-builder`. Coordinate with contributors and use the
+project's dedicated skills such as `pr-builder`, `pr-review`, `pr-review-fix-loop` and
+`gh-stack` for their procedures. This workflow coordinates the roles through sign-off.
+
+## Executing a slice of a work bundle
+
+For a grouped specification, find its implementation plan, the assigned slice and the
+prerequisites for that slice. Read only the linked decisions and supporting material it
+needs, including selected HTML mockups or sample data. Check the repository's authorization
+and review rules. In Zazzles an explicit implementation request can supply the greenlight.
+An initiative plan alone gives no permission to start adjacent work.
+
+When feedback changes a shared decision, trace affected specifications through the plan.
+Apply the [change protocol](#change-protocol) and repeat the relevant combined checks.
+At handoff, record the verified result, any remaining dependency and the next slice.
 
 ## Core Model
 

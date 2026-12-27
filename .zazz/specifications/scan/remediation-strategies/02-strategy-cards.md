@@ -19,7 +19,7 @@ result, in any supported language. Every application that installs the Remediati
   [installing](../../../../docs/agent/installing.md).
 - [Protection forms](../../../../docs/scan/protection-forms.md): recognized JavaScript forms.
 - The analysis guide of each family in `docs/scan/analysis/`.
-- Standards: [agent skills](../../../standards/agent-skills.md), [docs hygiene](../../../standards/docs-hygiene.md),
+- Standards: [Remediation skill authoring](../../../standards/remediation-skill-authoring.md), [docs hygiene](../../../standards/docs-hygiene.md),
   [testing](../../../standards/testing.md).
 
 ## 3. Invariants

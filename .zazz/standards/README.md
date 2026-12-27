@@ -1,15 +1,16 @@
 ---
-last_updated_at: 2026-12-25
+last_updated_at: 2026-12-27
 ---
 
 # Standards
 
 ## Purpose
 
-A standard is a rule for work on Zazzles that holds across every deliverable. Agents and human reviewers follow the
-standards that match the paths they change and the activity they do. Agents route through [`index.yaml`](index.yaml):
-match the task's paths and activities, then load only the matched documents. One standard is always loaded: the
-[design principles](design-principles.md).
+A standard governs work across deliverables. The [types table](#types) tells authors which
+document owns a rule. Agents and reviewers use [index.yaml](index.yaml) to find the standards
+for a task. Start with [design principles](design-principles.md), including
+[the Bitter Lesson](design-principles.md#the-bitter-lesson), and follow the
+[loading rules](contextual-split.md#how-to-select-standards).
 
 A standard differs from the other documents under `.zazz/`:
 
@@ -19,6 +20,11 @@ A standard differs from the other documents under `.zazz/`:
 - A **standard** says how work MUST be done from now on, and links the specification, learning or decision it comes
   from.
 
+In addition to the design principles shared with human reviewers,
+[AGENTS.md](../../AGENTS.md#start-here) requires [agent execution](agent-execution.md)
+for every agent session. Use the local [methodology](../docs/zazz-methodology.md#section-guide)
+to see how the rules fit together.
+
 ## Types
 
 Each file has one type. Put a new rule into the type that matches the question it answers.
@@ -27,9 +33,12 @@ Each file has one type. Put a new rule into the type that matches the question i
 | --- | --- | --- |
 | Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`design-principles.md`](design-principles.md), [`scan-design.md`](scan-design.md), [`html-reports.md`](html-reports.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
 | Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
-| Process | How bugs are investigated, how pull requests are titled, scoped, reviewed and merged, and where the output of a run is kept | [`bug-fixes.md`](bug-fixes.md), [`pr-process.md`](pr-process.md), [`run-artifacts.md`](run-artifacts.md) |
-| Documents and specifications | How standards, guides and specifications are written, cited and split | [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
-| Agent skills | How shared and shipped agent skills are shaped | [`agent-skills.md`](agent-skills.md) |
+| Process | How bugs are investigated, how pull requests are sized, split, titled, reviewed and merged, and where the output of a run is kept | [`bug-fixes.md`](bug-fixes.md), [`pr-process.md`](pr-process.md), [`pr-slices.md`](pr-slices.md), [`run-artifacts.md`](run-artifacts.md) |
+| Implementation planning | How to organize an initiative and its work bundle, plan, supporting material and dependent slices | [`implementation-planning.md`](implementation-planning.md) |
+| Documents and specifications | How to choose an implementation contract, index specifications, cite documents, use YAML front matter and check length exemptions | [`markdown-structure.md`](markdown-structure.md), [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
+| Agent execution | Session guardrails and authority | [`agent-execution.md`](agent-execution.md) |
+| Zazz framework skills | Authoring reusable Zazz skills and local workflow extensions in `.agents/skills/` | [`zazz-framework-skill-authoring.md`](zazz-framework-skill-authoring.md) |
+| Remediation skills | Authoring skills for installation into applications from `agent/assets/` | [`remediation-skill-authoring.md`](remediation-skill-authoring.md) |
 
 A rule about what the scanner records or recommends goes into `scan-design.md`, and one about what is sent to the
 decision model or how a question is written goes into `decision-model-requests.md`. A rule about how the team works, decides or
@@ -65,22 +74,23 @@ deployment.
 
 Recorded so that a future upstream sync does not overwrite them:
 
-- **`contextual-split.md`**: rewritten around this repository's standards and backlog. Upstream's copy catalogs
-  another repository's standards.
-- **`pr-process.md`**: rewritten. Upstream's copy is mostly specific to a frontend and backend monorepo. The portable
-  rules were kept (bracketed scope labels, one logical change per PR, no transitional cruft, CVE identifiers in titles,
-  draft-first human merge), and the labels map to this repository's package layout.
-- **`docs-hygiene.md`**: one upstream Python example remains in the working-doc identifiers section. Scheduled to be
-  genericized.
-- **`docs-hygiene-reference-structure.md`**: the citation and section-ordering rules are kept; some upstream example
-  paths remain and are scheduled to be genericized.
+- **`contextual-split.md`** explains how to select and maintain standards here. It owns the
+  [backlog](contextual-split.md#to-be-authored-for-code-scan). Proposed files have no active routes.
+- **`pr-process.md`** retains scope labels, one logical change, cleanup, CVE titles and draft-first
+  human merge. Local labels, review passes and [slice planning](pr-slices.md) reflect this project.
+- **`implementation-planning.md`** records the work bundle conventions in use here.
+  Keep the planning, specification and execution skills aligned when refreshing them.
+- **`spec-hygiene.md`** uses tracked Zazzles contracts and the narrow issue exception.
+  Recording why a decision was made is reusable. The [requirement for language-specific
+  conditionals](design-principles.md#2-one-rule-for-every-programming-language) is a
+  Zazzles design choice. Keep that distinction when adapting the workflow elsewhere.
+- **`docs-hygiene.md`** and **`docs-hygiene-reference-structure.md`** keep the portable writing,
+  citation and section conventions. Examples from other stacks illustrate writing conventions only.
+
+An upstream refresh of the Zazz framework skill rules MUST leave the product's Remediation
+authoring rules independent. Their file formats can agree without sharing a release cycle.
 
 ## Adding a standard
 
-1. Write code and test standards with the `standard-builder` skill against real code. Write design and preference
-   standards from decisions that are already recorded, and cite each one.
-2. Add the file to this directory and to the types table above.
-3. Register it in `index.yaml` with `applies_to` paths and activities and a purpose, and add it to the map in
-   [`contextual-split.md`](contextual-split.md).
-4. Keep each standard to one concern. Split it when it passes the size thresholds in
-   [`code-structure.md`](code-structure.md).
+Use [maintenance rules](contextual-split.md#maintenance-rules) for authorship, registration and
+the catalog check. When refreshing from upstream, retain the local decisions above.

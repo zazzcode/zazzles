@@ -5,7 +5,7 @@
 **A missing reading can change what we know without changing the rule for support.**
 The [Java runtime review](https://github.com/zazzcode/zazzles/pull/803) exposed the
 difference between reading a declaration, looking up a dated fact and deciding what
-to tell the owner. These observations concern one review, through `302f11da7` on
+to tell the owner. These observations concern one review, through `d2b072a8b` on
 2026-12-27. They describe work on the Java branch, with no claim that it has landed.
 
 ## What belongs together
@@ -30,6 +30,15 @@ A separate question is whether Audit has enough evidence to suggest a release.
 [37h, D-6 and the slice table](https://github.com/zazzcode/zazzles/blob/302f11da76aa89cd895fd9927cd64aee222a1deb/.zazz/specifications/audit/37-java/37h-java-runtime-support.md#L149)
 defer the target to slice 2 with the vendor evidence. That is a scoped capability gap.
 
+## Grouping the rationale
+
+[Section 8 of the Java contract](https://github.com/zazzcode/zazzles/blob/d2b072a8b44cd872e21d0d91c3b4892f663f212e/.zazz/specifications/audit/37-java/37h-java-runtime-support.md#L230)
+groups related branches into ten rows. For example, two callers share the explanation
+for using `JavaLine`. The table also records `freshness.lineStatus` separately.
+It reads an upstream state that snapshot validation allows only for Java. Looking
+only for the runtime name would miss that decision. The [Audit lead's account](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127480557)
+explains how the table exposed it.
+
 ## What changed in review
 
 1. **One limit displaced another.** A Java-specific message replaced `deployment_unobserved`.
@@ -52,8 +61,9 @@ defer the target to slice 2 with the vendor evidence. That is a scoped capabilit
 4. **A setting could be present without affecting the answer.** In the
    [third review](https://github.com/zazzcode/zazzles/pull/803#issuecomment-8127062295),
    five of thirty public Maven parents produced `unknown` even though the project's
-   own release setting decided the level. The proposed repair compares the effective
-   answer with the profile off and on. It was still in progress at this review.
+   own release setting decided the level. The [reported repair](https://github.com/zazzcode/zazzles/pull/803#issuecomment-8127509659)
+   compares the effective answer with each uncertain profile off and on. The review
+   records limits on the number of profiles and on interactions between them.
 
 The [discussion with the Audit lead](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127439113)
 distinguishes the temporary summary notice in item 3 from a change to shared policy.

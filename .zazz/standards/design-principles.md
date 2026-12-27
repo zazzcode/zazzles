@@ -33,7 +33,10 @@ and [the order of decisions](general-detection.md#when-something-is-not-detected
 [justification in the implementation contract](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)**
 (owner decision, 2026-12-27). This includes reader selection and capability checks,
 even when the result stays the same. The requirement applies equally to a direct
-comparison and a helper that branches on language identity.
+comparison and a helper that branches on language identity. Include a field or flag
+that only one language can set under the schema, validation or implementation.
+Seeing it in just one sample does not establish such a restriction. See the
+[Audit contract example](../learnings/audit-java/shared-decisions.md#grouping-the-rationale).
 
 For a shared policy decision, hold the typed facts, reference data, policy and any
 model answer constant. Changing the language name alone MUST NOT change a status,

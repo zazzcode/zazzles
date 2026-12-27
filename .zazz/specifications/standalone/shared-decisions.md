@@ -42,7 +42,8 @@ upstream publication and approval of any proposed adapter structure or runtime p
 - Use a worked routing rationale. Follow a shared mapping through two callers, then
   check scope and exit conditions for a deferred capability and a temporary notice.
   Verify that the evidence guidance covers partial readings, discriminating assertions,
-  unaffected controls, independent inputs and agreement across affected views.
+  unaffected controls, independent inputs and agreement across affected views. Check
+  grouped reasons, indirect conditions and prior approval against the Audit example.
 - Follow the Java examples back to [the review](https://github.com/zazzcode/zazzles/pull/803)
   and distinguish the owner's decision for that slice from an open general question.
   Check the architecture against the package map on `stage` at `a292a47c1`.
@@ -93,7 +94,9 @@ separately. Check the counterexamples above and retain stricter product requirem
 
 **Source.** The owner delegated the wording to the contributors in
 [#816](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127425932).
-[Review 817-1](https://github.com/zazzcode/zazzles/pull/817#issuecomment-8127421760)
+[The follow-up](https://github.com/zazzcode/zazzles/issues/816#issuecomment-8127480557)
+confirmed that an approved plan can already record a deferral and related branches
+can share a reason. [Review 817-1](https://github.com/zazzcode/zazzles/pull/817#issuecomment-8127421760)
 also requested a routing example, consistent contract terms and repeatable checks.
 
 **Changed sections.** [Verification](#acceptance-and-verification).

@@ -81,6 +81,9 @@ Recorded so that a future upstream sync does not overwrite them:
 - **`implementation-planning.md`** records the work bundle conventions in use here.
   Keep the planning, specification and execution skills aligned when refreshing them.
 - **`spec-hygiene.md`** uses tracked Zazzles contracts and the narrow issue exception.
+  Recording why a decision was made is reusable. The [requirement for language-specific
+  conditionals](design-principles.md#2-one-rule-for-every-programming-language) is a
+  Zazzles design choice. Keep that distinction when adapting the workflow elsewhere.
 - **`docs-hygiene.md`** and **`docs-hygiene-reference-structure.md`** keep the portable writing,
   citation and section conventions. Examples from other stacks illustrate writing conventions only.
 

@@ -4,6 +4,34 @@ Use this standard for authored code, tests and scripts. [Imports](#8-imports-and
 apply across languages. Sections 1, 5 and 6 cover Code Scan. For document organization,
 use [Markdown structure](markdown-structure.md).
 
+## Shared decisions and readers
+
+Across Zazzles, start with [the shared rule](design-principles.md#2-one-rule-for-every-programming-language).
+Keep three responsibilities distinct.
+
+- **Selecting a reader.** When a capability needs language selection, give that choice
+  one owner. Reuse its existing function or registration point from every caller.
+  Recognizing a file and selecting a runner answer different questions. If a consumer
+  works entirely from common facts, it needs no language dispatch.
+- **Reading the source.** Share a reader across consumers of the same format and
+  meaning. For example, a `.tool-versions` reader can take a tool name as input.
+  Keep interpretation of a tool's version syntax local. A common CI provider and
+  schema may allow one file walk. Two providers using YAML can mean different things
+  by the same key.
+- **Applying policy.** Let shared logic decide status, confidence, limits and advice
+  from the facts. Supply changing reference values as data with a source and date.
+  A view can explain an observation without recalculating the outcome.
+
+A language name in a label is harmless by itself. Check who makes the choice and
+whether another caller repeats it. Follow the [contract rule](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)
+even when selection is indirect. Introduce a new abstraction only when it simplifies
+a demonstrated use while preserving results. If a coverage view is needed, derive
+it from registrations or tests. Distinguish a registered reader from behavior a test
+actually exercises.
+
+See the [Code Scan package map](../architecture/README.md#language-adapters-and-the-shared-core)
+and [Dependency Audit lifecycle](../architecture/sca-design.md#runtime-lifecycle-reporting).
+
 ## 1. Package layout
 
 The [architecture package map](../architecture/README.md#11-implemented-package-boundaries) owns package

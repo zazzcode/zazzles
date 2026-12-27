@@ -23,6 +23,15 @@ Zazz methodology repos are expected to store durable review guidance in `<DOCS_R
 If the standards index is missing, stale, or does not cover a changed area, state that as residual review risk instead
 of inventing a policy. General review judgment still applies, but repo standards win when they are explicit.
 
+## Zazzles shared decisions
+
+For a changed language choice in shared code, trace the choice through helpers and
+flags. Find its [contract rationale](../../../.zazz/standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
+Check [who selects the reader](../../../.zazz/standards/code-structure.md#shared-decisions-and-readers)
+and [what happens with equivalent inputs](../../../.zazz/standards/testing.md#evidence-for-readers-and-shared-decisions).
+Report the actual impact using [finding sizes](shared-rules.md#review-priorities--finding-sizing).
+Keep the explicit requirements below for tracing and test changes.
+
 ## Zazzles bug and test checks
 
 Apply [bug checkpoints](../../../.zazz/standards/bug-fixes.md) and

@@ -228,6 +228,12 @@ keep their bytes.
 
 ## Runtime lifecycle reporting
 
+The ecosystem adapter described [above](#adapter-boundary) integrates an external
+tool. Runtime declarations and dated schedules supply inputs to a separate lifecycle
+calculation. This is the Audit example of [shared decisions and readers](../standards/code-structure.md#shared-decisions-and-readers).
+The [Java review](../learnings/audit-java/shared-decisions.md) illustrates
+why an unread declaration and a support status answer different questions.
+
 Runtime lifecycle ([Audit 19](../specifications/audit/19-runtime-lifecycle.md)) is derived once,
 into `findings.runtimes`, from the inline `runtime_lifecycle` and `runtime_schedules` objects of
 `raw/run.json`; [19F](../specifications/audit/19f-lifecycle-reporting.md) only renders it. The

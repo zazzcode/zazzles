@@ -29,6 +29,17 @@ and [the order of decisions](general-detection.md#when-something-is-not-detected
 
 ## 2. One rule for every programming language
 
+**In Zazzles, every language-specific conditional in shared code MUST have an explicit
+[justification in the implementation contract](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)**
+(owner decision, 2026-12-27). This includes reader selection and capability checks,
+even when the result stays the same. The requirement applies equally to a direct
+comparison and a helper that branches on language identity.
+
+With equivalent facts, reference data and policy, changing the language name alone
+MUST NOT change a status, confidence, limit, reason, ordering or recommendation. Explaining a
+conditional does not waive that rule. The [Java runtime review](../learnings/audit-java/shared-decisions.md#what-changed-in-review)
+shows how a language-specific observation can accompany a shared limit.
+
 Language-specific algorithms and static application security testing (SAST) code MUST follow
 the [existing package boundaries](../architecture/README.md#11-implemented-package-boundaries).
 Put each rule in the [most widely shared layer that can express it correctly](../architecture/README.md#where-a-rule-belongs).
@@ -36,13 +47,19 @@ Keep language-specific reading in its language package. Follow the
 [import directions for the shared core and language packages](../architecture/README.md#language-adapters-and-the-shared-core).
 
 - Questions, facts, statuses and advice MUST be the same for every supported language ([one rule for every language](scan-design.md#one-rule-for-every-language)).
-- When a language writes something in its own way, the part that reads it is a **Language Adapter**: a small, separate component that answers the questions of one shared function for one
-  language. It reads and never judges.
-- A Language Adapter is added only when the shared code cannot read the form. Say in the specification which form that is.
-- An adapter MAY have its own algorithm to read a form. Its result has the same type and the same meaning in every language.
+- A language reader establishes facts from the forms it understands. It MUST leave
+  judgments to the shared rule. Its reading algorithm can vary by language, but the
+  fact it supplies has the same type and meaning for every consumer.
+- Reuse existing readers and shared functions. Add language-specific reading only
+  when the shared code cannot read a form. Name that form in the specification.
 
-The proposed structure is in [Language Adapters](../proposals/language-adapters.md). Until it is approved, this section is the rule. Older pages call the whole package of a language
-a "language adapter"; that use ends with the proposal.
+See [shared decisions and readers](code-structure.md#shared-decisions-and-readers) for
+selection and shared formats, and [testing](testing.md#evidence-for-readers-and-shared-decisions)
+for verification.
+
+For Code Scan, follow the [existing language packages and shared core](../architecture/README.md#language-adapters-and-the-shared-core).
+The owner [declined the proposed adapter structure](../proposals/language-adapters.md#outcome)
+after the trial. Existing readers and syntax helpers remain in use.
 
 ## 3. Elegant before complex
 
@@ -71,11 +88,13 @@ You MUST NOT ship a fragile algorithm or a fragile architecture. It is fragile w
 
 ## Before you build: five questions
 
-Answer them in the specification or, for a small change, in the pull request. A change of text, a test or a repair in one place that changes no design needs no answers.
+Answer these questions in the implementation contract or, for a small change, in the
+pull request. A text edit, test or local repair that changes no design needs no answers.
+These shortcuts never waive the [contract requirement for language-specific conditionals](#2-one-rule-for-every-programming-language).
 
 1. Which pattern is this, without naming a sample, library, framework, database, driver or language?
 2. Which rule finds it, and which three different cases show that?
-3. Does it hold in every supported language? Which package owns the rule? Which Language Adapter, if any, is needed and why?
+3. Does it hold in every supported language? Which package owns the rule? Which form, if any, needs language-specific reading and why?
 4. What is the simplest version, and what would be lost with it?
 5. How does it fail, and does somebody see it when it does?
 

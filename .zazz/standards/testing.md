@@ -12,6 +12,30 @@ package `testdata/` directories, and CI workflow changes. Sections 4, 5, and 7 a
 - Unit tests never call live Jev or LLM services. Semantic adapters use fixed typed responses.
 - A test that can only pass on the author's machine is a bug in the test.
 
+## Evidence for readers and shared decisions
+
+Test [reading and deciding](code-structure.md#shared-decisions-and-readers) separately.
+For a changed reader, exercise the applicable cases below using different names and
+forms. Check what reaches the consumer.
+
+| Input | Evidence to check |
+| --- | --- |
+| A declaration the reader understands | The normalized value and its source |
+| An inspected area without a declaration | Absence limited to the area inspected |
+| A declaration the reader cannot interpret | Its location and the reason it could not be read |
+| A source the reader could not inspect | The gap stays visible. No claim of absence follows. |
+
+Where cases coexist, check that one observation does not erase another. The
+[Java example](../learnings/audit-java/shared-decisions.md#what-changed-in-review)
+illustrates the cost of losing that distinction.
+
+For a shared decision, compare equivalent inputs from applicable languages with
+policy, date and reference data held constant. If only one implementation exists,
+use independent examples and state the remaining coverage gap. Change a relevant fact
+as a control. Check each affected implementation when behavior changes. Identify the
+test that would fail if the rule stopped working. Retain the [repair requirements](#protect-existing-tests-during-a-repair)
+and [Code Scan tracing checks](bug-fixes.md#compare-tracing-defects-across-readers).
+
 ## Protect existing tests during a repair
 
 The author MUST add a regression case, show it fails for the reported reason on the original

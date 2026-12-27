@@ -187,6 +187,21 @@ duplicates the fetch path for no observable difference.
 # The reviewer cannot see why this option won (review precedent)
 ```
 
+## Justifying a language-specific conditional in Zazzles
+
+For each conditional covered by [design principle 2](design-principles.md#2-one-rule-for-every-programming-language),
+identify the branch, the language difference it handles and why shared code needs to
+make that choice. Explain why a common fact or an existing reader cannot handle it
+alone. State what stays the same for equivalent evidence.
+
+Put the rationale in the [governing contract](#where-the-contract-lives). A sufficient
+issue can hold it directly. In an initiative, a slice specification can link to the exact
+decision in its plan and identify the branch it covers. A PR comment alone is insufficient.
+
+If the owner accepts a temporary exception in presentation or scope, link the
+decision and record why, which consumers it affects, the evidence and when to revisit
+it. The shared decision still applies. See the [Java example](../learnings/audit-java/shared-decisions.md#what-changed-in-review).
+
 ## Scope and exclusions are explicit
 
 A specification names the files it changes (path + new/modified + reason), the directory its diff is allowed to touch,

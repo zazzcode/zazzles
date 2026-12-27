@@ -18,7 +18,7 @@ func (f *pythonStatic) bind(n *sitter.Node, v *pythonStaticValue) bool {
 			copy.evidence = []analysis.Evidence{f.evidence("constant_binding", n)}
 		}
 		name := pyText(f.module, n)
-		if copy.rebound == nil && copy.handedOver() && copy.isText() {
+		if copy.rebound == nil && (copy.handedOver() || copy.fields != nil || copy.items != nil) && copy.isText() {
 			copy.rebound = f.module.reboundAfter(n, name)
 		}
 		f.env[name] = &copy
@@ -29,7 +29,7 @@ func (f *pythonStatic) bind(n *sitter.Node, v *pythonStaticValue) bool {
 			return false
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if !f.bind(n.NamedChild(i), v.items[i]) {
+			if !f.bind(n.NamedChild(i), derivedCapture(v.items[i], v)) {
 				return false
 			}
 		}
@@ -234,7 +234,7 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 				copy.evidence = append(copy.evidence, a.evidence...)
 			}
 			copy.evidence = append(copy.evidence, f.evidence("static_naming_operation", n))
-			return &copy
+			return derivedCapture(derivedCapture(&copy, base), args...)
 		}
 		if base.fields != nil || base.items != nil {
 			f.taint(base, n, "Unsupported registry/member method: "+method)
@@ -247,14 +247,14 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 			copy.evidence = append(copy.evidence, a.evidence...)
 		}
 		copy.evidence = append(copy.evidence, f.evidence("static_source_operation", n))
-		return &copy
+		return derivedCapture(&copy, args...)
 	}
 	callee := f.eval(fn)
 	if callee.class != nil {
 		return &pythonStaticValue{known: true, instance: callee.class, doubt: callee.doubt}
 	}
 	if callee.fn != nil {
-		return f.invoke(n, callee, args)
+		return derivedCapture(f.invoke(n, callee, args), callee)
 	}
 	for _, arg := range args {
 		f.taint(arg, n, "Unresolved call may mutate finite registry data")

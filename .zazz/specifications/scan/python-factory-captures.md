@@ -20,3 +20,11 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 Pass 1 added a repeated loop write, an independent copy and a wrapper lookup. Check each read at its own point in the function and allow for another iteration after the decorator.
 
 Pass 2 covers a prior iteration, an indirect nonlocal write, an unrelated namespace key and selection of one independent literal. The namespace index keeps track of literal keys as well as unrestricted calls. This brings the implementation to ten counted files.
+
+
+## Additional review
+
+Keep the decision about a write in `scan/internal/langpy/binding_index.go`, using the existing store target reader. Index only writes, including dynamic keys whose runtime spelling is uncertain. In `scan/internal/langpy/capture_writes.go`, `scan/internal/langpy/dynamic_factories.go`, `scan/internal/langpy/dynamic_registrations.go` and `scan/internal/langpy/dynamic_values.go`, carry uncertainty with each result through selection, unpacking and iteration. Remove the count of uncertain reads. The new `scan/internal/langpy/factory_selected_values_test.go` verifies direct and derived choices, stable siblings and namespace reads and writes. The original `scan/internal/langpy/factory_captures_test.go` remains unchanged. This brings the change to eleven files.
+
+The Python syntax owner is `scan/internal/langpy`. The pipeline passes its `*analysis.AnalysisReport` to `parse.Assemble` with the existing `analysis.EntryPoint`, `analysis.Gap` and `analysis.CandidateUse` records. Shared report formats, existing tests, baselines and judgment rules are excluded.
+Verify the criteria above and these additional cases with `go test -race ./scan/internal/langpy -run ^TestPythonFactoryCapture -count=1`. Run the full Python suite and the scan CLI architecture baseline separately.

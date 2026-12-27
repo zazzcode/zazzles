@@ -46,8 +46,7 @@ type pythonStaticValue struct {
 	evidence []analysis.Evidence
 }
 type pythonStatic struct {
-	reboundReads int
-	proof        bool
+	proof bool
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool

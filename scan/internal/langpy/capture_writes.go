@@ -6,6 +6,20 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
+// derivedCapture keeps the registration value for route discovery. Only
+// the values used to compute this result can make the capture uncertain.
+// A selected member can be another collection shared by several callers.
+func derivedCapture(result *pythonStaticValue, inputs ...*pythonStaticValue) *pythonStaticValue {
+	for _, input := range inputs {
+		if input.rebound != nil {
+			copy := *result
+			copy.rebound = &captureWindow{}
+			return &copy
+		}
+	}
+	return result
+}
+
 type captureName struct {
 	scope uintptr
 	name  string

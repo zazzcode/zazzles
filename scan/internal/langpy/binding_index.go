@@ -1,6 +1,10 @@
 package langpy
 
-import sitter "github.com/tree-sitter/go-tree-sitter"
+import (
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+)
 
 // pythonBindingIndex is a module's binding write index for receiver typing
 // (step 1D). Like the JS index it is name-based and module-wide, so a name
@@ -11,7 +15,7 @@ type pythonBindingIndex struct {
 	aliased     map[string]bool // the whole right side of an assignment, or global/nonlocal
 	attributes  map[string]bool // attribute names inside an assignment target, of any object
 	dynamic     bool            // exec, eval, globals, locals, vars or setattr is called
-	dynamicKeys map[string]bool // literal namespace keys touched, or "" for an unrestricted call
+	dynamicKeys map[string]bool // literal namespace keys written, or "" for an unrestricted call
 }
 
 func (m *pythonModule) bindingIndex() *pythonBindingIndex {
@@ -52,8 +56,20 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 				key := ""
 				switch pyText(m, pyField(n, "function")) {
 				case "globals", "locals", "vars":
-					if p := n.Parent(); p != nil && p.Kind() == "subscript" && sameNode(n, pyField(p, "value")) {
+					base := n
+					for p := base.Parent(); p != nil && p.Kind() == "parenthesized_expression"; p = p.Parent() {
+						base = p
+					}
+					if p := base.Parent(); p != nil && p.Kind() == "subscript" && sameNode(base, pyField(p, "value")) {
+						if !pyStoreTarget(p) {
+							return // Reading a key does not change its binding.
+						}
 						key, _ = pyLiteral(m, pyField(p, "subscript"))
+						// pyLiteral gives source spelling. An escape may name a
+						// different key. Treat that write like any unknown key.
+						if strings.Contains(key, "\\") {
+							key = ""
+						}
 					}
 				}
 				idx.dynamicKeys[key] = true

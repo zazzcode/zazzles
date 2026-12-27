@@ -64,8 +64,8 @@ at its own time.
 | The project's Java | State |
 |---|---|
 | A line that is not long-term, such as 22 or 24 | End of life six months after its release, for every vendor |
-| A line that OpenJDK has retired or archived, such as 9 or 10 | End of life |
-| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it. Where the vendor says "at least", the line is supported until the date, and the report shows the date; after it the state is unknown until Audit has read the page again |
+| A line that OpenJDK has retired or archived, such as 9 or 10, when no vendor's date decides | End of life |
+| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides, also when OpenJDK has retired the line: supported, ending within a year of the date, or end of life after it. Where the vendor says "at least", the line is supported until the date, and the report shows the date; after it the state is unknown until Audit has read the page again |
 | Java from a distribution's own package, such as `openjdk-8-jdk` | Supported upstream. The report names the distribution where your files do, and says that the end depends on it |
 | A long-term line whose vendor Audit could not find | Supported upstream. The report says that the end depends on the vendor, and where Audit looked for it |
 | No line could be read | Unknown, with the file and the reason |

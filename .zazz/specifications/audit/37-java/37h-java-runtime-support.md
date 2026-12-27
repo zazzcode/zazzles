@@ -1,6 +1,6 @@
 # Audit 37h — The support state of a project's Java
 
-[Plan](README.md) · **Branch:** `audit-java-runtime-support`, on `stage`.
+[Plan](README.md) · **Branch:** `audit-java-runtime-support`, on `stage`; slice 1 on `audit-37h-java-line`, on top of it.
 **Size:** not estimated; the implementation plan splits it if it passes 50 counted files. **Evaluator change:** none. No
 model is called. **State:** slice 1 built, slices 2 and 3 specified. The owner's direction of 2026-12-26 is recorded in section 4.
 
@@ -200,7 +200,7 @@ Each names the slice. Tests set the assessment time and the registry's answers; 
 | 3 | 1 | A line that upstream retired is `eol`; a line that the snapshot does not have is `unknown` | Two tests |
 | 4 | 1 | `1.8`, `8` and `8.0` give line 8; a property that cannot be resolved, a Gradle expression and `latest` state no line, each with its reason | A table test with other names than the samples use |
 | 5 | 1 | A workflow with `actions/setup-java` and a matrix of 17 and 21 gives a `ci` row with both lines, never a conflict | A test |
-| 6 | 1 | A replay of the bundle gives equal bytes with a later clock and no network | A replay test |
+| 6 | 1 | A replay of the bundle without a network gives the same runtime rows with a later clock, and equal bytes at the clock of the run. A report states the time at which it was written, so its bytes differ at another clock | A replay test |
 | 7 | 1 | The runtime rows and reports of an npm, Python and PHP project do not change | The existing golden files, unchanged |
 | 8 | 2 | `eclipse-temurin:21-jre` gives vendor Temurin, line 21, from the image name; the same line from `amazoncorretto:21` gives another vendor and that vendor's date | A test for each, and one with a repository that the table does not have |
 | 9 | 2 | A Dockerfile that installs `openjdk-8-jdk` on a distribution image gives line 8 and the distribution's OpenJDK build as the vendor | A test, also with `apk add openjdk17` |

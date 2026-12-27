@@ -47,7 +47,8 @@ Thresholds are guidance for when to act, not hard limits:
 - **Single function:** 60 lines is comfortable; 100 lines means extract.
 - **Document (guides, standards and specifications)** — aim for 300 lines. Prefer fewer than
   400 and look for a natural boundary as you approach it. A cohesive page can stay together
-  through 500 lines when a split would make discovery harder. At 500, plan the split by concern.
+  through 500 lines when a split would make discovery harder. Otherwise split by concern
+  at 500. Above 500, split or document the reason for an exception.
   Above 600, review SHOULD block until the file is split or an explicit exception is accepted.
 - **`SKILL.md`:** keep the always-loaded body under 200 lines; push detail into `references/`.
 

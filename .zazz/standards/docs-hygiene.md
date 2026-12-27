@@ -1,150 +1,70 @@
 ---
-last_updated_at: 2026-05-25
+last_updated_at: 2026-12-27
 ---
 
 # Docs hygiene
 
-This standard governs how standards documents and agent guides under `.zazz/standards/` and elsewhere in the repository
-are written. It covers voice, example structure, how to reference external systems (MCP servers, database tables),
-cross-document linking, cleanup discipline, and what these documents must not contain. The audience is anyone authoring
-or modifying a markdown document that an agent or human reviewer will consume as a prescriptive reference.
-
 ## Overview
 
-Standards docs in this public baseline serve two consumers at once: humans during code review, and implementation or review agents
-during automated work. Both expect the same shape — a category-grouped guide with prescriptive prose, paired Desired ✅
-/ Not-desired ❌ examples, and clear source notes when rules come from specific precedent. Documents that drift from this shape lose their value to
-agents (vague phrasing, missing examples) and to humans (no audit trail back to the originating reviewer convergence).
+The [voice](#voice), example and tool conventions here apply to internal standards and
+agent guides. Use the [reference structure](docs-hygiene-reference-structure.md) when shaping
+a standard. For topic boundaries, YAML front matter, navigation and length rules, use
+[Markdown structure](markdown-structure.md). For user guides, READMEs and shipped guidance,
+apply the linking, cleanup and working-document rules below. Write plainly for the reader.
 
-Every convention in a standards doc should cite durable evidence when available: a sibling standard, a repo-relative
-source example, a public issue or PR, or a short provenance note such as "review precedent" when the originating
-discussion is not public. Public standards MUST NOT require restricted PRs, restricted repos, local worktrees, or
-machine-specific paths to understand the rule.
+A durable engineering or process rule MUST have one home in the [standards catalog](README.md#types).
+Keep its scope, exceptions and source together. A guide can explain a task, a skill can carry
+out a procedure, and either can link to the rule. When moving guidance, check inbound links,
+update task routes and preserve any still-used entry points. Product analysis guidance belongs
+in the [analysis guides](../../docs/scan/analysis/README.md).
 
 ### How agents consume these docs
 
-An implementation or review agent loads `.zazz/standards/index.yaml`, scans each `applies_to` entry against the files
-and activities in scope for its current task, and then reads only the standards documents that match. Each document is
-self-contained — there is no implicit cross-document include order, no shared prelude, and no hidden severity gradient.
-The agent reads the prose, follows the Desired examples, rejects code that resembles the Not-desired examples, and
-treats every statement as binding.
-
-For this to work, each standard must be:
-
-- short enough to load into context alongside the task's working files
-- dense enough that every sentence carries a rule, a citation, or an example
-- structured so an agent scanning section headings can locate the relevant sub-topic quickly
+Agents use [path and activity matches](contextual-split.md) to find the relevant standards.
+Make the scope clear at the start. There is no implicit include order or shared prelude.
+The prose states the requirements. The examples show how to apply them.
 
 ### How humans consume these docs
 
-A human reviewer opens the standard during code review when a pattern looks unusual or a junior contributor asks "why
-this shape?". They scan the section headings, find the relevant sub-topic, read the prose, and follow the citation back
-to the originating PR thread to see the full reasoning if they need it. They do not read the standard cover-to-cover on
-every review.
-
-The Desired / Not-desired pairs serve as anchor patterns the reviewer can point to in a new PR comment: "this matches
-the Not-desired example in [docs-hygiene.md §Voice](#voice) — please adopt the Desired form."
+Edit the owning document in place. Use short, descriptive headings. A reviewer should be able to find a rule, see a concrete
+example and follow the [citation](docs-hygiene-reference-structure.md#citations) to the decision.
+Remove obsolete advice or record its outcome as Implemented, Done, Rejected or Deferred.
+Include paths, commands, revisions and results where they let a reader verify the claim.
 
 ## Voice
 
-Standards documents and agent guides use RFC-2119 keywords in uppercase for every prescriptive directive: `MUST`,
-`MUST NOT`, `SHOULD`, `SHOULD NOT`, `ONLY USE`. Weak forms (`We will`, `We try to`, `Usually`, `Generally`) do not
-appear in requirements. Agents follow uppercase MUST / MUST NOT lines more reliably than hedged "we will" prose
-(review precedent).
-
-The voice is active and direct. "Use X" rather than "Should probably use X." "Do not use Y" rather than "Try not to use
-Y." If an exception exists, name it concretely instead of softening the rule.
+Write requirements in active, direct language. Use uppercase requirement words in the
+sentence. `MUST` and `MUST NOT` mark obligations and prohibitions. `SHOULD` and
+`SHOULD NOT` give the expected practice. `MAY` grants a choice. State the condition for
+an exception. Use `ONLY USE` for an exclusive choice. Avoid hedges such as “we try to”
+or “usually” in a requirement (review precedent).
 
 ### Desired ✅
 
-```markdown
-## Directive: Enforce Uniqueness via Declarative Constraints
+> A reference to another project document MUST use a relative Markdown link.
 
-Standard: Always use `ALTER TABLE … ADD CONSTRAINT … UNIQUE` to enforce
-column uniqueness.
-
-Restriction: Never use `CREATE UNIQUE INDEX`.
-
-Rationale: Constraints clearly document business intent, are ANSI SQL
-standard compliant, and allow for Foreign Key references, which unique
-indexes alone do not support in all scenarios.
-```
+See [cross-document linking](#cross-document-linking).
 
 ### Not desired ❌
 
-```markdown
-## Uniqueness in tables
-
-We will normally use `ALTER TABLE … ADD CONSTRAINT … UNIQUE`. Try not
-to use `CREATE UNIQUE INDEX`.
-<!-- agents underweight non-RFC-2119 prose; "we will normally" reads
-     as optional even when intended as a requirement -->
+```text
+We will normally use ALTER TABLE … ADD CONSTRAINT … UNIQUE to enforce column uniqueness.
+# Hedged requirement, docs-hygiene.md at a292a47c1, Voice (formatting shortened)
 ```
-
-(Source: review precedent.)
 
 ## Paired Desired and Not-desired examples
 
-Every prescriptive directive includes both a Desired ✅ example showing the canonical form and a Not-desired ❌ example
-showing the rejected form. A directive without paired examples is incomplete — the abstract rule alone gives the agent
-nothing to pattern-match against (review precedent).
-
-Not-desired examples must be real. Lift them from a review comment when it is public, from pre-fix code in repo
-history, or from current code that the rule explicitly rejects. Cite the repo-relative source or public URL as a trailing comment
-inside the block. If no real Not-desired example exists for a rule, omit the Not-desired block — a fabricated bad
-example misleads readers about what the rule rejects in practice.
-
-### Desired ✅
-
-````markdown
-### Naming Convention: Unique Constraints
-
-Use prefix `UQ_` followed by the table name and columns.
-
-**Good**
-
-```sql
-ALTER TABLE Accounts
-ADD CONSTRAINT UQ_Accounts_Email UNIQUE (Email);
-```
-
-**Bad**
-
-```sql
-CREATE UNIQUE INDEX IX_Accounts_Email ON Accounts (Email);
-```
-````
-
-### Not desired ❌
-
-```markdown
-### Naming Convention: Unique Constraints
-
-Use prefix `UQ_` followed by the table name and columns.
-<!-- the rule is stated but never illustrated; the agent has to invent
-     the canonical form and the rejected form on its own -->
-```
-
-(Source: review precedent.)
+Include a **Desired ✅** example for each directive. Pair it with a real **Not desired ❌**
+example when one exists. Several related rules can share an example that shows them together.
 
 ### Sourcing real Not-desired examples
 
-A Not-desired ❌ block contains code or markdown that an author would write if they did not know the rule. The example
-is lifted from one of three sources, in priority order:
-
-- Public review comments that established the rule — the "change X → Y" snippet, where X is the Not-desired shape.
-- Pre-fix code accessible through repo history — the file blob at the commit before the fix landed.
-- Existing code in the integration branch that the rule explicitly rejects, when the rule is about "stop doing X" and there are still
-  files showing X.
-
-Cite the source as a trailing comment inside the code block. The citation comment is part of the example, not a
-separate sentence outside it. This keeps the provenance attached to the bad pattern when the section is copied or
-excerpted.
-
-If none of those three sources yields a real example, omit the Not-desired block entirely. A standard with only a
-Desired example is acceptable. A fabricated Not-desired example — invented by inverting the rule, or written by the
-author as "what the rule rejects" — misleads readers about what the rule rejects in practice and undermines the
-citation trail that makes the standard verifiable.
+Use the rejected form from the public review that established the rule, then pre-fix repository
+history, then existing integration code the rule rejects, in that order. Attach the source as a
+trailing comment inside the example so it travels with the excerpt. Use visible text compatible
+with the [Markdown checks](../../docs/markdown-linting.md#html-comments-and-generated-lists).
+When no real counterexample exists, omit it. Authors MUST NOT manufacture one by inverting the rule.
+See the [worked example](docs-hygiene-reference-structure.md#worked-example-a-well-formed-section).
 
 ## References to MCP servers and their tools
 
@@ -166,11 +86,8 @@ input for the table(s) being modified.
 
 ```markdown
 Use the MCP server to verify access.
-<!-- "the MCP server" is ambiguous when multiple MCP servers are
-     configured; "verify access" gives no concrete tool name -->
+# "the MCP server" is ambiguous when multiple MCP servers are configured; "verify access" gives no concrete tool name (review precedent)
 ```
-
-(Source: review precedent.)
 
 ## References to database tables
 
@@ -199,22 +116,14 @@ Common situations:
 
 ```markdown
 Look up the error in the Error table.
-<!-- no column list, no query shape, no mapping from common SQLServer
-     error numbers to the application error codes the agent should
-     return -->
+# no column list, no query shape, no mapping from common SQLServer error numbers to the application error codes the agent should return (review precedent)
 ```
-
-(Source: review precedent.)
 
 ## Cross-document linking
 
-Markdown documents outside `CLAUDE.md` cross-reference each other using relative-path markdown links. `@include` is a
-agent runtime mechanism scoped to `CLAUDE.md`; in any other markdown file it silently does nothing — the include line
-renders as literal text and the referenced content never reaches the reader
-(review precedent).
-
-This applies to every markdown file in the repository except `CLAUDE.md` files, regardless of location. A standard, a
-guide, a feature doc, an architecture doc, a README — all cross-link with normal relative-path links.
+Outside `CLAUDE.md`, documents MUST use relative Markdown links for other repository
+documents. Only the `CLAUDE.md` runtime processes `@include`. Elsewhere it renders as literal
+text and the reader misses the referenced document (review precedent).
 
 ### Desired ✅
 
@@ -227,22 +136,16 @@ for the canonical patterns.
 
 ```markdown
 @include .zazz/standards/pr-process.md
-<!-- silent no-op outside CLAUDE.md; readers (and agents) never see
-     the referenced content -->
+# Outside CLAUDE.md the runtime never loads the content (review precedent)
 ```
-
-(Source: review precedent.)
 
 ## Cleanup discipline
 
-Agent guides covering migrations, stored procedure changes, schema changes, or any operation that might tempt an
-contributor agent into adjacent cleanup work include an explicit clause separating cleanup from the feature work.
-Without it, agents over-eagerly chain cleanup into feature changes — renaming columns, dropping unused indexes,
-reformatting unrelated code — and the PR drifts past its intended scope
-(review precedent).
-
-The clause aligns with the broader "one logical change per PR" principle. Cleanup belongs in its own PR so the diff
-stays reviewable and revertible.
+Guides for migrations, schema changes, stored procedures and other work that invites
+adjacent cleanup MUST explicitly put unrelated cleanup in a separate PR. Follow
+[PR scope](pr-process.md#pr-scope--one-logical-change-per-pr) and remove
+[temporary migration code](pr-process.md#no-transitional-cruft-on-merge) in the change that
+makes it obsolete (review precedent).
 
 ### Desired ✅
 
@@ -255,11 +158,8 @@ cleanup should happen as part of this operation.
 
 ```markdown
 Clean up old <thing> when you're done.
-<!-- ambiguous wording — the agent will bundle cleanup with the
-     feature change and the PR drifts past its intended scope -->
+# ambiguous wording — the agent will bundle cleanup with the feature change and the PR drifts past its intended scope (review precedent)
 ```
-
-(Source: review precedent.)
 
 ## Test case lists in guides
 
@@ -289,27 +189,16 @@ multiple contributors add scenarios at the same time
 2. Verifies that `gcDuplicateData` is returned on a unique-index
    violation.
 3. Verifies that `gcOK` is returned on a clean insert.
-<!-- inserting a new scenario between 1 and 2 renumbers every
-     subsequent entry and produces a noisy merge-conflict diff -->
+# inserting a new scenario between 1 and 2 renumbers every subsequent entry and produces a noisy merge-conflict diff (review precedent)
 ```
-
-(Source: review precedent.)
 
 ## Working-doc identifiers do not appear in committed files
 
-Identifiers that anchor into uncommitted execution working docs do not appear in committed code, tests, docstrings,
-inline comments, or Postman request descriptions. Specifically: `SPEC`, `INVARIANT`, `D-N`, `AC-N`, `OQ-N`, and
-`PR-finding` identifiers belong to the locally ignored ephemeral working docs that drive agentic development.
-Once a PR merges, future readers — and tools like `git blame` — cannot resolve these identifiers; they become orphaned
-strings that hurt comprehension (review precedent).
-
-The same rule applies to this docs-hygiene standard itself, and to every other document under `.zazz/standards/`.
-Standards documents are committed and long-lived; they do not reference identifiers that exist only in transient
-execution docs.
-
-Architecture and feature docs under `.zazz/architecture/*.md` and `.zazz/specifications/*.md` may retain these identifiers
-because they serve narrative spec-driven development and were not flagged in review. Locally ignored files under the
-repo-declared ephemeral surface may reference the identifiers freely — they are not part of the committed repository.
+A reader of committed work MUST be able to resolve a reference without the author's scratch
+files. Keep transient identifiers out of source, tests, docstrings, comments, Postman request
+descriptions, standards and other durable text. The patterns below illustrate this rule.
+Architecture and specification documents under `.zazz/architecture/` and `.zazz/specifications/`
+may retain narrative identifiers. Ignored execution notes can use them freely (review precedent).
 
 ### Desired ✅
 
@@ -328,8 +217,6 @@ def _validate_params(report_name, params):
     # docs; after merge they read as orphaned tokens
 ```
 
-(Source: review precedent.)
-
 Concrete patterns the rule excludes from committed paths outside `.zazz/architecture/` and `.zazz/specifications/`:
 
 - `SPEC` followed by an identifier (`SPEC AC-3`, `SPEC INVARIANT-2`)
@@ -345,6 +232,4 @@ request descriptions before committing.
 ## Related standards
 
 - [pr-process.md](./pr-process.md) — one logical change per PR; cleanup-discipline cross-link.
-- The other documents under `.zazz/standards/` are
-  themselves the empirical reference for the conventions in this standard — they are the documents this hygiene rule
-  governs.
+- [Reference structure](docs-hygiene-reference-structure.md) owns citations, ordering and exclusions.

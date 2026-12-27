@@ -1,6 +1,6 @@
 # Which part owns a rule?
 
-[Hybrid Architecture](README.md) combines the existing language packages with the small, consumer-specific [Language Adapters](../language-adapters.md). The proposed change is to look for equivalent decisions repeated inside those packages and move each proven common rule to one owner.
+[Hybrid Architecture](README.md) originally assumed the small, consumer-specific tables in [Language Adapters](../language-adapters.md#outcome). The owner declined that structure on 2026-12-27. The proposed change is to look for equivalent decisions repeated inside those packages and move each proven common rule to one owner.
 
 ## Follow a single fact
 

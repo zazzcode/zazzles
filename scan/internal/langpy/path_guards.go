@@ -152,11 +152,33 @@ func (f *pythonFlow) safeSendDirectory(m *pythonModule, n *sitter.Node) bool {
 	if len(v.deps) > 0 || v.unnamed != nil {
 		return false // includes an open enclosing value carried by a local alias
 	}
+	// For a stored directory the unresolved receiver still names the
+	// original lookup. A local alias cannot make a dynamic key constant.
+	for _, g := range v.gaps {
+		if g.Kind != "python_value_unresolved" {
+			continue
+		}
+		owner := f.set.modules[g.At.File]
+		if owner == nil {
+			continue
+		}
+		at := parse.NodeAt(owner.tree.RootNode(), g.At.StartByte, g.At.EndByte)
+		for ; at != nil; at = at.Parent() {
+			switch at.Kind() {
+			case "identifier", "attribute", "parenthesized_expression":
+				continue
+			}
+			if configReceiver(owner, at) != nil && !f.pyConstantPath(owner, at, 0) {
+				return false
+			}
+			break
+		}
+	}
 	uncertain := false
 	pyWalk(n, func(c *sitter.Node) {
 		// An unresolved receiver may have no known request dependencies.
 		// Do not restore its framework guard through the fallback.
-		if root := configReceiver(m, c); root != nil && !f.fileFlaskApp(m, root) {
+		if configReceiver(m, c) != nil && !f.pyConstantPath(m, c, 0) {
 			uncertain = true
 		}
 		if c.Kind() == "call" {
@@ -179,22 +201,10 @@ func configReceiver(m *pythonModule, n *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// fileFlaskApp checks the receiver at its use, including gap evidence
-// that can come from a different function than the current flow.
-func (f *pythonFlow) fileFlaskApp(m *pythonModule, n *sitter.Node) bool {
-	if n == nil || n.Kind() != "identifier" {
-		return false
-	}
+// localBindingsAt returns the nearest function binding the identifier,
+// including the function that reads it. A global resolves at file scope.
+func (m *pythonModule) localBindingsAt(n *sitter.Node) []*sitter.Node {
 	name := pyText(m, n)
-	value := m.vars[name]
-	if value == nil || value.Kind() != "call" || f.set.qualified(m, pyText(m, pyField(value, "function"))) != "flask.Flask" {
-		return false
-	}
-	if m == f.module && scopeAround(n) != nil {
-		if _, local := f.env[name]; local {
-			return false
-		}
-	}
 	for p := scopeAround(n); p != nil; p = scopeAround(p) {
 		if p.Kind() == "class_definition" {
 			continue
@@ -204,11 +214,48 @@ func (f *pythonFlow) fileFlaskApp(m *pythonModule, n *sitter.Node) bool {
 			break
 		}
 		if len(bound) > 0 {
+			return bound
+		}
+	}
+	return nil
+}
+
+// fileFlaskApp checks the receiver at its use, including gap evidence
+// that can come from a different function than the current flow.
+func (f *pythonFlow) fileFlaskApp(m *pythonModule, n *sitter.Node) bool {
+	if n == nil || n.Kind() != "identifier" {
+		return false
+	}
+	for n != nil && n.Kind() == "identifier" {
+		value := m.vars[pyText(m, n)]
+		if value == nil || !f.fileBinding(m, n, value) {
+			return false
+		}
+		n = unwrapped(value)
+	}
+	return n != nil && n.Kind() == "call" && f.set.qualified(m, pyText(m, unwrapped(pyField(n, "function")))) == "flask.Flask"
+}
+
+// fileBinding checks each step of an application alias. File initializers
+// can refer only to earlier assignments, which also rules out cycles.
+func (f *pythonFlow) fileBinding(m *pythonModule, n, value *sitter.Node) bool {
+	name := pyText(m, n)
+	if scopeAround(n) == nil && value.EndByte() > n.StartByte() {
+		return false
+	}
+	if m == f.module && scopeAround(n) != nil {
+		if _, local := f.env[name]; local {
 			return false
 		}
 	}
+	if len(m.localBindingsAt(n)) > 0 {
+		return false
+	}
 	single := false
 	for _, at := range m.bindingsIn(nil, name) {
+		if inComprehension(at) {
+			continue
+		}
 		switch at.Kind() {
 		case "nonlocal_statement":
 			continue // applies only to an enclosing function
@@ -267,7 +314,22 @@ func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) 
 		}
 		return false
 	case "subscript":
-		return f.fileFlaskApp(m, configReceiver(m, n))
+		if !f.fileFlaskApp(m, configReceiver(m, n)) {
+			return false
+		}
+		key := unwrapped(pyField(n, "subscript"))
+		if key != nil && key.Kind() == "identifier" {
+			// A stored directory can outlive the key's current value. Check
+			// the binding at the lookup, never the later caller's environment.
+			if bound := m.localBindingsAt(key); len(bound) != 0 {
+				if len(bound) != 1 || bound[0].Kind() != "assignment" || bound[0].EndByte() > key.StartByte() {
+					return false
+				}
+				_, fixed := pyStaticString(m, unwrapped(pyField(bound[0], "right")))
+				return fixed && pyText(m, pyField(bound[0], "left")) == pyText(m, key)
+			}
+		}
+		return f.pyConstantPath(m, key, depth+1)
 	case "call":
 		q := f.set.qualified(m, pyText(m, n.ChildByFieldName("function")))
 		if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {

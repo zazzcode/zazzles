@@ -13,3 +13,7 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 One PR against `stage`, estimated 4 counted files. Use synthetic programs based on the issue in `TestPythonConfigRoots`.
 Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
+
+## Review changes
+
+Pass 1 added configuration selection to the binding check. Keep a verified file alias or a grouped constructor, ignore unrelated comprehension targets and retain assignment expressions as writes. Check a stored directory at the original lookup so changing the key afterwards cannot supply evidence. Compare direct and grouped dynamic keys with a fixed local key.

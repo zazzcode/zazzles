@@ -47,12 +47,20 @@ var commandIdentifier = regexp.MustCompile(`^\s*([A-Za-z_$][\w$]*)`)
 
 // CommandDepNames lists the names that stand for dependency d in guard and blocker text.
 func CommandDepNames(d analysis.Dependency) []string {
+	return depNames(d, func(analysis.Evidence) bool { return true })
+}
+
+// depNames lists the names of d whose binding counts.
+func depNames(d analysis.Dependency, counts func(analysis.Evidence) bool) []string {
 	python := strings.HasSuffix(d.Source.Span.File, ".py")
 	var names []string
-	if !python {
+	if !python && counts(d.Source) {
 		names = append(names, d.Source.Text)
 	}
 	for _, t := range d.Transfers {
+		if !counts(t) {
+			continue
+		}
 		switch t.Kind {
 		case "assignment", "value_reference", "argument_to_parameter":
 			if m := commandIdentifier.FindStringSubmatch(t.Text); len(m) == 2 {
@@ -166,19 +174,26 @@ func MentionsAny(text string, names []string) bool {
 }
 
 // FinishOperandPaths applies the per-path guard and blocker rules to any family
-// whose facts hold source-to-operand paths; paths is updated in place.
-func FinishOperandPaths(u *analysis.CandidateUse, paths []analysis.CommandPath, c *analysis.Completeness, guards []analysis.Evidence, guardContext []int, derived [][]string, touches func(analysis.Gap, analysis.Dependency) bool) {
+// whose facts hold source-to-operand paths; paths is updated in place. A guard
+// counts for a path through a name that the path has where the guard stands:
+// in tells which callable holds a place, and derived[d] lists the names
+// computed from dependency d in each scope that was read. The result says of
+// each guard whether it counts for a path: one that counts for none is evidence
+// of the record and a control of nothing.
+func FinishOperandPaths(u *analysis.CandidateUse, paths []analysis.CommandPath, c *analysis.Completeness, guards []analysis.Evidence, guardContext []int, derived [][]ScopeNames, touches func(analysis.Gap, analysis.Dependency) bool, in Callables) []bool {
+	counts := make([]bool, len(guards))
 	for i := range paths {
 		p := &paths[i]
 		dep := u.Dependencies[p.Dependency]
-		names := CommandDepNames(dep)
+		var scopes []ScopeNames
 		if p.Dependency < len(derived) {
-			names = append(names, derived[p.Dependency]...)
+			scopes = derived[p.Dependency]
 		}
 		var controls []int
 		for j, g := range guards {
-			if MentionsAny(g.Text, names) {
+			if MentionsAny(g.Text, in.namesFor(dep, scopes, g.Span)) {
 				controls = append(controls, guardContext[j])
+				counts[j] = true
 			}
 		}
 		unknown := false
@@ -206,6 +221,7 @@ func FinishOperandPaths(u *analysis.CandidateUse, paths []analysis.CommandPath, 
 	if summary := operandPathSummary(u, paths); summary != "" {
 		c.ModelFacts = append(c.ModelFacts, summary)
 	}
+	return counts
 }
 
 const operandPathFacts = "Operand path facts: "

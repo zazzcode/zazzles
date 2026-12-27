@@ -26,6 +26,7 @@ import (
 // potential HTTP entry, and files compose through include/require.
 type phpModule struct {
 	commentsReady bool
+	callables     *parse.CallableIndex // built by phpSet.callables
 	// inlineHTML holds the byte spans of inline HTML (text) regions in
 	// source order, indexed lazily for output-context classification.
 	inlineHTMLReady bool
@@ -216,6 +217,24 @@ func (s *phpSet) close() {
 		m.tree.Close()
 	}
 	s.parser.Close()
+}
+
+// callables tells which function, method or closure of a parsed file holds a place.
+func (s *phpSet) callables(place analysis.Span) analysis.Span {
+	m := s.modules[place.File]
+	if m == nil {
+		return parse.WholeFile(place.File)
+	}
+	if m.callables == nil {
+		m.callables = parse.NewCallableIndex(m.file, m.tree.RootNode(), func(n *sitter.Node) bool {
+			switch n.Kind() {
+			case "function_definition", "method_declaration", "anonymous_function", "anonymous_function_creation_expression", "arrow_function":
+				return true
+			}
+			return false
+		})
+	}
+	return m.callables.At(place)
 }
 
 func (m *phpModule) evidence(kind string, n *sitter.Node) analysis.Evidence {

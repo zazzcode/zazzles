@@ -216,8 +216,8 @@ func localInitializer(m *sourceModule, call *sitter.Node, name string) *sitter.N
 }
 
 // finishSSRFPaths records per-path protection with the shared operand-path rules.
-func finishSSRFPaths(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, guardContext []int, derived [][]string, touches func(analysis.Gap, analysis.Dependency) bool) {
-	parse.FinishOperandPaths(u, u.Outbound.Paths, c, guards, guardContext, derived, touches)
+func finishSSRFPaths(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, guardContext []int, derived [][]parse.ScopeNames, touches func(analysis.Gap, analysis.Dependency) bool, in parse.Callables) {
+	parse.FinishOperandPaths(u, u.Outbound.Paths, c, guards, guardContext, derived, touches, in)
 }
 
 // assembleSSRFClaims completes every Node SSRF candidate before catalog attachment.
@@ -237,7 +237,7 @@ func (s *moduleSet) assembleSSRFClaims(report *analysis.AnalysisReport) {
 		},
 		complete: parse.SSRFCompleteness,
 		finish: func(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, guardIndex []int) {
-			finishSSRFPaths(u, c, guards, guardIndex, s.commandDerivedNames(u), func(g analysis.Gap, d analysis.Dependency) bool { return parse.GapTouchesDependency(g, d) })
+			finishSSRFPaths(u, c, guards, guardIndex, s.commandDerivedNames(u), func(g analysis.Gap, d analysis.Dependency) bool { return parse.GapTouchesDependency(g, d) }, s.callables)
 			s.dropNonEnforcingTransfers(u, c)
 			if s.urlSchemeOnlyTests(u, c) {
 				c.ModelFacts = append(c.ModelFacts, "url_scheme_only_test")

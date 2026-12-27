@@ -103,7 +103,11 @@ package parse
 // Command claims (command_guards.go, command_completeness.go):
 //   - CommandGuardScan (Scope): guard collection for one command sink.
 //   - CommandGuardScan.Collect: the guard sites that cover the sink's dependencies.
-//   - CommandGuardScan.Derived: names derived from each dependency in the guarded scopes.
+//   - CommandGuardScan.Derived: names derived from each dependency, by guarded scope.
+//   - ScopeNames: the names that stand for one dependency inside one scope.
+//   - Callables (NamesAt): which callable holds a place, and the names a dependency has there.
+//   - CallableIndex (At), NewCallableIndex: the callables of a parsed file, and the innermost one that holds a place.
+//   - WholeFile: the holder of a place that no callable holds.
 //   - NewCommandGuardScan: starts a scan for one sink call and its helper call sites.
 //   - CommandGuardEvidenceKind: names a guard site for the command claim.
 //   - CommandCompleteness: claim-scoped command completeness shared by every adapter.

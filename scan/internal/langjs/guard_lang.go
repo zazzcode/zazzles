@@ -35,6 +35,24 @@ func (m *sourceModule) guardLang() parse.GuardLang {
 	}
 }
 
+// callables tells which function or method of a parsed file holds a place.
+func (s *moduleSet) callables(place analysis.Span) analysis.Span {
+	m := s.modules[place.File]
+	if m == nil {
+		return parse.WholeFile(place.File)
+	}
+	if m.callables == nil {
+		m.callables = parse.NewCallableIndex(m.file, m.tree.RootNode(), func(n *sitter.Node) bool {
+			switch n.Kind() {
+			case "arrow_function", "function_expression", "function", "function_declaration", "generator_function", "generator_function_declaration", "method_definition":
+				return true
+			}
+			return false
+		})
+	}
+	return m.callables.At(place)
+}
+
 // jsAlwaysExits reports a statement that cannot fall through: a return, a
 // throw, a process.exit call on the Node global, a block containing one, or an
 // if/else whose every branch exits.

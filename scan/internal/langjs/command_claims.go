@@ -36,8 +36,8 @@ func commandFields(u analysis.CandidateUse, entry analysis.EntryPoint) []string 
 // not mention a dependency never covers it; adequacy is never decided here.
 // guardContext[i] is the use.Context index of guards[i]; derived[d] lists the
 // names of values computed from dependency d that a guard may test instead.
-func finishCommandPaths(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, guardContext []int, derived [][]string, touches func(analysis.Gap, analysis.Dependency) bool) {
-	parse.FinishOperandPaths(u, u.Command.Paths, c, guards, guardContext, derived, touches)
+func finishCommandPaths(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, guardContext []int, derived [][]parse.ScopeNames, touches func(analysis.Gap, analysis.Dependency) bool, in parse.Callables) {
+	parse.FinishOperandPaths(u, u.Command.Paths, c, guards, guardContext, derived, touches, in)
 }
 
 // assembleCommandClaims completes every Node command candidate before catalog
@@ -57,7 +57,7 @@ func (s *moduleSet) assembleCommandClaims(report *analysis.AnalysisReport) {
 		complete: parse.CommandCompleteness,
 		finish: func(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, guardIndex []int) {
 			s.recordRegexCaptures(u)
-			finishCommandPaths(u, c, guards, guardIndex, s.commandDerivedNames(u), func(g analysis.Gap, d analysis.Dependency) bool { return parse.GapTouchesDependency(g, d) })
+			finishCommandPaths(u, c, guards, guardIndex, s.commandDerivedNames(u), func(g analysis.Gap, d analysis.Dependency) bool { return parse.GapTouchesDependency(g, d) }, s.callables)
 			parse.ApplyCaptureRule(u, c, u.Command.Paths, func(p analysis.CommandPath) bool {
 				return p.Operand == analysis.CommandSlotShell || u.Command.JoinedShellText
 			})
@@ -364,7 +364,7 @@ func (s *moduleSet) withoutTransportOnlyGaps(gaps []analysis.Gap) []analysis.Gap
 }
 
 // commandDerivedNames recomputes the derived names of a Node command use's dependencies.
-func (s *moduleSet) commandDerivedNames(u *analysis.CandidateUse) [][]string {
+func (s *moduleSet) commandDerivedNames(u *analysis.CandidateUse) [][]parse.ScopeNames {
 	m := s.modules[u.Sink.Span.File]
 	if m == nil {
 		return nil
@@ -373,5 +373,5 @@ func (s *moduleSet) commandDerivedNames(u *analysis.CandidateUse) [][]string {
 	if call == nil {
 		return nil
 	}
-	return parse.NewCommandGuardScan(m.guardLang(), call, func(helper *sitter.Node) []*sitter.Node { return jsHelperCallSites(m, u.Context, helper) }).Derived(u.Dependencies)
+	return parse.NewCommandGuardScan(m.guardLang(), call, func(helper *sitter.Node) []*sitter.Node { return jsHelperCallSites(m, u.Context, helper) }).Derived(u.Dependencies, m.file, s.callables)
 }

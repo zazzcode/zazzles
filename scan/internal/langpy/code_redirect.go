@@ -109,7 +109,7 @@ func (f *pythonFlow) pythonInterpreter(n *sitter.Node, q string, fn *sitter.Node
 	}, u.CodePaths())
 }
 
-func (f *pythonFlow) pythonOperandGuards(u *analysis.CandidateUse, n *sitter.Node) ([]analysis.Evidence, []int, [][]string, map[string]bool) {
+func (f *pythonFlow) pythonOperandGuards(u *analysis.CandidateUse, n *sitter.Node) ([]analysis.Evidence, []int, [][]parse.ScopeNames, map[string]bool) {
 	m := f.module
 	names := map[string]bool{}
 	for _, d := range u.Dependencies {
@@ -163,5 +163,5 @@ func (f *pythonFlow) pythonOperandGuards(u *analysis.CandidateUse, n *sitter.Nod
 	for _, decl := range parse.CollectionDefinitions(conditions, m.src, f.fileCollection) {
 		u.Context = append(u.Context, m.evidence("allowlist_definition", decl))
 	}
-	return guards, guardIndex, scan.Derived(u.Dependencies), names
+	return guards, guardIndex, scan.Derived(u.Dependencies, m.file, f.set.callables), names
 }

@@ -224,5 +224,5 @@ func (f *pythonFlow) ssrf(n *sitter.Node, q string, fn *sitter.Node, destination
 	for _, decl := range parse.CollectionDefinitions(conditions, m.src, f.fileCollection) {
 		u.Context = append(u.Context, m.evidence("allowlist_definition", decl))
 	}
-	f.completePythonOperandClaim(u, n, destination, guards, guardIndex, scan.Derived(u.Dependencies), names, parse.SSRFCompleteness, u.Outbound.Paths)
+	f.completePythonOperandClaim(u, n, destination, guards, guardIndex, scan.Derived(u.Dependencies, m.file, f.set.callables), names, parse.SSRFCompleteness, u.Outbound.Paths)
 }

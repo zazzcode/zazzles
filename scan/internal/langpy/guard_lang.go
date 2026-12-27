@@ -3,6 +3,7 @@ package langpy
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -44,6 +45,20 @@ func (f *pythonFlow) guardLang() parse.GuardLang {
 			return nil
 		},
 	}
+}
+
+// callables tells which function or lambda of a parsed file holds a place.
+func (s *pythonSet) callables(place analysis.Span) analysis.Span {
+	m := s.modules[place.File]
+	if m == nil {
+		return parse.WholeFile(place.File)
+	}
+	if m.callables == nil {
+		m.callables = parse.NewCallableIndex(m.file, m.tree.RootNode(), func(n *sitter.Node) bool {
+			return n.Kind() == "function_definition" || n.Kind() == "lambda"
+		})
+	}
+	return m.callables.At(place)
 }
 
 // pythonExitCalls are the verified calls that end the request: they never fall through.

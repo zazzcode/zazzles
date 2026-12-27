@@ -280,8 +280,11 @@ func (s *moduleSet) assembleDeserializationClaims(report *analysis.AnalysisRepor
 		},
 		finish: func(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, indices []int) {
 			f := u.Deserialization
-			parse.FinishOperandPaths(u, f.Paths, c, guards, indices, s.commandDerivedNames(u), parse.GapTouchesDependency)
+			counts := parse.FinishOperandPaths(u, f.Paths, c, guards, indices, s.commandDerivedNames(u), parse.GapTouchesDependency, s.callables)
 			for i, guard := range guards {
+				if !counts[i] {
+					continue
+				}
 				f.Controls = append(f.Controls, analysis.DeserializationControl{Kind: s.jsDeserializationGuard(guard), Context: indices[i]})
 			}
 		},

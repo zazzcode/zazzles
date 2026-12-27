@@ -241,7 +241,7 @@ func (f *pythonFlow) recordDeserialization(call, fn, arg *sitter.Node, operand p
 		facts.Paths = append(facts.Paths, analysis.CommandPath{Dependency: i, Operand: "data"})
 	}
 	guards, indices, derived, names := f.pythonOperandGuards(u, call)
-	f.completePythonOperandClaim(u, call, operand, guards, indices, derived, names, func(u *analysis.CandidateUse, extra map[string][]analysis.Evidence, blockers, coverage []analysis.Gap) *analysis.Completeness {
+	counts := f.completePythonOperandClaim(u, call, operand, guards, indices, derived, names, func(u *analysis.CandidateUse, extra map[string][]analysis.Evidence, blockers, coverage []analysis.Gap) *analysis.Completeness {
 		var remaining []analysis.Gap
 		for _, g := range blockers {
 			if ev, ok := f.deserializationTransfer(g, u.Dependencies); ok {
@@ -260,7 +260,9 @@ func (f *pythonFlow) recordDeserialization(call, fn, arg *sitter.Node, operand p
 		return c
 	}, facts.Paths)
 	for i, guard := range guards {
-		facts.Controls = append(facts.Controls, analysis.DeserializationControl{Kind: f.deserializationGuard(guard), Context: indices[i]})
+		if counts[i] {
+			facts.Controls = append(facts.Controls, analysis.DeserializationControl{Kind: f.deserializationGuard(guard), Context: indices[i]})
+		}
 	}
 	if restriction.Kind != "" {
 		u.AddDeserializationClassRestriction(restriction)

@@ -54,8 +54,10 @@ func (s *moduleSet) redirectPredicateFacts(u *analysis.CandidateUse, c *analysis
 	for _, d := range u.Dependencies {
 		names = append(names, parse.CommandDepNames(d)...)
 	}
-	for _, group := range s.commandDerivedNames(u) {
-		names = append(names, group...)
+	for _, scopes := range s.commandDerivedNames(u) {
+		for _, scope := range scopes {
+			names = append(names, scope.Names...)
+		}
 	}
 	sinkText := sink.Utf8Text(m.src)
 	var fn *sitter.Node

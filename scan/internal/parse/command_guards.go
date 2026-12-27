@@ -77,29 +77,27 @@ func withSources(mentioned, list []string, defs map[string]string) []string {
 	return sortedNameList(seen)
 }
 
-// derived lists, for each dependency, the names its value is reachable by in the
-// call's scope and the scopes of its helper call sites, extended with values
-// computed from it (`const clean = cmd.trim()`), so a control on a derived value
-// is attributed to the dependency it came from.
-func (g *CommandGuardScan) Derived(deps []analysis.Dependency) [][]string {
-	scopes := []*sitter.Node{g.Scope}
-	for _, site := range g.sites {
-		scopes = append(scopes, g.lang.Scope(site))
-	}
-	out := make([][]string, len(deps))
+// Derived lists, for each dependency, the names its value is reachable by in the
+// scope of the call and in the scope of each helper call site, extended with
+// values computed from it (`const clean = cmd.trim()`), so a control on a derived
+// value is attributed to the dependency it came from. Each scope starts from the
+// names that the dependency has at its call, and its names count inside it only.
+func (g *CommandGuardScan) Derived(deps []analysis.Dependency, file string, in Callables) [][]ScopeNames {
+	anchors := append([]*sitter.Node{g.call}, g.sites...)
+	out := make([][]ScopeNames, len(deps))
 	for i, d := range deps {
-		names := map[string]bool{}
-		for _, scope := range scopes {
-			own := map[string]bool{}
-			for _, name := range CommandDepNames(d) {
-				own[name] = true
+		for _, anchor := range anchors {
+			scope, read := g.lang.Scope(anchor), WholeFile(file)
+			if scope.Parent() != nil {
+				read = Span(file, scope)
 			}
-			g.lang.Derive(scope, own, map[string]string{}, map[string]*sitter.Node{})
-			for name := range own {
+			names := map[string]bool{}
+			for _, name := range in.NamesAt(d, Span(file, anchor)) {
 				names[name] = true
 			}
+			g.lang.Derive(scope, names, map[string]string{}, map[string]*sitter.Node{})
+			out[i] = append(out[i], ScopeNames{Scope: read, Names: sortedNameList(names)})
 		}
-		out[i] = sortedNameList(names)
 	}
 	return out
 }

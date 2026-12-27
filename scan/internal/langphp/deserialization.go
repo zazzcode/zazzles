@@ -144,10 +144,12 @@ func (f *phpFlow) recordDeserialization(call, callee, operand, option *sitter.No
 		derived = append(derived, parse.CommandDepNames(*d))
 	}
 	guards, indices := f.phpDeserializationGuards(u, call, derived)
+	counts := parse.FinishOperandPaths(u, facts.Paths, c, guards, indices, nil, parse.GapTouchesDependency, f.set.callables)
 	for i, e := range guards {
-		facts.Controls = append(facts.Controls, analysis.DeserializationControl{Context: indices[i], Kind: f.phpDeserializationGuard(e)})
+		if counts[i] {
+			facts.Controls = append(facts.Controls, analysis.DeserializationControl{Context: indices[i], Kind: f.phpDeserializationGuard(e)})
+		}
 	}
-	parse.FinishOperandPaths(u, facts.Paths, c, guards, indices, derived, parse.GapTouchesDependency)
 	if restriction {
 		u.AddDeserializationClassRestriction(m.evidence("deserialization_class_restriction", option))
 	}

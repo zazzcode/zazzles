@@ -467,7 +467,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 			u.Command.Operands[i].Context[j] += base
 		}
 	}
-	f.completePythonCommand(u, call, all, guards, guardIndex, scan.Derived(u.Dependencies), b.names)
+	f.completePythonCommand(u, call, all, guards, guardIndex, scan.Derived(u.Dependencies, f.module.file, f.set.callables), b.names)
 	return pythonValue{}, true
 }
 
@@ -517,14 +517,15 @@ var pythonCommandBlockers = map[string]bool{
 
 // completePythonCommand assembles the claim-scoped completeness for a Python
 // use at the point where its flow, guards and operands are known.
-func (f *pythonFlow) completePythonCommand(u *analysis.CandidateUse, call *sitter.Node, operands pythonValue, guards []analysis.Evidence, guardIndex []int, derived [][]string, names map[string]bool) {
+func (f *pythonFlow) completePythonCommand(u *analysis.CandidateUse, call *sitter.Node, operands pythonValue, guards []analysis.Evidence, guardIndex []int, derived [][]parse.ScopeNames, names map[string]bool) {
 	f.completePythonOperandClaim(u, call, operands, guards, guardIndex, derived, names, parse.CommandCompleteness, u.Command.Paths)
 }
 
 // completePythonOperandClaim is the shared Python assembly for families whose
 // facts hold source-to-operand paths (command, SSRF); paths is updated in place.
-func (f *pythonFlow) completePythonOperandClaim(u *analysis.CandidateUse, call *sitter.Node, operands pythonValue, guards []analysis.Evidence, guardIndex []int, derived [][]string, names map[string]bool,
-	complete func(*analysis.CandidateUse, map[string][]analysis.Evidence, []analysis.Gap, []analysis.Gap) *analysis.Completeness, paths []analysis.CommandPath) {
+// It returns, for each guard, whether it counts for a path.
+func (f *pythonFlow) completePythonOperandClaim(u *analysis.CandidateUse, call *sitter.Node, operands pythonValue, guards []analysis.Evidence, guardIndex []int, derived [][]parse.ScopeNames, names map[string]bool,
+	complete func(*analysis.CandidateUse, map[string][]analysis.Evidence, []analysis.Gap, []analysis.Gap) *analysis.Completeness, paths []analysis.CommandPath) []bool {
 	blockers := []analysis.Gap{}
 	coverage := []analysis.Gap{}
 	transfers := []analysis.Evidence{}
@@ -554,9 +555,9 @@ func (f *pythonFlow) completePythonOperandClaim(u *analysis.CandidateUse, call *
 	for _, t := range transfers {
 		c.ModelFacts = append(c.ModelFacts, "Supported transfer "+t.Kind+" "+t.Text+" at "+t.Span.File+" carries its operand into the result without a modeled constraint; it is not a validator.")
 	}
-	parse.FinishOperandPaths(u, paths, c, guards, guardIndex, derived, func(g analysis.Gap, d analysis.Dependency) bool {
+	counts := parse.FinishOperandPaths(u, paths, c, guards, guardIndex, derived, func(g analysis.Gap, d analysis.Dependency) bool {
 		return parse.GapTouchesDependency(g, d) || pythonGapTouches(g, d)
-	})
+	}, f.set.callables)
 	if u.Command != nil {
 		parse.ApplyCaptureRule(u, c, paths, func(p analysis.CommandPath) bool {
 			return p.Operand == analysis.CommandSlotShell || u.Command.JoinedShellText
@@ -564,6 +565,7 @@ func (f *pythonFlow) completePythonOperandClaim(u *analysis.CandidateUse, call *
 	}
 	u.Completeness = c
 	u.Gaps = parse.DedupeGaps(append(append([]analysis.Gap{}, u.Gaps...), blockers...))
+	return counts
 }
 
 // supportedCommandGap recognizes gaps that do not make a command operand

@@ -39,6 +39,7 @@ type sourceModule struct {
 	// for the same reason.
 	fsNames        map[string]importBinding
 	commentsReady  bool
+	callables      *parse.CallableIndex // built by moduleSet.callables
 	comments       []parse.SourceComment
 	browserGlobals map[string]analysis.Evidence
 	file           string

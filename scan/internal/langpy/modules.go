@@ -34,6 +34,7 @@ type pythonModule struct {
 	witnessBindingsUnsafe *bool
 	client                *bool // importsClient
 	commentsReady         bool
+	callables             *parse.CallableIndex // built by pythonSet.callables
 	comments              []parse.SourceComment
 	file                  string
 	src                   []byte

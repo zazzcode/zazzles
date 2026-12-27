@@ -363,7 +363,7 @@ func (s *moduleSet) assembleInterpreterClaims(report *analysis.AnalysisReport) {
 			},
 			finish: func(u *analysis.CandidateUse, c *analysis.Completeness, guards []analysis.Evidence, indices []int) {
 				paths := u.CodePaths()
-				parse.FinishOperandPaths(u, paths, c, guards, indices, s.commandDerivedNames(u), func(g analysis.Gap, d analysis.Dependency) bool { return parse.GapTouchesDependency(g, d) })
+				parse.FinishOperandPaths(u, paths, c, guards, indices, s.commandDerivedNames(u), func(g analysis.Gap, d analysis.Dependency) bool { return parse.GapTouchesDependency(g, d) }, s.callables)
 				if u.Code != nil {
 					if u.Code.Constraint != "" {
 						c.Evidence["code_constrained_operand"] = []analysis.Evidence{u.Sink}

@@ -149,30 +149,8 @@ func (f *pythonFlow) safeSendDirectory(m *pythonModule, n *sitter.Node) bool {
 		return true
 	}
 	v := f.quiet(n)
-	if len(v.deps) > 0 || v.unnamed != nil {
+	if len(v.deps) > 0 || v.unnamed != nil || v.openConfig {
 		return false // includes an open enclosing value carried by a local alias
-	}
-	// For a stored directory the unresolved receiver still names the
-	// original lookup. A local alias cannot make a dynamic key constant.
-	for _, g := range v.gaps {
-		if g.Kind != "python_value_unresolved" {
-			continue
-		}
-		owner := f.set.modules[g.At.File]
-		if owner == nil {
-			continue
-		}
-		at := parse.NodeAt(owner.tree.RootNode(), g.At.StartByte, g.At.EndByte)
-		for ; at != nil; at = at.Parent() {
-			switch at.Kind() {
-			case "identifier", "attribute", "parenthesized_expression":
-				continue
-			}
-			if configReceiver(owner, at) != nil && !f.pyConstantPath(owner, at, 0) {
-				return false
-			}
-			break
-		}
 	}
 	uncertain := false
 	pyWalk(n, func(c *sitter.Node) {
@@ -227,6 +205,10 @@ func (f *pythonFlow) fileFlaskApp(m *pythonModule, n *sitter.Node) bool {
 		return false
 	}
 	for n != nil && n.Kind() == "identifier" {
+		if bound := m.localBindingsAt(n); len(bound) > 0 {
+			n = m.pathAlias(n, bound)
+			continue
+		}
 		value := m.vars[pyText(m, n)]
 		if value == nil || !f.fileBinding(m, n, value) {
 			return false
@@ -234,6 +216,41 @@ func (f *pythonFlow) fileFlaskApp(m *pythonModule, n *sitter.Node) bool {
 		n = unwrapped(value)
 	}
 	return n != nil && n.Kind() == "call" && f.set.qualified(m, pyText(m, unwrapped(pyField(n, "function")))) == "flask.Flask"
+}
+
+// pathAlias follows an earlier plain name assignment that dominates the
+// read. A branch, loop mutation or capture with competing writes cannot
+// establish application identity. Each alias step moves back in the file.
+func (m *pythonModule) pathAlias(n *sitter.Node, bound []*sitter.Node) *sitter.Node {
+	var last *sitter.Node
+	for _, at := range bound {
+		if at.Kind() != "assignment" || pyText(m, pyField(at, "left")) != pyText(m, n) {
+			return nil
+		}
+		if at.EndByte() <= n.StartByte() && (last == nil || at.EndByte() > last.EndByte()) {
+			last = at
+		}
+	}
+	if last == nil || last.Parent() == nil || last.Parent().Kind() != "expression_statement" {
+		return nil
+	}
+	block := last.Parent().Parent()
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if sameNode(p, block) {
+			value := unwrapped(pyField(last, "right"))
+			if value != nil && value.Kind() == "identifier" {
+				return value
+			}
+			return nil
+		}
+		switch p.Kind() {
+		case "function_definition", "lambda", "for_statement", "while_statement":
+			if len(bound) > 1 {
+				return nil
+			}
+		}
+	}
+	return nil
 }
 
 // fileBinding checks each step of an application alias. File initializers
@@ -247,9 +264,6 @@ func (f *pythonFlow) fileBinding(m *pythonModule, n, value *sitter.Node) bool {
 		if _, local := f.env[name]; local {
 			return false
 		}
-	}
-	if len(m.localBindingsAt(n)) > 0 {
-		return false
 	}
 	single := false
 	for _, at := range m.bindingsIn(nil, name) {
@@ -318,15 +332,12 @@ func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) 
 			return false
 		}
 		key := unwrapped(pyField(n, "subscript"))
-		if key != nil && key.Kind() == "identifier" {
-			// A stored directory can outlive the key's current value. Check
-			// the binding at the lookup, never the later caller's environment.
-			if bound := m.localBindingsAt(key); len(bound) != 0 {
-				if len(bound) != 1 || bound[0].Kind() != "assignment" || bound[0].EndByte() > key.StartByte() {
-					return false
-				}
-				_, fixed := pyStaticString(m, unwrapped(pyField(bound[0], "right")))
-				return fixed && pyText(m, pyField(bound[0], "left")) == pyText(m, key)
+		if key != nil && key.Kind() == "identifier" && m == f.module && scopeAround(key) != nil {
+			if v, ok := f.env[pyText(m, key)]; ok {
+				return v.constant && !v.unknown && len(v.deps) == 0
+			}
+			if len(m.localBindingsAt(key)) > 0 {
+				return false
 			}
 		}
 		return f.pyConstantPath(m, key, depth+1)

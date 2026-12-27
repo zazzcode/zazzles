@@ -17,3 +17,5 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 ## Review changes
 
 Pass 1 added configuration selection to the binding check. Keep a verified file alias or a grouped constructor, ignore unrelated comprehension targets and retain assignment expressions as writes. Check a stored directory at the original lookup so changing the key afterwards cannot supply evidence. Compare direct and grouped dynamic keys with a fixed local key.
+
+Pass 2 requires a local alias to retain application identity when a plain earlier assignment supplies it. Record uncertainty when the configuration is read and carry it with the value, including through assignments and joins. A later change of the key can neither certify an unresolved lookup nor discredit a fixed one. This adds the value and flow files for six counted files overall.

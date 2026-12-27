@@ -35,6 +35,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	}
 	a.rendered = a.rendered && b.rendered
 	a.unknown = a.unknown || b.unknown
+	a.openConfig = a.openConfig || b.openConfig
 	a.taken = a.taken && b.taken
 	if a.unnamed == nil {
 		a.unnamed = b.unnamed
@@ -82,7 +83,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	return a
 }
 func pyEmpty(v pythonValue) bool {
-	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil && v.unnamed == nil
+	return !v.openConfig && len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil && v.unnamed == nil
 }
 func pyMergeDeps(a, b []pythonDep) []pythonDep {
 	out := make([]pythonDep, 0, len(a)+len(b))
@@ -248,7 +249,11 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		f.env[pyText(m, n.ChildByFieldName("name"))] = v
 		return v
 	case "attribute", "subscript":
-		return f.project(n)
+		v := f.project(n)
+		if configReceiver(m, n) != nil && !f.pyConstantPath(m, n, 0) {
+			v.openConfig = true
+		}
+		return v
 	case "call":
 		if v, ok := f.decodeCall(n); ok {
 			return v

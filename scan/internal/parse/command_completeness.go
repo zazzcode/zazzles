@@ -50,21 +50,43 @@ func CommandDepNames(d analysis.Dependency) []string {
 	return depNames(d, func(analysis.Evidence) bool { return true })
 }
 
-// depNames lists the names of d whose binding counts.
+// variableName returns the name at the start of text, and whether text binds
+// or reads that name as a variable by itself. A name that goes on with a member,
+// an element or a call (`self.tool`, `$this->v`, `row[0]`, `load(x)`) is the
+// root of an expression, and the place that the expression names is no variable
+// of one callable.
+func variableName(text string) (name string, variable bool) {
+	m := commandIdentifier.FindStringSubmatch(text)
+	if len(m) != 2 {
+		return "", false
+	}
+	rest := text[len(m[0]):]
+	for _, access := range []string{".", "[", "(", "->", "::", "?."} {
+		if strings.HasPrefix(rest, access) {
+			return m[1], false
+		}
+	}
+	return m[1], true
+}
+
+// depNames lists the names of d. A variable is a name only where its binding
+// counts. An expression that reads a request input, a field or an element names
+// the same place wherever it stands, so it is a name everywhere.
 func depNames(d analysis.Dependency, counts func(analysis.Evidence) bool) []string {
 	python := strings.HasSuffix(d.Source.Span.File, ".py")
 	var names []string
-	if !python && counts(d.Source) {
-		names = append(names, d.Source.Text)
+	if !python {
+		if name, variable := variableName(d.Source.Text); name == "" || !variable || counts(d.Source) {
+			names = append(names, d.Source.Text)
+		}
 	}
 	for _, t := range d.Transfers {
-		if !counts(t) {
-			continue
-		}
+		name, variable := variableName(t.Text)
+		named := name != "" && (!variable || counts(t))
 		switch t.Kind {
 		case "assignment", "value_reference", "argument_to_parameter":
-			if m := commandIdentifier.FindStringSubmatch(t.Text); len(m) == 2 {
-				names = append(names, m[1])
+			if named {
+				names = append(names, name)
 			}
 		case "field_projection":
 			if python {
@@ -72,8 +94,8 @@ func depNames(d analysis.Dependency, counts func(analysis.Evidence) bool) []stri
 				if strings.ContainsAny(t.Text, "([") {
 					names = append(names, t.Text)
 				}
-			} else if m := commandIdentifier.FindStringSubmatch(t.Text); len(m) == 2 {
-				names = append(names, m[1])
+			} else if named {
+				names = append(names, name)
 			}
 		}
 	}

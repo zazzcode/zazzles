@@ -1,4 +1,4 @@
-# 772 part 1 · A check counts for a value only where the value has the checked name
+# 772 part 1 · A check counts for a value only where the value has the checked variable
 
 This is the contract for the first part of [issue 772](https://github.com/zazzcode/zazzles/issues/772):
 a record carries a check that never saw its value. The owner approved the rule and the build
@@ -36,13 +36,17 @@ TypeScript and PHP ([reader comparison](#the-same-failure-in-every-reader)).
 
 ## The rule
 
-**A condition counts for a path only through a name that the path has where the condition stands:
-a name that the path's value is bound to in the function that holds the condition, or in a function
-around that one.**
+**A condition counts for a path through a variable only where the path has that variable: in the
+function that holds the condition, or in a function around that one.**
 
-- A name bound in a function around the condition counts, because an inner function reads the
-  names of the functions around it.
-- A name bound in another function, in a function inside, or in another file does not count.
+- A variable is a name that stands by itself: a local, a parameter. A variable bound in a function
+  around the condition counts, because an inner function reads the variables of the functions around it.
+- A variable bound in another function, in a function inside, or in another file does not count.
+- An expression that reads a request input, a field of an object or an element
+  (`request.args['x']`, `req.query.x`, `self.tool`, `$this->v`, `row[0]`) is no variable of one
+  function. It names the same place wherever it stands, so it is compared as before this part:
+  in every function. Review pass 1 showed that tying it to one function loses true checks
+  ([history](#history)).
 - A value computed from the path's value (`clean = cmd.strip()`) counts in the scope where it was
   computed, and starts from the names that the path has there.
 - Code outside every function, and a file that was not parsed, is held by the whole file.
@@ -65,10 +69,11 @@ are a part of the names that were compared before.
    rule (`FinishOperandPaths`, `Callables.NamesAt`, `CommandGuardScan.Derived`, `CallableIndex`). A reader supplies
    one fact: which callable holds a place ([below](#what-each-reader-supplies)). No reader decides
    whether a check counts.
-4. **What is the simplest version, and what is lost with it?** This is it. The alternative keeps
-   the names as they are and adds a list of forms in which a name is not valid; each review would
-   find one more. Lost: a true check that is linked to the operation only by a name of another
-   function ([below](#what-is-lost-and-what-stays-wrong)).
+4. **What is the simplest version, and what is lost with it?** This is it: only what is surely
+   local to one function is tied to it, and every other name is compared as before. The alternative
+   keeps the names as they are and adds a list of forms in which a name is not valid; each review
+   would find one more. Lost: a true check that is linked to the operation only by an equal variable
+   name in another function ([below](#what-is-lost-and-what-stays-wrong)).
 5. **How does it fail, and does somebody see it?** Toward `raw`: a path loses a control and the
    record says so. The control stays in the context and in the evidence `guard` of the record. It
    cannot fail toward `guarded`.
@@ -78,13 +83,14 @@ are a part of the names that were compared before.
 | Reader | Callables of the grammar | Where |
 | --- | --- | --- |
 | Python | `function_definition`, `lambda` | `pythonSet.callables` in `scan/internal/langpy/guard_lang.go` |
-| JavaScript and TypeScript | `function_declaration`, `function_expression`, `function`, `arrow_function`, `generator_function`, `generator_function_declaration`, `method_definition` | `moduleSet.callables` in `scan/internal/langjs/guard_lang.go` |
+| JavaScript and TypeScript | `function_declaration`, `function_expression`, `arrow_function`, `generator_function`, `generator_function_declaration`, `method_definition` | `moduleSet.callables` in `scan/internal/langjs/guard_lang.go` |
 | PHP | `function_definition`, `method_declaration`, `anonymous_function`, `anonymous_function_creation_expression`, `arrow_function` | `phpSet.callables` in `scan/internal/langphp/modules.go` |
 | Java | none: the Java reader reads no condition and does not use the per-path rule ([issue 814](https://github.com/zazzcode/zazzles/issues/814)) | — |
 
 Each is the same fact with the same meaning: the innermost callable that holds a place, found by
 the shared `parse.CallableIndex`. The node kinds are the closed set of each grammar, not a list of
-ways to write code. The index is built with one walk of a file and kept with it, so a lookup does
+ways to write code. Only a named node counts, because a keyword can have the kind of its node.
+The index is built with one walk of a file and kept with it, so a lookup does
 not depend on how deep a place lies (`TestALongSumIsReadInBoundedTime` in `scan/internal/langpy`
 fails when it does).
 
@@ -98,7 +104,28 @@ answer is the same under each language's file name
 (`TestGuardCountsThroughANameOfItsOwnCallable` runs every case with `.py`, `.js`, `.ts`, `.php`
 and `.java`).
 
+Whether a name is a variable is read from its text by one test for every language
+(`variableName`): what follows the name is no member, element or call (`.`, `[`, `(`, `->`, `::`, `?.`).
+
 ## Scope
+
+| File | State | Why |
+| --- | --- | --- |
+| `scan/internal/parse/guard_names.go` | new | `Callables`, `CallableIndex`, `ScopeNames`, the names of a path at a place |
+| `scan/internal/parse/command_completeness.go` | changed | `depNames` and `variableName`; `FinishOperandPaths` compares each guard with the names at its place and says which guards count |
+| `scan/internal/parse/command_guards.go` | changed | `Derived` gives the derived names of each scope |
+| `scan/internal/parse/core_api.go` | changed | the list of the package's names |
+| `scan/internal/langpy/guard_lang.go`, `modules.go` | changed | the callables of a Python file |
+| `scan/internal/langpy/command.go`, `code_redirect.go`, `frameworks.go`, `deserialization.go` | changed | pass the callables and the scoped names; list only counting checks as controls |
+| `scan/internal/langjs/guard_lang.go`, `modules.go` | changed | the callables of a JavaScript or TypeScript file |
+| `scan/internal/langjs/command_claims.go`, `outbound_ssrf.go`, `code_redirect.go`, `deserialization.go`, `redirect_normalization.go` | changed | the same for JavaScript and TypeScript |
+| `scan/internal/langphp/modules.go`, `deserialization.go` | changed | the callables of a PHP file; the same for PHP |
+| `scan/internal/parse/guard_names_test.go`, `guard_scope_test.go` in `langpy`, `langjs`, `langphp` | new | the tests of [Acceptance](#acceptance) |
+| `docs/scan/analysis/command-injection.md` | changed | the rule, for the reader of the guide |
+| `.zazz/specifications/scan/772-check-scope.md`, `.zazz/specifications/index.md` | new, changed | this contract and its row |
+
+The change stays inside `scan/internal/parse`, `scan/internal/langpy`, `scan/internal/langjs`,
+`scan/internal/langphp`, `docs/scan/analysis` and `.zazz/specifications`.
 
 In: every family whose paths go through `parse.FinishOperandPaths`: command, outbound request,
 evaluated code, redirect and deserialization, in Python, JavaScript, TypeScript and PHP.
@@ -116,8 +143,9 @@ Out, each with its own record:
 
 ## What is lost and what stays wrong
 
-**Lost on purpose (owner approved, 2026-12-27).** A true check in a helper that raises, when the
-operation stands in another function:
+**Lost on purpose (owner approved, 2026-12-27).** A true check that was linked to the operation
+only by an equal variable name in another function. The approved example is a check in a helper
+that raises, when the operation stands in another function:
 
 ```python
 def check(cmd):
@@ -133,13 +161,26 @@ def view():
 Before, this was `guarded` by accident of the names and `raw` with another parameter name. Now it
 is `raw` in both. The second step brings it back for both.
 
+Review pass 1 ran a second form of the same kind. The handler checks a variable that it took
+from the request by destructuring, and the helper reads the request again into a variable of the
+same name:
+
+```js
+function launch(req, res) { const tool = req.query.tool; exec(tool); }
+app.get('/b', (req, res) => { const { tool } = req.query; if (!TOOLS.has(tool)) return res.end(); launch(req, res); });
+```
+
+It was `guarded` only because both variables are called `tool`, and is `raw` now. With
+`const tool = req.query.tool` in the handler it is `guarded` before and after, because the
+variable is then derived from the input that the helper reads.
+
 **Still wrong after this part** (Python, measured on the build of this part):
 
 | Form | Result | Why this rule does not reach it |
 | --- | --- | --- |
 | `cmd = a; if cmd not in ALLOWED: return; cmd = b; os.system(cmd)` | `b` is `guarded` | The path of `b` has the name `cmd` in the function of the check |
 | `step(w, True); y = step(z, False); os.system(y)`, where `step` checks only when its flag is set | `z` is `guarded` | The path of `z` has the name `cmd` in `step`, from another call of it |
-| `self.path = value`, then a condition on another attribute, `name in self.other`, in the same function | `value` would be `guarded` | The name taken from an assignment is its first word, here `self`. Seen in a sample record across two functions, where this part removes it; not reproduced in one function |
+| `self.path = value`, then a condition on another field of the same object, `name in self.other` | `value` is `guarded`, as before this part | The name taken from an assignment to a field is the first word, here `self`, and it is no variable of one function. Seen in a sample record (`modulefinder.py` of Python's own library) |
 
 **Limits of the reading**, all toward keeping a control that the old code also kept:
 
@@ -158,8 +199,11 @@ is `raw` in both. The second step brings it back for both.
    JavaScript and TypeScript by `TestCheckOfAnotherValueIsNoGuard` (three routes, each as `.js`
    and `.ts`), for PHP by `TestPHPCheckOfAnotherValueIsNoGuard` (three cases).
 2. A check that read the value stays a control: in the function of the operation, in its caller,
-   around a nested function, on a value derived beside the check. Verified by
-   `TestPythonCheckOfTheSameValueStaysAGuard` and the control routes and cases of the two other tests.
+   around a nested function, on a value derived beside the check, on a field of an object in the
+   method of the operation, and on a request input that the called function reads again. Verified by
+   `TestPythonCheckOfTheSameValueStaysAGuard`, `TestPythonCheckOfAFieldStaysAGuard` and the control
+   routes and cases of the two other tests. The field and the input cases fail on the head of
+   review pass 1 and pass on the code before this part.
 3. The rule is the same for another family, and a deserialization record lists a control only
    when the check counts for a path. Verified by `TestPythonCheckScopeHoldsForDeserialization`,
    `TestCheckScopeHoldsForDeserialization` (JavaScript) and the PHP test, which uses `unserialize`.
@@ -183,8 +227,18 @@ Offline scans, no model. Before: `c1de19772`. After: the head of this part.
 | --- | --- | --- | --- | --- | --- |
 | Another value passes a function with a parameter of the checked name | `guarded` → `raw` | no record of a parameter name, `raw` before and after | the same | `guarded` → `raw` (`unserialize`) | reads no condition |
 | Another value passes a function with a local of the checked name | `guarded` → `raw` | `guarded` → `raw` | `guarded` → `raw` | `guarded` → `raw` | reads no condition |
-| Another value is derived under the checked name in another function | `guarded` → `raw` | `guarded` → `raw` | `guarded` → `raw` | not run | reads no condition |
-| Control: check and value in one function, or around a nested one | `guarded` | `guarded` | `guarded` | `guarded` | — |
+| Another value is derived under the checked name in another function | `guarded` → `raw` | `guarded` → `raw` | `guarded` → `raw` | `guarded` → `raw` | reads no condition |
+
+Controls, each run before and after with the same result:
+
+| Control | Python | JavaScript and TypeScript | PHP |
+| --- | --- | --- | --- |
+| Check and operation in one function | `guarded` | `guarded` | `guarded` |
+| Check in the handler, operation in a called function with the checked variable as argument | `guarded` | `guarded` | `raw` before and after: PHP does not show a check in the caller of the function that holds the operation ([issue 852](https://github.com/zazzcode/zazzles/issues/852)) |
+| Check inside a nested function or callback on a variable of the function around it | `guarded` | `guarded` | not run: a PHP closure reads outer variables only through `use` |
+| Check in the function around, operation inside a nested function or callback | `guarded` (lambda and nested `def`) | `raw` before and after: the check outside a callback is not shown ([issue 851](https://github.com/zazzcode/zazzles/issues/851)) | `raw` before and after, closure with `use` ([issue 852](https://github.com/zazzcode/zazzles/issues/852)) |
+| Check of a field of the object in the method of the operation | `guarded` | no record before or after for `this.tool` | `guarded` |
+| Check of a request input in the caller, and the called function reads the input again | `guarded` | `guarded` | not run: PHP shows no check in the caller |
 
 The Python forms are false on `stage` at `b0b76f94c` too. Open defects found by the comparison,
 outside this part:
@@ -214,3 +268,10 @@ is not repeated here.
 ## History
 
 - 2026-12-27: written with the build. The owner approved the rule and its cost on the same day.
+- 2026-12-27, after review pass 1 of pull request 853: the first build tied every name of a path
+  to the function that binds it. That lost two true checks: of a field of an object in the method
+  of the operation, and of a request input in the caller when the called function reads the input
+  again. The rule now ties only variables to their function and compares every other name as
+  before. This removes fewer controls than the first build and adds none. The destructuring form
+  under [what is lost](#what-is-lost-and-what-stays-wrong) was added as a second example of the
+  approved cost.

@@ -36,7 +36,8 @@ func NewCallableIndex(file string, root *sitter.Node, callable func(*sitter.Node
 	type opened struct{ callable, depth int }
 	open, depth := []opened{{-1, -1}}, 0
 	visit := func() {
-		if n := cursor.Node(); callable(n) {
+		// A keyword can have the kind of its node: only the named node is the callable.
+		if n := cursor.Node(); n.IsNamed() && callable(n) {
 			x.spans = append(x.spans, Span(file, n))
 			x.parent = append(x.parent, open[len(open)-1].callable)
 			open = append(open, opened{len(x.spans) - 1, depth})
@@ -84,9 +85,10 @@ func holds(holder, place analysis.Span) bool {
 	return holder.File == place.File && holder.StartByte <= place.StartByte && place.EndByte <= holder.EndByte
 }
 
-// NamesAt lists the names that stand for dependency d at a place: the names
+// NamesAt lists the names that stand for dependency d at a place: the variables
 // that d binds in the callable that holds the place, or in a callable around
-// it. A name that another callable gave the value says nothing at this place.
+// it, and the expressions that read it from a request, a field or an element.
+// A variable of another callable says nothing at this place.
 func (in Callables) NamesAt(d analysis.Dependency, place analysis.Span) []string {
 	return depNames(d, func(bound analysis.Evidence) bool { return holds(in(bound.Span), place) })
 }

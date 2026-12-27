@@ -33,6 +33,7 @@ const guardScopeSource = jsCommandPrelude + `
 function tidy(value) { const cmd = value; return cmd.trim(); }
 function trimmed(value) { const clean = value.trim(); exec(clean); }
 function run(line) { exec(line); }
+function again(req) { const line = req.query.first; exec(line); }
 const strip = function (value) { const cmd = value; return cmd.trim(); };
 
 app.get('/local-in-helper', (req, res) => {
@@ -77,6 +78,14 @@ app.get('/closure', (req, res) => {
   }, 1);
   res.send('x');
 });
+app.get('/read-again', (req, res) => {
+  if (ALLOWED.has(req.query.first)) { again(req); }
+  res.send('x');
+});
+app.get('/read-another', (req, res) => {
+  if (ALLOWED.has(req.query.second)) { again(req); }
+  res.send('x');
+});
 app.get('/derived-here', (req, res) => {
   const first = req.query.first;
   const clean = first.trim();
@@ -88,7 +97,8 @@ app.get('/derived-here', (req, res) => {
 
 // A check counts for a value only when it stands where that value has the name
 // the check tests, in JavaScript and in TypeScript. The checks that did see the
-// value stay.
+// value stay. A request input is no variable of one function: a check of it in
+// the caller stays when the called function reads the same input again.
 func TestCheckOfAnotherValueIsNoGuard(t *testing.T) {
 	for _, name := range []string{"app.js", "app.ts"} {
 		routes := analyzeCommandUses(t, name, guardScopeSource)
@@ -100,6 +110,8 @@ func TestCheckOfAnotherValueIsNoGuard(t *testing.T) {
 			"/in-caller":               {"first: guarded"},
 			"/closure":                 {"first: guarded"},
 			"/derived-here":            {"first: guarded"},
+			"/read-again":              {"first: guarded"},
+			"/read-another":            {"first: raw"},
 		} {
 			if got := commandPathProtections(routes[route]); !slices.Equal(got, want) {
 				t.Errorf("%s %s: paths %q, want %q", name, route, got, want)

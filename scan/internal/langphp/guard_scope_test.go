@@ -16,6 +16,8 @@ func TestPHPCheckOfAnotherValueIsNoGuard(t *testing.T) {
 		{"another value passes a parameter of that name", `function tidy($data) { return trim($data); } $data = $_GET['first']; ` + reject + `unserialize(tidy($_GET['second']));`, "raw"},
 		{"another value passes a local of that name", `function tidy($value) { $data = $value; return trim($data); } $data = $_GET['first']; ` + reject + `unserialize(tidy($_GET['second']));`, "raw"},
 		{"another value passes a method parameter of that name", `class Box { static function tidy($data) { return trim($data); } } $data = $_GET['first']; ` + reject + `unserialize(Box::tidy($_GET['second']));`, "raw"},
+		{"another value is derived under that name in another function", `function trimmed($value) { $data = trim($value); return $data; } $data = trim($_GET['first']); ` + reject + `unserialize(trimmed($_GET['second']));`, "raw"},
+		{"a field of the object, checked in the method of the operation", `class Box { private $data; function __construct($data) { $this->data = $data; } function open() { if (!preg_match('/^a:/', $this->data)) { return null; } return unserialize($this->data); } } $box = new Box($_GET['first']); $box->open();`, "guarded"},
 		{"the same value", `$data = $_GET['first']; ` + reject + `unserialize($data);`, "guarded"},
 		{"the same value passes a helper after the check", `function tidy($value) { return trim($value); } $data = $_GET['first']; ` + reject + `unserialize(tidy($data));`, "guarded"},
 		{"the check stands in the function of the operation", `function load($data) { ` + reject + `return unserialize($data); } load($_GET['first']);`, "guarded"},

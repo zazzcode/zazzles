@@ -60,6 +60,9 @@ def trimmed(value):
 
 def load(blob):
     return pickle.loads(blob)
+
+def again():
+    os.system(request.args['first'])
 `
 
 // A check counts for a value only when it stands where that value has the name
@@ -156,6 +159,8 @@ def derived_elsewhere():
 
 // The checks that did see the value stay: in the function of the operation, in
 // its caller, around a nested function, and on a value derived beside the check.
+// A request input is no variable of one function: a check of it in the caller
+// stays when the called function reads the same input again.
 func TestPythonCheckOfTheSameValueStaysAGuard(t *testing.T) {
 	routes := analyzeCommandUses(t, "app.py", guardScopePrelude+`
 @app.route("/in-helper")
@@ -207,18 +212,78 @@ def both():
     run(first)
     run(second)
     return "x"
+
+@app.route("/read-again")
+def read_again():
+    if request.args['first'] not in ALLOWED:
+        return "no"
+    again()
+    return "x"
+
+@app.route("/read-again-nested")
+def read_again_nested():
+    def inner():
+        os.system(request.args['first'])
+    if request.args['first'] not in ALLOWED:
+        return "no"
+    inner()
+    return "x"
+
+@app.route("/read-another")
+def read_another():
+    if request.args['second'] not in ALLOWED:
+        return "no"
+    again()
+    return "x"
 `)
 	for route, want := range map[string][]string{
-		"/in-helper":       {"first: guarded"},
-		"/in-caller":       {"first: guarded"},
-		"/in-caller-abort": {"first: guarded"},
-		"/nested":          {"first: guarded"},
-		"/derived-here":    {"first: guarded"},
-		"/both":            {"first: guarded", "second: raw"},
+		"/in-helper":         {"first: guarded"},
+		"/in-caller":         {"first: guarded"},
+		"/in-caller-abort":   {"first: guarded"},
+		"/nested":            {"first: guarded"},
+		"/derived-here":      {"first: guarded"},
+		"/both":              {"first: guarded", "second: raw"},
+		"/read-again":        {"first: guarded"},
+		"/read-again-nested": {"first: guarded"},
+		"/read-another":      {"first: raw"},
 	} {
 		if got := pathProtections(routes[route], func(u analysis.CandidateUse) []analysis.CommandPath { return u.Command.Paths }); !slices.Equal(got, want) {
 			t.Errorf("%s: paths %q, want %q", route, got, want)
 		}
+	}
+}
+
+// A field of an object is no variable of one function: the constructor stores
+// the value, and a check of the field in the method of the operation stays.
+func TestPythonCheckOfAFieldStaysAGuard(t *testing.T) {
+	routes := analyzeCommandUses(t, "app.py", `
+import os
+from flask import Flask, request
+app = Flask(__name__)
+ALLOWED = {"uptime", "date"}
+
+class Job:
+    def __init__(self, tool, note):
+        self.tool = tool
+        self.note = note
+
+    def go(self):
+        if self.tool not in ALLOWED:
+            return "no"
+        os.system(self.tool)
+        return "x"
+
+@app.route("/field")
+def field():
+    Job(request.args['first'], "n").go()
+    return "x"
+`)
+	var got []string
+	for _, uses := range routes {
+		got = append(got, pathProtections(uses, func(u analysis.CandidateUse) []analysis.CommandPath { return u.Command.Paths })...)
+	}
+	if want := []string{"first: guarded"}; !slices.Equal(got, want) {
+		t.Errorf("paths %q, want %q", got, want)
 	}
 }
 

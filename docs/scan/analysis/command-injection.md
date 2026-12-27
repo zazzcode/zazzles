@@ -52,11 +52,13 @@ evidence validation checks those answers against the source facts before classif
   verified `abort()`/`sys.exit()`) guards later code; a test whose body contains the call is enforced
   when true; a test on the `else` side is recorded as a false-branch fact (`branch_false_precondition`),
   never as an enforced control. A reassignment of the operand between the guard and the call
-  invalidates the guard. A condition counts through a name only where the operand has that name: in
-  the function that holds the condition, or in a function around it. The same name in another
-  function stands for another value, so a check there is no guard of this operand. The rule is the
-  same in every language whose guards are read, and for outbound requests, redirects, evaluated
-  code and deserialization.
+  invalidates the guard. A condition counts through a variable only where the operand has that
+  variable: in the function that holds the condition, or in a function around it. The same variable
+  name in another function is another variable, so a check there is no guard of this operand. An
+  expression that reads a request input, a field of an object or an element (`request.args['x']`,
+  `self.tool`, `$this->v`) is no variable of one function, and a check of it counts wherever it
+  stands. The rule is the same in every language whose guards are read, and for outbound requests,
+  redirects, evaluated code and deserialization.
   A guard in the single caller of a local helper applies; with several callers
   only guards every caller shares apply. The contents of a module-level allow-list that a guard tests
   are supplied as evidence so the model can judge the guard.

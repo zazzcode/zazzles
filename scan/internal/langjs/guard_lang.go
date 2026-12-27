@@ -44,7 +44,7 @@ func (s *moduleSet) callables(place analysis.Span) analysis.Span {
 	if m.callables == nil {
 		m.callables = parse.NewCallableIndex(m.file, m.tree.RootNode(), func(n *sitter.Node) bool {
 			switch n.Kind() {
-			case "arrow_function", "function_expression", "function", "function_declaration", "generator_function", "generator_function_declaration", "method_definition":
+			case "arrow_function", "function_expression", "function_declaration", "generator_function", "generator_function_declaration", "method_definition":
 				return true
 			}
 			return false

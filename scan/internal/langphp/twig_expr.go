@@ -426,7 +426,8 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 			v.prefix += b.prefix
 		}
 	case "function", "filter":
-		if node.kind == "filter" && len(node.args) == 1 {
+		explicitHTML := len(node.args) == 2 && node.args[1].kind == "literal" && node.args[1].text == "html" && (node.text == "escape" || node.text == "e")
+		if node.kind == "filter" && (len(node.args) == 1 || explicitHTML) {
 			if _, custom := t.flow.twigExtensions()["filter:"+node.text]; !custom {
 				switch node.text {
 				case "raw":

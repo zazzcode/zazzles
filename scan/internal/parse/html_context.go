@@ -99,6 +99,16 @@ func (h *RenderedHTML) Field(text string, known, escaped bool) {
 		h.unresolved = true
 		return
 	}
+	// A raw field inside a tag can contain quoted delimiters. They must
+	// not look like a tag boundary to the prefix classifier.
+	if !escaped {
+		prefix := h.text.String()
+		inTag := strings.LastIndex(prefix, "<") > strings.LastIndex(prefix, ">")
+		if inTag && strings.ContainsAny(text, "<>") || strings.ContainsAny(text, "\\\"'") {
+			h.unresolved = true
+			return
+		}
+	}
 	// The context classifier is not an HTML tokenizer. In particular it
 	// cannot prove that an apparent closing tag really ends an active
 	// element. A field must never be the reason we assume one closed.

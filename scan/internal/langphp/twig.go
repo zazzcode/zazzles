@@ -32,6 +32,7 @@ type twigScope struct {
 	flow     *phpFlow
 	call     *sitter.Node
 	vars     map[string]phpValue
+	active   *twigMarkup
 	literals map[string]string
 	visiting map[string]bool
 	recorded map[analysis.Span]int
@@ -159,11 +160,11 @@ func twigRegions(src string) []twigRegion {
 			regions = append(regions, twigRegion{kind: "text", expression: src[start:i], start: start, end: i})
 		}
 		expr := strings.TrimSpace(src[i+2 : last])
-		if strings.HasPrefix(src[i+2:last], "-") {
-			expr = strings.TrimSpace(strings.TrimPrefix(expr, "-"))
+		if len(expr) > 0 && strings.ContainsAny(src[i+2:i+3], "-~") {
+			expr = strings.TrimSpace(expr[1:])
 		}
-		if strings.HasSuffix(src[i+2:last], "-") {
-			expr = strings.TrimSpace(strings.TrimSuffix(expr, "-"))
+		if len(expr) > 0 && strings.ContainsAny(src[last-1:last], "-~") {
+			expr = strings.TrimSpace(expr[:len(expr)-1])
 		}
 		regions = append(regions, twigRegion{kind: string(kind), expression: expr, start: i, end: last + 2})
 		i = last + 1
@@ -217,10 +218,59 @@ func twigRegionEnd(src string, start int, end, kind byte) int {
 type twigMarkup struct {
 	parse.RenderedHTML
 	layout bool
+	first  int
+}
+
+func (t *twigScope) beginMarkup() *twigMarkup {
+	html := &twigMarkup{}
+	// An included template cannot start over in ordinary HTML when a
+	// parent field or tag can determine the position of the child.
+	if parent := t.active; parent != nil {
+		prefix, ok := parent.Prefix()
+		if !ok || parent.layout || parse.HTMLOutputContext(prefix) != "html_text" {
+			html.Field("", false, false)
+		}
+	}
+	return html
+}
+
+func (html *twigMarkup) literalRegion(source string, r twigRegion) bool {
+	if r.kind != "text" {
+		// A trim directive can join a tag across a source separator.
+		// Keep the spans, but never use that separator as output proof.
+		inner := source[r.start+2 : r.end-2]
+		if strings.HasPrefix(inner, "-") || strings.HasSuffix(inner, "-") || strings.HasPrefix(inner, "~") || strings.HasSuffix(inner, "~") {
+			html.Field("", false, false)
+		}
+	}
+	switch r.kind {
+	case "text":
+		html.Literal(r.expression)
+		return true
+	case "#":
+		return true
+	}
+	return false
+}
+
+func (html *twigMarkup) placement(source, at analysis.Evidence) (string, bool, analysis.Evidence) {
+	markup, placed := html.Prefix()
+	markupContext := parse.RenderMarkup(source, at.Span.StartByte, at.Span.EndByte)
+	// Keep the determining expressions within the same bounded source
+	// excerpt as the sink, or explicitly decline the placement claim.
+	if html.layout && html.first < markupContext.Span.StartByte {
+		if at.Span.StartByte-html.first > 1024 {
+			placed = false
+		} else {
+			markupContext = parse.TextRange(source, html.first, markupContext.Span.EndByte, "render_markup_context")
+		}
+	}
+	html.Literal("x")
+	return markup, placed, markupContext
 }
 
 func (t *twigScope) scanRegions(source analysis.Evidence) {
-	html := &twigMarkup{}
+	html := t.beginMarkup()
 	var outsideMacro *twigMarkup
 	autoescape := []string{t.flow.twigAutoescape()}
 	type block struct {
@@ -229,24 +279,13 @@ func (t *twigScope) scanRegions(source analysis.Evidence) {
 	}
 	var blocks []block
 	for _, r := range twigRegions(source.Text) {
-		if r.kind != "text" {
-			// A trim directive can join a tag across a source separator.
-			// Keep the spans, but never use that separator as output proof.
-			inner := source.Text[r.start+2 : r.end-2]
-			if strings.HasPrefix(inner, "-") || strings.HasSuffix(inner, "-") || strings.HasPrefix(inner, "~") || strings.HasSuffix(inner, "~") {
-				html.Field("", false, false)
-			}
-		}
-		switch r.kind {
-		case "text":
-			html.Literal(r.expression)
-			continue
-		case "#":
+		t.active = html
+		if html.literalRegion(source.Text, r) {
 			continue
 		}
 		at := parse.TextRange(source, r.start, r.end, "template_output")
 		if r.kind == "{" {
-			t.output(r.expression, at, html, autoescape[len(autoescape)-1], parse.RenderMarkup(source, r.start, r.end))
+			t.output(r.expression, at, html, autoescape[len(autoescape)-1], source)
 			continue
 		}
 		tag, rest, _ := strings.Cut(r.expression, " ")
@@ -258,7 +297,7 @@ func (t *twigScope) scanRegions(source analysis.Evidence) {
 			clear(t.literals)
 			// Branches and inclusions can omit a delimiter or emit new ones.
 			// Do not use their text to settle a previous field's position.
-			if html.layout && tag != "set" || tag == "include" {
+			if html.layout && tag != "set" {
 				html.Field("", false, false)
 			}
 		}
@@ -284,6 +323,9 @@ func (t *twigScope) scanRegions(source analysis.Evidence) {
 			}
 		case "include", "extends":
 			t.includeTag(rest, at)
+			if tag == "include" {
+				html.Field("", false, false)
+			}
 		case "set":
 			name, value, ok := strings.Cut(rest, "=")
 			if name = strings.TrimSpace(name); ok && twigIdentifier(name) {
@@ -426,20 +468,22 @@ func twigURLProtection(markup, expressionPrefix string) (protection, reason stri
 	return "unknown", ""
 }
 
-func (t *twigScope) output(expr string, at analysis.Evidence, html *twigMarkup, autoescape string, markupContext analysis.Evidence) {
+func (t *twigScope) output(expr string, at analysis.Evidence, html *twigMarkup, autoescape string, source analysis.Evidence) {
 	r := t.evaluate(expr, at)
 	v, mode := r.value, r.mode
 	t.flow.diagnosticTemplateOutput(at, t.call, v)
 	v.deps = slices.DeleteFunc(slices.Clone(v.deps), phpTypedStorageField)
 	if len(v.deps) == 0 {
+		if !html.layout {
+			html.first = parse.RenderMarkup(source, at.Span.StartByte, at.Span.EndByte).Span.StartByte
+		}
 		html.layout = true
 		escaped := mode == "html" || mode == "auto" && (autoescape == "html" || autoescape == "name" && strings.HasSuffix(at.Span.File, ".html.twig"))
 		plain := mode == "raw" || mode == "auto" && autoescape == "off"
 		html.Field(r.text, r.known && (plain || escaped), escaped && r.known)
 		return
 	}
-	markup, placed := html.Prefix()
-	html.Literal("x")
+	markup, placed, markupContext := html.placement(source, at)
 	t.flow.noteAuthzOutput(at, t.call, v)
 	context := parse.HTMLOutputContext(markup)
 	protection, reason := "unknown", ""
@@ -477,6 +521,9 @@ func (t *twigScope) output(expr string, at analysis.Evidence, html *twigMarkup, 
 			u.Dependencies = append(u.Dependencies, dep.dep)
 		}
 		u.Context = phpMergeEvidence(u.Context, t.flow.context)
+		if html.layout {
+			u.Context = phpMergeEvidence(u.Context, []analysis.Evidence{markupContext})
+		}
 		u.Gaps = phpMergeGaps(u.Gaps, v.gaps)
 		if protection == "raw" || protection == "unknown" && u.XSS.Protection != "raw" {
 			u.XSS.Protection = protection

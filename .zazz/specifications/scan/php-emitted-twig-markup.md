@@ -25,3 +25,7 @@ Reproduce using the new `TestTwigEmittedHTML` cases before changing the reader. 
 The first approach let a raw input erase later, independent output records. It failed the original Symfony coverage, doctrine-storage and twig-raw architecture comparisons. The revised approach preserves the existing per-input model. It tracks missing layout contributions from fields that have no separate input assessment. It cannot simulate one submitted value rewriting the context of another. The [XSS guide](../../../docs/scan/analysis/xss.md#symfony) records that boundary. Estimated 9 counted files including the guide.
 
 The local comparison used the same opening tag and simple paragraph on the Python, JS, TS and PHP readers. See [Python](https://github.com/zazzcode/zazzles/issues/752#issuecomment-8120738620) and [JS and TS](https://github.com/zazzcode/zazzles/issues/784#issuecomment-8121220943) for remaining gaps. Merging the new bug standard changed no source files.
+
+## First review
+
+Check quoted delimiters in attributes, a prior field outside the current line and the evidence bound, child templates (tag and function calls), tilde trim markers and an explicit HTML strategy. The second group of `TestTwigEmittedHTML` cases exercises those five findings. The reader must keep original source spans and leave uncertain placement visible.

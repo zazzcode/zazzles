@@ -63,7 +63,24 @@ Each is a gap and is pinned in `TestPythonInlineArgumentsOnlyDictionary` or `Tes
 
 ## Cross-reader comparison
 
-**Placeholder:** the lead fills in the comparison with the JavaScript/TypeScript, PHP and Java readers from the separate probe (766-X).
+The defect without syntax: a call renders a template from a text and named values. The record, or the gap on the route, disappears
+when the text or the values are passed in a less usual but accepted way. Offline probes at `bd9ac46cd`; the other readers are
+unchanged from stage `a292a47c1`. Each probe ran the plain form as a control next to the variant.
+
+| Reader | Operation | Same defect? | Tracked in |
+|---|---|---|---|
+| Python | `source=`, `**ctx` | Yes | This change |
+| PHP | A named argument on any call, such as `render(view: …)` and `shell_exec(command: …)` | Yes, wider: the name of the argument is read instead of its value | [Issue 798](https://github.com/zazzcode/zazzles/issues/798) |
+| PHP | Data as a spread array `[...$ctx]` or an unpacked argument list | Yes, without a gap | [Issue 799](https://github.com/zazzcode/zazzles/issues/799) |
+| PHP | `$ctx`, `array_merge`, `compact`, `[...$ctx, 't' => 'x']` | No: the record is kept | – |
+| JavaScript and TypeScript | `res.render(...args)`, template text through `.call` or `.apply` | Yes | [Issue 800](https://github.com/zazzcode/zazzles/issues/800) |
+| JavaScript and TypeScript | `{...ctx}`, `ctx`, `{...req.query}`, `Object.assign` | No: the record is kept | – |
+| JavaScript and TypeScript | Template text rendered with data in code, `ejs.render(text, data)` | Another defect: no record in the plain form either | [Issue 801](https://github.com/zazzcode/zazzles/issues/801) |
+| Java | Handlebars text through `compile(TemplateSource)` or `compileInline` with delimiters | Yes | [Issue 802](https://github.com/zazzcode/zazzles/issues/802) |
+| Java | Template data | Not applicable: the reader has no template XSS, and Java has no named arguments or unpacking | – |
+
+A rule that the readers can share: arguments that a reader did not place on a parameter give a gap at the call, never nothing.
+How arguments are written stays with each reader.
 
 ## Verification
 

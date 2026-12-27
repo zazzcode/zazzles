@@ -282,8 +282,16 @@ Found on 2026-12-27, each also changed only with the owner's approval:
 - `behavior.md` ("Start with the overview") puts the questions for the owner, with the possible answers, into the pull
   requests of the upgrades. D-3 puts a held decision and the line that answers it on the pull request of the plan; a
   dependent pull request cites the answer (D-5).
+  The same card ("PR body") says: "What needs an approval is not done, and stands in the PR with the reason." By D-2,
+  what a merge can decide is prepared as a marked draft; only what a merge cannot answer is not done. The sentence
+  also stands in the [overview specification](pull-request-overview.md) and in the test `overview_guidance_test.go`
+  of `agent/install`, which change with it.
 - `migration.md` says to implement and test "without waiting for owner approval" and to carry the design through to a
   tested draft. With "Prepare only the compatible upgrades", or above a set size, no migration is prepared.
+
+This list is what was found so far, and not a limit. The build searches every card, guide and specification of the
+framework for the sentences that make work wait, hold it or leave it undone for an approval. It settles each one
+that contradicts D-1 or D-2, with the owner's approval.
 
 ## 5. Acceptance criteria
 

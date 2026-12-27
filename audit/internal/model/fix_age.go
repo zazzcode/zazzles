@@ -29,16 +29,6 @@ func (f Fix) YoungClears(id string) bool {
 	return slices.ContainsFunc(f.TooNew, func(t TooNew) bool { return t.ClearsID(id) })
 }
 
-// OnlyYoungClears reports whether a release that is too new clears an advisory that the target leaves open. An
-// advisory whose ranges end in different ways can be unresolved though they do not hold the target.
-func (l Library) OnlyYoungClears(a Advisory) bool {
-	if !l.Fix.YoungClears(a.IDs[0]) || !slices.Contains(l.Fix.Unresolved, a.IDs[0]) {
-		return false
-	}
-	inside, understood := MavenMatchRange(l.Fix.Target, a.Affected)
-	return l.Fix.Target == "" || inside || !understood
-}
-
 // maxNamedAdvisories bounds the IDs that a text about a release names.
 const maxNamedAdvisories = 5
 
@@ -90,7 +80,8 @@ func clearsText(l Library, t TooNew) string {
 	return fmt.Sprintf("clears %d of %d %s", len(t.Clears), len(l.Advisories), noun)
 }
 
-// besideText compares a release that is too new with the fix target.
+// besideText compares a release that is too new with the fix target. An advisory whose ranges end in different ways can
+// be unresolved though they do not hold the target, so the ranges decide what the target leaves open.
 func besideText(l Library, t TooNew) string {
 	f := l.Fix
 	if f.Target == "" {
@@ -99,7 +90,8 @@ func besideText(l Library, t TooNew) string {
 	target := "the fix target " + codeSpan(f.Target) + stepSize(f.Change, " (%s)")
 	var open []string
 	for _, a := range l.Advisories {
-		if id := a.IDs[0]; t.ClearsID(id) && l.OnlyYoungClears(a) {
+		inside, understood := MavenMatchRange(f.Target, a.Affected)
+		if id := a.IDs[0]; t.ClearsID(id) && slices.Contains(f.Unresolved, id) && (inside || !understood) {
 			open = append(open, codeSpan(id))
 		}
 	}

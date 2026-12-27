@@ -370,6 +370,26 @@ func TestMavenYoungReleaseOfTwoRecords(t *testing.T) {
 	}
 }
 
+// 1.34 is old and clears the first advisory, a young 2.0.9 and an old 2.1.3 clear the second, and none clears both. The page
+// says that, and not that no release clears the first.
+func TestMavenYoungReleaseBesideConflict(t *testing.T) {
+	parallel(t)
+	out, _ := oneProbe(t, []string{"1.33", "1.34", "2.0.9", "2.1.3"}, map[string]string{"1.34": oldRelease, "2.0.9": youngRelease, "2.1.3": oldRelease},
+		[]string{"0 <1.34, 2.0 <3", "0 <2.0.9, 2.1 <2.1.3"})
+	if fix := snakeyaml(t, out); fix.Target != "" || len(fix.TooNew) != 1 || fix.TooNew[0].Target != "2.0.9" {
+		t.Errorf("%+v", fix)
+	}
+	page := mavenReports(t, out)["report.html"]
+	for _, want := range []string{"It clears 1 of 2 advisories; no older release is a fix target.", "no later stable release of the same kind on Maven Central clears all such advisories."} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page does not say %q", want)
+		}
+	}
+	if strings.Contains(page, "cleared by no later stable release") {
+		t.Error("the page says that no release clears an advisory")
+	}
+}
+
 // The page does not say of a release whose time it gives that its age is not known, and it says so of another one.
 func TestMavenNextReleaseAge(t *testing.T) {
 	parallel(t)

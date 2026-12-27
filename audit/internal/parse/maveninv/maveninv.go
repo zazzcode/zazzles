@@ -115,10 +115,7 @@ func Affected(raw []byte) []string {
 // rests names the releases that the answer rests on: the target, or, without one, the lowest release that clears
 // each deciding advisory. Rule: without any of the other releases, the answer is the same.
 func publishedFix(l model.Library, releases []string) (fix model.Fix, rests []string) {
-	candidates := slices.DeleteFunc(slices.Clone(releases), func(r string) bool {
-		return !model.MavenEligible(l.Version, r) || model.MavenCompare(r, l.Version) <= 0
-	})
-	slices.SortStableFunc(candidates, model.MavenCompare)
+	candidates := laterReleases(l.Version, releases)
 	deciding := slices.DeleteFunc(slices.Clone(l.Advisories), func(a model.Advisory) bool {
 		return !slices.ContainsFunc(candidates, func(r string) bool { return resolves(l.Version, a, r) })
 	})
@@ -142,6 +139,15 @@ func publishedFix(l model.Library, releases []string) (fix model.Fix, rests []st
 		}
 	}
 	return fix, rests
+}
+
+// laterReleases are the releases that may take the place of the installed version, the lowest first.
+func laterReleases(installed string, releases []string) []string {
+	later := slices.DeleteFunc(slices.Clone(releases), func(r string) bool {
+		return !model.MavenEligible(installed, r) || model.MavenCompare(r, installed) <= 0
+	})
+	slices.SortStableFunc(later, model.MavenCompare)
+	return later
 }
 
 // resolves reports whether an advisory that names a fixed version for the installed one leaves a release out. It
@@ -168,11 +174,16 @@ type Facts struct {
 	Unread       int // no range that Audit can read
 	Outside      int // its ranges do not hold the version here
 	Named        int // it names a fixed version for the installed version, and still holds the version here
+	Untold       int // as Named, but no release list is there and a release was left out as too new, so what clears it is not known
 	Later        int // it names a fixed version above the version here, only for another range
 	NoEnd        int // a range has no end, and none that ends above the version here has a fixed version
 	LastAffected int // its last range ends in a last affected version
 	// LastVersions has the last affected versions of LastAffected, each once, in order.
 	LastVersions []string
+	// Cleared counts the advisories of Named that a later release of the list clears, young or old. Together is
+	// set when one such release clears all of Named.
+	Cleared  int
+	Together bool
 	// Clear is set when no range of any advisory of the installed version holds the version here.
 	Clear bool
 	// Listed is set when the release list of the package was there to read. Without it, nothing below is known.
@@ -195,21 +206,37 @@ type Facts struct {
 
 // FactsOf reads the advisories of a package against its saved releases, which it finds by name.
 // Rule: Next is tested against every advisory of the installed version, so that it never brings back what the
-// target cleared. An advisory that only a release that is too new clears is in no count. The run did not ask for the advisories of Next itself, so nothing here says that it has none.
+// target cleared. The run did not ask for the advisories of Next itself, so nothing here says that it has none.
+// Rule: what the releases clear is asked of the list and the ranges, never of Fix.TooNew, which does not hold every young release.
 func FactsOf(l model.Library, releases map[string][]string) Facts {
 	here := cmp.Or(l.Fix.Target, l.Version)
 	outside := func(version string) bool {
 		return !slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return !LeavesOut(a, version) })
 	}
 	f := Facts{Clear: outside(here)}
+	versions, listed := releases[l.Name]
+	var named []model.Advisory
 	for _, a := range l.Advisories {
-		if (l.Fix.Target == "" || slices.Contains(l.Fix.Unresolved, a.IDs[0])) && !l.OnlyYoungClears(a) {
-			f.count(l.Version, here, a)
+		if before := f.Named; l.Fix.Target == "" || slices.Contains(l.Fix.Unresolved, a.IDs[0]) {
+			if f.count(l.Version, here, a); f.Named > before {
+				named = append(named, a)
+			}
 		}
 	}
+	if !listed && len(l.Fix.TooNew) > 0 {
+		f.Named, f.Untold = 0, f.Named
+	}
+	candidates := laterReleases(l.Version, versions)
+	for _, a := range named {
+		if slices.ContainsFunc(candidates, func(r string) bool { return LeavesOut(a, r) }) {
+			f.Cleared++
+		}
+	}
+	f.Together = len(named) > 0 && slices.ContainsFunc(candidates, func(r string) bool {
+		return !slices.ContainsFunc(named, func(a model.Advisory) bool { return !LeavesOut(a, r) })
+	})
 	slices.SortFunc(f.LastVersions, model.MavenCompare)
 	f.LastVersions = slices.Compact(f.LastVersions)
-	versions, listed := releases[l.Name]
 	if f.Listed = listed; f.Clear {
 		return f
 	}

@@ -75,11 +75,11 @@ func TestAgedFix(t *testing.T) {
 func TestAgedFixOfTwoRecords(t *testing.T) {
 	for _, c := range []struct {
 		name, at2, at3 string // the times of 2.0 and 3.0, "" for a release that is not listed
-		want           string // target, too new, open for the young one alone
+		want           string // target, too new, what the text says beside the young one
 	}{
-		{"2.0 is old", old, "", "2.0 [] false"},
-		{"2.0 is young", young, "", " [2.0] true"},
-		{"2.0 is young and 3.0 is old", young, old, "3.0 [2.0] false"},
+		{"2.0 is old", old, "", "2.0 [] "},
+		{"2.0 is young", young, "", " [2.0] no older release is a fix target."},
+		{"2.0 is young and 3.0 is old", young, old, "3.0 [2.0] the fix target `3.0` (major) clears the same."},
 	} {
 		l := model.Library{Name: "org.yaml:snakeyaml", Version: "1.33", Advisories: []model.Advisory{advisoryOf("CVE-2026-1111", "1.33", "<2.0 || <=1.33")}}
 		r := inventory.Releases{Name: l.Name, Versions: []string{"1.33", "2.0"}, Changed: young}
@@ -96,7 +96,8 @@ func TestAgedFixOfTwoRecords(t *testing.T) {
 				t.Errorf("%s: %+v", c.name, n)
 			}
 		}
-		if got := fmt.Sprint(l.Fix.Target, " ", names, " ", l.OnlyYoungClears(l.Advisories[0])); got != c.want || l.Fix.AgeReason != "" {
+		_, beside, _ := strings.Cut(model.FixAgeText(l), "advisory; ")
+		if got := fmt.Sprint(l.Fix.Target, " ", names, " ", beside); got != c.want || l.Fix.AgeReason != "" {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}

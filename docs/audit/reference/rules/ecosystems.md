@@ -553,7 +553,9 @@ Such a release is no fix target:
 - Audit does not read when it was published. The page says so when the release can be younger than the minimum release age.
 - An advisory that ends in a last affected version does not say that the next release is fixed.
 
-Without `raw/` the page has no list of releases and names none.
+When the page says that no later release clears an advisory, or all of them together, it has asked the saved list of releases, with
+those that are too young. Without `raw/` the page has no list of releases and names none. Beside a release that is too young it then
+says only how many open advisories name a fixed version.
 
 Each target is worked out for one package alone, so the targets of one project need not fit together. A
 plan that fits together is the work of the recommendations, which Audit does not yet make for Maven.

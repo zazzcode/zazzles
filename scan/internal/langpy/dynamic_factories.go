@@ -287,50 +287,6 @@ func (f *pythonFlow) staticCallable(call *sitter.Node) *pythonBoundCallable {
 	return nil
 }
 
-func (f *pythonFlow) constantCondition(n *sitter.Node) (bool, bool) {
-	if outcome, known := f.methodCondition(n); known {
-		return outcome, true
-	}
-	if n == nil {
-		return false, false
-	}
-	// Only literal/closure comparisons and their Boolean combinations are folded.
-	// Calls, request predicates and unknown bindings retain the existing may-paths.
-	var allowed func(*sitter.Node) bool
-	allowed = func(n *sitter.Node) bool {
-		if n == nil {
-			return false
-		}
-		switch n.Kind() {
-		case "identifier":
-			v, ok := f.env[pyText(f.module, n)]
-			return ok && v.constant && !v.guessed
-		case "string", "true", "false", "integer":
-			return true
-		case "comparison_operator", "boolean_operator", "not_operator":
-			for i := uint(0); i < n.NamedChildCount(); i++ {
-				if !allowed(n.NamedChild(i)) {
-					return false
-				}
-			}
-			return true
-		}
-		return false
-	}
-	if !allowed(n) {
-		return false, false
-	}
-	count := 0
-	h := &pythonStatic{set: f.set, module: f.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count}
-	for k, v := range f.env {
-		if v.constant {
-			h.env[k] = staticText(v.literal)
-		}
-	}
-	v := h.eval(n)
-	return staticTruth(v), v.known
-}
-
 func (f *pythonStatic) taint(v *pythonStaticValue, n *sitter.Node, detail string) {
 	if v.tainted != nil {
 		*v.tainted = true

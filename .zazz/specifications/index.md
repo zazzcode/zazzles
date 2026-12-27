@@ -70,7 +70,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-25 | Code Scan | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | In review (PR #663) |
 | 2026-12-25 | Code Scan | [PHP reader layout](scan/php-reader-layout.md) | In work |
 | 2026-12-25 | Code Scan | [Python call and route context](scan/python-call-context.md) | In work |
-| 2026-12-25 | Code Scan | [Python reading repairs](scan/python-reading-repairs.md) | In work: slice 1 of 4 merged (PR #668) |
+| 2026-12-25 | Code Scan | [Python reading repairs](scan/python-reading-repairs.md) | In work: slices 1 and 2 merged (PR #668, #739), slice 5 in review (PR #771) |
 | 2026-12-25 | Code Scan | [Python value collection by responsibility](scan/python-value-layout.md) | In work |
 | 2026-12-25 | Code Scan | [JavaScript and Python reader files](scan/reader-file-layout.md) | In work |
 | 2026-12-25 | Code Scan | [Runner names and single-entry reports](scan/runner-ownership.md) | In work |

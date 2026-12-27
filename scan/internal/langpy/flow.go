@@ -22,6 +22,7 @@ type pythonBoundCallable struct {
 	fn       *sitter.Node
 	closure  map[string]pythonValue
 	evidence []analysis.Evidence
+	indirect bool // the call does not show all arguments
 	open     bool // another import can give another function (importOpen)
 }
 
@@ -39,6 +40,7 @@ type pythonValue struct {
 	fields          map[string]pythonValue
 	literal         string
 	constant        bool
+	known           string   // the kind of the literal that this value surely is (known_values.go)
 	choices         []string // the texts of a constant with no single one (constantLookup)
 	binding, table  string
 	driver          string
@@ -134,7 +136,13 @@ type pythonFlow struct {
 	// arguments were read before, so their calls are not noted again.
 	entered uintptr
 	repeats bool
-	budget  *methodBudget // of the calls that followed_methods.go runs, else nil
+	// read holds which calls were read (statement_calls.go), and aloneBudget the limit of those
+	// that a function which is read on its own reads there.
+	read        *readCalls
+	aloneBudget *methodBudget
+	// alone: this reads such a call. A lambda or a comprehension in it then has its own names.
+	alone  bool
+	budget *methodBudget // of the calls that followed_methods.go runs, else nil
 }
 
 func pyBody(n *sitter.Node) *sitter.Node {
@@ -200,8 +208,13 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	work, lateWork := 0, 0
 	followed := wsgiFollowed{}
-	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}, aloneBudget: &methodBudget{what: budgetAlone}}
 	defer f.closeEntry()
+	defer func() {
+		if f.aloneBudget.cut != nil {
+			f.keepGaps([]analysis.Gap{*f.aloneBudget.cut})
+		}
+	}()
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
@@ -224,7 +237,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 			f.env[k] = pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_value_unresolved", Detail: "Value definition is not resolved: " + k, At: v.evidence[0].Span}}}
 			continue
 		}
-		value := pythonValue{literal: v.text, constant: true, evidence: v.evidence}
+		value := v.value()
 		if !taken {
 			value.file = k
 		}
@@ -235,7 +248,9 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.parameters(r.fn)
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
 	if body := r.fn.ChildByFieldName("body"); r.fn.Kind() == "lambda" {
+		since := f.begin()
 		f.eval(body)
+		f.readRest(since, nil, body)
 	} else {
 		f.block(body)
 	}
@@ -296,6 +311,13 @@ func (f *pythonFlow) merge(branches ...*pythonFlow) {
 			} else {
 				v = pyJoin(v, pythonValue{unknown: true}, 0)
 			}
+		}
+		v.known = ""
+		if first := branches[0].env[key]; !slices.ContainsFunc(branches, func(b *pythonFlow) bool {
+			other := b.env[key]
+			return other.known != first.known || other.literal != first.literal
+		}) {
+			v.known = first.known
 		}
 		f.env[key] = v
 	}

@@ -16,7 +16,7 @@ func runtimeContext(m manifest) *model.RuntimeContext {
 }
 
 // runtimeNames are the runtimes --runtime accepts.
-var runtimeNames = []string{"node", "python", "php"}
+var runtimeNames = []string{"node", "python", "php", "java"}
 
 // runtimeQuery prints findings.runtimes as JSON lines: a header with the bundle scope, the
 // assessment marker, the schedule, the limits and the availability statements, then each summary
@@ -75,7 +75,10 @@ func (q *queryBundle) runtimeQuery(o queryOptions) ([]outLine, error) {
 			{"environment", row.Environment}, {"context", row.Context}, {"status", row.Status}, {"reasons", row.Reasons},
 			{"governing", row.Governing}, {"lines", row.Lines}, {"listed", row.Listed}, {"conflict", row.Conflict}}
 		line = line.add("suggested", row.Suggested).add("suggested_end", row.SuggestedEnd).add("suggested_reason", row.SuggestedReason).
-			add("fallback", row.Fallback).add("fallback_end", row.FallbackEnd)
+			add("fallback", row.Fallback).add("fallback_end", row.FallbackEnd).add("vendor", row.Vendor)
+		if len(row.Sources) > 0 {
+			line = append(line, entry{"sources", row.Sources})
+		}
 		if o.declarations {
 			var full []model.RuntimeDeclaration
 			for _, id := range row.Declarations {

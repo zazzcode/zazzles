@@ -54,17 +54,34 @@ func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceM
 	return m
 }
 
-func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]value, []analysis.Evidence) {
+func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]value, map[string]string, []analysis.Evidence) {
 	env := map[string]value{}
+	// Only direct literal properties prove emitted bytes. Spreads and
+	// computed keys can replace any earlier property.
+	literals := map[string]string{}
 	var bindings []analysis.Evidence
 	if locals.Kind() == "object" {
 		for i := uint(0); i < locals.NamedChildCount(); i++ {
 			pair := locals.NamedChild(i)
 			key, expression := pair.ChildByFieldName("key"), pair.ChildByFieldName("value")
+			if pair.Kind() == "comment" {
+				continue
+			}
 			if key != nil && expression != nil {
-				env[key.Utf8Text(f.module.src)] = f.eval(expression)
+				name := key.Utf8Text(f.module.src)
+				if key.Kind() != "property_identifier" {
+					clear(literals)
+				} else if text, ok := pathLiteral(expression, f.module.src); ok && !strings.Contains(text, "\\") {
+					literals[name] = text
+				} else {
+					delete(literals, name)
+				}
+				env[name] = f.eval(expression)
 			} else if pair.Kind() == "shorthand_property_identifier" {
+				delete(literals, pair.Utf8Text(f.module.src))
 				env[pair.Utf8Text(f.module.src)] = f.eval(pair)
+			} else {
+				clear(literals)
 			}
 		}
 	}
@@ -92,7 +109,7 @@ func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]
 		}
 		visit(registration.tree.RootNode())
 	}
-	return env, bindings
+	return env, literals, bindings
 }
 
 func (f *flow) templateExpression(m *sourceModule, locals *sitter.Node, expression *sitter.Node, env map[string]value) value {

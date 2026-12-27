@@ -267,29 +267,57 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 		unknown()
 		return
 	}
-	env, bindings := f.templateLocals(m, args.NamedChild(1))
+	env, literals, bindings := f.templateLocals(m, args.NamedChild(1))
+	var markup parse.RenderedHTML
+	cursor := 0
 	config = append(config, bindings...)
 	for _, match := range pattern.FindAllStringSubmatchIndex(file.Text, -1) {
 		mode := file.Text[match[2]:match[3]]
 		raw := file.Text[match[4]:match[5]]
 		expression := strings.TrimSpace(raw)
+		literal := file.Text[cursor:match[0]]
+		if ext == "ejs" && ejsCode.MatchString(literal) {
+			// A scriptlet can rebind locals or decide whether a field runs.
+			clear(literals)
+			literal = ejsCode.ReplaceAllString(literal, "")
+		}
+		markup.Literal(literal)
+		cursor = match[1]
 		if expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") {
+			clear(literals)
 			continue
 		}
 		start := match[4] + len(raw) - len(strings.TrimLeft(raw, " \t\r\n"))
 		end := start + len(expression)
 		node := parse.NodeAt(m.tree.RootNode(), start, end)
 		if node == nil {
+			markup.Field("", false, false)
 			f.gaps = append(f.gaps, f.gap("template_expression_unresolved", "template output expression is not resolved", call))
 			continue
 		}
 		v := f.templateExpression(m, args.NamedChild(1), node, env)
 		escaped := (ext == "ejs" && mode == "=") || ((ext == "hbs" || ext == "handlebars") && mode == "") || ((ext == "pug" || ext == "jade") && mode == "#")
-		context := parse.HTMLOutputContext(file.Text[:match[0]])
+		sink := parse.TextRange(file, match[0], match[1], "template_output")
+		context := "unknown"
 		if ext == "pug" || ext == "jade" {
 			context = pugOutputContext(file.Text[:match[0]])
+		} else {
+			if prefix, ok := markup.Prefix(); ok {
+				context = parse.HTMLOutputContext(prefix)
+			} else {
+				v.gaps = append(slices.Clip(v.gaps), analysis.Gap{Kind: "render_protection_unresolved", Detail: "An earlier field can change where this value appears. Check the markup before this field.", At: sink.Span})
+			}
+			text, known := literals[expression]
+			// An escaped Handlebars field can still hold a SafeString.
+			escapesMarkup := escaped
+			if ext != "ejs" && !known {
+				escapesMarkup = escaped && len(v.deps) > 0 && !slices.ContainsFunc(v.deps, f.handlebarsSafeString)
+			}
+			markup.Field(text, known && len(v.deps) == 0, escapesMarkup)
+			if node.Kind() != "identifier" {
+				clear(literals)
+			}
 		}
-		sink := parse.TextRange(file, match[0], match[1], "template_output")
 		extra := append(append([]analysis.Evidence{}, config...), f.module.evidence("template_render", call))
 		extra = append(extra, parse.RenderMarkup(file, match[0], match[1]))
 		before := len(f.uses)

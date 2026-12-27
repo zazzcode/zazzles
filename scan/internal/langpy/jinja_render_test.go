@@ -86,3 +86,32 @@ func TestPythonJinjaRenderContexts(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonJinjaRenderPlacement(t *testing.T) {
+	const start = aroundFlask + "from jinja2 import Template\n@app.get('/v0')\ndef v0():\n    text = Template("
+	const end = ",autoescape=True).render(q=request.args['value'], on=False)\n    return "
+	for _, tc := range []struct{ name, template, result, context string }{
+		{"variable setting", "{% autoescape on %}{{ q }}{% endautoescape %}", "text", ""},
+		{"comment", "<scr{# note #}ipt>{{ q }}</script>", "text", "script"},
+		{"whitespace control", "<scr  {#- note -#}  ipt>{{ q }}</script>", "text", "script"},
+		{"directive", "<scr{% autoescape true %}ipt>{{ q }}{% endautoescape %}</script>", "text", "script"},
+		{"outer script", "{{ q }}", "f'<script>{text}</script>'", "script"},
+		{"outer link", "{{ q }}", "f'<a href=\"{text}\">'", "url"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := checkEntries(t, start+"'"+tc.template+"'"+end+tc.result+"\n", "GET /v0 xss=unknown")
+			u := usesOf(r, "xss_candidate", "")
+			if len(u) != 1 || len(u[0].XSS.Paths) != 1 {
+				t.Fatal("expected one render path")
+			}
+			path := u[0].XSS.Paths[0]
+			if tc.context == "" {
+				if len(u[0].Gaps) == 0 {
+					t.Error("missing gap for variable option")
+				}
+			} else if u[0].XSS.OutputContext != tc.context || path.OutputContext != tc.context || path.Protection != "unknown" {
+				t.Errorf("output %s, path %s %s", u[0].XSS.OutputContext, path.OutputContext, path.Protection)
+			}
+		})
+	}
+}

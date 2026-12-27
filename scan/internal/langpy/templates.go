@@ -14,25 +14,33 @@ import (
 )
 
 var pythonJinjaOutput = regexp.MustCompile(`(?s)\{\{\s*(.*?)\s*\}\}`)
-var pythonJinjaComment = regexp.MustCompile(`(?s)\{#.*?#\}`)
+
+// Comments and block tags emit no text. A minus sign at either end
+// also consumes the adjacent whitespace.
+var pythonJinjaComment = regexp.MustCompile(`(?s)(?:\s*\{#-|\{#).*?(?:-#\}\s*|#\})`)
+var pythonJinjaBlock = regexp.MustCompile(`(?s)(?:\s*\{%-|\{%).*?(?:-%\}\s*|%\})`)
 var pythonJinjaTag = regexp.MustCompile(`(?s)\{%\s*(.*?)\s*%\}`)
 
 func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context string, extra []analysis.Evidence) {
 	if len(v.deps) == 0 {
 		return
 	}
+	var placements []string
 	if context == "html_text" {
-		context = f.expressionContext(v, context)
+		context, placements = f.expressionContext(v, context)
 	}
 	v.gaps = append(v.gaps, f.guardGaps(v)...)
 	deps := []analysis.Dependency{}
 	paths := []analysis.XSSPath{}
 	hasRaw, hasUnknown := false, false
 	stored := false
-	for _, d := range v.deps {
+	for i, d := range v.deps {
 		pathContext := context
-		if d.dep.OutputContext != "" && (context == "mixed" || context == "html_text") {
-			pathContext = d.dep.OutputContext
+		if d.dep.OutputContext != "" {
+			if placements != nil {
+				pathContext = placements[i]
+			}
+			d.dep.OutputContext = pathContext
 		}
 		p := d.protection
 		if p == "text_encoded" {
@@ -342,10 +350,12 @@ func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, va
 	}
 	// A tag that changes the bindings can write any input, even if the
 	// names in the visible substitutions only refer to one of them.
-	page.literal = pythonJinjaComment.ReplaceAllString(page.literal, " ")
+	page.literal = pythonJinjaComment.ReplaceAllString(page.literal, "")
 	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(page.literal, -1) {
 		switch jinjaDirective(tag[1]) {
-		case "autoescape true", "autoescape on", "autoescape false", "autoescape off", "endautoescape":
+		case "autoescape true", "autoescape false", "endautoescape":
+			// Only literal booleans are flags here. Jinja can resolve
+			// names such as on and off from the render arguments.
 		default:
 			return unknown("Jinja block may change the render bindings")
 		}
@@ -387,7 +397,9 @@ func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, va
 			v = f.projectValue(v, key, call)
 		}
 		gaps := len(v.gaps)
-		v, context, _ := f.jinjaOutput(call, page.literal, match[0], parts[1:], v, page.templateEscape == "encoded", false)
+		v, _, _ = f.jinjaOutput(call, page.literal, match[0], parts[1:], v, page.templateEscape == "encoded", false)
+		markup := pythonJinjaBlock.ReplaceAllString(page.literal[:match[0]], "")
+		context := parse.HTMLOutputContext(markup)
 		if len(v.gaps) > gaps {
 			unresolved = "Jinja filter may use other render inputs"
 		}
@@ -455,9 +467,13 @@ func pyStaticString(m *pythonModule, n *sitter.Node) (string, bool) {
 	}
 	return "", false
 }
-func (f *pythonFlow) expressionContext(v pythonValue, fallback string) string {
+
+// Return the common context as well as the effective placement of each
+// substitution. A response may embed rendered text in a script or URL.
+func (f *pythonFlow) expressionContext(v pythonValue, fallback string) (string, []string) {
 	contexts := map[string]bool{}
-	for _, d := range v.deps {
+	var placements []string
+	for i, d := range v.deps {
 		context := fallback
 		for _, e := range d.dep.Transfers {
 			m := f.set.modules[e.Span.File]
@@ -483,16 +499,22 @@ func (f *pythonFlow) expressionContext(v pythonValue, fallback string) string {
 				}
 			}
 		}
-		if d.dep.OutputContext != "" && (context == "html_text" || d.dep.OutputContext != "html_text") {
-			context = d.dep.OutputContext
+		if d.dep.OutputContext != "" {
+			if placements == nil {
+				placements = make([]string, len(v.deps))
+			}
+			if context == "html_text" || context == "html_attribute" && d.dep.OutputContext != "html_text" {
+				context = d.dep.OutputContext
+			}
+			placements[i] = context
 		}
 		contexts[context] = true
 	}
 	if len(contexts) > 1 {
-		return "mixed"
+		return "mixed", placements
 	}
 	for c := range contexts {
-		return c
+		return c, placements
 	}
-	return fallback
+	return fallback, placements
 }

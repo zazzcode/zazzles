@@ -20,3 +20,5 @@ The eighth file documents constructed templates in the Python guide. Stop after 
 ## Implementation and review change log
 
 Pass 1 covers comments and tag spacing, rebindings and custom delimiters that can select another field, and the individual path contexts in mixed markup.
+
+Pass 2 limits constructed template flags to literal booleans. Markup excludes comments and control tags. A response that embeds rendered HTML contributes the effective context used for each path.

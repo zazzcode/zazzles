@@ -66,10 +66,12 @@ func (t *twigScope) apply(kind, name string, args []phpValue, at analysis.Eviden
 		case "include", "source":
 			if name == "include" && len(args) > 0 {
 				vars := t.vars
+				var added map[string]phpValue
 				if len(args) > 1 {
-					vars = phpJoinProps(vars, args[1].fields)
+					added = args[1].fields
+					vars = phpJoinProps(vars, added)
 				}
-				t.include(args[0], vars, at)
+				t.include(args[0], vars, added, at)
 			} else {
 				t.templateGap(at, "Twig source or template name is unresolved")
 			}

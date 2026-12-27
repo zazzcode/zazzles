@@ -429,6 +429,9 @@ func (s *phpSet) linkStorage(out *analysis.AnalysisReport) {
 					nd.StorageKey = d.StorageKey
 					nd.Transfers = append(append([]analysis.Evidence{}, nd.Transfers...), d.Transfers...)
 					protection := phpStoredPathProtection(read, source.protection, pathContext)
+					if s.twig.unplaced[u.ID] && protection != "raw" {
+						protection = "unknown" // encoding before the write protects only in a known place
+					}
 					if protection == "raw" && rawKey == "" {
 						rawKey = d.StorageKey
 					}

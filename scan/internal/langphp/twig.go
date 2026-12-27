@@ -18,6 +18,8 @@ type twigInventory struct {
 	files      map[string]bool
 	text       *parse.TextSources
 	extensions map[*symfonyProject]map[string]twigExtension
+	// unplaced has the records of raw fields without a known place, for linkStorage.
+	unplaced map[string]bool
 }
 
 func newTwigInventory(files []string, root string, inputs *analysis.InputRecorder) twigInventory {
@@ -25,36 +27,23 @@ func newTwigInventory(files []string, root string, inputs *analysis.InputRecorde
 	for _, file := range files {
 		allowed[file] = true
 	}
-	return twigInventory{files: allowed, text: parse.NewObservedTextSources(root, inputs, "template"), extensions: map[*symfonyProject]map[string]twigExtension{}}
+	return twigInventory{files: allowed, text: parse.NewObservedTextSources(root, inputs, "template"), extensions: map[*symfonyProject]map[string]twigExtension{}, unplaced: map[string]bool{}}
 }
 
 type twigScope struct {
 	flow     *phpFlow
 	call     *sitter.Node
 	vars     map[string]phpValue
-	active   *twigMarkup
-	literals map[string]string
+	data     map[string]twigWrite // what is known about a name, where its value does not say it
+	page     *twigPage            // the template that is read
+	whole    *twigNode            // the expression whose result the current tag writes
+	target   *twigPage            // where an included template is written
 	visiting map[string]bool
 	recorded map[analysis.Span]int
 }
 
-func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue, index int) {
-	t := twigScope{flow: f, call: call, vars: maps.Clone(context.fields), visiting: map[string]bool{}, recorded: map[analysis.Span]int{}}
-	// Keep proof of the emitted characters separate from the input dependencies.
-	if args := phpArgs(call); index < len(args) && args[index] != nil && args[index].Kind() == "array_creation_expression" {
-		t.literals = map[string]string{}
-		parts, _ := f.arrayParts(args[index])
-		for _, part := range parts {
-			if part.Spread || part.Name == "" || strings.Contains(part.Name, "\\") {
-				clear(t.literals)
-			} else if text, ok := phpStringLiteral(f.module, part.Value); ok && !strings.Contains(text, "\\") {
-				t.literals[part.Name] = text
-			} else {
-				delete(t.literals, part.Name)
-			}
-		}
-	}
-	delete(t.literals, "app")
+func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue, data map[string]twigWrite) {
+	t := twigScope{flow: f, call: call, vars: maps.Clone(context.fields), data: data, target: &twigPage{}, visiting: map[string]bool{}, recorded: map[analysis.Span]int{}}
 	// Repeated rendering of one template in this entry adds paths to the
 	// existing interpolation rather than duplicating its sink identity.
 	for i, use := range f.report.Uses {
@@ -66,6 +55,7 @@ func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue,
 		t.vars = map[string]phpValue{}
 	}
 	t.vars["app"] = phpValue{binding: "twig_app"}
+	delete(t.data, "app")
 	cfg := f.symfony.configs[path.Join(f.symfony.root, "config/packages/twig.yaml")]
 	globals := symfonyYAMLValue(symfonyYAMLValue(cfg.value, "twig"), "globals")
 	if globals != nil && globals.Kind == yaml.MappingNode {
@@ -74,7 +64,7 @@ func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue,
 			if node.Kind != yaml.ScalarNode {
 				continue
 			}
-			delete(t.literals, name)
+			delete(t.data, name)
 			value := node.Value
 			if class, service := strings.CutPrefix(value, "@"); service {
 				t.vars[name] = f.autowireSymfony(class, call)
@@ -126,12 +116,16 @@ func (t *twigScope) scan(name phpValue, at analysis.Evidence) {
 	}
 	t.visiting[file] = true
 	defer delete(t.visiting, file)
+	t.page = t.target
 	t.scanRegions(source)
 }
 
+// twigRegion is a piece of a template: text, or a tag with its first delimiter
+// character as its kind. unread marks one that Twig can end at another place.
 type twigRegion struct {
 	kind, expression string
 	start, end       int
+	unread           bool
 }
 
 func twigRegions(src string) []twigRegion {
@@ -152,7 +146,7 @@ func twigRegions(src string) []twigRegion {
 		default:
 			continue
 		}
-		last := twigRegionEnd(src, i+2, end, kind)
+		last, unread := twigRegionEnd(src, i+2, end, kind)
 		if last < 0 {
 			break
 		}
@@ -160,32 +154,40 @@ func twigRegions(src string) []twigRegion {
 			regions = append(regions, twigRegion{kind: "text", expression: src[start:i], start: start, end: i})
 		}
 		expr := strings.TrimSpace(src[i+2 : last])
-		if len(expr) > 0 && strings.ContainsAny(src[i+2:i+3], "-~") {
+		if expr != "" && strings.ContainsRune("-~", rune(src[i+2])) {
 			expr = strings.TrimSpace(expr[1:])
 		}
-		if len(expr) > 0 && strings.ContainsAny(src[last-1:last], "-~") {
+		if expr != "" && strings.ContainsRune("-~", rune(src[last-1])) {
 			expr = strings.TrimSpace(expr[:len(expr)-1])
 		}
-		regions = append(regions, twigRegion{kind: string(kind), expression: expr, start: i, end: last + 2})
+		regions = append(regions, twigRegion{kind: string(kind), expression: expr, start: i, end: last + 2, unread: unread})
 		i = last + 1
 		start = i + 1
 	}
 	if start < len(src) {
-		regions = append(regions, twigRegion{kind: "text", expression: src[start:], start: start, end: len(src)})
+		rest := src[start:]
+		// Without a last tag, a delimiter in the rest opens a tag that never ends.
+		unread := strings.Contains(rest, "{{") || strings.Contains(rest, "{%") || strings.Contains(rest, "{#")
+		regions = append(regions, twigRegion{kind: "text", expression: rest, start: start, end: len(src), unread: unread})
 	}
 	return regions
 }
 
-func twigRegionEnd(src string, start int, end, kind byte) int {
+// twigRegionEnd finds the end of a tag. unread is true for a line comment in a
+// tag and for an interpolated string: Twig can then end the tag elsewhere.
+func twigRegionEnd(src string, start int, end, kind byte) (last int, unread bool) {
 	var quote byte
 	depth := 0
 	for i := start; i+1 < len(src); i++ {
 		c := src[i]
 		if kind == '#' {
 			if c == end && src[i+1] == '}' {
-				return i
+				return i, false
 			}
 			continue
+		}
+		if c == '#' && (quote == 0 || quote == '"' && src[i+1] == '{') {
+			unread = true
 		}
 		if quote != 0 {
 			if c == '\\' {
@@ -196,7 +198,7 @@ func twigRegionEnd(src string, start int, end, kind byte) int {
 			continue
 		}
 		if depth == 0 && c == end && src[i+1] == '}' {
-			return i
+			return i, unread
 		}
 		switch c {
 		case '\'', '"':
@@ -209,69 +211,11 @@ func twigRegionEnd(src string, start int, end, kind byte) int {
 			}
 		}
 	}
-	return -1
-}
-
-// Twig assesses each input output independently. Other assessed fields
-// remain slots in that layout. Unreported expressions, however, can
-// contribute markup before the field being assessed.
-type twigMarkup struct {
-	parse.RenderedHTML
-	layout bool
-	first  int
-}
-
-func (t *twigScope) beginMarkup() *twigMarkup {
-	html := &twigMarkup{}
-	// An included template cannot start over in ordinary HTML when a
-	// parent field or tag can determine the position of the child.
-	if parent := t.active; parent != nil {
-		prefix, ok := parent.Prefix()
-		if !ok || parent.layout || parse.HTMLOutputContext(prefix) != "html_text" {
-			html.Field("", false, false)
-		}
-	}
-	return html
-}
-
-func (html *twigMarkup) literalRegion(source string, r twigRegion) bool {
-	if r.kind != "text" {
-		// A trim directive can join a tag across a source separator.
-		// Keep the spans, but never use that separator as output proof.
-		inner := source[r.start+2 : r.end-2]
-		if strings.HasPrefix(inner, "-") || strings.HasSuffix(inner, "-") || strings.HasPrefix(inner, "~") || strings.HasSuffix(inner, "~") {
-			html.Field("", false, false)
-		}
-	}
-	switch r.kind {
-	case "text":
-		html.Literal(r.expression)
-		return true
-	case "#":
-		return true
-	}
-	return false
-}
-
-func (html *twigMarkup) placement(source, at analysis.Evidence) (string, bool, analysis.Evidence) {
-	markup, placed := html.Prefix()
-	markupContext := parse.RenderMarkup(source, at.Span.StartByte, at.Span.EndByte)
-	// Keep the determining expressions within the same bounded source
-	// excerpt as the sink, or explicitly decline the placement claim.
-	if html.layout && html.first < markupContext.Span.StartByte {
-		if at.Span.StartByte-html.first > 1024 {
-			placed = false
-		} else {
-			markupContext = parse.TextRange(source, html.first, markupContext.Span.EndByte, "render_markup_context")
-		}
-	}
-	html.Literal("x")
-	return markup, placed, markupContext
+	return -1, true
 }
 
 func (t *twigScope) scanRegions(source analysis.Evidence) {
-	html := t.beginMarkup()
-	var outsideMacro *twigMarkup
+	page := t.page
 	autoescape := []string{t.flow.twigAutoescape()}
 	type block struct {
 		tag           string
@@ -279,27 +223,31 @@ func (t *twigScope) scanRegions(source analysis.Evidence) {
 	}
 	var blocks []block
 	for _, r := range twigRegions(source.Text) {
-		t.active = html
-		if html.literalRegion(source.Text, r) {
+		if r.unread {
+			page.place.Lose()
+		}
+		switch r.kind {
+		case "text":
+			page.literal(r.expression)
+			continue
+		case "#":
 			continue
 		}
 		at := parse.TextRange(source, r.start, r.end, "template_output")
 		if r.kind == "{" {
-			t.output(r.expression, at, html, autoescape[len(autoescape)-1], source)
+			t.output(r.expression, at, autoescape[len(autoescape)-1], source)
 			continue
 		}
 		tag, rest, _ := strings.Cut(r.expression, " ")
 		rest = strings.TrimSpace(rest)
 		at.Kind = "template_tag"
-		// Optional output and new bindings cannot establish the exact
-		// bytes written by a field from the original render dictionary.
-		if tag != "autoescape" && tag != "endautoescape" {
-			clear(t.literals)
-			// Branches and inclusions can omit a delimiter or emit new ones.
-			// Do not use their text to settle a previous field's position.
-			if html.layout && tag != "set" {
-				html.Field("", false, false)
-			}
+		child := page.child()
+		name, value, assigns := strings.Cut(rest, "=")
+		name = strings.TrimSpace(name)
+		assigns = assigns && tag == "set" && twigIdentifier(name)
+		// These tags write nothing. What any other tag writes is not read.
+		if !assigns && tag != "autoescape" && tag != "endautoescape" {
+			page.place.Lose()
 		}
 		switch tag {
 		case "autoescape":
@@ -308,11 +256,6 @@ func (t *twigScope) scanRegions(source analysis.Evidence) {
 			// A macro body renders with its own arguments and returns safe
 			// markup. Its outputs are outside the modeled render subset.
 			t.templateGap(at, "Twig macro "+rest+" is not analyzed")
-			outsideMacro, html = html, &twigMarkup{}
-		case "endmacro":
-			if outsideMacro != nil {
-				html, outsideMacro = outsideMacro, nil
-			}
 		case "import", "from":
 			if _, alias, ok := strings.Cut(rest, " as "); ok && tag == "import" && twigIdentifier(strings.TrimSpace(alias)) {
 				t.vars[strings.TrimSpace(alias)] = phpValue{binding: "twig_macros"}
@@ -322,22 +265,20 @@ func (t *twigScope) scanRegions(source analysis.Evidence) {
 				autoescape = autoescape[:len(autoescape)-1]
 			}
 		case "include", "extends":
-			t.includeTag(rest, at)
-			if tag == "include" {
-				html.Field("", false, false)
-			}
+			t.includeTag(rest, at, child, tag == "extends")
 		case "set":
-			name, value, ok := strings.Cut(rest, "=")
-			if name = strings.TrimSpace(name); ok && twigIdentifier(name) {
-				v, _ := t.eval(value, at)
-				t.vars[name] = v
+			if assigns {
+				r := t.eval(value, at, false)
+				t.vars[name] = r.value
+				r.write.final = false // the name has a value, not an escaped output
+				t.data[name] = r.write
 			}
 		case "for":
 			names, expr, ok := strings.Cut(rest, " in ")
 			if !ok {
 				continue
 			}
-			v, _ := t.eval(expr, at)
+			v := t.eval(expr, at, false).value
 			bindings := strings.Split(names, ",")
 			blocks = append(blocks, block{tag: "for", start: maps.Clone(t.vars)})
 			name := strings.TrimSpace(bindings[len(bindings)-1])
@@ -364,7 +305,7 @@ func (t *twigScope) scanRegions(source analysis.Evidence) {
 	}
 }
 
-func (t *twigScope) includeTag(expr string, at analysis.Evidence) {
+func (t *twigScope) includeTag(expr string, at analysis.Evidence, target *twigPage, extends bool) {
 	p := newTwigParser(expr)
 	x := p.expression(0)
 	locals := maps.Clone(t.vars)
@@ -372,19 +313,39 @@ func (t *twigScope) includeTag(expr string, at analysis.Evidence) {
 	if x != nil && x.kind == "literal" {
 		name = twigLiteral(x.text)
 	}
+	var added map[string]phpValue
 	if p.take("with") {
 		if extra := p.expression(0); extra != nil {
-			maps.Copy(locals, t.value(extra, at).value.fields)
+			added = t.value(extra, at).value.fields
+			maps.Copy(locals, added)
 		}
 	}
-	t.include(name, locals, at)
+	if extends {
+		added = locals // the rest of this template runs first and can set any name
+	}
+	t.target = target
+	t.include(name, locals, added, at)
 }
 
-func (t *twigScope) include(name phpValue, vars map[string]phpValue, at analysis.Evidence) {
+// include reads a template that is written at the target. Nothing is known
+// there about the added names, and an "only" can take away the other ones.
+func (t *twigScope) include(name phpValue, vars, added map[string]phpValue, at analysis.Evidence) {
 	child := *t
-	child.vars = vars
-	child.literals = nil
+	child.vars, child.data = vars, map[string]twigWrite{}
+	for name, w := range t.data {
+		w.known = false
+		child.data[name] = w
+	}
+	for name := range added {
+		child.data[name] = twigWrite{}
+	}
 	child.scan(name, at)
+	// The value of a name can come back from the child, so it is not known here.
+	for name := range child.data {
+		if _, ok := t.data[name]; !ok {
+			t.data[name] = twigWrite{}
+		}
+	}
 }
 
 // twigAutoescape is the project's default strategy from twig.yaml: "name"
@@ -447,7 +408,7 @@ func twigLocalURL(prefix string) bool {
 // the URL scheme, so the answer depends on the literal text before the value.
 func twigURLProtection(markup, expressionPrefix string) (protection, reason string) {
 	tag, attribute, quote, literal, ok := parse.HTMLAttributeValue(markup)
-	if !ok || quote == "" {
+	if !ok || quote == "" || parse.HTMLOutputContext(markup) != "url" {
 		return "unknown", ""
 	}
 	prefix := literal + expressionPrefix
@@ -468,43 +429,41 @@ func twigURLProtection(markup, expressionPrefix string) (protection, reason stri
 	return "unknown", ""
 }
 
-func (t *twigScope) output(expr string, at analysis.Evidence, html *twigMarkup, autoescape string, source analysis.Evidence) {
-	r := t.evaluate(expr, at)
-	v, mode := r.value, r.mode
-	t.flow.diagnosticTemplateOutput(at, t.call, v)
-	v.deps = slices.DeleteFunc(slices.Clone(v.deps), phpTypedStorageField)
-	if len(v.deps) == 0 {
-		if !html.layout {
-			html.first = parse.RenderMarkup(source, at.Span.StartByte, at.Span.EndByte).Span.StartByte
-		}
-		html.layout = true
-		escaped := mode == "html" || mode == "auto" && (autoescape == "html" || autoescape == "name" && strings.HasSuffix(at.Span.File, ".html.twig"))
-		plain := mode == "raw" || mode == "auto" && autoescape == "off"
-		html.Field(r.text, r.known && (plain || escaped), escaped && r.known)
-		return
+// output records the value that an output tag writes, and tells the page what
+// the fields after it can rely on.
+func (t *twigScope) output(expr string, at analysis.Evidence, autoescape string, source analysis.Evidence) {
+	r := t.eval(expr, at, true)
+	t.flow.diagnosticTemplateOutput(at, t.call, r.value)
+	r.value.deps = slices.DeleteFunc(slices.Clone(r.value.deps), phpTypedStorageField)
+	if len(r.value.deps) > 0 {
+		t.record(r.value, r.mode, at, autoescape, source)
 	}
-	markup, placed, markupContext := html.placement(source, at)
+	t.page.field(r.write, twigStrategy(autoescape, at.Span.File), source, at)
+}
+
+const twigUnplaced = "The markup before this field does not establish where this escaped value appears."
+
+func (t *twigScope) record(v phpValue, mode string, at analysis.Evidence, autoescape string, source analysis.Evidence) {
 	t.flow.noteAuthzOutput(at, t.call, v)
-	context := parse.HTMLOutputContext(markup)
-	protection, reason := "unknown", ""
-	switch {
-	case !placed:
-		context = "unknown"
-		v.gaps = append(slices.Clip(v.gaps), analysis.Gap{Kind: "render_protection_unresolved", Detail: "An earlier field can change where this value appears. Check the markup before this field.", At: at.Span})
-	case autoescape == "name" && !strings.HasSuffix(at.Span.File, ".html.twig"):
-		v.gaps = append(v.gaps, analysis.Gap{Kind: "render_protection_unresolved", Detail: "Template does not establish HTML autoescaping", At: at.Span})
-	case autoescape == "off" && mode == "auto" || mode == "raw":
-		protection = "raw"
-	case autoescape == "unknown" && mode == "auto":
-		v.gaps = append(v.gaps, analysis.Gap{Kind: "render_protection_unresolved", Detail: "The Twig autoescape strategy is not HTML or is unresolved", At: at.Span})
-	case mode == "unknown":
-	case mode == "js" && context == "script", mode == "css" && context == "style",
-		mode == "url" && context == "url", mode == "html_attr" && context == "html_attribute":
-		protection = "encoded"
-	case (mode == "html" || mode == "auto") && (context == "html_text" || context == "html_attribute"):
-		protection = "encoded"
-	case (mode == "html" || mode == "auto") && context == "url":
-		protection, reason = twigURLProtection(markup, v.prefix)
+	shown := parse.HTMLOutputContext(t.page.text.String())
+	protection, reason, limit := t.protection(v, mode, at, autoescape, shown)
+	context, markup, placed := t.page.context(source, at)
+	if !placed {
+		context = shown
+	} else if p, r, _ := t.protection(v, mode, at, autoescape, context); p == "raw" || protection != "raw" {
+		protection, reason = p, r
+	} else {
+		context = shown // the text shows the whole URL of a link, and that finding stays
+	}
+	if limit != "" {
+		v.gaps = append(v.gaps, analysis.Gap{Kind: "render_protection_unresolved", Detail: limit, At: at.Span})
+	}
+	// Escaping protects only in a known place. An output that is not escaped,
+	// or not known to be, keeps the context that the text before it shows.
+	escaped := mode != "raw" && mode != "unknown" && !(mode == "auto" && autoescape == "off")
+	if !placed && escaped && protection != "raw" {
+		context, protection, reason = "unknown", "unknown", twigUnplaced
+		v.gaps = append(slices.Clip(v.gaps), analysis.Gap{Kind: "render_protection_unresolved", Detail: twigUnplaced, At: at.Span})
 	}
 	for _, gap := range v.gaps {
 		if gap.Kind == "doctrine_naming_unresolved" {
@@ -512,49 +471,79 @@ func (t *twigScope) output(expr string, at analysis.Evidence, html *twigMarkup, 
 			break
 		}
 	}
-	if prior, ok := t.recorded[at.Span]; ok {
+	prior, repeated := t.recorded[at.Span]
+	if !repeated {
+		prior = len(t.flow.report.Uses)
+		t.flow.recordXSS(at, phpProtect(v, protection), context, nil)
+		if len(t.flow.report.Uses) == prior {
+			return
+		}
+		t.recorded[at.Span] = prior
+	}
+	u := &t.flow.report.Uses[prior]
+	if !placed && protection == "raw" {
+		t.flow.set.twig.unplaced[u.ID] = true
+	}
+	if repeated {
 		// The same inclusion can render more than once under this action. Preserve
 		// all dependencies and protections in its one source-backed sink record.
-		u := &t.flow.report.Uses[prior]
+		// The record speaks for its weakest path.
 		for _, dep := range v.deps {
 			u.XSS.Paths = append(u.XSS.Paths, analysis.XSSPath{Dependency: len(u.Dependencies), Protection: protection, OutputContext: context})
 			u.Dependencies = append(u.Dependencies, dep.dep)
 		}
-		u.Context = phpMergeEvidence(u.Context, t.flow.context)
-		if html.layout {
-			u.Context = phpMergeEvidence(u.Context, []analysis.Evidence{markupContext})
-		}
+		u.Context = phpMergeEvidence(phpMergeEvidence(u.Context, t.flow.context), []analysis.Evidence{markup})
 		u.Gaps = phpMergeGaps(u.Gaps, v.gaps)
-		if protection == "raw" || protection == "unknown" && u.XSS.Protection != "raw" {
-			u.XSS.Protection = protection
+		if protection == "raw" && u.XSS.Protection != "raw" || protection == "unknown" && u.XSS.Protection == "encoded" {
+			u.XSS.Protection, u.XSS.OutputContext, u.XSS.ProtectionReason = protection, context, reason
 		}
 		return
 	}
-	before := len(t.flow.report.Uses)
-	t.flow.recordXSS(at, phpProtect(v, protection), context, nil)
-	if len(t.flow.report.Uses) == before {
-		return
-	}
-	t.recorded[at.Span] = before
-	u := &t.flow.report.Uses[before]
 	u.APIModel = analysispacks.XSSContract("twig-html-output-v1", "")
-	u.XSS.Protection = protection
+	u.XSS.Protection, u.XSS.ProtectionReason = protection, reason
 	for i := range u.XSS.Paths {
 		u.XSS.Paths[i].Protection = protection
 	}
-	if protection == "encoded" {
-		u.XSS.ProtectionReason = "The Twig output uses encoding for the established output context."
-	}
-	if protection == "unknown" {
-		u.XSS.ProtectionReason = "The Twig operation or output context leaves encoding unresolved."
-	}
-	if reason != "" {
-		u.XSS.ProtectionReason = reason
-	}
 	// The interpolation alone does not show where it lands. The surrounding
 	// markup is the evidence for the output context.
-	u.Context = append(u.Context, markupContext)
+	u.Context = append(u.Context, markup)
 	if context == "url" && v.prefix != "" {
 		u.Context = append(u.Context, analysis.Evidence{Kind: "render_literal_prefix", Text: v.prefix, Span: at.Span, SHA256: at.SHA256})
 	}
+}
+
+// protection judges an output in its context. limit says why the escaping
+// strategy of the template is not known.
+func (t *twigScope) protection(v phpValue, mode string, at analysis.Evidence, autoescape, context string) (protection, reason, limit string) {
+	protection = "unknown"
+	switch {
+	case autoescape == "name" && !strings.HasSuffix(at.Span.File, ".html.twig"):
+		limit = "Template does not establish HTML autoescaping"
+	case autoescape == "off" && mode == "auto" || mode == "raw":
+		protection = "raw"
+	case autoescape == "unknown" && mode == "auto":
+		limit = "The Twig autoescape strategy is not HTML or is unresolved"
+	case mode == "unknown":
+	case mode == "js" && context == "script", mode == "css" && context == "style",
+		mode == "url" && context == "url", mode == "html_attr" && context == "html_attribute":
+		protection = "encoded"
+	case (mode == "html" || mode == "auto") && (context == "html_text" || context == "html_attribute"):
+		protection = "encoded"
+	case (mode == "html" || mode == "auto") && context == "url":
+		protection, reason = twigURLProtection(t.page.text.String(), v.prefix)
+		if protection == "encoded" && t.page.opened {
+			protection, reason = "unknown", "" // the text does not show the markup of the earlier field
+		}
+	}
+	if reason == "" {
+		switch protection {
+		case "encoded":
+			reason = "The Twig output uses encoding for the established output context."
+		case "unknown":
+			reason = "The Twig operation or output context leaves encoding unresolved."
+		default:
+			reason = phpRawReason
+		}
+	}
+	return protection, reason, limit
 }

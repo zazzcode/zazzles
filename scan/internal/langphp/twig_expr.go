@@ -8,10 +8,14 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-type twigToken struct{ text, kind string }
+type twigToken struct {
+	text, kind string
+	inexact    bool // a string with an escape sequence or an interpolation
+}
 
 type twigNode struct {
 	kind, text string
+	inexact    bool
 	args       []*twigNode
 }
 
@@ -61,7 +65,7 @@ func newTwigParser(input string) *twigParser {
 				p.bad = true
 				break
 			}
-			p.tokens = append(p.tokens, twigToken{value.String(), "literal"})
+			p.tokens = append(p.tokens, twigToken{value.String(), "literal", strings.Contains(input[start:i], `\`) || c == '"' && strings.Contains(input[start:i], "#{")})
 			continue
 		}
 		if twigIdentifierStart(c) {
@@ -69,7 +73,7 @@ func newTwigParser(input string) *twigParser {
 			for i < len(input) && (twigIdentifierStart(input[i]) || input[i] >= '0' && input[i] <= '9') {
 				i++
 			}
-			p.tokens = append(p.tokens, twigToken{input[start:i], "name"})
+			p.tokens = append(p.tokens, twigToken{text: input[start:i], kind: "name"})
 			continue
 		}
 		if c >= '0' && c <= '9' {
@@ -81,20 +85,20 @@ func newTwigParser(input string) *twigParser {
 				p.bad = true
 				break
 			}
-			p.tokens = append(p.tokens, twigToken{input[start:i], "literal"})
+			p.tokens = append(p.tokens, twigToken{text: input[start:i], kind: "literal"})
 			continue
 		}
 		matched := false
 		for _, op := range []string{"===", "!==", "??", "?:", "==", "!=", ">=", "<=", "=>"} {
 			if strings.HasPrefix(input[i:], op) {
-				p.tokens = append(p.tokens, twigToken{op, "punctuation"})
+				p.tokens = append(p.tokens, twigToken{text: op, kind: "punctuation"})
 				i += len(op)
 				matched = true
 				break
 			}
 		}
 		if !matched {
-			p.tokens = append(p.tokens, twigToken{input[i : i+1], "punctuation"})
+			p.tokens = append(p.tokens, twigToken{text: input[i : i+1], kind: "punctuation"})
 			i++
 		}
 	}
@@ -272,7 +276,7 @@ func (p *twigParser) expression(min int) *twigNode {
 func (p *twigParser) atom() *twigNode {
 	token := p.next()
 	if token.kind == "literal" {
-		return &twigNode{kind: "literal", text: token.text}
+		return &twigNode{kind: "literal", text: token.text, inexact: token.inexact}
 	}
 	switch token.text {
 	case "true", "false", "null":
@@ -351,26 +355,27 @@ func (p *twigParser) sequence(end string) []*twigNode {
 type twigResult struct {
 	value phpValue
 	mode  string
-	text  string
-	known bool
+	write twigWrite // what the expression writes into the page
 }
 
 func twigLiteral(text string) phpValue {
 	return phpValue{constant: true, literals: []phpLiteral{{text: text}}, prefix: text}
 }
 
-func (t *twigScope) eval(expr string, at analysis.Evidence) (phpValue, string) {
-	r := t.evaluate(expr, at)
-	return r.value, r.mode
-}
-
-func (t *twigScope) evaluate(expr string, at analysis.Evidence) twigResult {
+// eval evaluates the expression of a tag. written says that the tag writes the
+// result here. An include function that is the whole expression then writes its
+// template at this place. Any other one can be written anywhere.
+func (t *twigScope) eval(expr string, at analysis.Evidence, written bool) twigResult {
 	p := newTwigParser(expr)
 	node := p.expression(0)
 	if node == nil || p.bad || p.at != len(p.tokens) {
 		gap := analysis.Gap{Kind: "twig_expression_unresolved", Detail: "Twig expression is outside the supported source subset", At: at.Span}
 		t.flow.gaps = append(t.flow.gaps, gap)
 		return twigResult{value: phpValue{unknown: true, gaps: []analysis.Gap{gap}}, mode: "unknown"}
+	}
+	t.whole = nil
+	if written {
+		t.whole = node
 	}
 	r := t.value(node, at)
 	if r.mode == "" {
@@ -384,23 +389,28 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		return twigResult{value: phpValue{unknown: true}}
 	}
 	var v phpValue
+	var w twigWrite
 	switch node.kind {
 	case "literal":
 		v = twigLiteral(node.text)
+		if !node.inexact {
+			w = twigWrite{text: node.text, known: true, plain: true, final: true, clean: !strings.ContainsAny(node.text, twigMarkupCharacters)}
+		}
 	case "variable":
 		var ok bool
 		v, ok = t.vars[node.text]
-		if text, known := t.literals[node.text]; known && ok && len(v.deps) == 0 {
-			return twigResult{value: v, text: text, known: true}
-		}
 		if !ok {
 			v.unknown = true
 		}
+		if w, ok = t.data[node.text]; !ok {
+			w = twigValueWrite(v)
+		}
 	case "boolean":
 		v = twigLiteral("true")
+		w = twigWrite{plain: true, clean: true}
 	case "property", "method":
 		base := t.value(node.args[0], at).value
-		args := t.arguments(node.args[1:], at)
+		args := twigValues(t.arguments(node.args[1:], at))
 		if node.kind == "method" && (base.binding == "twig_macros" || node.args[0].kind == "variable" && node.args[0].text == "_self") {
 			// A macro call returns safe markup built from its arguments in a
 			// body this analysis does not expand.
@@ -413,59 +423,66 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 			return twigResult{value: v, mode: "unknown"}
 		}
 		v = t.property(base, node.text, args, node.kind == "method", at)
+		if t.fromRender(node) {
+			w = twigValueWrite(v)
+		}
 	case "choice":
 		// Twig escapes each branch of a conditional on its own, so a raw
 		// branch stays raw beside an escaped one.
 		a, b := t.value(node.args[0], at), t.value(node.args[1], at)
-		return twigResult{value: phpJoin(a.value, b.value), mode: twigChoiceMode(a, b)}
+		return twigResult{value: phpJoin(a.value, b.value), mode: twigChoiceMode(a, b), write: twigCombined(a, b)}
 	case "concat":
-		a, b := t.value(node.args[0], at).value, t.value(node.args[1], at).value
+		left, right := t.value(node.args[0], at), t.value(node.args[1], at)
+		a, b := left.value, right.value
+		w = twigCombined(left, right)
+		w.input = false
 		v = phpCombine(a, b)
 		v.prefix = a.prefix
 		if a.constant {
 			v.prefix += b.prefix
 		}
 	case "function", "filter":
-		explicitHTML := len(node.args) == 2 && node.args[1].kind == "literal" && node.args[1].text == "html" && (node.text == "escape" || node.text == "e")
-		if node.kind == "filter" && (len(node.args) == 1 || explicitHTML) {
-			if _, custom := t.flow.twigExtensions()["filter:"+node.text]; !custom {
-				switch node.text {
-				case "raw":
-					// Disabling automatic escaping does not undo an explicit escape.
-					inner := t.value(node.args[0], at)
-					if inner.mode == "" || inner.mode == "auto" {
-						inner.mode = "raw"
-					}
-					return inner
-				case "e", "escape":
-					inner := t.value(node.args[0], at)
-					inner.mode = "html"
-					return inner
-				}
-			}
+		args := t.arguments(node.args, at)
+		t.target = lostTwigPage()
+		if node == t.whole {
+			t.target = t.page.child()
 		}
-		return t.apply(node.kind, node.text, t.arguments(node.args, at), at)
+		r := t.apply(node.kind, node.text, twigValues(args), at)
+		r.write = t.callWrite(node, args, r)
+		return r
 	case "list", "map":
+		var items []twigResult
 		v.fields = map[string]phpValue{}
 		for i, child := range node.args {
 			key := strconv.Itoa(i)
 			if child.kind == "pair" {
 				key, child = child.text, child.args[0]
 			}
-			item := t.value(child, at).value
-			v = phpCombine(v, item)
-			v.fields[key] = item
+			item := t.value(child, at)
+			items = append(items, item)
+			v = phpCombine(v, item.value)
+			v.fields[key] = item.value
 		}
+		w = twigCombined(items...)
+		w.input = false
 	}
-	return twigResult{value: v}
+	return twigResult{value: v, write: w}
 }
 
-func (t *twigScope) arguments(nodes []*twigNode, at analysis.Evidence) []phpValue {
-	var args []phpValue
+func (t *twigScope) arguments(nodes []*twigNode, at analysis.Evidence) []twigResult {
+	var args []twigResult
 	for _, n := range nodes {
-		args = append(args, t.value(n, at).value)
+		args = append(args, t.value(n, at))
 	}
 	return args
+}
+
+func twigValues(results []twigResult) []phpValue {
+	var values []phpValue
+	for _, r := range results {
+		values = append(values, r.value)
+	}
+	return values
 }
 
 // twigChoiceMode combines the escaping modes of two conditional branches. A

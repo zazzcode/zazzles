@@ -268,8 +268,8 @@ A Flask, FastAPI or Quart decorator with a literal path inside a function can be
 through a followed call. Not every decorator is read both ways
 ([issue 725](https://github.com/zazzcode/zazzles/issues/725)). When both ways give the same method and path, the entry read
 where the decorator stands stays. The entry of the call is left out when the handler uses no name which the call hands over
-and no mount is read through the call only. When the methods are known only through the call, a call that is not followed can
-be missing without a gap ([issue 735](https://github.com/zazzcode/zazzles/issues/735)).
+and no mount is read through the call only. When only the call supplies the methods, the decorator keeps its own
+`ALL` entry alongside the specific method. This keeps the handler’s other branches visible even when a second call is missed.
 
 Taken along is only what the scan reads as a text, a whole number, `True`, `False` or `None`, or as an object or class of the
 project. Any other value is not taken along, for example a function, a list, an object of a library or a setting from the

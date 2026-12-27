@@ -131,7 +131,7 @@ func TestJavaMeasuredRelease(t *testing.T) {
 			!slices.Equal(rowLines(row), []string{line}) || row.Status != "supported" || row.Vendor != "not_read" || len(row.Sources) != 1 {
 			t.Errorf("%s: observed row %+v %+v", version, row, d)
 		}
-		if project := runtimeRow(t, f, ".", "project", ""); slices.Contains(project.Limits, "image_java_not_read") {
+		if project := runtimeRow(t, f, ".", "project", ""); !slices.Equal(project.Limits, []string{"image_java_not_read"}) {
 			t.Errorf("%s: a measured release leaves the project row with %v", version, project.Limits)
 		}
 	}

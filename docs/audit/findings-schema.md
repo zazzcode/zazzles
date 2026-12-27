@@ -249,8 +249,8 @@ with at least twelve months of support, when available. These fields use the row
 line and saved snapshot. With a companion, read its lock-aware baseline for the project-level
 target. `reasons` explains the status, such as
 `no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
-`deployment_unobserved` to a project without a `runtime` or `observed:*` row. A Java row has
-`image_java_not_read` there, no suggestion, `vendor` (`not_read`) and `sources`: the `url` of each
+`deployment_unobserved` to a project without a `runtime` or `observed:*` row. A Java `project`
+row also has `image_java_not_read`. A Java row has no suggestion, and has `vendor` (`not_read`) and `sources`: the `url` of each
 page that the status rests on and the day it was `retrieved`.
 [The Java line](reference/rules/lifecycle.md#the-java-line)
 

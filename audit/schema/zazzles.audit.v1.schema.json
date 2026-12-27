@@ -3236,7 +3236,7 @@
           }
         },
         "limits": {
-          "description": "Row limits: the declarations' limits and deployment_unobserved, or image_java_not_read for Java.",
+          "description": "Row limits: the declarations' limits and deployment_unobserved, and image_java_not_read for Java.",
           "type": "array",
           "items": {
             "description": "A limit.",

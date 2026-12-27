@@ -68,12 +68,11 @@ func derive(raw Raw, s *freshness.Snapshot, legacyTargets bool) (model.Runtimes,
 			deployed = deployed || key.environment == "runtime" || strings.HasPrefix(key.environment, "observed:")
 		}
 		if !deployed {
-			limit := "deployment_unobserved"
-			if runtime == javaRuntime {
-				// An image can name the Java that runs; Audit does not read it yet.
-				limit = "image_java_not_read"
-			}
-			projectRow.Limits = sortedSet(append(projectRow.Limits, limit))
+			projectRow.Limits = sortedSet(append(projectRow.Limits, "deployment_unobserved"))
+		}
+		if runtime == javaRuntime {
+			// An image can name the Java that runs; Audit does not read it yet.
+			projectRow.Limits = sortedSet(append(projectRow.Limits, "image_java_not_read"))
 		}
 		slices.SortStableFunc(rows, func(a, b model.RuntimeRow) int {
 			return cmp.Or(cmp.Compare(environmentRank(a.Environment), environmentRank(b.Environment)),

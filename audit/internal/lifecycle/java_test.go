@@ -93,7 +93,8 @@ func TestJavaRowStatus(t *testing.T) {
 		}
 		r := row(t, rows, ".", "project")
 		if r.Runtime != "java" || r.Status != tc.status || !slices.Equal(r.Reasons, []string{tc.reason}) ||
-			!slices.Equal(rowLines(r), tc.lines) || r.Sources[0].URL != tc.page || !slices.Contains(r.Limits, "image_java_not_read") {
+			!slices.Equal(rowLines(r), tc.lines) || r.Sources[0].URL != tc.page || !slices.Contains(r.Limits, "image_java_not_read") ||
+			!slices.Contains(r.Limits, "deployment_unobserved") {
 			t.Errorf("level %q: %+v", tc.level, r)
 		}
 	}

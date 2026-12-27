@@ -1,9 +1,8 @@
 package langpy
 
 import (
-	"encoding/json"
+	"fmt"
 	"maps"
-	"regexp"
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -21,6 +20,12 @@ const aloneCalls = 256
 
 // openedScopes is how many comprehensions around a call are read for their loop variables.
 const openedScopes = 8
+
+// What the gap says at these two limits.
+var (
+	aloneLimit  = fmt.Sprintf("An entry has more calls in a key, a target or a similar place than are read: the limit is %d", aloneCalls)
+	scopesLimit = fmt.Sprintf("A call in a key, a target or a similar place stands in more comprehensions than are read: the limit is %d", openedScopes)
+)
 
 // readCalls notes when a call was read: the number of the statement that ran last.
 type readCalls struct {
@@ -78,35 +83,6 @@ func (f *pythonFlow) blockInMatch(n *sitter.Node) pythonValue {
 	return v
 }
 
-// contextPlaces are the numbers with which a record points into its own context.
-var contextPlaces = regexp.MustCompile(`"context":\[[0-9,]*\]`)
-
-// apartFromCall is what a record says without the call in the entry that leads to it: its values,
-// the conditions around it and its gaps. Two such calls that agree in it need one record. What a
-// later step derives from these is left out.
-func apartFromCall(u analysis.CandidateUse) string {
-	if len(u.CallPath) == 0 {
-		return ""
-	}
-	// The operation itself is named too when an earlier call has run it with the same value.
-	ofCall := func(at analysis.Span) bool { return inSpan(at, u.CallPath[0].Span) || at == u.Sink.Span }
-	u.ID, u.InvocationContextID, u.Added = "", "", false
-	u.InputFacts, u.Components, u.Completeness, u.ControlEdges, u.Check = nil, nil, nil, nil, nil
-	u.Dependencies = slices.Clone(u.Dependencies)
-	for i, d := range u.Dependencies {
-		u.Dependencies[i].Transfers = slices.DeleteFunc(slices.Clone(d.Transfers), func(e analysis.Evidence) bool { return ofCall(e.Span) })
-	}
-	u.Context = slices.DeleteFunc(slices.Clone(u.Context), func(e analysis.Evidence) bool {
-		return ofCall(e.Span) || e.Kind == "helper_definition" || e.Kind == "call_binding" // how other calls were read
-	})
-	u.Gaps = slices.DeleteFunc(slices.Clone(u.Gaps), func(g analysis.Gap) bool { return ofCall(g.At) })
-	text, err := json.Marshal(u)
-	if err != nil {
-		return ""
-	}
-	return contextPlaces.ReplaceAllString(string(text), "")
-}
-
 // readAlone reads one call with a copy of the state, for its records alone. A function that is
 // read on its own exists only when it has a record, so there the call is read at once.
 func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue) {
@@ -123,7 +99,7 @@ func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue)
 	}
 	b := f.aloneBudget
 	if b.noted >= aloneCalls {
-		b.leaveOut(f.module, call)
+		b.leaveOut(f.module, call, aloneLimit)
 		return
 	}
 	b.noted++
@@ -182,7 +158,7 @@ func (f *pythonFlow) openScopes(call *sitter.Node) {
 				quiet.report, quiet.work, quiet.repeats, quiet.read = &analysis.AnalysisReport{}, new(int), true, nil
 				items = quiet.eval(c.ChildByFieldName("right"))
 			} else if f.budget != nil {
-				f.budget.leaveOut(f.module, call)
+				f.budget.leaveOut(f.module, call, scopesLimit)
 			}
 			f.ownNames(c.ChildByFieldName("left"))
 			f.loopItems(c.ChildByFieldName("left"), items)

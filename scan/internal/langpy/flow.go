@@ -210,7 +210,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	defer f.closeEntry()
 	defer func() {
 		if f.aloneBudget.cut != nil {
-			f.keepGaps([]analysis.Gap{f.aloneBudget.gap()})
+			f.keepGaps([]analysis.Gap{*f.aloneBudget.cut})
 		}
 	}()
 	f.configuredLogs = &parse.ConfiguredLogging{}

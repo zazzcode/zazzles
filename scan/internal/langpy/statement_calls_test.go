@@ -254,7 +254,7 @@ func TestLimitOfCallsReadAloneInAFunction(t *testing.T) {
 		}
 		cut := false
 		for _, e := range r.Entries {
-			cut = cut || slices.ContainsFunc(e.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, budgetAlone) })
+			cut = cut || slices.ContainsFunc(e.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, "a key, a target or a similar place") })
 		}
 		if cut != (calls+1 > aloneCalls) {
 			t.Errorf("%d calls: limit %v", calls+1, cut)
@@ -266,7 +266,7 @@ func TestLimitOfCallsReadAlone(t *testing.T) {
 	cut := func(calls int, line string) bool {
 		_, r := routeCommands(t, inView(strings.Repeat(line+"\n", calls)))
 		return slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool {
-			return g.Kind == "work_limit" && strings.Contains(g.Detail, budgetAlone)
+			return g.Kind == "work_limit" && strings.Contains(g.Detail, "a key, a target or a similar place")
 		})
 	}
 	if cut(aloneCalls, "kept[str(w)] = 1") || !cut(aloneCalls+1, "kept[str(w)] = 1") {
@@ -347,19 +347,35 @@ func TestCallsOfAMatchCase(t *testing.T) {
 	}
 }
 
-// Calls with the same values under the same conditions give one record, others their own.
-func TestEqualCallsGiveOneRecord(t *testing.T) {
-	for _, c := range []struct {
-		lines string
-		want  int
-	}{
-		{"kept[go(w)] = 1\nkept[go(w)] = 2\ny = {**go(w)}", 1},
-		{"y = go(w)\nkept[go(w)] = 1", 1},
-		{"kept[go(w)] = 1\nkept[go(request.args['z'])] = 1", 2},
-		{"if thing(w):\n    kept[go(w)] = 1\nkept[go(w)] = 1", 2},
+// A checked call never stands for one that is not checked: each function that is entered gives
+// its own record, also when only the way of the value differs, or a condition that no record shows.
+func TestACheckedCallHidesNoOther(t *testing.T) {
+	const checks = "\ndef run(v, sh):\n    subprocess.run(v, shell=sh)\n"
+	for _, checked := range []string{"go(int(w))", "go(len(w))", "go(w if w.isalnum() else 'x')", "go('echo ' + w)", "w.isalnum() and go(w)", "go(w) if w.isalnum() else 1", "run(w, False)"} {
+		raw := "go(w)"
+		if strings.HasPrefix(checked, "run") {
+			raw = "run(w, True)"
+		}
+		for _, lines := range []string{"kept[" + checked + "] = 1\nkept[" + raw + "] = 1", "kept[" + raw + "] = 1\nkept[" + checked + "] = 1", "y = " + checked + "\nkept[" + raw + "] = 1"} {
+			files := inView(lines)
+			files["main.py"] = "import subprocess\n" + files["main.py"] + checks
+			if n := commandRecords(t, files); n != 2 {
+				t.Errorf("%s\n%d records, want 2", lines, n)
+			}
+		}
+	}
+}
+
+// The gap names the limit that was reached.
+func TestTheGapNamesItsLimit(t *testing.T) {
+	for lines, want := range map[string]string{
+		strings.Repeat("kept[str(w)] = 1\n", aloneCalls+1):                                                            fmt.Sprintf("the limit is %d", aloneCalls),
+		strings.Repeat("kept[go(w)] = 1\n", methodCalls+1):                                                            fmt.Sprintf("the limit is %d calls", methodCalls),
+		"y = " + strings.Repeat("[", openedScopes+1) + "kept[go(w)]" + strings.Repeat(" for q in w]", openedScopes+1): fmt.Sprintf("the limit is %d", openedScopes),
 	} {
-		if n := commandRecords(t, c.lines); n != c.want {
-			t.Errorf("%s\n%d records, want %d", c.lines, n, c.want)
+		_, r := routeCommands(t, inView(lines))
+		if !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, want) }) {
+			t.Errorf("no gap says %q", want)
 		}
 	}
 }
@@ -370,14 +386,14 @@ func TestNoFunctionAfterTheLimitOfCallsReadAlone(t *testing.T) {
 	for i := range methodCalls + 6 {
 		fmt.Fprintf(&lines, "kept[go(request.args['q%d'])] = 1\n", i)
 	}
-	if n := commandRecords(t, lines.String()); n != methodCalls {
+	if n := commandRecords(t, inView(lines.String())); n != methodCalls {
 		t.Errorf("%d calls are followed, want %d", n, methodCalls)
 	}
 }
 
-// commandRecords counts the records of commands that the route has with these lines.
-func commandRecords(t *testing.T, lines string) (n int) {
-	_, r := routeCommands(t, inView(lines))
+// commandRecords counts the records of commands that the route has in these files.
+func commandRecords(t *testing.T, files map[string]string) (n int) {
+	_, r := routeCommands(t, files)
 	for _, u := range r.Uses {
 		if u.Kind == "command_execution_candidate" && slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool { return e.HTTP != nil && e.ID == u.EntryID }) {
 			n++

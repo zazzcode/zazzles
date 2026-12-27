@@ -337,7 +337,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	calls, limit := f.calls()
 	if f.depth >= 3 || *calls >= limit || f.stack[key] {
 		if f.budget != nil && (f.depth >= 3 || *calls >= limit) {
-			f.budget.leaveOut(f.module, call)
+			f.budget.leaveOut(f.module, call, f.budget.functionLimit())
 		}
 		if f.closedSummaryCall(call, callable, values) {
 			return pythonValue{}

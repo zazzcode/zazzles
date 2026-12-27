@@ -152,10 +152,10 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 **2. After a statement, each of its calls that no reader has read is read by itself.** The flow notes which calls it reads. A statement asks for the others, wherever they stand: a key, a slice, an unpacking, a target, a default value, a decorator, the body of a class.
 
 - Such a call is noted and runs after all old records, as in slice 1. It gets the values from before the statement, also in a `match`, whose cases are read statement by statement. Its result goes nowhere.
-- Two such calls that give the same operation with the same values under the same conditions give one record, because each record is a request.
+- Each function that is entered gives its own records, also when two calls look equal. Joining them was built and taken out again: it kept `go(int(w))` and dropped `go(w)`, and a condition such as `check(w) and go(w)` stands in no record. The limit of 24 bounds the number.
 - A lambda, a comprehension or a class around it has its own names.
 - In a function that is read without a route, the call is read at once, because such an entry exists only when it has a record. The function that it calls keeps its own record, and where only four functions get a record of one operation, the old ones go first.
-- Limits for each entry, with one `work_limit` gap: 256 such calls, 24 functions entered with depth 3 (after them none is entered in any other way either), 8 comprehensions around one call.
+- Limits for each entry, with one `work_limit` gap that names the limit: 256 such calls, 24 functions entered with depth 3 (after them none is entered in any other way either), 8 comprehensions around one call.
 
 **The name of a called function.** The grammar reads `[*go(w)]` as a call of `*go`. The file is parsed once more with a space for such a star, so every reader gets the name, and no place moves. For `(go)(w)` the readers of a call take the name in the parentheses.
 The `else` of a loop and `except*` were not read at all. They are read now.
@@ -166,6 +166,7 @@ Everything else follows the one rule, and each test case compares the report wit
 **Not done:** the value of a key does not reach the result (`y = kept[go(w)]`); a name set by `:=` in such a place keeps its value from before; the parameters of a lambda that is called at once, `(lambda q: go(q))(w)`, get no values; two functions that call each other, where only the inner call takes the branch.
 A lambda or a comprehension that the old path reads still uses the outer value of a name that it binds itself. It decides no branch any more, but the record can name a source that is not the right one, and removing it would change old records.
 A function that only such a call reaches keeps its old gap "its value flow did not reach the dangerous call" beside the new record of the route. Taking it away would change an old record.
+What `stage` misses too and this slice leaves to [issue 772](https://github.com/zazzcode/zazzles/issues/772): a `for`, `with` or function inside a `case`, and the names that a `case` binds, have no values there; an argument of a function whose decorator is not known counts as known; a default value that has the name of an earlier parameter gets its value.
 
 **The five questions:** (1) A call runs, and the reader did not look there or took its branch for dead. (2) The two rules; a key, a decorator and `while` for the second, a table, a call and a loop for the first.
 (3) The question is the same in every language. Nobody has measured JavaScript, TypeScript and PHP for it. (4) The simplest version repairs the table and the ten places that the issue names. Of the small programs written for this slice, stage missed 31 conditions and 30 places; that version leaves 22 and 20 of them.

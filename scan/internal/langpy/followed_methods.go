@@ -50,7 +50,7 @@ const (
 type methodBudget struct {
 	what        string
 	noted, work int
-	cut         *analysis.Span // the first call that was left out
+	cut         *analysis.Gap // the limit at the first call that was left out
 }
 
 // notedCall is a call to run later. values are its arguments, and named those with a name.
@@ -170,12 +170,12 @@ func (f *pythonFlow) note(c notedCall) {
 		b = &methodBudget{what: key.what}
 		m.budgets[key] = b
 	}
-	limit := methodCalls
+	limit, says := methodCalls, b.functionLimit()
 	if c.alone {
-		limit = aloneCalls
+		limit, says = aloneCalls, aloneLimit
 	}
 	if b.noted >= limit || !c.alone && f.depth >= 3 { // a call alone can enter no function
-		b.leaveOut(f.module, c.call)
+		b.leaveOut(f.module, c.call, says)
 		return
 	}
 	b.noted++
@@ -216,14 +216,14 @@ func (f *pythonFlow) starredFunction(call, fn *sitter.Node) *methodTarget {
 	return &methodTarget{star: true, callable: &pythonBoundCallable{module: found.module, fn: found.node, open: !found.sure}}
 }
 
-func (b *methodBudget) gap() analysis.Gap {
-	return analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("An entry calls more %s than are followed: the limit is %d calls and a depth of 3", b.what, methodCalls), At: *b.cut}
+// functionLimit is what the gap says when no further function is entered.
+func (b *methodBudget) functionLimit() string {
+	return fmt.Sprintf("An entry calls more %s than are followed: the limit is %d calls and a depth of 3", b.what, methodCalls)
 }
 
-func (b *methodBudget) leaveOut(m *pythonModule, call *sitter.Node) {
+func (b *methodBudget) leaveOut(m *pythonModule, call *sitter.Node, limit string) {
 	if b.cut == nil {
-		at := parse.Span(m.file, call)
-		b.cut = &at
+		b.cut = &analysis.Gap{Kind: "work_limit", Detail: limit, At: parse.Span(m.file, call)}
 	}
 }
 
@@ -240,13 +240,12 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 		values, _ := json.Marshal(u.Dependencies)
 		return path{u.EntryID, u.Kind, u.Sink.Span, string(values), analysis.CallPathKey(u.CallPath)}
 	}
-	invocations, known, places := map[string]bool{}, map[path]bool{}, map[string]bool{}
+	invocations, known := map[string]bool{}, map[path]bool{}
 	for _, c := range out.InvocationContexts {
 		invocations[c.ID] = true
 	}
 	for _, u := range out.Uses {
 		known[pathOf(u)] = true
-		places[apartFromCall(u)] = true
 	}
 	gaps := map[analysis.Gap]bool{}
 	for _, g := range out.Gaps {
@@ -276,18 +275,11 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 			continue // a method that was read for a route and gave no record
 		}
 		if !c.alone && c.flow.budget.work >= methodCalls {
-			c.flow.budget.leaveOut(c.flow.module, c.call)
+			c.flow.budget.leaveOut(c.flow.module, c.call, c.flow.budget.functionLimit())
 			continue
 		}
-		alone := c.alone
 		found := s.runNoted(c, out.Entries)
 		for _, u := range found.Uses {
-			if key := apartFromCall(u); alone && key != "" {
-				if places[key] {
-					continue
-				}
-				places[key] = true
-			}
 			text, err := json.Marshal(u)
 			if known[pathOf(u)] || err != nil || same[string(text)] {
 				continue
@@ -303,7 +295,7 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 	for _, c := range out.InvocationContexts {
 		for _, what := range []string{budgetMethods, budgetStars, budgetAlone} {
 			if b := s.methods.budgets[budgetOf{c.ID, what}]; b != nil && b.cut != nil {
-				leftOut(b.gap())
+				leftOut(*b.cut)
 			}
 		}
 	}

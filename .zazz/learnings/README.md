@@ -20,6 +20,9 @@ topics on one page.
 | [PR slices and file counts](pr-slices/README.md) | What the first file-class counts of merged pull requests show about the limits chosen for counted files |
 | [Dependency Audit for Java](audit-java/README.md) | Where the versions of a Java project come from when there is no lockfile: what OSV-Scanner, Google's Maven resolver, the CycloneDX plugins and a built WAR each gave against a real build, which tools were weighed and not used, and why Audit does not run Maven or Gradle |
 
+See also [the Java runtime review](audit-java/shared-decisions.md) for the difference
+between reading a declaration and deciding a support status.
+
 ## How to add to this
 
 - **[Page calls](page-calls/README.md) is the example for the structure of a topic** (owner, 2026-12-23). Write for a senior software or security engineer who does not know the project, as a technical account and not as a story:

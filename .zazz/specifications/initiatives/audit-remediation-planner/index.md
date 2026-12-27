@@ -1,8 +1,11 @@
 # Audit remediation planner
 
+[Specification history](../../index.md#audit-remediation-planner) · Audit and Remediation · Started 2026-12-27
+
 **State:** started on 2026-12-27. Nothing is specified or built yet. The [proposals](#where-the-design-is-today) are the
 source until the first specification is written here. **Branch:** `audit-remediation-planner`, on top of the proposals of
-draft pull request #734.
+draft pull request #734. **Owner:** the project owner. No implementation plan exists yet; the
+[proposed outline](series-outline.md) is not approved.
 
 ## What it is
 
@@ -16,8 +19,8 @@ PHP, Maven and Gradle. An ecosystem differs only in how its upgrade steps are fo
 | Part | Owner |
 |---|---|
 | The plan for every ecosystem: its record, the pull requests, the two options, the page, the unattended run | This series |
-| How the upgrade steps of a Maven project are found | [Java recommendations](../audit/38-java-remediation/README.md) |
-| How the upgrade steps of the other ecosystems are found | The [Audit series](../audit/README.md), as built |
+| How the upgrade steps of a Maven project are found | [Java recommendations](../../audit/38-java-remediation/README.md) |
+| How the upgrade steps of the other ecosystems are found | The [Audit series](../../audit/README.md), as built |
 | How the owner answers a decision that a merge cannot answer | The specification `agent/owner-decisions.md`, on draft pull request #761 |
 
 ## What the owner gets
@@ -33,7 +36,7 @@ PHP, Maven and Gradle. An ecosystem differs only in how its upgrade steps are fo
 ## Rules that hold for every specification here
 
 - One rule for every ecosystem. A part that reads one ecosystem's files is small and separate, and it never judges
-  ([design principles](../../standards/design-principles.md)).
+  ([design principles](../../../standards/design-principles.md)).
 - A statement is made only when what was read decides it. Otherwise the plan says what is open and where.
 - Every statement about support, age or a fix links its source.
 
@@ -41,12 +44,19 @@ PHP, Maven and Gradle. An ecosystem differs only in how its upgrade steps are fo
 
 | Page | What it has |
 |---|---|
-| [The remediation plan as a page for the owner](../../proposals/remediation-plan-for-the-owner.md) | The page for every ecosystem, and its questions |
-| [The first page, made by hand for verademo](../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) | The reference for content and styling that the owner accepted on 2026-12-26. A generator must reproduce it for that run |
-| [Java remediation plans](../../proposals/audit-java-remediation-plan.md) | The search for Maven, the workflow, the tests and the decisions of 2026-12-26. Its parts that hold for every ecosystem move here |
-| [How the remediation framework's documents are organized](../../proposals/remediation-framework-documents.md) | Where a rule such as "two options, two pull requests" is stated once |
+| [The remediation plan as a page for the owner](../../../proposals/remediation-plan-for-the-owner.md) | The page for every ecosystem, and its questions |
+| [The first page, made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) | The reference for content and styling that the owner accepted on 2026-12-26. A generator must reproduce it for that run |
+| [Java remediation plans](../../../proposals/audit-java-remediation-plan.md) | The search for Maven, the workflow, the tests and the decisions of 2026-12-26. Its parts that hold for every ecosystem move here |
+| [How the remediation framework's documents are organized](../../../proposals/remediation-framework-documents.md) | Where a rule such as "two options, two pull requests" is stated once |
 
 ## Specifications
 
 None yet. The [proposed outline](series-outline.md) lists nine specifications in the order to write them, with a
 measurement on saved bundles before the first. The owner has not approved it.
+
+## Documents by date
+
+| First recorded | Document |
+| --- | --- |
+| 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; not approved) |
+

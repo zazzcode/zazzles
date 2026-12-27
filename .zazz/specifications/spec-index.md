@@ -1,9 +1,10 @@
 # Specification index, by module
 
-This index lists every specification in this directory, grouped by module, with what each one
-delivers. Within a module, rows are in delivery order. The [README](README.md) owns the storage
-policy and longer descriptions. The [implementation plan](../project/implementation-plan.md) owns the
-roadmap and functionality status.
+**Archived on 2026-12-27.** For current entries, use the [dated index](index.md).
+This snapshot preserves the earlier module descriptions, delivery numbers, planned work
+and recorded states. It is incomplete. See the [original directory notes](https://github.com/zazzcode/zazzles/blob/582153a8ac9632df2d5eeeec09512f7f78bca7f7/.zazz/specifications/README.md#specification-index)
+for longer descriptions and the [project plan](../project/implementation-plan.md)
+for the roadmap and functionality status.
 
 **How the order was set.** Delivered work is ordered by the pull request that merged it into
 `stage`, as the implementation plan records, and by the date each specification was first
@@ -13,9 +14,9 @@ order. **Reconciled 2026-12-16** against `stage` at `b1287b42` for the rows that
 "State" is the state the implementation plan or the specification header gives.
 
 **Order** is one sequence across all modules, so the numbers show what was delivered or is planned
-before what. Each module's specifications live in a folder named like its code directory:
+before what. Each module used a folder named like its code directory:
 [`audit/`](audit/README.md), [`agent/`](agent/README.md) and [`scan/`](scan/). Repository-wide
-specifications stay in this directory's root or in a series folder under it.
+specifications stayed in this directory's root or in a series folder under it.
 
 ## 1. Code Scan (`scan/`)
 
@@ -217,7 +218,6 @@ Specifications live in [`audit/`](audit/README.md).
 | 119 | [Hold a release whose new dependency is too young](audit/36-young-dependencies.md) | A release that brings in a package younger than the minimum release age is treated as too new itself; an unknown publish time is named | 2026-12-23 | In review |
 | 133 | [Dependency Audit for Java, phase 1](audit/37-java/README.md) | A Maven project is audited, analysed and reported: packages resolved from `pom.xml` as Maven does, advisories with fix targets, paths, scope, SBOM and replay. Five specifications, one for each pull request: [ecosystem table](audit/37-java/37a-ecosystem-table.md), [Maven resolver](audit/37-java/37b-maven-resolver.md), [saved inventory](audit/37-java/37c-saved-inventory.md), [Maven findings](audit/37-java/37d-maven-findings.md), [reports and guides](audit/37-java/37e-maven-presentation.md) | 2026-12-25 | Specified. No package is built |
 | 134 | [Dependency Audit for Java: recommendations and the way to parity](audit/38-java-remediation/README.md) | For a Maven project, each recommendation is one change of one value in one `pom.xml`, tried by resolving the changed files again; the plan, the digest, the reports and the queries show it as for Node. Five specifications, one for each pull request: [copies](audit/38-java-remediation/38a-maven-copies.md), [trials](audit/38-java-remediation/38b-maven-trials.md), [release facts](audit/38-java-remediation/38c-maven-release-facts.md), [rows for a change of a manifest](audit/38-java-remediation/38d-manifest-change-rows.md), [the plan](audit/38-java-remediation/38e-maven-plan.md), and beside the stack [the Agent reads a Maven run](audit/38-java-remediation/38f-agent-reads-maven.md). Later phases are outlined | 2026-12-25 | Specified. No package is built |
-| 160 | [Audit remediation planner](audit-remediation-planner/README.md) | The remediation plan of a project for every ecosystem: its record, the order of the pull requests, two option stacks that the owner chooses between, and the page for the owner | 2026-12-27 | Started; nothing specified |
 | 115 | [PHP record, code spans, Packagist status, Yarn 4 commands](audit/32-small-data-fixes.md) | Both flags read the documented PHP record, code spans are no paths, Packagist gives the current abandonment, and a Yarn 4 lockfile gives the commands | 2026-12-23 | In review |
 | 118 | [Facts beside the plan](audit/35-python-and-age-facts.md) | npm commands keep the release-age limit, and Audit says when a fix can be installed, which Python packages lack a wheel, which floors are too low, and which advisory record covers the version | 2026-12-23 | In review |
 | 116 | [Python pins that have to move](audit/33-python-pins-to-move.md) | Audit names the pins that exclude what a recommended Python release requires, or says that it is unknown | 2026-12-23 | In review |
@@ -287,12 +287,11 @@ Layout, tooling and release work that spans modules. The
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |
 | 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |
 | 126 | [Language support guidance](language-guidance.md) | Separate syntax, runner and analyzer verification | 2026-12-25 | In work |
+| 160 | [Standards and agent guidance](standards-and-methodology.md) | Route project rules to their owners and align the Zazzles workflow | 2026-12-27 | In work |
+| 161 | [Skill authoring](skill-authoring.md) | Separate Zazz framework and Remediation skill authoring and preserve target independence | 2026-12-27 | In work |
 
 ## Maintaining this index
 
-Add a row to the module's section when a specification is created, and update its state when its
-pull request merges. Give a new specification the next order number. Do not copy acceptance
-evidence here: link the specification. A stacked lane takes one order number with a decimal per
-branch. Keep **Delivers** to one short line about the outcome; the specification owns the detail. A
-planned module row with no specification yet names the module directory and is replaced by a link
-when the first specification is written.
+Add entries and update state in [`index.md`](index.md). Follow
+[catalog maintenance](../standards/spec-hygiene.md#maintaining-the-specification-index)
+for new work, merges and older instructions that point here. Keep these tables as a snapshot.

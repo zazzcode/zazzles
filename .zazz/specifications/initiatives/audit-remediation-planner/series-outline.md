@@ -1,7 +1,7 @@
 # Audit remediation planner: outline of the series
 
-**Proposed on 2026-12-27. The owner has not approved it.** For `.zazz/specifications/audit-remediation-planner/`. It follows
-[the proposal](../../proposals/remediation-plan-for-the-owner.md) and its review of 2026-12-27, which is kept with the session's notes and is not tracked. File names are proposals. No
+**Proposed on 2026-12-27. The owner has not approved it.** For the [initiative](index.md). It follows
+[the proposal](../../../proposals/remediation-plan-for-the-owner.md) and its review of 2026-12-27, which is kept with the session's notes and is not tracked. File names are proposals. No
 size is estimated: each specification gets its estimate from a trial diff just before it is written. The pull requests
 that build the series follow the size settings of Zazzles itself (`pull_request_size` in `.zazz/settings.yaml`).
 
@@ -30,7 +30,7 @@ that build the series follow the size settings of Zazzles itself (`pull_request_
 | 8 | `08-agent-builds-the-stacks.md` · The Agent works from the units | The Agent's intake reads places and units, and its check of a stack knows an option. The texts, each with the owner's approval: the card for the plan's pull request, the rule of two options stated once, the guide for the owner | 1, 5, 6; draft #754; the review of the framework's documents |
 | 9 | `09-unattended-rounds.md` · Proof with nobody attending | Rounds with a fresh agent on scratch copies of one npm, one PHP or Python and one Java sample. The cases that must fail. The gate before the texts of 8 are merged | All above |
 
-**Maven joins without a specification of this series.** The [Java series](../audit/38-java-remediation/README.md)
+**Maven joins without a specification of this series.** The [Java series](../../audit/38-java-remediation/README.md)
 supplies plan A and plan B for a Maven project, behind its own gate. Until then verademo's plan stands in as a record
 written by hand, as the accepted page was made.
 

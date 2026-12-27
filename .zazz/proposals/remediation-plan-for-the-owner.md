@@ -3,7 +3,7 @@
 **Draft for the owner · 2026-12-27, second version (first version 2026-12-26) · Dependency Audit and the remediation
 Agent, every ecosystem.** Nothing here is approved or built. It records what the owner asked for on 2026-12-26 and
 2026-12-27 and a design to discuss. The series that specifies it is
-[Audit remediation planner](../specifications/audit-remediation-planner/README.md).
+[Audit remediation planner](../specifications/initiatives/audit-remediation-planner/index.md).
 
 [What is asked](#what-is-asked) · [In short](#in-short) · [Words](#words) · [One plan](#one-plan-for-every-ecosystem) ·
 [Examples](#three-examples-and-one-project-without-a-plan) · [Stated or open](#what-a-plan-states-and-what-it-marks-as-open) ·
@@ -519,7 +519,7 @@ planner worked out, and marks the rest.
    each found a flaw of a new kind, and each came after the design was written down.
 2. A measurement, without a pull request: derive the places and the units by hand from the saved plans of one npm,
    one PHP and one Maven sample, and see what the page could and could not say for each.
-3. Then the first specification of [the series](../specifications/audit-remediation-planner/README.md): the record
+3. Then the first specification of [the series](../specifications/initiatives/audit-remediation-planner/index.md): the record
    of a plan and the order of its pull requests.
 
 ## Sources, and what was not verified

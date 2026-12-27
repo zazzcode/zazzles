@@ -32,10 +32,6 @@ declared ready with unexplained failures. This rule follows the owner's bug-fix 
 A new regression fails on the original. An existing golden also fails on the proposed fix.
 The author traces the difference to a lost input, fixes the reader and reruns both cases.
 
-### Not desired ❌
-
-The repair refreshes the golden, drops a fixture or filters out a failing test so CI passes.
-
 ## 2. Test kinds
 
 | Kind | Scope | What it proves |
@@ -66,7 +62,8 @@ Parsing and resolution are golden-file tested because the output is large and st
 - fixtures live under the owning package's `testdata/` (for example `scan/internal/langjs/testdata/<language>/<case>/`,
   `scan/internal/langpy/testdata/<case>/`; multi-language fixtures in `scan/internal/pipeline/testdata/mixed/`) as real source files
 - expected output lives beside them as a descriptive `.json` golden file
-- for existing goldens in repairs, only after [explicit approval of the test change](#protect-existing-tests-during-a-repair), update goldens with an explicit `-update` flag, never by hand-editing
+- update goldens with an explicit `-update` flag, never by hand-editing
+- repairs MUST also obtain [explicit approval of an existing golden change](#protect-existing-tests-during-a-repair) before regeneration
 - always review the golden diff in the PR — an unexplained golden change is the whole review
 - golden files are ordered deterministically; if they are not, fix the emitter, not the test
 

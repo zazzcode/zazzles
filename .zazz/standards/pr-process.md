@@ -217,10 +217,6 @@ These checkpoints follow the owner's bug review direction.
 The issue records the first failure, why a second approach kept the missing input and which
 cases passed on the reviewed head. A reviewer can replay the comparison.
 
-### Not desired ❌
-
-A draft says “fixed” with no investigation on the issue. The author closes it while review is open.
-
 ## Test change alert
 
 The author MUST compare against the pinned base, including test helpers, fixtures, baselines,
@@ -249,11 +245,6 @@ in verification and needs no alert. Editing an existing assertion in a new file 
 > The invoice case expects another customer's record. The report requires a refusal. The
 > reproduction shows access today. Keep a control for the owner to catch denial to both users.
 > Approval pending. This draft contains only the request.
-
-### Not desired ❌
-
-The last bullet of a repair PR mentions an updated expected file. The author claims that
-approval of the implementation also authorized the baseline change.
 
 ## Draft-first, human merge
 

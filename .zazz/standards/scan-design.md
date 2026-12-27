@@ -82,11 +82,6 @@ tracking of emitted markup. Keep each engine's escape rules local. For [a Python
 compare rebinding after creation in JS and TS with PHP capture by value and by reference.
 Keep Python's lookup timing local when the evidence shows different rules.
 
-### Not desired ❌
-
-A Python example passes. The author assumes the other readers agree or copies Python's
-lookup rules into the shared parser without checking their different capture behavior.
-
 ## Facts are true of the lines they cite
 
 Every fact MUST be literally true of the lines it cites. A fact about an absence says only what the scanner read and

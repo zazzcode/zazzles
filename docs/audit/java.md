@@ -109,7 +109,7 @@ at its own time.
 
 | The project's Java | State with a vendor |
 |---|---|
-| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides: supported, ending within a year of the date, or end of life after it. Where the vendor says "at least", the line is supported until the date, and the report shows the date; after it the state is unknown until Audit has read the page again |
+| A long-term line (8, 11, 17, 21, 25) from a vendor whose roadmap Audit has | That vendor's date decides, also when OpenJDK has retired the line: supported, ending within a year of the date, or end of life after it. Where the vendor says "at least", the line is supported until the date, and the report shows the date; after it the state is unknown until Audit has read the page again |
 | Java from a distribution's own package, such as `openjdk-8-jdk` | Supported upstream. The report names the distribution where your files do, and says that the end depends on it |
 | A long-term line whose vendor Audit could not find | Supported upstream. The report says that the end depends on the vendor, and where Audit looked for it |
 

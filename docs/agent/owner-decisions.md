@@ -45,8 +45,9 @@ whether your answer is for this run or for the project.
   request that depends on an answer says which answer it used and where it stands.
 - **No answer lets the agent merge, hide a finding or skip a check.**
 - **Nothing waits in an unattended run.** What a merge can decide, the agent prepares as a draft of its own, marked
-  "needs your word", and builds nothing on it. Your merge is your word. What a merge cannot answer, the plan lists with
-  the line to add. The agent goes on with the rest.
+  "needs your word". Only work that needs it is built on it, with the same mark. Your merge is your word. What a merge
+  cannot answer, the plan lists with the line to add. The agent goes on with the rest. The one exception is a very large
+  migration: see the last table.
 - **"Never" and "Only by my word" are answers too.** With them the agent prepares nothing for that decision. A runtime
   that is out of support, and the work that needs a newer one, then stay open, and the plan names them.
 - **A marked pull request for a fix under 24 hours old never waits for these answers.**
@@ -55,7 +56,7 @@ whether your answer is for this run or for the project.
 
 | Decision | What the agent does |
 |---|---|
-| Runtime raise | Prepares the raise as a draft pull request marked "needs your word". The work that needs it is prepared on top of it with the same mark; nothing else stands on it. When Audit suggests no line, the plan asks you for one and no raise is prepared |
-| Forced version | A version inside what the library says it accepts is an ordinary step. One outside is prepared and tested in a draft of its own, marked "needs your word", never below other work. Most of the overrides that Audit suggests are of this kind, also a patch over an exact version. A library that names one version and no range, as is usual in Maven, is taken to accept the major line of that version |
+| Runtime raise | Prepares the raise as a draft pull request marked "needs your word". The work that needs it is prepared on top of it with the same mark; nothing else stands on it. When Audit suggests no line, the raise goes to the lowest supported line that this work needs, and the draft says so. When no work needs a newer runtime either, or no supported line is known for it, no raise is prepared and the plan asks you for a line |
+| Forced version | A version inside what the library says it accepts is an ordinary step. One outside is prepared and tested in a draft of its own, marked "needs your word", never below work that does not need it. An upgrade that needs it stands on it with the same mark. Most of the overrides that Audit suggests are of this kind, also a patch over an exact version. A library that names one version and no range, as is usual in Maven, is taken to accept the major line of that version |
 | A younger release that fixes nothing more | Takes the older one and names the younger with its publish time |
-| Migration | Prepares both options, the compatible upgrades and the migration, and you merge one. Once a default size is set, a larger migration is reported and not prepared |
+| Migration | Prepares both options, the compatible upgrades and the migration, and you merge one. The migration is marked "needs your word". Once a default size is set, a larger migration is reported and not prepared |

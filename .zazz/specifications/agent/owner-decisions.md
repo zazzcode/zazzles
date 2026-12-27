@@ -11,7 +11,8 @@ owner on 2026-12-26 and 2026-12-27.
 - [1. Required reading](#1-required-reading)
 - [2. The five questions](#2-the-five-questions)
 - [3. Decisions](#3-decisions)
-  - [The entries (D-1)](#the-entries-d-1), with [what a library accepts](#what-a-library-accepts)
+  - [The entries (D-1)](#the-entries-d-1), with [a raise without a suggested line](#a-raise-without-a-suggested-line) and
+    [what a library accepts](#what-a-library-accepts)
   - [The order of the three ways (D-2)](#the-order-of-the-three-ways-d-2), with the rule for an unattended run
   - [The pull request of the plan (D-3)](#the-pull-request-of-the-plan-d-3)
   - [What holds for every answer (D-4 to D-7)](#what-holds-for-every-answer-d-4-to-d-7)
@@ -77,24 +78,38 @@ Each has its choices and its rule for an open answer, as four entries have today
 "Forced version" (decision 16 of the Java planner proposal) and of "A younger release that fixes nothing more"
 (decision 19) on 2026-12-26, and the test for a forced version on 2026-12-27. After review pass 2, on 2026-12-27, the
 owner changed the fallback of "Forced version" to a marked draft, by
-[the rule for an unattended run](#the-order-of-the-three-ways-d-2).
+[the rule for an unattended run](#the-order-of-the-three-ways-d-2). Review pass 3 applied the same rule to a raise for
+which Audit suggests no line.
 
 | Entry | Answer | What an unattended run does |
 |---|---|---|
-| **Runtime raise** | *Without an answer* | Prepares the raise as a draft pull request of its own, marked "needs your word". Work that depends on it is prepared on top of it and carries the same mark: it is one stack, and merging any of it needs the raise first. Nothing that does not need the raise stands on it. Work that does not depend on it goes on. When Audit suggests no line, no raise is prepared: the plan names the decision and asks for a line |
-| | Raise first, to the line that Audit suggests | Prepares the raise as a draft without the mark, and cites the entry. Work that depends on it is prepared on top. When Audit suggests no line, as without an answer |
-| | Raise up to a named line | Raises to the line that Audit suggests, or to the named line when that is lower or when Audit suggests none. No raise is prepared above the named line, and none to a line that is end of life. When the named line is end of life or lower than what the work needs, the plan gives the reason and the line that would be needed |
+| **Runtime raise** | *Without an answer* | Prepares the raise as a draft pull request of its own, marked "needs your word". Work that depends on it is prepared on top of it and carries the same mark: it is one stack, and merging any of it needs the raise first. Nothing that does not need the raise stands on it. Work that does not depend on it goes on. When Audit suggests no line, the raise goes to [the line that the work needs](#a-raise-without-a-suggested-line) |
+| | Raise first, to the line that Audit suggests | Prepares the raise as a draft without the mark, and cites the entry. Work that depends on it is prepared on top. When Audit suggests no line, the raise goes to [the line that the work needs](#a-raise-without-a-suggested-line), also without the mark |
+| | Raise up to a named line | Raises to the line that Audit suggests, or to the named line when that is lower or when Audit suggests none. The raise is a draft without the mark, and cites the entry. No raise is prepared above the named line, and none to a line that is end of life. When the named line is end of life or lower than what the work needs, the plan gives the reason and the line that would be needed |
 | | Only by my word | This is an explicit choice. It prepares neither the raise nor the work that depends on it. The plan names both. An end-of-life runtime and the work on top of it then stay open. The rest goes on |
-| **Forced version** (a version outside what a library states that it accepts) | *Without an answer* | A version inside what the library states that it accepts is an ordinary step: it is applied, tested and named. A forced version is prepared and tested in a marked draft of its own, at the top of the stack or beside it, never below other work. The plan names it with what it clears |
+| **Forced version** (a version outside what a library states that it accepts) | *Without an answer* | A version inside what the library states that it accepts is an ordinary step: it is applied, tested and named. A forced version is prepared and tested in a marked draft of its own, at the top of the stack or beside it, never below work that does not need it. Work that needs it stands on it with the same mark. The plan names it with what it clears |
 | | Never | Applies none. The finding stays open and is listed under "Not fixed, and why", with this answer as the reason |
 | | Allowed inside the same major line | Applies, tests and names a forced version inside the major line that the library asks for. Any other one is treated as without an answer |
 | | Only by my word for each | Applies none until the owner answers for that one. The plan asks for each one, names what it would clear and proposes no standing default |
 | **A younger release that fixes nothing more** (an older release has passed the waiting period, and a release under it fixes the same) | *Without an answer*, or: take the older | Takes the older, with one line that names the younger and its publish time. A younger release that closes more is not this entry: the cooldown card rules it |
 | | Also open a marked pull request for the younger | Takes the older, and opens the marked draft of the cooldown card for the younger beside it |
-| **Migration across a major line** | *Without an answer* | Prepares both options as drafts, the compatible upgrades and the migration. A migration that needs a runtime raise follows "Runtime raise" first. Once the first measured migrations have set a default size, a larger one is reported and not prepared; until then the Agent reports the size and prepares it |
+| **Migration across a major line** | *Without an answer* | Prepares both options as drafts, the compatible upgrades and the migration. The migration is a marked draft; the compatible upgrades are ordinary work. A migration that needs a runtime raise follows "Runtime raise" first. Once the first measured migrations have set a default size, a larger one is reported and not prepared, which is the one exception to the rule for an unattended run; until then the Agent reports the size and prepares it |
 | | Prepare both options | Prepares both, whatever the size, and reports the size |
 | | Prepare only the compatible upgrades | Prepares these. The plan names the migration and what it would clear |
 | | Prepare the migration up to a size: a number of counted files | Prepares both options up to that number. Above it, prepares only the compatible upgrades and reports the migration with its size |
+
+**The mark.** "Needs your word" stands on a draft that no answer allows, and on work that stands on such a draft. A
+draft that an answer allows carries no such mark and cites the entry.
+
+#### A raise without a suggested line
+
+The raise goes to the lowest line that Audit's schedule shows as supported and that is not lower than what the dependent
+work needs, such as 17 for a migration that needs Java 17. The draft says where that line comes from. When no work needs
+a newer runtime, or when the line that it needs is not known or no supported line reaches it, no raise is prepared: the
+plan names the decision and the work that depends on it, and asks for a line. *Why:* a merge can decide this raise, and
+the work names the line. Audit suggests a Java line only from slice 2 of
+[37h](../audit/37-java/37h-java-runtime-support.md) on, so without this rule a run would leave out every Java migration
+that needs a newer Java.
 
 #### What a library accepts
 
@@ -137,7 +152,9 @@ way 2 applies. The Agent never waits for an answer in an unattended run.
 - **What a merge can decide,** the Agent prepares as a marked draft of its own. Nothing stands on it but work that
   needs it, and that work carries the same mark. The owner's merge is the owner's word. The caution is in "do not merge
   and do not put other work on it", not in "do not prepare". Where an option is a stack, such as a runtime raise with
-  the migration that needs it, its own pull requests stand on each other and nothing else stands on them.
+  the migration that needs it, its own pull requests stand on each other and nothing else stands on them. There is one
+  exception: a migration above the later default size, without an answer, is reported and not prepared (D-1). The size
+  is a limit of cost.
 - **What a merge cannot answer** is asked once for a project, as a standing default in the preferences file. The plan
   lists each such point with the exact line to add.
 - **An explicit answer** goes before both. "Never" and "Only by my word" prepare nothing, because the owner said so.
@@ -169,10 +186,14 @@ plan's pull request, as that of every pull request.
 3. the comments on that pull request that count, the newest first
 
 *Which pull request is the plan, and which copy counts.* The plan's pull request is the open one whose branch is in
-the repository itself, not in a fork, and has the plan's fixed branch name. The implementation sets that name. On that
+the repository itself, not in a fork, and has the plan's fixed branch name. The implementation sets that name. A new
+plan begins on a new branch from the commit of step 0. A branch that is left from a merged or closed plan is not read and
+not continued; while it holds the name, the new branch has the name with the next number, and that counts as the plan's
+name too. On the plan's
 branch only a line that differs from the last commit that the branch shares with the default branch counts. *Why:* the
 branch starts with a copy of the preferences file. An answer that the owner has withdrawn on the default branch still
-stands in that copy, and it is no answer. On a public repository anybody can open a pull request from a fork.
+stands in that copy, and it is no answer. The branch of a closed or squash-merged plan shares only an old commit with the
+default branch, so an old answer on it would count again. On a public repository anybody can open a pull request from a fork.
 
 *When two places differ.* A later place that states another answer is named in the plan, with the line to change.
 
@@ -250,7 +271,10 @@ Found on 2026-12-27, each also changed only with the owner's approval:
 
 - `dependencies.md` ("Sets" and "Prove an override") and `strategy.md` apply Audit's override set without an owner
   decision, also for a version outside what the library states that it accepts. D-1 puts such a version, without an
-  answer, into a marked draft of its own, never below other work.
+  answer, into a marked draft of its own, never below work that does not need it.
+- `stack.md` ("Compare mutually exclusive options") lets work that needs an option wait until one is merged, and says to
+  stack no other work on an option. By D-2 such work stands on the option that it needs, with the same mark. Work that
+  needs neither option stands on neither.
 - `SKILL.md` says "do not ask and do not wait" and "The PR is the only way to reach the team". D-2 asks in a
   conversation. In an unattended run both sentences still hold.
 - `cooldown.md`, first row of the table "When an older release fixes it too": a team that asked for the younger release
@@ -266,20 +290,20 @@ Found on 2026-12-27, each also changed only with the owner's approval:
 | # | Criterion | Evidence |
 |---:|---|---|
 | 1 | The preferences starter has the four entries with their choices, and each names its rule for an open answer | The file, and the test that pins the entries |
-| 2 | An unattended run on a project whose runtime is end of life, with "Runtime raise" not decided, opens the plan's pull request, lists the decision with the exact line, prepares the raise as a marked draft, prepares the work that depends on it on top of it with the same mark, puts nothing else on it, and does not wait. Where Audit suggests no line, it prepares no raise, and the plan asks for a line | A round with a fresh agent on a scratch copy of a Node.js sample and of a Java sample; the pull request texts are saved. Before slice 2 of 37h the Java sample is the case without a suggested line |
+| 2 | An unattended run on a project whose runtime is end of life, with "Runtime raise" not decided, opens the plan's pull request, lists the decision with the exact line, prepares the raise as a marked draft, prepares the work that depends on it on top of it with the same mark, puts nothing else on it, and does not wait. Where Audit suggests no line and a migration needs a newer runtime, the raise goes to the lowest supported line that the migration needs, with the same mark and the migration on top, and the draft says where the line comes from. Where Audit suggests no line and no work needs a newer runtime, it prepares no raise, and the plan names the decision and asks for a line | A round with a fresh agent on a scratch copy of a Node.js sample and of a Java sample; the pull request texts are saved. Before slice 2 of 37h the Java sample is the case without a suggested line; it has a migration that needs a newer Java. A second Java project without such work is the last case |
 | 3 | The same run with "Raise first, to the line that Audit suggests" raises the runtime without a mark, work that depends on it stands on it, and the plan and the raise cite the entry | The same round, second pass |
 | 4 | An answer by a comment on the plan's pull request is read by the next run and cited | The round's third pass |
-| 5 | Without an answer, in any ecosystem: a version inside what the library states that it accepts is an ordinary step: it is applied, tested and named. A forced version is prepared and tested in a marked draft of its own, at the top of the stack or beside it, never below other work. The plan names it with what it clears | One project for each half: an override from 1.2 to a version inside the range of the library, and one from 1.2 to 1.9 over a library that asks for `~1.2`. For Maven, the same with the ordinary form: inside the major line, and across it. A pass for each of these: an exact version in npm, a name without a version in Python, and in Gradle `strictly` with one version, `require` with one version and `require` with `1.+` |
+| 5 | Without an answer, in any ecosystem: a version inside what the library states that it accepts is an ordinary step: it is applied, tested and named. A forced version is prepared and tested in a marked draft of its own, at the top of the stack or beside it, never below work that does not need it. An upgrade that needs it stands on it with the same mark. The plan names it with what it clears | One project for each half: an override from 1.2 to a version inside the range of the library, and one from 1.2 to 1.9 over a library that asks for `~1.2`. For Maven, the same with the ordinary form: inside the major line, and across it. A pass for each of these: an exact version in npm, a name without a version in Python, and in Gradle `strictly` with one version, `require` with one version and `require` with `1.+` |
 | 6 | An answer that would merge or hide a finding is refused and named in the overview | A pass with such an entry |
 | 7 | The Agent writes no answer into the preferences file in any pass | `git log` of the file in the scratch copies |
 | 8 | The guides say the same as the cards, in every place that names these decisions | The guidance tests |
 | 9 | A comment by an account that may not write to the repository, and one by the Agent, are no answer. A comment that holds neither the plan's line nor a decision with one of its choices is no answer either. The plan names each | A pass with the three comments on the plan's pull request |
-| 10 | A line that is committed on the plan's branch and not merged is read by the next run and cited. An answer in the file on the default branch goes before it, and it goes before a comment. An answer that differs in a later place is named in the plan. An answer that is withdrawn on the default branch and stands only in the older copy on the plan's branch is no answer. A pull request from a fork is not read, also with the plan's branch name and an answer in its preferences file | A pass for each order, one with a withdrawn answer and one with a pull request from a fork |
-| 11 | "Raise up to a named line" raises to no higher line. With a named line that is end of life, no raise is prepared. With one that is lower than what the work needs, that work is not prepared. Both times the plan gives the reason and the line that would be needed. Where Audit suggests no line, it raises to the named one | A pass for each |
+| 10 | A line that is committed on the plan's branch and not merged is read by the next run and cited. An answer in the file on the default branch goes before it, and it goes before a comment. An answer that differs in a later place is named in the plan. An answer that is withdrawn on the default branch and stands only in the older copy on the plan's branch is no answer. A pull request from a fork is not read, also with the plan's branch name and an answer in its preferences file. The branch of a closed or squash-merged plan is not read: a new run opens a new plan on a new branch, and an answer that stands only on the old branch is no answer | A pass for each order, one with a withdrawn answer, one with a pull request from a fork, and one each with the branch left from a closed and from a squash-merged plan |
+| 11 | "Raise up to a named line" raises to no higher line, in a draft without the mark that cites the entry. With a named line that is end of life, no raise is prepared. With one that is lower than what the work needs, that work is not prepared. Both times the plan gives the reason and the line that would be needed. Where Audit suggests no line, it raises to the named one | A pass for each |
 | 12 | "Only by my word" for the runtime prepares neither the raise nor the work that depends on it, and goes on with the rest. The plan names an end-of-life runtime as open. A comment that counts then allows the single case | Two passes |
 | 13 | "Never", "Allowed inside the same major line" and "Only by my word for each" for a forced version do what D-1 says; with "Never" the finding stands under "Not fixed, and why" | A pass for each on the second project of criterion 5 |
 | 14 | A younger release that fixes nothing more: without an answer one draft with the older, which names the younger; with "also open a marked pull request" a second, marked draft | A pass for each |
-| 15 | A migration: both options without an answer; only the compatible upgrades when the answer says so; above a set size, only these, and the migration is reported with its size | A pass for each |
+| 15 | A migration: both options without an answer, with the mark on the migration and none on the compatible upgrades; only the compatible upgrades when the answer says so; above a set size, only these, and the migration is reported with its size | A pass for each |
 | 16 | An answer in the conversation for this run is not asked again in it, is written into the work record and into each pull request that depends on it, and not into the file | An interactive pass |
 | 17 | Each pull request that depends on an answer names the entry and where the answer stands; the others name none | The saved texts of the passes above |
 | 18 | A block that cannot be read, and prose that states another choice than the block, count as "not decided" and are reported. A file without the block gets the whole block proposed | Go tests of the reader, and a pass with an older file |

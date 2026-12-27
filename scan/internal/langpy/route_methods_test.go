@@ -12,6 +12,7 @@ func TestPythonMethodsFromCall(t *testing.T) {
 `
 	for _, tc := range []struct{ name, header, methods, argument, second string }{
 		{"one method", aroundFlask, "[verb]", "'POST'", "'PUT'"},
+		{"an endpoint named after a verb", aroundFlask, "[verb], endpoint='get'", "'POST'", "'PUT'"},
 		{"a list", aroundFlask, "verb", "['POST']", "['PUT']"},
 		{"a name in the file", aroundFlask + "METHOD = 'POST'\n", "[METHOD]", "'POST'", "'PUT'"},
 	} {

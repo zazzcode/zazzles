@@ -450,6 +450,13 @@ func methodsOfCall(m *pythonModule, call *sitter.Node) []string {
 	if slices.Contains(httpVerbs, last) {
 		return []string{last}
 	}
+	// An endpoint or another option can itself be called "get". Only the
+	// explicit method list describes which requests the decorator accepts.
+	if call.Parent().Kind() == "decorator" {
+		if methods := pyKeywordIn(m, call, "methods"); methods != nil {
+			return verbTexts(m, []*sitter.Node{methods})
+		}
+	}
 	return verbTexts(m, callOperands(call))
 }
 

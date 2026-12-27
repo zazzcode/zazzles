@@ -129,6 +129,19 @@ func TestJavaRegistrationUnread(t *testing.T) {
 	}
 }
 
+// A file without a method registers nothing, so an escape in it hides no handoff.
+func TestJavaRegistrationWithoutMethods(t *testing.T) {
+	inv := inventory(t, registrationFixture)
+	if err := os.WriteFile(filepath.Join(inv.Root, "D.java"), []byte(`class D { Runnable held = Other::run; char c = '\u0041'; }`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	inv.Files = append(inv.Files, walk.File{Path: "D.java", Language: lang.Java})
+	_, g, err := RunWithRegistrations(inv, "")
+	if err != nil || len(g.Rows) != 1 || len(g.Rows[0].Limits) != 0 {
+		t.Fatalf("unexpected limit: %v %+v", err, g.Rows)
+	}
+}
+
 func TestJavaRegistrationBudget(t *testing.T) {
 	src := strings.Replace(registrationFixture, "bus.install(this::observe);", strings.Repeat("bus.install(this::observe);\n", 80), 1)
 	out, g, err := RunWithRegistrations(inventory(t, src), "")

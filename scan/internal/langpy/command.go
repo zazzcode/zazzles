@@ -405,11 +405,8 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		return pythonValue{}, true
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, f.module.file, call.StartByte(), "command_execution_candidate")
-	for _, existing := range f.report.Uses {
-		if existing.ID == id {
-			// Several syntactic paths reach one process call in one invocation; one record.
-			return pythonValue{}, true
-		}
+	if f.wayRecorded(id, call) {
+		return pythonValue{}, true
 	}
 	var all pythonValue
 	for _, d := range b.deps {
@@ -661,7 +658,7 @@ func (f *pythonFlow) threadValue(n *sitter.Node) pythonValue {
 	if module == nil || module.funcs[key] == nil || f.set.staticInvalid[module.file+":"+key] {
 		return pythonValue{}
 	}
-	t := &pythonThread{callable: &pythonBoundCallable{module: module, fn: module.funcs[key], open: f.importOpen(target, target), evidence: []analysis.Evidence{m.evidence("thread_target", target)}}, node: n}
+	t := &pythonThread{callable: &pythonBoundCallable{module: module, fn: module.funcs[key], indirect: true, open: f.importOpen(target, target), evidence: []analysis.Evidence{m.evidence("thread_target", target)}}, node: n}
 	if argsNode := pyKeywordIn(m, n, "args"); argsNode != nil && (argsNode.Kind() == "tuple" || argsNode.Kind() == "list") {
 		for i := uint(0); i < argsNode.NamedChildCount(); i++ {
 			t.args = append(t.args, pyTransfer(f.eval(argsNode.NamedChild(i)), m.evidence("thread_argument", argsNode.NamedChild(i))))

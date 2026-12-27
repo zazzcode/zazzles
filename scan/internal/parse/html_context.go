@@ -22,19 +22,22 @@ func HTMLOutputContext(prefix string) string {
 		if len(match) == 0 {
 			return "html_tag"
 		}
-		attribute := strings.ToLower(match[1])
-		if strings.HasPrefix(attribute, "on") || attribute == "srcdoc" || attribute == "style" {
-			return "active_attribute"
-		}
-		if attribute == "href" || attribute == "src" || attribute == "action" || attribute == "formaction" {
-			return "url"
-		}
-		if match[2] == "" {
-			return "unquoted_attribute"
-		}
-		return "html_attribute"
+		return attributeContext(strings.ToLower(match[1]), match[2] != "")
 	}
 	return "html_text"
+}
+
+// attributeContext classifies the value of an attribute by its lower-case name.
+func attributeContext(name string, quoted bool) string {
+	switch {
+	case strings.HasPrefix(name, "on"), name == "srcdoc", name == "style":
+		return "active_attribute"
+	case name == "href", name == "src", name == "action", name == "formaction":
+		return "url"
+	case !quoted:
+		return "unquoted_attribute"
+	}
+	return "html_attribute"
 }
 
 var (

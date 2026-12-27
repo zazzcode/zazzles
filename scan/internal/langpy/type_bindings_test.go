@@ -14,6 +14,7 @@ func TestPythonTypeBindings(t *testing.T) {
 		{"variadic type", "[*card]", "", true},
 		{"parameter specification", "[**card]", "", true},
 		{"commented variadic", "[*  # parameter\n    card]", "", true},
+		{"continued variadic", "[* \\\n    card]", "", true},
 		{"alias variadic", "", "    type Label[*card] = tuple[*card]\n", false},
 		{"type bound", "[T: card]", "", false},
 		{"alias target", "", "    type Label = card\n", false},

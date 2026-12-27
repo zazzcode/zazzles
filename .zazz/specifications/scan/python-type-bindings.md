@@ -13,3 +13,7 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 One PR against `stage`, estimated 4 counted files. Use synthetic programs based on the issue in `TestPythonTypeBindings`.
 Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
+
+## Implementation and review change log
+
+Pass 1 added an explicit line continuation before a variadic name. Skip grammar extras, including comments and line continuations, before checking whether another part of the type precedes this name.

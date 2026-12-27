@@ -222,7 +222,7 @@ func typeBinding(name, parent *sitter.Node) bool {
 		switch parent.Kind() {
 		case "type", "generic_type", "constrained_type", "splat_type":
 			for prev := name.PrevNamedSibling(); prev != nil; prev = prev.PrevNamedSibling() {
-				if prev.Kind() != "comment" {
+				if !prev.IsExtra() {
 					return false
 				}
 			}

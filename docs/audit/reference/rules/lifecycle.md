@@ -144,6 +144,7 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   before the property, the plugins before the plugin management, and an active profile before the main part. The first
   one that is set decides. If it has no known value, the POM names no line. `java.version` counts only when one of
   these settings uses it, as in the Spring Boot parent.
+- **Version files.** A `.sdkmanrc` or `.tool-versions` that names no Java does not end the walk up to an ancestor.
 - **Parents.** Audit takes a level from a parent of Maven Central when the audit of the packages read that parent.
   When a parent was not read, the level is open, because that parent can set another one. The declaration then keeps
   the level that the POM states, names no line and has `parent_not_read`. No request is added.

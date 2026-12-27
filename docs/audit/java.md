@@ -69,7 +69,7 @@ release of a line. An alias such as `latest` is refused.
 |---|---|
 | A line that OpenJDK has retired, such as 9, 10 or 24 | End of life |
 | A line that is not long-term, once the next feature release is out and six months have passed since its own | End of life |
-| A long-term line that OpenJDK maintains: 8, 11, 17, 21, 25 | Supported, with `upstream_only`: OpenJDK maintains the line, and the end depends on your vendor |
+| A line that OpenJDK maintains: the long-term lines 8, 11, 17, 21 and 25, and the newest feature release, now 27 | Supported, with `upstream_only`: OpenJDK maintains the line, and the end depends on your vendor |
 | No line could be read | Unknown, with the file and the reason |
 
 **Java 8 is not retired.** It is not on OpenJDK's list of update releases because it has a project of its own. The page

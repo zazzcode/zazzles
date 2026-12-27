@@ -269,6 +269,22 @@ val launcher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersio
 	}
 }
 
+// TestJavaVersionFilesOfOtherTools: a version file that names no Java does not end the walk up, and
+// the nearest one that names it does.
+func TestJavaVersionFilesOfOtherTools(t *testing.T) {
+	service := []model.Project{{Dir: "apps/billing", Ecosystem: "maven"}}
+	for _, tc := range []struct{ name, text, file, line string }{
+		{".tool-versions", "nodejs 22.1.0\n", ".java-version", "17"},
+		{".sdkmanrc", "gradle=8.5\n", ".java-version", "17"},
+		{".tool-versions", "java 21.0.2\n", "apps/billing/.tool-versions", "21"},
+	} {
+		raw := capture(t, service, map[string]string{"apps/billing/" + tc.name: tc.text, ".java-version": "17"}, freshness.Embedded())
+		if len(raw.Declarations) != 1 || raw.Declarations[0].File != tc.file || !slices.Equal(raw.Declarations[0].Normalized, []string{tc.line}) {
+			t.Errorf("%s %q: %+v", tc.name, tc.text, raw.Declarations)
+		}
+	}
+}
+
 // TestGradlePlaces: a level is read where a plain script sets it. The name of a setting in other
 // code is recorded at its line without a level, and a name inside a text or a comment is nothing.
 func TestGradlePlaces(t *testing.T) {
@@ -296,6 +312,7 @@ func TestGradlePlaces(t *testing.T) {
 		{"if (old) { sourceCompatibility = 7 }", "1 sourceCompatibility open"},
 		{"configure(\n  sourceCompatibility = 7\n)", "2 sourceCompatibility open"},
 		{"'java' { sourceCompatibility = 7 }", "1 sourceCompatibility open"},
+		{"subprojects\n{\n  sourceCompatibility = 7\n}", "3 sourceCompatibility open"},
 		// Other forms.
 		{"java {\n  setSourceCompatibility(7)\n}", "2 setSourceCompatibility open"},
 		{"kotlin { jvmToolchain(7) }", "1 jvmToolchain open"},

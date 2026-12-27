@@ -17,6 +17,12 @@ const staticWorkLimit = 40000
 // Static discovery interprets a finite syntax subset over selected source snapshots.
 // It never loads Python modules or invokes target code in a Python runtime.
 type pythonStaticValue struct {
+	// A registration can still use the current value for its path, but the
+	// handler reads the captured name later, after another possible write.
+	rebound *captureWindow
+	// A temporary read can carry different capture evidence. Mutating a
+	// list must still change the collection held by the receiver.
+	listOwner   *pythonStaticValue
 	proofString bool
 	keyStrings  map[string]bool
 	text        string
@@ -43,7 +49,9 @@ type pythonStaticValue struct {
 	evidence []analysis.Evidence
 }
 type pythonStatic struct {
-	proof bool
+	conditional       bool // current branch depends on a name that can change
+	alternativeReturn bool // another branch may return before this one
+	proof             bool
 	// noComments skips comments in a dictionary or a list. Without it a comment is
 	// an unknown item.
 	noComments bool
@@ -320,7 +328,10 @@ func joinReadings(placed, called []pythonRoute) []pythonRoute {
 func usesHandedOver(r pythonRoute) bool {
 	found := false
 	pyWalk(r.fn, func(n *sitter.Node) {
-		found = found || n.Kind() == "identifier" && r.closures[pyText(r.module, n)] != nil
+		if !found && n.Kind() == "identifier" {
+			v := r.closures[pyText(r.module, n)]
+			found = v != nil && v.rebound == nil
+		}
 	})
 	return found
 }

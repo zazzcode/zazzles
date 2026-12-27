@@ -1,16 +1,21 @@
 package langpy
 
-import sitter "github.com/tree-sitter/go-tree-sitter"
+import (
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+)
 
 // pythonBindingIndex is a module's binding write index for receiver typing
 // (step 1D). Like the JS index it is name-based and module-wide, so a name
 // reused in two functions counts as written twice and stays untyped.
 type pythonBindingIndex struct {
-	writes     map[string]int  // assignment-like writes per identifier
-	lists      map[string]bool // the single write is a list literal
-	aliased    map[string]bool // the whole right side of an assignment, or global/nonlocal
-	attributes map[string]bool // attribute names inside an assignment target, of any object
-	dynamic    bool            // exec, eval, globals, locals, vars or setattr is called
+	writes      map[string]int  // assignment-like writes per identifier
+	lists       map[string]bool // the single write is a list literal
+	aliased     map[string]bool // the whole right side of an assignment, or global/nonlocal
+	attributes  map[string]bool // attribute names inside an assignment target, of any object
+	dynamic     bool            // exec, eval, globals, locals, vars or setattr is called
+	dynamicKeys map[string]bool // literal namespace keys written, or "" for an unrestricted call
 }
 
 func (m *pythonModule) bindingIndex() *pythonBindingIndex {
@@ -45,6 +50,44 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 			switch pyText(m, pyField(n, "function")) {
 			case "exec", "eval", "globals", "locals", "vars", "setattr":
 				idx.dynamic = true
+				if idx.dynamicKeys == nil {
+					idx.dynamicKeys = map[string]bool{}
+				}
+				key := ""
+				switch pyText(m, pyField(n, "function")) {
+				case "globals", "locals", "vars":
+					base := n
+					for p := base.Parent(); p != nil && p.Kind() == "parenthesized_expression"; p = p.Parent() {
+						base = p
+					}
+					p := base.Parent()
+					if p != nil && p.Kind() == "comparison_operator" && sameNode(base, p.NamedChild(1)) {
+						switch pyText(m, pyField(p, "operators")) {
+						case "in", "not in":
+							return // Membership only reads the namespace.
+						}
+					}
+					if p != nil && p.Kind() == "attribute" && sameNode(base, pyField(p, "object")) {
+						if c := p.Parent(); c != nil && c.Kind() == "call" && sameNode(p, pyField(c, "function")) {
+							switch pyText(m, pyField(p, "attribute")) {
+							case "get", "keys", "items", "values", "copy", "__getitem__", "__contains__":
+								return
+							}
+						}
+					}
+					if p != nil && p.Kind() == "subscript" && sameNode(base, pyField(p, "value")) {
+						if !pyStoreTarget(p) {
+							return // Reading a key does not change its binding.
+						}
+						key, _ = pyLiteral(m, pyField(p, "subscript"))
+						// pyLiteral gives source spelling. An escape may name a
+						// different key. Treat that write like any unknown key.
+						if strings.Contains(key, "\\") {
+							key = ""
+						}
+					}
+				}
+				idx.dynamicKeys[key] = true
 			}
 		}
 	})

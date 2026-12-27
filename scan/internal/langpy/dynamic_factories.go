@@ -17,7 +17,16 @@ func (f *pythonStatic) bind(n *sitter.Node, v *pythonStaticValue) bool {
 		if len(copy.evidence) == 0 {
 			copy.evidence = []analysis.Evidence{f.evidence("constant_binding", n)}
 		}
-		f.env[pyText(f.module, n)] = &copy
+		name := pyText(f.module, n)
+		if copy.rebound == nil && (copy.handedOver() || copy.fields != nil || copy.items != nil) && copy.isText() {
+			if f.conditional {
+				copy.rebound = &captureWindow{}
+			} else {
+				copy.rebound = f.module.reboundAfter(n, name)
+			}
+		}
+		copy.listOwner = nil // This is a binding, not a temporary read.
+		f.env[name] = &copy
 		return true
 	}
 	if n.Kind() == "pattern_list" || n.Kind() == "tuple_pattern" || n.Kind() == "tuple" {
@@ -25,7 +34,7 @@ func (f *pythonStatic) bind(n *sitter.Node, v *pythonStaticValue) bool {
 			return false
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if !f.bind(n.NamedChild(i), v.items[i]) {
+			if !f.bind(n.NamedChild(i), derivedCapture(v.items[i], v)) {
 				return false
 			}
 		}
@@ -93,6 +102,9 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 	case "return_statement":
 		if n.NamedChildCount() > 0 {
 			f.returned = f.eval(n.NamedChild(0))
+			if f.conditional || f.alternativeReturn {
+				f.returned = f.returned.captureView(&captureWindow{})
+			}
 		} else {
 			f.returned = staticText("None")
 			f.returned.proofString = false
@@ -128,6 +140,13 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 		elifs, last := pyAlternatives(n)
 		for i, clause := range append([]*sitter.Node{n}, elifs...) {
 			v := f.eval(clause.ChildByFieldName("condition"))
+			// Keep discovering the same routes. Values assigned or returned
+			// under an uncertain choice cannot establish a constant.
+			if (v.rebound != nil || !v.known && f.depth > 0) && !f.conditional {
+				f.branchEffects(n)
+				f.conditional = true
+				defer func() { f.conditional = false }()
+			}
 			if !v.known && i > 0 {
 				// The earlier branches do not run, so this one may register routes.
 				return f.block(clause.ChildByFieldName("consequence"))
@@ -163,6 +182,9 @@ func (f *pythonStatic) invoke(call *sitter.Node, v *pythonStaticValue, args []*p
 	h.closeBoundNames(v.fn)
 	h.depth++
 	h.returned = nil
+	// A conditional call still supplies its own arguments when it runs.
+	// The callee has its own return paths. The caller checks the result.
+	h.conditional, h.alternativeReturn = false, false
 	h.provenance = append(append([]analysis.Evidence{}, f.provenance...), f.evidence("factory_call", call), v.module.evidence("factory_definition", v.fn))
 	params := v.fn.ChildByFieldName("parameters")
 	if params != nil && int(params.NamedChildCount()) != len(args) {
@@ -230,7 +252,7 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 				copy.evidence = append(copy.evidence, a.evidence...)
 			}
 			copy.evidence = append(copy.evidence, f.evidence("static_naming_operation", n))
-			return &copy
+			return derivedCapture(derivedCapture(&copy, base), args...)
 		}
 		if base.fields != nil || base.items != nil {
 			f.taint(base, n, "Unsupported registry/member method: "+method)
@@ -243,14 +265,14 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 			copy.evidence = append(copy.evidence, a.evidence...)
 		}
 		copy.evidence = append(copy.evidence, f.evidence("static_source_operation", n))
-		return &copy
+		return derivedCapture(&copy, args...)
 	}
 	callee := f.eval(fn)
 	if callee.class != nil {
 		return &pythonStaticValue{known: true, instance: callee.class, doubt: callee.doubt}
 	}
 	if callee.fn != nil {
-		return f.invoke(n, callee, args)
+		return derivedCapture(f.invoke(n, callee, args), callee)
 	}
 	for _, arg := range args {
 		f.taint(arg, n, "Unresolved call may mutate finite registry data")

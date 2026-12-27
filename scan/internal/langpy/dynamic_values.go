@@ -72,10 +72,19 @@ func (f *pythonStatic) named(name string) *pythonStaticValue {
 		h := *f
 		h.module = m
 		h.env = map[string]*pythonStaticValue{}
-		return h.eval(n)
+		v := h.eval(n)
+		if v.known && v.isText() && v.rebound == nil {
+			// A wrapper can be defined before the module binds this name.
+			// Its saved environment then lacks the binding checked by bind.
+			copy := *v
+			copy.rebound = m.reboundAfter(n.Parent().ChildByFieldName("left"), key)
+			return &copy
+		}
+		return v
 	}
 	return staticUnknown()
 }
+
 func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 	if n == nil || !f.tick(n) {
 		return staticUnknown()
@@ -91,7 +100,11 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 		if pyText(m, n) == "__file__" {
 			return staticText(m.file)
 		}
-		return f.lookup(pyText(m, n))
+		v := f.lookup(pyText(m, n))
+		if v.rebound != nil {
+			return v.captureView(v.rebound.atRead(m, n))
+		}
+		return v
 	case "integer", "true", "false", "none":
 		v := staticText(pyText(m, n))
 		v.proofString = false
@@ -114,6 +127,9 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 			k := f.eval(p.ChildByFieldName("key"))
 			if !k.known {
 				return staticUnknown()
+			}
+			if k.rebound != nil {
+				v.rebound = &captureWindow{}
 			}
 			if v.keyStrings == nil {
 				v.keyStrings = map[string]bool{}
@@ -187,7 +203,7 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 			}
 			v := staticText(base.text[start:end])
 			v.evidence = append([]analysis.Evidence{}, base.evidence...)
-			return v
+			return derivedCapture(v, base)
 		}
 		key := f.eval(idx)
 		if !key.known {
@@ -204,14 +220,14 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 				}
 			}
 			if v := base.fields[key.text]; v != nil {
-				return v
+				return derivedCapture(v, base, key)
 			}
 		}
 		if f.proof && key.proofString && base.items != nil {
 			return staticUnknown()
 		}
 		if i, err := strconv.Atoi(key.text); err == nil && i >= 0 && i < len(base.items) {
-			return base.items[i]
+			return derivedCapture(base.items[i], base, key)
 		}
 		return staticUnknown()
 	case "list_comprehension":
@@ -230,9 +246,9 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 		op := pyText(m, n.ChildByFieldName("operators"))
 		switch op {
 		case "==":
-			return staticBool(a.text == b.text)
+			return derivedCapture(staticBool(a.text == b.text), a, b)
 		case "!=":
-			return staticBool(a.text != b.text)
+			return derivedCapture(staticBool(a.text != b.text), a, b)
 		}
 	case "boolean_operator":
 		a, b := f.eval(n.ChildByFieldName("left")), f.eval(n.ChildByFieldName("right"))
@@ -240,16 +256,16 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 			return staticUnknown()
 		}
 		if pyText(m, n.ChildByFieldName("operator")) == "and" {
-			return staticBool(staticTruth(a) && staticTruth(b))
+			return derivedCapture(staticBool(staticTruth(a) && staticTruth(b)), a, b)
 		}
-		return staticBool(staticTruth(a) || staticTruth(b))
+		return derivedCapture(staticBool(staticTruth(a) || staticTruth(b)), a, b)
 	case "not_operator":
 		v := f.eval(n.ChildByFieldName("argument"))
 		if !v.known && n.NamedChildCount() > 0 {
 			v = f.eval(n.NamedChild(0))
 		}
 		if v.known {
-			return staticBool(!staticTruth(v))
+			return derivedCapture(staticBool(!staticTruth(v)), v)
 		}
 	case "binary_operator":
 		a, b := f.eval(n.ChildByFieldName("left")), f.eval(n.ChildByFieldName("right"))
@@ -259,9 +275,9 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 			}
 			if a.items != nil && b.items != nil {
 				out := &pythonStaticValue{known: true, tainted: new(bool), items: append(append([]*pythonStaticValue{}, a.items...), b.items...)}
-				return out
+				return derivedCapture(out, a, b)
 			}
-			return staticText(a.text + b.text)
+			return derivedCapture(staticText(a.text+b.text), a, b)
 		}
 	}
 	return staticUnknown()
@@ -285,7 +301,14 @@ func staticItems(v *pythonStaticValue) ([]*pythonStaticValue, bool) {
 		return nil, false
 	}
 	if v.items != nil {
-		return v.items, true
+		if v.rebound == nil {
+			return v.items, true
+		}
+		items := make([]*pythonStaticValue, len(v.items))
+		for i, item := range v.items {
+			items[i] = derivedCapture(item, v)
+		}
+		return items, true
 	}
 	if v.fields != nil {
 		keys := make([]string, 0, len(v.fields))
@@ -300,7 +323,7 @@ func staticItems(v *pythonStaticValue) ([]*pythonStaticValue, bool) {
 				key.proofString = value
 			}
 			key.evidence = pythonMergeEvidence(v.evidence, v.keys[k])
-			items = append(items, key)
+			items = append(items, derivedCapture(key, v))
 		}
 		return items, true
 	}
@@ -324,7 +347,8 @@ func (f *pythonStatic) comprehension(n *sitter.Node) *pythonStaticValue {
 	if clause == nil {
 		return staticUnknown()
 	}
-	items, ok := staticItems(f.eval(clause.ChildByFieldName("right")))
+	source := f.eval(clause.ChildByFieldName("right"))
+	items, ok := staticItems(source)
 	if !ok {
 		return staticUnknown()
 	}
@@ -344,13 +368,16 @@ func (f *pythonStatic) comprehension(n *sitter.Node) *pythonStaticValue {
 			if !c.known {
 				return staticUnknown()
 			}
+			if c.rebound != nil {
+				out.rebound = &captureWindow{}
+			}
 			if !staticTruth(c) {
 				continue
 			}
 		}
 		out.items = append(out.items, h.eval(n.ChildByFieldName("body")))
 	}
-	return out
+	return derivedCapture(out, source)
 }
 
 func (f *pythonStatic) method(n *sitter.Node, base *pythonStaticValue, method string, args []*pythonStaticValue) (*pythonStaticValue, bool) {
@@ -406,6 +433,9 @@ func (f *pythonStatic) method(n *sitter.Node, base *pythonStaticValue, method st
 		}
 	}
 	if base.items != nil && method == "append" && len(args) == 1 {
+		if base.listOwner != nil {
+			base = base.listOwner
+		}
 		base.items = append(base.items, args[0])
 		return staticText("None"), true
 	}

@@ -56,6 +56,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if len(values) == 1 && (q == "urllib.parse.urlparse" || q == "urllib.parse.urlsplit") && len(values[0].configuration) > 0 {
 		return pythonValue{binding: "configuration_url", configuration: values[0].configuration.Transfer(m.evidence("configuration_url_parse", n), "")}
 	}
+	if q == "flask.render_template_string" {
+		f.inlineTemplate(n, fn, nodes, values, all, kwNodes, kwValues)
+		return pythonValue{rendered: true}
+	}
 	f.interpreterOperation(n, fn, nodes, values)
 	f.deserializationOperation(n, fn, nodes, values)
 	if v, ok := f.regexMatch(n, q, nodes, values); ok {

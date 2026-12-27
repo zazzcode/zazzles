@@ -301,6 +301,8 @@ mutation, unknown wrappers, unresolved callbacks and reached limits remain expli
 
 ## Symfony
 
-Symfony HTML responses use argument 0 of a verified HttpFoundation Response. A literal non-HTML content type excludes the HTML claim. Twig records the output context and the outermost filter or function. Raw output and autoescape-disabled regions carry no encoding evidence. Unknown template paths, transformations, and storage writers remain explicit gaps.
+Symfony HTML responses use argument 0 of a verified HttpFoundation Response. A literal non-HTML content type excludes the HTML claim. Twig records the output context for each input separately. An earlier field without an input record can still supply markup. A literal passed directly in the render dictionary can establish the text it writes. For example, a raw script opener moves the next field into script. If the earlier field's output cannot be established, the next field retains its input and a placement gap.
+
+The raw filter disables automatic escaping. It cannot undo an earlier explicit escape. A plain raw field or an autoescape-disabled region alone provides no encoding evidence. Other inputs with their own output records are assessed separately. The reader does not simulate one submitted value rewriting the page around another. Unknown template paths, transformations, and storage writers remain explicit gaps.
 
 [Symfony analysis coverage](../symfony-support.md)

@@ -351,6 +351,8 @@ func (p *twigParser) sequence(end string) []*twigNode {
 type twigResult struct {
 	value phpValue
 	mode  string
+	text  string
+	known bool
 }
 
 func twigLiteral(text string) phpValue {
@@ -358,18 +360,23 @@ func twigLiteral(text string) phpValue {
 }
 
 func (t *twigScope) eval(expr string, at analysis.Evidence) (phpValue, string) {
+	r := t.evaluate(expr, at)
+	return r.value, r.mode
+}
+
+func (t *twigScope) evaluate(expr string, at analysis.Evidence) twigResult {
 	p := newTwigParser(expr)
 	node := p.expression(0)
 	if node == nil || p.bad || p.at != len(p.tokens) {
 		gap := analysis.Gap{Kind: "twig_expression_unresolved", Detail: "Twig expression is outside the supported source subset", At: at.Span}
 		t.flow.gaps = append(t.flow.gaps, gap)
-		return phpValue{unknown: true, gaps: []analysis.Gap{gap}}, "unknown"
+		return twigResult{value: phpValue{unknown: true, gaps: []analysis.Gap{gap}}, mode: "unknown"}
 	}
 	r := t.value(node, at)
 	if r.mode == "" {
 		r.mode = "auto"
 	}
-	return r.value, r.mode
+	return r
 }
 
 func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
@@ -383,6 +390,9 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 	case "variable":
 		var ok bool
 		v, ok = t.vars[node.text]
+		if text, known := t.literals[node.text]; known && ok && len(v.deps) == 0 {
+			return twigResult{value: v, text: text, known: true}
+		}
 		if !ok {
 			v.unknown = true
 		}
@@ -416,6 +426,23 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 			v.prefix += b.prefix
 		}
 	case "function", "filter":
+		if node.kind == "filter" && len(node.args) == 1 {
+			if _, custom := t.flow.twigExtensions()["filter:"+node.text]; !custom {
+				switch node.text {
+				case "raw":
+					// Disabling automatic escaping does not undo an explicit escape.
+					inner := t.value(node.args[0], at)
+					if inner.mode == "" || inner.mode == "auto" {
+						inner.mode = "raw"
+					}
+					return inner
+				case "e", "escape":
+					inner := t.value(node.args[0], at)
+					inner.mode = "html"
+					return inner
+				}
+			}
+		}
 		return t.apply(node.kind, node.text, t.arguments(node.args, at), at)
 	case "list", "map":
 		v.fields = map[string]phpValue{}

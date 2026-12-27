@@ -14,6 +14,7 @@ import (
 )
 
 var pythonJinjaOutput = regexp.MustCompile(`(?s)\{\{\s*(.*?)\s*\}\}`)
+var pythonJinjaComment = regexp.MustCompile(`(?s)\{#.*?#\}`)
 var pythonJinjaTag = regexp.MustCompile(`(?s)\{%\s*(.*?)\s*%\}`)
 
 func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context string, extra []analysis.Evidence) {
@@ -29,9 +30,13 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 	hasRaw, hasUnknown := false, false
 	stored := false
 	for _, d := range v.deps {
+		pathContext := context
+		if d.dep.OutputContext != "" && (context == "mixed" || context == "html_text") {
+			pathContext = d.dep.OutputContext
+		}
 		p := d.protection
 		if p == "text_encoded" {
-			if context == "html_text" {
+			if pathContext == "html_text" {
 				p = "encoded"
 			} else {
 				p = "unknown"
@@ -40,7 +45,7 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 		if p == "numeric" || p == "non_content" {
 			p = "encoded"
 		}
-		if (p == "encoded" || p == "sanitized") && context != "html_text" && context != "html_attribute" {
+		if (p == "encoded" || p == "sanitized") && pathContext != "html_text" && pathContext != "html_attribute" {
 			p = "unknown"
 		}
 		if p == "" {
@@ -50,7 +55,7 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 		hasUnknown = hasUnknown || p == "unknown"
 		stored = stored || d.dep.StorageKey != ""
 		deps = append(deps, d.dep)
-		paths = append(paths, analysis.XSSPath{Dependency: len(deps) - 1, Protection: p})
+		paths = append(paths, analysis.XSSPath{Dependency: len(deps) - 1, Protection: p, OutputContext: d.dep.OutputContext})
 	}
 	p, reason := "encoded", "Every modeled source path is HTML-escaped in HTML text or a quoted non-active attribute."
 	if hasUnknown {
@@ -217,6 +222,22 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 	}
 }
 
+// Only the spacing between the autoescape keyword and its flag is
+// insignificant. Keep literal paths in other directives intact.
+func jinjaDirective(tag string) string {
+	command := pyTagCommand(tag)
+	if fields := strings.Fields(command); len(fields) > 0 && fields[0] == "autoescape" {
+		if len(fields) == 2 {
+			switch fields[1] {
+			case "True", "False":
+				return "autoescape " + strings.ToLower(fields[1])
+			}
+		}
+		return strings.Join(fields, " ")
+	}
+	return command
+}
+
 // jinjaOutput applies the block settings, filters and markup context for
 // one substitution. A constructed template uses its own environment.
 func (f *pythonFlow) jinjaOutput(call *sitter.Node, text string, at int, filters []string, v pythonValue, auto, configUnknown bool) (pythonValue, string, bool) {
@@ -229,7 +250,7 @@ func (f *pythonFlow) jinjaOutput(call *sitter.Node, text string, at int, filters
 	unsupported := false
 	context := parse.HTMLOutputContext(text[:at])
 	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(text[:at], -1) {
-		command := pyTagCommand(tag[1])
+		command := jinjaDirective(tag[1])
 		switch {
 		case command == "autoescape false" || command == "autoescape off":
 			stack = append(stack, escaped)
@@ -316,6 +337,19 @@ func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, va
 	if !page.constant || page.unknown || page.unreadText || page.built || page.unnamed != nil || len(page.choices) > 0 || len(page.gaps) > 0 {
 		return unknown("Jinja template text is not resolved")
 	}
+	if page.templateEscape == "unknown" {
+		return unknown("Jinja constructor options are not resolved")
+	}
+	// A tag that changes the bindings can write any input, even if the
+	// names in the visible substitutions only refer to one of them.
+	page.literal = pythonJinjaComment.ReplaceAllString(page.literal, " ")
+	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(page.literal, -1) {
+		switch jinjaDirective(tag[1]) {
+		case "autoescape true", "autoescape on", "autoescape false", "autoescape off", "endautoescape":
+		default:
+			return unknown("Jinja block may change the render bindings")
+		}
+	}
 	locals := map[string]pythonValue{}
 	for _, value := range values {
 		if value.fields == nil && len(value.deps) > 0 {
@@ -352,13 +386,17 @@ func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, va
 		for _, key := range path[1:] {
 			v = f.projectValue(v, key, call)
 		}
+		gaps := len(v.gaps)
+		v, context, _ := f.jinjaOutput(call, page.literal, match[0], parts[1:], v, page.templateEscape == "encoded", false)
+		if len(v.gaps) > gaps {
+			unresolved = "Jinja filter may use other render inputs"
+		}
 		if len(v.deps) == 0 {
 			continue
 		}
-		v, context, _ := f.jinjaOutput(call, page.literal, match[0], parts[1:], v, page.templateEscape == "encoded", page.templateEscape == "unknown")
 		v.deps = slices.Clone(v.deps)
 		for i := range v.deps {
-			v.deps[i].renderContext = context
+			v.deps[i].dep.OutputContext = context
 		}
 		out = pyCombine(out, v)
 	}
@@ -445,8 +483,8 @@ func (f *pythonFlow) expressionContext(v pythonValue, fallback string) string {
 				}
 			}
 		}
-		if d.renderContext != "" && (context == "html_text" || d.renderContext != "html_text") {
-			context = d.renderContext
+		if d.dep.OutputContext != "" && (context == "html_text" || d.dep.OutputContext != "html_text") {
+			context = d.dep.OutputContext
 		}
 		contexts[context] = true
 	}

@@ -16,3 +16,7 @@ Reproduce the failure first, then run the regression under the race detector, th
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
 
 The eighth file documents constructed templates in the Python guide. Stop after 128 substitutions and preserve unresolved data with a gap.
+
+## Implementation and review change log
+
+Pass 1 covers comments and tag spacing, rebindings and custom delimiters that can select another field, and the individual path contexts in mixed markup.

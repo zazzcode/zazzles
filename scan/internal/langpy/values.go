@@ -95,7 +95,7 @@ func pyMergeDeps(a, b []pythonDep) []pythonDep {
 			hash := dependencyHash(&d.dep)
 			at := slices.IndexFunc(seen[hash], func(i int) bool {
 				o := &out[i]
-				return o.protection == d.protection && o.renderContext == d.renderContext && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
+				return o.protection == d.protection && o.dep.OutputContext == d.dep.OutputContext && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
 			})
 			if at < 0 {
 				seen[hash] = append(seen[hash], len(out))

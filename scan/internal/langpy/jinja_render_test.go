@@ -54,3 +54,35 @@ func TestPythonJinjaRenderInputs(t *testing.T) {
 		t.Error("missing gap for unread template text")
 	}
 }
+
+func TestPythonJinjaRenderContexts(t *testing.T) {
+	const start = aroundFlask + "from jinja2 import Template\n@app.get('/v0')\ndef v0():\n    return Template("
+	const render = ").render(a=request.args.get('first'), b=request.args.get('second'))\n"
+	checkEntries(t, start+"'{# {% autoescape true %} #}{{ a }}'"+render, "GET /v0 xss=raw")
+	checkEntries(t, start+"'{% autoescape\tfalse %}{{ a }}{% endautoescape %}', autoescape=True"+render, "GET /v0 xss=raw")
+	for _, src := range []string{
+		"'{% set a = b %}{{ a|safe }}'",
+		"'{{ a }} [[ b ]]', variable_start_string='[[', variable_end_string=']]'",
+	} {
+		r := checkEntries(t, start+src+render, "GET /v0 xss=unknown")
+		u := usesOf(r, "xss_candidate", "")
+		if len(u) != 1 || len(u[0].Gaps) == 0 || len(u[0].Dependencies) != 2 ||
+			u[0].Dependencies[0].Source.Span.StartByte != strings.Index(start+src+render, "request.args") ||
+			u[0].Dependencies[1].Source.Span.StartByte != strings.LastIndex(start+src+render, "request.args") {
+			t.Errorf("%s must keep both render inputs with a gap", src)
+		}
+	}
+	source := start + "'{{ a }}<script>{{ b }}</script>',autoescape=True" + render
+	r := checkEntries(t, source, "GET /v0 xss=unknown")
+	u := usesOf(r, "xss_candidate", "")
+	if len(u) != 1 || len(u[0].XSS.Paths) != 2 {
+		t.Fatal("expected two render paths")
+	}
+	for _, p := range u[0].XSS.Paths {
+		src := u[0].Dependencies[p.Dependency].Source.Span.StartByte
+		if !(src == strings.Index(source, "request.args") && p.OutputContext == "html_text" && p.Protection == "encoded" ||
+			src == strings.LastIndex(source, "request.args") && p.OutputContext == "script" && p.Protection == "unknown") {
+			t.Errorf("%d got %s %s", src, p.OutputContext, p.Protection)
+		}
+	}
+}

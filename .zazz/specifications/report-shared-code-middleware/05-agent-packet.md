@@ -93,7 +93,7 @@ and repository checks, [performance](00-performance.md#7-test-strategy), [saved 
 and [research](research-scan-data.md#1-where-does-each-fact-go).
 Check [the index](../../standards/index.yaml) again against section 3 before editing.
 Prior contracts · [04-saved-cards-and-sarif](04-saved-cards-and-sarif.md#2-invariants-and-cross-branch-contract)
- Read [guidance structure](../../standards/agent-skills.md#progressive-disclosure).
+ Read [Remediation guidance structure](../../standards/remediation-skill-authoring.md#progressive-disclosure).
 Read [packet example and budgets](design.md#agent-packet), [saved contract](design.md#2-data-contract),
 [packet measurements](research-scan-data.md#5-what-does-it-cost), [v1 schema](../../../docs/agent/schema/zazzles.agent.scan-packet.v1.schema.json)
 and [selection guide](../../../docs/agent/code-scan-evidence.md#hand-one-item-to-an-implementer).

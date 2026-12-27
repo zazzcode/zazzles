@@ -1,6 +1,18 @@
 # Language Adapters: small tables of syntax answers, one for each language and shared function
 
-**Draft for the owner · 2026-12-24 · Code Scan.** Nothing here is approved or built. Every statement about the code was read on the branch `python-checks-proposal`; what is only an opinion says so.
+## Outcome
+
+**Declined by the owner on 2026-12-27.** The trial proved too fragile. Keep the
+[existing language packages and shared core](../architecture/README.md#language-adapters-and-the-shared-core)
+as documented on [`stage` at `a292a47c1`](https://github.com/zazzcode/zazzles/blob/a292a47c108e4fc79b502e5bfb785fc3c92c836f/.zazz/architecture/README.md#language-adapters-and-the-shared-core).
+See [design principle 2](../standards/design-principles.md#2-one-rule-for-every-programming-language)
+for the current rule.
+
+The [original draft](https://github.com/zazzcode/zazzles/blob/a292a47c108e4fc79b502e5bfb785fc3c92c836f/.zazz/proposals/language-adapters.md)
+of 2026-12-24 described `python-checks-proposal`. The [earlier module experiments](language-module-hybrid-architecture/research-findings.md#layout-and-behavior)
+record what was compared and the limits of that evidence.
+The requested decisions, terminology, file layout and
+migration steps below are historical. None is an assignment or a prerequisite.
 
 ## Decision requested
 
@@ -10,6 +22,8 @@
 4. **Four adapters exist already, without the name.** Name and test them first, then build the first new one with [call options](../specifications/report-shared-code-middleware/10-call-options.md).
 
 ## What it is
+
+*Historical proposal. See the [owner decision](#outcome) before using this section.*
 
 > A **Language Adapter** is a small table of functions and node names that tells one shared function how one language writes the forms that this function reads.
 
@@ -58,6 +72,8 @@ My reading: the four tables stayed small and alike, and the producers drifted ap
 | **Analyzer** | The capability for one weakness, in every language | The same |
 
 ## Where the border is
+
+*Historical proposal. See the [owner decision](#outcome) before using this section.*
 
 | In the shared engine, always | In an adapter, allowed | In an adapter, never |
 |---|---|---|
@@ -192,6 +208,8 @@ all arguments and not only the named ones.
 
 ## How to get there
 
+*Historical proposal. See the [owner decision](#outcome) before using this section.*
+
 Each step is one small pull request and leaves `stage` working. `TestArchitectureBaseline` (`scan/cli`) shows that no record and no request changed.
 
 | Step | What | Changes behavior? |
@@ -228,6 +246,8 @@ Each step is one small pull request and leaves `stage` working. `TestArchitectur
 **Not checked.** The sketches are not compiled. Of about 380 files in the three language packages I read the tables, the producers named above, and the start of the two access files. Whether the three empty PHP cells mean "no such form". Whether every string in the four tables is a grammar word: I read only the two guard files. What moving the cookie producers does to request bytes. The cost in scan time. Draft pull request 616. No answer key and no detection guide was opened.
 
 ## Decisions for the owner
+
+These were the original recommendations. See the [outcome](#outcome) above.
 
 | # | Decision | Recommendation |
 |---:|---|---|

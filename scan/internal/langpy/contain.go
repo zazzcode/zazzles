@@ -35,8 +35,9 @@ func (s *pythonSet) walkModuleScoped(step string, m *pythonModule, visit func(*s
 }
 
 // analyzeEntry follows one entry. When that fails, the entry and its complete
-// records stay, and both the entry and the report name the failure.
-func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute) {
+// records stay, and both the entry and the report name the failure. again gets the entry, with its
+// place in the report, when a second walk has something to read there.
+func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute, again func(r pythonRoute, at int)) {
 	entries := len(out.Entries)
 	s.completeUses = len(out.Uses)
 	defer func() {
@@ -55,7 +56,7 @@ func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute) {
 	s.differs = false
 	s.analyze(out, r)
 	if s.differs && !followMethodsOff {
-		s.walkAgain(out, r, entries)
+		again(r, entries)
 	}
 }
 

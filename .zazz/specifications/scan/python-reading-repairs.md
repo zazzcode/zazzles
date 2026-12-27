@@ -63,7 +63,6 @@ Each is one pull request on `stage`, and each is complete alone: with only some 
 | 2. Imports of everything | Merged, [739](https://github.com/zazzcode/zazzles/pull/739) | `python-star-imports` | 10, estimated | Slice 1, for the noted calls; 684, for its import rule | Cases 4 and 5, S4, S16, S17; the comparison with its named exception |
 | 3. Functions that the framework runs | Needs a design | `python-framework-functions` | to be estimated | A design of its own, approved by the owner | Set by that design |
 | 4. Constants | Not started | `python-file-constants` | 7, estimated | none. It gathers the attributes that any file writes from the binding index of each file | Cases 6 and 7, S6; its own rules below |
-
 | 5. Calls that were missing | In review | `python-missing-calls` | 10 | none | The two tables of its tests; the comparison |
 
 Slice 1 has 14 counted files, and 11 fixtures that [count apart](../../standards/pr-slices.md). The estimates of slices 2 and 4 hold the code and its tests only; pages of `docs/scan` come on top.
@@ -167,12 +166,15 @@ SQL under a route, JavaScript and PHP had this rule already. The owner decided i
 
 1. The first walk reads an entry with the conditions and calls that it read before slice 5. Its records, gaps and IDs stay as they are.
 2. Where it meets a condition that rule 1 decides in another way, a call of rule 2, a call behind a star or in parentheses, the `else` of a loop or `except*`, a second walk reads the whole entry again with both rules. It has a report and limits of its own. A method call of slice 1 is walked again in the same way.
-3. A record of the second walk is added when the first one has no record with the same ID, the same calls and all its values. Nothing is replaced. When a branch that was left out gives one more source, there is a second record beside the old one.
-4. The report is linked (pages with outputs, stored values with pages) without the added records. These are linked with a copy of it, so no old record changes.
-5. A function that only the second walk reaches keeps its own entry. An uncertain import that only the second walk finds goes to the entry, as in slice 2, and a limit that it meets goes to the report.
+3. All routes are read by the first walk, also those that an `import *` brings, before any second walk of a route starts. A report has all routes, and a reader may look at the records of the others: a page record
+   that the second walk gave one route once took the place of a record of a later route (review pass 8; owner, 2026-12-27). A function that is read without a route has a report of its own, so its second walk follows at once.
+   What else a second walk leaves behind (calls that it followed, stored values, values that it gave the object of a page) is kept away from the first one.
+4. A record of the second walk is added when the first one has no record with the same ID, the same calls and all its values. Nothing is replaced. When a branch that was left out gives one more source, there is a second record beside the old one.
+5. The report is linked (pages with outputs, stored values with pages) before the second walks. The added records are linked with a copy of its records, so no old record changes.
+6. A function that only the second walk reaches keeps its own entry. An uncertain import that only the second walk finds goes to the entry, as in slice 2, and a limit that it meets goes to the report.
 
 What this costs: a condition that is decided now, and was not before, takes no old record away; and most of an entry is read twice where the second walk runs.
-`TestSecondWalkOnlyAdds` compares 30 random programs with the second walk off and on, line by line.
+`TestSecondWalkOnlyAdds` compares 30 random programs with the second walk off and on, line by line, and `TestSecondWalkOnlyAddsPages` 40 short ones whose routes show the same pages.
 
 **What changes in old records:** rule 3 adds records in the first walk. A new record can bring a condition that its entry did not have. Then the ID of the invocation is another one, and so are the IDs of the records of that entry. Everything else is added.
 

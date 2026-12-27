@@ -115,6 +115,10 @@ type pythonSet struct {
 	methods followedMethods
 	// differs: the first walk met code that only the second one reads; see second_walk.go.
 	differs bool
+	// again are the routes that the second walk reads, added are the records that it gives, and
+	// unlinked is a copy of the other records from before they were linked.
+	again           []laterWalk
+	added, unlinked []analysis.CandidateUse
 	// hasStars reports an import * in the project. starredNames keeps what starredAt found.
 	hasStars     bool
 	waysOf       map[pythonPlace]pythonWays // by ways
@@ -512,7 +516,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
 			continue
 		}
-		s.analyzeEntry(out, r)
+		s.analyzeRoute(out, r)
 	}
 	general := s.generalEntries(out, routes, entry)
 	// A limit or a failure that the steps above noted belongs in the report too. Other notes
@@ -525,11 +529,13 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	if err := s.browserTemplates(out, nil); err != nil {
 		return nil, err
 	}
-	added := s.takeAdded(out, 0)
+	s.unlinked = copyUses(out.Uses)
 	s.linkStorage(out)
 	parse.AssembleXSSClaims(out)
-	out.Uses = append(out.Uses, added...)
 	if err := s.starRoutes(out, general); err != nil {
+		return nil, err
+	}
+	if err := s.secondWalks(out); err != nil {
 		return nil, err
 	}
 	if len(checks) > 0 {

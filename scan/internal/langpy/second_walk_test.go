@@ -120,6 +120,34 @@ func TestAddedRecordsStandBesideTheOld(t *testing.T) {
 	}
 }
 
+// A page record that the second walk adds to one route takes no record from another route, nor
+// from another method of the same route.
+func TestAddedRecordsTakeNothingFromOtherRoutes(t *testing.T) {
+	head := "from flask import render_template\nfrom web import show, prefs\n" + newlyRead + "def word():\n    w = request.args['w']\n    return w\n"
+	for _, c := range []struct {
+		name, routes string
+		old, added   int
+	}{
+		{"a page of a later route", "@site.get('/a')\ndef a():\n    kind = KINDS['1']\n    if kind == 'short':\n        return render_template('list.html', q=html.escape(word()))\n    return 'x'\n@site.get('/b')\ndef b():\n    y = show('list.html', q=word(), user=prefs())\n    return 'x'\n", 1, 1},
+		{"a page behind a star, for two methods", "@site.route('/r', methods=['GET', 'POST'])\ndef r():\n    w = request.args['w']\n    parts = [*render_template('list.html', q=w, user=prefs())]\n    return 'x'\n", 2, 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, r := methodRecords(t, map[string]string{"templates/list.html": "<b>{{ q|safe }}</b>", "main.py": head + c.routes})
+			old, added := 0, 0
+			for _, u := range r.Uses {
+				if u.Kind == "xss_candidate" && u.Added {
+					added++
+				} else if u.Kind == "xss_candidate" {
+					old++
+				}
+			}
+			if old != c.old || added != c.added {
+				t.Errorf("%d old and %d added page records, want %d and %d", old, added, c.old, c.added)
+			}
+		})
+	}
+}
+
 // A statement behind a star has one record, although only the second walk knows its call.
 func TestAStarGivesNoSecondRecord(t *testing.T) {
 	_, r := methodRecords(t, map[string]string{"main.py": "import sqlite3\n" + newlyRead + "@site.get('/x')\ndef view():\n    w = request.args['w']\n    conn = sqlite3.connect('a.db')\n    rows = [*conn.execute(\"select * from users where n='\" + w + \"'\")]\n    return 'x'\n"})
@@ -189,6 +217,35 @@ func TestSecondWalkOnlyAdds(t *testing.T) {
 	}
 	if first < 100 || added < 100 {
 		t.Errorf("%d records of the first walk and %d of the second: the programs show too little", first, added)
+	}
+}
+
+// The same for short routes that show few pages, for two methods, with a value that a function reads
+// from the request: there a record of one route can stand for that of another one.
+func TestSecondWalkOnlyAddsPages(t *testing.T) {
+	forms := []string{
+		"y = show('%s.html', q=word(), user=prefs())",
+		"y = [*render_template('%s.html', q=word(), user=prefs())]",
+		"if kind == 'short':\n        return render_template('%s.html', q=html.escape(word()))",
+		"if kind == 'short':\n        return render_template('%s.html', q=word())",
+		"for q in kind:\n        pass\n    else:\n        return render_template('%s.html', q=word())",
+		"return render_template('%s.html', q=word())",
+		"kept[show('%s.html', q=word())] = 1",
+	}
+	for seed := range uint64(40) {
+		r := rand.New(rand.NewPCG(seed, 771))
+		source := "from flask import render_template\nfrom web import show, prefs\n" + newlyRead + "def word():\n    w = request.args['w']\n    return w\n"
+		for i := range 4 {
+			source += fmt.Sprintf("@site.route('/r%d', methods=['GET', 'POST'])\ndef view%d():\n    kind = KINDS['1']\n", i, i)
+			for range 1 + r.IntN(2) {
+				source += "    " + fmt.Sprintf(forms[r.IntN(len(forms))], []string{"a", "b"}[r.IntN(2)]) + "\n"
+			}
+			source += "    return 'x'\n"
+		}
+		methodRecords(t, map[string]string{"main.py": source, "templates/a.html": "<p>{{ q|safe }}</p>", "templates/b.html": "<b>{{ q }}</b>"})
+		if t.Failed() {
+			t.Fatalf("program %d:\n%s", seed, source)
+		}
 	}
 }
 

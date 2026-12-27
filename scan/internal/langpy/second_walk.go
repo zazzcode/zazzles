@@ -14,7 +14,8 @@ import (
 // known_values.go and statement_calls.go, and its records stay. Where it meets code that the new
 // rules read in another way, a second walk reads the entry again, with limits of its own, and
 // adds what it finds. So code that is read now can take nothing from the code that was read
-// before: no call of a limit, no place of a record.
+// before: no call of a limit, no place of a record. All routes are read by the first walk before
+// the second one starts, so the first never sees a record that is added.
 
 // secondOnly reports that this is the second walk. In the first one it notes that there is
 // something to read again.
@@ -84,10 +85,62 @@ func (f *pythonFlow) conditionBefore(n *sitter.Node) (bool, bool) {
 	return staticTruth(v), v.known
 }
 
-// walkAgain reads the entry at this place of the report once more and adds what is new.
-func (s *pythonSet) walkAgain(out *analysis.AnalysisReport, r pythonRoute, at int) {
+// laterWalk is a route to read again, with the ID of its entry.
+type laterWalk struct {
+	route pythonRoute
+	entry string
+}
+
+// analyzeRoute is analyzeEntry for a route. All routes share one report, so the second walk of
+// each waits until the first one has read them all (secondWalks).
+func (s *pythonSet) analyzeRoute(out *analysis.AnalysisReport, r pythonRoute) {
+	s.analyzeEntry(out, r, func(r pythonRoute, at int) {
+		s.again = append(s.again, laterWalk{r, out.Entries[at].ID})
+	})
+}
+
+// secondWalks reads the noted routes again, when every record of the first walk is there and
+// linked. The added records are linked with a copy of the others, so none of those changes.
+func (s *pythonSet) secondWalks(out *analysis.AnalysisReport) error {
+	files, gaps, uses := map[string]bool{}, len(s.gaps), len(out.Uses)
+	for _, file := range s.text.Files() {
+		files[file] = true
+	}
+	for _, w := range s.again {
+		if at := slices.IndexFunc(out.Entries, func(e analysis.EntryPoint) bool { return e.ID == w.entry }); at >= 0 {
+			s.added = append(s.added, s.walkAgain(out, s.unlinked, w.route, at)...)
+		}
+	}
+	for _, g := range s.gaps[gaps:] {
+		if g.Kind == "work_limit" || g.Kind == "python_analysis_failed" {
+			out.Gaps = append(out.Gaps, g)
+		}
+	}
+	if len(s.added) == 0 {
+		return nil
+	}
+	link := func(uses []analysis.CandidateUse) []analysis.CandidateUse {
+		part := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts, Uses: uses}
+		s.linkStorage(part)
+		parse.AssembleXSSClaims(part)
+		return part.Uses
+	}
+	// The scripts of a page that only the second walk found have entries of their own.
+	if err := s.browserTemplates(out, files); err != nil {
+		return err
+	}
+	scripts := link(slices.Clone(out.Uses[uses:]))
+	added := slices.DeleteFunc(link(append(s.unlinked, s.added...)), func(u analysis.CandidateUse) bool { return !u.Added })
+	out.Uses = slices.Concat(out.Uses[:uses], scripts, added)
+	return nil
+}
+
+// walkAgain reads the entry at this place of the report once more and returns the records that
+// are not among the old ones. What else the walk leaves behind is not seen by a first walk.
+func (s *pythonSet) walkAgain(out *analysis.AnalysisReport, old []analysis.CandidateUse, r pythonRoute, at int) (added []analysis.CandidateUse) {
 	r.second = true
-	again, writes := &analysis.AnalysisReport{}, maps.Clone(s.writes)
+	again, writes, followed := &analysis.AnalysisReport{}, maps.Clone(s.writes), s.followed
+	s.followed = nil
 	func() {
 		s.completeUses = 0
 		defer func() {
@@ -100,6 +153,7 @@ func (s *pythonSet) walkAgain(out *analysis.AnalysisReport, r pythonRoute, at in
 		}()
 		s.analyze(again, r)
 	}()
+	s.followed = followed
 	s.writes = writes // as with a method, what it stores is not linked: that would change the record of a page
 	for _, e := range again.Entries {
 		for _, g := range e.Gaps {
@@ -113,14 +167,15 @@ func (s *pythonSet) walkAgain(out *analysis.AnalysisReport, r pythonRoute, at in
 		}
 	}
 	for _, u := range again.Uses {
-		if !slices.ContainsFunc(out.Uses, func(o analysis.CandidateUse) bool {
+		known := func(o analysis.CandidateUse) bool {
 			return sameWay(o, u) && (o.ID == u.ID || s.sameWithStar(o, u)) && bringsNothing(u, o)
-		}) {
+		}
+		if !slices.ContainsFunc(old, known) && !slices.ContainsFunc(added, known) {
 			u.Added = true
-			out.Uses = append(out.Uses, u)
+			added = append(added, u)
 		}
 	}
-	s.completeUses = len(out.Uses)
+	return added
 }
 
 // sameWithStar reports two records of one call that has a star before its function. The first walk
@@ -137,26 +192,18 @@ func bringsNothing(u, by analysis.CandidateUse) bool {
 	})
 }
 
-// takeAdded takes the added records from this place on out of the report and returns them
-// linked with all the others. The report is linked without them, so none of its records changes.
-func (s *pythonSet) takeAdded(out *analysis.AnalysisReport, from int) []analysis.CandidateUse {
-	old := func(u analysis.CandidateUse) bool { return !u.Added }
-	if !slices.ContainsFunc(out.Uses[from:], func(u analysis.CandidateUse) bool { return u.Added }) {
-		return nil
-	}
-	all := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts, Uses: slices.Clone(out.Uses[from:])}
-	for i := range all.Uses {
-		u := &all.Uses[i]
+// copyUses copies records, so that linking changes only one of the two.
+func copyUses(uses []analysis.CandidateUse) []analysis.CandidateUse {
+	uses = slices.Clone(uses)
+	for i := range uses {
+		u := &uses[i]
 		u.Context, u.Gaps, u.Dependencies = slices.Clone(u.Context), slices.Clone(u.Gaps), slices.Clone(u.Dependencies)
 		if u.XSS != nil {
 			xss := *u.XSS
 			u.XSS = &xss
 		}
 	}
-	out.Uses = append(out.Uses[:from], slices.DeleteFunc(out.Uses[from:], func(u analysis.CandidateUse) bool { return u.Added })...)
-	s.linkStorage(all)
-	parse.AssembleXSSClaims(all)
-	return slices.DeleteFunc(all.Uses, old)
+	return uses
 }
 
 // inSecondWalk is a noted call as the second walk runs it, with limits of that walk.

@@ -28,7 +28,7 @@ func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonR
 	g := s.generalRoutes(out, known, entry)
 	s.noteEntries(g.routes)
 	for _, r := range g.routes {
-		s.analyzeEntry(out, r)
+		s.analyzeRoute(out, r)
 	}
 	if s.values != nil {
 		// The files of tests in which the report has an entry are known here, before the

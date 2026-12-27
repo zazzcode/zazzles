@@ -554,7 +554,8 @@ func (f *pythonFlow) objectOf(n *sitter.Node) parse.PageObject {
 	if around := pyFunctionAround(n); around != nil {
 		at = around.StartByte()
 	}
-	return parse.PageObject{Scope: fmt.Sprintf("%s\x00%s:%d", f.invocation.ID, f.module.file, at), Path: pyPath(f.module, n)}
+	// The first walk gets no value that the second one gave an object.
+	return parse.PageObject{Scope: fmt.Sprintf("%s\x00%t\x00%s:%d", f.invocation.ID, f.route.second, f.module.file, at), Path: pyPath(f.module, n)}
 }
 
 // pageField keeps a value that code writes to a field of an object or to a key of a dictionary, as page.data.q = q and

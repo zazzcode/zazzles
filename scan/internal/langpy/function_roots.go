@@ -88,6 +88,7 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 	}
 	readRoots(true)
 	used := pick.commit(out)
+	s.added = append(s.added, pick.added...)
 	if left > 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d functions that the project does not call are not read: the limit is %d", left, analysis.MaxFunctionEntries), At: limit})
 	}
@@ -106,9 +107,6 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[string][]analysis.Span, graph *functionGraph, done, read map[string]bool, entry string) ([]pythonDefinition, map[string][]analysis.Span) {
 	recorded := map[callSite][]analysis.CandidateUse{}
 	for _, u := range out.Uses {
-		if u.Added {
-			continue // it takes no entry from a function
-		}
 		site := callSite{u.Sink.Span.File, uint(u.Sink.Span.StartByte), 0}
 		recorded[site] = append(recorded[site], u)
 	}
@@ -241,6 +239,7 @@ type recordPicker struct {
 	existing   map[string][]analysis.CandidateUse
 	found      []foundRecord
 	unfollowed map[string][]analysis.Span
+	added      []analysis.CandidateUse // the chosen records of a second walk
 }
 
 type foundRecord struct {
@@ -254,9 +253,6 @@ type foundRecord struct {
 func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
 	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}}
 	for _, u := range out.Uses {
-		if u.Added {
-			continue
-		}
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
 	return p
@@ -329,7 +325,13 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		out.DispatchBindings = append(out.DispatchBindings, tmp.DispatchBindings...)
 		out.Callables = append(out.Callables, tmp.Callables...)
 		out.InvocationContexts = append(out.InvocationContexts, tmp.InvocationContexts...)
-		out.Uses = append(out.Uses, keep[tmp]...)
+		for _, u := range keep[tmp] {
+			if u.Added {
+				p.added = append(p.added, u)
+			} else {
+				out.Uses = append(out.Uses, u)
+			}
+		}
 		out.Gaps = append(out.Gaps, tmp.Gaps...)
 	}
 	for _, key := range slices.Sorted(maps.Keys(over)) { // in one order, scan after scan
@@ -591,7 +593,9 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 		writes[key] = len(w)
 	}
 	tmp := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
-	s.analyzeEntry(tmp, r)
+	s.analyzeEntry(tmp, r, func(r pythonRoute, at int) { // at once: no other function is read into this report
+		tmp.Uses = append(tmp.Uses, s.walkAgain(tmp, tmp.Uses, r, at)...)
+	})
 	for key, w := range s.writes {
 		s.writes[key] = w[:writes[key]]
 	}

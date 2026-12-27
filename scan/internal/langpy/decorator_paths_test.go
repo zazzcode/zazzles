@@ -47,3 +47,14 @@ func TestPythonDecoratorPaths(t *testing.T) {
 		t.Error("unrecognized registration lost its path without a gap")
 	}
 }
+
+func TestPythonDecoratorPathsClass(t *testing.T) {
+	const head = aroundFlask + "P = '/file'\nclass Service:\n"
+	const show = "    @custom.get(P + '/x')\n    def show(self):\n        return '<p>' + request.args['q']\n"
+	const other = "    def P(self): pass\n"
+	checkEntries(t, head+show+other, "GET /file/x xss=raw")
+	checkEntries(t, head+"    P: str\n"+show, "GET /file/x xss=raw")
+	if r := checkEntries(t, head+other+show); !gapKind(r.Gaps, "dynamic_path") {
+		t.Error("a method already bound in the class did not hide the file")
+	}
+}

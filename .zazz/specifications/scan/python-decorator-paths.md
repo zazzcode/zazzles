@@ -15,3 +15,7 @@ Reproduce the failure first, then run the regression under the race detector, th
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
 
 The general route reader retains the gap when a custom decorator loses its only path. It also checks whether another reader supplied the real path. This adds a fourth counted file.
+
+## Implementation and review change log
+
+Pass 1 distinguishes definitions before and after a decorator in the immediate class body. A bare class annotation also leaves the file value visible. Functions still use their full lexical scope.

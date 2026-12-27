@@ -67,10 +67,23 @@ func (m *pythonModule) pathUsesLocal(n *sitter.Node) bool {
 			if global {
 				return
 			}
-			if len(bound) > 0 {
-				found = true
+			if len(bound) == 0 {
+				continue
+			}
+			if p.Kind() == "class_definition" {
+				// A class namespace fills as its body runs. A later
+				// binding or a bare annotation leaves a lookup of this
+				// class-local name to the module at this point.
+				for _, at := range bound {
+					if at.StartByte() < n.StartByte() && !declaresOnly(at) {
+						found = true
+						break
+					}
+				}
 				return
 			}
+			found = true
+			return
 		}
 	})
 	return found

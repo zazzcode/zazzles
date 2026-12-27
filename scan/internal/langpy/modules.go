@@ -29,7 +29,8 @@ type pythonImport struct {
 type pythonModule struct {
 	scoped                map[string]*scopedBindings // by name; see bindingsIn
 	witnessBindingsUnsafe *bool
-	client                *bool // importsClient
+	client                *bool           // importsClient
+	inlineMapOpen         map[string]bool // inlineMapChanges
 	commentsReady         bool
 	comments              []parse.SourceComment
 	file                  string

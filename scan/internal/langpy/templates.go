@@ -165,15 +165,128 @@ func (f *pythonFlow) templateLocals(n *sitter.Node) map[string]pythonValue {
 	}
 	return locals
 }
-func (f *pythonFlow) renderInline(n *sitter.Node, text string) {
-	args := pyArgs(n)
-	if len(args) == 0 {
+
+// inlineTemplate reads arguments once. The compiler and the HTML reader
+// must see the same source, independent of keyword order and unpacking.
+func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, all pythonValue, keywords []*sitter.Node, named []pythonValue) {
+	m := f.module
+	var source *sitter.Node
+	var v pythonValue
+	locals := map[string]pythonValue{}
+	unresolved := false
+	for i, node := range nodes {
+		switch {
+		case node.IsExtra():
+		case node.Kind() == "dictionary_splat":
+			ctx := values[i]
+			open := !f.inlineMapping(node, ctx)
+			unresolved = unresolved || open
+			for name, value := range ctx.fields {
+				if open {
+					value.unknown = true
+				}
+				locals[name] = value
+			}
+		case node.Kind() == "list_splat":
+			// Keep the earlier broad source flow when the first argument
+			// is expanded from a sequence.
+			unresolved = true
+			if source == nil {
+				source, v = node, values[i]
+			}
+		case source == nil:
+			source, v = node, values[i]
+		}
+	}
+	for i, node := range keywords {
+		key := pyText(m, node.Parent().ChildByFieldName("name"))
+		if key == "source" {
+			source, v = node, named[i]
+		} else {
+			locals[key] = named[i]
+		}
+	}
+	if source == nil {
+		if value, ok := locals["source"]; ok {
+			source, v = n, value
+			delete(locals, "source")
+		}
+	}
+	if unresolved || source == nil {
+		f.keepGaps([]analysis.Gap{f.gap("template_binding_unresolved", "Inline template argument mapping is not resolved", n)})
+	}
+	if source == nil {
 		return
 	}
-	file := f.module.evidence("inline_template", args[0])
-	file.Text = text
-	f.templateOutputs(n, file, f.templateLocals(n), true)
+	f.interpreterOperation(n, fn, []*sitter.Node{source}, []pythonValue{v})
+	if len(v.deps) > 0 {
+		f.recordXSS(m.evidence("template_source", source), v, "html_text", []analysis.Evidence{m.evidence("render_binding", n)})
+	} else if v.unnamed != nil {
+		// The template comes from a name whose value is not known, and it decides whether
+		// the page escapes its data. A number or no content holds no markup in any template.
+		all.deps = slices.DeleteFunc(slices.Clone(all.deps), func(d pythonDep) bool {
+			return d.protection == "numeric" || d.protection == "non_content"
+		})
+		page := pyProtect(all, "unknown")
+		page.gaps = append(slices.Clone(page.gaps), *v.unnamed)
+		f.recordXSS(m.evidence("template_source", source), page, "unknown", []analysis.Evidence{m.evidence("render_binding", n)})
+	} else if v.constant {
+		file := m.evidence("inline_template", source)
+		file.Text = v.literal
+		f.templateOutputs(n, file, locals, true)
+	}
 }
+
+// inlineMapping requires a visible set of string keys. Keep available
+// fields even when an unpacked or computed key leaves the mapping open.
+func (f *pythonFlow) inlineMapping(splat *sitter.Node, v pythonValue) bool {
+	if v.fields == nil || v.unknown || len(v.gaps) > 0 {
+		return false
+	}
+	n := splat.NamedChild(0)
+	if n != nil && n.Kind() == "identifier" {
+		given := f.given(n)
+		if len(given) != 1 || f.module.inlineMapChanges(pyText(f.module, n)) {
+			return false
+		}
+		n = given[0]
+	}
+	if n == nil || n.Kind() != "dictionary" {
+		return false
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		item := n.NamedChild(i)
+		if item.IsExtra() {
+			continue
+		}
+		if key, ok := pyLiteral(f.module, pyField(item, "key")); !ok || strings.Contains(key, "\\") {
+			return false
+		}
+	}
+	return true
+}
+
+// inlineMapChanges checks for stores, escapes or unsupported uses of a
+// mapping name. Index once for the file, as for other mutation checks.
+func (m *pythonModule) inlineMapChanges(name string) bool {
+	if m.inlineMapOpen == nil {
+		m.inlineMapOpen = map[string]bool{}
+		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+			if n.Kind() != "identifier" {
+				return
+			}
+			p := n.Parent()
+			if p == nil || p.Kind() == "dictionary_splat" || p.Kind() == "assignment" && sameNode(pyField(p, "left"), n) {
+				return
+			}
+			if !pyTableRead(m, n, false) {
+				m.inlineMapOpen[pyText(m, n)] = true
+			}
+		})
+	}
+	return m.inlineMapOpen[name]
+}
+
 func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, locals map[string]pythonValue, auto bool) {
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)
 	configUnknown := f.rendererUnknown()
@@ -193,6 +306,9 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 			f.templateUsed[keys[0]] = true
 		}
 		if !ok {
+			if file.Kind == "inline_template" && hasSplat(call.ChildByFieldName("arguments")) {
+				f.keepGaps([]analysis.Gap{f.gap("template_binding_unresolved", "Inline template argument mapping is not resolved", call)})
+			}
 			f.report.Gaps = append(f.report.Gaps, analysis.Gap{Kind: "template_binding_unresolved", Detail: "No supported render-local/loop/global binding for " + keys[0], At: parse.TextRange(file, match[0], match[1], "template_output").Span})
 			continue
 		}
@@ -271,9 +387,11 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		sourceContext := file
 		sink := parse.TextRange(file, match[0], match[1], "template_output")
 		if file.Kind == "inline_template" {
-			sink = f.module.evidence("template_output", pyArgs(call)[0])
-			markup = f.module.evidence("render_markup_context", pyArgs(call)[0])
-			sourceContext = f.module.evidence("inline_template", pyArgs(call)[0])
+			// The expression can be named or unpacked. Its original span
+			// remains the evidence even when the text was read elsewhere.
+			sourceContext.Text = string(f.module.src[file.Span.StartByte:file.Span.EndByte])
+			sink, markup = sourceContext, sourceContext
+			sink.Kind, markup.Kind = "template_output", "render_markup_context"
 		}
 		f.outputEscapes = escaped && !unsupported && !configUnknown
 		f.recordXSS(sink, v, context, []analysis.Evidence{f.module.evidence("render_binding", call), markup, sourceContext})

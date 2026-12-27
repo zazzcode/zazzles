@@ -30,6 +30,29 @@ a record. The reader can also follow a value to a call that it does not reach wh
 example after a check that it does not understand. Check the [statement analysis limits](../analysis/database-injection.md#sql-calls-with-no-driver-contract)
 before interpreting a missing record.
 
+### Java servlets
+
+A top-level class with `@WebServlet` and one literal path is an HTTP entry for each of its methods `doGet` (GET) and
+`doPost` (POST). The annotation and the types `HttpServletRequest` and `HttpServletResponse` must be imported by name or
+written in full and come from the same API package, such as `javax.servlet` or `jakarta.servlet`. When `doGet` calls `doPost`,
+a statement in `doPost` gives one record for each of the two entries.
+
+A request value starts at a call on the request object that returns something the sender wrote: parameters, headers,
+cookies, the query string, the URL and path, the body, uploads, the server name, the content type and the requested
+session ID. An element taken from an array, a map or an enumeration, as in `request.getParameterValues("x")[0]`, keeps
+the value and leaves the gap `java_call_unread`. The reader does not know which element is taken.
+
+These are not read:
+
+| Form | In the report |
+| --- | --- |
+| Several paths, an array, a constant, a wildcard, or an annotation that does not resolve | Gap `java_servlet_unread` at the annotation |
+| No `doGet` or `doPost` with the two parameters in the class itself, for example because a superclass has it | Gap `java_servlet_unread` at the annotation |
+| The request object given to another class, as in `new Helper(request)` | Gap `java_call_unread` when the result is used. No request value starts there |
+| A servlet that only `web.xml` or `addServlet` maps | Nothing |
+| `service`, `doPut`, `doDelete` and the other methods, beside `doGet` or `doPost` | Nothing |
+| Values stored in the session or in request attributes | Nothing |
+
 ## Recorded and decidable
 
 | Form | Example | What the scanner can establish |

@@ -64,6 +64,25 @@ One call hands the statement to a method of another class that executes it, whic
 yet. This is one application whose lessons are weak on purpose: it shows that real weaknesses are found and
 confirmed, and says little about safe code.
 
+**After step 4, servlets** ([servlets as entries](../specifications/scan/java-servlet-entries.md), SQL text only):
+
+| Application | Java HTTP entries | Java inputs | Java SQL records | `java_call_unread` gaps |
+|---|---|---|---|---|
+| BenchmarkJava-test | 3 → 5,483 | 0 → 5,480 | 0 → 1,064 | 0 → 14,206 |
+| WebGoat-test | 259 → 259 | 191 → 191 | 20 → 20 | 472 → 472 |
+| VulnerableApp-test | 10 → 10 | 3 → 3 | 0 → 0 | 2 → 2 |
+
+BenchmarkJava has an expected result for each test case. Of its category `sqli`, offline and without a decision model:
+
+| Test cases | With a record | Without a record |
+|---|---:|---:|
+| Weak (272) | 196 | 76 |
+| Safe (232) | 97 | 135 |
+
+No case of another category has an SQL record. A record is no vulnerability, so this is no detection rate. The
+[specification](../specifications/scan/java-servlet-entries.md#stated-limits) gives the causes of the cases without a record.
+Path variables and request bodies of step 4 are open.
+
 **Order of work.**
 
 1. Finish [#722](https://github.com/zazzcode/zazzles/pull/722) as groundwork for the client binding.

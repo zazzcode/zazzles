@@ -223,6 +223,8 @@ For a project with `A.java`, `B.java`, `app.js` and `main.go`, these commands sa
   [a Java servlet redirect](analysis/open-redirect.md#java-servlet-destinations). The handler can
   pass the field and the response object separately to one same-class helper.
 - A [supported Java handler](detection-capabilities/sensitive-data-logging.md#java-handlers) has its own HTTP entry.
+  A class with `@WebServlet` has one for `doGet` and one for `doPost`. Only the `sql` family reads
+  [servlets](detection-capabilities/sql-injection.md#java-servlets). The other families record nothing in them and leave no gap that says so.
   Adding `--route /one` keeps callables referenced by matching entries. If only `app.js` registers `/one`, Java source
   evidence stays and the Java definitions drop out.
 - The scan can also save [a Java method handed to another object](how-it-works/middleware-by-language.md#java)

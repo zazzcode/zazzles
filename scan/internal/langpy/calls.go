@@ -211,10 +211,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if receiver.binding == "logger" || receiver.binding == pyPackageLogger {
 		return f.givenLogger(n, receiver, slices.Concat(nodes, kwNodes), slices.Concat(values, pyLogFields(m, kwNodes, kwValues)))
 	}
-	if (name == "len" || name == "bool") && f.builtin(name) {
+	if (name == "len" || name == "bool") && f.builtin(name) && !m.nameOpen(name) {
 		return pyTransfer(pyProtect(all, "non_content"), m.evidence("non_content", n))
 	}
-	if (name == "int" || name == "float") && f.builtin(name) {
+	if (name == "int" || name == "float") && f.builtin(name) && !m.nameOpen(name) {
 		return pyTransfer(pyProtect(all, "numeric"), m.evidence("numeric_conversion", n))
 	}
 	if name == "str" && f.builtin(name) {

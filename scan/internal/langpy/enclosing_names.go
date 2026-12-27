@@ -48,7 +48,7 @@ func (f *pythonFlow) openName(fn, n *sitter.Node, seen map[string]bool, depth in
 	handler := f.route.fn
 	v := pythonValue{unknown: true, taken: true, inner: m != f.route.module || handler.StartByte() < scope.StartByte() || handler.EndByte() > scope.EndByte() || sameNode(handler, scope)}
 	if imp, ok := m.importedBy(bound, name); ok {
-		if imp.sameAs(m.imports[name]) && m.vars[name] == nil && m.funcs[name] == nil {
+		if imp.sameAs(m.imports[name]) && m.vars[name] == nil && m.funcs[name] == nil && !m.nameOpen(name) {
 			return // the function repeats the import of the file
 		}
 		f.imports[name] = imp
@@ -106,18 +106,21 @@ func (f *pythonFlow) hidesKnown(name string) bool {
 	return m.imports[name].node != nil || m.funcs[name] != nil || m.vars[name] != nil || pyBuiltinNames[name] || pyCodeBuiltins[name]
 }
 
-// noteOpen keeps a gap of the entry where the code reads an open name, and returns it: what the
-// name stands for is not known, so a call that names it, a part of it or a call that gets it can
-// do what no record shows. There is none for a function that the handler defines. There is none for
-// an import, an object of a package or a name of the handler itself either, when it hides nothing
-// that is known. n is the name, or the expression that a call runs.
+// noteOpen keeps a gap of the entry where the code reads an open name, of a function around or of
+// the file (nameOpen), and returns it: what the name stands for is not known, so a call that names
+// it, a part of it or a call that gets it can do what no record shows. There is none for a function
+// that the handler defines. There is none for an import, an object of a package or a name of the
+// handler itself either, when it hides nothing that is known. n is the name, or the expression
+// that a call runs.
 func (f *pythonFlow) noteOpen(n *sitter.Node) *analysis.Gap {
 	if n = leftmostName(n); n == nil {
 		return nil
 	}
 	name := pyText(f.module, n)
-	v := f.env[name]
+	v, local := f.env[name]
 	switch {
+	case !local && f.imports[name].node == nil && f.module.nameOpen(name):
+		// the file binds the name in a way that is not read
 	case !v.open(), v.inner && v.made != nil && v.made.Kind() == "function_definition",
 		(v.inner || f.importedAround(name) || f.madeByPackage(name)) && !f.hidesKnown(name):
 		return nil

@@ -52,6 +52,10 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
+	// read has the statements that declarations took a name of the file from. opened is filled by
+	// nameOpen, by name.
+	read   map[uintptr]bool
+	opened map[string]bool
 	// source is what parse.AttachSQLTextSource reads of this file, built once.
 	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
@@ -347,6 +351,9 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 	}
 	switch n.Kind() {
 	case "import_statement", "import_from_statement":
+		if top {
+			m.noteRead(n)
+		}
 		from := pyText(m, n.ChildByFieldName("module_name"))
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
@@ -379,6 +386,7 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 		return
 	case "function_definition":
 		if top {
+			m.noteRead(n)
 			m.funcs[pyText(m, n.ChildByFieldName("name"))] = n
 		}
 		return
@@ -386,12 +394,14 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 		if top {
 			left := n.ChildByFieldName("left")
 			if left != nil && left.Kind() == "identifier" && !declaresOnly(n) {
+				m.noteRead(n)
 				m.vars[pyText(m, left)] = n.ChildByFieldName("right")
 			}
 		}
 		return
 	case "class_definition":
 		if top {
+			m.noteRead(n)
 			m.vars[pyText(m, n.ChildByFieldName("name"))] = n
 		}
 		return
@@ -423,6 +433,9 @@ func (s *pythonSet) resolve(m *pythonModule, name string, depth int) (*pythonMod
 		return nil, ""
 	}
 	parts := strings.Split(name, ".")
+	if m.nameOpen(parts[0]) {
+		return nil, ""
+	}
 	imp, ok := m.imports[parts[0]]
 	if !ok {
 		return m, name

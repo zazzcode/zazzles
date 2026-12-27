@@ -189,6 +189,16 @@ returns JSON and the other one HTML, there is no cross-site scripting record.
 - An import of a package raises no doubt. When it is the last one, the name stands for the package.
 - An application, a router, or a view that is registered by its name is taken from the last import without a gap.
 
+**Python names that a file binds again.** The scan reads a name of a file from an import, a `def`, a `class` and an assignment to that one
+name. When the file also binds the name in another way, such as `escape, other = raw, 1`, a loop or `global escape` in a function that sets it,
+the import or the function is not taken for it. The same holds for a function of the language, such as `int`. A call of the name gives no
+protection, and a call of an imported operation such as `os.system` has no record under such a name.
+
+- A route that uses the name of its own file has the gap `python_value_unresolved` with the name. There is none when a followed call hands the
+  handler an object under that name; then only the record says that the call is not read.
+- The order of the statements does not count, and `del` counts too.
+- A name that is set by its text, as in `globals()['escape'] = raw`, is not noticed.
+
 **Imports of everything.** `from a import *` counts as one more import of each name that `a` gives, and the rules above hold for it. `a` gives the names in
 its `__all__`. Without `__all__`, it gives each name that does not start with `_`, also those that it has from an `import *` itself. A package also gives
 a file of its own that `__all__` lists.

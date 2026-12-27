@@ -22,7 +22,7 @@ Standards documents are reference material, not essays and not checklists. The f
   [transient identifiers](docs-hygiene.md#working-doc-identifiers-do-not-appear-in-committed-files).
 - Tool names and workflow jargon unrelated to the rule. Keep portable rules independent
   of the local workflow. Where a project rule governs a particular skill or process,
-  identify it precisely, as in [agent skills](agent-skills.md#validation).
+  identify it precisely, as in [development skill validation](development-skill-authoring.md#validation).
 - Padding. Sentences that restate the section heading, preface the next sentence, or repeat a point made earlier are
   cut.
 

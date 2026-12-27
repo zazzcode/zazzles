@@ -94,7 +94,7 @@ go run ./tools/prsize -base "$(git merge-base origin/stage HEAD)"
 ```
 
 Commit before you run the last two. For a skill in `.agents/skills/` also run the front matter command of
-[agent skills](../../../../.zazz/standards/agent-skills.md#validation). For a stacked pull request, use its parent branch in
+[development skill validation](../../../../.zazz/standards/development-skill-authoring.md#validation). For a stacked pull request, use its parent branch in
 place of `origin/stage`.
 
 ## Which text owns what

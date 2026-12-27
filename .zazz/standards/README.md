@@ -30,7 +30,8 @@ Each file has one type. Put a new rule into the type that matches the question i
 | Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
 | Process | How bugs are investigated, how pull requests are sized, split, titled, reviewed and merged, and where the output of a run is kept | [`bug-fixes.md`](bug-fixes.md), [`pr-process.md`](pr-process.md), [`pr-slices.md`](pr-slices.md), [`run-artifacts.md`](run-artifacts.md) |
 | Documents and specifications | How standards, guides and specifications are written, cited and split | [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
-| Agent skills | How shared and shipped agent skills are shaped | [`agent-skills.md`](agent-skills.md) |
+| Development skills | Authoring skills for work in this repository under `.agents/skills/` | [`development-skill-authoring.md`](development-skill-authoring.md) |
+| Remediation skills | Authoring skills for installation into applications from `agent/assets/` | [`remediation-skill-authoring.md`](remediation-skill-authoring.md) |
 
 A rule about what the scanner records or recommends goes into `scan-design.md`, and one about what is sent to the
 decision model or how a question is written goes into `decision-model-requests.md`. A rule about how the team works, decides or
@@ -73,6 +74,9 @@ Recorded so that a future upstream sync does not overwrite them:
 - **`spec-hygiene.md`** uses tracked Zazzles contracts and the narrow issue exception.
 - **`docs-hygiene.md`** and **`docs-hygiene-reference-structure.md`** keep the portable writing,
   citation and section conventions. Examples from other stacks illustrate writing conventions only.
+
+An upstream refresh of the development skill rules MUST leave the product's Remediation
+authoring rules independent. Their file formats can agree without sharing a release cycle.
 
 ## Adding a standard
 

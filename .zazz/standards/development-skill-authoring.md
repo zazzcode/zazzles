@@ -2,21 +2,17 @@
 last_updated_at: 2026-12-27
 ---
 
-# Agent Skills
+# Development skill authoring
 
-This standard governs creating and modifying shared agent skills under `.agents/skills/`. It keeps skills compatible
-with the open Agent Skills format and usable across skill-aware harnesses such as Codex, Claude Code, Cursor, and
-similar agents that load `SKILL.md` files through progressive disclosure.
+Use this standard for the skills that help people and agents develop Zazzles under
+`.agents/skills/` in this repository. They follow the open Agent Skills format so that Codex,
+Claude Code, Cursor and similar hosts can discover and load them as needed.
+For the skills distributed from `agent/assets/`, use [Remediation skill authoring](remediation-skill-authoring.md).
+Each standard owns its own rules. A change here applies only to development skills.
 
 `.agents/skills/` is the canonical, tool-neutral source. A consuming repository may copy or map selected skills into
 a runtime-native location, but a shared skill MUST NOT depend on a particular installation path, tool call, or agent
 brand unless it is explicitly an optional integration skill with a documented fallback.
-
-Both Remediation skills shipped under `agent/assets/` (`remediate` and `zazzles-spec-builder`) follow the
-Front Matter, Description Quality, Cross-Runtime Body Guidance, Body Structure and Progressive Disclosure
-sections. Each directory name MUST match its skill's `name`. The
-`.agents/skills/` location rule, the Skill Portfolio and Admission Rules, and the Validation command are written for
-shared skills under `.agents/skills/`.
 
 ## Directory Shape
 
@@ -235,7 +231,9 @@ The not-desired form does not tell the agent which file matters or when to load 
 
 ## Validation
 
-Before committing skill changes, validate all checked-in skills:
+Before committing development skill changes, validate the front matter of every development
+skill in this checkout. Check the [format requirements](#front-matter) as well as the command
+output. Record the checks in the PR. Resolve a failure or an unclear authoring scope before delivery.
 
 ```bash
 ruby -e 'require "yaml"; Dir[".agents/skills/*/SKILL.md"].sort.each do |path| raw=File.binread(path); raise "BOM or content before frontmatter: #{path}" unless raw.start_with?("---\n"); fm=raw.split(/^---\s*$/,3)[1] or raise "missing frontmatter: #{path}"; description_line=fm.lines.find { |line| line.start_with?("description:") }; raise "description must be quoted or folded: #{path}" unless description_line&.match?(/^description:\s*(?:"|\x27|[>|])/); data=YAML.safe_load(fm, aliases: false); raise "frontmatter mapping required: #{path}" unless data.is_a?(Hash); extras=data.keys-["name","description","metadata"]; raise "extra top-level fields #{path}: #{extras.join(",")}" if extras.any?; raise "invalid name: #{path}" unless data["name"].is_a?(String) && data["name"].match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/); raise "invalid description: #{path}" unless data["description"].is_a?(String) && !data["description"].empty?; raise "invalid metadata: #{path}" if data.key?("metadata") && !data["metadata"].is_a?(Hash); raise "folder/name mismatch: #{path}" unless File.basename(File.dirname(path)) == data["name"]; end; puts "all skill frontmatter portable"'

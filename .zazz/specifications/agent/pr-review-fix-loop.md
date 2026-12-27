@@ -32,7 +32,7 @@ three existing pull request skills no longer contradict the repository's rules.
 
 | Check | Requirement |
 |---|---|
-| The front matter command of the agent skills standard passes | 1, 7 |
+| The [development skill front matter check](../../standards/development-skill-authoring.md#validation) passes | 1, 7 |
 | Each row of the decision table agrees with the PR process, and no skill states the least or greatest number of passes | 2 |
 | A new pass uses a different reviewer even on an unchanged head. Completing a missing axis uses the same pass number | 1, 3 |
 | After a fix, the next reviewer verifies it and the full change. A clean series needs no artificial fix | 2, 3 |

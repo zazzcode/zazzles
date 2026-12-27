@@ -229,8 +229,9 @@ The shared skills under [`.agents/skills/`](../../.agents/skills/) implement the
 
 Companion utility skills such as `gh-issue`, `handoff`, `zazz-board`, `jira`, `psql`, and `sqlcmd` provide repo-specific or tool-specific support when a project uses those systems.
 
-Shared skills follow the Agent Skills format. Use [Agent Skills](../standards/agent-skills.md) for authoring rules,
-portable front matter, metadata placement, and validation.
+For `.agents/skills/` in this checkout, follow [development skill authoring](../standards/development-skill-authoring.md).
+For skills shipped from `agent/assets/`, follow [Remediation skill authoring](../standards/remediation-skill-authoring.md),
+including [independence in the target](../standards/remediation-skill-authoring.md#independence-from-the-development-framework).
 
 ## Authority Gates
 

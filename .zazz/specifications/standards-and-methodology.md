@@ -38,7 +38,7 @@ modified in the indicated directory unless marked new.
 | Branch | Directory | Files and purpose |
 | --- | --- | --- |
 | Both | `.zazz/standards/` | `README.md`, `index.yaml`, `contextual-split.md` for registration and routing |
-| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for split thresholds, `agent-skills.md` for local versus upstream skills |
+| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for split thresholds, the former combined skill standard for local versus upstream skills, now split into [development](../standards/development-skill-authoring.md) and [Remediation](../standards/remediation-skill-authoring.md) authoring |
 | Discovery | `.zazz/standards/` | `docs-hygiene.md`, `docs-hygiene-reference-structure.md`, `spec-hygiene.md` for writing, sources and contract scope |
 | Discovery | `.zazz/standards/` | `testing.md` and `analyzers.md` for report compatibility, `pr-process.md` and `pr-slices.md` for scope labels and sizing |
 | Workflow | Root | `AGENTS.md` for startup and task routes |

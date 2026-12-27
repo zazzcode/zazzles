@@ -38,6 +38,17 @@ When accepted steering or review changes the contract, update it in place, recor
 repeat affected checks under the [change protocol](../../.agents/skills/spec-driven/SKILL.md#change-protocol).
 A change to scope, acceptance or review shape needs the owner's decision.
 
+### Evidence for bugs and simple tasks
+
+The issue SHOULD show the observed and expected behavior, reproduction or diagnostic
+evidence, acceptance criteria, test layer and command, realistic edge cases and the proof
+required in the PR. For operational risk, include rollback or mitigation steps. When no
+automated regression is added, document the exception, approver, alternative evidence and
+remaining risk. This does not waive [required regression coverage for code repairs](testing.md#protect-existing-tests-during-a-repair).
+
+For example, a task correcting a guide link can name the old destination, the intended
+heading, the command that checks the link and the result a reviewer should see.
+
 ## Worktree location
 
 This repository uses one bare Git directory, `<container>/.bare/`, with sibling worktrees such as

@@ -333,9 +333,8 @@ and the override should be visible so the team can tune the heuristics.
 ## Testing And Regression Policy
 
 For a repair, check the [existing test protections](../standards/testing.md#protect-existing-tests-during-a-repair)
-and [PR warning](../standards/pr-process.md#test-change-alert). Manual evidence can supplement
-the required regression check. For a task without practical automation, record the reason,
-approver, alternative evidence and remaining risk. A code repair still needs its regression.
+and [PR warning](../standards/pr-process.md#test-change-alert). See [issue evidence](../standards/agent-execution.md#evidence-for-bugs-and-simple-tasks)
+for the command, edge cases and how to assess a task without practical automation.
 
 Test strategy should prefer meaningful coverage over test volume:
 

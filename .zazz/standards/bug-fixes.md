@@ -18,8 +18,7 @@ For a narrow bug the linked issue MAY serve as the
 when it names observed and expected behavior, a reproduction or diagnostic evidence, pass
 criteria, required proof and regression coverage. The lead MUST fill missing details before
 implementation and resolve any product or architecture decision in the governing contract.
-Record the test layer, command, realistic edge cases and any operational rollback or
-mitigation. A broader change to features, architecture, data or services needs a specification
+Include the [issue evidence](agent-execution.md#evidence-for-bugs-and-simple-tasks). A broader change to features, architecture, data or services needs a specification
 before work continues. Repository standards still apply.
 
 For a code fix the author MUST preserve [existing tests](testing.md#protect-existing-tests-during-a-repair)

@@ -315,12 +315,26 @@ func TestGradlePlaces(t *testing.T) {
 		{"configure(\n  sourceCompatibility = 7\n)", "2 sourceCompatibility open"},
 		{"'java' { sourceCompatibility = 7 }", "1 sourceCompatibility open"},
 		{"subprojects\n{\n  sourceCompatibility = 7\n}", "3 sourceCompatibility open"},
+		// A condition or a loop whose body stands on the next line.
+		{"if (legacy)\n  sourceCompatibility = 7\nelse\n\n  sourceCompatibility = 21", "2 sourceCompatibility open, 5 sourceCompatibility open"},
+		{"if (legacy) {\n  println 'old'\n} else if (jdks.any { it > 8 }) // note\n  targetCompatibility = 7", "4 targetCompatibility open"},
+		{"for (v in [7, 9])\n  sourceCompatibility = v\nwhile (pending())\n  targetCompatibility = 9", "2 sourceCompatibility open, 4 targetCompatibility open"},
+		{"if (legacy) println('old')\nsourceCompatibility = 11", "2 sourceCompatibility 11"},
+		{"if (legacy)\n  println('old')\nsourceCompatibility = 11", "3 sourceCompatibility 11"},
+		{"if (legacy) {\n  println 'old'\n}\nsourceCompatibility = 11", "4 sourceCompatibility 11"},
+		{"notif (legacy)\nsourceCompatibility = 11", "2 sourceCompatibility 11"},
+		// Code that only reads a level sets none.
+		{"sourceCompatibility = 11\nprintln sourceCompatibility\njar { manifest { attributes('Target': targetCompatibility) } }", "1 sourceCompatibility 11"},
+		{"assert java.sourceCompatibility == JavaVersion.VERSION_11\njava.targetCompatibility = 11", "2 java.targetCompatibility 11"},
+		{"java.toolchain.languageVersion.get()\nval sourceCompatibility: String by project", ""},
+		{"subprojects {\n  sourceCompatibility '7'\n  targetCompatibility legacyLevel\n}", "2 sourceCompatibility open, 3 targetCompatibility open"},
+		{"allprojects {\n  sourceCompatibility = \n    7\n}", "2 sourceCompatibility open"},
 		// Other forms.
 		{"java {\n  setSourceCompatibility(7)\n}", "2 setSourceCompatibility open"},
 		{"kotlin { jvmToolchain(7) }", "1 jvmToolchain open"},
 		// Kotlin has a languageVersion of its own, which is no Java level. In a toolchain it is Java's.
 		{"kotlin {\n  compilerOptions {\n    languageVersion.set(KotlinVersion.KOTLIN_2_0)\n  }\n}\njava.sourceCompatibility = 11", "6 java.sourceCompatibility 11"},
-		{"kotlin { jvmToolchain { languageVersion.set(JavaLanguageVersion.of(7)) } }", "1 jvmToolchain open, 1 languageVersion open"},
+		{"kotlin { jvmToolchain { languageVersion.set(JavaLanguageVersion.of(7)) } }", "1 languageVersion open"},
 		{"java.toolchain.languageVersion.set(\n  JavaLanguageVersion.of(7))", "1 languageVersion open"},
 	} {
 		raw, _ := captureJava(t, "gradle", assessed, map[string]string{"build.gradle": tc.script})
@@ -340,6 +354,17 @@ func TestGradlePlaces(t *testing.T) {
 		if strings.Join(got, ", ") != strings.Join(want, ", ") {
 			t.Errorf("%q: %q, want %q", tc.script, got, want)
 		}
+	}
+}
+
+// TestGradleLevelFromAnother: a level that takes the value of another one is one open setting; the
+// name in its value is none.
+func TestGradleLevelFromAnother(t *testing.T) {
+	raw, rows := captureJava(t, "gradle", assessed, map[string]string{"build.gradle": "java {\n  sourceCompatibility = 21\n  targetCompatibility = sourceCompatibility\n}\n"})
+	r := row(t, rows, ".", "project")
+	if r.Status != "supported" || !slices.Equal(rowLines(r), []string{"21"}) || !slices.Contains(r.Reasons, "unresolved") || len(raw.Declarations) != 2 ||
+		!slices.Contains(r.Limits, "variable_unresolved") || slices.Contains(r.Limits, "unsupported_syntax") {
+		t.Errorf("%+v %+v", r, raw.Declarations)
 	}
 }
 

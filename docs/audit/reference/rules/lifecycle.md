@@ -133,8 +133,11 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   in the dotted form of these, such as `java.toolchain.languageVersion`. The value stands on the same line. In any
   other code, the names `languageVersion`, `sourceCompatibility`, `targetCompatibility`, `jvmToolchain`,
   `options.release` and `setSourceCompatibility` or `setTargetCompatibility` are recorded with their line and
-  `unsupported_syntax`, and name no Java line. That holds for `subprojects`, a task block or a condition in braces, for
-  example. A name inside a text or a comment is nothing. Kotlin has a `languageVersion` of its own; the name counts
+  `unsupported_syntax`, and name no Java line, when a value follows the name: after `=`, in `.set(` or in brackets, or
+  after a space. That holds for `subprojects`, a task block or a condition, for example, also when the body of the
+  condition stands on the next line. A name that is only read, as in `println sourceCompatibility`, is no setting, and a
+  name inside a text or a comment is nothing. In `targetCompatibility = sourceCompatibility` the left name is a setting
+  whose value is an expression. Kotlin has a `languageVersion` of its own; the name counts
   for Java only in a toolchain.
 - **An open level beside a known one.** As for every runtime, the lines that are known decide the status. The row also
   has the reason `unresolved` and the limit of the open level. Read them: the open level can be an older line.

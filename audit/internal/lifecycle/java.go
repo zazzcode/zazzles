@@ -109,10 +109,14 @@ func versionEntry(name, line string) (string, bool) {
 }
 
 var (
-	// gradleSetting is the closed list of names that set a level.
+	// gradleSetting is the closed list of names that are looked for, and gradleSets what follows one
+	// that sets a level. Code that only reads a level has the name without it.
 	gradleSetting = regexp.MustCompile(`\b(?:languageVersion|jvmToolchain|options\.release|(?:s|setS)ourceCompatibility|(?:t|setT)argetCompatibility)\b`)
-	gradleValue   = regexp.MustCompile(`^(?:[ \t]*=|(\.set\()|[ \t])[ \t]*([^\n;}]+)`)
-	gradleQuiet   = regexp.MustCompile(`(?s)//[^\n]*|/\*.*?(?:\*/|\z)|""".*?(?:"""|\z)|'''.*?(?:'''|\z)|` +
+	gradleSets    = regexp.MustCompile(`^(?:[ \t]*(?:=(?:[^=]|\z)|[("'])|\.set\(|[ \t]+[\w$])`)
+	// gradleUnfinished is the end of a statement that goes on: a condition, or a header without its body.
+	gradleUnfinished = regexp.MustCompile(`(?:^|[^\w.$])(?:if|for|while|else)$`)
+	gradleValue      = regexp.MustCompile(`^(?:[ \t]*=|(\.set\()|[ \t])[ \t]*([^\n;}]+)`)
+	gradleQuiet      = regexp.MustCompile(`(?s)//[^\n]*|/\*.*?(?:\*/|\z)|""".*?(?:"""|\z)|'''.*?(?:'''|\z)|` +
 		`"(?:\\.|[^"\\\n])*(?:["\n]|\z)|'(?:\\.|[^'\\\n])*(?:['\n]|\z)`)
 	gradleNumber   = regexp.MustCompile(`^(?:JavaLanguageVersion\.of\(\s*|JavaVersion\.toVersion\(\s*)?["']?([0-9]+(?:\.[0-9]+)*)["']?\s*\)?$`)
 	gradleConstant = regexp.MustCompile(`^(?:JavaVersion\.)?VERSION_([0-9]+(?:_[0-9]+)?)$`)
@@ -134,6 +138,9 @@ func (c *collector) gradleLevels(p model.Project) {
 		}
 		text, code := gradleText(string(data))
 		for i, place := range gradlePlaces(code) {
+			if !gradleSets.MatchString(text[place.end:]) {
+				continue
+			}
 			s := site{project: p, runtime: javaRuntime, source: "gradle_compatibility", file: rel, field: place.name, occurrence: i,
 				line: place.line, environment: "project", binding: "direct"}
 			if place.name == "languageVersion" || place.name == "jvmToolchain" {
@@ -185,14 +192,21 @@ type gradlePlace struct {
 	end, line  int
 }
 
+// gradlePlaces finds the names of the settings. A new line ends a statement, except after the
+// header of an if, a for, a while or an else, whose body can stand on the next line.
 func gradlePlaces(code string) []gradlePlace {
 	type block struct {
 		path      string
-		statement int // where the statement that opens it begins
+		statement int  // where the statement that opens it begins
+		header    bool // the brackets of an if, a for or a while
 	}
 	var places []gradlePlace
 	names := gradleSetting.FindAllStringIndex(code, -1)
 	open, statement, line := []block{{}}, 0, 1
+	last, header := 0, -1 // the ends of the last text that is no space and of the last header
+	unfinished := func() bool {
+		return last > statement && gradleUnfinished.MatchString(code[max(statement, last-len(" while")):last])
+	}
 	for i := 0; i < len(code) && len(names) > 0; i++ {
 		around := open[len(open)-1].path
 		if i == names[0][0] {
@@ -202,18 +216,26 @@ func gradlePlaces(code string) []gradlePlace {
 		}
 		switch code[i] {
 		case '{':
-			open, statement = append(open, block{gradlePath(around, code[statement:i]), statement}), i+1
+			open, statement = append(open, block{path: gradlePath(around, code[statement:i]), statement: statement}), i+1
 		case '(', '[':
-			open, statement = append(open, block{notPlain, statement}), i+1
+			open, statement = append(open, block{notPlain, statement, unfinished()}), i+1
 		case '}', ')', ']':
-			if len(open) > 1 {
-				statement, open = open[len(open)-1].statement, open[:len(open)-1]
+			if closed := open[len(open)-1]; len(open) > 1 {
+				statement, open = closed.statement, open[:len(open)-1]
+				if closed.header {
+					header = i + 1
+				}
 			}
 		case '\n':
 			line++
-			statement = i + 1
+			if last != header && !unfinished() {
+				statement = i + 1
+			}
 		case ';':
 			statement = i + 1
+		}
+		if !strings.ContainsRune(" \t\r\n", rune(code[i])) {
+			last = i + 1
 		}
 	}
 	return places

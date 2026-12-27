@@ -119,6 +119,28 @@ func TestOlderBundleWithoutJava(t *testing.T) {
 	}
 }
 
+// TestPipelineLeavesOtherProjects: an Azure pipeline changes the output of a project without Java
+// no more than any other YAML file, which the usage scan counts, also when Audit cannot read it. A
+// Java project names such a file.
+func TestPipelineLeavesOtherProjects(t *testing.T) {
+	large := "steps: []\n" + strings.Repeat("#", runtimeDeclarationLimit)
+	for name, pipeline := range map[string]string{"large": large, "broken": "steps: [\n", "read": "steps:\n- task: Maven@4\n  inputs: {jdkVersionOption: '1.7'}\n"} {
+		run := func(file string) string {
+			return nodeFixtureRun(t, "node-floor", func(target string) { put(t, filepath.Join(target, file), []byte(pipeline)) })
+		}
+		out, plain := run("azure-pipelines.yml"), run("other-pipelines.yml")
+		for _, file := range []string{"findings.json", "report.html", "summary.md", "digest.md"} {
+			if string(get(t, filepath.Join(out, file))) != string(get(t, filepath.Join(plain, file))) {
+				t.Errorf("%s: the pipeline changes %s", name, file)
+			}
+		}
+	}
+	java := findings(t, javaRun(t, freshness.Embedded(), fixedTime, 0, map[string]string{"azure-pipelines.yml": large}))
+	if !slices.Contains(java.Runtimes.Limits, "runtime_declaration_unreadable:azure-pipelines.yml") {
+		t.Errorf("a Java project with a pipeline that is too large: %v", java.Runtimes.Limits)
+	}
+}
+
 // TestJavaMeasuredRelease: a record with what java -version printed gives an observed row, also in
 // the form that Java 8 prints and for the first release of a line. An alias, a product's version and
 // a text with other characters are refused.

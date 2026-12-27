@@ -43,8 +43,8 @@ type RuntimeSites struct {
 	Steps   []RuntimeStep
 	Aliases []StageAlias
 	Bases   []ImageText
-	// Unreadable are the Azure Pipelines files that are no single YAML document. They are no
-	// platform limit: the walk reads such a file for a runtime version only.
+	// Unreadable are the Azure Pipelines files that are too large, cannot be read or are no single
+	// YAML document. They are no platform limit: the walk reads such a file for a runtime version only.
 	Unreadable []string
 }
 
@@ -82,7 +82,7 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 		return d.images, nil, []string{"platform_target_unavailable"}, d.sites
 	}
 	defer root.Close()
-	remaining, visited := discoveryBytes, 0
+	remaining, pipelines, visited := discoveryBytes, discoveryBytes, 0
 	if err := fs.WalkDir(root.FS(), ".", func(relative string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			d.limits = append(d.limits, "platform_discovery_incomplete")
@@ -103,12 +103,22 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 		if kind == "" || !entry.Type().IsRegular() || !safeSourcePath(relative) {
 			return nil
 		}
-		data, err := readPlatformDeclaration(root, relative, min(remaining, declarationBytes))
+		// A pipeline is read for its Java only. It has a budget of its own and no platform limit, so
+		// it changes nothing in the report of a project without Java.
+		budget, pipeline := &remaining, kind == "azure_pipelines"
+		if pipeline {
+			budget = &pipelines
+		}
+		data, err := readPlatformDeclaration(root, relative, min(*budget, declarationBytes))
+		if err != nil && pipeline {
+			d.sites.Unreadable = append(d.sites.Unreadable, relative)
+			return nil
+		}
 		if err != nil {
 			d.limits = append(d.limits, "platform_declaration_unavailable")
 			return nil
 		}
-		remaining -= len(data)
+		*budget -= len(data)
 		d.read(relative, kind, data)
 		return nil
 	}); err != nil {

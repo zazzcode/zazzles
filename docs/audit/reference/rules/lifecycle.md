@@ -151,6 +151,8 @@ time. Audit does not read the vendor yet, so a Java row states what OpenJDK does
   `<inherited>` is not `true`, in the POM or in a parent, the declaration names no line and has `unsupported_syntax`.
 - **A POM with packaging `pom`** compiles no code, so it states no level. A module that inherits its level names
   the place that writes it.
+- **Azure pipelines.** A pipeline is read for Java only. One that is over 1 MiB or cannot be read is
+  `runtime_declaration_unreadable:<file>` for a Java project, and changes nothing for a project without Java.
 - **Images are not read for Java.** Every Java `project` row says so with `image_java_not_read`, also beside
   `deployment_unobserved` or a measured release.
 - **No suggestion.** A Java row names no line to move to.

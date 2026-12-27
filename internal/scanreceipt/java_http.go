@@ -56,13 +56,29 @@ func (c JavaCatalog) Registration(id string, site Site, framework string) bool {
 func (c JavaCatalog) Dispatch(id, mechanism, resolution, language string, def Site) bool {
 	h := c[id]
 	if h == nil {
-		return mechanism != "java_http_handler" && language != "java" && !def.java() && def.Kind != "java_method" && def.Kind != "java_returned_lambda"
+		return mechanism != methodHandler && mechanism != classHandler && language != "java" && !def.java() && def.Kind != "java_method" && def.Kind != "java_returned_lambda"
 	}
-	if h.method.Kind != "" || mechanism != "java_http_handler" || resolution != "resolved" || language != "java" || def.Kind != "java_method" || !def.contains(h.mapping) {
+	if h.method.Kind != "" || !h.reaches(mechanism, def) || resolution != "resolved" || language != "java" || def.Kind != "java_method" {
 		return false
 	}
 	h.method = def
 	return true
+}
+
+// A mapping stands on its method, or on the class before the method.
+const (
+	methodHandler = "java_http_handler"
+	classHandler  = "java_class_handler"
+)
+
+func (h *javaHandler) reaches(mechanism string, def Site) bool {
+	switch mechanism {
+	case methodHandler:
+		return def.contains(h.mapping)
+	case classHandler:
+		return def.File == h.mapping.File && def.Digest == h.mapping.Digest && h.mapping.End <= def.Start
+	}
+	return false
 }
 
 func (c JavaCatalog) Invocation(id string) bool {
@@ -74,7 +90,7 @@ func (c JavaCatalog) Invocation(id string) bool {
 		return false
 	}
 	h.invoked = true
-	h.lastEnd = h.mapping.End
+	h.lastEnd = max(h.mapping.End, h.method.Start)
 	return true
 }
 
@@ -84,7 +100,7 @@ func (c JavaCatalog) Input(id, parameter, role, origin string, projection []stri
 		return true
 	}
 	if parameter == "" || h.parameters[parameter] || site.Start < h.lastEnd ||
-		(role != "http.query" && role != "http.header") || origin != "external" || len(projection) != 1 || projection[0] == "" ||
+		!javaInput(role, projection) || origin != "external" ||
 		site.Kind != "input_source" || !h.method.contains(site) {
 		return false
 	}
@@ -94,6 +110,17 @@ func (c JavaCatalog) Input(id, parameter, role, origin string, projection []stri
 	h.parameters[parameter] = true
 	h.lastEnd = site.End
 	return true
+}
+
+// A query or header input names its field. The request object has none.
+func javaInput(role string, projection []string) bool {
+	switch role {
+	case "http.query", "http.header":
+		return len(projection) == 1 && projection[0] != ""
+	case "http.request":
+		return len(projection) == 0
+	}
+	return false
 }
 
 func (c JavaCatalog) Complete() bool {

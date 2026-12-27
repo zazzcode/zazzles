@@ -24,6 +24,8 @@ type valueWalk struct {
 	// Statements of this handler that were not read. They can hide a check or a
 	// change of any value.
 	unread []analysis.Gap
+	// The reads from the request object, by position.
+	reads map[uint]*analysis.Evidence
 }
 
 // written keeps one record for a call and one gap of a kind for a place, also
@@ -108,7 +110,7 @@ func (s *source) followValues(out *analysis.AnalysisReport, handlers []valueHand
 		if s.remaining < 0 {
 			return
 		}
-		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before})
+		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before, reads: map[uint]*analysis.Evidence{}})
 	}
 }
 
@@ -138,6 +140,10 @@ func (s *source) followHandler(w *valueWalk) {
 	}
 	for i := range w.ctx.Inputs {
 		in := &w.ctx.Inputs[i]
+		if in.Role == "http.request" {
+			f.env[in.Parameter] = &value{request: true}
+			continue
+		}
 		f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}}
 	}
 	f.scope(w.handler.body)

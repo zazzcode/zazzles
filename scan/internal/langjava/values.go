@@ -23,6 +23,8 @@ const (
 // changes after it was made, so names and branches can share it.
 type value struct {
 	inputs []heldInput
+	// The request object itself. Only a read from it gives an input.
+	request bool
 	// The different strings that the branches give. None means that nothing
 	// of the string is known.
 	texts []heldText
@@ -34,7 +36,7 @@ type value struct {
 type heldInput struct {
 	source *analysis.Evidence
 	steps  *step
-	// The name that was read in the expression being evaluated. It keeps two
+	// The name or request that was read in the expression being evaluated. It keeps two
 	// occurrences in one argument apart. A step removes it.
 	at *sitter.Node
 }
@@ -122,7 +124,8 @@ func (w *valueWalk) limit(v *value, at *sitter.Node, detail string) {
 	}
 }
 
-// join is one of its parts, and which one is not known.
+// join is one of its parts, and which one is not known. It is the request object
+// only when every part is.
 func (w *valueWalk) join(at *sitter.Node, parts ...value) value {
 	out := w.union(at, parts...)
 	for _, p := range parts {
@@ -130,6 +133,7 @@ func (w *valueWalk) join(at *sitter.Node, parts ...value) value {
 			out.addText(t)
 		}
 	}
+	out.request = len(parts) > 0 && !slices.ContainsFunc(parts, func(p value) bool { return !p.request })
 	return out
 }
 

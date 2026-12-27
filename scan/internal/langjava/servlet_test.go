@@ -1,0 +1,260 @@
+package langjava
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+// servletImports names the three types of a servlet API in one package.
+func servletImports(api string) string {
+	return "import " + api + ".annotation.WebServlet;\nimport " + api + ".http.HttpServletRequest;\nimport " + api + ".http.HttpServletResponse;\n"
+}
+
+func TestJavaServletEntries(t *testing.T) {
+	const invented = "made.up.web"
+	const params = "(HttpServletRequest req, HttpServletResponse res) {}"
+	const get, post = "public void doGet" + params, "public void doPost" + params
+	class := func(mapping, members string) string {
+		return servletImports(invented) + mapping + " public class C { " + members + " }"
+	}
+	mapped := func(members string) string { return class(`@WebServlet("/a")`, members) }
+	qualified := func(api string) string {
+		return "@" + api + `.annotation.WebServlet("/a") class C { protected void doPost(final ` + api + ".http.HttpServletRequest req, " + api + ".http.HttpServletResponse res) {} }"
+	}
+	both := []string{"GET /a", "POST /a"}
+	for _, tc := range []struct {
+		name, src string
+		entries   []string
+		gap       string // The mapping that is reported as unread.
+	}{
+		{name: "javax", src: servletImports("javax.servlet") + `@WebServlet("/a") class C { ` + get + post + " }", entries: both},
+		{name: "jakarta", src: servletImports("jakarta.servlet") + `@WebServlet("/a") class C { ` + get + post + " }", entries: both},
+		{name: "invented", src: mapped(get + post), entries: both},
+		{name: "javax in full", src: qualified("javax.servlet"), entries: []string{"POST /a"}},
+		{name: "jakarta in full", src: qualified("jakarta.servlet"), entries: []string{"POST /a"}},
+		{name: "invented in full", src: qualified(invented), entries: []string{"POST /a"}},
+		{name: "value", src: class(`@WebServlet(value = "/a")`, get), entries: []string{"GET /a"}},
+		{name: "urlPatterns", src: class(`@WebServlet(urlPatterns = "/a")`, get), entries: []string{"GET /a"}},
+		{name: "other pairs", src: class(`@Shown @WebServlet(name = "x", loadOnStartup = 1, value = "/a", initParams = {@Init(name = "/n")})`, get), entries: []string{"GET /a"}},
+		{name: "protected", src: mapped("protected void doGet" + params), entries: []string{"GET /a"}},
+		{name: "package access", src: mapped("void doGet" + params), entries: []string{"GET /a"}},
+		{name: "superclass", src: strings.Replace(mapped(get), "class C", "class C extends Base implements Shown", 1), entries: []string{"GET /a"}},
+		{name: "other verbs beside", src: mapped("public void service" + params + " public void doPut" + params + " public void doHead" + params + get), entries: []string{"GET /a"}},
+		{name: "overload beside", src: mapped("public void doGet(String name) {}" + get), entries: []string{"GET /a"}},
+		{name: "the same method twice", src: mapped(get + get), entries: []string{"GET /a"}},
+		{name: "controller mark beside", src: strings.Replace(mapped(get), "@WebServlet", "@made.up.Controller @WebServlet", 1)},
+		{name: "two controller marks beside", src: strings.Replace(mapped(get), "@WebServlet", "@made.up.Controller @other.RestController @WebServlet", 1)},
+		{name: "no annotation", src: servletImports(invented) + "class C extends HttpServlet { " + get + " }"},
+		{name: "nested class", src: servletImports(invented) + `class Outer { @WebServlet("/a") static class C { ` + get + " } }"},
+
+		{name: "private", src: mapped("private void doGet" + params), gap: `@WebServlet("/a")`},
+		{name: "static", src: mapped("public static void doGet" + params), gap: `@WebServlet("/a")`},
+		{name: "abstract", src: mapped("abstract void doGet(HttpServletRequest req, HttpServletResponse res);"), gap: `@WebServlet("/a")`},
+		{name: "one parameter", src: mapped("public void doGet(HttpServletRequest req) {}"), gap: `@WebServlet("/a")`},
+		{name: "swapped parameters", src: mapped("public void doGet(HttpServletResponse res, HttpServletRequest req) {}"), gap: `@WebServlet("/a")`},
+		{name: "array parameter", src: mapped("public void doGet(HttpServletRequest req[], HttpServletResponse res) {}"), gap: `@WebServlet("/a")`},
+		{name: "variable arity", src: mapped("public void doGet(HttpServletRequest req, HttpServletResponse... res) {}"), gap: `@WebServlet("/a")`},
+		{name: "type parameter", src: mapped("public <HttpServletRequest> void doGet" + params), gap: `@WebServlet("/a")`},
+		{name: "only another verb", src: mapped("public void doPut" + params), gap: `@WebServlet("/a")`},
+		{name: "no method", src: mapped(""), gap: `@WebServlet("/a")`},
+		{name: "types of another package", src: strings.Replace(mapped(get), "import made.up.web.annotation", "import javax.servlet.annotation", 1), gap: `@WebServlet("/a")`},
+		{name: "response of another package", src: strings.Replace(mapped(get), "HttpServletResponse res", "javax.servlet.http.HttpServletResponse res", 1), gap: `@WebServlet("/a")`},
+		{name: "array", src: class(`@WebServlet({"/a"})`, get), gap: `@WebServlet({"/a"})`},
+		{name: "two paths", src: class(`@WebServlet(urlPatterns = {"/a", "/b"})`, get), gap: `@WebServlet(urlPatterns = {"/a", "/b"})`},
+		{name: "value and urlPatterns", src: class(`@WebServlet(value = "/a", urlPatterns = "/a")`, get), gap: `@WebServlet(value = "/a", urlPatterns = "/a")`},
+		{name: "constant", src: class("@WebServlet(PATH)", get), gap: "@WebServlet(PATH)"},
+		{name: "wildcard", src: class(`@WebServlet("/a/*")`, get), gap: `@WebServlet("/a/*")`},
+		{name: "extension", src: class(`@WebServlet("*.do")`, get), gap: `@WebServlet("*.do")`},
+		{name: "no path", src: class(`@WebServlet(name = "a")`, get), gap: `@WebServlet(name = "a")`},
+		{name: "no arguments", src: class("@WebServlet", get), gap: "@WebServlet"},
+		{name: "two annotations", src: class(`@WebServlet("/a") @WebServlet("/b")`, get), gap: `@WebServlet("/a")`},
+		{name: "unresolved", src: `@WebServlet("/a") class C { ` + get + " }", gap: `@WebServlet("/a")`},
+		{name: "wildcard import", src: "import made.up.web.annotation.*;" + `@WebServlet("/a") class C { ` + get + " }", gap: `@WebServlet("/a")`},
+		{name: "local annotation", src: "@interface WebServlet { String value(); } " + `@WebServlet("/a") class C { ` + get + " }", gap: `@WebServlet("/a")`},
+		{name: "not in an annotation package", src: strings.Replace(mapped(get), "web.annotation.", "web.marks.", 1), gap: `@WebServlet("/a")`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httpReport(t, tc.src)
+			var gaps []string
+			if tc.gap != "" {
+				gaps = []string{"java_servlet_unread " + tc.gap}
+			}
+			if got := gapsAt(tc.src, r.Gaps); !slices.Equal(got, gaps) {
+				t.Errorf("gaps %q, want %q", got, gaps)
+			}
+			if err := r.Catalog().Validate(); err != nil {
+				t.Error(err)
+			}
+			routes, unread, err := Routes(inventory(t, tc.src))
+			if err != nil || !slices.Equal(gapsAt(tc.src, unread), gaps) {
+				t.Errorf("route gaps %v, %v", unread, err)
+			}
+			var listed []string
+			for _, route := range routes {
+				listed = append(listed, route.Method+" "+route.PathPattern)
+			}
+			slices.Sort(listed)
+			if got := servletRows(t, r); !slices.Equal(got, tc.entries) || !slices.Equal(listed, tc.entries) {
+				t.Errorf("entries %q, routes %q, want %q", got, listed, tc.entries)
+			}
+		})
+	}
+}
+
+// servletRows lists the entries and checks what each one is joined to.
+func servletRows(t *testing.T, r *analysis.AnalysisReport) (entries []string) {
+	t.Helper()
+	ids := map[string]bool{}
+	for i, e := range r.Entries {
+		entries = append(entries, e.HTTP.Method+" "+e.HTTP.Path)
+		if ids[e.ID] || e.Location.Kind != "java_http_mapping" || e.Location != r.Entries[0].Location || e.HTTP.Framework != "java-annotation" {
+			t.Errorf("entry %d: %+v", i, e)
+		}
+		ids[e.ID] = true
+	}
+	for _, b := range r.DispatchBindings {
+		if b.Mechanism != "java_class_handler" || b.Resolution != "resolved" {
+			t.Errorf("dispatch %+v", b)
+		}
+	}
+	for _, ctx := range r.InvocationContexts {
+		if len(ctx.Inputs) != 1 {
+			t.Fatalf("inputs %+v", ctx.Inputs)
+		}
+		in := ctx.Inputs[0]
+		if in.Parameter != "req" || in.Role != "http.request" || len(in.Projection) != 0 || len(in.Origin.Evidence) != 1 ||
+			in.Origin.Evidence[0].Kind != "input_source" || !strings.HasSuffix(in.Origin.Evidence[0].Text, "HttpServletRequest req") {
+			t.Errorf("input %+v", in)
+		}
+	}
+	slices.Sort(entries)
+	return entries
+}
+
+// A servlet file belongs to the folder set of its entry, as a controller does.
+func TestJavaServletRegistrationFolder(t *testing.T) {
+	src := servletImports("made.up.web") + `@WebServlet("/a") class C { void doGet(HttpServletRequest req, HttpServletResponse res) {} }` + registrationFixture
+	out, g, err := RunWithRegistrations(inventory(t, src), "")
+	if err != nil || len(out.Entries) != 1 || len(g.CollectedCandidates) != 1 {
+		t.Fatalf("%v %+v", err, g)
+	}
+	sets := g.CollectedCandidates[0].Sets
+	if len(sets) != 1 || sets[0].By != analysis.EntrySetFolder || !slices.Equal(sets[0].Entries, []int{0}) {
+		t.Fatalf("missing servlet entry in the folder set: %+v", sets)
+	}
+}
+
+// markedReads lists, for each marked call, its entry and what reaches it as
+// "source: steps".
+func markedReads(t *testing.T, r *analysis.AnalysisReport) (calls []string) {
+	t.Helper()
+	verbs := map[string]string{}
+	for _, e := range r.Entries {
+		verbs[e.ID] = e.HTTP.Method
+	}
+	for _, u := range r.Uses {
+		if u.Kind != "sql_query_candidate" || !strings.HasPrefix(u.Sink.Text, "port.mark(") {
+			t.Fatalf("unexpected record %s %s", u.Kind, u.Sink.Text)
+		}
+		call := verbs[u.EntryID]
+		for _, d := range u.Dependencies {
+			last := len(d.Transfers) - 1
+			if d.Source.Kind != "input_source" || d.Transfers[last].Kind != "sql_argument" || !parse.SQLTextCovered(u.Context, d.Transfers[last].Span) {
+				t.Fatalf("wrong dependency %+v", d)
+			}
+			call += " " + d.Source.Text + ":"
+			for _, step := range d.Transfers[:last] {
+				call += " " + step.Kind
+			}
+		}
+		calls = append(calls, call)
+	}
+	return calls
+}
+
+// servletBody puts a body into doGet. In it, $(x) is the marked call with x.
+func servletBody(body string) string {
+	return servletImports("made.up.web") + `@WebServlet("/a") public class C extends Base {
+ public void doGet(HttpServletRequest request, HttpServletResponse response) { ` +
+		strings.ReplaceAll(body, "$(", `port.mark("SELECT * FROM t WHERE x = ?", `) + " } }"
+}
+
+func TestJavaRequestReads(t *testing.T) {
+	const unread = "java_call_unread "
+	const read = `request.getHeader("x"):`
+	for _, tc := range []struct {
+		name, body  string
+		calls, gaps []string
+	}{
+		{name: "argument", body: `$(request.getHeader("x"));`, calls: []string{"GET " + read}},
+		{name: "local", body: `String q = request.getHeader("x"); $(q);`, calls: []string{"GET " + read + " assignment"}},
+		{name: "name that is no literal", body: `$(request.getHeader(port.key()));`, calls: []string{"GET request.getHeader(port.key()):"}},
+		{name: "cast and parentheses", body: `$(((HttpServletRequest) (request)).getHeader("x"));`, calls: []string{`GET ((HttpServletRequest) (request)).getHeader("x"):`}},
+		{name: "alias", body: `HttpServletRequest r = request; HttpServletRequest s; s = r; $(s.getHeader("x"));`, calls: []string{`GET s.getHeader("x"):`}},
+		{name: "alias in both branches", body: `HttpServletRequest r; if (port.x()) { r = request; } else { r = request; } $(r.getHeader("x"));`, calls: []string{`GET r.getHeader("x"):`}},
+		{name: "alias in one branch", body: `HttpServletRequest r = port.other(); if (port.x()) { r = request; } $(r.getHeader("x"));`},
+		{name: "other object", body: `Mail request2 = port.mail(); $(request2.getHeader("x")); $(getHeader("x")); $(response.getHeader("x"));`},
+		{name: "method outside the table", body: `$(request.getSession()); $(request.getMethod()); $(request.getAttribute("x"), request.getSession().getValue("x"));`},
+		{name: "statement given to the request", body: `request.setAttribute("SELECT * FROM t WHERE x = ?", request.getHeader("x"));`},
+		{name: "request as text", body: `$("x" + request);`},
+		{name: "read as text", body: `$("x" + request.getHeader("x"));`, calls: []string{"GET " + read}},
+		{name: "literal after a read", body: `String q = request.getHeader("x"); q = "y"; $(q);`},
+		{name: "same header read twice", body: `$(request.getHeader("x") + request.getHeader("x"));`, calls: []string{"GET " + read + " " + read}},
+
+		{name: "doPost below doGet", body: `doPost(request, response); } protected void doPost(HttpServletRequest request, HttpServletResponse response) { $(request.getHeader("x"));`,
+			calls: []string{"GET " + read, "POST " + read}},
+		{name: "helper with another name", body: `$(find(request)); } String find(HttpServletRequest from) { return from.getHeader("x");`,
+			calls: []string{`GET from.getHeader("x"): return_value`}},
+		{name: "helper called twice", body: `$(find(request) + this.find(request)); } String find(HttpServletRequest from) { return from.getHeader("x");`,
+			calls: []string{`GET from.getHeader("x"): return_value`}},
+		{name: "helper that returns the request", body: `$(same(request).getHeader("x")); } HttpServletRequest same(HttpServletRequest from) { return from;`,
+			calls: []string{`GET same(request).getHeader("x"):`}},
+		{name: "read in finally", body: `String q = "y"; try { port.go(); } finally { q = request.getHeader("x"); } $(q);`, calls: []string{"GET " + read + " assignment"}},
+		{name: "read in a loop", body: `for (String s : port.all()) { String q = request.getHeader("x"); $(q); }`, calls: []string{"GET " + read + " assignment"}},
+
+		{name: "array element", body: `String[] values = request.getParameterValues("x"); $(values[0]);`,
+			calls: []string{`GET request.getParameterValues("x"): assignment unread_call`}, gaps: []string{unread + "values[0]"}},
+		{name: "map entry", body: `$(request.getParameterMap().get("x"));`,
+			calls: []string{"GET request.getParameterMap(): unread_call"}, gaps: []string{unread + `request.getParameterMap().get("x")`}},
+		{name: "enumeration", body: `$(request.getHeaders("x").nextElement());`,
+			calls: []string{`GET request.getHeaders("x"): unread_call`}, gaps: []string{unread + `request.getHeaders("x").nextElement()`}},
+		{name: "cookies", body: `for (Cookie c : request.getCookies()) { $(c.getValue()); }`,
+			calls: []string{"GET request.getCookies(): assignment unread_call"}, gaps: []string{unread + "c.getValue()"}},
+
+		{name: "request given to a constructor", body: `Helper h = new Helper(request); $(h.value("x"));`, gaps: []string{unread + "new Helper(request)"}},
+		{name: "request given to another class", body: `$(util.find(request));`, gaps: []string{unread + "util.find(request)"}},
+		{name: "request given beside a read", body: `$(util.find(request, request.getHeader("x")));`, calls: []string{"GET " + read + " unread_call"},
+			gaps: []string{unread + `util.find(request, request.getHeader("x"))`}},
+		{name: "result dropped", body: `new Helper(request); util.find(request); super.doGet(request, response);`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := servletBody(tc.body)
+			r := loggingReport(t, src)
+			if calls := markedReads(t, r); !slices.Equal(calls, tc.calls) {
+				t.Errorf("calls %q, want %q", calls, tc.calls)
+			}
+			if gaps := gapsAt(src, r.Gaps); !slices.Equal(gaps, tc.gaps) {
+				t.Errorf("gaps %q, want %q", gaps, tc.gaps)
+			}
+		})
+	}
+}
+
+func TestJavaRequestReadTable(t *testing.T) {
+	reads := []string{"getParameter", "getParameterValues", "getParameterMap", "getParameterNames", "getHeader", "getHeaders", "getHeaderNames",
+		"getCookies", "getQueryString", "getRequestURI", "getRequestURL", "getPathInfo", "getPathTranslated", "getInputStream", "getReader",
+		"getPart", "getParts", "getServerName", "getContentType", "getRequestedSessionId"}
+	if len(requestReads) != len(reads) {
+		t.Errorf("%d methods in the table, want %d", len(requestReads), len(reads))
+	}
+	for _, name := range reads {
+		r := loggingReport(t, servletBody(`$(request.`+name+`("x"));`))
+		if calls := markedReads(t, r); !slices.Equal(calls, []string{"GET request." + name + `("x"):`}) || len(r.Gaps) != 0 {
+			t.Errorf("%s: %q, gaps %v", name, calls, r.Gaps)
+		}
+	}
+}

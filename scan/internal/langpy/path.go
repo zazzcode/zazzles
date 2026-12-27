@@ -340,7 +340,7 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		if args := pyArgs(call); directory == nil && len(args) > 0 {
 			directory = args[0]
 		}
-		if directory != nil && f.safeSendDirectory(m, directory) {
+		if directory != nil && !f.rebound(fn) && f.safeSendDirectory(m, directory) {
 			ev := m.evidence("framework_root", directory)
 			covered := map[int]bool{}
 			for i, d := range u.Dependencies {

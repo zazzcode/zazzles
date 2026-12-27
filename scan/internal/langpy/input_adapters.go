@@ -101,7 +101,7 @@ func (f *pythonFlow) parameters(fn *sitter.Node) {
 					v.deps[i].key = key
 				}
 			}
-			if f.route.route.Framework == "fastapi" && (typ == "int" || typ == "float" || typ == "bool") {
+			if f.route.route.Framework == "fastapi" && (typ == "int" || typ == "float" || typ == "bool") && f.builtin(typ) && f.noteRebound(p.ChildByFieldName("type").NamedChild(0)) == nil {
 				v = pyProtect(v, "numeric")
 			}
 			if strings.Contains(f.route.route.PathPattern, "<int:"+key+">") {

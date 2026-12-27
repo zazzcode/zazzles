@@ -12,7 +12,8 @@ func AroundHandler(g Gap) bool {
 }
 
 // ImportUncertain is the kind of the limit of an entry that runs a function of the last import
-// of a name, when another import of that name can apply and gives other code.
+// of a name, when another import of that name can apply and gives other code. An entry has it
+// also when it reads a name that a file binds a second time in a way that is not read.
 const ImportUncertain = "import_uncertain"
 
 // OperationFromName is the kind of the gap of OperationFromNameGap.

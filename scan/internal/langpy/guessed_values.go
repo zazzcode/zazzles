@@ -33,10 +33,15 @@ func withArguments(v pythonValue, arguments []pythonValue) pythonValue {
 // the entry keeps its records from Protected. This mark keeps an operation from being left out
 // because the result looks safe, as a number or a fixed text does.
 func guessedValue(v pythonValue, call analysis.Evidence) pythonValue {
+	return markGuessed(v, func(v pythonValue) pythonValue { return pyTransfer(pyProtect(v, "unknown"), call) })
+}
+
+// markGuessed marks a value and each of its fields, and changes each by the function.
+func markGuessed(v pythonValue, change func(pythonValue) pythonValue) pythonValue {
 	done := map[uintptr]map[string]pythonValue{} // dictionaries can share a value: each is marked once
 	var mark func(pythonValue) pythonValue
 	mark = func(v pythonValue) pythonValue {
-		v = pyTransfer(pyProtect(v, "unknown"), call)
+		v = change(v)
 		v.guessed = true
 		if v.fields == nil {
 			return v

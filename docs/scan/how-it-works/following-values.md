@@ -190,12 +190,17 @@ returns JSON and the other one HTML, there is no cross-site scripting record.
 - An application, a router, or a view that is registered by its name is taken from the last import without a gap.
 
 **Python names that a file binds again.** The scan reads a name of a file from an import, a `def`, a `class` and an assignment to that one
-name. When the file also binds the name in another way, such as `escape, other = raw, 1`, a loop or `global escape` in a function that sets it,
-the import or the function is not taken for it. The same holds for a function of the language, such as `int`. A call of the name gives no
-protection, and a call of an imported operation such as `os.system` has no record under such a name.
+name. A file can also bind the name in another way, such as `escape, other = raw, 1`, a loop or `global escape` in a function that sets it.
+Then it is not known what the name stands for when a handler runs. The same holds for a function of the language, such as `int`.
 
-- A route that uses the name of its own file has the gap `python_value_unresolved` with the name. There is none when a followed call hands the
-  handler an object under that name; then only the record says that the call is not read.
+- **Records stay.** The scan still reads the name as the import or the function. A call of `os.system`, the request object and a function that
+  is followed have the same records as before. One common form is `except ImportError: yaml = pickle = None`.
+- **Protection goes.** What a call of the name gives does not count as escaped, as a number or as a checked path, and data that the call gets
+  can be in its result. A safe loader, a type such as `q: int` in FastAPI and a call that ends the request, such as `abort`, do not count either.
+- A route that uses the name has two gaps with the name: `python_value_unresolved` and `import_uncertain`. As above, none of the records of that
+  route is Protected.
+- The same holds for a name that a file imports from such a file, and for an object that the file makes with such a name,
+  as in `env = Environment(autoescape=True)`.
 - The order of the statements does not count, and `del` counts too.
 - A name that is set by its text, as in `globals()['escape'] = raw`, is not noticed.
 

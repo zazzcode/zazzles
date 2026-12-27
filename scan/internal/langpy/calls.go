@@ -10,17 +10,25 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-func (f *pythonFlow) call(n *sitter.Node) pythonValue {
+func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	m := f.module
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
 	q := f.qualified(name)
+	var given []pythonValue
+	own := len(f.report.Uses)
+	if f.rebound(fn) {
+		defer func() { out = f.underOpenName(out, given, own) }()
+	}
 	if q == "flask.render_template" {
 		f.set.followedCall(m, n)
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}
 		locals := f.renderTemplate(n)
 		handed := f.localValues(locals, nil)
+		for _, h := range handed {
+			given = append(given, h.Value)
+		}
 		f.templateUsed = nil
 		f.pageRest(n, f.pageTexts(n.ChildByFieldName("arguments"))[0], handed, before)
 		return pythonValue{rendered: true}
@@ -46,6 +54,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if givenValues(values) && givenValues(kwValues) {
 		f.set.followedCall(m, n)
 	}
+	given, own = slices.Concat(values, kwValues), len(f.report.Uses)
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
 	defer f.pageCall(n, fn, nodes, values, kwNodes, kwValues, uses)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
@@ -211,10 +220,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if receiver.binding == "logger" || receiver.binding == pyPackageLogger {
 		return f.givenLogger(n, receiver, slices.Concat(nodes, kwNodes), slices.Concat(values, pyLogFields(m, kwNodes, kwValues)))
 	}
-	if (name == "len" || name == "bool") && f.builtin(name) && !m.nameOpen(name) {
+	if (name == "len" || name == "bool") && f.builtin(name) {
 		return pyTransfer(pyProtect(all, "non_content"), m.evidence("non_content", n))
 	}
-	if (name == "int" || name == "float") && f.builtin(name) && !m.nameOpen(name) {
+	if (name == "int" || name == "float") && f.builtin(name) {
 		return pyTransfer(pyProtect(all, "numeric"), m.evidence("numeric_conversion", n))
 	}
 	if name == "str" && f.builtin(name) {

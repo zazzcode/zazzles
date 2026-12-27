@@ -119,10 +119,14 @@ In a Twig template:
 
 - A string that the render call gives directly in its array, or that the template writes itself, is known text. Twig writes a
   string of the template as it is, so `{{ '<script>' }}` opens a script. An explicit escape stays in force through `raw`.
-- A comment, `{% set name = … %}` and `{% autoescape %}` write nothing. Every other tag ends the known part of the template:
-  `block`, `extends`, `include`, `if`, `for`, `macro` and tags that the scanner does not know.
-- An included template starts at the place of the include when that place is plain text that no earlier field opened. After the
-  include no place is known.
+- A comment, `{% set %}`, `{% autoescape %}`, an import and the definition of a macro write nothing.
+- A field in an `if`, a `for`, a `with` or an included template has a place when the body leaves the page as it was, or starts and
+  ends in plain text. After a body that can leave a script or a tag open, no place is known. In such a loop no field has one.
+- With `{% extends %}` the scanner reads the parents and starts a block where the topmost template writes it. Everything before
+  that place must be known. `parent()`, `block()`, `use`, `embed` and a parent that is not found give no place.
+- A block or an included template that does not start in plain text gives its fields no place, because their records do not show
+  the markup around it.
+- Any other tag ends the known part of the page.
 - An autoescaped value counts as escaped for the later fields only when it is known not to be a `Twig\Markup` object. A value from
   code that was not read can be one.
 - A raw field that writes one request value and nothing else does not move the fields after it. It has its own record.

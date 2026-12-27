@@ -110,10 +110,10 @@ func TestTwigEmittedHTML(t *testing.T) {
 		// The excerpt of the record shows the opener, or the place is not claimed.
 		{"prior line", "{{ start|raw }}\n{{ q }}", script, "unknown", "script"},
 		{"distant opener", "{{ start|raw }}\n" + strings.Repeat(" ", 1200) + "{{ q }}", script, "unknown", none},
-		// What other tags write is not read.
+		// Tags with a body. TestTwigLayout has more.
 		{"branch", "{% if flag %}<script>{% endif %}{{ q }}", plain, "unknown", none},
-		{"loop", "{% for i in rows %}<p>{{ q }}</p>{% endfor %}", plain, "unknown", none},
-		{"block", "{% block body %}{{ q }}{% endblock %}", plain, "unknown", none},
+		{"loop", "{% for i in rows %}<p>{{ q }}</p>{% endfor %}", plain, "encoded", "html_text"},
+		{"block", "{% block body %}{{ q }}{% endblock %}", plain, "encoded", "html_text"},
 		{"raw in a block", "{% block body %}{{ q|raw }}{% endblock %}", plain, "raw", "html_text"},
 		{"unknown tag", "{% widget %}{{ q }}", plain, "unknown", none},
 		{"line comment in a tag", "{{ 'a' # note\n }}{{ q }}", plain, "unknown", none},
@@ -125,7 +125,7 @@ func TestTwigEmittedHTML(t *testing.T) {
 		{"child", "<p>{% include 'part.html.twig' %}</p>", plain, "encoded", "html_text"},
 		{"child function", "<p>{{ include('part.html.twig') }}</p>", plain, "encoded", "html_text"},
 		{"child after an opener", "{{ start|raw }}{% include 'part.html.twig' %}", script, "unknown", none},
-		{"child after markup of a field", "{{ start|raw }}{% include 'part.html.twig' %}", tag, "unknown", none},
+		{"child after markup of a field", "{{ start|raw }}{% include 'part.html.twig' %}", tag, "encoded", "html_text"},
 		{"child without the names", "{% include 'raw.html.twig' only %}", tag, "unknown", none},
 		{"child function after an opener", "{{ start|raw }}{{ include('part.html.twig') }}", script, "unknown", none},
 		{"child after unread", "{{ start|raw }}{% include 'part.html.twig' %}", unread, "unknown", none},

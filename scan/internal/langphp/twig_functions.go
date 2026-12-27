@@ -71,7 +71,10 @@ func (t *twigScope) apply(kind, name string, args []phpValue, at analysis.Eviden
 					added = args[1].fields
 					vars = phpJoinProps(vars, added)
 				}
-				t.include(args[0], vars, added, at)
+				t.included = t.include(args[0], vars, added, at)
+				for name := range t.included.assigned {
+					t.data[name], t.template.assigned[name] = twigWrite{}, true // the child shares the names
+				}
 			} else {
 				t.templateGap(at, "Twig source or template name is unresolved")
 			}

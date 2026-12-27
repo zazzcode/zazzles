@@ -20,22 +20,61 @@ var twigGeneratedKnown = []string{"{# note #}", "{# </script> {{ q }} #}", "{#- 
 	"{{ q }}", "{{- q -}}", "{{~ q ~}}", "{{ q|e }}", "{{ q|escape('html') }}", "{{ q|e('js') }}", "{{ q|upper }}", "{{ q|raw }}", "{{ q|raw -}}", "{{ q ? q : 'none' }}",
 	"{{ lit }}", "{{ lit|raw }}", "{{ open }}", "{{ open|raw }}", "{{ open|raw -}}", "{{ open|e|raw }}", "{{ open|upper }}", "{{ ext|e }}", "{{ ext|e('js') }}",
 	"{{ 'Title' }}", "{{ '<b>' }}", "{{ '</script>' }}", "{{ '#}' }}", "{{ path('home') }}", "{% autoescape false %}{{ open }}{{ q }}{% endautoescape %}",
-	"{% autoescape 'js' %}{{ q }}{% endautoescape %}", "{% autoescape %}{{ lit }}{% endautoescape %}"}
+	"{% autoescape 'js' %}{{ q }}{% endautoescape %}", "{% autoescape %}{{ lit }}{% endautoescape %}", "{{ q|nl2br }}", "{% macro m(x) %}<script>{% endmacro %}",
+	"{% set c %}<b>{% endset %}", "{% from 'part.html.twig' import m %}"}
 
-var twigGeneratedUnread = []string{"{{ ext }}", "{{ ext|raw }}", "{{ ext|default('x') }}", "{{ mark(q) }}", "{{ open|upper|raw }}", "{{ ('<b>' ~ q)|raw }}", "{{ q|nl2br }}",
+// Each pair can stand around other pieces. Its body can run once, never or
+// more often, so a body with a delimiter that it does not close loses the place.
+var twigGeneratedBodies = [][2]string{{"{% if q %}", "{% endif %}"}, {"{% if q %}<b>x</b>{% else %}", "{% endif %}"}, {"{% for i in rows %}", "{% endfor %}"},
+	{"{% for i in rows %}<li>", "</li>{% else %}none{% endfor %}"}, {"{% with %}", "{% endwith %}"}, {"{% apply spaceless %}", "{% endapply %}"}}
+
+var twigGeneratedUnread = []string{"{{ ext }}", "{{ ext|raw }}", "{{ ext|default('x') }}", "{{ mark(q) }}", "{{ open|upper|raw }}", "{{ ('<b>' ~ q)|raw }}",
 	`{{ '\x3cb>' }}`, `{{ "#{open}" }}`, "{{ q ? '<b>' : 'x' }}", "{{ _self.m('x') }}", "{% set v = _self.m('x') %}{{ v }}", "{{ 'a' # note\n }}", "{{ q + 1 }}",
-	"{% if q %}<b>{% endif %}", "{% if q %}{{ q }}{% else %}<script>{% endif %}", "{% for i in rows %}{{ i }}{% endfor %}", "{% block b %}{{ q }}{% endblock %}",
-	"{% include 'part.html.twig' %}", "{{ include('part.html.twig') }}", "{% extends 'part.html.twig' %}", "{% embed 'part.html.twig' %}{% endembed %}",
-	"{% macro m(x) %}<script>{% endmacro %}", "{% set c %}<b>{% endset %}", "{% from 'part.html.twig' import m %}", "{% apply upper %}{{ q }}{% endapply %}", "{% widget %}"}
+	"{% if q %}<script>{% endif %}", "{% if q %}b{% else %}<a {% endif %}", "{% for i in rows %}{{ i }}{% endfor %}", "{% for i in rows %}<a title='{% endfor %}",
+	"{% include 'open.html.twig' %}", "{{ include('open.html.twig') }}", "{% include name %}", "{% embed 'part.html.twig' %}{% endembed %}",
+	"{% set v %}<b>{% endset %}{{ v }}", "{% apply upper %}<b>{% endapply %}", "{% widget %}", "{{ parent() }}", "{% block b %}<script>{% endblock %}{{ block('b') }}"}
 
 type twigGeneratedPage struct {
 	text   string
 	unread int // the offset of the first piece that is not read, or -1
+	parent string
+	lost   bool // the parent has no known place for the block of the page
 }
 
-func generateTwigPage(r *rand.Rand) twigGeneratedPage {
+// twigGeneratedParents have a block body. The place of the block is known in
+// the first two.
+var twigGeneratedParents = []string{"<title>{% block title %}{% endblock %}</title><p>{% block body %}{{ ext|raw }}{% endblock %}</p><script>x</script>",
+	"{% if q %}<p>x</p>{% endif %}{% include 'part.html.twig' %}{% block body %}{% endblock %}{{ ext|raw }}",
+	"<script>{% block body %}{% endblock %}</script>", "{{ ext|raw }}{% block body %}{% endblock %}", "{% include 'open.html.twig' %}{% block body %}{% endblock %}",
+	"<a {% block body %}{% endblock %}>", "<p>{% block other %}{% endblock %}", "{% block body %}{% endblock %}<script>{{ block('body') }}"}
+
+func generateTwigPage(r *rand.Rand, number int) twigGeneratedPage {
 	page := twigGeneratedPage{unread: -1}
+	n := r.Intn(3 * len(twigGeneratedParents))
+	if n >= len(twigGeneratedParents) {
+		page.fill(r, 0)
+		return page
+	}
+	page.parent, page.lost = twigGeneratedParents[n], n > 1
+	page.text = fmt.Sprintf("{%% extends 'b%d.html.twig' %%}{%% block body %%}", number)
+	page.fill(r, 0)
+	page.text += "{% endblock %}"
+	return page
+}
+
+func (page *twigGeneratedPage) fill(r *rand.Rand, depth int) {
 	for range 1 + r.Intn(7) {
+		if depth < 2 && r.Intn(8) == 0 {
+			body := twigGeneratedBodies[r.Intn(len(twigGeneratedBodies))]
+			start, known := len(page.text), page.unread < 0
+			page.text += body[0]
+			page.fill(r, depth+1)
+			page.text += body[1]
+			if known && page.unread >= 0 && strings.HasPrefix(body[0], "{% for") {
+				page.unread = start // the next run comes after it
+			}
+			continue
+		}
 		switch n := r.Intn(20); {
 		case n < 9:
 			page.text += twigGeneratedMarkup[r.Intn(len(twigGeneratedMarkup))]
@@ -49,7 +88,6 @@ func generateTwigPage(r *rand.Rand) twigGeneratedPage {
 		}
 	}
 	page.text += "{{ q }}"
-	return page
 }
 
 // TestTwigGeneratedPages checks what must hold for any page, without Twig: no
@@ -63,7 +101,7 @@ func TestTwigGeneratedPages(t *testing.T) {
 	for range batches {
 		pages := make([]twigGeneratedPage, size)
 		for i := range pages {
-			pages[i] = generateTwigPage(r)
+			pages[i] = generateTwigPage(r, i)
 		}
 		uses := generatedTwigUses(t, pages)
 		for i, page := range pages {
@@ -94,13 +132,13 @@ func generatedTwigProblems(page twigGeneratedPage, uses []analysis.CandidateUse)
 		if len(u.Dependencies) == 0 || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !strings.HasPrefix(d.Source.Text, "$request->query->get(") }) {
 			problems = append(problems, "no request value at "+text)
 		}
-		own := !strings.HasSuffix(u.Sink.Span.File, "part.html.twig")
+		own := strings.HasPrefix(u.Sink.Span.File, "templates/p") && !strings.HasPrefix(u.Sink.Span.File, "templates/pa")
 		if own && (u.Sink.Span.EndByte > len(page.text) || page.text[at:u.Sink.Span.EndByte] != text) {
 			problems = append(problems, "wrong span of "+text)
 			continue
 		}
 		credit := u.XSS.Protection == "encoded" || u.XSS.Protection == "sanitized"
-		if own && credit && page.unread >= 0 && at > page.unread {
+		if own && credit && (page.lost || page.unread >= 0 && at > page.unread) {
 			problems = append(problems, fmt.Sprintf("%s at %d is credited after an unread piece at %d", text, at, page.unread))
 		}
 		if strings.HasPrefix(text, "{{ q|raw ") {
@@ -150,10 +188,11 @@ func repeatedTwigProblems(first, second, both []analysis.CandidateUse) (problems
 // render a page with another string each, and /c renders it with both.
 func generatedTwigUses(t *testing.T, pages []twigGeneratedPage) map[string][]analysis.CandidateUse {
 	t.Helper()
-	templates := map[string]string{"part.html.twig": "<i>{{ q }}</i>"}
+	templates := map[string]string{"part.html.twig": "<i>{{ q }}</i>", "open.html.twig": "<b><script>"}
 	var body strings.Builder
 	for i, page := range pages {
 		templates[fmt.Sprintf("p%d.html.twig", i)] = page.text
+		templates[fmt.Sprintf("b%d.html.twig", i)] = page.parent
 		render := func(method, lit, q string) string {
 			return fmt.Sprintf("$this->%s('p%d.html.twig', ['lit'=>'%s','open'=>'<script>','ext'=>$this->svc->load(),'rows'=>$this->svc->rows(),'q'=>$request->query->get('%s')])", method, i, lit, q)
 		}

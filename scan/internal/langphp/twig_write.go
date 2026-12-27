@@ -7,58 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
-
-// twigPage follows what a template writes. The placement walk gives the place
-// of the next field. The text has the literal markup and one character for
-// each field: it shows the attribute around a field, and where a raw field
-// stands when the walk has no place.
-type twigPage struct {
-	place parse.HTMLPlacement
-	text  strings.Builder
-	// opened is set when a field wrote markup. evidence is then the offset of
-	// the source line of the first such field.
-	opened   bool
-	evidence int
-}
-
-func (p *twigPage) literal(text string) {
-	p.place.Text(text)
-	p.text.WriteString(text)
-}
-
-// child starts a template that is written at this place. Its records show only
-// its own markup, so it has a place only where the parent is in plain text
-// that no field opened.
-func (p *twigPage) child() *twigPage {
-	place := p.place
-	if context, ok := place.Context(); !ok || p.opened || context != "html_text" {
-		return lostTwigPage()
-	}
-	return &twigPage{place: place}
-}
-
-func lostTwigPage() *twigPage {
-	p := &twigPage{}
-	p.place.Lose()
-	return p
-}
-
-// context returns the place of a field and the markup that shows it. ok is
-// false without a known place, and when the field that opened the markup is
-// too far away for the bounded excerpt.
-func (p *twigPage) context(source, at analysis.Evidence) (string, analysis.Evidence, bool) {
-	markup := parse.RenderMarkup(source, at.Span.StartByte, at.Span.EndByte)
-	context, ok := p.place.Context()
-	if !ok || !p.opened || p.evidence >= markup.Span.StartByte {
-		return context, markup, ok
-	}
-	if at.Span.StartByte-p.evidence > 1024 {
-		return "", markup, false
-	}
-	return context, parse.TextRange(source, p.evidence, markup.Span.EndByte, markup.Kind), true
-}
 
 // twigWrite is what the reader knows about the text that an expression writes.
 // Its zero value is output that was not read.
@@ -69,34 +18,10 @@ type twigWrite struct {
 	final bool // autoescape leaves it as it is: a string in the template, raw, or an explicit escape
 	clean bool // it has no markup character
 	input bool // it is one request value and nothing else, so the field has a record of its own
+	given bool // it comes from the render call as it is; a value that the template made can hold a macro result
 }
 
 const twigMarkupCharacters = `<>&"'`
-
-// field tells the page what an output writes. strategy is the autoescape
-// strategy that is in force for it: html, off, or another one.
-func (p *twigPage) field(w twigWrite, strategy string, source, at analysis.Evidence) {
-	p.text.WriteByte('x')
-	switch {
-	case w.known && (strategy == "html" || strategy == "off"):
-		text := w.text
-		if strategy == "html" && !w.final {
-			text = html.EscapeString(text)
-		}
-		p.place.Text(text)
-		if !p.opened && text == w.text && strings.ContainsAny(text, twigMarkupCharacters) {
-			p.opened, p.evidence = true, parse.RenderMarkup(source, at.Span.StartByte, at.Span.EndByte).Span.StartByte
-		}
-	case w.clean, w.plain && !w.final && strategy == "html":
-		p.place.Escaped()
-	case w.input:
-		// Each request value is assessed on its own: a raw one is reported at
-		// its field, and does not move the fields after it.
-		p.place.Escaped()
-	default:
-		p.place.Lose()
-	}
-}
 
 // twigStrategy resolves the strategy "name", which goes by the file name.
 func twigStrategy(autoescape, file string) string {
@@ -115,20 +40,10 @@ func twigPlainValue(v phpValue) bool {
 	})
 }
 
-// fromRender reports a property of a value that the render call gives. A value
-// that the template made can hold the markup of a macro.
-func (t *twigScope) fromRender(node *twigNode) bool {
-	for node.kind == "property" || node.kind == "method" {
-		node = node.args[0]
-	}
-	_, made := t.data[node.text]
-	return node.kind == "variable" && !made
-}
-
 // twigValueWrite is what a value of the render call writes.
 func twigValueWrite(v phpValue) twigWrite {
 	plain := twigPlainValue(v)
-	return twigWrite{plain: plain, input: plain && len(v.deps) > 0 && len(v.literals) == 0 && !v.built && !slices.ContainsFunc(v.deps, func(d phpDep) bool {
+	return twigWrite{plain: plain, given: true, input: plain && len(v.deps) > 0 && len(v.literals) == 0 && !v.built && !slices.ContainsFunc(v.deps, func(d phpDep) bool {
 		return d.dep.Source.Kind != "input_source" || d.dep.StorageKey != "" || slices.ContainsFunc(d.dep.Transfers, func(e analysis.Evidence) bool { return e.Kind != "assignment" && e.Kind != "value_reference" })
 	})}
 }
@@ -175,6 +90,9 @@ func (t *twigScope) callWrite(node *twigNode, args []twigResult, r twigResult) t
 	if _, project := t.flow.twigExtensions()[node.kind+":"+node.text]; project {
 		return twigWrite{plain: r.mode == "" && twigPlainValue(r.value)}
 	}
+	if node.kind == "function" && t.imported {
+		return twigWrite{} // it can be a macro of that name
+	}
 	combined := twigCombined(args...)
 	combined.clean, combined.input = false, false
 	switch node.kind + " " + node.text {
@@ -197,8 +115,15 @@ func (t *twigScope) callWrite(node *twigNode, args []twigResult, r twigResult) t
 	case "filter date", "filter length", "filter number_format", "filter url_encode",
 		"function path", "function url", "function asset", "function absolute_url", "function csrf_token", "function date":
 		return twigWrite{plain: true} // always a string or a number
-	case "filter upper", "filter lower", "filter capitalize", "filter title", "filter trim", "filter default",
-		"filter first", "filter last", "filter join", "filter slice", "filter reverse", "filter replace", "filter striptags", "filter trans":
+	case "function encore_entry_script_tags":
+		return twigWrite{text: `<script src="/"></script>`, known: true, plain: true, final: true}
+	case "function encore_entry_link_tags":
+		return twigWrite{text: `<link rel="stylesheet" href="/">`, known: true, plain: true, final: true}
+	case "filter first", "filter last", "filter slice", "filter reverse", "filter sort":
+		combined.given = args[0].write.given // the values of the list, or a part of a string
+		return combined
+	case "filter upper", "filter lower", "filter capitalize", "filter title", "filter trim", "filter default", "filter join",
+		"filter replace", "filter striptags", "filter trans", "filter nl2br", "filter u", "function range":
 		return combined
 	}
 	return twigWrite{}

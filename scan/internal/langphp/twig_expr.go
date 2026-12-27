@@ -405,11 +405,15 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		if w, ok = t.data[node.text]; !ok {
 			w = twigValueWrite(v)
 		}
+		if t.unsure[node.text] {
+			w = twigWrite{}
+		}
 	case "boolean":
 		v = twigLiteral("true")
 		w = twigWrite{plain: true, clean: true}
 	case "property", "method":
-		base := t.value(node.args[0], at).value
+		owner := t.value(node.args[0], at)
+		base := owner.value
 		args := twigValues(t.arguments(node.args[1:], at))
 		if node.kind == "method" && (base.binding == "twig_macros" || node.args[0].kind == "variable" && node.args[0].text == "_self") {
 			// A macro call returns safe markup built from its arguments in a
@@ -423,8 +427,11 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 			return twigResult{value: v, mode: "unknown"}
 		}
 		v = t.property(base, node.text, args, node.kind == "method", at)
-		if t.fromRender(node) {
+		switch {
+		case owner.write.given:
 			w = twigValueWrite(v)
+		case node.args[0].kind == "filter" && node.args[0].text == "u":
+			w.plain = owner.write.plain // a string object, and its methods give strings
 		}
 	case "choice":
 		// Twig escapes each branch of a conditional on its own, so a raw
@@ -443,12 +450,12 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		}
 	case "function", "filter":
 		args := t.arguments(node.args, at)
-		t.target = lostTwigPage()
-		if node == t.whole {
-			t.target = t.page.child()
-		}
+		whole := node == t.whole
 		r := t.apply(node.kind, node.text, twigValues(args), at)
 		r.write = t.callWrite(node, args, r)
+		if !whole {
+			t.included = nil // its text can be written anywhere, or nowhere
+		}
 		return r
 	case "list", "map":
 		var items []twigResult

@@ -82,7 +82,9 @@ call in the model that the table has for the most difficult work, if the scope t
   identity is `zazzcode`.
 - Titles, slices, review passes and "ready": [PR process](../../../../.zazz/standards/pr-process.md),
   [PR slices](../../../../.zazz/standards/pr-slices.md).
-- Each deliverable has a contract in `.zazz/specifications/audit/`, `agent/` or `scan/`, with a row in `spec-index.md`.
+- Follow [contract selection](../../../../.zazz/standards/spec-hygiene.md#where-the-contract-lives)
+  and [catalog maintenance](../../../../.zazz/standards/spec-hygiene.md#maintaining-the-specification-index)
+  for each deliverable in the [dated index](../../../../.zazz/specifications/index.md).
 - Checks: [contributor guide](../../../../docs/contributing.md#verification). At least these, for the parts that changed:
 
 ```bash
@@ -94,7 +96,7 @@ go run ./tools/prsize -base "$(git merge-base origin/stage HEAD)"
 ```
 
 Commit before you run the last two. For a skill in `.agents/skills/` also run the front matter command of
-[agent skills](../../../../.zazz/standards/agent-skills.md#validation). For a stacked pull request, use its parent branch in
+[Zazz framework skill validation](../../../../.zazz/standards/zazz-framework-skill-authoring.md#validation). For a stacked pull request, use its parent branch in
 place of `origin/stage`.
 
 ## Which text owns what

@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-25
+last_updated_at: 2026-12-27
 ---
 
 # Run artifacts
@@ -42,12 +42,25 @@ Where the last column links no owner, it is proposed with this standard on 2026-
 
 ## Raw output stays outside every worktree
 
-A run MUST write its output to `<container>/_test-findings/`, unless the owner names another place outside every
-worktree ([`.zazz/ephemeral/README.md`](../ephemeral/README.md);
-[orientation](../docs/zazzles-agent-orientation.md#branches-and-worktrees)). It MUST NOT write into a worktree, except
-a file that Git takes by the test of the reader, and the notes and the cache that `.zazz/ephemeral/` takes. It MUST NOT write
-into the checkout of a sample application
-([orientation](../docs/zazzles-agent-orientation.md#available-vulnerable-sample-apps)).
+Use a fresh run directory under `<container>/_test-findings/<sample>/run-<id>/` unless the
+owner names another place outside every worktree. Pass the directory with `--output-dir`
+for Code Scan. Give each Audit run a fresh directory and retain the entire bundle.
+The only worktree exceptions are files that [Git takes](#what-git-takes) and the notes and
+cache allowed in [local scratch](../ephemeral/README.md).
+
+### Reference samples
+
+Identify a fixture by upstream URL and agreed revision. Future fixture configuration must
+allow a per-machine root override. Do not run a reference application for source inspection.
+Treat the [pinned checkouts](../project/vulnerable-sample-apps.md#applications) as read-only.
+Before and after scanning, verify the checkout exists, `HEAD` matches the pin and
+`git status --porcelain --ignored` is clean. Agents MUST NOT edit, format, install dependencies
+or write output there. Use the required source export for `vuln-django-play-plus` and
+[an independent copy for repairs](../../docs/samples/reference-policy.md#remediate-a-copy).
+The [orientation](../docs/zazzles-agent-orientation.md#available-vulnerable-sample-apps) lists
+the usual locations.
+
+### Retaining evidence
 
 A tracked page MUST NOT cite a file under `.zazz/ephemeral/` as its evidence. That folder holds nothing important, and
 what another worktree needs does not belong there ([`.zazz/ephemeral/README.md`](../ephemeral/README.md)).
@@ -135,7 +148,9 @@ and each image, container, volume and cache that stays.
 
 ## Paths in tracked pages
 
-A tracked page MUST name a place by `<container>` or `<DEV_ROOT>` and MUST NOT contain a home directory or a
+Resolve `<DEV_ROOT>` on each computer at the start of the session. Tracked pages and
+configuration MUST name a local place by `<container>` or `<DEV_ROOT>` and MUST NOT
+contain a home directory or a
 session's temporary path ([portable workspace](../docs/zazzles-agent-orientation.md#portable-workspace-and-dev_root)).
 
 ## What this standard does not cover
@@ -148,4 +163,4 @@ session's temporary path ([portable workspace](../docs/zazzles-agent-orientation
 - The saved folder of an Audit run and Audit's shared cache: the
   [Audit guides](../../docs/audit/guides/saved-audits.md) and
   [advisory sources](../../docs/audit/advisory-sources.md#shared-cache).
-- Credentials and `.env` files: [AGENTS.md](../../AGENTS.md#credentials-and-live-model-calls).
+- [Credential handling and live permissions](agent-execution.md#credentials-and-live-model-calls).

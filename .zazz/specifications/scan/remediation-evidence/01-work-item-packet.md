@@ -41,7 +41,7 @@ output byte-identical.
 - Fixture: `scan/testdata/remediation/shared-helper/` (README there): capture `reference/before` has two confirmed
   callers folded into one group at one operation; `reference/after` has one protected caller and an excluded check row.
 - Standards: [testing](../../../standards/testing.md), [code structure](../../../standards/code-structure.md),
-  [agent skills](../../../standards/agent-skills.md), [docs hygiene](../../../standards/docs-hygiene.md),
+  [Remediation skill authoring](../../../standards/remediation-skill-authoring.md), [docs hygiene](../../../standards/docs-hygiene.md),
   [spec hygiene](../../../standards/spec-hygiene.md), [PR process](../../../standards/pr-process.md).
 
 ## 3. Invariants

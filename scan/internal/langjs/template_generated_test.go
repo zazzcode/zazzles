@@ -3,6 +3,7 @@ package langjs
 import (
 	"fmt"
 	"math/rand"
+	"slices"
 	"strings"
 	"testing"
 
@@ -35,16 +36,28 @@ var generatedTags = map[string][]generatedPiece{
 	"ejs": append(pieces(false, "<%# note %>", "<%# </script> -%>", "<%= q %>", "<%= q -%>", "<%= r %>", "<%= lit _%>", "<%- lit %>", "<%- open -%>",
 		"<%= /* note */ lit %>", "<%= /a/.test(q) ? 1 : 0 %>", "<%= '{{' + q %>"),
 		pieces(true, "<%- q %>", "<%- r %>", "<%- /* note */ lit %>", "<%- '</script>' + q %>", "<%- include('part') %>", "<% if (q) { %>b<% } %>", "<% // note %>", "%>", "<%%", "%%>")...),
-	"hbs": append(pieces(false, "{{! note }}", "{{!-- }} --}}", "{{!-- note --~}}", "{{~! note ~}}", "{{!--}}", "{{q}}", "{{~q}}", "{{q~}}", "{{lit}}", "}}", "}"),
+	"hbs": append(pieces(false, "{{! note }}", "{{!-- }} --}}", "{{!-- note --~}}", "{{!-- {{{q}}} --}}", "{{~! note ~}}", "{{!--}}", "{{q}}", "{{~q}}", "{{q~}}", "{{lit}}", "}}", "}"),
 		pieces(true, "{{{q}}}", "{{{lit}}}", "{{r}}", "{{{r}}}", "{{other}}", "{{wrap (q)}}", "{{wrap}}", "{{#if q}}b{{/if}}", "{{else}}", "\\{{q}}", "\\{{! note }}", "{{{{raw}}}}", "{{", "{{'{'}}", "{{'{{!-- '}}")...),
 }
 
-// generatedPage joins pieces, and returns the offset of the first unread one.
-func generatedPage(r *rand.Rand, engine string) (page string, unread int) {
+// generatedRaw has the raw outputs that carry a request value.
+var generatedRaw = []string{"<%- q %>", "<%- r %>", "<%- '</script>' + q %>", "<%- x.v %>", "<%- lit.v %>", "{{{q}}}", "{{{r}}}"}
+
+var generatedComments = map[string][]string{
+	"ejs": {"<%# note %>", "<%# </script> -%>"},
+	"hbs": {"{{! note }}", "{{!-- }} --}}", "{{!-- note --~}}", "{{~! note ~}}", "{{!-- {{{q}}} --}}"},
+}
+
+// generatedPage joins pieces. It returns the offset of the first unread one and
+// the offsets of the raw outputs that carry a request value.
+func generatedPage(r *rand.Rand, engine string) (page string, unread int, raw []int) {
 	page, unread = "a", -1
 	add := func(piece generatedPiece) {
 		if piece.unread && unread < 0 {
 			unread = len(page)
+		}
+		if slices.Contains(generatedRaw, piece.text) {
+			raw = append(raw, len(page))
 		}
 		page += piece.text
 	}
@@ -60,31 +73,41 @@ func generatedPage(r *rand.Rand, engine string) (page string, unread int) {
 	}
 	if engine == "ejs" && r.Intn(3) == 0 {
 		if r.Intn(2) == 0 {
-			page, unread = "", -1 // a loop has a known place only at the start
+			page, unread, raw = "", -1, nil // a loop has a known place only at the start
 		}
-		page += []string{"<% rows.forEach(function(x){ %>", "<% rows.forEach(function(lit){ -%>", "<% rows.map((x) => { %>"}[r.Intn(3)]
+		loop := r.Intn(3)
+		row := []string{"x", "lit", "x"}[loop] + ".v %>"
+		page += []string{"<% rows.forEach(function(x){ %>", "<% rows.forEach(function(lit){ -%>", "<% rows.map((x) => { %>"}[loop]
 		for range 1 + r.Intn(3) {
 			switch r.Intn(4) {
 			case 0:
-				add(generatedPiece{"<%= x.v %>", false})
+				add(generatedPiece{"<%= " + row, false})
 			case 1:
-				add(generatedPiece{[]string{"<%- x.v %>", "<%- lit %>", "<%- open %>"}[r.Intn(3)], true})
+				add(generatedPiece{[]string{"<%- " + row, "<%- lit %>", "<%- open %>"}[r.Intn(3)], true})
 			default:
 				add(generatedMarkup[r.Intn(len(generatedMarkup))])
 			}
 		}
 		page += []string{"<% }) %>", "<% }); -%>"}[r.Intn(2)]
 	}
+	if r.Intn(3) == 0 {
+		// A comment ends at its own end, not at the end of a later one.
+		comment := func() { add(generatedPiece{generatedComments[engine][r.Intn(len(generatedComments[engine]))], false}) }
+		comment()
+		pick()
+		add(generatedPiece{map[string]string{"ejs": "<%- q %>", "hbs": "{{{q}}}"}[engine], true})
+		comment()
+	}
 	for range r.Intn(4) {
 		pick()
 	}
 	add(pieces(false, map[string]string{"ejs": "<%= q %>", "hbs": "{{q}}"}[engine])[0])
-	return page, unread
+	return page, unread, raw
 }
 
 // TestTemplateGeneratedPages checks what must hold for any page, without the
 // template engines: no page stops the reader, each record has its request value
-// and its tag, nothing after an unread piece is credited, a raw output is never
+// and its tag, each raw output outside a comment has its own record, nothing after an unread piece is credited, a raw output is never
 // credited and stays raw, and JavaScript and TypeScript agree.
 func TestTemplateGeneratedPages(t *testing.T) {
 	const batches, size = 120, 5
@@ -92,13 +115,13 @@ func TestTemplateGeneratedPages(t *testing.T) {
 		r := rand.New(rand.NewSource(784))
 		credited, failed := 0, 0
 		for range batches {
-			pages, unread := make([]string, size), make([]int, size)
+			pages, unread, raw := make([]string, size), make([]int, size), make([][]int, size)
 			for i := range pages {
-				pages[i], unread[i] = generatedPage(r, engine)
+				pages[i], unread[i], raw[i] = generatedPage(r, engine)
 			}
 			js, ts := generatedUses(t, engine, "js", pages), generatedUses(t, engine, "ts", pages)
 			for i, page := range pages {
-				problems := generatedProblems(page, unread[i], js[i])
+				problems := generatedProblems(page, unread[i], raw[i], js[i])
 				if generatedSummary(js[i]) != generatedSummary(ts[i]) {
 					problems = append(problems, "JavaScript and TypeScript differ")
 				}
@@ -120,9 +143,21 @@ func TestTemplateGeneratedPages(t *testing.T) {
 	}
 }
 
-func generatedProblems(page string, unread int, uses []analysis.CandidateUse) (problems []string) {
+func generatedProblems(page string, unread int, raws []int, uses []analysis.CandidateUse) (problems []string) {
 	if len(uses) == 0 {
 		return []string{"no record"}
+	}
+	// A page that was not read as fields has only the record of the render call.
+	fields := map[int]bool{}
+	for _, u := range uses {
+		if u.Sink.Kind == "template_output" {
+			fields[u.Sink.Span.StartByte] = true
+		}
+	}
+	for _, at := range raws {
+		if len(fields) > 0 && !fields[at] {
+			problems = append(problems, fmt.Sprintf("the raw output at %d has no record", at))
+		}
 	}
 	for _, u := range uses {
 		credit := u.XSS.Protection == "encoded" || u.XSS.Protection == "sanitized"

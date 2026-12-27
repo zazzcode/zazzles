@@ -5,11 +5,11 @@ This reference is the portable spec-builder summary of the Zazz methodology. Rep
 
 ## Core Mapping
 
-The stable rule is:
-
-```text
-one deliverable = one deliverable specification
-```
+First check the repository's implementation contract rules. A tracked issue can cover
+a narrow bug or small enhancement. When a spec is needed, write one per deliverable,
+standalone or within an initiative's work bundle. Link each slice to its shared plan.
+The repository controls the available branch arrangements. A milestone is a delivery
+target and never implies the optional milestone branch described below.
 
 The flexible rule is where deliverables live during implementation and review:
 
@@ -34,6 +34,10 @@ When specifications are committed to Git, store them under:
 ```text
 <DOCS_ROOT>/specifications/
 ```
+
+Use local paths and catalog rules. A project can use `standalone/<slug>.md` for
+independent work and `initiatives/<slug>/` for an initiative's index, implementation
+plan, specifications and supporting examples.
 
 Because the directory already names the artifact type, specification filenames do not need to end in `SPEC`.
 

@@ -38,7 +38,8 @@ the walk joined pieces in two places where it should not. Review pass 5 found th
 and disagreed with the reader, which stopped the scan for one form. Now the page is read once. The rules below answer both reviews.
 
 **The walk.** `parse.HTMLPlacement` reads emitted markup with the tokenizer states of the HTML standard. It knows no template
-language. A reader gives it one call per piece of output: `Text` for known characters, `Escaped` for a value without markup
+language, and neither `html_placement.go` nor `html_context.go` has a language-specific conditional, so none needs a justification
+here. A reader gives it one call per piece of output: `Text` for known characters, `Escaped` for a value without markup
 characters, `Lose` for output that was not read.
 
 - Two pieces join only in text, inside a quoted attribute value and in a script or style body, and only when no tag, closing tag
@@ -69,6 +70,8 @@ nothing for a comment, so no field can disappear in one. The fields are still re
   An escaped field counts as escaped for the fields after it only when it is a plain name or path, the project has no helper of
   that name, and its value is a literal or a request value without any limit. A limit says that some code was not read, and that
   code can return a SafeString. This decides the place of later fields, not the credit of the field itself.
+- The space around an expression is every Unicode space on both sides, so a form feed or a no-break space after the opening marker
+  does not hide the field.
 - `/`, `#` and `else` are control words only in Handlebars. In EJS an expression can start with a comment or a regular expression.
 - When an output has no expression in the syntax tree, such as `<%- /* note */ q %>`, the render call keeps its own `unknown` record.
 
@@ -97,16 +100,25 @@ in a script. A `<title>` in an SVG, and a script after a select, give no placeme
 - A page that starts with an include, a block or EJS code has no placement for its escaped fields. On `stage` they were `encoded`.
 - A stray `%>` in an EJS page, or a `{{` that opens no known tag in a Handlebars page, ends the known part of the page.
 - A Handlebars page has no placement after a field whose value is not read, such as `{{title}}` with a value from a call.
-- An escaped Handlebars field keeps the credit that `stage` gives it, also when its value comes from code that was not read and can
-  be a SafeString ([issue 804](https://github.com/zazzcode/zazzles/issues/804)). `stage` could not parse some pages, for example with a
-  prose comment, and had one `unknown` record for the render call. Such a page is now read field by field, so this field gets the
-  credit that `stage` gives it on the same page without the comment. This is the one known wrong credit where a record is closer to Protected than on `stage`.
+- `stage` could not parse some pages, for example with a prose comment such as `{{! user bio }}`, and had one `unknown` record for
+  the render call. Such a page is now read field by field. **Every field with a known place gets the credit that `stage` gives it on
+  the same page without that part, including the existing wrong credits of `stage`.** There a record is closer to Protected than on
+  `stage`. The owner decided on 2026-12-27: "accept the exception for #786, handle strict rule under #804". Three kinds of wrong
+  credit are known:
+  - An escaped Handlebars field whose value passes through code that was not read and can be a SafeString
+    ([issue 804](https://github.com/zazzcode/zazzles/issues/804)).
+  - A project helper that wins over a request local of the same name, where the value was read (issue 804).
+  - A raw field whose value joins literal markup to an encoded value, such as `{body:'<script>'+escapeHtml(req.query.q)}` with
+    `{{{body}}}` ([issue 791](https://github.com/zazzcode/zazzles/issues/791)).
+
+  Four cases in `TestTemplateTags` name these issues and change with their repairs.
 - A request value that no field of a page names has no record, although a layout or a partial can write it. On `stage` this is the
   same for `{{#> layout}}<p>{{q}}</p>{{/layout}}`.
 - Only the first loop of an EJS page is read, and only before any other output or code. Its callback needs one parameter in parentheses.
 - A helper call and a path with `/` or `-` end the known part of a Handlebars page after them.
 - A page with a tag that does not parse as an expression, such as `{{> part}}` or `<%% %>`, has one `unknown` record for the
   render call, as on `stage`.
+- A byte order mark (U+FEFF) inside a tag is not taken for a space. The render call then keeps its own `unknown` record.
 - A helper that wins over an escaped local is seen only when the project defines it.
 - The code inside an output tag is not checked for writing by itself, such as a call of `__append`. Text that code joins to an
   encoded value in a loop is not read either.
@@ -118,7 +130,8 @@ in a script. A `<title>` in an SVG, and a script after a select, give no placeme
 `TestTemplateGeneratedPages` builds 1,200 pages from a fixed seed, in JavaScript and TypeScript: markup, script, style, comments, SVG,
 select, each tag form of the reader, stray and escaped delimiters, outputs that start with a slash, loops, and literal, request and
 unread values. It checks that no page stops the reader, that each record has its request value and its tag, that nothing after an
-unread piece is credited, that a raw output of the request value stays raw, and that both languages agree. It does not know the real output of an engine, so it
+unread piece is credited, that a raw output of the request value stays raw, that each raw output with a request value outside a
+comment has its own record when the page is read field by field, and that both languages agree. It does not know the real output of an engine, so it
 cannot say that a credited place is right. A local comparison with the real engines did that, and its numbers are in the pull request.
 
 ## Comparison with the other readers

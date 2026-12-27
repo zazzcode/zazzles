@@ -226,6 +226,8 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if n.Kind() == "augmented_assignment" {
 			v = pyCombine(f.eval(left), v)
 			v.built = true
+		} else {
+			f.storeInputs(left)
 		}
 		v = pyTransfer(v, m.evidence("assignment", n))
 		f.pageField(n, left, v)
@@ -325,6 +327,24 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return pyTransfer(f.evalChildren(n), m.evidence("expression", n))
 	default:
 		return f.evalChildren(n)
+	}
+}
+
+// storeInputs reads only the expressions needed to locate the target.
+// An identifier on its own takes a value without first reading it.
+func (f *pythonFlow) storeInputs(n *sitter.Node) {
+	if n == nil {
+		return
+	}
+	switch n.Kind() {
+	case "attribute":
+		f.eval(n.ChildByFieldName("object"))
+	case "subscript":
+		f.evalChildren(n)
+	case "tuple_pattern", "pattern_list", "list_pattern", "list_splat_pattern", "parenthesized_expression":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			f.storeInputs(n.NamedChild(i))
+		}
 	}
 }
 

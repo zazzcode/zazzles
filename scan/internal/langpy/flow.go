@@ -21,6 +21,7 @@ type pythonBoundCallable struct {
 	module   *pythonModule
 	fn       *sitter.Node
 	closure  map[string]pythonValue
+	defaults map[uintptr]pythonValue // by parameter, evaluated at the local def
 	evidence []analysis.Evidence
 	open     bool // another import can give another function (importOpen)
 }

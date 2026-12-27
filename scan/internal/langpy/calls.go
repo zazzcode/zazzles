@@ -421,6 +421,8 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyTransfer(values[pos], m.evidence("argument_to_parameter", p))
 		} else if keyword := pyKeywordIn(f.module, call, pyText(m, name)); keyword != nil {
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
+		} else if value, ok := callable.defaults[p.Id()]; ok {
+			v = value
 		} else {
 			v = h.eval(p.ChildByFieldName("value"))
 		}

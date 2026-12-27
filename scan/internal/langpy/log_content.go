@@ -214,6 +214,31 @@ func (l pyLine) once(n *sitter.Node) *parse.Binding {
 	return b
 }
 
+// typeBinding follows only the declared name through type wrappers. The
+// right side of an alias, bounds and generic arguments are uses. The type
+// parameters of an alias are scoped to that alias, not to its function.
+func typeBinding(name, parent *sitter.Node) bool {
+	for parent != nil {
+		switch parent.Kind() {
+		case "type", "generic_type", "constrained_type", "splat_type":
+			for prev := name.PrevNamedSibling(); prev != nil; prev = prev.PrevNamedSibling() {
+				if prev.Kind() != "comment" {
+					return false
+				}
+			}
+		case "type_alias_statement":
+			return sameNode(parent.ChildByFieldName("left"), name)
+		case "type_parameter":
+			fn := parent.Parent()
+			return fn != nil && fn.Kind() == "function_definition" && sameNode(fn.ChildByFieldName("type_parameters"), parent)
+		default:
+			return false
+		}
+		name, parent = parent, parent.Parent()
+	}
+	return false
+}
+
 var pyBindingForms = parse.BindingForms{
 	Names:     func(kind, _ string) bool { return kind == "identifier" },
 	Functions: map[string]bool{"function_definition": true, "lambda": true},
@@ -224,7 +249,7 @@ var pyBindingForms = parse.BindingForms{
 		switch parent {
 		case "argument_list", "binary_operator", "boolean_operator", "comparison_operator", "not_operator", "unary_operator", "interpolation",
 			"conditional_expression", "return_statement", "set", "pair", "subscript", "slice", "if_statement",
-			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "relative_import", "expression_statement", "type", "generic_type", "union_type":
+			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "relative_import", "expression_statement", "type", "generic_type", "splat_type", "union_type":
 			return true
 		case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
 			return field == "right"
@@ -250,6 +275,7 @@ var pyBindingForms = parse.BindingForms{
 		}
 		return false
 	},
+	Binds:    typeBinding,
 	Declares: declaresOnly,
 }
 

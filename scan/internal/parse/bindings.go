@@ -41,6 +41,9 @@ type BindingForms struct {
 	Through map[string]bool
 	// Reads reports whether a name at this field of a node of this kind is only read.
 	Reads func(parent, field string) bool
+	// Binds identifies a declaration inside an otherwise read-only form
+	// when the immediate parent and field cannot distinguish the two.
+	Binds func(name, parent *sitter.Node) bool
 	// Inner reports whether a name at this field, in a function, is a name of that
 	// function for sure, such as a parameter. It says nothing about the file.
 	Inner func(parent, field string) bool
@@ -70,7 +73,9 @@ func NewBindings(root *sitter.Node, src []byte, forms BindingForms) *Bindings {
 			if !through {
 				field = cursor.FieldName()
 			}
-			if named := forms.Names(kind, holder) && !forms.Reads(holder, field); named && forms.Declares != nil && forms.Declares(parent) {
+			named := forms.Names(kind, holder) && (!forms.Reads(holder, field) ||
+				forms.Binds != nil && forms.Binds(n, parent))
+			if named && forms.Declares != nil && forms.Declares(parent) {
 				b.declared[n.Utf8Text(src)] = append(b.declared[n.Utf8Text(src)], parent)
 			} else if named {
 				scope.At, scope.Parent, scope.Field, scope.inner = n.StartByte(), parent, field, inFunction && forms.Inner(holder, field)

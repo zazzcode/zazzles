@@ -13,6 +13,9 @@ import (
 // or field, and emitted text is markup, never another template expression.
 var jinjaToken = regexp.MustCompile(`(?s)\{(?:\{.*?\}\}|%.*?%\}|#.*?#\})`)
 
+// jinjaArguments keeps render() as a value until it reaches a response.
+// Reuse the arguments already evaluated by the caller. Substitution can
+// escape one of them and write another one unchanged.
 func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, values []pythonValue, keys []*sitter.Node, named []pythonValue) pythonValue {
 	if len(all.deps) == 0 {
 		return all
@@ -102,7 +105,7 @@ func (f *pythonFlow) jinjaArguments(call *sitter.Node, page, all pythonValue, va
 			continue
 		}
 		for _, key := range path[1:] {
-			if v.partialFields {
+			if v.partialFields || v.unreadText || v.unknown || len(v.gaps) != 0 {
 				return unknown("A page field may come from more than one dictionary entry.")
 			}
 			v = f.projectValue(v, key, call)

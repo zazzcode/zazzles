@@ -44,7 +44,8 @@ type pythonValue struct {
 	binding, table  string
 	driver          string
 	templateEscape  string
-	unreadText      bool // an unmodeled call may have changed an apparent constant
+	unreadText      bool    // a call may have changed an apparent constant
+	textCall        uintptr // call that establishes literal text, or the source of a constructed page
 	evidence        []analysis.Evidence
 	built, rendered bool
 	unknown         bool

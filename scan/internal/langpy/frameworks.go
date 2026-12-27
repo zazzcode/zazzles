@@ -54,6 +54,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		// later raw output cannot end a script.
 		if result.constant {
 			if len(values) == 1 && pyKeywordIn(m, n, "quote") == nil && !strings.Contains(result.literal, "\\") {
+				result.textCall = n.Id()
 				if q == "html.escape" || !pythonMarkupPath(result.evidence) {
 					result.literal = html.EscapeString(result.literal)
 				}
@@ -76,6 +77,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 	case "markupsafe.Markup", "django.utils.safestring.mark_safe", "django.utils.safestring.SafeString", "django.template.defaultfilters.safe":
 		step := m.evidence("trusted_html_wrapper", n)
 		if all.constant {
+			all.textCall = n.Id()
 			all.evidence = append(slices.Clip(all.evidence), step)
 		}
 		return pyTransfer(all, step), true
@@ -137,6 +139,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 				}
 			}
 		}
+		v.textCall = n.Id()
 		v.binding = "jinja_template"
 		return pyTransfer(v, m.evidence("template_source_construction", n)), true
 	}

@@ -164,6 +164,16 @@ func (f *pythonFlow) evalChildren(n *sitter.Node) pythonValue {
 }
 func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	v := f.evalNative(n)
+	// An operation may retain its arguments for tracing. That alone
+	// proves neither the returned bytes nor the returned field names.
+	if n != nil && n.Kind() == "call" && v.textCall != n.Id() {
+		if v.constant {
+			v.unreadText = true
+		}
+		if v.fields != nil {
+			v.partialFields = true
+		}
+	}
 	if f.route.dispatch != nil {
 		v = f.wsgiFunction(v, n)
 	}

@@ -256,8 +256,18 @@ func (f *pythonFlow) jinjaOutput(call *sitter.Node, text string, at int, filters
 	stack := []bool{}
 	unsupported := false
 	context := parse.HTMLOutputContext(text[:at])
-	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(text[:at], -1) {
-		command := jinjaDirective(tag[1])
+	// Django's named-page reader checks comments and includes together
+	// in templateWhole. Keep its block scan and its single fallback record.
+	// Jinja uses the same active tokens here and in constructed templates.
+	tokens := jinjaToken
+	if django {
+		tokens = pythonJinjaTag
+	}
+	for _, tag := range tokens.FindAllString(text[:at], -1) {
+		if tag[1] != '%' {
+			continue
+		}
+		command := jinjaDirective(tag[2 : len(tag)-2])
 		switch {
 		case command == "autoescape false" || command == "autoescape off" && django:
 			stack = append(stack, escaped)
@@ -335,9 +345,6 @@ func (m *pythonModule) templateArguments(call *sitter.Node, nodes []*sitter.Node
 	return pyOperandArguments(nodes, values)
 }
 
-// jinjaArguments keeps render() as a value until it reaches a response.
-// Reuse the arguments already evaluated by the caller. Substitution can
-// escape one of them and write another one unchanged.
 func pythonMarkupPath(steps []analysis.Evidence) bool {
 	for _, e := range steps {
 		if e.Kind == "trusted_html_wrapper" {

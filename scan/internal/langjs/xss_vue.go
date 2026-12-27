@@ -8,6 +8,9 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// vueOutput matches an output of a Vue template, which has the same braces.
+var vueOutput = regexp.MustCompile(`\{\{(\{?)([^{}]+)\}\}\}?`)
+
 var vueScript = regexp.MustCompile(`(?is)<script\b[^>]*>(.*?)</script\s*>`)
 var vueTemplate = regexp.MustCompile(`(?is)<template\b[^>]*>(.*?)</template\s*>`)
 var vueHTML = regexp.MustCompile(`\bv-html\s*=\s*["']([^"']+)["']`)
@@ -50,7 +53,7 @@ func (s *moduleSet) vueOutputs(f *flow) {
 		sink := parse.TextRange(file, start, end, "vue_output")
 		f.recordXSS(sink, v, "html_text", "text/html", false, []analysis.Evidence{{Kind: "render_binding", Text: "Vue single-file template v-html", Span: sink.Span, SHA256: file.SHA256}})
 	}
-	for _, binding := range handlebarsOutput.FindAllStringSubmatchIndex(markup, -1) {
+	for _, binding := range vueOutput.FindAllStringSubmatchIndex(markup, -1) {
 		start, end := match[2]+binding[0], match[2]+binding[1]
 		if htmlCommentAt(source, start) || parse.HTMLOutputContext(source[:start]) != "html_text" {
 			continue

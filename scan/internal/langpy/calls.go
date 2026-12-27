@@ -243,8 +243,20 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return f.wsgiCall(n, called, values, kwValues)
 	}
 	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
-		// Local assignments/parameters override helper declarations and imported helpers.
-		if _, shadow := f.env[strings.Split(name, ".")[0]]; !shadow && !f.set.staticInvalid[m.file+":"+strings.Split(name, ".")[0]] && !f.set.staticInvalid[target.file+":"+key] {
+		root, _, _ := strings.Cut(name, ".")
+		_, shadow := f.env[root]
+		switch {
+		case shadow:
+			// An assignment or parameter hides the file helper.
+		case f.localImport(fn, root):
+			// Only a uniquely bound project function can replace the file helper.
+			// Otherwise keep the ordinary unresolved call and its inputs below.
+			if d, ok := f.set.boundTo(m, fn, true); ok && f.imports[root].node != nil &&
+				d.node.Kind() == "function_definition" && f.set.runsAsWritten(d) &&
+				!f.set.staticInvalid[d.module.file+":"+functionName(d)] {
+				return f.helper(n, &pythonBoundCallable{module: d.module, fn: d.node}, values, kwValues)
+			}
+		case !f.set.staticInvalid[m.file+":"+root] && !f.set.staticInvalid[target.file+":"+key]:
 			if callable := f.staticCallable(n); callable != nil {
 				return pythonValue{callable: callable}
 			}
@@ -293,6 +305,21 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		v.binding = "tarfile_archive"
 	}
 	return v
+}
+
+// localImport checks the lexical scope too. An import inside a branch binds
+// the name in the function even when the branch environments were joined.
+func (f *pythonFlow) localImport(fn *sitter.Node, root string) bool {
+	scope := scopeAround(fn)
+	if scope == nil {
+		return false
+	}
+	for _, at := range f.module.bindingsIn(scope, root) {
+		if at.Kind() == "import_statement" || at.Kind() == "import_from_statement" {
+			return true
+		}
+	}
+	return false
 }
 
 // pyTrustedHTMLName reports a name of a call that is not read whose last part is that of

@@ -11,7 +11,8 @@ import "strings"
 // markup characters, and Lose for output that was not read. Between two
 // pieces an engine may remove whitespace or write nothing, so pieces join
 // only where that cannot change a tag or a delimiter: in text, inside a
-// quoted attribute value, and in the body of a script or style element.
+// quoted attribute value, and in the body of a script or style element, and
+// only when that is also so without the whitespace at the end of the piece.
 // Anywhere else the placement of every later field is unknown.
 type HTMLPlacement struct {
 	state  htmlState
@@ -26,14 +27,17 @@ type HTMLPlacement struct {
 
 	raw     string // script or style, while its body is read
 	pending string // a part of the closing tag of raw
-	recent  string // the last characters of the body, to see "<!--"
-	nested  bool   // the body has "<!--": a later closing tag may not close it
+	recent  string // the last characters of the body of a script
+	hidden  bool   // the script has "<!--"
+	nested  bool   // and "<script" after it: a closing tag may not end the script
 
-	opaque      string // an element whose body is text in HTML and markup elsewhere
+	opaque      string // an element whose body can be text or markup
 	opaqueEnd   string // a part of its closing tag
 	opaqueClean bool   // that closing tag began in text
 
-	lost bool
+	foreign bool // a svg or math element was opened
+	split   bool // no piece could follow the last character that is not whitespace
+	lost    bool
 }
 
 type htmlState uint8
@@ -68,6 +72,9 @@ func (p *HTMLPlacement) Text(markup string) {
 	}
 	for i := 0; i < len(markup) && !p.lost; i++ {
 		p.step(markup[i])
+		if !htmlSpace(markup[i]) {
+			p.split = !p.stable()
+		}
 	}
 }
 
@@ -107,30 +114,44 @@ func (p *HTMLPlacement) Context() (context string, ok bool) {
 	return "html_text", true
 }
 
+// Repeats reports whether body, which can run any number of times, starts and
+// ends in plain text each time. Then every place in it has one context.
+func (p HTMLPlacement) Repeats(body func(*HTMLPlacement)) bool {
+	plain := func() bool { return p.joins() && p.state == htmlData && p.opaque == "" }
+	for range 2 {
+		if !plain() {
+			return false
+		}
+		body(&p)
+	}
+	return plain()
+}
+
 // joins reports whether another piece may follow here.
-func (p *HTMLPlacement) joins() bool {
-	if p.lost {
+func (p *HTMLPlacement) joins() bool { return !p.lost && !p.split && p.stable() }
+
+// stable reports a state in which no tag or delimiter is half read.
+func (p *HTMLPlacement) stable() bool {
+	if p.opaqueEnd != "" {
 		return false
 	}
 	switch p.state {
 	case htmlData, htmlAttrValueQuoted:
 		return true
 	case htmlRawText:
-		return p.pending == "" && !strings.HasSuffix(p.recent, "<") && !strings.HasSuffix(p.recent, "<!") && !strings.HasSuffix(p.recent, "<!-")
+		return p.pending == "" && !endsInPart(p.recent, "<!--") && !(p.hidden && endsInPart(p.recent, "<script"))
 	}
 	return false
 }
 
-func attributeContext(name string, quoted bool) string {
-	switch {
-	case strings.HasPrefix(name, "on"), name == "srcdoc", name == "style":
-		return "active_attribute"
-	case name == "href", name == "src", name == "action", name == "formaction":
-		return "url"
-	case !quoted:
-		return "unquoted_attribute"
+// endsInPart reports whether s ends in a part of token, but not all of it.
+func endsInPart(s, token string) bool {
+	for n := 1; n < len(token); n++ {
+		if strings.HasSuffix(s, token[:n]) {
+			return true
+		}
 	}
-	return "html_attribute"
+	return false
 }
 
 func (p *HTMLPlacement) step(c byte) {
@@ -271,8 +292,20 @@ func (p *HTMLPlacement) closeTag() {
 		return
 	}
 	switch name {
+	case "svg", "math":
+		p.foreign = true
+		return
+	case "script", "style", "title", "textarea", "xmp", "iframe", "noembed", "noframes", "noscript":
+		// Inside SVG and MathML their bodies are markup. Where that content
+		// ends is a question for the tree builder, which is not here.
+		if p.foreign {
+			p.lost = true
+			return
+		}
+	}
+	switch name {
 	case "script", "style":
-		p.state, p.raw, p.pending, p.recent, p.nested = htmlRawText, name, "", "", false
+		p.state, p.raw, p.pending, p.recent, p.hidden, p.nested = htmlRawText, name, "", "", false, false
 	case "plaintext":
 		p.lost = true // it never ends in HTML
 	case "title", "textarea", "xmp", "iframe", "noembed", "noframes", "noscript":
@@ -283,12 +316,13 @@ func (p *HTMLPlacement) closeTag() {
 }
 
 // stepRawText reads the body of a script or style element up to its closing
-// tag. After "<!--" a script can hold a second script whose closing tag does
-// not end the first, so a closing tag after it loses the placement.
+// tag. A script with "<!--" can hold a second "<script", whose closing tag does
+// not end the first, so the closing tag after both loses the placement.
 func (p *HTMLPlacement) stepRawText(c byte) {
-	p.recent = lastBytes(p.recent+string(c), 4)
-	if p.recent == "<!--" {
-		p.nested = true
+	if p.raw == "script" {
+		p.recent = lastBytes(p.recent+string(htmlLower(c)), len("<script"))
+		p.hidden = p.hidden || strings.HasSuffix(p.recent, "<!--")
+		p.nested = p.nested || p.hidden && p.recent == "<script"
 	}
 	if closes, part := closingTagStep(p.pending, p.raw, c); closes {
 		if p.nested {
@@ -306,8 +340,9 @@ func (p *HTMLPlacement) stepRawText(c byte) {
 }
 
 // stepOpaque watches for the closing tag of an element such as title or
-// textarea. Its body is text in HTML, and markup inside SVG and MathML. The
-// body is read as markup, and both readings must agree where it ends.
+// textarea. Its body is text, but it is markup where the tree builder ignores
+// the element, such as a title in a select, or in noscript without scripts.
+// The body is read as markup, and both readings must agree where it ends.
 func (p *HTMLPlacement) stepOpaque(c byte) {
 	closes, part := closingTagStep(p.opaqueEnd, p.opaque, c)
 	if closes {

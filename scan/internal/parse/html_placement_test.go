@@ -70,14 +70,28 @@ func TestHTMLPlacement(t *testing.T) {
 		{"</ a=\"><script>\">", "script"},
 		{"<? a=\"><script>\">", "script"},
 		{"<br/><script/>", "script"},
-		{"<script><!-- </script>", ""},
+		// Only a script with "<!--" and then "<script" has a closing tag that
+		// may not end it.
+		{"<script><!-- </script>", "html_text"},
+		{"<script><!-- a --></script><p>", "html_text"},
 		{"<script><!--<script></script>", ""},
+		{"<script><!-- a <SCRIPT ></script>", ""},
+		{"<script>'<script'; <!-- </script>", "html_text"},
+		{"<style><!-- p{} --></style><p>", "html_text"},
+		{"<style><!-- <script> </style><p>", "html_text"},
 		{"<title>a</title><p>", "html_text"},
 		{"<textarea>{e}</textarea>", "html_text"},
 		{"<noscript><img src=\"x\"></noscript>", "html_text"},
 		{"<textarea><a title=\"</textarea><script>\">", ""},
 		{"<title><script></title>", ""},
-		{"<svg><title>a</title></svg>", "html_text"},
+		// Inside SVG and MathML these elements hold markup, and the walk does
+		// not know where that content ends.
+		{"<svg><title>a</title></svg>", ""},
+		{"<svg><style><a title=\"</style><b title='\"><script>", ""},
+		{"<math><script>", ""},
+		{"<svg/><script>", ""},
+		{"<svg></svg><textarea>", ""},
+		{"<svg><path d=\"M0\"/></svg><p>", "html_text"},
 		{"<plaintext>", ""},
 		{"<svg><![CDATA[ x ]]>", ""},
 
@@ -104,6 +118,23 @@ func TestHTMLPlacement(t *testing.T) {
 		{"<!-- {e} -->", ""},
 		{"<!{}-- -->", ""},
 		{"<p>{r}</p>", ""},
+		// The whitespace at the end of a piece can be absent.
+		{"< {e}><p>", ""},
+		{"<\n{}script>", ""},
+		{"</ {}script>", ""},
+		{"<p>a {} b", "html_text"},
+		{"<p> {} \n{e} <b>", "html_text"},
+		{"<script><! {}--<script></script>", ""},
+		{"<script></scr {}ipt>", ""},
+		{"<script>< {}/script>", ""},
+		{"<script><!--<scr{}ipt></script>", ""},
+		{"<script><scr{}ure></script>", "html_text"},
+		{"<style><!{}-- </style><p>", "html_text"},
+		// A part of the closing tag of a text element is a delimiter too.
+		{"<title><a title=\"</ti{}\ntle><script>", ""},
+		{"<title><a title=\"</title{}><script>", ""},
+		{"<title><a title=\"</ti {e}", ""},
+		{"<title>a{}</title><p>", "html_text"},
 	} {
 		got, ok := placement(tc.pieces)
 		if !ok {
@@ -126,6 +157,40 @@ func TestHTMLPlacementInsideTag(t *testing.T) {
 	p.Text("><p>")
 	if _, ok := p.Context(); ok {
 		t.Error("an unquoted value can end the attribute")
+	}
+}
+
+// Each body starts and ends in plain text, or its fields have several places.
+func TestHTMLPlacementRepeats(t *testing.T) {
+	for _, tc := range []struct {
+		before, body string
+		want         bool
+	}{
+		{"<ul>", "<li class=\"a\"><a href='/x'>b</a></li>", true},
+		{"", "", true},
+		{"", "a", true},
+		{"", "<script>var a;</script>", true},
+		{"", "<p></p><script>", false},
+		{"", "<a title=\"", false},
+		{"<a title=\"", "x", false},
+		{"<script>", "x", false},
+		{"<textarea>", "x", false},
+		{"", "<textarea>", false},
+		{"", "a <", false},
+		{"", "a < ", false},
+		{"", "<!--", false},
+		// The second run comes after the svg element of the first.
+		{"", "<title>a</title><svg></svg>", false},
+		{"", "<p>a</p><svg></svg>", true},
+	} {
+		var p HTMLPlacement
+		p.Text(tc.before)
+		if got := p.Repeats(func(body *HTMLPlacement) { body.Text(tc.body) }); got != tc.want {
+			t.Errorf("%q then %q: got %v", tc.before, tc.body, got)
+		}
+		if _, ok := p.Context(); !ok {
+			t.Errorf("%q: the check changed the walk", tc.before)
+		}
 	}
 }
 

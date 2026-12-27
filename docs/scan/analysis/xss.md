@@ -98,20 +98,25 @@ encoding, safe CSS or protection in an unquoted attribute.
 ### Where a template field appears
 
 The context of a field in an EJS or Handlebars page comes from the markup that the page writes before it, read with the
-tokenizer states of the [HTML standard](https://html.spec.whatwg.org/multipage/parsing.html#tokenization). The scanner
-reads no template language for this. It gets the page as pieces: markup between two template tags, the text of an earlier
-field when a literal in the render call gives it, an escaped value, or output that was not read.
+tokenizer states of the [HTML standard](https://html.spec.whatwg.org/multipage/parsing.html#tokenization). The scanner reads
+the tags of the page from left to right and follows the output as long as it knows what each piece writes.
 
-- A raw field with a literal `<script>` puts the next field into a script. An escaped one leaves it in text.
-- An engine can remove the whitespace next to a tag, and a comment or a block tag writes nothing. So two pieces join only in
-  text, inside a quoted attribute value and in the body of a script or style element. A tag, a comment or a closing
-  delimiter that is split over two pieces gives no placement.
-- After output that was not read, such as a raw value from a call, a block or EJS code, no later field has a placement.
-- The standard reads some markup in two ways, such as `<title>` in HTML and in SVG, a script with `<!--` and a CDATA
-  section. Where the two ways differ, there is no placement.
+- A raw EJS field with a literal `<script>` in the render call puts the next field into a script. An escaped one leaves it in
+  text. In Handlebars a helper can win over the literal, so a raw field there is output that was not read.
+- An engine can remove the whitespace next to a tag, and a comment writes nothing. So two pieces join only in text, inside a
+  quoted attribute value and in the body of a script or style element. A tag, a comment or a closing delimiter that is split
+  over two pieces gives no placement.
+- After output that was not read, no later field has a placement. Such output is a raw value from a call, an include, a block,
+  EJS code, or a delimiter that is not part of a tag that the scanner knows, such as `\{{`, `<%%` or a `}}` in text.
+- The first loop of an EJS page (`rows.forEach(function (r) { … })`) is followed when its body starts and ends in plain text
+  and has only escaped outputs, or one raw output. A body that opens a script gives its fields no placement, because the
+  body runs again.
+- Some markup has two readings. A script, style, title or similar element after a `<svg>` or `<math>`, a script with an
+  HTML comment opener and then `<script`, and a CDATA section give no placement.
 
-A field without a placement keeps its input and its place in the file. Its context is `unknown`, it has the limit
-`render_protection_unresolved`, and it is never Protected by HTML escaping.
+An escaped or sanitized field without a placement keeps its input and its place in the file. Its context is `unknown`, it has
+the limit `render_protection_unresolved`, and no escaping is credited. A raw field that nothing protects stays raw, because no
+place in a page protects it. Its context is then the one that the text of the page shows.
 
 Verified imports for `entities`/`he` HTML encoders, `escape-html`, `sanitize-html` and DOMPurify
 sanitization supply bounded protection contracts for appropriate contexts. Plain `dompurify` is trusted only in

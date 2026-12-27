@@ -14,7 +14,8 @@ func TestTemplateEmittedHTMLPieces(t *testing.T) {
 		{"comment inside opener", "hbs", "'<scr'", "{{{mid}}}{{! note}}ipt>{{q}}", "unknown"},
 		{"long comment inside opener", "hbs", "'<scr'", "{{{mid}}}{{!-- {{{mid}}} --}}ipt>{{q}}", "unknown"},
 		{"comment by itself", "hbs", "''", "<scr{{! note}}ipt>{{q}}", "unknown"},
-		{"lookalike after opener", "hbs", "'<script>'", "{{{mid}}}</scripture>{{q}}", "script"},
+		{"lookalike after opener", "ejs", "'<script>'", "<%- mid %></scripture><%= q %>", "script"},
+		{"literal behind a possible helper", "hbs", "'<script>'", "{{{mid}}}</scripture>{{q}}", "unknown"},
 		{"partial close", "hbs", "'</scr'", "<script>{{{mid}}}ipture>{{q}}", "unknown"},
 		// An engine can remove the whitespace next to a tag, so a tag or a
 		// delimiter that is split over two pieces gives no placement.

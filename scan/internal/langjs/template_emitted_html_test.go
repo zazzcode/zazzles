@@ -25,6 +25,10 @@ func TestTemplateEmittedHTML(t *testing.T) {
 				{"overridden opener", engine.raw, "'<p>',...other", "unknown", "unknown"},
 				{"escaped spelling", engine.raw, "'\\x3cscript>'", "unknown", "unknown"},
 			} {
+				if engine.ext == "hbs" && strings.HasPrefix(tc.prefix, engine.raw) {
+					// A helper of any name wins over the local, so its literal is not read.
+					tc.expected, tc.context = "unknown", "unknown"
+				}
 				t.Run(lang+"/"+engine.ext+"/"+tc.name, func(t *testing.T) {
 					root := t.TempDir()
 					file := "app." + lang

@@ -146,6 +146,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	s.linkOwnAPIOrigins(out)
 	s.linkCrossTierXSS(out)
 	s.linkTokenClaims(out)
+	s.withdrawUnplaced(out)
 	parse.AssembleXSSClaims(out)
 	s.attachStoredWriteSets(out)
 	s.assembleCommandClaims(out)

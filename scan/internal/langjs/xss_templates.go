@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"html"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -271,89 +270,52 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 	f.renderFields(m, file, ext, pattern, call, args.NamedChild(1), config)
 }
 
+// renderFields records each field of a page. The placement walk gives the
+// context of a field from what the page writes before it.
 func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string, pattern *regexp.Regexp, call, locals *sitter.Node, config []analysis.Evidence) {
 	env, literals, bindings := f.templateLocals(m, locals)
-	var markup parse.HTMLPlacement
-	if ext == "hbs" || ext == "handlebars" {
-		of := pageScope{f.set.packageDir(f.module.file), parse.TestFile(f.module.file)}
-		for name := range f.set.helperIndex(of) {
-			delete(literals, name)
-		}
-	}
-	visible := templateOutputText(file.Text, ext)
-	cursor := 0
 	config = append(config, bindings...)
-	for _, match := range pattern.FindAllStringSubmatchIndex(visible, -1) {
-		mode := file.Text[match[2]:match[3]]
-		raw := file.Text[match[4]:match[5]]
-		expression := strings.TrimSpace(raw)
-		// Source offsets always refer to the original file. The placement
-		// walk gets each run of markup between two template tags as its own
-		// piece, because an engine can remove the whitespace next to a tag.
-		literal := file.Text[cursor:match[0]]
-		silent := handlebarsComment
-		if ext == "ejs" {
-			silent = ejsCode
-			if ejsCode.MatchString(literal) {
-				clear(literals)
-				if cursor != 0 || !silentIteratorStart(m, literal) {
-					markup.Lose()
-				}
-			}
-		}
-		for _, piece := range silent.Split(literal, -1) {
-			markup.Text(piece)
-		}
-		cursor = match[1]
-		if expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") {
+	page := readTemplate(file.Text, ext)
+	if ext == "ejs" {
+		page = placeCode(m, page)
+	}
+	var markup parse.HTMLPlacement
+	cursor := 0
+	for _, match := range pattern.FindAllStringSubmatchIndex(page.visible, -1) {
+		field := fieldAt(m, match)
+		page.write(&markup, cursor, field.start)
+		cursor = field.end
+		if templateControl(field.expression, ext) {
 			markup.Lose()
-			clear(literals)
 			continue
 		}
-		start := match[4] + len(raw) - len(strings.TrimLeft(raw, " \t\r\n"))
-		end := start + len(expression)
-		node := parse.NodeAt(m.tree.RootNode(), start, end)
-		if node == nil {
+		if field.node == nil {
 			markup.Lose()
 			f.gaps = append(f.gaps, f.gap("template_expression_unresolved", "template output expression is not resolved", call))
 			continue
 		}
-		v := f.templateExpression(m, locals, node, env)
-		escaped := (ext == "ejs" && mode == "=") || ((ext == "hbs" || ext == "handlebars") && mode == "") || ((ext == "pug" || ext == "jade") && mode == "#")
-		sink := parse.TextRange(file, match[0], match[1], "template_output")
-		context := "unknown"
+		v := f.templateExpression(m, locals, field.node, env)
+		escaped := (ext == "ejs" && field.mode == "=") || ((ext == "hbs" || ext == "handlebars") && field.mode == "") || ((ext == "pug" || ext == "jade") && field.mode == "#")
+		context, placed := markup.Context()
 		if ext == "pug" || ext == "jade" {
-			context = pugOutputContext(file.Text[:match[0]])
+			context, placed = pugOutputContext(file.Text[:field.start]), true
 		} else {
-			if placed, ok := markup.Context(); ok {
-				context = placed
-			} else {
-				v.gaps = append(slices.Clip(v.gaps), analysis.Gap{Kind: "render_protection_unresolved", Detail: "An earlier field can change where this value appears. Check the markup before this field.", At: sink.Span})
-			}
-			text, known := literals[expression]
-			// An escaped Handlebars field can still hold a SafeString.
-			escapesMarkup := escaped
-			if ext != "ejs" && !known {
-				escapesMarkup = escaped && len(v.deps) > 0 && !slices.ContainsFunc(v.deps, f.handlebarsSafeString)
-			}
-			switch {
-			case known && len(v.deps) == 0 && escapesMarkup:
-				markup.Text(html.EscapeString(text))
-			case known && len(v.deps) == 0:
-				markup.Text(text)
-			case escapesMarkup:
-				markup.Escaped()
-			default:
-				markup.Lose()
-			}
-			if node.Kind() != "identifier" {
-				clear(literals)
-			}
+			f.writeField(&markup, field, ext, v, escaped, literals)
 		}
+		sink := parse.TextRange(file, field.start, field.end, "template_output")
 		extra := append(append([]analysis.Evidence{}, config...), f.module.evidence("template_render", call))
-		extra = append(extra, parse.RenderMarkup(file, match[0], match[1]))
+		extra = append(extra, parse.RenderMarkup(file, field.start, field.end))
 		before := len(f.uses)
+		if !placed {
+			context = parse.HTMLOutputContext(file.Text[:field.start])
+		}
 		f.recordXSS(sink, v, context, "text/html", escaped, extra)
+		if len(f.uses) > before && !placed {
+			if f.set.unplacedFields == nil {
+				f.set.unplacedFields = map[string]bool{}
+			}
+			f.set.unplacedFields[f.uses[before].ID] = escaped
+		}
 		if len(f.uses) > before && escaped && requestRenderOptions(f, locals) {
 			u := &f.uses[len(f.uses)-1]
 			u.XSS.Protection = "unknown"
@@ -363,15 +325,60 @@ func (f *flow) renderFields(m *sourceModule, file analysis.Evidence, ext string,
 	}
 }
 
-// Exclude Handlebars comments from both the syntax tree and the output
-// walk without moving the byte offsets of later fields.
-var handlebarsComment = regexp.MustCompile(`(?s)\{\{!--.*?--\}\}|\{\{!.*?\}\}`)
-
-func templateOutputText(text, ext string) string {
-	if ext != "hbs" && ext != "handlebars" {
-		return text
+// writeField tells the placement walk what a field writes.
+func (f *flow) writeField(markup *parse.HTMLPlacement, field templateField, ext string, v value, escaped bool, literals map[string]string) {
+	text, known := literals[field.expression]
+	known = known && len(v.deps) == 0
+	switch {
+	case ext == "ejs" && escaped:
+		markup.Escaped()
+	case ext == "ejs" && known:
+		markup.Text(text)
+	case ext != "ejs" && escaped && f.handlebarsEscapes(field, v, known):
+		markup.Escaped()
+	default:
+		markup.Lose()
 	}
-	return handlebarsComment.ReplaceAllStringFunc(text, func(comment string) string { return strings.Repeat(" ", len(comment)) })
+	if field.node.Kind() != "identifier" {
+		clear(literals) // the expression can assign a local
+	}
+}
+
+// handlebarsEscapes reports a {{field}} that writes an escaped local. A call,
+// or a name that a helper of the project has, can write a SafeString, and so
+// can a value that was not read.
+func (f *flow) handlebarsEscapes(field templateField, v value, known bool) bool {
+	switch field.node.Kind() {
+	case "identifier":
+		if f.set.helperIndex(pageScope{f.set.packageDir(f.module.file), parse.TestFile(f.module.file)})[field.expression] != nil {
+			return false
+		}
+	case "member_expression":
+	default:
+		return false
+	}
+	return known || len(v.deps) > 0 && !slices.ContainsFunc(v.deps, f.handlebarsSafeString)
+}
+
+// withdrawUnplaced settles the template fields whose place in the page is not
+// known, after the writes of stored values are linked. An encoder protects only
+// in some places, so none is credited. Without one no place protects the value,
+// and a raw output keeps the context that the text of the page before it shows.
+func (s *moduleSet) withdrawUnplaced(report *analysis.AnalysisReport) {
+	for i := range report.Uses {
+		u := &report.Uses[i]
+		escaped, unplaced := s.unplacedFields[u.ID]
+		if !unplaced || u.XSS == nil {
+			continue
+		}
+		switch protection := u.XSS.Protection; {
+		case protection == "raw", protection == "ineffective", protection == "unknown" && !escaped:
+			continue
+		}
+		u.XSS.OutputContext, u.XSS.Protection, u.XSS.Paths = "unknown", "unknown", nil
+		u.XSS.ProtectionReason = "Rendering context is not established for every value."
+		u.Gaps = append(slices.Clip(u.Gaps), analysis.Gap{Kind: "render_protection_unresolved", Detail: "The markup before this field does not establish where this value appears.", At: u.Sink.Span})
+	}
 }
 
 func requestRenderOptions(f *flow, locals *sitter.Node) bool {

@@ -14,8 +14,8 @@ const maxTimes = 10
 
 // agedFix is publishedFix among the releases that are not too young. While the answer rests on a release that is
 // too young, that release is taken out and the question is asked again. So a release that is too young neither
-// is the target nor changes it. It is kept beside the answer when it clears an advisory that none kept
-// before it clears. A release whose age is not known stays in, and an answer that rests on one says so; ask names it.
+// is the target nor changes it. It is kept beside the answer when it resolves an advisory that none kept
+// before it resolves. The test is the one by which the answer rests on a release, so the first one taken out is always kept. A release whose age is not known stays in, and an answer that rests on one says so; ask names it.
 func agedFix(l model.Library, r inventory.Releases, policy facts.ReleaseAgePolicy) (fix model.Fix, ask string) {
 	left := slices.Clone(r.Versions)
 	var passed model.Fix
@@ -38,7 +38,7 @@ func agedFix(l model.Library, r inventory.Releases, policy facts.ReleaseAgePolic
 			InstallableAt: facts.InstallableAt(published, policy.Minutes), Clears: []string{}}
 		more := false
 		for _, a := range l.Advisories {
-			if id := a.IDs[0]; clears(a, version) && !slices.Contains(t.Clears, id) {
+			if id := a.IDs[0]; resolves(l.Version, a, version) && !slices.Contains(t.Clears, id) {
 				t.Clears = append(t.Clears, id)
 				more = more || !passed.YoungClears(id)
 			}

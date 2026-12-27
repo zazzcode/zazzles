@@ -70,6 +70,38 @@ func TestAgedFix(t *testing.T) {
 	}
 }
 
+// One CVE with two records: one names the fixed version 2.0 and the other the last affected 1.33. It decides the
+// target, though its whole record names no fixed version. So a young 2.0 is named, with and without an older target.
+func TestAgedFixOfTwoRecords(t *testing.T) {
+	for _, c := range []struct {
+		name, at2, at3 string // the times of 2.0 and 3.0, "" for a release that is not listed
+		want           string // target, too new, open for the young one alone
+	}{
+		{"2.0 is old", old, "", "2.0 [] false"},
+		{"2.0 is young", young, "", " [2.0] true"},
+		{"2.0 is young and 3.0 is old", young, old, "3.0 [2.0] false"},
+	} {
+		l := model.Library{Name: "org.yaml:snakeyaml", Version: "1.33", Advisories: []model.Advisory{advisoryOf("CVE-2026-1111", "1.33", "<2.0 || <=1.33")}}
+		r := inventory.Releases{Name: l.Name, Versions: []string{"1.33", "2.0"}, Changed: young}
+		r.SetPublishTime("2.0", c.at2)
+		if c.at3 != "" {
+			r.Versions = append(r.Versions, "3.0")
+			r.SetPublishTime("3.0", c.at3)
+		}
+		l.Fix, _ = agedFix(l, r, day)
+		names := []string{}
+		for _, n := range l.Fix.TooNew {
+			names = append(names, n.Target)
+			if !slices.Equal(n.Clears, []string{"CVE-2026-1111"}) {
+				t.Errorf("%s: %+v", c.name, n)
+			}
+		}
+		if got := fmt.Sprint(l.Fix.Target, " ", names, " ", l.OnlyYoungClears(l.Advisories[0])); got != c.want || l.Fix.AgeReason != "" {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // What young releases need is asked, in their order and no more often than the bound.
 func TestReadTimesBound(t *testing.T) {
 	versions := []string{"1"}
@@ -108,15 +140,19 @@ func TestReadTimesBound(t *testing.T) {
 }
 
 // The rule, on random ranges: releases that are too young do not change the answer among the others, the saved
-// times are enough to give it again, and each advisory that a young release alone clears has one that is named.
+// times are enough to give it again, a young release that would be the target is named, and so is one for each advisory
+// that names a fix and that young releases alone leave out. Ranges overlap, and end in a fixed or in a last affected version.
 func TestYoungReleasesChangeNothing(t *testing.T) {
 	random := rand.New(rand.NewPCG(37, 1))
-	conflicts := 0
+	conflicts, mixed := 0, 0
 	for n := range 3000 {
 		l, all := model.Library{Name: "g:a", Version: "1.0"}, []string{"1.1", "1.2", "1.3", "1.4", "1.5", "1.6"}
 		for k := range 1 + random.IntN(3) {
 			end := 1 + random.IntN(6)
 			affected := fmt.Sprintf("<1.%d", end)
+			if random.IntN(2) == 0 { // another record of the same advisory
+				affected += fmt.Sprintf(" || <%s1.%d", []string{"", "="}[random.IntN(2)], random.IntN(7))
+			}
 			if start := end + 1 + random.IntN(3); start < 7 {
 				affected += fmt.Sprintf(" || >=1.%d <1.%d", start, start+1+random.IntN(2))
 			}
@@ -141,19 +177,28 @@ func TestYoungReleasesChangeNothing(t *testing.T) {
 		if got.Target != want.Target || !slices.Equal(got.Unresolved, want.Unresolved) || got.AgeReason != "" {
 			t.Fatalf("%d: %+v\n got %+v\nwant %+v\ntimes %v", n, l.Advisories, got, want, times)
 		}
-		if first, _ := publishedFix(l, all); first.Target == "" && got.Target != "" {
+		first, _ := publishedFix(l, all)
+		if first.Target == "" && got.Target != "" {
 			conflicts++
+		}
+		if first.Target != "" && times[first.Target] == young {
+			if len(got.TooNew) == 0 || got.TooNew[0].Target != first.Target {
+				t.Fatalf("%d: the young %s is left out and not named: %+v\n%+v", n, first.Target, l.Advisories, got)
+			}
+			if slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return a.Patched == "" && resolves(l.Version, a, first.Target) }) {
+				mixed++
+			}
 		}
 		for _, id := range got.Unresolved {
 			a := l.Advisories[slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return a.IDs[0] == id })]
-			alone := !slices.ContainsFunc(admitted, func(v string) bool { return clears(a, v) })
-			if alone && slices.ContainsFunc(all, func(v string) bool { return clears(a, v) }) && !got.YoungClears(id) {
+			alone := !slices.ContainsFunc(admitted, func(v string) bool { return resolves(l.Version, a, v) })
+			if alone && slices.ContainsFunc(all, func(v string) bool { return resolves(l.Version, a, v) }) && !got.YoungClears(id) {
 				t.Fatalf("%d: only a young release clears %s, and none is named: %+v", n, id, got)
 			}
 		}
 	}
-	if conflicts == 0 {
-		t.Error("no case in which a young release takes the target away")
+	if conflicts == 0 || mixed == 0 {
+		t.Errorf("%d cases in which a young release takes the target away, %d in which an advisory of a young target ends in both ways", conflicts, mixed)
 	}
 }
 

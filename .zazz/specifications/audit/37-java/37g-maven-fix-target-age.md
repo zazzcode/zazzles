@@ -58,7 +58,10 @@ Measured on 2026-12-26 against `repo.maven.apache.org`, with public coordinates 
   rests on a few releases, and without any other release it is the same: on the target, or, without one, on the lowest release that clears each
   deciding advisory. While the answer rests on a release that is too young, that release is taken out and the question is asked again. Why not the target alone: a young
   release can make a second advisory decide that no older release clears together with the first, and so take away an old target.
-- **What is kept.** `fix.too_new` lists each release that was taken out and clears an advisory that none before it in the list clears. Two releases can each clear
+- **What is kept.** `fix.too_new` lists each release that was taken out and clears an advisory that none before it in the list clears. "Clears" is here the test by which
+  the answer rests on a release: the advisory names a fixed version for the installed one, and no range of it holds the release. So the first release that is taken out is always listed.
+  `fix.unresolved` asks for more: when another range that holds the installed version ends in a last affected version, the whole record does not confirm the fix, and the advisory stays
+  unresolved also for a target outside its ranges. The texts then do not say that the target leaves it open. Two releases can each clear
   another advisory, so one entry would lose the second. An older release that clears only a part of the
   advisories becomes the target with the rest unresolved: the framework's Option A beside its Option B.
 - **Which releases are asked.** Those that the answer rests on, one after the other. **Bound:** ten
@@ -123,7 +126,7 @@ Tests are in `audit/cli` unless a package is named. Times come from a stub of th
 | # | Criterion | Proof |
 |---|---|---|
 | 1 | The lowest clearing release is young and a higher one is old: the older one is the target, and the young one is named with its three facts in `findings.json`, the page, the digest and the summary | `TestMavenFixTooYoung`; `TestAgedFix` in `internal/parse/maveninv` |
-| 2 | Only a young release clears: no target; the page, the digest, the summary and a limit say so and name it. No text says that no release clears | the same two |
+| 2 | Only a young release clears: no target; the page, the digest, the summary and a limit say so and name it. No text says that no release clears. This holds too when the records of one advisory end in a fixed and in a last affected version | the same two, `TestAgedFixOfTwoRecords`, `TestMavenYoungReleaseOfTwoRecords` |
 | 3 | An older release clears a part: it is the target, the rest is unresolved, and the text says what only the young one clears | `TestAgedFix`, `TestMavenFixTooYoung` |
 | 4 | An unknown time marks the target, also when the read fails; the project stays `audited` | `TestMavenFixTooYoung`, `TestAgedFix` |
 | 5 | A list older than the minimum: no request for a release | `TestMavenOldListAsksNoTime` |
@@ -134,7 +137,7 @@ Tests are in `audit/cli` unless a package is named. Times come from a stub of th
 | 10 | An inventory without `releases_at` gives the findings that it gave before | the golden and replay tests, unchanged |
 | 11 | The saved inventory refuses times that are not in one form, not sorted, or of a release that is not listed | `TestReleaseTimes` in `internal/inventory` |
 | 12 | The reason beside a package does not say that no release clears what the young one clears, and the text about it stays short | `TestFixReasonBesideYoungRelease` in `internal/report`, `TestTooNewRowsAreBounded` in `internal/model`, `TestMavenNextReleaseAge` |
-| 13 | A release that is too young does not change the answer among the others, on random ranges; the times that were read are enough to give it again | `TestYoungReleasesChangeNothing` in `internal/parse/maveninv`, `TestMavenYoungReleaseTakesNoTarget` |
+| 13 | A release that is too young does not change the answer among the others, on random ranges that overlap and end in both ways; one that would be the target is named; the times that were read are enough to give it again | `TestYoungReleasesChangeNothing` in `internal/parse/maveninv`, `TestMavenYoungReleaseTakesNoTarget` |
 | 14 | An `enrich` step changes no target of a Java project. A comparison reports no change of its minimum after such a step, or when all its packages were repaired | `TestMavenMinimumAfterEnrich`, `TestMavenMinimumOfCleanProject` |
 | 15 | After the first failed read, no other release is asked | `TestMavenFailedTimeEndsTheQuestions` |
 

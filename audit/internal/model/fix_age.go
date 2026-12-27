@@ -29,6 +29,16 @@ func (f Fix) YoungClears(id string) bool {
 	return slices.ContainsFunc(f.TooNew, func(t TooNew) bool { return t.ClearsID(id) })
 }
 
+// OnlyYoungClears reports whether a release that is too new clears an advisory that the target leaves open. An
+// advisory whose ranges end in different ways can be unresolved though they do not hold the target.
+func (l Library) OnlyYoungClears(a Advisory) bool {
+	if !l.Fix.YoungClears(a.IDs[0]) || !slices.Contains(l.Fix.Unresolved, a.IDs[0]) {
+		return false
+	}
+	inside, understood := MavenMatchRange(l.Fix.Target, a.Affected)
+	return l.Fix.Target == "" || inside || !understood
+}
+
 // maxNamedAdvisories bounds the IDs that a text about a release names.
 const maxNamedAdvisories = 5
 
@@ -37,7 +47,7 @@ func TooNewRows(l Library) []string {
 	var rows []string
 	for _, t := range l.Fix.TooNew {
 		rows = append(rows, fmt.Sprintf("%s was published %s and can be installed from %s (%s%s; %s)", codeSpan(l.Name+" "+t.Target), codeSpan(t.Published), codeSpan(t.InstallableAt),
-			stepSize(t.Change, "%s; "), clearsText(l, t), besideText(l.Fix, t)))
+			stepSize(t.Change, "%s; "), clearsText(l, t), besideText(l, t)))
 	}
 	return rows
 }
@@ -47,7 +57,7 @@ func FixAgeText(l Library) string {
 	var texts []string
 	for _, t := range l.Fix.TooNew {
 		texts = append(texts, fmt.Sprintf("Too new to install: %s%s was published %s and can be installed from %s. It %s; %s.", codeSpan(t.Target), stepSize(t.Change, " (%s)"),
-			codeSpan(t.Published), codeSpan(t.InstallableAt), clearsText(l, t), besideText(l.Fix, t)))
+			codeSpan(t.Published), codeSpan(t.InstallableAt), clearsText(l, t), besideText(l, t)))
 	}
 	switch {
 	case l.Fix.AgeReason == "":
@@ -81,14 +91,15 @@ func clearsText(l Library, t TooNew) string {
 }
 
 // besideText compares a release that is too new with the fix target.
-func besideText(f Fix, t TooNew) string {
+func besideText(l Library, t TooNew) string {
+	f := l.Fix
 	if f.Target == "" {
 		return "no older release is a fix target"
 	}
 	target := "the fix target " + codeSpan(f.Target) + stepSize(f.Change, " (%s)")
 	var open []string
-	for _, id := range f.Unresolved {
-		if t.ClearsID(id) {
+	for _, a := range l.Advisories {
+		if id := a.IDs[0]; t.ClearsID(id) && l.OnlyYoungClears(a) {
 			open = append(open, codeSpan(id))
 		}
 	}

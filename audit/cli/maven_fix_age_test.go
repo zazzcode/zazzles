@@ -263,6 +263,7 @@ func TestGradleFixTooYoung(t *testing.T) {
 
 // oneProbe is a run of the probe with other releases and advisories of one package, whose list changed ten hours
 // before the run. An advisory is its ranges, such as "0 <1.34, 2.0 <2.1"; "0 <=1.33" ends in a last affected version.
+// " & " stands between the records of one CVE.
 func oneProbe(t *testing.T, versions []string, times map[string]string, advisories []string, args ...string) (out string, asked []string) {
 	t.Helper()
 	const name = "org.yaml:snakeyaml"
@@ -272,17 +273,23 @@ func oneProbe(t *testing.T, versions []string, times map[string]string, advisori
 	}
 	var records []any
 	for n, advisory := range advisories {
-		var events []any
-		for _, part := range strings.Split(advisory, ", ") {
-			start, end, _ := strings.Cut(part, " <")
-			kind := "fixed"
-			if last, ok := strings.CutPrefix(end, "="); ok {
-				kind, end = "last_affected", last
+		for _, record := range strings.Split(advisory, " & ") {
+			var events []any
+			for _, part := range strings.Split(record, ", ") {
+				start, end, _ := strings.Cut(part, " <")
+				kind := "fixed"
+				if last, ok := strings.CutPrefix(end, "="); ok {
+					kind, end = "last_affected", last
+				}
+				events = append(events, map[string]any{"introduced": start}, map[string]any{kind: end})
 			}
-			events = append(events, map[string]any{"introduced": start}, map[string]any{kind: end})
+			row := map[string]any{"id": fmt.Sprintf("GHSA-%d222-2222-2222", len(records)+2), "affected": []any{map[string]any{
+				"package": map[string]any{"ecosystem": "Maven", "name": name}, "ranges": []any{map[string]any{"type": "ECOSYSTEM", "events": events}}}}}
+			if strings.Contains(advisory, " & ") {
+				row["aliases"] = []string{fmt.Sprintf("CVE-2026-%d", 1111+n)}
+			}
+			records = append(records, row)
 		}
-		records = append(records, map[string]any{"id": fmt.Sprintf("GHSA-%d222-2222-2222", n+2), "affected": []any{map[string]any{
-			"package": map[string]any{"ecosystem": "Maven", "name": name}, "ranges": []any{map[string]any{"type": "ECOSYSTEM", "events": events}}}}})
 	}
 	for _, row := range scan["results"].([]any)[0].(map[string]any)["packages"].([]any) {
 		if row := row.(map[string]any); row["package"].(map[string]any)["name"] == name {
@@ -320,6 +327,45 @@ func TestMavenYoungReleaseTakesNoTarget(t *testing.T) {
 	}
 	if len(asked) != 2 {
 		t.Errorf("asked for %q", asked)
+	}
+}
+
+// One CVE has a record that names the fix 2.0 and one that gives the last affected 1.33. A young 2.0 is named in every
+// report, and none says that no release clears.
+func TestMavenYoungReleaseOfTwoRecords(t *testing.T) {
+	parallel(t)
+	const tooNew = "2.0 was published " + youngRelease + " and can be installed from " + youngUntil + " (major; clears 1 of 1 advisory; "
+	for _, c := range []struct {
+		name     string
+		versions []string
+		times    map[string]string
+		target   string
+		row      string // in the digest and the summary
+	}{
+		{"2.0 is old", []string{"1.33", "2.0"}, map[string]string{"2.0": oldRelease}, "2.0", ""},
+		{"2.0 is young", []string{"1.33", "2.0"}, map[string]string{"2.0": youngRelease}, "", tooNew + "no older release is a fix target)"},
+		{"3.0 is old", []string{"1.33", "2.0", "3.0"}, map[string]string{"2.0": youngRelease, "3.0": oldRelease}, "3.0", tooNew + "the fix target 3.0 (major) clears the same)"},
+	} {
+		out, _ := oneProbe(t, c.versions, c.times, []string{"0 <2.0 & 0 <=1.33"})
+		fix := snakeyaml(t, out)
+		if fix.Target != c.target || (len(fix.TooNew) == 1 && fix.TooNew[0].Target == "2.0") != (c.row != "") {
+			t.Errorf("%s: %+v", c.name, fix)
+		}
+		for name, text := range mavenReports(t, out) {
+			if name != "report.html" && !strings.Contains(text, c.row) {
+				t.Errorf("%s: %s does not say %q", c.name, name, c.row)
+			}
+			if (strings.Contains(text, "Too new to install: 2.0 (major)") || strings.Contains(text, "Fixes too new to install")) != (c.row != "") {
+				t.Errorf("%s: %s names 2.0 as too new, or does not", c.name, name)
+			}
+			if strings.Contains(text, "clears all such advisories") {
+				t.Errorf("%s: %s says that no release clears", c.name, name)
+			}
+			// The target is outside the ranges too, and the page still says why the advisory is unresolved.
+			if name == "report.html" && c.target != "" && !strings.Contains(text, "has ranges that do not hold the target") {
+				t.Errorf("%s: the page does not say why the advisory is unresolved", c.name)
+			}
+		}
 	}
 }
 

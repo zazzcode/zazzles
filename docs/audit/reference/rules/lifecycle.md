@@ -73,8 +73,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   records one measured release:
   ``{"schema": "zazzles.audit.runtime-observation/v1", "project": "services/api", "environment": "production", "runtime": "python", "version": "3.11.9"}``.
   The project must be recognized, of the runtime's ecosystem and not excluded by `--ecosystems`,
-  and `version` an exact release. For Java it is what `java -version` prints, also `25` or `21+35`, the first
-  release of a line.
+  and `version` an exact release. For Java it is the version number that `java -version` prints, also `25` or
+  `21+35`, the first release of a line, without a word such as `-internal` and without a distribution's build such as
+  `+9-Ubuntu-122.04`.
   A project, runtime and environment may be measured once across `--runtime-evidence` and
   `--php-runtime-evidence`, whose `php` value also yields this row.
 - **Replay.** Replay derives the rows again from the saved declarations, snapshot and

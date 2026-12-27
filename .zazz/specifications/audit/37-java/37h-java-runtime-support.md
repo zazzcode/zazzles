@@ -227,8 +227,8 @@ names every vendor with its line in an optional list.
    name, or a name of the table whose number is Java's. Any other name, also one that the table does not have, gives no
    line: the declaration is `unsupported_syntax`, with its place and its text as it stands, and its row is `unknown`
    when nothing else names a line. A measured release with such a name is refused. A word of the version or of its
-   packaging is no name: `ea`, `LTS`, a build such as `b10`, `fx` and `crac` after the number. Every other word is
-   treated as a name. *Why the rule and not a longer list:*
+   packaging is no name: `ea`, `LTS`, a build of digits such as `b10`, `fx` and `crac` after the number. Every other
+   word is treated as a name, also one that is joined to the digits of a build. *Why the rule and not a longer list:*
    products are added, and a number that is read wrongly makes a supported Java `eol` and the raise `required`. A name
    that is missing here can only make a row `unknown`. From slice 2 on a listed name also gives the vendor, also when its
    number is the product's.

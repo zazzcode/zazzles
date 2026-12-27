@@ -96,7 +96,8 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 var javaRelease = regexp.MustCompile(`^[0-9A-Za-z._+-]{1,64}$`)
 
 // exactRelease reports a measured release that names one release of its runtime: a semantic
-// version, or for Java what java -version prints, such as 17.0.9, 1.8.0_402 or 21+35. The first
+// version, or for Java the version number that java -version prints, such as 17.0.9, 1.8.0_402 or
+// 21+35, without a name that is not listed. The first
 // release of a line has the line's own number, 25, so that is a release here.
 func exactRelease(runtime, version string) bool {
 	if runtime != "java" {

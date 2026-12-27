@@ -67,15 +67,18 @@ func TestJavaLine(t *testing.T) {
 		{"graalvm-ce-java11-21.3.0", "", false}, {"${jdk.level}", "", false},
 		// The number of these names is the product's. The first two hold Java 21.
 		{"23.1.13.1+1-nik", "", false}, {"23.1.13.1-fx+1-nik", "", false}, {"24.2.0.0-mandrel", "", false}, {"graalvm-19.0.0", "", false},
-		{"mandrel-23.1.6.0-Final+java21", "", false},
+		{"mandrel-23.1.6.0-Final+java21", "", false}, {"22.3.1.fx-nik", "", false},
 		// Names that no list has, also beside a listed one.
 		{"25-acmejdk", "", false}, {"acme-jdk-17.0.9", "", false}, {"temurin-acme-17.0.9", "", false}, {"temurin-17.0.9-acme", "", false},
 		{"acme-17.0.9-tem", "", false}, {"17.0.9+9-Acme-1", "", false}, {"jre-17", "", false}, {"22.3.1+java17", "", false},
+		// A name that is joined to the digits of the build is a name too.
+		{"23.1.13.1+1nik", "", false}, {"23.1.13.1+1_nik", "", false}, {"22.3.1+17.java11", "", false},
 		// Words of the version and of its packaging are no names.
 		{"25+36-LTS", "25", false}, {"17.0.9+11-LTS-201", "17", true}, {"28.0.0.0+ea.29-open", "28", true}, {"22-ea+31", "22", false},
 		{"21.0.13.1-crac+6-librca", "21", true}, {"11.0.33.0-fx+10-zulu", "11", true}, {"zulu-jre-javafx-8.50.0.21", "8", true},
 		{"semeru-openj9-8u302-b08_openj9-0.27.0", "8", true}, {"adoptopenjdk-jre-openj9-large_heap-11.0.11+9", "11", true},
 		{"kona-17.0.19.b1", "17", true}, {"jetbrains-jre-21.0.7b1034.51", "21", true}, {"25.6.5.1-graalce", "25", true},
+		{"17.0.12.fx-zulu", "17", true}, {"14.0.2.fx-librca", "14", true}, {"21.0.5.crac-zulu", "21", true},
 	} {
 		if line, exact := JavaLine(tc.version); line != tc.line || exact != tc.exact {
 			t.Errorf("%q: line %q exact %t, want %q %t", tc.version, line, exact, tc.line, tc.exact)
@@ -101,6 +104,9 @@ func TestJavaVendorNames(t *testing.T) {
 	}
 	for _, name := range prefixes {
 		texts = append(texts, name+"-17.0.21", name+"-musl-17.0.21+10", strings.ToUpper(name)+"-17.0.21")
+	}
+	for _, word := range strings.Fields("jre musl openj9 large_heap certified javafx crac lite fiber") {
+		texts = append(texts, "zulu-"+word+"-17.0.21")
 	}
 	for _, text := range texts {
 		if line, exact := JavaLine(text); line != "17" || !exact {

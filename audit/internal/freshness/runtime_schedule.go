@@ -16,9 +16,10 @@ var (
 	majorMinor = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)(?:\.|$)`)
 	// javaVersion is a Java version with its optional prefix and suffix: 8, 1.8, 1.8.0_292, 8u292-b10,
 	// 21-ea, 21.0.2-tem or temurin-21.0.2+13. Before Java 9 the line is the second number. After the
-	// number only a build, ea, lts, fx and crac are words of the version; any other word is a name.
+	// number only a build of digits, ea, lts, fx and crac are words of the version; any other word,
+	// also one that is joined to the build's digits, is a name.
 	javaVersion = regexp.MustCompile(`^(?:([a-z][a-z0-9_]*(?:-[a-z][a-z0-9_]*)*)-)?(?:1\.)?([1-9][0-9]*)((?:\.[0-9]+)*(?:[_u][0-9]+)?)(?:\.?b[0-9][0-9.]*)?` +
-		`(?:[-+](?:b?[0-9][^\s+-]*|ea(?:\.[0-9]+)*|lts|fx|crac))*(?:-([a-z][a-z0-9_]*))?$`)
+		`(?:\.(?:fx|crac)|[-+](?:b?[0-9][0-9._]*(?:lts|openj9)?|ea(?:\.[0-9]+)*|lts|fx|crac))*(?:-([a-z][a-z0-9_]*))?$`)
 	// javaPackaging are the words that asdf-java writes between a vendor and the number.
 	javaPackaging = regexp.MustCompile(`(?:-(?:jre|musl|openj9|large_heap|certified|javafx|crac|lite|fiber))+$`)
 	majorOnly     = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)

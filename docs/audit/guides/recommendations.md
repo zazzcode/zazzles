@@ -32,10 +32,11 @@ a fix target for each vulnerable package, or the reason why there is none.
   --remediation-facts --out ./audit-candidates
 ```
 
-By default, Audit waits one day before recommending an npm, pnpm or Yarn release.
+By default, Audit waits one day before recommending an npm, pnpm, Yarn, Maven or Gradle release.
 This gives registries time to withdraw compromised releases.
 A project's own longer minimum, such as pnpm 11's default, `minimumReleaseAge`, Yarn's `npmMinimalAgeGate` or Yarn 4.15's default, also applies.
-A fix that is still too new is shown as blocked with its publish time. Use
+A fix that is still too new is shown as blocked with its publish time. For Maven and Gradle it is named beside the
+[fix target](../reference/rules/ecosystems.md#age-of-a-fix-target), also without `--remediation-facts`. Use
 `--min-release-age 72h` to wait longer or `--min-release-age 0` to turn the floor off.
 [Release-age rule](../reference/rules/candidates.md#release-age) ·
 [What the pull request for such a fix looks like](../../remediation/audit/choosing-an-upgrade.md#wait-a-day-before-using-a-new-release)

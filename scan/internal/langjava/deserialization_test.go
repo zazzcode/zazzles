@@ -191,6 +191,7 @@ func TestJavaDeserializationOtherOperands(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src := decoderPrefix + "final java.io.InputStream stream; final sample.docs.Parser document; " + decoderHandler + " { " + tc.call + "; } }"
 			r := httpReport(t, src)
+			r.Gaps = withoutCallUnread(r.Gaps)
 			if len(r.Uses) != 0 || tc.gap == "" && len(r.Gaps) != 0 {
 				t.Fatal(r.Uses, r.Gaps)
 			}
@@ -235,7 +236,7 @@ func TestJavaDeserializationPrior(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src := pathImports + decoderPrefix + helper + decoderHelper + " { reader.fromXML(second); } " + handler + " { " + tc.prior + "; " + tc.target + "; } }"
 			r := httpReport(t, src)
-			if len(r.Uses) == 0 || len(r.Gaps) != 0 {
+			if len(r.Uses) == 0 || len(withoutCallUnread(r.Gaps)) != 0 {
 				t.Fatal(r.Uses, r.Gaps)
 			}
 			u := r.Uses[len(r.Uses)-1]

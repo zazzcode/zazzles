@@ -59,6 +59,15 @@ func TestReleaseDocument(t *testing.T) {
 	if got := ReleaseDocument("org.yaml:snakeyaml", "../1"); got != "" {
 		t.Error(got)
 	}
+	if got := ReleaseFolder("org.yaml:snakeyaml", "1.33"); got != "org/yaml/snakeyaml/1.33/" {
+		t.Error(got)
+	}
+	if got := ReleaseFolder("org.yaml:snakeyaml", "../1"); got != "" {
+		t.Error(got)
+	}
+	if got := ReleaseList("org.yaml:snakeyaml"); got != "org/yaml/snakeyaml/maven-metadata.xml" {
+		t.Error(got)
+	}
 }
 
 func TestModified(t *testing.T) {

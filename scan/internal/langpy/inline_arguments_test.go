@@ -314,6 +314,7 @@ func TestPythonInlineArgumentsWrittenText(t *testing.T) {
 		{"literals next to each other", "", "", "('<p>'\n        # the value\n        '{{ q }}</p>')", true},
 		{"literals joined", "", "", "'<p>' + '{{ q }}</p>'", true},
 		{"name", "", one, "T", true},
+		{"grouped name", "", one, "(T)", true},
 		{"name with a type", "", "    T: str = " + text + "\n", "T", true},
 		{"name of joined literals", "", "    T = ('<p>' '{{ q }}</p>')\n", "T", true},
 		{"name that is read", "", one + "    log(T, T.strip(), len(T))\n", "T", true},
@@ -332,6 +333,7 @@ func TestPythonInlineArgumentsWrittenText(t *testing.T) {
 		{"matched", "", "    t = " + text + "\n    match load():\n        case t:\n            pass\n", "t", false},
 		{"opened", "", "    t = " + text + "\n    with load() as t:\n        pass\n", "t", false},
 		{"loop variable of the call", "T = " + text + "\n", "    [T for T in load()]\n", "T", false},
+		{"named in the function without a value", "T = " + text + "\n", "    T: str\n", "T", false},
 		{"deleted", "", "    t = " + text + "\n    del t\n", "t", false},
 		{"element", "", "    d = {'t': " + text + "}\n    d['t'] = load()\n", "d['t']", false},
 		{"fallback of the file", "try:\n    T = open('page.html').read()\nexcept OSError:\n    T = " + text + "\n", "", "T", false},
@@ -339,6 +341,8 @@ func TestPythonInlineArgumentsWrittenText(t *testing.T) {
 		{"loop variable of the file", "for T in " + text + ":\n    pass\n", "", "T", false},
 		{"set by another function", "T = " + text + "\ndef change():\n    global T\n    T = load()\n", "", "T", false},
 		{"set by an import *", "T = " + text + "\nfrom other import *\n", "", "T", false},
+		{"set by an import * or else here", "try:\n    from pages import *\nexcept ImportError:\n    T = " + text + "\n", "", "T", false},
+		{"set here in a branch after an import *", "from pages import *\nif load():\n    T = " + text + "\n", "", "T", false},
 		{"set by another file", "PAGE = " + text + "\n", "", "PAGE", false},
 		{"set by its text", "T = " + text + "\nglobals()['T'] = load()\n", "", "T", false},
 		// Limits: these are constant, and the rule does not ask for them.
@@ -348,12 +352,18 @@ func TestPythonInlineArgumentsWrittenText(t *testing.T) {
 		{"text of a method", "", one, "T.strip()", false},
 		{"formatted", "", "", "'<p>%s{{ q }}</p>' % 'x'", false},
 		{"constant of another file", "from pages import CARD\n", "", "CARD", false},
+		{"set after an import *", "from pages import *\nT = " + text + "\n", "", "T", false},
+		{"mix of both joins", "", "", "'<p>' + ('{{ q }}' '</p>')", false},
+		{"formatted without a value", "", "", "f'<p>{{{{ q }}}}</p>'", false},
+		{"next to a part with a value", "", "", "('<p>{{ q }}' f'{load()}')", false},
+		{"entry of a container of the file", "D = {'t': " + text + "}\n", "", "D['t']", false},
+		{"attribute of a class", "class Page:\n    t = " + text + "\n", "", "Page.t", false},
 		{"same name in another function", "T = " + text + "\ndef other():\n    T = 1\n", "", "T", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			files["setup.py"] = "import app\napp.PAGE = load()\n"
-			for _, args := range []string{"source=" + tc.text + ", **{'q': q}", "**{'source': " + tc.text + ", 'q': q}", "**{'q': q}, **{'source': " + tc.text + "}"} {
-				files["app.py"] = aroundFlask + tc.module + "@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + tc.body + "    return render_template_string(" + args + ")\n"
+			for _, args := range []string{"source=" + tc.text + ", **{'q': q}", "source=" + tc.text + ", **ctx", "**{'source': " + tc.text + ", 'q': q}", "**{'q': q}, **{'source': " + tc.text + "}"} {
+				files["app.py"] = aroundFlask + tc.module + "@app.get('/v0')\ndef v0():\n    q = request.args['q']\n    ctx = {'q': q}\n" + tc.body + "    return render_template_string(" + args + ")\n"
 				r := pythonReport(t, files)
 				gap := slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
 					return e.Name == "GET /v0" && gapKind(e.Gaps, "template_parse_unresolved")
@@ -361,6 +371,59 @@ func TestPythonInlineArgumentsWrittenText(t *testing.T) {
 				raw := slices.ContainsFunc(xssUses(r), func(u analysis.CandidateUse) bool { return u.XSS.Protection == "raw" })
 				if kept := len(usesOf(r, "template_injection_candidate", "")) > 0; gap == tc.known || kept == tc.known || raw == tc.known {
 					t.Errorf("%s: gap %v, template record %v, raw %v, want each %v", args, gap, kept, raw, !tc.known)
+				}
+			}
+		})
+	}
+}
+
+// The reader has the source text of a literal. It is known when the escapes in it change no tag of
+// the template, and do not take an output out of plain HTML. By position the record is the one of
+// the text as it is spelled, as before, and the gap says that Python can have another one.
+func TestPythonInlineArgumentsEscapedText(t *testing.T) {
+	const encoded, unknown = "GET /v0 xss=encoded", "GET /v0 xss=unknown"
+	for _, tc := range []struct {
+		name, text, want string
+		known            bool
+	}{
+		{"end of a line", `'<p>{{ q }}</p>\n'`, encoded, true},
+		{"space before a tag", `'<p>\n\t{{ q }}\n</p>'`, encoded, true},
+		{"quotes", `'<a class=\"x\">it\'s {{ q }}</a>'`, encoded, true},
+		{"quotes around an output", `'<a class=\"{{ q }}\">x</a>'`, unknown, true},
+		{"character", `'<p>\u2014 \xa9 {{ q }}</p>'`, encoded, true},
+		{"backslash", `'<p>C:\\x {{ q }}</p>'`, encoded, true},
+		{"no escape", `'<p>\d {{ q }}</p>'`, encoded, true},
+		{"line that goes on", "'''\\\n<p>{{ q }}</p>\\n'''", encoded, true},
+		{"raw literal", `r'{{ q }}\x7b\x7b q|safe \x7d\x7d'`, encoded, true},
+		{"joined", `'<p>\n' + '{{ q }}</p>\n'`, encoded, true},
+		{"output after the others", `'{{ q }}\x7b\x7b q|safe \x7d\x7d'`, encoded, false},
+		{"output with one escape", `'{{ q }}\u007b{ q|safe }}'`, encoded, false},
+		{"octal", `'{{ q }}\173{ q|safe }}'`, encoded, false},
+		{"tag", `'{\x25 autoescape false %}{{ q }}'`, encoded, false},
+		{"tag over two lines", "'{\\\n% autoescape false %}{{ q }}'", encoded, false},
+		{"filter", `'{{ q|s\x61fe }}'`, unknown, false},
+		{"in the second of two", `'{{ q }}' + '\x7b{ q|safe }}'`, encoded, false},
+		{"half of a tag in the first of two", `'\N{LEFT CURLY BRACKET}' + '{ q|safe }}{{ q }}'`, encoded, false},
+		{"script", `'\x3cscript>{{ q }}</script>'`, encoded, false},
+		{"handler of an event", `'<a\nonclick="{{ q }}">x</a>'`, encoded, false},
+		// Limits: the page is the same, and the reader does not say so.
+		{"character by its name", `'<p>\N{COPYRIGHT SIGN} {{ q }}</p>'`, encoded, false},
+		{"short octal", `'<p>\0 {{ q }}</p>'`, encoded, false},
+		{"quotes in a tag", `'<a href="{{ url_for(\'home\') }}">{{ q }}</a>'`, encoded, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			start := aroundFlask + "@app.get('/v0')\ndef v0():\n    q = request.args['q']\n    ctx = {'q': q}\n    return render_template_string("
+			for _, args := range []string{tc.text + ", q=q", "source=" + tc.text + ", **{'q': q}", "source=" + tc.text + ", **ctx", "**{'source': " + tc.text + ", 'q': q}"} {
+				want, named := tc.want, !strings.HasPrefix(args, tc.text)
+				if named && !tc.known {
+					want += " xss=raw"
+				}
+				r := checkEntries(t, start+args+")\n", want)
+				gap := slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
+					return e.Name == "GET /v0" && gapKind(e.Gaps, "template_parse_unresolved")
+				})
+				if kept := len(usesOf(r, "template_injection_candidate", "")) == 1; gap == tc.known || kept != (named && !tc.known) {
+					t.Errorf("%s: gap %v, template record %v", args, gap, kept)
 				}
 			}
 		})

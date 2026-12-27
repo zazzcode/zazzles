@@ -8,9 +8,9 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 
 ## Acceptance
 
-1. Read positional and named source consistently for both HTML and template-source records. A data argument alone cannot supply the source.
-2. Resolve a literal or assigned dictionary passed with `**`, including beside a named source. Preserve the output's filter and ordinary autoescape.
-3. Keep a gap at the render call on its own route when the mapping is not fully read. Preserve the values that were read.
+1. Read positional and named source consistently for both HTML and template-source records. A data argument alone cannot supply the source (`TestPythonInlineArguments`).
+2. Resolve a literal or assigned dictionary passed with `**`, including beside a named source. Preserve the output's filter and ordinary autoescape (`TestPythonInlineArgumentsOnlyDictionary`).
+3. Keep a gap at the render call on its own route when the mapping is not fully read. Preserve the values that were read (`TestPythonInlineArgumentsOtherHandler`, `TestPythonInlineArgumentsEntries`).
 
 ## The rule
 
@@ -50,10 +50,15 @@ What follows from "keep and add":
 
 **The template text.** The rule for the mapping holds for the text. It is known in two forms only:
 
-1. a string literal, or literals next to each other or joined with `+`, written in the call or as a key of a read mapping;
+1. a string literal, literals next to each other, or literals joined with `+` (not a mix of both), written in the call or as a key of a read mapping;
 2. a name with exactly **one** binding, to such a text. For a name of the function, no other binding stands in
    that function. For a name of the file, none stands anywhere in the file, and no code of the project
-   assigns to an attribute of that name.
+   assigns to an attribute of that name. An `import *` counts as a binding of every name of the file, wherever it stands.
+
+The reader has a literal as the source spells it, so an escape could hide a tag. A literal that is not raw and has
+a backslash is known only when the text that Python has shows the same page: every `{{ … }}` and `{% … %}` is
+the same, character by character, and no output that the source shows in plain HTML stands in a script, an event
+handler or another place where escaping is not enough. An escape that the reader does not decode is not known.
 
 A text cannot change, so reads do not count. Every form that is not known to only read a name is a binding, so
 there is no list of ways to set one. The value that the reader has is not asked: it can be one of several texts
@@ -81,13 +86,19 @@ wrong guess can cost precision and cannot hide a change.
 ## Limits
 
 Those that open a mapping are gaps, pinned in `TestPythonInlineArgumentsOnlyDictionary` or `TestPythonInlineArgumentsEntries`.
-Those of the text are gaps too, pinned in `TestPythonInlineArgumentsWrittenText`.
+Those of the text are gaps too, pinned in `TestPythonInlineArgumentsWrittenText` or `TestPythonInlineArgumentsEscapedText`.
 
 - Ordinary texts that are constant and are not accepted: the result of a call or a method (`dedent(T)`, `T.strip()`),
   a formatted text (`'a' % x`), a join with a name (`H + '<p>…'`), a name of a name (`t = T`), a constant that is imported
   from another file of the project, a text of the function around, and a name of the file that another function also
   uses for a variable of its own. The records are those of `stage`.
-- Code of another file that sets a name of this one by its text (`setattr(pages, 'CARD', …)`) is not seen.
+- A mix of both joins (`'a' + ('b' 'c')`), an entry of a container (`D['t']`), an attribute of a class (`Page.t`)
+  and an f-string without values are constant and not accepted either.
+- A name of the file is not known when the file has an `import *` anywhere, also when an unconditional `T = '…'` follows it.
+- An escape inside a tag is not accepted, also when the page is the same: `{{ url_for(\'home\') }}` in a text with single
+  quotes. Nor is a character by its name (`\N{…}`) or an octal escape of one or two digits. By position the record stays the one of `stage`.
+- A name that is set through a namespace object (`setattr(pages, 'CARD', …)`, `sys.modules[…].__dict__`) or through an
+  alias of `exec` or `globals` is not seen.
 
 - The name is another variable in a class body, a function inside, a parameter or a comprehension of the
   same function. The mapping is reported as open although it did not change (review 3 found the class body).
@@ -110,18 +121,18 @@ Those of the text are gaps too, pinned in `TestPythonInlineArgumentsWrittenText`
 
 `stage` takes the first argument for the template text, also when it is `**data` and a known
 text is given as `source=` or as a key. This change removes the `template_injection_candidate` there, and
-the XSS record says what the template does with the data. Over the 945 generated programs, counted per
+the XSS record says what the template does with the data. Over the 990 generated programs, counted per
 record and request read:
 
 | Record of `stage` | Now | Count |
 |---|---|---|
-| XSS, raw | `encoded` | 52 |
-| XSS, raw | `unknown`, with the gap | 50 |
+| XSS, raw | `encoded` | 56 |
+| XSS, raw | `unknown`, with the gap | 52 |
 | XSS, `unknown` | `encoded` | 8 |
-| XSS, `encoded` | `unknown` | 126 |
-| Template injection | removed, in 326 programs | – |
+| XSS, `encoded` | `unknown` | 132 |
+| Template injection | removed, in 336 programs | – |
 
-**A true raw can become `unknown`.** In 4 of the 50 the entry is replaced by markup after the dictionary is
+**A true raw can become `unknown`.** In 4 of the 52 the entry is replaced by markup after the dictionary is
 built (`ctx['q'] = Markup(q)`, written with `{{ q }}` or `{{ q|e }}`). The page does not escape it, so the raw
 of `stage` is true there. The reader does not follow the change, so the record is `unknown`, with the gap.
 
@@ -157,18 +168,19 @@ How arguments are written stays with each reader.
 
 ## Verification
 
-One PR against `stage`, 9 counted files. Synthetic programs based on the issue in `TestPythonInlineArguments*`.
+One PR against `stage`, 10 counted files. Synthetic programs based on the issue in `TestPythonInlineArguments*`.
 Reproduce the failure first, then run the regression under the race detector, the Python package suite, vet and documentation checks.
 Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) separate and follow the [testing rules](../../standards/testing.md).
 
-`TestPythonInlineArgumentsAgreeWithNamedForm` searches instead of listing. It builds 945 programs: 26 ways
-to give the data, 10 texts and 3 places for the text, and 11 more texts with 5 of the ways. Those are alternatives
-(`or`, `if`/`else`, `if not t`, `try`, a second assignment, a fallback of the file, an element) and the other known forms. Each is compared with the program
+`TestPythonInlineArgumentsAgreeWithNamedForm` searches instead of listing. It builds 990 programs: 26 ways
+to give the data, 10 texts and 3 places for the text, and 14 more texts with 5 of the ways. Those are alternatives
+(`or`, `if`/`else`, `if not t`, `try`, a second assignment, a fallback of the file, an element, an `import *` with a
+fallback), an escaped tag, and the other known forms. Each is compared with the program
 that gives the text by position and the data by name. No program may credit an escape that the named form
 does not have, lose a raw value without the gap at the call, lose a request read, or leave nothing. A text that is
 not known must have the gap in both, and the template record next to it when it is not given by position. One way to give the data is exempt from the third property:
 `{'q': '', **request.args}`, which the reader does not have. For a text by position, a gap of the report for
-an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 526 fail on `stage`, 105 on `f9cff8897`, none now.
+an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 561 fail on `stage`, 30 on `dbeb992fd`, none now.
 `TestPythonInlineArgumentsKeepsTemplateRecord` holds the rule for the records of `stage`.
 
 ## Implementation and review change log
@@ -181,3 +193,5 @@ an output that is not read (`{{ q + 1 }}`, a loop) is not nothing. 526 fail on `
   request reads beyond the fields are kept, and a use that cannot run before the call opens nothing.
 - Pass 6 found texts that are only one of several possible ones. The mark on the value is removed, and a text is
   known only where it is written in the code, by the rule of the mapping.
+- Pass 7 found an `import *` before a conditional assignment and an escape that hides a tag. Both were credited as
+  known, outside of what the owner accepted. The `import *` now counts wherever it stands, and an escape may not change the page.

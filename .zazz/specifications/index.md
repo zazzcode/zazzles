@@ -41,6 +41,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-26 | Code Scan | [Java reflected HTML output](scan/java-xss.md) | Planned |
 | 2026-12-26 | Code Scan | [Python scope of decorator paths](scan/python-decorator-paths.md) | — |
 | 2026-12-26 | Code Scan | [Python cost of repeated enclosing lookups](scan/python-enclosing-cost.md) | — |
+| 2026-12-26 | Code Scan | [Python inline template arguments](scan/python-inline-arguments.md) | In review (PR #779) |
 | 2026-12-26 | Code Scan | [Python route methods supplied by a call](scan/python-route-methods.md) | — |
 | 2026-12-26 | Code Scan | [Python type names in enclosing functions](scan/python-type-bindings.md) | — |
 | 2026-12-25 | Audit | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | In work |

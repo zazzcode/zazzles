@@ -3,6 +3,7 @@ package langpy
 import (
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -145,7 +146,8 @@ func (f *pythonFlow) writtenText(n *sitter.Node) (string, bool) {
 	if around := scopeAround(at); around != fn && !sameNode(around, fn) {
 		return "", false
 	}
-	if fn == nil && (names.Opened(all[0].At) || f.set.attributeSet(name)) {
+	// An import * can bind any name, and it can be what runs instead of the assignment.
+	if fn == nil && (names.Opened(0) || f.set.attributeSet(name)) {
 		return "", false
 	}
 	return joinedLiterals(m, pyField(at, "right"))
@@ -160,9 +162,71 @@ func (s *pythonSet) attributeSet(name string) bool {
 	})
 }
 
-// joinedLiterals returns the text of a literal, of literals next to each other or joined with +.
+// joinedLiterals returns the text of a literal, of literals next to each other or joined with
+// +, as the code spells it, when the page of that text is the page that Python renders.
 func joinedLiterals(m *pythonModule, n *sitter.Node) (string, bool) {
-	if n = unwrapped(n); n == nil || n.Kind() != "concatenated_string" {
+	text, ok := spelledLiterals(m, unwrapped(n))
+	var read strings.Builder
+	pyWalk(n, func(part *sitter.Node) {
+		if part.Kind() == "string" && ok {
+			var value string
+			value, ok = literalValue(m, part)
+			read.WriteString(value)
+		}
+	})
+	return text, ok && samePage(text, read.String())
+}
+
+// samePage reports that two spellings of a template have the same tags, and that no output
+// stands in plain HTML, where escaping is enough, in the first one only.
+func samePage(spelled, read string) bool {
+	if !slices.Equal(pythonJinjaTag.FindAllString(spelled, -1), pythonJinjaTag.FindAllString(read, -1)) ||
+		!slices.Equal(pythonJinjaOutput.FindAllString(spelled, -1), pythonJinjaOutput.FindAllString(read, -1)) {
+		return false
+	}
+	plain := func(text string, at []int) bool {
+		context := parse.HTMLOutputContext(text[:at[0]])
+		return context == "html_text" || context == "html_attribute"
+	}
+	outputs := pythonJinjaOutput.FindAllStringIndex(read, -1)
+	for i, at := range pythonJinjaOutput.FindAllStringIndex(spelled, -1) {
+		if plain(spelled, at) && !plain(read, outputs[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// literalValue returns the text that Python has for a literal. An escape that Go does not read
+// in the same way is not known: a character by its name, an octal number of one or two digits.
+func literalValue(m *pythonModule, n *sitter.Node) (string, bool) {
+	text, ok := pyLiteral(m, n)
+	if source := pyText(m, n); !ok || strings.ContainsAny(source[:strings.IndexAny(source, `"'`)], "rR") {
+		return text, ok
+	}
+	var out strings.Builder
+	for text != "" {
+		r, _, rest, err := strconv.UnquoteChar(text, 0)
+		switch {
+		case err == nil:
+			out.WriteRune(r)
+			text = rest
+			continue
+		case len(text) < 2 || strings.ContainsRune("NxuU01234567\r", rune(text[1])):
+			return "", false
+		case text[1] == '\'' || text[1] == '"':
+			out.WriteByte(text[1])
+		case text[1] != '\n': // no escape: Python keeps both characters
+			out.WriteString(text[:2])
+		}
+		text = text[2:]
+	}
+	return out.String(), true
+}
+
+// spelledLiterals returns the source text between the quotes of the literals.
+func spelledLiterals(m *pythonModule, n *sitter.Node) (string, bool) {
+	if n == nil || n.Kind() != "concatenated_string" {
 		return pyStaticString(m, n)
 	}
 	var out strings.Builder

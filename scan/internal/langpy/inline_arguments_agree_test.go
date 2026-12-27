@@ -28,7 +28,11 @@ func readInlinePage(t *testing.T, body, call string) inlinePage {
 	if !strings.Contains(body, "RENDER") {
 		body += "    RENDER\n"
 	}
-	source := aroundFlask + "from markupsafe import Markup\nfrom pages import layout\nCARD = '<p>{{ q }}</p>'\ntry:\n    PAGE = open('page.html').read()\nexcept OSError:\n    PAGE = '<p>{{ q }}</p>'\n@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + body
+	star := "" // it makes every name of the file unknown, so only the program that asks for it has one
+	if strings.Contains(call, "STAR") {
+		star = "try:\n    from pages import *\nexcept ImportError:\n    STAR = '<p>{{ q }}</p>'\n"
+	}
+	source := aroundFlask + star + "from markupsafe import Markup\nfrom pages import layout\nCARD = '<p>{{ q }}</p>'\ntry:\n    PAGE = open('page.html').read()\nexcept OSError:\n    PAGE = '<p>{{ q }}</p>'\n@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + body
 	line := strings.Count(source[:strings.Index(source, "RENDER")], "\n") + 1
 	source = strings.Replace(source, "RENDER", "return render_template_string("+call+")", 1)
 	r := pythonReport(t, map[string]string{"app.py": source})
@@ -120,6 +124,9 @@ func TestPythonInlineArgumentsAgreeWithNamedForm(t *testing.T) {
 		{"", "CARD", true, true},
 		{"", "('<p>' '{{ q }}</p>')", true, true},
 		{"", "('<p>' + '{{ q }}</p>')", true, true},
+		{"", "STAR", false, true},
+		{"", `'<p>{{ q }}\x7b\x7b q|safe \x7d\x7d</p>'`, false, true},
+		{"", `'<p>{{ q }}</p>\n'`, true, true},
 	} {
 		texts = append(texts, other)
 	}

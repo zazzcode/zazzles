@@ -87,6 +87,54 @@ func TestWaysTakeNoPlaceOfAnotherFunction(t *testing.T) {
 	}
 }
 
+// A branch that was left out before takes no helper call from the code that follows it.
+func TestNewlyReadCodeHasItsOwnLimit(t *testing.T) {
+	head := "import os\nfrom flask import Flask, request\nsite = Flask(__name__)\ndef keep(v):\n    if v:\n        print(v)\n    return len(v)\ndef run(v):\n    if not v:\n        return 1\n    return os.system(v)\n"
+	many := strings.Repeat("        keep(w)\n", 30)
+	for name, body := range map[string]string{
+		"branch":               "    kind = 'a'.lower()\n    if kind == 'b':\n" + many,
+		"alternative":          "    kind = 'a'.lower()\n    if kind == 'a':\n        pass\n    else:\n" + many,
+		"after a return":       "    part(w)\n",
+		"alternative of loops": "    for i in w:\n        pass\n    else:\n" + many,
+		"group of exceptions":  "    try:\n        pass\n    except* ValueError:\n" + many,
+	} {
+		t.Run(name, func(t *testing.T) {
+			part := "def part(w):\n    kind = 'a'.lower()\n    if kind == 'a':\n        return w\n" + strings.ReplaceAll(many, "        ", "    ")
+			r := pythonReport(t, map[string]string{"main.py": head + part + "@site.get('/x')\ndef view():\n    w = request.args['w']\n" + body + "    run(w)\n    return 'x'\n"})
+			if n := operationsOf(r, "GET /x"); n != 1 {
+				t.Errorf("%d records, want 1", n)
+			}
+		})
+	}
+}
+
+// Calls that are read alone come after the function's own, so they do not fill its limit.
+func TestOwnCallsComeBeforeTheLimitOfWays(t *testing.T) {
+	r := pythonReport(t, map[string]string{"main.py": "import os\ndef run(v):\n    os.system(v)\ndef job(w, n):\n    kept = {}\n" + strings.Repeat("    kept[run(str(int(n)))] = 1\n", waysPerOperation) + "    run(w)\n"})
+	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool {
+		return slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return strings.HasPrefix(d.Source.Text, "w") })
+	}) {
+		t.Error("the function's own call has no record")
+	}
+}
+
+// The gap of functions that are left out counts functions, and a route that calls itself is no
+// other way to its operations.
+func TestLeftOutFunctionsAndRoutesThatCallThemselves(t *testing.T) {
+	source := "import os\ndef run(v):\n    os.system(v)\n"
+	for i := range recordsPerCall + 1 {
+		source += "def job" + string(rune('a'+i)) + "(v):\n    run('a ' + v)\n    run('b ' + v)\n"
+	}
+	r := pythonReport(t, map[string]string{"main.py": source})
+	if !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool { return strings.HasPrefix(g.Detail, "1 more function") }) {
+		t.Error("no gap for one more function")
+	}
+	r = pythonReport(t, map[string]string{"main.py": "import os\nfrom flask import Flask, request\nsite = Flask(__name__)\n@site.get('/x')\ndef view(n=None):\n    w = n or request.args['w']\n    os.system('ls ' + w)\n    if w == 'again':\n        return view('ls')\n    return 'x'\n"})
+	if n := operationsOf(r, "GET /x"); n != 1 {
+		t.Errorf("%d records of a route that calls itself, want 1", n)
+	}
+}
+
 // operationsOf counts the records of commands, paths and SQL of the entry whose name starts so.
 func operationsOf(r *analysis.AnalysisReport, name string) (n int) {
 	for _, u := range r.Uses {

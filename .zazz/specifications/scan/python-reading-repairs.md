@@ -148,6 +148,8 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 - Not known either: a name that a lambda binds; a parameter of a function that calls itself, or of a call with `*` or `**`; a text with an escape, and bytes.
 - The default value of a parameter is known when this call surely uses it. It is not known when other code can stand between: a mark on the function that the scan does not know, and a thread.
 - Decided are `==`, `!=`, `and`, `or`, `not` and the truth of a value, for texts, integers, `True`, `False` and `None`. Values of different kinds compare as in Python, and where that is not clear (`1 == True`) the branch is read.
+- **Such a branch takes no call from the old code.** When a condition consists only of names of literals and is not decided, its branches, and what follows when one of them ends, count their calls apart: 96 for each entry, as the later branches of an `elif` chain.
+  The `else` of a loop and `except*` do the same. Otherwise the limit of 24 is reached earlier, and a record that was there is lost.
 
 **2. After a statement, each of its calls that no reader has read is read by itself.** The flow notes which calls it reads. A statement asks for the others, wherever they stand: a key, a slice, an unpacking, a target, a default value, a decorator, the body of a class.
 
@@ -161,9 +163,9 @@ A call `object.name(…)` is entered when `object` is one of these, and only the
 The `else` of a loop and `except*` were not read at all. They are read now.
 
 **3. An operation has one record for each way of calls that leads to it in an entry.** In Python, commands and file paths had one for each place, and a function without a route had one for each place of any kind. So a checked call hid one that is not checked, `rd(int(name))` before `rd(name)`, and with rule 1 a branch that is read now could hide a record of `stage`.
-SQL under a route, JavaScript and PHP had this rule already. The owner decided it on 2026-12-26. A function that calls itself is no other way. The limit of four functions for one operation counts functions, not records. One operation has up to 24 such records in an entry, and then a `work_limit` gap.
+SQL under a route, JavaScript and PHP had this rule already. The owner decided it on 2026-12-26. A function that calls itself is no other way. The limit of four functions for one operation counts functions, not records. For a command and a file path, the calls that the flow follows in order give up to 24 such records in an entry, and then a `work_limit` gap. Other operations, and the calls of rule 2, have only the limits on calls.
 
-**What changes in old records:** a branch that was left out without reason is read, so a record can get one more source.
+**What changes in old records:** a branch that was left out without reason is read, so a record can get one more source. A record that says only that an input is not checked goes when the value now reaches a dangerous call, which has its own record.
 The star and the parentheses can give a call a target that it did not have. As always, a function that a route now reaches this way has no entry of its own beside the route.
 Everything else follows the one rule, and each test case compares the report with rule 2 off and on.
 

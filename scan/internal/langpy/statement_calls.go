@@ -110,7 +110,7 @@ func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue)
 }
 
 // runLater reads the calls that a function without a route has left, after all its own records:
-// an operation has one record for each place, and the first one stays.
+// at the limit of the ways to an operation, the first ones stay.
 func (f *pythonFlow) runLater() {
 	uses := len(f.report.Uses)
 	for i := 0; i < len(f.aloneBudget.later); i++ {

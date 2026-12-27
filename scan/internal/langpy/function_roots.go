@@ -282,7 +282,7 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		}
 		return a.order - b.order
 	})
-	taken, over := map[string][]foundRecord{}, map[string]int{}
+	taken, over := map[string][]foundRecord{}, map[string]map[string]bool{}
 	used, keep := map[string]bool{}, map[*analysis.AnalysisReport][]analysis.CandidateUse{}
 	var order []*analysis.AnalysisReport
 	for _, f := range p.found {
@@ -299,7 +299,10 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		}
 		own := slices.ContainsFunc(taken[key], func(t foundRecord) bool { return t.use.EntryID == f.use.EntryID })
 		if !own && functionsOf(taken[key]) >= recordsPerCall {
-			over[key]++
+			if over[key] == nil {
+				over[key] = map[string]bool{}
+			}
+			over[key][f.use.EntryID] = true
 			continue
 		}
 		taken[key] = append(taken[key], f)
@@ -324,7 +327,7 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		out.Gaps = append(out.Gaps, tmp.Gaps...)
 	}
 	for _, key := range slices.Sorted(maps.Keys(over)) { // in one order, scan after scan
-		n, at := over[key], taken[key][0].use.Sink.Span
+		n, at := len(over[key]), taken[key][0].use.Sink.Span
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call; each of %d others has a record", n, recordsPerCall), At: at})
 	}
 	return used

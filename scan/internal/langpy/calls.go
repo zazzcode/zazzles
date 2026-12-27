@@ -389,7 +389,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	h.openEnclosingNames(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
-	if f.route.function != nil && f.route.function.Location.Span.File == m.file && sameNode(fn, f.route.fn) {
+	if f.route.module == m && sameNode(fn, f.route.fn) {
 		h.path = nil // the function calls itself, which is no other way to its operations
 	}
 	params := fn.ChildByFieldName("parameters")

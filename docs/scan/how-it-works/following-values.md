@@ -159,7 +159,7 @@ Not followed either:
 
 When other code puts another method in its place, the record shows the method that the source names. No other record goes away because of it. When two programs in one repository have a file of the same name, the import can lead to the other one, as for functions.
 
-An operation has one record for each way of calls that leads to it. When a route calls `run(int(word))` and `run(word)`, the command in `run` has two records, so the checked call does not hide the other one. For a command and a file path the limit is 24 records for each entry; then the entry has the gap `work_limit`.
+An operation has one record for each way of calls that leads to it. When a route calls `run(int(word))` and `run(word)`, the command in `run` has two records, so the checked call does not hide the other one. For a command and a file path the limit is 24 records for each entry; then the entry has the gap `work_limit`. Calls inside other expressions, as in a key or an argument, count apart and also have a limit of 24.
 
 A statement without a request value has one record for each route, also when the route reaches it a second time without the check of the first way.
 

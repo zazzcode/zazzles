@@ -105,9 +105,10 @@ type pythonFlow struct {
 	depth         int
 	work          *int
 	followed      *wsgiFollowed
-	// late is set in the branches after the first elif of a chain. They have
+	// late is set in the branches after the first elif of a chain, and in those that
+	// were left out before the scan asked whether a value is surely known. They have
 	// their own limit of helper calls, so that they take none from the code that
-	// follows the chain.
+	// follows them.
 	late     bool
 	lateWork *int
 	// holds are the conditions under which the current statement runs. The context

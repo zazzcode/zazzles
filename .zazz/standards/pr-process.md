@@ -106,6 +106,10 @@ Before implementation, plan dependent and independent deliverables under
 [checkpoint](pr-slices.md#limits-and-checkpoints), [exception](pr-slices.md#declare-generated-output-and-exceptions)
 and [review](pr-slices.md#review-of-a-draft-pull-request) rules there.
 
+For Markdown guides, standards and specifications, check
+[document length and recorded approvals](markdown-structure.md#document-length)
+separately from the PR file count.
+
 ## No transitional cruft on merge
 
 Transitional types, parameters, and interfaces added "for the migration" are removed in the same PR if

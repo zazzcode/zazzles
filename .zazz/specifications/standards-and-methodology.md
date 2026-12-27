@@ -7,14 +7,14 @@ both deliverables. No product milestone applies.
 
 Give an agent one place to find each rule and a short route to it. Preserve requirements,
 exceptions, evidence, examples and existing entry links. The assigned worktree is
-`zazz-framework-improvements`. Two sibling drafts share this contract and its
-[specification index](spec-index.md) entry. Either can land first. Neither changes code,
+`zazz-framework-improvements`. Two drafts share this contract and its
+[specification index](spec-index.md) entry. Review discovery first and workflow second. Neither changes code,
 tests, installed guidance, product rules, paid permissions or the upstream framework.
 
 | Deliverable | Branch | Base | Estimated files | Prerequisites | Boundary check |
 | --- | --- | --- | ---: | --- | --- |
 | Standards and discovery | zazz-standards-routing | stage | 16 | None | All existing standards discoverable, one source per rule |
-| Agent workflow | zazz-agent-guidance | stage | 16 | None | Every moved guardrail reachable at the point of use |
+| Agent workflow | zazz-agent-guidance | zazz-standards-routing | 17 | Standards and discovery | Every moved guardrail reachable at the point of use |
 
 Read [startup](../../AGENTS.md#start-here), the [document map](../docs/zazzles-agent-orientation.md#documentation-map),
 the [index](../standards/index.yaml), [maintenance rules](../standards/contextual-split.md#maintenance-rules)
@@ -31,15 +31,15 @@ destinations for links from older contracts. A guide explains how to apply a rul
 
 ### Planned files
 
-Both branches add this contract (`.zazz/specifications/standards-and-methodology.md`)
-and modify `.zazz/specifications/spec-index.md` for discovery. The remaining files are
+The discovery branch adds this contract (`.zazz/specifications/standards-and-methodology.md`)
+and modifies `.zazz/specifications/spec-index.md` for discovery. The remaining files are
 modified in the indicated directory unless marked new.
 
 | Branch | Directory | Files and purpose |
 | --- | --- | --- |
 | Both | `.zazz/standards/` | `README.md`, `index.yaml`, `contextual-split.md` for registration and routing |
-| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for split thresholds, `agent-skills.md` for local versus upstream skills |
-| Discovery | `.zazz/standards/` | `docs-hygiene.md`, `docs-hygiene-reference-structure.md`, `spec-hygiene.md` for writing, sources and contract scope |
+| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for Go size guidance and the route to Markdown rules, `agent-skills.md` for local versus upstream skills |
+| Discovery | `.zazz/standards/` | `docs-hygiene.md`, `docs-hygiene-reference-structure.md`, `spec-hygiene.md` for writing, sources and contract scope. Add `markdown-structure.md` for topic boundaries, length and approvals. |
 | Discovery | `.zazz/standards/` | `testing.md` and `analyzers.md` for report compatibility, `pr-process.md` and `pr-slices.md` for scope labels and sizing |
 | Workflow | Root | `AGENTS.md` for startup and task routes |
 | Workflow | `.zazz/standards/` | New `agent-execution.md` for cross-task guardrails, `project-preferences.md`, `run-artifacts.md`, `bug-fixes.md` and `pr-process.md` for topic ownership |
@@ -53,6 +53,11 @@ modified in the indicated directory unless marked new.
   existing paths and activity-only routes. Walk a documentation change, a bug, a PR
   and a saved report change. Check the supplied wording and its relationship to correctness,
   measurement and authorization. Compare rule changes and source references to the base.
+  Verify an ordinary wording fix avoids unrelated structural guidance and each standard has a distinct topic.
+  Check the [Markdown length rule](../standards/markdown-structure.md#document-length) at 600 and
+  601 lines, including existing long pages that grow, shrink or stay the same length.
+  Verify the approval fields, renewal conditions and reviewer route. Check that the Go file
+  review range follows architectural boundaries and that function and skill guidance stays intact.
 - For workflow, first compare the old approval and checkout instructions with startup.
   Trace an explicit request, a resume, an issue, a paid check and a draft from startup
   through the index. Verify the same restrictions, stop conditions, records, test protections,
@@ -77,4 +82,32 @@ ask them to trace the old requirements to the new owners and report any loss or 
 
 ## Implementation and review change log
 
-No contract changes.
+### 2026-12-27 16:48 UTC — Separate document and Go file review
+
+**Source.** Owner direction during the review of document size thresholds.
+
+**Changed sections.** [Planned files](#planned-files) and [acceptance](#acceptance-and-evidence).
+
+**Rationale.** The quality of a reference page depends on how readers find a rule. Code
+structure depends on cohesion and package responsibilities.
+
+**Summary.** Separate Markdown structure, thresholds and the human approval record from Go and writing rules.
+Require an exception for new or growing documents above the limit. Preserve the ability
+to correct long pages without growth. Treat 600–750 lines of Go as an architectural review range.
+
+**Verification impact.** Test the boundary cases, inspect the YAML example and compare
+document lengths on both branches. Repeat catalog, link, lint and PR checks.
+
+### 2026-12-27 16:48 UTC — Review order
+
+**Source.** The owner requested an ordered review and a separate follow-up for skill authoring.
+
+**Changed sections.** [Scope and review](#scope-and-review) and [planned files](#planned-files).
+
+**Rationale.** Both branches change the catalog and use this contract. The follow-up also
+changes the same links in the methodology. A single stack lets reviewers see each edit once.
+
+**Summary.** Place the workflow draft above discovery. Count only the workflow changes
+against that parent.
+
+**Verification impact.** Recheck each base and head, changed lines, links, file count and CI.

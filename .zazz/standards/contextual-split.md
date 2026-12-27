@@ -42,7 +42,7 @@ together. Leave a direct link where an agent could otherwise miss the rule.
 ## Curation policy
 
 The [standards README](README.md#curation-policy) records the two tiers and local changes.
-The [file thresholds](code-structure.md#2-file-size-thresholds) apply when splitting by concern.
+The [document thresholds](markdown-structure.md#document-length) apply when splitting by concern.
 
 ## Standards
 
@@ -80,8 +80,7 @@ exists — these describe real patterns, not aspirations.
    other contexts when needed. Keep procedures in guides, decisions about one deliverable in
    its contract, and lasting rules here.
 2. For a new code or test standard use `standard-builder` against real code. For design and
-   preferences cite the recorded decision. Split by task, artifact or review question
-   [when needed](code-structure.md#3-contextual-splitting). Keep citations and working links
+   preferences cite the recorded decision. Follow [one topic per standard](markdown-structure.md#one-topic-per-standard). Keep citations and working links
    when moving a section.
 3. When adding, renaming or moving a standard, update its one catalog entry and its one
    `index.yaml` entry. Include the file, paths, independent activities and a short purpose

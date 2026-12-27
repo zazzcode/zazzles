@@ -46,7 +46,7 @@ needs. A superseded contract provides history. Copying it forward can reinstate 
 ### Desired ✅
 
 ```markdown
-Use [file size thresholds, section 2](../standards/code-structure.md#2-file-size-thresholds)
+Use [document length](markdown-structure.md#document-length)
 when splitting the reference guide.
 ```
 

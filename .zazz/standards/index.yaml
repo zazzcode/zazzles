@@ -221,15 +221,15 @@ standards:
         - agent/
         - internal/
         - tools/
-        - docs/
         - .agents/skills/
-        - .zazz/
+        - .zazz/evaluation/
+        - .zazz/standards/code-structure.md
       activities:
-        - creating or modifying Go packages, tests, scripts, standards docs, user docs, or agent skills
-        - splitting oversized files or agent guides
+        - creating or modifying Go packages, tests, scripts or agent skills
+        - splitting oversized Go files or functions
         - reviewing package layout, module cohesion, duplicated logic, or redundant computation
     purpose: >-
-      Repository-wide. File and function sizes, splitting documents and skills, cohesion, naming
+      Repository-wide. Go file and function sizes, architecture, cohesion, naming
       and comments. Sections 1, 5 and 6 cover Code Scan package layout, computing once and
       deterministic output.
 
@@ -344,6 +344,19 @@ standards:
     purpose: >-
       Repository-wide. Combine path and activity matches, maintain one owner per rule, preserve
       sources and verify the catalog. Lists proposed Code Scan standards separately from active ones.
+
+  - file: markdown-structure.md
+    applies_to:
+      paths:
+        - .zazz/standards/markdown-structure.md
+      activities:
+        - creating, organizing or splitting Markdown guides, standards or specifications
+        - deciding whether a standard covers one topic or needs separate task routes
+        - reviewing document length or recording and verifying a length exception
+    purpose: >-
+      Markdown guides, standards and specifications across all products. Choose topic
+      boundaries, keep context small and check when growth needs a split or a recorded
+      human approval. Routine wording edits use docs-hygiene.md.
 
   - file: docs-hygiene.md
     applies_to:

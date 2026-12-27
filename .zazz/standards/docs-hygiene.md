@@ -8,8 +8,9 @@ last_updated_at: 2026-12-27
 
 The [voice](#voice), example and tool conventions here apply to internal standards and
 agent guides. Use the [reference structure](docs-hygiene-reference-structure.md) when shaping
-a standard. For user guides, READMEs and shipped guidance, apply the linking, cleanup and
-working-document rules below. Write plainly for the reader.
+a standard. For topic boundaries, length or approval records, use
+[Markdown structure](markdown-structure.md). For user guides, READMEs and shipped guidance,
+apply the linking, cleanup and working-document rules below. Write plainly for the reader.
 
 A durable engineering or process rule MUST have one home in the [standards catalog](README.md#types).
 Keep its scope, exceptions and source together. A guide can explain a task, a skill can carry

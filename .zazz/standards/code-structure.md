@@ -1,8 +1,7 @@
 # Code Structure
 
-Structure rules for authored Go source and for the durable documents and skills in this repo. Applies
-to `cmd/`, `scan/`, `audit/`, `agent/`, `internal/`, `tools/`, `docs/`, `.zazz/`, and `.agents/skills/`. Sections 1,
-5, and 6 are written for Code Scan.
+Use this standard for authored Go code, tests and scripts in Zazzles. Sections 1, 5 and 6
+cover Code Scan. For document organization, use [Markdown structure](markdown-structure.md).
 
 ## 1. Package layout
 
@@ -41,28 +40,25 @@ Rules:
 
 ## 2. File size thresholds
 
-Thresholds are guidance for when to act, not hard limits:
+Use [package responsibilities](#1-package-layout) to decide where Go code belongs.
+A file that mixes independent responsibilities should split even when it is short.
 
-- **Go source file:** 400 lines is comfortable; 700 lines means split now.
-- **Single function:** 60 lines is comfortable; 100 lines means extract.
-- **Document (guides, standards and specifications)** — aim for 300 lines. Prefer fewer than
-  400 and look for a natural boundary as you approach it. A cohesive page can stay together
-  through 500 lines when a split would make discovery harder. Otherwise split by concern
-  at 500. Above 500, split or document the reason for an exception.
-  Above 600, review SHOULD block until the file is split or an explicit exception is accepted.
+- **Go source files.** Use 600–750 lines as a review range (owner direction, 2026-12-27).
+  Around 600 lines, check which parts change together, what they depend on and how they
+  are tested. By 750 lines, explain in review why the file belongs together or identify
+  a boundary that simplifies the design. Keep a cohesive implementation together when
+  splitting it would scatter a single responsibility or expose package internals.
+- **Single function:** 60 lines is comfortable. At 100 lines, extract a function.
 - **`SKILL.md`:** keep the always-loaded body under 200 lines; push detail into `references/`.
 
-A file that exceeds a threshold for a real reason (a generated table, a golden fixture) is fine — say
-so in a comment so the next reader does not try to split it.
+Explain justified exceptions such as generated tables or golden fixtures in a comment
+so the next reader knows why they stay together. For guides, standards and specifications,
+follow [Markdown structure](markdown-structure.md#document-length).
 
 ## 3. Contextual splitting
 
-Split by **concern**, not by line count. A split is good when each resulting file can be read and
-understood on its own:
-
-- one pipeline stage per file group inside `scan/internal/langjs`, `scan/internal/judge`, and so on
-- one standard per concern in `.zazz/standards/`
-- one deliverable per specification directory in `.zazz/specifications/`
+Split by concern. A reader should be able to understand each file on its own. For example,
+keep one pipeline stage per file group inside `scan/internal/langjs` or `scan/internal/judge`.
 
 Do not create `part1.go` / `part2.go`. Do not split a cohesive type across files just to hit a number.
 Prefer moving a function to the package that actually owns its concern over splitting within a file.

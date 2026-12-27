@@ -90,6 +90,11 @@ func (f *pythonStatic) named(name string) *pythonStaticValue {
 func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 	before := f.reboundReads
 	v := f.evalExpression(n)
+	// Collection members carry their own windows. Their construction
+	// does not make an independent selection depend on all the members.
+	if v.items != nil || v.fields != nil {
+		f.reboundReads = before
+	}
 	if v.rebound != nil {
 		f.reboundReads++
 	} else if before != f.reboundReads && v.known && v.isText() {
@@ -144,6 +149,9 @@ func (f *pythonStatic) evalExpression(n *sitter.Node) *pythonStaticValue {
 			k := f.eval(p.ChildByFieldName("key"))
 			if !k.known {
 				return staticUnknown()
+			}
+			if k.rebound != nil {
+				v.rebound = &captureWindow{}
 			}
 			if v.keyStrings == nil {
 				v.keyStrings = map[string]bool{}

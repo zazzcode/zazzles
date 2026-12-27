@@ -74,3 +74,40 @@ wire()
 		checkEntries(t, around(aroundFlask, "page", "", "        return render_template_string(page, q=request.args['q'])\n", after), open)
 	})
 }
+
+func TestPythonFactoryCaptureSources(t *testing.T) {
+	const open, raw = "GET /v0 xss=unknown", "GET /v0 xss=raw"
+	const value = "'<p>{{ q|safe }}</p>'"
+	const conditional = "    if os.environ.get('RAW'):\n        source = read()\n"
+	t.Run("read after previous iteration", func(t *testing.T) {
+		const install = `def install(source):
+    for item in ['first', 'second']:
+        if item == 'second':
+            wire(source)
+        if os.environ.get('RAW'):
+            source = '<p>{{ q|safe }}</p>'
+install('<p>{{ q }}</p>')
+`
+		checkEntries(t, around(aroundFlask, "card", "", aroundPage, install), open)
+	})
+	t.Run("indirect nonlocal", func(t *testing.T) {
+		const nested = `    def middle():
+        def load():
+            nonlocal card
+            card = '<p>{{ q|safe }}</p>'
+        load()
+    middle()
+wire('<p>{{ q }}</p>')
+`
+		checkEntries(t, around(aroundFlask, "card", "", aroundPage, nested), open)
+	})
+	t.Run("other global", func(t *testing.T) {
+		const before = "card = " + value + "\nmode = globals()['MODE']\n"
+		const page = "        return render_template_string(page, q=request.args['q'])\n"
+		checkEntries(t, around(aroundFlask+before, "page", "", page, "wire(card)\n"), raw, open)
+	})
+	t.Run("only selected item", func(t *testing.T) {
+		const install = "def install(source):\n" + conditional + "    wire([source, " + value + "][1])\ninstall('<p>{{ q }}</p>')\n"
+		checkEntries(t, around(aroundFlask, "card", "", aroundPage, install), raw, open)
+	})
+}

@@ -15,14 +15,21 @@ type captureName struct {
 // the next possible write, in the same execution, keeps its original value.
 // An empty window means that even the read may already see a different value.
 type captureWindow struct {
-	module *pythonModule
-	scope  *sitter.Node
-	until  uint
+	module      *pythonModule
+	scope       *sitter.Node
+	from, until uint
 }
 
 func (w *captureWindow) atRead(m *pythonModule, n *sitter.Node) *captureWindow {
-	if m == w.module && n.StartByte() < w.until {
+	if m == w.module && w.from < n.StartByte() && n.StartByte() < w.until {
 		if scope := scopeAround(n); scope == nil && w.scope == nil || sameNode(scope, w.scope) {
+			// A later write in this loop may already have run on a
+			// previous iteration, before the current read.
+			for p := n.Parent(); p != nil && !sameNode(p, scope); p = p.Parent() {
+				if (p.Kind() == "for_statement" || p.Kind() == "while_statement") && w.from < p.StartByte() && w.until < p.EndByte() {
+					return &captureWindow{}
+				}
+			}
 			return nil
 		}
 	}
@@ -66,7 +73,7 @@ func (m *pythonModule) reboundAfter(n *sitter.Node, name string) *captureWindow 
 	if until == 0 {
 		return nil
 	}
-	return &captureWindow{module: m, scope: scope, until: until}
+	return &captureWindow{module: m, scope: scope, from: n.StartByte(), until: until}
 }
 
 // Index each scope and name once. A write from another function has no
@@ -74,14 +81,15 @@ func (m *pythonModule) reboundAfter(n *sitter.Node, name string) *captureWindow 
 func (m *pythonModule) possibleWrites(scope *sitter.Node, name string) []uint {
 	var writes []*sitter.Node
 	if scope == nil {
-		if m.bindingIndex().dynamic {
+		keys := m.bindingIndex().dynamicKeys
+		if keys[""] || keys[name] {
 			return nil
 		}
 		writes = m.bindingsIn(nil, name)
 	} else {
 		var global bool
 		writes, global = m.boundIn(scope, name)
-		if global {
+		if global || m.nonlocalWrite(scope, name) {
 			return nil
 		}
 	}
@@ -94,4 +102,31 @@ func (m *pythonModule) possibleWrites(scope *sitter.Node, name string) []uint {
 	}
 	slices.Sort(positions)
 	return positions
+}
+
+// A nonlocal declaration can skip any number of enclosing functions without
+// a binding of their own. Classes do not bind a name for nested functions.
+func (m *pythonModule) nonlocalWrite(scope *sitter.Node, name string) bool {
+	places := m.scoped[name] // populated by boundIn
+	for _, at := range places.anywhere {
+		if at.Kind() != "nonlocal_statement" {
+			continue
+		}
+		inner := scopeAround(at)
+		if inner == nil {
+			continue
+		}
+		for p := scopeAround(inner); p != nil; p = scopeAround(p) {
+			if sameNode(p, scope) {
+				return true
+			}
+			if p.Kind() == "class_definition" {
+				continue
+			}
+			if len(places.in[p.Id()]) > 0 {
+				break
+			}
+		}
+	}
+	return false
 }

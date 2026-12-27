@@ -6,11 +6,12 @@ import sitter "github.com/tree-sitter/go-tree-sitter"
 // (step 1D). Like the JS index it is name-based and module-wide, so a name
 // reused in two functions counts as written twice and stays untyped.
 type pythonBindingIndex struct {
-	writes     map[string]int  // assignment-like writes per identifier
-	lists      map[string]bool // the single write is a list literal
-	aliased    map[string]bool // the whole right side of an assignment, or global/nonlocal
-	attributes map[string]bool // attribute names inside an assignment target, of any object
-	dynamic    bool            // exec, eval, globals, locals, vars or setattr is called
+	writes      map[string]int  // assignment-like writes per identifier
+	lists       map[string]bool // the single write is a list literal
+	aliased     map[string]bool // the whole right side of an assignment, or global/nonlocal
+	attributes  map[string]bool // attribute names inside an assignment target, of any object
+	dynamic     bool            // exec, eval, globals, locals, vars or setattr is called
+	dynamicKeys map[string]bool // literal namespace keys touched, or "" for an unrestricted call
 }
 
 func (m *pythonModule) bindingIndex() *pythonBindingIndex {
@@ -45,6 +46,17 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 			switch pyText(m, pyField(n, "function")) {
 			case "exec", "eval", "globals", "locals", "vars", "setattr":
 				idx.dynamic = true
+				if idx.dynamicKeys == nil {
+					idx.dynamicKeys = map[string]bool{}
+				}
+				key := ""
+				switch pyText(m, pyField(n, "function")) {
+				case "globals", "locals", "vars":
+					if p := n.Parent(); p != nil && p.Kind() == "subscript" && sameNode(n, pyField(p, "value")) {
+						key, _ = pyLiteral(m, pyField(p, "subscript"))
+					}
+				}
+				idx.dynamicKeys[key] = true
 			}
 		}
 	})

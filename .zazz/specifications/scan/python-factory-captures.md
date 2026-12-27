@@ -7,7 +7,7 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 
 1. A second write after a decorator or an unread write before it, including to a parameter or in another iteration, leaves no encoded template claim from an earlier text. Keep the unresolved value and its gap.
 2. Check rebinding in the module too, including `global`, a loop, `with`, a pattern, `:=` and a write through `globals()`, before a call passes a name as an argument, including through a wrapper.
-3. Preserve a stable literal, an independently passed raw template a scalar copied before its source changes, and a last direct assignment to raw text. Retain generated paths when a captured value is uncertain.
+3. Preserve a stable literal, an independently passed raw template, a scalar copied before its source changes, and a last direct assignment to raw text. Retain generated paths when a captured value is uncertain.
 
 ## Verification
 
@@ -18,3 +18,5 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 ## Implementation and review change log
 
 Pass 1 added a repeated loop write, an independent copy and a wrapper lookup. Check each read at its own point in the function and allow for another iteration after the decorator.
+
+Pass 2 covers a prior iteration, an indirect nonlocal write, an unrelated namespace key and selection of one independent literal. The namespace index keeps track of literal keys as well as unrestricted calls. This brings the implementation to ten counted files.

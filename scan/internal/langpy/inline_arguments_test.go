@@ -270,7 +270,7 @@ func TestPythonInlineArgumentsUnknownText(t *testing.T) {
 		{"layout in a name", "    T = " + layout + "\n    ctx = {'q': q}\n", "source=T, **ctx", "GET /v0 xss=encoded xss=raw", false},
 		{"layout in the mapping", "", "**{'source': " + layout + ", 'q': q}", "GET /v0 xss=encoded xss=raw", false},
 		{"other letters", "", "'<p>{{ q }}</p>'.lower(), q=q", "GET /v0 xss=encoded", false},
-		{"no outer space", "", "' <p>{{ q }}</p> '.strip(), q=q", "GET /v0 xss=encoded", true},
+		{"no outer space", "", "' <p>{{ q }}</p> '.strip(), q=q", "GET /v0 xss=encoded", false},
 		{"constant", "", "'<p>{{ q }}</p>', q=q", "GET /v0 xss=encoded", true},
 		{"no request data", "", "load(), q=1", plain, true},
 	} {
@@ -295,5 +295,82 @@ func TestPythonInlineArgumentsOtherNames(t *testing.T) {
 		if r := checkEntries(t, inlineRoute("", output, "**{'q': q}"), "GET /v0"); inlineOpen(r, "GET /v0") {
 			t.Errorf("%s: a gap for a mapping that is read", output)
 		}
+	}
+}
+
+// A template text is known where it is written in the code: a literal or a join of literals, in the
+// call or as the only binding of a name. For any other text the template record of the first
+// argument stays, and the route has a gap, whatever constant the reader has for it.
+func TestPythonInlineArgumentsWrittenText(t *testing.T) {
+	const text = "'<p>{{ q }}</p>'"
+	const one = "    T = " + text + "\n"
+	files := map[string]string{"pages.py": "CARD = " + text + "\n"}
+	for _, tc := range []struct {
+		name, module, body, text string
+		known                    bool
+	}{
+		{"literal", "", "", text, true},
+		{"grouped", "", "", "(" + text + ")", true},
+		{"literals next to each other", "", "", "('<p>'\n        # the value\n        '{{ q }}</p>')", true},
+		{"literals joined", "", "", "'<p>' + '{{ q }}</p>'", true},
+		{"name", "", one, "T", true},
+		{"name with a type", "", "    T: str = " + text + "\n", "T", true},
+		{"name of joined literals", "", "    T = ('<p>' '{{ q }}</p>')\n", "T", true},
+		{"name that is read", "", one + "    log(T, T.strip(), len(T))\n", "T", true},
+		{"second name", "", "    T = u = " + text + "\n", "u", true},
+		{"name of the file", "T = " + text + "\n", "", "T", true},
+		// The value is one of several, whatever the reader has for it.
+		{"or", "", one, "load() or T", false},
+		{"or in a name", "", one + "    t = load() or T\n", "t", false},
+		{"conditional", "", one + "    t = load() if app.debug else T\n", "t", false},
+		{"fallback", "", "    t = load()\n    if not t:\n        t = " + text + "\n", "t", false},
+		{"error", "", "    try:\n        t = load()\n    except OSError:\n        t = " + text + "\n", "t", false},
+		{"set twice", "", "    t = " + text + "\n    t = " + text + "\n", "t", false},
+		{"extended", "", "    t = " + text + "\n    t += load()\n", "t", false},
+		{"set with others", "", "    t, u = " + text + ", 1\n", "t", false},
+		{"set in a function inside", "", "    t = " + text + "\n    def change():\n        nonlocal t\n        t = load()\n    change()\n", "t", false},
+		{"matched", "", "    t = " + text + "\n    match load():\n        case t:\n            pass\n", "t", false},
+		{"opened", "", "    t = " + text + "\n    with load() as t:\n        pass\n", "t", false},
+		{"loop variable of the call", "T = " + text + "\n", "    [T for T in load()]\n", "T", false},
+		{"deleted", "", "    t = " + text + "\n    del t\n", "t", false},
+		{"element", "", "    d = {'t': " + text + "}\n    d['t'] = load()\n", "d['t']", false},
+		{"fallback of the file", "try:\n    T = open('page.html').read()\nexcept OSError:\n    T = " + text + "\n", "", "T", false},
+		{"extended in the file", "T = " + text + "\nT += open('foot.html').read()\n", "", "T", false},
+		{"loop variable of the file", "for T in " + text + ":\n    pass\n", "", "T", false},
+		{"set by another function", "T = " + text + "\ndef change():\n    global T\n    T = load()\n", "", "T", false},
+		{"set by an import *", "T = " + text + "\nfrom other import *\n", "", "T", false},
+		{"set by another file", "PAGE = " + text + "\n", "", "PAGE", false},
+		{"set by its text", "T = " + text + "\nglobals()['T'] = load()\n", "", "T", false},
+		// Limits: these are constant, and the rule does not ask for them.
+		{"name of a name", "", one + "    t = T\n", "t", false},
+		{"join with a name", "H = '<h1>x</h1>'\n", "", "H + " + text, false},
+		{"text of a call", "from textwrap import dedent\n", one, "dedent(T)", false},
+		{"text of a method", "", one, "T.strip()", false},
+		{"formatted", "", "", "'<p>%s{{ q }}</p>' % 'x'", false},
+		{"constant of another file", "from pages import CARD\n", "", "CARD", false},
+		{"same name in another function", "T = " + text + "\ndef other():\n    T = 1\n", "", "T", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files["setup.py"] = "import app\napp.PAGE = load()\n"
+			for _, args := range []string{"source=" + tc.text + ", **{'q': q}", "**{'source': " + tc.text + ", 'q': q}", "**{'q': q}, **{'source': " + tc.text + "}"} {
+				files["app.py"] = aroundFlask + tc.module + "@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + tc.body + "    return render_template_string(" + args + ")\n"
+				r := pythonReport(t, files)
+				gap := slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool {
+					return e.Name == "GET /v0" && gapKind(e.Gaps, "template_parse_unresolved")
+				})
+				raw := slices.ContainsFunc(xssUses(r), func(u analysis.CandidateUse) bool { return u.XSS.Protection == "raw" })
+				if kept := len(usesOf(r, "template_injection_candidate", "")) > 0; gap == tc.known || kept == tc.known || raw == tc.known {
+					t.Errorf("%s: gap %v, template record %v, raw %v, want each %v", args, gap, kept, raw, !tc.known)
+				}
+			}
+		})
+	}
+}
+
+// A text that the function around binds is not accepted: the reader does not say when it runs.
+func TestPythonInlineArgumentsTextAround(t *testing.T) {
+	r := pythonReport(t, map[string]string{"app.py": around(aroundFlask, "", "    card = '<p>{{ q }}</p>'\n", "        return render_template_string(source=card, **{'q': request.args['q']})\n", "")})
+	if len(usesOf(r, "template_injection_candidate", "")) != 1 {
+		t.Errorf("the template record is lost: %q", readingEntries(t, r))
 	}
 }

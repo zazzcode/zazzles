@@ -59,9 +59,6 @@ type pythonValue struct {
 	// guessed: the text comes from a function that another import can replace. It rules out no
 	// branch, and an output of the template that it names is recorded also when it escapes.
 	guessed bool
-	// passed: the constant went through a call that is not read. It is what the call got, and what
-	// the call made of it is not known: a layout around the text, a translation, the file of that name.
-	passed bool
 	// methods resolves self.<name>() for a class-based resource handler.
 	methods map[string]*pythonBoundCallable
 	// thread is a threading.Thread whose target runs on start().

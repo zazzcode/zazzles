@@ -43,7 +43,6 @@ func pyCombine(a, b pythonValue) pythonValue {
 		a.file = ""
 	}
 	a.guessed = a.guessed || b.guessed
-	a.passed = a.passed || b.passed
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {

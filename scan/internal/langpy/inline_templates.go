@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // unpackedField is what the reader knows of one entry of a mapping, next to its value.
@@ -27,15 +28,15 @@ type inlineArguments struct {
 	first, source *sitter.Node // the first argument, and the one with the template text
 	whole, text   pythonValue  // their values
 	inMapping     bool         // the text is an entry of a mapping that is read
-	unknownText   bool         // that entry is a text that the reader does not have
+	known         bool         // the text is written in the code (writtenText)
 	locals        map[string]pythonValue
 	data          *unpackedData // nil without a mapping
 }
 
 func (f *pythonFlow) inlineArguments(n *sitter.Node, nodes []*sitter.Node, values []pythonValue, keywords []*sitter.Node, named []pythonValue) inlineArguments {
 	a := inlineArguments{locals: map[string]pythonValue{}}
-	var openAt *sitter.Node // the first mapping that is not read
-	var unread pythonValue
+	var openAt, entry *sitter.Node // the first mapping that is not read, and the text in one that is
+	var unread, holder pythonValue // what the two mappings hold
 	for i, node := range nodes {
 		if node.IsExtra() {
 			continue
@@ -58,7 +59,8 @@ func (f *pythonFlow) inlineArguments(n *sitter.Node, nodes []*sitter.Node, value
 		if a.data == nil {
 			a.data = &unpackedData{fields: map[string]unpackedField{}}
 		}
-		read, changed := f.readMapping(node, n, values[i])
+		dict, changed := f.readMapping(node, n, values[i])
+		read := dict != nil && !changed
 		field := unpackedField{open: !read, replace: !read && !changed}
 		if !read {
 			f.openMapping(n)
@@ -76,16 +78,13 @@ func (f *pythonFlow) inlineArguments(n *sitter.Node, nodes []*sitter.Node, value
 		}
 		if text, ok := a.locals["source"]; ok && read && a.source == nil {
 			a.source, a.text, a.inMapping = node, text, true
+			entry, holder = f.entryOf(dict, "source"), values[i]
 			delete(a.locals, "source")
-			if !text.constant || len(text.deps) > 0 { // any part of the mapping can be in it
-				a.text, a.inMapping, a.unknownText = values[i], false, len(text.deps) == 0
-				a.text.unknown = true
-			}
 		}
 	}
 	for i, node := range keywords {
 		if name := pyText(f.module, node.Parent().ChildByFieldName("name")); name == "source" {
-			a.source, a.text, a.inMapping, a.unknownText = node, named[i], false, false
+			a.source, a.text, a.inMapping = node, named[i], false
 		} else {
 			a.locals[name] = named[i]
 			if a.data != nil {
@@ -99,7 +98,88 @@ func (f *pythonFlow) inlineArguments(n *sitter.Node, nodes []*sitter.Node, value
 		a.source, a.text = a.first, a.whole
 		f.openMapping(n)
 	}
+	if !a.inMapping {
+		entry = a.source
+	}
+	text, known := f.writtenText(entry)
+	switch {
+	case known:
+		a.text, a.known = pythonValue{literal: text, constant: true}, true
+	case a.inMapping && (!a.text.constant || len(a.text.deps) > 0): // any part of the mapping can be in it
+		if len(a.text.deps) == 0 {
+			f.unknownText(n)
+		}
+		a.text, a.inMapping = holder, false
+		a.text.unknown = true
+	}
 	return a
+}
+
+// writtenText returns a template text that is written in the code: a literal or a join of
+// literals, in the call or as the only binding of a name. A text cannot change, so only what
+// binds the name counts, and any form that is not known to only read it is a binding. The value
+// is not asked: it can be one of several texts, or what a call got and not what it returned.
+func (f *pythonFlow) writtenText(n *sitter.Node) (string, bool) {
+	if n = unwrapped(n); n == nil || n.Kind() != "identifier" {
+		return joinedLiterals(f.module, n)
+	}
+	m, name := f.module, pyText(f.module, n)
+	names := pyLine{f: &pythonFlow{module: m}}.bindings()
+	all, fn := names.All(name), scopeAround(n)
+	if fn != nil {
+		inside := slices.DeleteFunc(slices.Clone(all), func(b parse.Binding) bool { return b.At < fn.StartByte() || b.At >= fn.EndByte() })
+		if len(inside) > 0 {
+			all = inside
+		} else {
+			fn = nil // a name of the file, or of a function around, which is not accepted
+		}
+	}
+	// card: str without a value makes the name one of its function, and binds nothing.
+	if len(all) != 1 || len(names.Declared(name)) > 0 || m.bindingIndex().dynamic {
+		return "", false
+	}
+	at := all[0].Parent
+	if at.Kind() != "assignment" {
+		return "", false
+	}
+	if around := scopeAround(at); around != fn && !sameNode(around, fn) {
+		return "", false
+	}
+	if fn == nil && (names.Opened(all[0].At) || f.set.attributeSet(name)) {
+		return "", false
+	}
+	return joinedLiterals(m, pyField(at, "right"))
+}
+
+// attributeSet reports that code of the project assigns to an attribute of that name, which can
+// be a name of a file: pages.CARD = load().
+func (s *pythonSet) attributeSet(name string) bool {
+	return slices.ContainsFunc(s.files, func(file string) bool {
+		m := s.modules[file]
+		return m != nil && m.bindingIndex().attributes[name]
+	})
+}
+
+// joinedLiterals returns the text of a literal, of literals next to each other or joined with +.
+func joinedLiterals(m *pythonModule, n *sitter.Node) (string, bool) {
+	if n = unwrapped(n); n == nil || n.Kind() != "concatenated_string" {
+		return pyStaticString(m, n)
+	}
+	var out strings.Builder
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if part := n.NamedChild(i); !part.IsExtra() {
+			text, ok := pyLiteral(m, part)
+			if !ok {
+				return "", false
+			}
+			out.WriteString(text)
+		}
+	}
+	return out.String(), true
+}
+
+func (f *pythonFlow) unknownText(call *sitter.Node) {
+	f.keepGaps([]analysis.Gap{f.gap("template_parse_unresolved", "The text of the inline template is not known", call)})
 }
 
 // beyondFields is what a mapping holds that none of its fields has.
@@ -133,9 +213,8 @@ func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, va
 		text = pyCombine(v, whole)
 	}
 	recorded := len(f.report.Uses)
-	known := v.constant && !v.built && !v.passed && !v.guessed && len(v.choices) == 0 && len(v.gaps) == 0
-	if !known && len(all.deps) > 0 && (len(v.deps) == 0 || a.unknownText) {
-		f.keepGaps([]analysis.Gap{f.gap("template_parse_unresolved", "The text of the inline template is not known", n)})
+	if !a.known && len(all.deps) > 0 && len(v.deps) == 0 {
+		f.unknownText(n)
 	}
 	f.interpreterOperation(n, fn, []*sitter.Node{a.source}, []pythonValue{text})
 	if len(v.deps) > 0 {
@@ -157,7 +236,7 @@ func (f *pythonFlow) inlineTemplate(n, fn *sitter.Node, nodes []*sitter.Node, va
 		file := m.evidence("inline_template", at)
 		file.Text = v.literal
 		f.templateOutputs(n, file, a.locals, true)
-		kept = kept && !(known && f.recordedFrom(recorded, whole))
+		kept = kept && !(a.known && f.recordedFrom(recorded, whole))
 	}
 	if !kept {
 		return
@@ -218,18 +297,18 @@ func (f *pythonFlow) openMapping(call *sitter.Node) {
 	f.keepGaps([]analysis.Gap{f.gap("template_binding_unresolved", "Inline template argument mapping is not resolved", call)})
 }
 
-// readMapping reports that the fields of v are all that **mapping gives: it is a dictionary
+// readMapping returns the dictionary whose fields v has, all that **mapping gives: it is
 // written with literal keys, in the call or as the only value of a name (onlyDictionary).
 // changed reports that only the objects in it can be others inside (usedSince).
-func (f *pythonFlow) readMapping(splat, call *sitter.Node, v pythonValue) (read, changed bool) {
-	dict := splat.NamedChild(0)
+func (f *pythonFlow) readMapping(splat, call *sitter.Node, v pythonValue) (dict *sitter.Node, changed bool) {
+	dict = splat.NamedChild(0)
 	if dict != nil && dict.Kind() == "identifier" {
 		name := dict
 		dict = f.onlyDictionary(name)
 		changed = dict != nil && f.usedSince(scopeAround(name), dict, call)
 	}
 	if dict == nil || dict.Kind() != "dictionary" {
-		return false, false
+		return nil, false
 	}
 	for i := uint(0); i < dict.NamedChildCount(); i++ {
 		item := dict.NamedChild(i)
@@ -238,10 +317,21 @@ func (f *pythonFlow) readMapping(splat, call *sitter.Node, v pythonValue) (read,
 		}
 		key, ok := pyLiteral(f.module, pyField(item, "key"))
 		if _, held := v.fields[key]; !ok || !held || strings.Contains(key, "\\") {
-			return false, false
+			return nil, false
 		}
 	}
-	return !changed, changed
+	return dict, changed
+}
+
+// entryOf returns the expression that a dictionary has for a key: the last one.
+func (f *pythonFlow) entryOf(dict *sitter.Node, key string) *sitter.Node {
+	var value *sitter.Node
+	for i := uint(0); i < dict.NamedChildCount(); i++ {
+		if name, ok := pyLiteral(f.module, pyField(dict.NamedChild(i), "key")); ok && name == key {
+			value = pyField(dict.NamedChild(i), "value")
+		}
+	}
+	return value
 }
 
 // onlyDictionary returns the dictionary that a name stands for when the function around has

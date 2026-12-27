@@ -12,6 +12,7 @@ type inlinePage struct {
 	protections []string // of its HTML records
 	sources     []string // the request reads in its HTML and template records
 	gap         bool     // on the route, at the line of the render call
+	template    bool     // it has a template record
 	unread      bool     // the report has a gap for an output of the template
 }
 
@@ -27,7 +28,7 @@ func readInlinePage(t *testing.T, body, call string) inlinePage {
 	if !strings.Contains(body, "RENDER") {
 		body += "    RENDER\n"
 	}
-	source := aroundFlask + "from markupsafe import Markup\nfrom pages import layout\n@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + body
+	source := aroundFlask + "from markupsafe import Markup\nfrom pages import layout\nCARD = '<p>{{ q }}</p>'\ntry:\n    PAGE = open('page.html').read()\nexcept OSError:\n    PAGE = '<p>{{ q }}</p>'\n@app.get('/v0')\ndef v0():\n    q = request.args['q']\n" + body
 	line := strings.Count(source[:strings.Index(source, "RENDER")], "\n") + 1
 	source = strings.Replace(source, "RENDER", "return render_template_string("+call+")", 1)
 	r := pythonReport(t, map[string]string{"app.py": source})
@@ -46,6 +47,7 @@ func readInlinePage(t *testing.T, body, call string) inlinePage {
 			if u.EntryID != e.ID || u.XSS == nil && u.Kind != "template_injection_candidate" {
 				continue
 			}
+			page.template = page.template || u.XSS == nil
 			if u.XSS != nil {
 				page.protections = append(page.protections, u.XSS.Protection)
 			}
@@ -61,7 +63,7 @@ func readInlinePage(t *testing.T, body, call string) inlinePage {
 // some way, and the same with the text by position and the data by name. Another way to pass the
 // arguments may cost precision. It may not credit an escape that the named form does not have, lose
 // a raw value without the gap at the call, lose a request read at all, or leave nothing. A text
-// that is not known always has the gap.
+// that is not known always has the gap, and next to it the first argument stays a possible text.
 func TestPythonInlineArgumentsAgreeWithNamedForm(t *testing.T) {
 	const ctx, list = "    ctx = {'q': q}\n", "    items = [escape(q)]\n    ctx = {'q': items}\n"
 	const safe, nested = "    ctx = {'q': escape(q)}\n", "    ctx = {'q': {'name': q}}\n"
@@ -102,10 +104,28 @@ func TestPythonInlineArgumentsAgreeWithNamedForm(t *testing.T) {
 	type template struct {
 		body, text string
 		known      bool
+		few        bool // with one of five ways to give the data only: the two do not depend on each other
 	}
-	texts := []template{{"", "load()", false}, {"    T = open('x').read()\n", "T", false}, {"", "layout('<p>{{ q }}</p>')", false}}
+	texts := []template{{"", "load()", false, false}, {"    T = open('x').read()\n", "T", false, false}, {"", "layout('<p>{{ q }}</p>')", false, false}}
+	const page = "'<p>{{ q }}</p>'"
+	for _, other := range []template{
+		{"", "load() or CARD", false, true},
+		{"", "load() if app.debug else CARD", false, true},
+		{"    t = load()\n    if not t:\n        t = " + page + "\n", "t", false, true},
+		{"    try:\n        t = load()\n    except OSError:\n        t = " + page + "\n", "t", false, true},
+		{"    t = " + page + "\n    t = " + page + "\n", "t", false, true},
+		{"", "PAGE", false, true},
+		{"    d = {'t': " + page + "}\n    d['t'] = load()\n", "d['t']", false, true},
+		{"    t = " + page + "\n", "t", true, true},
+		{"", "CARD", true, true},
+		{"", "('<p>' '{{ q }}</p>')", true, true},
+		{"", "('<p>' + '{{ q }}</p>')", true, true},
+	} {
+		texts = append(texts, other)
+	}
+	few := []string{"literal", "literal, escaped", "assigned", "entry set", "request"}
 	for _, output := range outputs {
-		texts = append(texts, template{"", "'<p>" + output + "</p>'", true})
+		texts = append(texts, template{"", "'<p>" + output + "</p>'", true, false})
 	}
 	places := []struct {
 		name string
@@ -122,6 +142,9 @@ func TestPythonInlineArgumentsAgreeWithNamedForm(t *testing.T) {
 			t.Run(data.name, func(t *testing.T) {
 				t.Parallel()
 				for _, text := range texts {
+					if text.few && !slices.Contains(few, data.name) {
+						continue
+					}
 					body, control := text.body+data.body, inlinePage{}
 					if data.named != "" {
 						control = readInlinePage(t, body, text.text+", q="+data.named)
@@ -137,6 +160,8 @@ func TestPythonInlineArgumentsAgreeWithNamedForm(t *testing.T) {
 							wrong = "a raw value is lost without a gap"
 						case !text.known && !page.gap || !text.known && data.named != "" && !control.gap:
 							wrong = "no gap for a text that is not known"
+						case !text.known && place.name != "by position" && !page.template && !data.notHeld:
+							wrong = "the first argument is no possible text any more"
 						case !page.holds(control) && !data.notHeld:
 							wrong = "a request read is lost"
 						case len(page.sources) == 0 && !page.gap && !(place.name == "by position" && page.unread):

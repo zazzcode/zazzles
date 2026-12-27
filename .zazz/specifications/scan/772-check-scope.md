@@ -109,9 +109,9 @@ Out, each with its own record:
   reader to record which value a condition read (second step, issue 772).
 - Families with a guard model of their own: file paths, SQL and document queries, page output. A
   probe of a file path showed no false guard for the forms above.
-- Which conditions a reader collects. JavaScript and TypeScript show no check in or around a
-  helper for a parameter, and PHP shows no allow list for a command. Both are open defects with
-  their own issues ([evidence](#the-same-failure-in-every-reader)).
+- Which conditions a reader collects, and which names it records. JavaScript and TypeScript show
+  no check inside a helper on its parameter, and PHP shows no allow list for a command. Both are
+  open defects with their own issues ([evidence](#the-same-failure-in-every-reader)).
 - Existing tests, fixtures and expected output. None is changed.
 
 ## What is lost and what stays wrong
@@ -139,6 +139,7 @@ is `raw` in both. The second step brings it back for both.
 | --- | --- | --- |
 | `cmd = a; if cmd not in ALLOWED: return; cmd = b; os.system(cmd)` | `b` is `guarded` | The path of `b` has the name `cmd` in the function of the check |
 | `step(w, True); y = step(z, False); os.system(y)`, where `step` checks only when its flag is set | `z` is `guarded` | The path of `z` has the name `cmd` in `step`, from another call of it |
+| `self.path = value`, then a condition on another attribute, `name in self.other`, in the same function | `value` would be `guarded` | The name taken from an assignment is its first word, here `self`. Seen in a sample record across two functions, where this part removes it; not reproduced in one function |
 
 **Limits of the reading**, all toward keeping a control that the old code also kept:
 
@@ -170,7 +171,7 @@ is `raw` in both. The second step brings it back for both.
    `go test ./scan/...`.
 6. In the sample applications no record, entry or gap is lost, and each path whose protection
    changes is listed with its reason. Verified by `TestCompareApplications` and a comparison of
-   the paths of every record ([evidence](#sample-applications)).
+   every record, both in the pull request ([evidence](#sample-applications)).
 
 ## Evidence
 
@@ -188,14 +189,18 @@ Offline scans, no model. Before: `c1de19772`. After: the head of this part.
 The Python forms are false on `stage` at `b0b76f94c` too. Open defects found by the comparison,
 outside this part:
 
-- JavaScript and TypeScript: a check inside a helper on its parameter, or around a helper call
-  for a parameter, is not shown.
-- PHP: an allow list is not shown as a control of a command.
+- JavaScript and TypeScript: a check inside a helper on its parameter is not shown
+  ([issue 851](https://github.com/zazzcode/zazzles/issues/851)). The reader records a parameter
+  under a kind that gives the path no name. Counting it became safe with this part.
+- PHP: an allow list that rejects is not shown as a control of a command
+  ([issue 852](https://github.com/zazzcode/zazzles/issues/852)).
 - Java: no condition is read ([issue 814](https://github.com/zazzcode/zazzles/issues/814)).
 
 ### Sample applications
 
-SAMPLES
+The comparison of the sample applications before and after, with each changed record and its
+reason, is in the description of the pull request of this part. It is evidence of one build and
+is not repeated here.
 
 ## Stop conditions
 

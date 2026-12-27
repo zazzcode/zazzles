@@ -12,7 +12,7 @@ import (
 
 // TestPythonOpenNamesStatus runs a scan without a model, from the source to the status of the
 // finding. A page whose escaping function has a name that a file binds again in a way that is not
-// read needs a review; without that line it is protected.
+// read needs a review; without that line it is protected. A plain assignment is read.
 func TestPythonOpenNamesStatus(t *testing.T) {
 	t.Setenv("SCAN_FINDINGS_DIR", "")
 	const (
@@ -25,13 +25,14 @@ func TestPythonOpenNamesStatus(t *testing.T) {
 		name         string
 		module, open string // the line that binds the name again, in m.py or in app.py
 		before, app  string
-		status       string // both are a review
+		status       string // with that line
 	}{
 		{"an import in the handler", "clean, other = raw, 1\n", "", flask, handler + "    from m import clean\n    return '<p>' + clean(request.args['q'])\n", "needs_review"},
 		{"an import in a followed function", "clean, other = raw, 1\n", "", flask, "def tidy(v):\n    from m import clean\n    return clean(v)\n" + handler + "    return '<p>' + tidy(request.args['q'])\n", "needs_review"},
 		{"an argument of an object of the file", "", "FileSystemLoader, other = raw, 1\n", flask,
 			"env = Environment(autoescape=True, loader=FileSystemLoader(Path(__file__).parent / 'templates'))\n" + handler + "    return env.get_template('a.html').render(q=request.args['q'])\n", "needs_review"},
 		{"a type of a parameter", "", "int, other = str, 1\n", fastapi, "@app.get('/v0', response_class=HTMLResponse)\ndef v0(q: int):\n    return '<p>' + str(q)\n", "needs_evidence"},
+		{"a type that is assigned", "", "int = str\n", fastapi, "@app.get('/v0', response_class=HTMLResponse)\ndef v0(q: int):\n    return '<p>' + str(q)\n", "poor_practice"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, again := range []bool{false, true} {

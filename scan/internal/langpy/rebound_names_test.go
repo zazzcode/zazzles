@@ -341,14 +341,15 @@ func TestReboundProtection(t *testing.T) {
 	}
 }
 
-// TestReboundType holds the limit for a type that FastAPI makes a number of a parameter with.
+// TestReboundType holds the limit for a type that FastAPI makes a number of a parameter with. After
+// a plain assignment the type is known not to be the one of the language, so it makes no number.
 func TestReboundType(t *testing.T) {
 	for _, typ := range []string{"int", "float", "bool"} {
-		for before, want := range map[string]string{"": "xss encoded", typ + ", other = str, 1\n": "xss encoded limited"} {
+		for before, want := range map[string]string{"": "xss encoded", typ + ", other = str, 1\n": "xss encoded limited", typ + " = str\n": "xss raw"} {
 			r := pythonReport(t, map[string]string{"app.py": "from fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse\nx = FastAPI()\n" + before +
 				"@x.get('/v0', response_class=HTMLResponse)\ndef v0(q: " + typ + "):\n    return '<p>' + str(q)\n"})
 			records, names := reboundRecords(r)
-			if !slices.Equal(records, []string{want}) || (before != "") != slices.Equal(names, []string{typ}) {
+			if !slices.Equal(records, []string{want}) || strings.HasSuffix(want, "limited") != slices.Equal(names, []string{typ}) {
 				t.Errorf("%q: records %q, names %q, want %q", before, records, names, want)
 			}
 		}

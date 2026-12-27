@@ -1,21 +1,26 @@
 ---
-last_updated_at: 2026-12-13
+last_updated_at: 2026-12-27
 ---
 
-# Agent Skills
+# Authoring skills for the Zazz framework
 
-This standard governs creating and modifying shared agent skills under `.agents/skills/`. It keeps skills compatible
-with the open Agent Skills format and usable across skill-aware harnesses such as Codex, Claude Code, Cursor, and
-similar agents that load `SKILL.md` files through progressive disclosure.
+Use this standard when creating or maintaining a reusable Zazz skill or a local skill
+that extends the Zazz workflow. For example, [spec-builder](../../.agents/skills/spec-builder/SKILL.md)
+is reusable. [zazzles-improvement-loop](../../.agents/skills/zazzles-improvement-loop/SKILL.md)
+applies the workflow specifically to Zazzles. A local extension can stay local.
+
+The repository checks the format of every skill under `.agents/skills/` so Codex, Claude
+Code, Cursor and similar hosts can discover it. A standalone utility in that directory
+still needs a valid header. Its location alone neither makes it a Zazz workflow nor
+authorizes publishing it upstream.
+
+For skills shipped from `agent/assets/`, use [Remediation skill authoring](remediation-skill-authoring.md).
+Even when a target host discovers those skills under `.agents/skills/`, their authoring
+rules stay with Remediation. A change to this standard does not change that product contract.
 
 `.agents/skills/` is the canonical, tool-neutral source. A consuming repository may copy or map selected skills into
 a runtime-native location, but a shared skill MUST NOT depend on a particular installation path, tool call, or agent
 brand unless it is explicitly an optional integration skill with a documented fallback.
-
-The remediation skill shipped under `agent/assets/` follows the Front Matter, Description Quality, Cross-Runtime Body
-Guidance, Body Structure, and Progressive Disclosure sections, and its directory name MUST match its `name`. The
-`.agents/skills/` location rule, the Skill Portfolio and Admission Rules, and the Validation command are written for
-shared skills under `.agents/skills/`.
 
 ## Directory Shape
 
@@ -174,9 +179,10 @@ Write the body as methodology or tool guidance, not as a system prompt for one p
 Shared skills should add durable process knowledge or a constrained integration. They are not a substitute for a
 capable model's normal ability to read code, write a focused change, run a repository command, or explain a language.
 
-Classify each skill before adding or materially expanding it:
+Classify each skill before adding or materially expanding it. The table includes upstream
+examples. Check the [local directory](../../.agents/skills/) for availability.
 
-| Class | Purpose | Examples in this repository | Admission rule |
+| Class | Purpose | Examples across Zazz projects | Admission rule |
 | --- | --- | --- | --- |
 | Methodology workflow | Encodes a Zazz artifact, lifecycle, evidence, or human decision boundary. | `spec-builder`, `spec-driven`, `handoff`, `pr-builder`, `conformance` | Keep when the workflow is reusable across repositories and would otherwise be applied inconsistently. |
 | Documentation/process aid | Provides a narrow, repeatable project-governance operation. | `feature-doc-builder`, `architecture-doc-builder`, `proposal-builder`, `standard-builder`, `pr-review`, `doc-check` | Keep it focused on routing, evidence, and outcomes; move long templates to references. |
@@ -210,6 +216,7 @@ Do not cargo-cult headings from another provider's example when the headings do 
 
 ## Progressive Disclosure
 
+Follow the [size guidance](code-structure.md#2-file-size-thresholds).
 `SKILL.md` SHOULD remain the concise entry point for routing, activation criteria, and the minimum workflow. Move
 large checklists, templates, provider-specific command recipes, review axes, or long examples into sibling files such
 as `references/`, `scripts/`, or `assets/` when they are not needed on every activation.
@@ -232,7 +239,9 @@ The not-desired form does not tell the agent which file matters or when to load 
 
 ## Validation
 
-Before committing skill changes, validate all checked-in skills:
+Before committing skill changes, validate the front matter of every skill under
+`.agents/skills/` in this checkout. Check the [format requirements](#front-matter) as well as the command
+output. Record the checks in the PR. Resolve a failure or an unclear authoring scope before delivery.
 
 ```bash
 ruby -e 'require "yaml"; Dir[".agents/skills/*/SKILL.md"].sort.each do |path| raw=File.binread(path); raise "BOM or content before frontmatter: #{path}" unless raw.start_with?("---\n"); fm=raw.split(/^---\s*$/,3)[1] or raise "missing frontmatter: #{path}"; description_line=fm.lines.find { |line| line.start_with?("description:") }; raise "description must be quoted or folded: #{path}" unless description_line&.match?(/^description:\s*(?:"|\x27|[>|])/); data=YAML.safe_load(fm, aliases: false); raise "frontmatter mapping required: #{path}" unless data.is_a?(Hash); extras=data.keys-["name","description","metadata"]; raise "extra top-level fields #{path}: #{extras.join(",")}" if extras.any?; raise "invalid name: #{path}" unless data["name"].is_a?(String) && data["name"].match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/); raise "invalid description: #{path}" unless data["description"].is_a?(String) && !data["description"].empty?; raise "invalid metadata: #{path}" if data.key?("metadata") && !data["metadata"].is_a?(Hash); raise "folder/name mismatch: #{path}" unless File.basename(File.dirname(path)) == data["name"]; end; puts "all skill frontmatter portable"'

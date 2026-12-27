@@ -69,7 +69,7 @@ branch 2 adds an authorization claim of its own.
     from; it has no shared helpers.
 - Standards: [testing](../../standards/testing.md), [code structure](../../standards/code-structure.md),
   [spec hygiene](../../standards/spec-hygiene.md), [docs hygiene](../../standards/docs-hygiene.md),
-  [agent skills](../../standards/agent-skills.md) for the installed asset, [PR process](../../standards/pr-process.md).
+  [Remediation skill authoring](../../standards/remediation-skill-authoring.md) for the installed asset, [PR process](../../standards/pr-process.md).
   The implementer re-checks [the standards index](../../standards/index.yaml) against the file list.
 
 ## 3. Invariants

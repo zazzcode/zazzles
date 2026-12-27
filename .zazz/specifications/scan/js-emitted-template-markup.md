@@ -97,3 +97,27 @@ in a script. A `<title>` in an SVG gives no placement. A script with only an HTM
   encoded value in a loop is not read either.
 - An engine with other delimiters, a character set that the browser reads in another way, an element that the tree builder ignores
   (other than the text elements above), and a page that a script rewrites are not followed.
+
+## Comparison with the other readers
+
+The defect without syntax: the place of a value in a page depends on output that is written before it. Two agents probed every
+place where a reader takes the context of a field from the text before it, offline, at `c42f0f361`. Each probe had a paragraph
+control and a control with a literal `<script>` directly before the field.
+
+| Reader | Operation | Same defect? | Tracked in |
+|---|---|---|---|
+| JavaScript and TypeScript | EJS, Handlebars | Yes | This change |
+| JavaScript and TypeScript | Pug pages | Yes, also for a literal `<script>` line | [Issue 790](https://github.com/zazzcode/zazzles/issues/790) |
+| JavaScript and TypeScript | HTML built in code: template literal, `+`, `+=`, several `res.write`, Fetch `Response` | Yes | [Issue 791](https://github.com/zazzcode/zazzles/issues/791) |
+| JavaScript and TypeScript | Vue, Angular, browser JSX | No: the context comes from the binding or the element | – |
+| PHP | Twig | Yes | [Issue 785](https://github.com/zazzcode/zazzles/issues/785) |
+| PHP | `<?= ?>` pages, `echo`, string building, `sprintf`, Symfony `Response`, a text that a route returns | Yes; two forms give no record | [Issue 792](https://github.com/zazzcode/zazzles/issues/792) |
+| PHP | Blade | Not applicable: no reader, the page call is recorded as `unknown` | – |
+| Python | `jinja2.Template` | Yes | [Issue 752](https://github.com/zazzcode/zazzles/issues/752) |
+| Python | Flask `render_template` and `render_template_string`, `extends`, Jinja `Environment`, Django `render`, FastAPI `TemplateResponse` | Yes; Django and FastAPI give no record for the case | [Issue 793](https://github.com/zazzcode/zazzles/issues/793) |
+| Python | HTML built in code: f-string, `+`, `+=`, `%`, `.format` | Yes | [Issue 794](https://github.com/zazzcode/zazzles/issues/794) |
+| Java | – | Not applicable: the reader has no XSS or HTML output reading | – |
+
+`parse.HTMLPlacement` has no template syntax, so every reader above can use it. A reader of template files gives it pieces as they
+are. A reader of HTML built in code first needs an ordered list of pieces; the three readers already build one for SQL text
+(`parse.SQLTextPiece`). That shared step is not built here. Each row has its own issue and its own repair.

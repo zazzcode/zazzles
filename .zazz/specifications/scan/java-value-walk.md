@@ -92,7 +92,8 @@ without reading it against this contract).
    the head of a `for` declares is exempt only when the value that the update gives it is fully read: no
    input, no gap and no open text. One case stays unseen and is a stated limit: when a request
    value enters a name only in a later round and no argument of the call holds an input after the single
-   walk, there is no record to mark. A `return` or `throw` ends its path. An exit that leaves a `try`
+   walk, there is no record to mark. An empty statement does nothing and is read. The default arm of a `switch` is found in each form that
+   Java has for it, also `case null, default`. A `return` or `throw` ends its path. An exit that leaves a `try`
    (`break`, `continue`, `yield`, `return`) takes the state after its `finally`. A statement kind that
    the walk does not know is walked for the expressions inside it and gives one gap `java_statement_unread`.
 4. **Methods of the same class.** A call without a receiver, or on `this`, to a method name that the class
@@ -162,7 +163,8 @@ hold a request value; collections; lambdas and inner classes as values; types; t
    seeds. Run it once with 200,000 for the pull request.
    - **It generates:** declarations, assignments, `+`, conditional expressions, `&&` and `||`, `if` with and
      without `else`, bodies with and without braces, `switch` with groups and fallthrough,
-     `try`/`catch`/`finally`, `for`, enhanced `for`, `while`, `do`, `break`, `continue`, `return`, `yield`,
+     `case null, default`, empty bodies, `try`/`catch`/`finally`, `for`, enhanced `for`, `while`, `do`,
+     `break`, `continue`, `return`, `yield`,
      type patterns of `instanceof` with a field of the same name in the class, also negated before an exit,
      and same-class methods.
    - **It does not generate, and the table of step 1 holds these:** labels, lambdas, record patterns, type
@@ -189,6 +191,9 @@ hold a request value; collections; lambdas and inner classes as values; types; t
    - an assignment on the right side of `&&` and in both arms of a conditional expression: both values reach
      the call; a pattern variable of `instanceof` and of a `case`;
    - `return port.f(value)`: one `java_call_unread`;
+   - `case null, default` with `:` and with `->`, as the arm that makes the `switch` complete or not; a
+     `switch` as an unbraced branch; an empty body of `while`, `for` and `if`: no `java_statement_unread`,
+     and the records after it carry no limit from it;
    - a negated pattern before an exit, `if (!(a instanceof String held)) break;`, in a `switch` group and in
      a loop body without braces, with a class field `held` used after the group or the loop: the field is
      no input;
@@ -264,3 +269,6 @@ programs and no longer a list of shapes.
 scan, a name that outlived its body), so scopes are one rule in Decision 2 and no longer handled per
 statement. Acceptance step 0 says what the generated test holds and what only the table holds, and excuses
 only the call that has a `work_limit` gap.
+
+2026-12-27, after review pass 4 and the owner's word to fix and review once more: `case null, default` is a
+default arm; an empty statement is read. Both forms are generated.

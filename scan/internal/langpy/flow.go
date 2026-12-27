@@ -213,6 +213,10 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		v := r.closures[k]
+		if v.rebound {
+			f.env[k] = pythonValue{unknown: true, taken: true}
+			continue
+		}
 		taken := f.env[k].taken
 		if !v.isText() && taken {
 			continue // an object gives its name no value, and openEnclosingNames took the name

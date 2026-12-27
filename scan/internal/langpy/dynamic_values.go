@@ -76,7 +76,23 @@ func (f *pythonStatic) named(name string) *pythonStaticValue {
 	}
 	return staticUnknown()
 }
+
+// Propagate uncertainty through expressions that construct a fresh value,
+// including concatenation. Keep the value for route discovery itself.
 func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
+	before := f.reboundReads
+	v := f.evalExpression(n)
+	if v.rebound {
+		f.reboundReads++
+	} else if before != f.reboundReads && v.known && v.isText() {
+		copy := *v
+		copy.rebound = true
+		return &copy
+	}
+	return v
+}
+
+func (f *pythonStatic) evalExpression(n *sitter.Node) *pythonStaticValue {
 	if n == nil || !f.tick(n) {
 		return staticUnknown()
 	}

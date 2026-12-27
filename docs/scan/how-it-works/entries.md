@@ -278,8 +278,8 @@ an object.
 
 When a function around the handler has a name as a parameter, by an assignment, a loop, a `with` statement, a `def` or a `class`,
 the handler does not get the value that the file has under that name; `global` gives the name back to the file. The value is
-known when a followed call hands it over. Limit: when the function or the file sets the name again, the entry of the call can
-keep the first text ([issue 745](https://github.com/zazzcode/zazzles/issues/745)).
+known when a followed call hands it over. A possible later write to the name leaves the captured value unknown.
+A final direct assignment can still supply the text. The scan reads the registration path at the point of registration.
 
 So with `page = '<p>{{ q }}</p>'` in the file and a handler inside `def setup(page):`, the entry read where the decorator stands
 does not count the output of `render_template_string(page, q=request.args['q'])` as escaped. Its protection is not known, and

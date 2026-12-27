@@ -17,7 +17,11 @@ func (f *pythonStatic) bind(n *sitter.Node, v *pythonStaticValue) bool {
 		if len(copy.evidence) == 0 {
 			copy.evidence = []analysis.Evidence{f.evidence("constant_binding", n)}
 		}
-		f.env[pyText(f.module, n)] = &copy
+		name := pyText(f.module, n)
+		if !copy.rebound && copy.handedOver() && copy.isText() {
+			copy.rebound = f.module.reboundAfter(n, name)
+		}
+		f.env[name] = &copy
 		return true
 	}
 	if n.Kind() == "pattern_list" || n.Kind() == "tuple_pattern" || n.Kind() == "tuple" {

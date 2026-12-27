@@ -433,6 +433,9 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	bound := f.bindsKeywordOnly(call, callable, values, named)
 	for i := uint(0); !bound && params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
+		if p.IsExtra() {
+			continue
+		}
 		if strings.Contains(p.Kind(), "splat") || strings.Contains(pyText(m, p), "*") {
 			f.configuredUnfollowed(call, values, named)
 			v := pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_parameter_unresolved", Detail: "variadic helper binding is not modeled", At: parse.Span(m.file, p)}}}
@@ -442,34 +445,14 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
-	pos := 0
-	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
-		p := params.NamedChild(i)
-		if p.Kind() == "keyword_separator" {
-			pos = len(values) // what stands after a bare * is given by its name
-			continue
+	if !f.bindHelperInputs(h, call, params, values, named) {
+		f.configuredUnfollowed(call, values, named)
+		v := pythonValue{unknown: true}
+		for _, arg := range slices.Concat(values, named) {
+			v = pyCombine(v, arg)
 		}
-		name := p
-		if p.Kind() != "identifier" {
-			name = p.ChildByFieldName("name")
-			if name == nil && p.Kind() == "typed_parameter" && p.NamedChildCount() > 0 {
-				name = p.NamedChild(0)
-			}
-		}
-		if name == nil {
-			h.gaps = append(h.gaps, analysis.Gap{Kind: "python_parameter_unresolved", Detail: "unsupported helper parameter", At: parse.Span(m.file, p)})
-			continue
-		}
-		v := pythonValue{}
-		if pos < len(values) {
-			v = pyTransfer(values[pos], m.evidence("argument_to_parameter", p))
-		} else if keyword := pyKeywordIn(f.module, call, pyText(m, name)); keyword != nil {
-			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
-		} else {
-			v = h.eval(p.ChildByFieldName("value"))
-		}
-		h.env[pyText(m, name)] = v
-		pos++
+		v.gaps = append(slices.Clip(v.gaps), f.gap("python_parameter_unresolved", "Helper arguments do not match the parameter list", call))
+		return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 	}
 	if plan == nil {
 		h.block(fn.ChildByFieldName("body"))
@@ -493,6 +476,66 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		pythonSummaryShadow(f, call, callable, values, h.returns, len(f.report.Uses)-usesBefore)
 	}
 	return pyTransfer(h.returns, f.module.evidence("helper_return", call))
+}
+
+// bindHelperInputs fills the existing helper frame. For a function supplied by
+// a local import, only rely on its result when every input has a unique slot.
+// Other frames can receive implicit arguments from the framework.
+func (f *pythonFlow) bindHelperInputs(h *pythonFlow, call, params *sitter.Node, values, named []pythonValue) bool {
+	m := h.module
+	root := leftmostName(pyField(call, "function"))
+	check := root != nil && f.imports[pyText(f.module, root)].node != nil
+	pos, used := 0, 0
+	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
+		p := params.NamedChild(i)
+		switch {
+		case p.IsExtra():
+			continue
+		case p.Kind() == "positional_separator":
+			if check && used != 0 {
+				return false
+			}
+			continue
+		case p.Kind() == "keyword_separator":
+			if check && pos < len(values) {
+				return false
+			}
+			pos = len(values)
+			continue
+		}
+		name := p
+		if p.Kind() != "identifier" {
+			name = pyField(p, "name")
+			if name == nil && p.Kind() == "typed_parameter" {
+				name = p.NamedChild(0)
+			}
+		}
+		if name == nil || name.Kind() != "identifier" {
+			if check {
+				return false
+			}
+			h.gaps = append(h.gaps, analysis.Gap{Kind: "python_parameter_unresolved", Detail: "unsupported helper parameter", At: parse.Span(m.file, p)})
+			continue
+		}
+		key := pyText(m, name)
+		var v pythonValue
+		switch {
+		case pos < len(values):
+			v = pyTransfer(values[pos], m.evidence("argument_to_parameter", p))
+			pos++
+		default:
+			if keyword := pyKeywordIn(f.module, call, key); keyword != nil {
+				v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
+				used++
+			} else if value := pyField(p, "value"); value != nil {
+				v = h.eval(value)
+			} else if check {
+				return false
+			}
+		}
+		h.env[key] = v
+	}
+	return !check || pos == len(values) && used == len(named)
 }
 
 func (f *pythonFlow) callArguments(n *sitter.Node) ([]*sitter.Node, []pythonValue, pythonValue) {

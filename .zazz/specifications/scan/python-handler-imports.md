@@ -20,3 +20,11 @@ Keep [caller evidence](../../architecture/common-entry-dispatch.md#the-records) 
 Pass 1 added criterion 3. A helper reached through an import exposed two fallbacks that lost keyword inputs.
 
 Pass 2 extended criterion 3 to unpacked arguments. A whole dictionary in one positional slot can lose a named input.
+
+
+## Additional review
+
+The new `scan/internal/langpy/handler_argument_mapping_test.go` checks comments, continuations, typed defaults, positional-only parameters, incomplete calls and a keyword containing a command. At the argument boundary in `scan/internal/langpy/modules.go`, count only actual positional expressions. In `scan/internal/langpy/calls.go`, verify that each import argument reaches a unique parameter before relying on the result. Preserve every input with a binding gap on mismatch. The original `scan/internal/langpy/handler_imports_test.go` covers the collision, siblings, limits and unpacking. The two reader files are modified and the two test files and this contract are new in this five-file PR.
+
+The Python syntax owner is `scan/internal/langpy`. The pipeline passes its `*analysis.AnalysisReport` to `parse.Assemble` with the existing `analysis.EntryPoint`, `analysis.Gap` and `analysis.CandidateUse` records. Shared report formats, existing tests, baselines and judgment rules are excluded.
+Verify the criteria above and these additional cases with `go test -race ./scan/internal/langpy -run ^TestPythonHandlerImport -count=1`. Run the full Python suite and the scan CLI architecture baseline separately.

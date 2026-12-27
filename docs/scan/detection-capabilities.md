@@ -110,7 +110,8 @@ a [file read](detection-capabilities/path-traversal.md#recorded-and-decidable), 
 [inline template source](analysis/code-injection.md#java-inline-templates),
 [a Java object decoder](analysis/deserialization.md#java-http-strings) or a
 [servlet redirect](analysis/open-redirect.md#java-servlet-destinations). Each can occur directly
-or in one same-class helper. A [fixed destination](analysis/ssrf.md#java-fixed-destinations)
+or in one same-class helper; a call with SQL text is
+[followed further](detection-capabilities/sql-injection.md#java-handlers). A [fixed destination](analysis/ssrf.md#java-fixed-destinations)
 of `RestOperations.headForHeaders(String)` is recorded separately without a decision.
 See [Java scan scope and coverage](running-scans.md#java-scan-scope-and-coverage).
 

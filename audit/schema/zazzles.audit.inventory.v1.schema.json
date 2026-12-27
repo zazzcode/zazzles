@@ -50,6 +50,10 @@
       "items": {
         "$ref": "#/$defs/Releases"
       }
+    },
+    "releases_at": {
+      "description": "The time against which the age of a release is measured; absent when no publish times were asked.",
+      "type": "string"
     }
   },
   "required": [
@@ -243,11 +247,41 @@
             "type": "string",
             "pattern": "^\\S+$"
           }
+        },
+        "changed": {
+          "description": "A time at or after the publication of every version; absent when it is not known.",
+          "type": "string"
+        },
+        "published": {
+          "description": "The versions whose own time was read, sorted by version; absent when there is none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Published"
+          }
         }
       },
       "required": [
         "name",
         "versions"
+      ],
+      "additionalProperties": false
+    },
+    "Published": {
+      "description": "Published is the time of one version.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version, one of versions.",
+          "type": "string"
+        },
+        "at": {
+          "description": "A time at or after its publication, in RFC 3339 and UTC.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "at"
       ],
       "additionalProperties": false
     }

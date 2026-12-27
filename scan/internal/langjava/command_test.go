@@ -128,7 +128,7 @@ func TestJavaCommandLimits(t *testing.T) {
 		{"multidimensional", `Runtime.getRuntime().exec(new String[][]{{item}});`, "", 0, 1},
 		{"dimension", `Runtime.getRuntime().exec(new String[1]);`, "", 0, 1},
 		{"escaped", `Runtime.getRuntime().exec(new String[]{"fixed\t",item});`, "", 0, 1},
-		{"getter", `Runtime.getRuntime(item).exec(new String[]{item});`, "", 0, 1},
+		{"getter", `Runtime.getRuntime(item).exec(new String[]{item});`, "", 0, 2},
 		{"builder", `new ProcessBuilder(item);`, "", 0, 0},
 		{"other", `Tool.getRuntime().exec(new String[]{item});`, "", 0, 1},
 		{"shadowed", call + ";", "class Runtime {}", 0, 1},
@@ -281,6 +281,7 @@ func TestJavaCommandReceiver(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := loggingReport(t, tc.imports+tc.handler+tc.body+"}}")
+			r.Gaps = withoutCallUnread(r.Gaps)
 			if len(r.Uses) != 0 || len(r.Gaps) != 1 || r.Gaps[0].Kind != "java_command_unresolved" {
 				t.Fatal(len(r.Uses), r.Gaps)
 			}

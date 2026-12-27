@@ -167,9 +167,10 @@ is raised, and to which line, is the owner's decision, answered as
 preferences, the pull request of the plan, or the conversation. It is the same entry, "Runtime raise", for every
 runtime. *Why:* one rule for every language, and a record of who allowed the raise.
 
-**D-10. Not decided here, for the owner.** Whether a `supported` row with `upstream_only` should carry a warning in the
-digest's run conditions. Recommended: one line, "Java 8: the vendor was not found; OpenJDK maintains the line", because
-a reader should know that nobody checked the build that runs.
+**D-10. A row whose vendor is not known says so in the digest.** *Owner, 2026-12-27.* The run conditions of
+`digest.md` say for a Java row that the vendor is not known. In slice 1 that is "vendor not read" in the Java condition
+of every Java project, because Audit does not look for the vendor yet. From slice 2 on it is "the vendor was not found"
+where Audit looked and found none. *Why:* a reader should know that nobody checked the build that runs.
 
 ## 5. Scope
 

@@ -226,3 +226,23 @@ Stop and ask the owner when one of these is true.
 4. The registry request of slice 3 needs a credential, a token service that asks for more than the image reference, or
    more than two requests for one image.
 5. The existing golden files of another ecosystem change.
+
+## 8. Where shared code branches on Java
+
+Slice 1 adds these branches to code that every runtime shares. Each row says why the shared code makes the choice and
+what stays the same. A row with an end is temporary. Lists that only register Java (the runtime of an ecosystem, the
+names of `--runtime`, the setup actions, the runtimes of a snapshot, the label "Java") are not branches and are not
+listed.
+
+| Kind | Place | What it does for Java | Why here, and what stays the same | Ends with |
+|---|---|---|---|---|
+| Routes to a reader | `lifecycle.Discover` | Calls the Java reader for a Maven or Gradle project | Each runtime has its reader; the records it fills are the shared ones | — |
+| Routes to a reader | `lifecycle.versionText`, `freshness.LineKey` | Ask `freshness.JavaLine` how a text names a line | Java writes versions in its own way (`1.8`, `8u292`, a vendor before or after). One function owns the mapping; both callers use it | — |
+| Routes to a reader | `cli.exactRelease` | Checks a measured Java release with `JavaLine`, not as a semantic version | What `java -version` prints is no semantic version. The record and the row are the shared ones | — |
+| Reads one form | `platform.readSetupSteps` | Keeps several versions of one `java-version` apart | `setup-java` takes several lines. The same loss of line breaks exists for `node-version` and `python-version` and is not repaired here | A repair for every runtime |
+| Checks data | `Snapshot.Validate` and its helpers | A snapshot without Java is valid; a Java line is a whole number, has an upstream state and a page, and may lack an end date; lines have no gap from the oldest | The schedule of Java has another shape than the others: OpenJDK states a state and no date. Older bundles hold no Java. The checks of the other runtimes are unchanged | — |
+| Decides, by data | `freshness.lineStatus` | A line with an upstream state gets its status from that state, and is never `ending` | The branch asks for the field, not for the runtime. Only Java's schedule has the field. For a line with an end date the rule is the shared one | Vendor dates (slice 2) add `ending` |
+| Adds a fact | `lifecycle.derive` | Every Java `project` row has the limit `image_java_not_read` beside the shared limits | Images are not read for Java yet; the row must say so. No shared limit is replaced | Slice 2 |
+| Adds a fact, defers a capability | `lifecycle.deriveRow` | A Java row gets `vendor` and `sources`, and no suggested line | The suggested line depends on the vendor (D-6). The status rule is the shared one | Slice 2 |
+| Owner's exception in presentation | `RuntimeRow.OpenLevel`, used by the digest and the summary | Says for a Java row that a level is not known beside a known one | Owner, 2026-12-27: for Java alone for now. The status is the shared one for every runtime | The decision on mixed evidence for every runtime |
+| Reads older bundles | `report.runtimeRecorded` | A Java project counts for the lifecycle views only when its bundle has Java rows | Lifecycle capture began before Java was on the schedule. Other runtimes are unchanged | — |

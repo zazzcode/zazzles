@@ -309,6 +309,12 @@ type Fix struct {
 	Unresolved []string `json:"unresolved"`
 	// AboveLastAffected lists the advisories without a fixed release whose range ends below Target.
 	AboveLastAffected []LastAffected `json:"above_last_affected,omitempty"`
+	// AgeReason is ReleaseAgeUnknown when Audit could not tell whether Target has the minimum release age or,
+	// without a target, whether a release that this depends on has it.
+	AgeReason string `json:"age_reason,omitempty"`
+	// TooNew has the releases that were left out because they are younger than the minimum release age. Each
+	// clears an advisory that none before it clears.
+	TooNew []TooNew `json:"too_new,omitempty"`
 }
 
 // LastAffected is an advisory with the last version its captured OSV range affects.

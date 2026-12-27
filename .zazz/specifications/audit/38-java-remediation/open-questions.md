@@ -2,6 +2,38 @@
 
 **Draft · 2026-12-26.** In order of urgency. "Finding n" is in [the plan](planner-implementation-plan.md#findings).
 
+## State on 2026-12-27
+
+The table [below](#questions-for-the-owner) is of 2026-12-26. "Decisions" is
+[How the owner answers a decision](../../agent/owner-decisions.md). "The series" is the initiative
+`audit-remediation-planner`, on its branch and not merged on that day.
+
+| # | State |
+|---:|---|
+| 1 | **Answered: yes, as recommended.** Decision 17, recorded in [37h](../37-java/37h-java-runtime-support.md) |
+| 2 | **Answered, not as recommended.** Decisions, D-1: a forced version is one outside the library's own range, and it is prepared in a marked draft |
+| 3 | Open. Question 3 of the series |
+| 4 | **Answered, not as recommended.** D-1: prepared, with its size, until a default size is set. The size is open |
+| 5 | **Answered, as recommended, with a mark.** D-1 and D-2: prepared as a draft marked "needs your word"; the merge is the word |
+| 6 | **Answered in part, not as recommended.** Where Audit suggests no line: the lowest supported line that the work needs. Where it does, from slice 2 of 37h on: the newest long-term line (37h, D-6) |
+| 7 | First half **answered, as recommended: one draft** (D-1). Second half open: the cooldown card still names Option A and Option B |
+| 8 | Open, for gate A |
+| 9 | **Answered, not as recommended:** it was taken up, in 37h, D-3 to D-5: the vendor of the build, and OpenJDK where no vendor is known. Slice 1 has OpenJDK only |
+| 10 | Open. Question 9 of the series |
+| 11 | **Answered, not as recommended: no gate.** D-2: nothing waits |
+| 12, 13 | Defaults of the series' proposal, unless the owner says otherwise |
+| 14 | Open. It is now about the texts of the series |
+
+**Open for the owner, and not asked below.** Nothing here decides them.
+
+| Point | What holds until it is answered |
+|---|---|
+| The default size of a migration | The merged rule: a migration of any size is prepared, marked, and its size reported. For BenchmarkJava that is 2,748 files that import `javax.servlet` |
+| Gradle: T6 holds it, and criterion 5 of the decisions asks for passes with Gradle | Both stand, and they disagree. Audit makes no plan for Gradle, and T6 is a draft that is not installed. The criterion is part of the merged specification |
+| Which pages of 38a to 38e hold: those on `stage`, or those of draft #704 | The pages on `stage` are the merged ones. The plan was written for those of #704. Settle this before 38a starts |
+| Is the plan a tracked file? (D-3) | Only that it is a draft pull request of its own |
+| An early pull request for a maintained Java build (question 1 of the series) | Nothing is decided, and no slice of the plan builds it |
+
 ## Questions for the owner
 
 | # | Question | Recommendation | What changes with each answer | Blocks |

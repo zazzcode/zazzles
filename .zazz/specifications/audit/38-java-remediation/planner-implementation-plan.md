@@ -2,35 +2,67 @@
 
 **Draft for the lead and the owner · 2026-12-26 · nothing here is approved and nothing is built.**
 Written by a planner agent (Opus). The lead has read the first half (the one page, the findings, the research, the
-shape, phase 0 and the table of slices) and not checked the measurements again. The owner has not approved it; this
-draft pull request is where that happens.
+shape, phase 0 and the table of slices) and not checked the measurements again. The owner has not approved it.
+A merge of this page keeps it as a record and approves nothing.
 
-## Later than this draft: the owner's decisions of 2026-12-26
-
-The draft was written before these. Where it differs, this section is right, and the text below is to be brought in
-line before any slice starts.
-
-| Point | Decided | Changes in the draft |
-|---|---|---|
-| Decision 16, forced versions | An entry "Forced version" in the project's preferences: never; allowed inside the same major line; only by my word for each. Without an answer, a version inside the same major line is an ordinary step, and one that the library does not support is not applied but named | Finding 2 is settled in this sense. The row "16" of the table below has no other answer left |
-| Decision 17, the Java level | In scope, both ways: the support state of the project's Java, with its vendor, in Audit's runtime lifecycle ([37h](../37-java/37h-java-runtime-support.md), on draft pull request #761 and not merged), and the Java that a step needs (38k) | 38k builds on 37h's reading of the Java line and does not read it a second way. Finding 7 (the level in the compiler plugin's configuration) belongs to 37h's first slice |
-| Decision 19, a younger release that fixes nothing more | An entry in the preferences; without an answer the older release is taken and the younger is named | 38l as written |
-| Who allows a runtime raise | The entry "Runtime raise", answered by a standing default, on the pull request of the plan, or in the conversation (`.zazz/specifications/agent/owner-decisions.md`, on draft #761) | Finding 6 ("merging it is the word") is replaced: without an answer the raise is a draft marked "needs your word" |
-| The plan's pull request | The plan is opened as a draft pull request of its own; it lists each held decision with the exact line to add to the preferences file | 40a and 40b: the page carries the held decisions and their lines. 39c: the card for it |
-| References | Every statement that rests on a publisher's page links it, in the report and on the plan page | 38h, 40b |
-| The age of a fix target | Built in draft pull request #759 (37g). `fix.too_new` is a list | 38c and 38l read that form |
-| verademo's Java | OpenJDK 8 from the package of Ubuntu 20.04, past its standard security maintenance. An early pull request for a maintained Java build below the fork is proposed, not confirmed | The shape table gets a row for a runtime layer below the fork, if the owner confirms |
-| Where this plan lives | The proposal under `.zazz/proposals/`; the plan and the specifications of its slices in this directory | Done by this pull request |
-
-Beside it: [the Agent's Java texts](agent-java-texts-draft.md) and [the open questions](open-questions.md).
-
-"The proposal" is `.zazz/proposals/audit-java-remediation-plan.md` on the branch of draft #734. This page does not
-repeat it; it says what changes and in which order to build. `<container>` is the directory that holds the bare Git
-directory. Numbers marked **[m]** were measured for this plan; scripts and output are in `<container>/_test-findings/audit-38-plan-measurements/`.
-
+[Later than this draft](#later-than-this-draft-what-holds-instead-2026-12-27) ·
 [One page](#one-page) · [Findings](#findings) · [Research](#research) · [The shape](#the-shape-that-the-record-gets) ·
 [Phase 0](#phase-0-outside-the-repository) · [Slices](#the-slices) · [Java-only pieces](#where-a-java-only-piece-is-needed) ·
 [Order](#order-of-work) · [Risks](#risks-and-what-the-plan-does-not-do)
+
+## Later than this draft: what holds instead (2026-12-27)
+
+**This page is a record and an input. Do not build from it.** The text below this section is of 2026-12-26. Only a few
+places in it were corrected or point here. Where it differs from this section, this section holds. Where this section differs from a merged specification, the
+specification holds. The slice table below has no branches, bases or boundary checks. A session writes them, with the
+specification of its slice, before it builds.
+
+### Who owns which slice
+
+The owner made the plan for every ecosystem an initiative of its own, `audit-remediation-planner`
+(`.zazz/specifications/initiatives/audit-remediation-planner/`, on the branch `audit-remediation-planner`, not merged on
+2026-12-27). It generates the plan. The search for Java is one input of it.
+The numbers in the second column are those of its proposed outline, which is not approved.
+
+| Slice below | Owner now |
+|---|---|
+| 38a, 38b, 38c, 38e, 38i, 38k, 38n, 39a | Java, this directory |
+| 38d | Java: the row that changes a value in a `pom.xml`, and the digest of packages. The series (01): the place of a row, the layers and the counts |
+| 38j | The series (01): which steps are common. Java: the three looks that check it |
+| 38h, 38l, 38g, 39b | Java for what only Maven needs. What every ecosystem shows or reads is the series' |
+| 38m | The series (07), as an input for every planner |
+| 40a | The series (01) |
+| 40b, 40c | The series (03 to 05). The plan's own pull request is 06 |
+| 39c | Java: T1, T2, T3 and T6. The series (08): T4 and T5. Gate B is part of its rounds (09) |
+
+### What was decided or built since
+
+| Point | What holds | What it replaces below |
+|---|---|---|
+| Forced versions (decision 16) | [How the owner answers a decision](../../agent/owner-decisions.md), D-1. A version is forced when it is outside what the library states that it accepts. A library that names one version and no range is taken to accept that major line. Without an answer, a forced version is prepared and tested in a marked draft of its own, never below work that does not need it | Finding 2; the row "16" under "Waits for the owner"; the forced route in 38d |
+| Runtime raise | The same page. Without an answer the raise is a draft marked "needs your word". Work that needs it stands on it with the same mark, and nothing else does. When Audit suggests no line, it goes to the lowest supported line that the work needs | Finding 6; in 40a, the runtime below the common layer |
+| Migration | The same page. Without an answer both options are prepared, and the migration is marked. No default size is set yet, so a large one is prepared and its size reported | The row "Option B when it is very large"; "Large Option B" in 40a |
+| An unattended run | Nothing waits (D-2). What a merge can decide is prepared as a marked draft | Every "held" or "waits for the owner" that a merge can decide |
+| A younger release that fixes nothing more (decision 19) | The older is taken and the younger named | Nothing: 38l as written |
+| The Java level (decision 17) | In scope. [37h](../37-java/37h-java-runtime-support.md) slice 1 is merged (#803): Audit reads the Java line, also from the compiler plugin, and states what OpenJDK does with it. The vendor of the build and the Java in an image are slices 2 and 3, specified and not built | Finding 7. 38k uses that reading (`audit/internal/parse/maven/javalevel.go`) and adds only the level of the packages that a step brings in |
+| The age of a fix target | [37g](../37-java/37g-maven-fix-target-age.md) is merged (#759). `fix.too_new` is a list | "Waits for #759" in 38c. 38c and 38l read that form |
+| 38b | `Explain` and `Apply` are on `stage`; they came with 37b (#706) | Nothing: 38b below is the three additions |
+| 38f | Merged (#719): the Agent's `coverage` reads a Maven run, without recommendations | 38f has no row below. 39b builds on it |
+| The plan's pull request | A draft of its own that lists each held decision with the line that answers it (D-3) | 40a, 40b, 39c |
+| References | Every statement that rests on a publisher's page links it | 38h, 40b |
+| A maintained Java build below the fork, as for verademo | Proposed, not decided | The table of shapes has no row for it |
+| Shared code | A conditional on the language needs its reason in the contract of the slice ([rule](../../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)) | "Where a Java-only piece is needed" is a start, not that contract |
+
+"Of #704" below means the pages on the branch `audit-38-plan` (draft #704, not merged on 2026-12-27).
+The pages of the same names in this directory are older and differ. Which of them hold is open for the owner. Settle it
+before 38a starts. This and the other open points, with what holds until they are answered, are in
+[the open questions](open-questions.md#state-on-2026-12-27).
+
+Beside it: [the Agent's Java texts](agent-java-texts-draft.md) and [the open questions](open-questions.md).
+
+"The proposal" is `.zazz/proposals/audit-java-remediation-plan.md`, which comes with #734. This page does not
+repeat it; it says what changes and in which order to build. `<container>` is the directory that holds the bare Git
+directory. Numbers marked **[m]** were measured for this plan; scripts and output are in `<container>/_test-findings/audit-38-plan-measurements/`.
 
 ## One page
 
@@ -56,7 +88,8 @@ nine small steps and one migration, but a team gets neither, and the prototype c
 **Decided:** planning in Go code, no model in it; two option stacks from one base with the common upgrades below the
 fork (15); grouped pull requests under 50 counted files (13); tests first; the owner's page for every ecosystem, in two stages.
 
-**Waits for the owner.** The plan is written for the recommended answer. These places change if the answer is another:
+**Waited for the owner on 2026-12-26.** All four are answered or replaced since:
+[what holds instead](#later-than-this-draft-what-holds-instead-2026-12-27). The plan is written for the recommended answer. These places change if the answer is another:
 
 | Decision | Written for | Changes with the other answer |
 |---|---|---|
@@ -112,7 +145,7 @@ Places where the proposal contradicts itself, the measurement, 37g or the framew
 | Can the number be read without the whole archive? | Central answers requests for a part of a file: six of six packages asked. But the highest level needs every class, and that is most of the archive |
 | What does it cost? | [m] verademo: 43 packages, 25 MB for the first part; 53 packages, 27 MB for the second. BenchmarkJava: 19 and 5 MB; 48 and 29 MB. `archive-sizes.txt`. Bound: 100 MB for a plan; over it the level is "not known" |
 | Is there a small file beside the POM? | Yes, for packages built with Gradle: `.module`, with `org.gradle.jvm.version`. [m] It gave a level for 25 of 53 and 11 of 48 packages in the two second parts. So: read it first, the archive only where it is missing |
-| Is the highest number right? | [m] Of 900 archives with classes, 857 have one level and 43 have several; in 11 the highest level holds fewer than half of the classes. `class-levels-of-m2.txt`. The highest is the careful choice and only marks a step |
+| Is the highest number right? | [m] Of 900 archives with classes, 857 have one level and 43 have several; in 11 the highest level holds fewer than half of the classes. `class-levels-of-m2.txt` has the 900 and the 11; the 857 and the 43 were counted over the same archives and are not in the file. The highest is the careful choice and only marks a step |
 | Does it tell something true? | [m] Yes. Both second parts bring packages of level 17: 24 packages in verademo (Spring, Spring Boot, Tomcat, Jackson), 9 in BenchmarkJava (Spring). No package of either first part is above 8. `java-levels-of-plans.txt`. Spring Boot's page also says [at least Java 17](https://docs.spring.io/spring-boot/system-requirements.html) |
 | Does the record have a row for it? | Yes. The class `runtime-prerequisite` exists, and an action with a `prerequisite` becomes `dependent` in the Agent's intake (`layered` in `recommendations.go`). **To check in 38d:** that a runtime row can exist without a support schedule |
 
@@ -200,13 +233,13 @@ one option to the other; the other stack starts at the fork. That is fewer rules
 
 ## The slices
 
-Sizes are estimates in counted files, tests included, fixtures apart; none comes from a trial diff. The limits are 50 (plan a split) and 75 (cap).
+Sizes are estimates in counted files, tests included, fixtures apart; none comes from a trial diff. The limits are `warn_files_per_pr` and `max_files_per_pr` in `.zazz/settings.yaml`.
 
 | Slice | Content | Size | Needs | Waits for |
 |---|---|---:|---|---|
 | 38a | Copies from the inventory | 30 | — | Nothing |
 | 38b | Three additions to the resolver | 5 | — | Nothing |
-| 38c | Advisories of any version; the two times | 20 | #759 | #759 merged |
+| 38c | Advisories of any version; the two times | 20 | #759 | Nothing: #759 is merged |
 | 38d | The record of a plan and the digest | 34 | 38a | Step 0.5c; decision 16 |
 | 38h | Reports and queries of a plan | 24 | 38d | — |
 | 38e | The search | 24 | 38b, 38c | **Gate A** |
@@ -219,7 +252,7 @@ Sizes are estimates in counted files, tests included, fixtures apart; none comes
 | 38n | Take back a value that blocks a raise | 12 | 38i | Decision 6; second delivery |
 | 39a | `audit compare` for two Maven runs | 20 | 38a | Nothing |
 | 39b | The Agent reads the plan | 16 | 38i, 39a | Decision 9 |
-| 39c | The Agent's Java texts | 12 | 39b, 40a | **Gate B**, owner's approval of each |
+| 39c | The Agent's Java texts | 12 | 39b, 38k, 40a; 38m, or T1 without the list of failed targets | **Gate B**, owner's approval of each |
 | 40a | The outline: rows to pull requests | 14 | 38d | Large Option B |
 | 40b | The owner's page, stage 1 | 26 | 40a, 38h | Page questions 6 to 8 |
 | 40c | The owner's page, stage 2 | 24 | 40b, 39b | Page question 1 |

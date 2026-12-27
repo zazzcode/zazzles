@@ -4,9 +4,12 @@
 [Capabilities](../../../proposals/audit-java-capabilities.md) · [Results of step 0](../../../evaluation/audit-java-step-0.md) ·
 [Research and learnings](../../../learnings/audit-java/README.md)
 
-**Revised on 2026-12-26** by the [planner implementation plan](planner-implementation-plan.md), with the
-[drafts of the Agent's Java texts](agent-java-texts-draft.md) and the [open questions](open-questions.md). Where that plan
-differs from this page, that plan is later. Neither is approved.
+**Later than this page (2026-12-27).** Of the slices below, 38f is merged (#719), and `Explain` and `Apply` of 38b came
+with 37b (#706). The rest is not built. A [draft plan of 2026-12-26](planner-implementation-plan.md)
+changes the rest, with [drafts of the Agent's Java texts](agent-java-texts-draft.md) and [open questions](open-questions.md).
+Its first section says what the owner decided after it, and which parts went to the initiative for every ecosystem,
+`audit-remediation-planner` (on a branch of that name, not merged on 2026-12-27). It generates the plan, and the
+search for Java is one input of it. Neither plan is approved. **Do not start from the prompt at the end of this page.**
 
 **Drafted 2026-12-25.** A plan alone gives no permission to build. The owner starts the lane. This plan takes the
 place of the outline "Later phases" of the [phase 1 plan](../37-java/README.md#later-phases), in another order
@@ -433,6 +436,8 @@ specification of this bundle links here and does not repeat them.
   Its fixture is the one golden outside `audit/testdata/maven/` that this lane adds.
 
 ## Prompt for the implementing session
+
+**Out of date. Do not run it:** 38f is merged, and the order of the slices is changed (the note at the top of this page).
 
 ```text
 You are the lead of the Audit 38 lane in the zazzles repository: Dependency Audit for Java, phase 2 (Maven

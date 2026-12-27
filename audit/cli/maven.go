@@ -1,14 +1,17 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/maven"
@@ -78,6 +81,7 @@ func (b *bundle) runInventory(i int, target string, env Env, stderr io.Writer, t
 	var unread error
 	if result.Reason == "" {
 		packages.Releases, unread = mavenproject.Releases(env.Context, b.mavenRegistry, maveninv.Affected(result.Stdout))
+		b.readReleaseAges(env.Context, &packages, result.Stdout)
 	}
 	data, err := inventory.Encode(packages)
 	if err != nil {
@@ -96,6 +100,78 @@ func (b *bundle) runInventory(i int, target string, env Env, stderr io.Writer, t
 	case unread != nil:
 		fail(unread.Error())
 	}
+}
+
+// folderTimeout bounds one read of the time of a release, with every retry and wait of the registry client.
+const folderTimeout = 30 * time.Second
+
+// readReleaseAges saves the times that tell whether a fix target has the minimum release age. A time that
+// cannot be read is not known: the findings are complete without it, so it does not fail the project. After the
+// first read that fails, the run asks for no other release, so that a registry that is down costs one timeout.
+func (b *bundle) readReleaseAges(ctx context.Context, packages *inventory.Inventory, scan []byte) {
+	if b.minReleaseAge <= 0 || len(packages.Releases) == 0 {
+		return
+	}
+	packages.ReleasesAt = b.Manifest.GeneratedAt
+	modified := func(ctx context.Context, path string) string {
+		if path == "" {
+			return ""
+		}
+		at, known, err := b.mavenRegistry.Modified(ctx, path)
+		b.releaseTimesFailed = b.releaseTimesFailed || err != nil
+		if err != nil || !known {
+			return ""
+		}
+		return inventory.Time(at)
+	}
+	for n := range packages.Releases {
+		packages.Releases[n].Changed = modified(ctx, maven.ReleaseList(packages.Releases[n].Name))
+	}
+	maveninv.ReadTimes(scan, packages.Releases, releaseAgePolicy(*packages, b.minReleaseAge), func(name, version string) string {
+		if b.releaseTimesFailed {
+			return ""
+		}
+		limited, cancel := context.WithTimeout(ctx, folderTimeout)
+		defer cancel()
+		return modified(limited, maven.ReleaseFolder(name, version))
+	})
+}
+
+// releaseAgePolicy measures the age of the releases of an inventory against the time that it holds. An
+// inventory without that time is of a run that asked for no publish times, and every release passes.
+func releaseAgePolicy(packages inventory.Inventory, minimum time.Duration) facts.ReleaseAgePolicy {
+	at, err := time.Parse(time.RFC3339Nano, packages.ReleasesAt)
+	if err != nil {
+		return facts.ReleaseAgePolicy{}
+	}
+	minutes := int(minimum / time.Minute)
+	return facts.ReleaseAgePolicy{Minutes: minutes, FloorMinutes: minutes, AssessedAt: at}
+}
+
+// inventoryAgePolicy is the policy of the saved run. Rule: a later enrich step does not change it, because the
+// times were read for the minimum of the run.
+func (b bundle) inventoryAgePolicy(packages inventory.Inventory) facts.ReleaseAgePolicy {
+	return releaseAgePolicy(packages, b.savedMinimumAge())
+}
+
+// savedMinimumAge is the minimum release age in the options of the saved run, zero without one.
+func (b bundle) savedMinimumAge() time.Duration {
+	var minimum time.Duration
+	if r := b.Manifest.Run; r != nil && r.Options != nil {
+		minimum, _ = time.ParseDuration(r.Options.MinReleaseAge)
+	}
+	return minimum
+}
+
+// inventoryAgeCondition is the release-age policy of a project with an inventory, for a comparison, "" when the
+// run had none for it. A project without a vulnerable package, or one that failed before its inventory was saved, has no
+// release and no time, and the minimum of the run holds for it as well. Releases without a time are of an earlier build, which applied no minimum to them.
+func (b bundle) inventoryAgeCondition(packages inventory.Inventory) string {
+	minimum := b.savedMinimumAge()
+	if minimum <= 0 || packages.ReleasesAt == "" && len(packages.Releases) > 0 {
+		return ""
+	}
+	return model.FloorCondition(int(minimum/time.Minute), strconv.Quote)
 }
 
 // projectPackages returns the packages of a project, or the reason why there are none.
@@ -139,12 +215,14 @@ func (b bundle) inventoryLibraries(p projectRun) ([]model.Library, []string, err
 	for _, l := range packages.Limits {
 		add(l.Kind, l.Subjects)
 	}
-	// Every vulnerable package is in one of the three.
-	var targets, notProvided, notNamed []string
+	// Every vulnerable package is in one of the four.
+	var targets, tooNew, notProvided, notNamed []string
 	for _, l := range libraries {
 		switch id := l.Name + "@" + l.Version; {
 		case l.Fix.Target != "":
 			targets = append(targets, id)
+		case len(l.Fix.TooNew) > 0:
+			tooNew = append(tooNew, id)
 		case maveninv.NamesFix(l):
 			notProvided = append(notProvided, id)
 		default:
@@ -153,6 +231,7 @@ func (b bundle) inventoryLibraries(p projectRun) ([]model.Library, []string, err
 	}
 	add(model.LimitFixesNotProvided, notProvided)
 	add(model.LimitFixesNotNamed, notNamed)
+	add(model.LimitFixesTooNew, tooNew)
 	add(model.LimitTargetsNotAudited, targets)
 	slices.Sort(limits)
 	return libraries, limits, err
@@ -177,7 +256,7 @@ func (b bundle) inventoryScan(p projectRun, packages inventory.Inventory) ([]mod
 	case pass.Exit != 0 && pass.Exit != 1 && pass.Exit != externalExit:
 		return nil, fmt.Errorf("%s exited with code %d", run.OSVScanner, pass.Exit)
 	}
-	libraries, err := maveninv.Libraries(raw, packages, b.Manifest.Scope)
+	libraries, err := maveninv.Libraries(raw, packages, b.Manifest.Scope, b.inventoryAgePolicy(packages))
 	var missing maveninv.NotExamined
 	switch vulnerable := len(maveninv.Affected(raw)) > 0; {
 	case errors.As(err, &missing):

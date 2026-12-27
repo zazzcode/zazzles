@@ -35,9 +35,8 @@ fix target where one exists. The report also lists what Audit could not check, a
 The fix target is the lowest release on Maven Central that may follow the installed version and that the deciding
 advisories do not affect. [Maven fix targets](reference/rules/ecosystems.md#maven-fix-targets)
 
-**Comes with pull request [#759](https://github.com/zazzcode/zazzles/pull/759); not built before it is merged.** A
-release that is younger than the minimum release age, 24 hours by default, is not the target. Audit names it beside
-the older release that also clears, or says that only a young release clears.
+A release that is younger than the minimum release age, 24 hours by default, is not the target. Audit names it
+beside the older release that also clears, or says that only a young release clears.
 [Age of a fix target](reference/rules/ecosystems.md#age-of-a-fix-target)
 
 ## The Java version

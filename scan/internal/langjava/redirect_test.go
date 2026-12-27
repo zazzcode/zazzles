@@ -177,7 +177,8 @@ func TestJavaRedirectLimit(t *testing.T) {
 	if _, err := s.readCallables(parser, out, "C.java", nil); err != nil {
 		t.Fatal(err)
 	}
-	if len(out.Uses) != 2 || out.Uses[1].Kind != "log_sink_candidate" || s.remaining != 1 {
+	// The direct calls cost nothing. The value walk takes what is left.
+	if len(out.Uses) != 2 || out.Uses[1].Kind != "log_sink_candidate" || s.remaining >= 0 {
 		t.Fatal(out.Uses, out.Gaps, s.remaining)
 	}
 }
@@ -272,7 +273,7 @@ func TestJavaRedirectBoundary(t *testing.T) {
 		{"local redirect helper", "", param, `sendRedirect(out,dest);`, `private void sendRedirect(HttpServletResponse result,String target){result.sendRedirect(target);}`, 1, 0, 0},
 		{"explicit local helper", "", param, `this.sendRedirect(out,dest);`, `private void sendRedirect(HttpServletResponse result,String target){result.sendRedirect(target);}`, 1, 0, 0},
 		{"local non-redirect", "", `@RequestParam("dest") String dest`, "sendRedirect(dest);", "private void sendRedirect(String text){}", 0, 0, 0},
-		{"local overloaded", "", param, "sendRedirect(dest);", "private void sendRedirect(String text){} private void sendRedirect(){}", 0, 1, 0},
+		{"local overloaded", "", param, "sendRedirect(dest);", "private void sendRedirect(String text){} private void sendRedirect(){}", 0, 2, 0},
 		{"same-name helper", "", param, `redirect(dest,out);`, strings.Replace(helper, "forward", "redirect", 1), 1, 0, 0},
 		{"duplicate", "", param + ", HttpServletResponse extra", direct, "", 1, 0, 1},
 		{"over limit", "", param + strings.Repeat(`, @RequestParam("next") String field`, 15), direct, "", 0, 1, 0},

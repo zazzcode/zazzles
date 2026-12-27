@@ -81,7 +81,7 @@ owner changed the fallback of "Forced version" to a marked draft, by
 
 | Entry | Answer | What an unattended run does |
 |---|---|---|
-| **Runtime raise** | *Without an answer* | Prepares the raise as a draft pull request of its own, marked "needs your word". Nothing stands on it. Work that depends on it is not prepared; the plan names it with what it would clear. Work that does not depend on it goes on. When Audit suggests no line, no raise is prepared: the plan names the decision and asks for a line |
+| **Runtime raise** | *Without an answer* | Prepares the raise as a draft pull request of its own, marked "needs your word". Work that depends on it is prepared on top of it and carries the same mark: it is one stack, and merging any of it needs the raise first. Nothing that does not need the raise stands on it. Work that does not depend on it goes on. When Audit suggests no line, no raise is prepared: the plan names the decision and asks for a line |
 | | Raise first, to the line that Audit suggests | Prepares the raise as a draft without the mark, and cites the entry. Work that depends on it is prepared on top. When Audit suggests no line, as without an answer |
 | | Raise up to a named line | Raises to the line that Audit suggests, or to the named line when that is lower or when Audit suggests none. No raise is prepared above the named line, and none to a line that is end of life. When the named line is end of life or lower than what the work needs, the plan gives the reason and the line that would be needed |
 | | Only by my word | This is an explicit choice. It prepares neither the raise nor the work that depends on it. The plan names both. An end-of-life runtime and the work on top of it then stay open. The rest goes on |
@@ -134,9 +134,10 @@ way 2 applies. The Agent never waits for an answer in an unattended run.
 
 *The rule for an unattended run* (owner, 2026-12-27). Nothing waits.
 
-- **What a merge can decide,** the Agent prepares as a marked draft of its own with nothing standing on it. The owner's
-  merge is the owner's word. The caution is in "do not merge and do not build on it", not in "do not prepare". Where an
-  option is a stack, such as a migration, its own pull requests stand on each other and nothing else stands on them.
+- **What a merge can decide,** the Agent prepares as a marked draft of its own. Nothing stands on it but work that
+  needs it, and that work carries the same mark. The owner's merge is the owner's word. The caution is in "do not merge
+  and do not put other work on it", not in "do not prepare". Where an option is a stack, such as a runtime raise with
+  the migration that needs it, its own pull requests stand on each other and nothing else stands on them.
 - **What a merge cannot answer** is asked once for a project, as a standing default in the preferences file. The plan
   lists each such point with the exact line to add.
 - **An explicit answer** goes before both. "Never" and "Only by my word" prepare nothing, because the owner said so.
@@ -243,7 +244,7 @@ owners; any answer by a model.
 **Contradictions to settle in the texts, found on 2026-12-26:** `strategy.md` chooses one major line alone, where the
 owner wants both options prepared; `runtimes.md` makes a required runtime upgrade the first layer without asking,
 where the accepted plan page says "needs your word". With the entry "Runtime raise" both hold: the card's rule is the
-answer "raise first", and the page's is the fallback, on which nothing stands.
+answer "raise first", and the page's is the fallback, on which only the work that needs the raise stands.
 
 Found on 2026-12-27, each also changed only with the owner's approval:
 
@@ -265,7 +266,7 @@ Found on 2026-12-27, each also changed only with the owner's approval:
 | # | Criterion | Evidence |
 |---:|---|---|
 | 1 | The preferences starter has the four entries with their choices, and each names its rule for an open answer | The file, and the test that pins the entries |
-| 2 | An unattended run on a project whose runtime is end of life, with "Runtime raise" not decided, opens the plan's pull request, lists the decision with the exact line, prepares the raise as a marked draft with nothing standing on it, names the work that depends on it, and does not wait. Where Audit suggests no line, it prepares no raise, and the plan asks for a line | A round with a fresh agent on a scratch copy of a Node.js sample and of a Java sample; the pull request texts are saved. Before slice 2 of 37h the Java sample is the case without a suggested line |
+| 2 | An unattended run on a project whose runtime is end of life, with "Runtime raise" not decided, opens the plan's pull request, lists the decision with the exact line, prepares the raise as a marked draft, prepares the work that depends on it on top of it with the same mark, puts nothing else on it, and does not wait. Where Audit suggests no line, it prepares no raise, and the plan asks for a line | A round with a fresh agent on a scratch copy of a Node.js sample and of a Java sample; the pull request texts are saved. Before slice 2 of 37h the Java sample is the case without a suggested line |
 | 3 | The same run with "Raise first, to the line that Audit suggests" raises the runtime without a mark, work that depends on it stands on it, and the plan and the raise cite the entry | The same round, second pass |
 | 4 | An answer by a comment on the plan's pull request is read by the next run and cited | The round's third pass |
 | 5 | Without an answer, in any ecosystem: a version inside what the library states that it accepts is an ordinary step: it is applied, tested and named. A forced version is prepared and tested in a marked draft of its own, at the top of the stack or beside it, never below other work. The plan names it with what it clears | One project for each half: an override from 1.2 to a version inside the range of the library, and one from 1.2 to 1.9 over a library that asks for `~1.2`. For Maven, the same with the ordinary form: inside the major line, and across it. A pass for each of these: an exact version in npm, a name without a version in Python, and in Gradle `strictly` with one version, `require` with one version and `require` with `1.+` |

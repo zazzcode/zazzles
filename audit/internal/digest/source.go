@@ -31,6 +31,10 @@ type InventorySource struct {
 	SHA256           string
 	// Releases has the saved releases of the vulnerable packages by name, nil when they could not be read.
 	Releases map[string][]string
+	// MinReleaseAge is the minimum release age of the run in minutes, 0 when the fix targets have none. AgeState then
+	// says whether a release has it: "eligible", "ineligible" or "unknown".
+	MinReleaseAge int
+	AgeState      func(name, version string) string
 }
 
 // InventoryState is what a run saved about a project whose packages come only from an inventory. The

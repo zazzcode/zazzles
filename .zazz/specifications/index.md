@@ -431,6 +431,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Java dependency support
 
+- 2026-12-26 · [Audit 37g — The age of a Java fix target](audit/37-java/37g-maven-fix-target-age.md) · Merged ([#759](https://github.com/zazzcode/zazzles/pull/759))
 - 2026-12-26 · [Audit 37h — The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) · Slices 1 to 3 specified
 - 2026-12-25 · [Audit 37a — One ecosystem table, and honest answers for an unknown ecosystem](audit/37-java/37a-ecosystem-table.md)
 - 2026-12-25 · [Audit 37b — Resolve a `pom.xml` to a graph, as Maven does](audit/37-java/37b-maven-resolver.md)

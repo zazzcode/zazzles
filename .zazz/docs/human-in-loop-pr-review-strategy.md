@@ -2,41 +2,11 @@
 
 ## Executive Summary
 
-AI-assisted development moves the bottleneck from code production to review. An agent can
-produce a plausible 100-file pull request faster than a human can understand whether the
-change is correct, safe, maintainable, and worth merging.
-
-The recommended Zazz strategy is:
-
-1. Require a documented implementation contract before implementation.
-2. Package every PR with evidence and reviewer guidance.
-3. Use agents to grade PRs against the implementation contract and repo standards.
-4. Verify that broad agent output follows the approved decomposition before human review.
-5. Route review depth by change category, blast radius, and risk.
-6. Preserve human approval and merge authority.
-
-Humans keep final approval and merge authority. Agents prepare the work, check standards,
-surface risk, and reduce manual diff investigation.
-
-Core guardrails:
-
-- No implementation should begin from an ad hoc request alone. The work should start from
-  a documented implementation contract: a merged approved specification, approved feature
-  or architecture document, detailed bug report, or defined tracker task.
-- No human review without a clear implementation contract, evidence, and reviewer
-  guidance.
-- `pr-builder` packages PR context; `pr-review` grades the PR against the governing
-  implementation contract, evidence, and repo standards.
-- Bugs and simple tasks can take a fast path when the tracking-system record is a
-  sufficient implementation contract.
-- New features and broad deliverables require the specification itself to be reviewed,
-  approved, merged, and used to define the review shape before implementation starts.
-- Broad agent-generated diffs should pass a decomposition gate that verifies the
-  implementation followed the approved review shape. If no review shape was approved, the
-  work returns to specification update and approval before human review.
-- A stack is useful when it creates coherent review units. It is not useful when it turns
-  one unreviewable PR into dozens of tiny PRs.
-- Humans approve, reject, merge, and own final product risk.
+Use this guide to decide where a human reviewer should spend time. The
+[execution standard](../standards/agent-execution.md#authorization-and-delivery) owns
+authorization and contracts. [PR process](../standards/pr-process.md) owns review, human
+approval and merge. [PR slices](../standards/pr-slices.md) owns size and stack policy.
+The examples, risk signals and possible automation below help apply those standards.
 
 ## The Core Problem
 
@@ -69,95 +39,18 @@ Every review needs three inputs.
 
 ### Implementation Contract
 
-The implementation contract defines what the PR is expected to do and how the agent
-should approach the work.
-
-Use:
-
-- a merged, approved deliverable specification for feature, architecture, refactor, or
-  multi-layer work. In normal Zazz workflow, approval means the specification PR was
-  reviewed, approved, and merged into the codebase before implementation begins.
-- an approved feature or architecture document when the PR implements a slice of a larger
-  direction
-- a detailed bug report in a tracking system for narrow bugs, when it states the broken
-  behavior, expected behavior, reproduction or diagnostic evidence, and pass criteria
-- a defined task in a tracking system for simple tasks, when it states the requested
-  change, constraints, pass criteria, and validation evidence
-
-The contract can be lightweight, but it cannot be absent. "Build the thing from this
-prompt" is not an implementation contract unless the prompt has first been captured as an
-approved tracking-system record or specification with enough detail to review against.
-
-If a narrow bug turns into a feature defect, missed feature behavior, incomplete feature
-implementation, broad refactor, data model change, architecture change, or cross-service
-redesign, stop and route the work through feature, architecture, or deliverable
-specification before implementation continues.
-
-For feature and deliverable work, the specification is more than scope. It should usually
-include implementation strategy, acceptance criteria, test expectations, and agent
-execution guidance. Its milestones, architecture notes, migration steps, rollout plan,
-test strategy, execution sequence, and risk boundaries should define the review shape before
-work starts:
-
-- small enough for one PR
-- too large and should be split into multiple deliverables
-- one deliverable that should be implemented as a bounded stack of PRs
-
-For this class of work, decomposition and stacking are specification-time decisions. The
-merged approved specification should name each deliverable or stack branch, its purpose,
-its acceptance criteria, its evidence expectations, and any ordering assumptions. The
-implementation may discover small clarifications, corrected details, or validation notes.
-Those can be captured as a specification changelog in the implementation PR when they do
-not change scope, acceptance criteria, risk, or review shape. If implementation reveals
-	that the approved specification is materially wrong, the correct outcome is to update and
-re-approve the specification rather than silently reshaping the work after coding has
-started.
+Read the [contract](../standards/agent-execution.md#authorization-and-delivery) alongside
+the diff. For a feature or cross-layer change, use the specification and the feature or
+architecture decisions it links. For a narrow issue, use the [short path](#simple-bugs-and-tasks).
+A reviewer can assess the specification and the change together.
 
 ### Repo Standards
 
-Repo-specific review policy belongs under `<DOCS_ROOT>/standards/`, indexed by
-`<DOCS_ROOT>/standards/index.yaml`.
-
-Standards should be discoverable by path, language, service, domain, or activity:
-
-- `frontend`
-- `browser-client`
-- `accessibility`
-- `api`
-- `backend`
-- `database`
-- `migration`
-- `auth`
-- `security`
-- `integration`
-- `generated`
-- `testing`
-
-Agent review is only as concrete as the standards it can load. Useful standards name:
-
-- expected implementation patterns
-- forbidden shortcuts
-- required evidence
-- domain-specific edge cases
-- examples of acceptable implementation
-- examples that require escalation
-- generated-file and mechanical-change rules
-- test quality expectations
-
-Standards should capture project-specific senior-review expectations:
-
-- which API return codes to use for validation failures, missing resources, auth failures,
-  conflicts, rate limits, and unexpected errors
-- accepted error response shapes and logging rules
-- desired database access patterns, repository boundaries, transaction handling, and
-  connection lifecycle rules
-- requirements for parameterized SQL queries and prohibited string-concatenated SQL
-- migration, backfill, rollback, and compatibility expectations
-- browser-client state, accessibility, destructive-action, and loading/error handling
-  patterns
-- dependency, generated-code, and feature-flag rules
-- recommended subject-matter experts, module owners, or designated engineers for areas
-  where specialized review is useful
+Use [the index](../standards/index.yaml) to match the paths and the activity. Look for
+the expected pattern, prohibited shortcuts, edge cases, escalation conditions and proof.
+Examples include error responses and transaction boundaries for an API, keyboard access
+in a report, and the source and repeatable command for a generated change. Identify any
+specialized owner who can assess those decisions.
 
 ### Evidence
 
@@ -178,18 +71,14 @@ contract compatibility. A unit test may prove a helper; it does not prove a work
 
 ## Operating Model
 
-Implementation PRs should normally open as drafts, run objective checks early, receive an
-author-side agent review, and carry clear reviewer guidance before human review.
-Advisory labels for risk, evidence, generated artifacts, size, and review shape are useful
-inputs, but the source of truth is the approved implementation contract.
-
-A PR that is large, unclear, or missing evidence can be returned to draft or routed back to
-specification even if it passes CI.
+The author packages the [review evidence](../standards/pr-process.md#evidence-and-human-review)
+with `pr-builder`. Independent reviewers use `pr-review`. Risk and size labels help direct human
+attention. A change can return to draft or to the contract when its scope or evidence is unclear,
+even if CI passes.
 
 ## Agent-Assisted Review
 
-`pr-review` should normally run before human review and may run again on reviewer
-request. It needs:
+For an independent pass, collect the following inputs.
 
 1. `AGENTS.md` to resolve the docs root and repo workflow.
 2. The governing specification, feature document, architecture document, bug report, or
@@ -217,17 +106,16 @@ It produces:
   fits.
 - **Human attention map**: files, concepts, and decisions that deserve the deepest human
   review.
-- **Findings by severity**: critical, important, suggestion, and nit, with facts
-  separated from inference.
+- **Findings** grouped by [review size](../../.agents/skills/pr-review/shared-rules.md#review-priorities--finding-sizing), separating facts from inference.
 
 It should catch repeated senior-review issues before humans spend time on them: wrong API
 status codes, inconsistent error shapes, unsafe SQL, missing transaction handling, weak
 regression tests, unnecessary abstractions, duplicated local patterns, generated tests
 that only confirm the implementation, and hidden data/auth/security/operational risk.
 
-Only the lead completing [pr-review-fix-loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#ready) marks a
-verified draft Ready for review. Each pass has a fresh independent reviewer. Agents never approve, merge or
-override a human.
+See [review passes](../standards/pr-process.md#review-passes-run-in-series)
+and the [review loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#ready) for the
+sequence, independent checks and the final transition to human review.
 
 ## Decomposition Gate
 
@@ -254,9 +142,8 @@ Use these signals during specification review and PR review:
 - whether each proposed review unit has its own acceptance criteria and evidence
 - whether a human reviewer can understand the change without trusting automation blindly
 
-If implementation reveals that the approved review shape is wrong, the correct outcome is
-to update and re-approve the merged specification, not an unapproved split, stack, or
-large exception.
+For a material change in review shape, use the
+[contract change procedure](../standards/agent-execution.md#authorization-and-delivery).
 
 ## Decomposition Strategy
 
@@ -291,14 +178,9 @@ whether semantic changes are mixed into the mechanical diff.
 
 ## Stacked PRs
 
-Stacked PRs are useful when ordered review improves comprehension and merge safety. For
-features and deliverables, the stack should be named and approved in the specification
-before implementation starts.
-
-The normal case is one deliverable, one worktree, one branch, and one PR. Use a stack
-only when one deliverable or dependent deliverable sequence is easier to review as
-ordered PRs. In a stack, PR 1 targets the integration branch, PR 2 targets PR 1's branch,
-and so on; each PR should show only its own incremental diff.
+Order dependent changes when each incremental diff can be reviewed by itself.
+The [stack standard](../standards/pr-slices.md#stacks) sets the base for each layer.
+The following are review heuristics. Zazzles sets no fixed stack depth.
 
 Use stacked PRs when:
 
@@ -322,218 +204,79 @@ Avoid stacked PRs when:
 - the lower branch is volatile enough to invalidate upper branches repeatedly
 - the work would be clearer as separate deliverables
 
-Every PR in a stack should receive human sign-off. Stacking reduces context load; it does not
-remove the human gate.
-
 ### Stacked PR Process
 
-1. The Deliverable Owner approves a specification that says this deliverable will use a
-   stack.
-2. The specification defines the stack map: slice names, dependency order, acceptance
-   criteria covered by each slice, expected reviewers, evidence expectations, and merge
-   order.
-3. The builder or agent creates one isolated worktree lane for the stack, then creates one
-   branch per stack slice using flat branch names that are safe for the Zazz worktree
-   layout.
-4. The first branch targets the integration branch. Each later branch is based on the
-   previous slice's branch.
-5. Each branch gets its own draft PR. Every PR body links the specification and includes
-   the stack map, parent assumptions, local evidence, and files requiring human attention.
-6. `pr-review` runs on each PR and checks whether the slice still matches the overall
-   specification and approved stack map.
-7. Human reviewers review bottom-up for the full stack, while upper PRs can still receive
-   early review before lower PRs merge.
-8. Approved slices merge bottom-up. If an early slice changes materially, upper slices
-   are restacked and rechecked.
-9. When the stack lands, durable knowledge is promoted back into the feature document,
-   architecture document, `project.md`, or standards where applicable.
-
-Native worktrees provide local separation. GH-stack or an equivalent tool manages the
-dependent branches and PRs inside that isolated lane.
+Start with the [slice table](../standards/pr-slices.md#plan-the-slices-before-implementation)
+and [review before stacking](../standards/pr-process.md#review-before-stacking).
+Show the branch order, prerequisites, parent assumptions, local evidence and review focus in
+each draft. Human reviewers work from the bottom up. After a lower change, recheck the upper
+layers against their parents. The [stack guide](using-gh-stack.md) gives commands.
 
 ## Review Workflow
 
 ### Simple Bugs And Tasks
 
-Use this path for narrow bugs, dependency bumps, generated refreshes, small configuration
-changes, and simple tasks where the tracking-system record is a sufficient implementation
-contract. A bug report is sufficient only when it states the observed behavior, expected
-behavior, reproduction or diagnostic evidence, pass criteria, evidence expectations, and
-regression-test expectation clearly enough that implementation does not require product
-or architecture judgment. A task is sufficient only when it defines the requested change,
-constraints, pass criteria, and validation evidence.
+A small configuration change, dependency bump or generated refresh can have a sufficient
+[task record](../standards/agent-execution.md#authorization-and-delivery).
+For a bug, check the [issue contract](../standards/bug-fixes.md#define-the-contract),
+the attempt history and [issue updates](../standards/bug-fixes.md#issue-checkpoints).
+Look for the failing case on the original revision, the same case passing on the repair,
+and the decision behind any existing test change.
 
-```mermaid
-flowchart TB
-    A["Bug, simple task, bump, or generated refresh"] --> B["Confirm tracking record is a sufficient contract"]
-    B --> C{"Scope still narrow?"}
-    C -- "No" --> S["Route to specification or architecture review"]
-    C -- "Yes" --> D["Implement in isolated worktree"]
-    D --> E["Open draft PR with evidence"]
-    E --> F["pr-builder packages PR"]
-    F --> G["pr-review grades contract, standards, evidence, and reviewability"]
-    G --> H{"Scope expanded or decomposition needed?"}
-    H -- "Yes" --> S
-    H -- "No" --> I{"Findings or weak evidence?"}
-    I -- "Yes" --> D
-    I -- "No" --> J["Request human review"]
-    J --> K["Human reviews risk, diff, evidence, and agent report"]
-    K --> L{"Approved?"}
-    L -- "Changes requested" --> D
-    L -- "Yes" --> M["Human-controlled merge"]
-```
+For example, an issue might describe an incorrect count on one report. If the proposed
+correction also changes what the shared count means to every reader, revisit the scope
+and the underlying contract before continuing.
 
 ### Features And Deliverables
 
-Use this path when the work changes product behavior, crosses system layers, carries
-architecture or data risk, or needs explicit acceptance criteria before implementation.
-The key gate is a specification PR that has been reviewed, approved, and merged into the
-codebase, not a label. Once merged, the specification defines the implementation
-contract, review shape, evidence expectations, and any recommended reviewer expertise.
-
-```mermaid
-flowchart TB
-    A["Proposal, feature need, or broad task"] --> B["Draft specification"]
-    B --> C["Human review of scope, criteria, risks, guidance, and review shape"]
-    C --> D{"Specification approved?"}
-    D -- "No" --> B
-    D -- "Yes" --> E["Approved review shape: one PR, multiple deliverables, or bounded stack"]
-    E --> F["Implement approved review unit in isolated worktree"]
-    F --> G["Open draft implementation PR"]
-    G --> H["pr-builder packages contract, evidence, risk, and reviewer guide"]
-    H --> I["pr-review grades specification, standards, evidence, reviewability, and review-shape fit"]
-    I --> J{"Matches approved review shape?"}
-    J -- "No" --> B
-    J -- "Yes" --> K{"Needs evidence or rework?"}
-    K -- "Yes" --> F
-    K -- "No" --> L["Request human review"]
-    L --> M["Human reviews behavior, design, risk, evidence, and agent report"]
-    M --> N{"Approved?"}
-    N -- "Changes requested" --> F
-    N -- "Yes" --> O["Human-controlled merge"]
-    O --> P["Promote durable knowledge to docs or standards"]
-```
-
-The review-shape conformance check is not a late opportunity to invent a split or stack. It
-confirms that implementation followed the decomposition approved during specification. If
-the PR needs a different shape, the specification is updated and re-approved before
-human review continues.
+Start with the [specification](../standards/spec-hygiene.md). Compare each criterion to
+the tests and evidence. Check implementation strategy, assumptions, migration and rollout
+risk, approval of material changes and whether the review units still make sense.
+For missing proof, return to the author. For a changed outcome, return to the owner.
 
 ## Draft, Ready, And Merge Expectations
 
 ### Draft PR
 
-Draft PRs are for shaping and cleanup before human review.
-
-Before requesting review, the author or agent should complete the implementation from the
-approved contract, self-review the diff, remove unrelated edits, run practical checks, and
-provide test evidence or an explanation for missing evidence.
-
-Expected automation and agent support:
-
-- `pr-builder` creates or refreshes title, body, evidence, risk, and reviewer guide.
-- The PR body includes explicit reviewer instructions: what the human should inspect,
-  what to test manually, which acceptance criteria are already covered by automated or
-  agent validation, and which standards or guidelines were checked.
-- If the implementation updates the merged specification with non-material
-  clarifications, the PR body includes a short specification changelog that explains what
-  changed and why it does not alter scope, acceptance criteria, risk, or review shape.
-- Advisory risk labels are added from path ownership, change type, complexity, churn,
-  evidence gaps, generated artifacts, and proposed review shape.
-- Template validation checks that the implementation contract, evidence, provenance/trust
-  notes, reviewer guide, and stack map are present when required.
-- Objective checks run early.
-- `pr-review` runs as an author-side senior-engineer hygiene pass against the governing
-  contract, evidence, and repo standards.
-- Missing context, evidence, standards coverage, or approved decomposition rationale is
-  flagged.
+Use [the PR builder](../../.agents/skills/pr-builder/SKILL.md) to show what changed, what
+the checks prove and where a human should look. Check for omitted provenance, unexplained
+specification changes, unrelated edits and missing evidence.
 
 ### Ready For Review
 
-Before requesting human review, the PR should generally have:
-
-- passing required checks and no merge conflict
-- all blocking findings resolved under the [PR process](../standards/pr-process.md#review-before-stacking)
-- complete evidence and reviewer guidance
-- completed specification changelog when the implementation PR includes non-material spec
-  updates
-- checklist-style human verification instructions in the PR body
-- recommended review tier and rationale
-- stack map and parent assumptions when the approved specification uses a stack
-- decomposition rationale for broad diffs, tied back to the approved specification
+Check the [readiness conditions](../standards/pr-process.md#review-before-stacking).
+The [review loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#ready) walks through verification.
 
 ### Before Merge
 
-Before merge, the PR should have:
-
-- required human approvals for its tier
-- no unresolved critical or important review comments
-- up-to-date base, merge queue, or equivalent validation
-- rollback or monitoring notes when operational risk exists
+Use [human review](../standards/pr-process.md#evidence-and-human-review) to check the right
+people have signed off and any operational risk has a plan.
 
 ## Review Tiers
 
+The [review tier table](../standards/pr-process.md#evidence-and-human-review) defines
+the requirements. Use these examples to choose a starting point.
+
 ### Automated Tier
 
-Low-risk changes where checks and agent review can do most verification before a lighter
-human review.
-
-Examples:
-
-- docs-only edits
-- deterministic generated-file refreshes
-- formatting-only changes
-- dependency patch bumps within an approved policy
-- mechanical changes with strong test evidence
-
-This tier does not mean auto-merge or unattended approval.
+A formatting edit, policy-covered patch bump or deterministic refresh may need only a
+light human check of the source and the regenerated output.
 
 ### Standard Tier
 
-Normal application or service logic changes.
-
-Requirements:
-
-- passing checks
-- `pr-review` first pass
-- evidence section complete
-- one human approval
-
-Recommended when useful:
-
-- designated engineer or module owner review for areas with specialized context, recent
-  churn, unclear ownership, or non-obvious local patterns
+For normal service behavior, read the paths that determine the outcome. A module owner can
+help with recent churn, unclear ownership or a subtle local convention.
 
 ### Critical Tier
 
-Changes where failure can cause production incidents, data loss, security exposure,
-broken external contracts, or broad downstream rework.
-
-Requirements:
-
-- named owner or CODEOWNER approval
-- `pr-review` first pass
-- stronger evidence and regression coverage
-- additional reviewer or domain lead when blast radius is high
-
-Critical-tier routing should prefer the most relevant subject-matter expert when one is
-known. That reviewer may be a CODEOWNER, module owner, service owner, feature owner, or
-engineer with deep context in the affected functionality.
+Consider a specialist for production failure, data loss, security exposure, external contract
+breakage or widespread downstream rework. A small diff can deserve this level of review.
 
 ### Large Exception
 
-A PR that exceeds the normal review budget but cannot reasonably be split.
-
-Requirements:
-
-- explicit explanation for why it cannot be split
-- reviewer consent before expecting full review
-- review map by file group or concept
-- files requiring deepest human attention
-- stronger tests and runtime evidence
-
-Large exceptions should be rare. "The agent already wrote it this way" is not a valid
-reason.
+When a change genuinely cannot be divided, walk the review map by concept. Ask which files
+carry behavior and how the author proved the remaining edits were mechanical.
+Work already completed is insufficient justification for a large PR.
 
 ## Risk Signals
 
@@ -589,19 +332,9 @@ and the override should be visible so the team can tune the heuristics.
 
 ## Testing And Regression Policy
 
-Testing prevents agent-generated code from becoming review theater. A PR should prove
-that the implementation contract is satisfied.
-
-Agent-generated tests often fail by being too busy rather than too sparse: many cases,
-low signal, and conditions that do not map to real requirements or risk. Review should
-reward tests that prove behavior, not tests that merely increase count or coverage.
-
-For bug fixes:
-
-- include a regression test that would have failed before the fix and passes after it
-- if automated regression coverage is not practical, explain why and provide stronger
-  manual or runtime evidence
-- treat "fixed without regression coverage" as an exception
+For a repair, check the [existing test protections](../standards/testing.md#protect-existing-tests-during-a-repair)
+and [PR warning](../standards/pr-process.md#test-change-alert). See [issue evidence](../standards/agent-execution.md#evidence-for-bugs-and-simple-tasks)
+for the command, edge cases and how to assess a task without practical automation.
 
 Test strategy should prefer meaningful coverage over test volume:
 
@@ -618,26 +351,10 @@ For API defects, prefer automated API-level regression tests over manual request
 screenshots. Manual API tools can provide evidence, but future regression prevention
 requires an automated check when practical.
 
-For bugs and simple tasks, the tracking-system record should include:
-
-- observed behavior
-- expected behavior
-- reproduction steps or diagnostic evidence
-- acceptance criteria
-- test layer and command
-- realistic edge cases to cover
-- validation evidence required in the PR
-- rollback or mitigation notes when operational risk exists
-- documented exception and approver if no automated regression test is added
-
 ## Provenance And Trust Notes
 
-If AI-assisted development is the default, requiring "AI-assisted" disclosure on every PR
-adds noise. The review process should assume agents may have produced, modified,
-reviewed, or tested the change.
-
-Instead, disclose information that changes review depth, evidence expectations, or trust
-boundaries:
+Follow [contribution credit](../standards/pr-process.md#codex-contribution-credit).
+Also disclose anything that changes review depth, evidence expectations or trust boundaries.
 
 - implementation source: approved specification, detailed bug report, defined tracker
   task, or ad hoc prompt
@@ -651,9 +368,8 @@ boundaries:
 Review should be based on risk, evidence, and ownership, not on whether a human or agent
 typed the first draft.
 
-An ad hoc prompt is provenance, not authority. If a PR began from a prompt, the prompt
-must be reconciled back to an approved specification, detailed bug report, or defined
-tracker task before human review.
+A prompt can explain where work started. Check the recorded outcome against the
+[contract](../standards/agent-execution.md#authorization-and-delivery).
 
 ## Human Reviewer Expectations
 
@@ -733,15 +449,10 @@ risky rubber-stamps, and better signal for where human attention is needed.
 - Which repo-specific paths map to critical-path categories?
 - Which complexity and churn signals are practical to collect automatically?
 - Which provenance and trust notes should be required?
-- What is the minimum human review expectation for automated-tier PRs after checks and
-  `pr-review` pass?
-- What is the normal maximum stack size before a deliverable should be split? The
-  [PR slices standard](../standards/pr-slices.md) answers this for Zazzles: no fixed stack
-  depth, with a warning limit and a cap on each layer's counted files set in `.zazz/settings.yaml`.
+- What helps a human verify low-risk changes quickly after checks and independent review?
+
 - Which advisory labels should be automated first: risk, evidence, generated artifacts,
   review shape, size, churn, or complexity?
-- Which stack merge procedure should be the default when a lower branch changes after
-  upper PRs have already received review?
 - After piloting the process, what first-response targets are realistic for standard and
   critical PRs?
 

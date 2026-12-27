@@ -7,6 +7,18 @@ description: "Help a user create, draft, refine, or update the content of a deli
 
 Operational guidance for the agent. User-facing onboarding lives in `README.md`.
 
+## A specification within a work bundle
+
+For several related deliverables, use `implementation-planner` when available to identify
+the plan, any broader initiative and the slice being specified. Link the exact plan section,
+dependencies, mockups and sample data needed for this contract. State which behavior the
+acceptance checks verify. Keep the contract usable when read on its own.
+
+Apply the repository's implementation planning, worktree and PR rules before choosing
+among the generic options below. In Zazzles, use the local PR slices standard. A milestone
+PR combining several deliverables is unavailable here. Use the declared integration branch,
+authorization and branch update rules throughout this skill and its companion workflows.
+
 ## Operating model (revised 2026-07)
 
 This skill produces **self-contained deliverable specification documents**. The stable mapping is:

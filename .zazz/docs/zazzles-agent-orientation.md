@@ -1,9 +1,10 @@
 # zazzles — agent orientation
 
-Routing map for code layout, local workspace paths, sample checkouts, and document owners.
-Startup policy, worktree rules, branch rules, and credential/live-call rules live in
-[AGENTS.md](../../AGENTS.md#start-here) and are not repeated here. Current delivery status and
-capabilities live in the [implementation plan](../project/implementation-plan.md) and
+Use this map for the code layout, local paths and document owners.
+[AGENTS.md](../../AGENTS.md#start-here) gives the startup sequence.
+[Agent execution](../standards/agent-execution.md) owns session guardrails.
+
+Current delivery status and capabilities live in the [implementation plan](../project/implementation-plan.md) and
 [detection capabilities](../../docs/scan/detection-capabilities.md).
 
 <a id="current-work"></a>
@@ -16,7 +17,7 @@ capabilities live in the [implementation plan](../project/implementation-plan.md
 | [Portable workspace and DEV_ROOT](#portable-workspace-and-dev_root) | Resolving local checkout and sample paths |
 | [Branches and worktrees](#branches-and-worktrees) | Worktree operational guides and `_test-findings/` output location |
 | [Working protocol](#working-protocol) | Pointers to execution, verification, and PR guides |
-| [Available vulnerable sample apps](#available-vulnerable-sample-apps) | Local checkout paths under `<DEV_ROOT>` and read-only handling rules |
+| [Available vulnerable sample apps](#available-vulnerable-sample-apps) | Local checkout paths under `<DEV_ROOT>` and link to handling rules |
 | [Task reading paths](#task-reading-paths) | Focused starting sections for scanner engineering tasks |
 | [Documentation map](#documentation-map) | Single owning document for each topic |
 
@@ -47,24 +48,21 @@ Package-level responsibilities and rules live in their owning docs:
 
 ## Portable workspace and DEV_ROOT
 
-`<DEV_ROOT>` means the computer's development directory (usually `~/Dev`), not an environment
-variable. Resolve it each session; tracked docs and config must never hardcode a developer's home
-directory. The usual repository container is `<DEV_ROOT>/zazzcode/zazzles`; sample checkouts live
-under `<DEV_ROOT>` or `<DEV_ROOT>/zazzcode/`.
+`<DEV_ROOT>` means this computer's development directory (usually `~/Dev`). It is a
+placeholder, independent of environment variables. The usual repository container is
+`<DEV_ROOT>/zazzcode/zazzles`. See [portable paths](../standards/run-artifacts.md#paths-in-tracked-pages).
 
 ## Branches and worktrees
 
-Worktree location rules and branch policy live in [AGENTS.md](../../AGENTS.md#worktree-location).
-Keep routine Audit bundles and Code Scan reports outside the source and target worktrees.
-Use a fresh Audit run directory and retain it whole. Code Scan puts each run under the chosen
-output root, commonly `<DEV_ROOT>/zazzcode/zazzles/_test-findings/`.
-Load operational guides only when needed:
+For the assigned checkout see [worktree location](../standards/agent-execution.md#worktree-location).
+For the output directory, including `_test-findings/`, see
+[run artifacts](../standards/run-artifacts.md#raw-output-stays-outside-every-worktree).
+Use these guides when needed.
 
 - [Worktree setup](worktree-setup.md) — `.bare/` sibling-worktree layout, creation, repair, and
   [linked-computer toolchain](worktree-setup.md#linked-computer-agent-toolchain).
 - [Using gh-stack](using-gh-stack.md) and the [gh-stack skill](../../.agents/skills/gh-stack/SKILL.md) —
-  optional reading when the specification assigns multiple dependent PRs to one worktree. The
-  bottom PR targets `stage` and every higher PR targets its immediate parent.
+  commands for [dependent branches](../standards/pr-slices.md#stacks).
 - [Terminal cheat sheet](terminal-cheat-sheet.md) — commands by purpose; load only the matching section:
   [Worktrunk](terminal-cheat-sheet.md#worktrees-with-worktrunk) when using `wt` or configuring its hooks,
   plain Git, build and test, [disk space](terminal-cheat-sheet.md#disk-space) or pull requests.
@@ -74,14 +72,13 @@ Load operational guides only when needed:
 
 ## Working protocol
 
-Follow the owning process guides rather than duplicating steps here:
-
-- [Execution discipline](agent-execution-discipline.md) — scope checks,
-  [verification discipline](agent-execution-discipline.md#verification-discipline), and
-  [execution records](agent-execution-discipline.md#execution-records) in ignored `.zazz/ephemeral/`.
-- [Standards index](../standards/index.yaml) & [contributor checks](../../docs/contributing.md#verification) —
-  matched engineering standards and required Go gates.
-- [PR process](../standards/pr-process.md) — bracketed scope labels and draft-first PRs into `stage`.
+| Task | Standard | Procedure or reference |
+| --- | --- | --- |
+| Start or resume | [Authorization and scope](../standards/agent-execution.md#authorization-and-delivery) | [Execution guide](agent-execution-discipline.md) |
+| Investigate a bug | [Issue checkpoints](../standards/bug-fixes.md#issue-checkpoints) | [Contract selection](human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks) |
+| Verify and record work | [Verification](../standards/agent-execution.md#verification), [evidence](../standards/testing.md#9-evidence-expected-on-a-pr) | [Contributor checks](../../docs/contributing.md#verification), [handoff example](agent-execution-discipline.md#execution-records) |
+| Prepare a draft | [PR process](../standards/pr-process.md), [PR slices](../standards/pr-slices.md) | [Pull request commands](terminal-cheat-sheet.md#pull-requests) |
+| Handle credentials or paid work | [Live permissions](../standards/agent-execution.md#credentials-and-live-model-calls) | [Provider setup](../../docs/scan/decision-models.md#credentials-and-local-environment) |
 
 ## Available vulnerable sample apps
 
@@ -90,19 +87,17 @@ revisions, stacks, and expected findings (with older Python targets under
 [other evaluated apps](../project/vulnerable-sample-apps.md#other-evaluated-applications) and PHP
 DVWA under [PHP evaluation](../evaluation/php-support-results.md)).
 
-Expected local checkout paths under `<DEV_ROOT>` (verify existence, clean
-`git status --porcelain --ignored`, and pinned `HEAD` before and after scanning):
+Before using a checkout, read the [reference sample rules](../standards/run-artifacts.md#reference-samples).
+Expected locations under `<DEV_ROOT>` follow.
 
 - Under `<DEV_ROOT>/zazzcode/`: `vuln-nextjs` (owner-maintained Next.js lab; full app + prototype
   pollution fixtures), `DVWA` (PHP), `vuln-symfony` (PHP), `vuln-drupal` (PHP),
-  `vuln-django-play-plus` (owner-maintained Django lab; scan its source export, not the checkout)
+  `vuln-django-play-plus` (owner-maintained Django lab, source export only)
 - Under `<DEV_ROOT>/`: `oss-oopssec-store`, `juice-shop`, `nodejs-goof`, `vuln-demo-app`,
   `vulnerable-typescript-app`, `vulnpy`, `ThreatByte`, `python-insecure-app`, `vulnerable-flask-app`
 - Under `<DEV_ROOT>/vulnerable/`: `capital`, `vulnapp-python`. Its `juice-shop` is a newer revision than the pin
 
-Sample apps are read-only: never edit, format, install dependencies, or write output inside them.
-Write scan output to `<DEV_ROOT>/zazzcode/zazzles/_test-findings/<app>/run-<id>/` via
-`--output-dir`. Repairs belong in [independent copies](../../docs/samples/reference-policy.md#remediate-a-copy).
+For repairs see [working on an independent copy](../../docs/samples/reference-policy.md#remediate-a-copy).
 
 ## Task reading paths
 
@@ -111,7 +106,7 @@ For general startup, worktree, spec, and PR tasks, see the
 
 | Task | Start here | Expand only for |
 | --- | --- | --- |
-| Configure/run a judge | [Credentials](../../docs/scan/decision-models.md#credentials-and-local-environment), [live scope](../../docs/scan/decision-models.md#scope-a-live-run) | API-specific diagnosis; never print secrets |
+| Configure/run a judge | [Credentials](../../docs/scan/decision-models.md#credentials-and-local-environment), [live scope](../../docs/scan/decision-models.md#scope-a-live-run) | [Live permissions](../standards/agent-execution.md#credentials-and-live-model-calls) and API-specific diagnosis |
 | Change a Scan reader, runner, call binding or report assembly | [Where a change belongs](../architecture/README.md#changing-a-language-reader-or-analyzer), [package layout](../standards/code-structure.md#1-package-layout) and the assigned contract | [Pipeline](../architecture/README.md#pipeline) and [entry model](../architecture/common-entry-dispatch.md#the-records) |
 | Change, extend or add an analyzer, or bind a language | [Analyzer standard](../standards/analyzers.md), assigned contract, [analyzer table](../architecture/analysis-packs.md#current-implementation-status), matching [analysis guide](../../docs/scan/analysis/README.md) | [Component ownership](../architecture/analysis-packs.md#boundary-and-ownership); exact operand/flow/parser models required by its tests |
 | Change evidence or gates | [Claim completeness](../architecture/evidence-and-claims.md#claim-specific-completeness-and-outcomes), [calibration pairs](../../docs/scan/analysis/calibration.md#regression-pairs) | Relevant graph/trace/API sections |
@@ -133,8 +128,9 @@ For general startup, worktree, spec, and PR tasks, see the
 | Product analysis rules | [Analysis rules index](../../docs/scan/analysis/README.md) |
 | Symfony analysis | [User guide](../../docs/scan/symfony-support.md), [implementation contract](../specifications/scan/php-symfony-support.md), [application-security lane](../specifications/scan/symfony-more-analyzers.md), [configuration design](../architecture/configuration-analysis.md), [evaluation results](../evaluation/symfony-results.md) |
 | User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Remediation rules](../../docs/remediation/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) |
-| Contracts, standards, and process | [Spec index](../specifications/README.md#specification-index), [standards index](../standards/index.yaml), [execution discipline](agent-execution-discipline.md) |
+| Contracts, standards, and process | [Spec index](../specifications/README.md#specification-index), [standards index](../standards/index.yaml), [agent execution](../standards/agent-execution.md), [methodology](zazz-methodology.md#section-guide) |
 | Learnings from research and experiments | [Learnings index](../learnings/README.md), by topic; start with a topic's `README.md` |
 | Go language-server tooling for agents | [gopls setup](gopls-setup.md) |
 | Per-tool session and worktree settings for coding agents | [Agent tool integrations](agent-tool-integrations.md) |
+| Sample handling and raw output | [Run artifacts](../standards/run-artifacts.md) |
 | Sample pins and published reports | [Sample catalog](../project/vulnerable-sample-apps.md#applications), [published samples](../../docs/samples/README.md), [reference policy](../../docs/samples/reference-policy.md) |

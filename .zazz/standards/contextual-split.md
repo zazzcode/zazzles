@@ -8,6 +8,10 @@ Use this standard to choose the rules for a task and maintain the [index](index.
 
 ## Why split standards
 
+[Agent execution](agent-execution.md) covers the rules needed across tasks, from authorization
+through verification. Read it at startup alongside [design principles](design-principles.md).
+Keep task-specific detail with its topic.
+
 Standards have to be usable during implementation and review. When one file covers too many topics,
 agents load rules unrelated to the task, humans scan too much text, and edits to unrelated rules collide
 in the same document.
@@ -42,7 +46,7 @@ together. Leave a direct link where an agent could otherwise miss the rule.
 ## Curation policy
 
 The [standards README](README.md#curation-policy) records the two tiers and local changes.
-The [document thresholds](markdown-structure.md#document-length) apply when splitting by concern.
+Check the [rules for the document type](markdown-structure.md#document-length) before splitting by length.
 
 ## Standards
 

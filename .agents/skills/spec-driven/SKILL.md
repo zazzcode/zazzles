@@ -16,6 +16,18 @@ If the user is drafting or refining the initial specification before greenlight,
 implementation, steering, QA, PR feedback, controlled contract updates, rework,
 re-verification, and sign-off, use this skill.
 
+## Executing a slice of a work bundle
+
+For a grouped specification, find its implementation plan, the assigned slice and the
+prerequisites for that slice. Read only the linked decisions and supporting material it
+needs, including selected HTML mockups or sample data. Check the repository's authorization
+and review rules. In Zazzles an explicit implementation request can supply the greenlight.
+The initiative or bundle plan alone gives no permission to start adjacent work.
+
+When feedback changes a shared decision, trace affected specifications through the plan.
+Apply the [change protocol](#change-protocol) and repeat the relevant combined checks.
+At handoff, record the verified result, any remaining dependency and the next slice.
+
 ## Core Model
 
 A deliverable specification is the executable contract for one deliverable. After

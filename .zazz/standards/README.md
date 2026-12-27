@@ -20,6 +20,11 @@ A standard differs from the other documents under `.zazz/`:
 - A **standard** says how work MUST be done from now on, and links the specification, learning or decision it comes
   from.
 
+In addition to the design principles shared with human reviewers,
+[AGENTS.md](../../AGENTS.md#start-here) requires [agent execution](agent-execution.md)
+for every agent session. Use the local [methodology](../docs/zazz-methodology.md#section-guide)
+to see how the rules fit together.
+
 ## Types
 
 Each file has one type. Put a new rule into the type that matches the question it answers.
@@ -29,8 +34,9 @@ Each file has one type. Put a new rule into the type that matches the question i
 | Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`design-principles.md`](design-principles.md), [`scan-design.md`](scan-design.md), [`html-reports.md`](html-reports.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
 | Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
 | Process | How bugs are investigated, how pull requests are sized, split, titled, reviewed and merged, and where the output of a run is kept | [`bug-fixes.md`](bug-fixes.md), [`pr-process.md`](pr-process.md), [`pr-slices.md`](pr-slices.md), [`run-artifacts.md`](run-artifacts.md) |
-| Documents and specifications | How standards, guides and specifications are organized, written, cited and split | [`markdown-structure.md`](markdown-structure.md), [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
-| Agent skills | How shared and shipped agent skills are shaped | [`agent-skills.md`](agent-skills.md) |
+| Implementation planning | How to organize initiatives, work bundles, plans, supporting material and dependent slices | [`implementation-planning.md`](implementation-planning.md) |
+| Documents and specifications | How to organize and cite documents, use YAML front matter and check length exemptions | [`markdown-structure.md`](markdown-structure.md), [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
+| Agent execution and skills | Session guardrails, authority and how agent skills are shaped | [`agent-execution.md`](agent-execution.md), [`agent-skills.md`](agent-skills.md) |
 
 A rule about what the scanner records or recommends goes into `scan-design.md`, and one about what is sent to the
 decision model or how a question is written goes into `decision-model-requests.md`. A rule about how the team works, decides or
@@ -70,6 +76,8 @@ Recorded so that a future upstream sync does not overwrite them:
   [backlog](contextual-split.md#to-be-authored-for-code-scan). Proposed files have no active routes.
 - **`pr-process.md`** retains scope labels, one logical change, cleanup, CVE titles and draft-first
   human merge. Local labels, review passes and [slice planning](pr-slices.md) reflect this project.
+- **`implementation-planning.md`** records the work bundle conventions in use here.
+  Keep the planning, specification and execution skills aligned when refreshing them.
 - **`spec-hygiene.md`** uses tracked Zazzles contracts and the narrow issue exception.
 - **`docs-hygiene.md`** and **`docs-hygiene-reference-structure.md`** keep the portable writing,
   citation and section conventions. Examples from other stacks illustrate writing conventions only.

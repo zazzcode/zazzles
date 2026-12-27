@@ -2,7 +2,6 @@ package langphp
 
 import (
 	"html"
-	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -123,7 +122,7 @@ func (w *twigLayout) loop(p *twigPiece) {
 		*place = inner.place
 	}
 	once := start
-	if try(&once); once != start && !start.Repeats(try) {
+	if try(&once); !once.SamePlace(start) && !start.Repeats(try) {
 		w.place.Lose()
 	}
 	w.run(body)
@@ -131,8 +130,8 @@ func (w *twigLayout) loop(p *twigPiece) {
 }
 
 func (w *twigLayout) block(name string) {
-	body, ok := w.blocks[name]
-	if !ok || w.active[name] {
+	body := w.blocks[name]
+	if w.active[name] {
 		w.place.Lose()
 		return
 	}
@@ -157,8 +156,8 @@ func (w *twigLayout) block(name string) {
 // For the same reason the place after it is known only when it comes back.
 func (w *twigLayout) other(run func(*twigLayout)) {
 	start, inner := w.place, *w
-	context, ok := inner.place.Context()
-	inner.hidden = w.hidden || !ok || w.opened || context != "html_text"
+	context, _ := inner.place.Context()
+	inner.hidden = w.hidden || w.opened || context != "html_text"
 	inner.place = start
 	run(&inner)
 	w.place = inner.place
@@ -171,14 +170,14 @@ func (w *twigLayout) other(run func(*twigLayout)) {
 // output after it: the place is the same, or both are plain text.
 func twigReturns(before, after parse.HTMLPlacement) bool {
 	plain := func(p parse.HTMLPlacement) bool { return p.Repeats(func(*parse.HTMLPlacement) {}) }
-	return before == after || plain(before) && plain(after)
+	return before.SamePlace(after) || plain(before) && plain(after)
 }
 
 // output gives a field its place, and then follows what it writes.
 func (w *twigLayout) output(f *twigField) {
 	context, markup, ok := w.context(f)
-	if f.visited && (!ok || !f.placed || f.context != context) {
-		f.placed = false // the page has it at two different places
+	if f.visited && f.context != context {
+		f.placed, f.context = false, "" // the page has it at two different places
 	} else {
 		f.visited, f.placed, f.context, f.markup, f.opened = true, ok, context, markup, w.opened
 	}
@@ -190,15 +189,13 @@ func (w *twigLayout) output(f *twigField) {
 			text = html.EscapeString(text)
 		}
 		w.place.Text(text)
-		if !w.opened && text == t.text && strings.ContainsAny(text, twigMarkupCharacters) && !twigReturns(start, w.place) {
+		if !w.opened && !twigReturns(start, w.place) {
 			w.opened, w.evidence = true, f.line().Span.StartByte
 		}
 	case t.clean, t.plain && !t.final && f.strategy == "html":
 		w.place.Escaped()
-	case t.input:
-		// Each request value is assessed on its own: a raw one is reported at
-		// its field, and does not move the fields after it.
-		w.place.Escaped()
+	case t.elements && (f.strategy == "html" || f.strategy == "off") && twigReturns(w.place, parse.HTMLPlacement{}):
+		// Complete elements, or none, leave plain text as it was.
 	default:
 		w.place.Lose()
 	}

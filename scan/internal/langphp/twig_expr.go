@@ -1,6 +1,7 @@
 package langphp
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -405,7 +406,7 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		if w, ok = t.data[node.text]; !ok {
 			w = twigValueWrite(v)
 		}
-		if t.unsure[node.text] {
+		if t.unsure[node.text] || t.unsure[""] {
 			w = twigWrite{}
 		}
 	case "boolean":
@@ -428,8 +429,10 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		}
 		v = t.property(base, node.text, args, node.kind == "method", at)
 		switch {
+		case owner.write.loop && slices.Contains(twigLoopValues, node.text):
+			w = twigWrite{plain: true, clean: true}
 		case owner.write.given:
-			w = twigValueWrite(v)
+			w = twigValueWrite(phpHeldBy(base, v))
 		case node.args[0].kind == "filter" && node.args[0].text == "u":
 			w.plain = owner.write.plain // a string object, and its methods give strings
 		}
@@ -442,7 +445,6 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		left, right := t.value(node.args[0], at), t.value(node.args[1], at)
 		a, b := left.value, right.value
 		w = twigCombined(left, right)
-		w.input = false
 		v = phpCombine(a, b)
 		v.prefix = a.prefix
 		if a.constant {
@@ -451,7 +453,7 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 	case "function", "filter":
 		args := t.arguments(node.args, at)
 		whole := node == t.whole
-		r := t.apply(node.kind, node.text, twigValues(args), at)
+		r := t.apply(node, twigValues(args), at)
 		r.write = t.callWrite(node, args, r)
 		if !whole {
 			t.included = nil // its text can be written anywhere, or nowhere
@@ -471,7 +473,6 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 			v.fields[key] = item.value
 		}
 		w = twigCombined(items...)
-		w.input = false
 	}
 	return twigResult{value: v, write: w}
 }

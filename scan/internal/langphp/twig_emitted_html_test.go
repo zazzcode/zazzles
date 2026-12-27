@@ -9,6 +9,7 @@ import (
 )
 
 // twigPageReport reads an application with one controller. body has its members.
+// A name of templates that starts with a slash is a file of the project.
 func twigPageReport(t *testing.T, body string, templates map[string]string) *analysis.AnalysisReport {
 	t.Helper()
 	files := map[string]string{
@@ -23,6 +24,10 @@ class Page extends AbstractController {
 ` + body + "\n}\n",
 	}
 	for name, text := range templates {
+		if file, ok := strings.CutPrefix(name, "/"); ok {
+			files[file] = text
+			continue
+		}
 		files["templates/"+name] = text
 	}
 	return phpAnalyze(t, phpFixture(t, files), "")
@@ -109,6 +114,7 @@ func TestTwigEmittedHTML(t *testing.T) {
 		{"trimmed start", "{{ start|raw -}}\nipt>{{ q }}", "'<scr'", "unknown", none},
 		// The excerpt of the record shows the opener, or the place is not claimed.
 		{"prior line", "{{ start|raw }}\n{{ q }}", script, "unknown", "script"},
+		{"two openers", "{{ start|raw }}\n{{ '<b title=\"' }}\n{{ q }}", "'<title>'", "encoded", "html_attribute"},
 		{"distant opener", "{{ start|raw }}\n" + strings.Repeat(" ", 1200) + "{{ q }}", script, "unknown", none},
 		// Tags with a body. TestTwigLayout has more.
 		{"branch", "{% if flag %}<script>{% endif %}{{ q }}", plain, "unknown", none},
@@ -134,9 +140,12 @@ func TestTwigEmittedHTML(t *testing.T) {
 		{"name set in a child", "{% set v = include('names.html.twig') %}{{ start }}{{ q }}", unread, "unknown", none},
 		{"after a child", "{% include 'wide.html.twig' %}{{ q }}", plain, "unknown", none},
 		{"name set for a parent", "{% extends 'base.html.twig' %}{% set start = _self.m('x') %}", tag, "unknown", none},
-		// One request value has its own record and does not move the next one.
-		{"raw request value before", "{{ other|raw }}{{ q }}", plain, "encoded", "html_text"},
-		{"raw request value from a variable", "{{ named|raw }}{{ q }}", plain, "encoded", "html_text"},
+		// A raw request value has its own record, and it can write anything.
+		{"raw request value before", "{{ other|raw }}{{ q }}", plain, "unknown", none},
+		{"raw request value from a variable", "{{ named|raw }}{{ q }}", plain, "unknown", none},
+		{"raw request value before a raw one", "{{ other|raw }}{{ q|raw }}", plain, "raw", "html_text"},
+		{"request value before", "{{ other }}{{ q }}", plain, "encoded", "html_text"},
+		{"autoescape off with a tilde", "{% autoescape false %}{{ start }}{%~ endautoescape %}{{ q }}", tag, "encoded", "html_text"},
 		{"request value in markup", "{{ ('<script>' ~ other)|raw }}{{ q }}", plain, "unknown", none},
 		{"request value in markup of the code", "{{ built|raw }}{{ q }}", plain, "unknown", none},
 		{"request value in a format", "{{ format|raw }}{{ q }}", plain, "unknown", none},
@@ -168,8 +177,8 @@ func TestTwigEmittedHTML(t *testing.T) {
 			shown := slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool {
 				return e.Kind == "render_markup_context" && strings.Contains(e.Text, "start|raw")
 			})
-			if tc.name == "prior line" && !shown {
-				t.Error("the excerpt does not show the field that opens the script")
+			if (tc.name == "prior line" || tc.name == "two openers") && !shown {
+				t.Error("the excerpt does not show the first field that opens markup")
 			}
 		})
 	}

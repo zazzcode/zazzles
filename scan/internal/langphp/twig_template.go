@@ -2,6 +2,7 @@ package langphp
 
 import (
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -14,6 +15,7 @@ type twigReader struct {
 	*twigScope
 	source     analysis.Evidence
 	regions    []twigRegion
+	assigned   [][]string // the names that each region assigns
 	template   *twigTemplate
 	out        []*twigPiece // of the innermost open tag
 	frames     []*twigFrame
@@ -29,6 +31,7 @@ type twigFrame struct {
 	branches      [][]*twigPiece       // the bodies before the current one
 	data          map[string]twigWrite // what was known before the tag
 	changed       map[string]bool      // names that a body sets
+	unsure        map[string]bool
 	vars, joined  map[string]phpValue
 }
 
@@ -37,7 +40,9 @@ func (t *twigScope) scanRegions(source analysis.Evidence) *twigTemplate {
 	r := &twigReader{twigScope: t, source: source, regions: twigRegions(source.Text), autoescape: []string{t.flow.twigAutoescape()},
 		template: &twigTemplate{blocks: map[string][]*twigPiece{}, assigned: map[string]bool{}}}
 	for _, region := range r.regions {
-		for _, name := range region.assigns() {
+		names := region.assigns()
+		r.assigned = append(r.assigned, names)
+		for _, name := range names {
 			r.template.assigned[name] = true
 		}
 	}
@@ -57,6 +62,7 @@ func (t *twigScope) scanRegions(source analysis.Evidence) *twigTemplate {
 		if strings.Contains(strings.Join(strings.Fields(region.expression), ""), "block(") {
 			t.render.reused = true
 		}
+		r.forget(region.changes())
 		at := parse.TextRange(source, region.start, region.end, "template_output")
 		if region.kind == "{" {
 			r.put(r.output(region.expression, at))
@@ -82,7 +88,46 @@ func (r twigRegion) tag() (string, string) {
 }
 
 // assigns returns the names that a tag gives a value for the rest of a template.
-func (r twigRegion) assigns() []string {
+// The name "" stands for every name.
+func (r twigRegion) assigns() []string { return append(r.targets(), r.changes()...) }
+
+var (
+	twigString = regexp.MustCompile(`'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"`)
+	twigEquals = regexp.MustCompile(`(\w*)\s*(===|!==|==|!=|<=|>=|=>|=)`)
+)
+
+// changes returns the names that the expressions of a tag assign: a name before
+// a single "=", which can also be an argument. Anything else there is not read.
+func (r twigRegion) changes() (names []string) {
+	text := r.expression
+	switch tag, rest := r.tag(); {
+	case r.kind != "%" && r.kind != "{":
+		return nil
+	case r.unread:
+		return []string{""}
+	case r.kind == "%" && tag == "set":
+		_, text, _ = strings.Cut(rest, "=")
+	}
+	for _, m := range twigEquals.FindAllStringSubmatch(twigString.ReplaceAllString(text, "''"), -1) {
+		if m[2] == "=" {
+			names = append(names, m[1])
+		}
+	}
+	return names
+}
+
+// forget takes away what is known about names.
+func (t *twigScope) forget(names []string) {
+	for _, name := range names {
+		t.data[name], t.template.assigned[name] = twigWrite{}, true
+		if name == "" {
+			t.unsure = twigNames(t.unsure, map[string]bool{"": true})
+		}
+	}
+}
+
+// targets returns the names that a set, a for or an import gives a value.
+func (r twigRegion) targets() []string {
 	if r.kind != "%" {
 		return nil
 	}
@@ -99,7 +144,9 @@ func (r twigRegion) assigns() []string {
 	}
 	out := strings.Split(names, ",")
 	for i := range out {
-		out[i] = strings.TrimSpace(out[i])
+		if out[i] = strings.TrimSpace(out[i]); !twigIdentifier(out[i]) {
+			out[i] = ""
+		}
 	}
 	return out
 }
@@ -121,12 +168,12 @@ func (r *twigReader) tag(i int, at analysis.Evidence) {
 		r.templateGap(at, "Twig macro "+rest+" is not analyzed")
 		r.open(tag, rest, region.end)
 	case "import":
-		for _, alias := range region.assigns() {
-			if twigIdentifier(alias) {
+		for _, alias := range region.targets() {
+			if alias != "" {
 				r.vars[alias] = phpValue{binding: "twig_macros"}
 			}
-			r.data[alias] = twigWrite{}
 		}
+		r.forget(region.targets())
 	case "from":
 		r.imported = true
 	case "include":
@@ -149,7 +196,7 @@ func (r *twigReader) tag(i int, at analysis.Evidence) {
 	case "if", "apply", "embed", "spaceless", "verbatim":
 		r.open(tag, rest, region.end)
 	case "else", "elseif":
-		r.branch()
+		r.branch(region.changes())
 	default:
 		if name, ends := strings.CutPrefix(tag, "end"); ends && r.close(name, region.start) {
 			return
@@ -170,14 +217,14 @@ func (r *twigReader) extend(rest string, at analysis.Evidence) {
 	if own == nil {
 		own = map[string]bool{}
 	}
-	for _, region := range r.regions {
+	for i, region := range r.regions {
 		switch tag, rest := region.tag(); {
 		case region.kind == "%" && tag == "block" && !strings.Contains(rest, " "):
 			depth++
 		case region.kind == "%" && tag == "endblock":
 			depth--
 		case depth == 0:
-			for _, name := range region.assigns() {
+			for _, name := range r.assigned[i] {
 				own[name] = true
 			}
 		}
@@ -208,9 +255,7 @@ func (r *twigReader) set(region twigRegion, at analysis.Evidence) {
 		v.write.final = false // the name has a value, not an escaped output
 		r.data[name] = v.write
 	default:
-		for _, name := range region.assigns() {
-			r.data[name] = twigWrite{}
-		}
+		r.forget(region.targets())
 	}
 }
 
@@ -223,6 +268,7 @@ func (r *twigReader) loop(at int, rest string, tag analysis.Evidence) {
 		items = r.eval(expr, tag, false)
 	}
 	r.open("for", rest, r.regions[at].end)
+	r.data["loop"] = twigWrite{loop: true}
 	for depth, i := 1, at+1; i < len(r.regions) && depth > 0; i++ {
 		if r.regions[i].kind == "%" {
 			switch name, _ := r.regions[i].tag(); name {
@@ -231,19 +277,15 @@ func (r *twigReader) loop(at int, rest string, tag analysis.Evidence) {
 			case "endfor":
 				depth--
 			}
-			for _, name := range r.regions[i].assigns() {
-				r.data[name] = twigWrite{}
-			}
 		}
+		r.forget(r.assigned[i])
 	}
-	bindings := r.regions[at].assigns()
-	for _, name := range bindings {
-		r.data[name] = twigWrite{}
-	}
-	if name := bindings[len(bindings)-1]; ok && twigIdentifier(name) {
+	bindings := r.regions[at].targets()
+	r.forget(bindings)
+	if name := bindings[len(bindings)-1]; ok && name != "" {
 		r.vars[name] = items.value
 		w := items.write
-		r.data[name] = twigWrite{plain: w.plain, clean: w.clean, input: w.input, given: w.given}
+		r.data[name] = twigWrite{plain: w.plain, clean: w.clean, given: w.given}
 	}
 }
 
@@ -276,31 +318,35 @@ func (r *twigReader) define(name string, body []*twigPiece) {
 	r.put(&twigPiece{kind: twigBlock, text: name})
 }
 
-// with opens names for its body.
+// with opens names for its body. Without a list of all of them, and with an
+// "only", nothing is known about any name there.
 func (r *twigReader) with(rest string) {
 	p := newTwigParser(rest)
 	x := p.expression(0)
-	if x == nil || x.kind != "map" {
-		r.put(&twigPiece{})
+	if x == nil || x.kind != "map" || p.at != len(p.tokens) {
+		r.forget([]string{""})
 		return
 	}
 	for _, pair := range x.args {
-		r.data[pair.text], r.template.assigned[pair.text] = twigWrite{}, true
+		r.forget([]string{pair.text})
 	}
 }
 
 func (r *twigReader) open(tag, argument string, start int) {
-	r.frames = append(r.frames, &twigFrame{tag: tag, argument: argument, start: start, outer: r.out, data: maps.Clone(r.data), changed: map[string]bool{}, vars: maps.Clone(r.vars)})
+	r.frames = append(r.frames, &twigFrame{tag: tag, argument: argument, start: start, outer: r.out, data: maps.Clone(r.data), changed: map[string]bool{}, unsure: r.unsure, vars: maps.Clone(r.vars)})
 	r.out = nil
 }
 
 // branch ends one body of an if or a for and starts the next.
-func (r *twigReader) branch() {
+func (r *twigReader) branch(changed []string) {
 	if len(r.frames) == 0 {
 		r.put(&twigPiece{})
 		return
 	}
 	f := r.frames[len(r.frames)-1]
+	for _, name := range changed {
+		f.data[name] = twigWrite{} // by the condition of an elseif
+	}
 	f.end(r)
 	f.joined = phpJoinProps(f.joined, r.vars)
 	r.vars = maps.Clone(f.vars)
@@ -332,6 +378,9 @@ func (r *twigReader) close(tag string, end int) bool {
 	f := r.frames[last]
 	f.end(r)
 	r.frames, r.out = r.frames[:last], f.outer
+	if tag == "with" {
+		r.unsure = f.unsure
+	}
 	if tag == "if" || tag == "for" {
 		r.vars = maps.Clone(phpJoinProps(phpJoinProps(f.joined, f.vars), r.vars))
 	}

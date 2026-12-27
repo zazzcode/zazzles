@@ -115,6 +115,10 @@ type phpValue struct {
 	evidence        []analysis.Evidence
 	built           bool
 	unknown         bool
+	// unread marks a value with an alternative that was not read: an empty value, or one
+	// without content, that was joined with another. unreadPart marks an array with such
+	// an element. Only the Twig reader reads them, to know whether a value can be markup.
+	unread, unreadPart bool
 	// diagnostic marks a value that carries internal state from a diagnostic
 	// operation (exposure D-1). Only output sinks read it.
 	diagnostic *phpDiagnostic
@@ -225,16 +229,50 @@ func phpEmpty(v phpValue) bool {
 	return len(v.configured) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && len(v.literals) == 0 && v.binding == "" && len(v.evidence) == 0 && len(v.escapes) == 0 && !v.built && !v.unknown && len(v.bindingControls) == 0
 }
 
+// phpWithoutContent reports a value that says nothing about its text: an object, a
+// configured value, or one that is not known.
+func phpWithoutContent(v phpValue) bool {
+	return len(v.deps) == 0 && len(v.literals) == 0 && v.fields == nil
+}
+
+// phpMadeString marks a value that an operation of PHP made a string, so it is no object.
+func phpMadeString(v phpValue) phpValue {
+	v.unread, v.unreadPart = false, false
+	return v
+}
+
+// phpWithElement puts an element into an array. One without a fixed key can replace any other.
+func phpWithElement(array, element phpValue, fixed bool) phpValue {
+	whole := array.unread
+	array = phpCombine(array, element)
+	if fixed {
+		array.unread, array.unreadPart = whole, array.unread || array.unreadPart
+	} else {
+		array.unread = array.unread || array.unreadPart
+	}
+	return array
+}
+
+// phpHeldBy is a part of a value. It was read only when the whole value was.
+func phpHeldBy(whole, part phpValue) phpValue {
+	part.unread = part.unread || whole.unread
+	return part
+}
+
 func phpCombine(a, b phpValue) phpValue {
 	if phpSideChannel(a) || phpSideChannel(b) {
 		return phpJoinSide(a, b, phpCombine, true)
 	}
+	unread, part := a.unread || b.unread, a.unreadPart || b.unreadPart
 	if phpEmpty(a) {
+		b.unread, b.unreadPart = unread, part
 		return b
 	}
+	a.unread, a.unreadPart = unread, part
 	if phpEmpty(b) {
 		return a
 	}
+	a.unread = unread || phpWithoutContent(a) != phpWithoutContent(b)
 	a.configured = parse.JoinConfiguration(a.configured, b.configured)
 	a.pieces = nil
 	a.chosenByName = a.chosenByName && b.chosenByName
@@ -407,11 +445,8 @@ func phpJoin(a, b phpValue) phpValue {
 	if phpSideChannel(a) || phpSideChannel(b) {
 		return phpJoinSide(a, b, phpJoin, false)
 	}
-	if phpEmpty(a) {
-		return b
-	}
-	if phpEmpty(b) {
-		return a
+	if phpEmpty(a) || phpEmpty(b) {
+		return phpCombine(a, b)
 	}
 	out := phpCombine(a, b)
 	out.deps = phpMergeDeps(a.deps, b.deps)

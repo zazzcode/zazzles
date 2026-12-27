@@ -18,6 +18,7 @@ type twigInventory struct {
 	files      map[string]bool
 	text       *parse.TextSources
 	extensions map[*symfonyProject]map[string]twigExtension
+	declared   map[string]bool
 	// unplaced has the records of raw fields without a known place, for linkStorage.
 	unplaced map[string]bool
 }
@@ -35,7 +36,7 @@ type twigScope struct {
 	call     *sitter.Node
 	vars     map[string]phpValue
 	data     map[string]twigWrite // what is known about a name, where its value does not say it
-	unsure   map[string]bool      // names that a parent or a child of the template can set
+	unsure   map[string]bool      // names whose value is not known here; "" stands for every name
 	imported bool                 // a function can be an imported macro
 	whole    *twigNode            // the expression whose result the current tag writes
 	included *twigTemplate        // the template that this expression includes
@@ -62,6 +63,9 @@ func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue,
 	}
 	if t.vars == nil {
 		t.vars = map[string]phpValue{}
+	}
+	if context.unread {
+		t.unsure = map[string]bool{"": true} // a part of the array that was not read can give any name
 	}
 	t.vars["app"] = phpValue{binding: "twig_app"}
 	delete(t.data, "app")
@@ -234,13 +238,20 @@ func (t *twigScope) includeTag(expr string, at analysis.Evidence) *twigTemplate 
 	name := twigTemplateName(p)
 	locals := maps.Clone(t.vars)
 	var added map[string]phpValue
+	whole := true
 	if p.take("with") {
-		if extra := p.expression(0); extra != nil {
+		extra := p.expression(0)
+		if extra != nil {
 			added = t.value(extra, at).value.fields
 			maps.Copy(locals, added)
 		}
+		whole = extra != nil && extra.kind == "map"
+	} else if p.take("ignore") {
+		p.take("missing")
 	}
-	return t.include(name, locals, added, at)
+	p.take("only")
+	whole = whole && p.at == len(p.tokens) // nothing else gives names
+	return t.include(name, locals, added, whole, at)
 }
 
 // parentTag reads a parent. It has the names of the template that extends it.
@@ -259,9 +270,11 @@ func twigTemplateName(p *twigParser) phpValue {
 
 // include reads a template that is written at one place of this one. Nothing is
 // known there about the added names, and an "only" can take away the other ones.
-func (t *twigScope) include(name phpValue, vars, added map[string]phpValue, at analysis.Evidence) *twigTemplate {
+// Unless whole is true, the added names were not all read.
+func (t *twigScope) include(name phpValue, vars, added map[string]phpValue, whole bool, at analysis.Evidence) *twigTemplate {
 	child := *t
-	child.vars, child.data, child.unsure = vars, map[string]twigWrite{}, nil
+	child.vars, child.data = vars, map[string]twigWrite{}
+	child.unsure = map[string]bool{"": !whole || t.unsure[""]}
 	for name, w := range t.data {
 		w.known = false
 		child.data[name] = w
@@ -469,11 +482,6 @@ func (t *twigScope) settle(f *twigField) {
 	}
 	if f.created || twigWeaker(protection, u.XSS.Protection) {
 		u.XSS.Protection, u.XSS.OutputContext, u.XSS.ProtectionReason = protection, context, reason
-	}
-	for _, p := range u.XSS.Paths {
-		if twigWeaker(p.Protection, u.XSS.Protection) {
-			u.XSS.Protection, u.XSS.OutputContext, u.XSS.ProtectionReason = p.Protection, p.OutputContext, twigReason(p.Protection)
-		}
 	}
 	// The interpolation alone does not show where it lands. The surrounding
 	// markup is the evidence for the output context.

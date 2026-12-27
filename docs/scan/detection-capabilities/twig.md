@@ -27,7 +27,8 @@ strategy. Encoded needs a known place in the page:
 [where a template field appears](../analysis/xss.md#where-a-template-field-appears) says what the
 scanner follows. It reads branches, loops, included templates and the parents of a block. A field
 after output that can leave a tag or a script open has no known place and is in Review as
-`TWIG-R07`. A raw field stays raw everywhere.
+`TWIG-R07`. Any raw field of unknown content is such output, a raw request value too. The raw field
+itself stays raw everywhere.
 
 | Output | Example | Result |
 | --- | --- | --- |

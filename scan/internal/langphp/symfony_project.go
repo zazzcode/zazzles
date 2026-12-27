@@ -14,6 +14,7 @@ type symfonyProject struct {
 	configs       map[string]symfonyConfig
 	psr4          map[string][]string
 	composerSpan  analysis.Span
+	requires      map[string]json.RawMessage // the packages of composer.json
 	legacyInputs  *phpProjectInputs
 }
 
@@ -49,7 +50,7 @@ func (s *phpSet) loadSymfonyProjects(files []string) {
 		if _, ok := manifest.Require["symfony/framework-bundle"]; !ok {
 			continue
 		}
-		project := &symfonyProject{root: base, docRoot: path.Join(base, "public"), configs: map[string]symfonyConfig{}, psr4: map[string][]string{}, composerSpan: evidence.Span}
+		project := &symfonyProject{root: base, docRoot: path.Join(base, "public"), configs: map[string]symfonyConfig{}, psr4: map[string][]string{}, composerSpan: evidence.Span, requires: manifest.Require}
 		if dir := manifest.Extra.PublicDir; dir != "" && safePHPPath(dir) {
 			project.docRoot = path.Join(base, dir)
 		}

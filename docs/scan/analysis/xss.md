@@ -121,15 +121,22 @@ In a Twig template:
   string of the template as it is, so `{{ '<script>' }}` opens a script. An explicit escape stays in force through `raw`.
 - A comment, `{% set %}`, `{% autoescape %}`, an import and the definition of a macro write nothing.
 - A field in an `if`, a `for`, a `with` or an included template has a place when the body leaves the page as it was, or starts and
-  ends in plain text. After a body that can leave a script or a tag open, no place is known. In such a loop no field has one.
+  ends in plain text. A branch inside an inline script is such a body. After a body that can leave a script or a tag open or can
+  end one, no place is known. In such a loop no field has one.
 - With `{% extends %}` the scanner reads the parents and starts a block where the topmost template writes it. Everything before
   that place must be known. `parent()`, `block()`, `use`, `embed` and a parent that is not found give no place.
 - A block or an included template that does not start in plain text gives its fields no place, because their records do not show
   the markup around it.
 - Any other tag ends the known part of the page.
 - An autoescaped value counts as escaped for the later fields only when it is known not to be a `Twig\Markup` object. A value from
-  code that was not read can be one.
-- A raw field that writes one request value and nothing else does not move the fields after it. It has its own record.
+  code that was not read can be one, also when it is only one side of a branch. The numbers and booleans of `loop` in a `for`
+  are read.
+- After a raw field of unknown content no later field has a place. That includes a raw request value, which has its own record.
+- A name is known until the template can give it another value: a `set`, a `for`, a `with`, or a name before a single `=` in any
+  tag. In a `with` whose argument is not one list of fixed names, and in a `with` with `only`, no outer name is known.
+- `encore_entry_script_tags` and `encore_entry_link_tags` count as complete elements, or none, when `composer.json` requires
+  `symfony/webpack-encore-bundle` and the project declares no function of that name. In a script, a title, a tag or an attribute
+  the place after them is not known. Any other function that returns markup is not read.
 - When one action renders a template more than once, each path keeps its own context. The record has the context, the protection
   and the reason of the weakest path.
 

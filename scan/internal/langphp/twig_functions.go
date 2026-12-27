@@ -17,7 +17,8 @@ import (
 // Symfony bridge functions and app: https://symfony.com/doc/6.4/reference/twig_reference.html
 // Extension parameters and safe markup: https://twig.symfony.com/doc/3.x/advanced.html
 // Template compilation: https://twig.symfony.com/doc/3.x/functions/template_from_string.html
-func (t *twigScope) apply(kind, name string, args []phpValue, at analysis.Evidence) twigResult {
+func (t *twigScope) apply(node *twigNode, args []phpValue, at analysis.Evidence) twigResult {
+	kind, name, nodes := node.kind, node.text, node.args
 	if extension, ok := t.flow.twigExtensions()[kind+":"+name]; ok {
 		return t.extensionCall(extension, args, at)
 	}
@@ -71,10 +72,8 @@ func (t *twigScope) apply(kind, name string, args []phpValue, at analysis.Eviden
 					added = args[1].fields
 					vars = phpJoinProps(vars, added)
 				}
-				t.included = t.include(args[0], vars, added, at)
-				for name := range t.included.assigned {
-					t.data[name], t.template.assigned[name] = twigWrite{}, true // the child shares the names
-				}
+				t.included = t.include(args[0], vars, added, len(nodes) < 2 || nodes[1].kind == "map", at)
+				t.forget(slices.Collect(maps.Keys(t.included.assigned))) // the child shares the names
 			} else {
 				t.templateGap(at, "Twig source or template name is unresolved")
 			}
@@ -263,6 +262,46 @@ func (f *phpFlow) twigExtensions() map[string]twigExtension {
 				})
 			}
 		}
+	}
+	return out
+}
+
+// twigDeclared returns the names of the functions and filters that the classes of
+// the project declare, as "function:name". One without a readable name can be any.
+func (s *phpSet) twigDeclared() map[string]bool {
+	if s.twig.declared != nil {
+		return s.twig.declared
+	}
+	out, index := map[string]bool{}, s.classIndex()
+	s.twig.declared = out
+	for _, file := range s.files {
+		m := s.modules[file]
+		if m == nil {
+			continue
+		}
+		phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
+			var class *sitter.Node
+			name := ""
+			switch n.Kind() {
+			case "attribute":
+				class = n.NamedChild(0)
+				name, _ = attributeFirstString(m, n)
+			case "object_creation_expression":
+				class = firstNamedChild(n)
+				if args := phpNewArguments(n); len(args) > 0 {
+					name, _ = phpStringLiteral(m, args[0])
+				}
+			}
+			if class == nil {
+				return
+			}
+			switch strings.ToLower(index.qualify(m, phpText(m, class), class.StartByte())) {
+			case `twig\twigfunction`, `twig\attribute\astwigfunction`:
+				out["function:"+name] = true
+			case `twig\twigfilter`, `twig\attribute\astwigfilter`:
+				out["filter:"+name] = true
+			}
+		})
 	}
 	return out
 }

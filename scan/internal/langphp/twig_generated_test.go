@@ -17,24 +17,28 @@ var twigGeneratedMarkup = []string{"<p>", "</p>", " ", "\n", "a", "<", "< ", "<s
 // After a piece of the first list the place of a field can be known. lit and
 // open are strings of the render call, ext comes from code that is not read.
 var twigGeneratedKnown = []string{"{# note #}", "{# </script> {{ q }} #}", "{#- note -#}", "{% set t = 'Page' %}", "{%- set lit = open ~%}", "{% set v = ext %}",
-	"{{ q }}", "{{- q -}}", "{{~ q ~}}", "{{ q|e }}", "{{ q|escape('html') }}", "{{ q|e('js') }}", "{{ q|upper }}", "{{ q|raw }}", "{{ q|raw -}}", "{{ q ? q : 'none' }}",
+	"{{ q }}", "{{- q -}}", "{{~ q ~}}", "{{ q|e }}", "{{ q|escape('html') }}", "{{ q|e('js') }}", "{{ q|upper }}", "{{ q ? q : 'none' }}",
 	"{{ lit }}", "{{ lit|raw }}", "{{ open }}", "{{ open|raw }}", "{{ open|raw -}}", "{{ open|e|raw }}", "{{ open|upper }}", "{{ ext|e }}", "{{ ext|e('js') }}",
-	"{{ 'Title' }}", "{{ '<b>' }}", "{{ '</script>' }}", "{{ '#}' }}", "{{ path('home') }}", "{% autoescape false %}{{ open }}{{ q }}{% endautoescape %}",
+	"{{ 'Title' }}", "{{ '<b>' }}", "{{ '</script>' }}", "{{ '#}' }}", "{{ path('home') }}", "{% autoescape false %}{{ open }}{% endautoescape %}",
 	"{% autoescape 'js' %}{{ q }}{% endautoescape %}", "{% autoescape %}{{ lit }}{% endautoescape %}", "{{ q|nl2br }}", "{% macro m(x) %}<script>{% endmacro %}",
+	"{{ encore_entry_script_tags('app') }}", "{{ encore_entry_link_tags('app')|raw }}", "{% with {lit: open} %}{% endwith %}", "{% with {a: 1} %}{{ lit|raw }}{% endwith %}",
+	"<script>var a = {% if q %}1{% else %}2{% endif %};</script>", "<script>{% for i in rows %}a({{ loop.index }});{% endfor %}</script>", "{% for i in rows %}{{ loop.index }}{{ q }}{% endfor %}",
 	"{% set c %}<b>{% endset %}", "{% from 'part.html.twig' import m %}",
 	twigGeneratedOpeners[0], twigGeneratedOpeners[1], twigGeneratedOpeners[2], twigGeneratedOpeners[3]}
 
 // Each of these can leave something open in plain text. In an attribute or in a
 // script it can be harmless.
 var twigGeneratedOpeners = []string{"{% if q %}<script>{% endif %}", "{% if q %}b{% else %}<a {% endif %}", "{% for i in rows %}<a title='{% endfor %}", "{% include 'open.html.twig' %}",
-	"{{ include('open.html.twig') }}", "{% block o %}{% if q %}<!--{% endif %}{% endblock %}"}
+	"{{ include('open.html.twig') }}", "{% block o %}{% if q %}<!--{% endif %}{% endblock %}", "<script>{% if q %}</script>{% endif %}", "<script>{% for i in rows %}</script>{% endfor %}"}
 
 // Each pair can stand around other pieces. Its body can run once, never or
 // more often, so a body with a delimiter that it does not close loses the place.
 var twigGeneratedBodies = [][2]string{{"{% if q %}", "{% endif %}"}, {"{% if q %}<b>x</b>{% else %}", "{% endif %}"}, {"{% for i in rows %}", "{% endfor %}"},
 	{"{% for i in rows %}<li>", "</li>{% else %}none{% endfor %}"}, {"{% with %}", "{% endwith %}"}, {"{% block n %}", "{% endblock %}"}, {"{% apply spaceless %}", "{% endapply %}"}}
 
-var twigGeneratedUnread = []string{"{{ ext }}", "{{ ext|raw }}", "{{ ext|default('x') }}", "{{ mark(q) }}", "{{ open|upper|raw }}", "{{ ('<b>' ~ q)|raw }}",
+var twigGeneratedUnread = []string{"{{ q|raw }}", "{{ q|raw }}", "{{ q|raw -}}", "{% autoescape false %}{{ q }}{% endautoescape %}", "<script>{{ encore_entry_script_tags('app') }}",
+	"{% with {...vars} %}{{ lit|raw }}{% endwith %}", "{% with vars %}{{ lit }}{% endwith %}", "{% with {a: 1} only %}{{ lit|raw }}{% endwith %}", "{% if lit = open %}{% endif %}{{ lit|raw }}", "{% set v = (lit = open) %}{{ lit|raw }}",
+	"{{ ext }}", "{{ ext|raw }}", "{{ ext|default('x') }}", "{{ mark(q) }}", "{{ open|upper|raw }}", "{{ ('<b>' ~ q)|raw }}",
 	`{{ '\x3cb>' }}`, `{{ "#{open}" }}`, "{{ q ? '<b>' : 'x' }}", "{{ _self.m('x') }}", "{% set v = _self.m('x') %}{{ v }}", "{{ 'a' # note\n }}", "{{ q + 1 }}",
 	"{% for i in rows %}{{ i }}{% endfor %}", "{% if q %}b{% else %}{{ ext }}{% endif %}", "{% include name %}", "{% embed 'part.html.twig' %}{% endembed %}",
 	"{% set v %}<b>{% endset %}{{ v }}", "{% apply upper %}<b>{% endapply %}", "{% widget %}", "{{ parent() }}", "{% block b %}<script>{% endblock %}{{ block('b') }}"}
@@ -196,7 +200,7 @@ func repeatedTwigProblems(first, second, both []analysis.CandidateUse) (problems
 // render a page with another string each, and /c renders it with both.
 func generatedTwigUses(t *testing.T, pages []twigGeneratedPage) map[string][]analysis.CandidateUse {
 	t.Helper()
-	templates := map[string]string{"part.html.twig": "<i>{{ q }}</i>", "open.html.twig": "<b><script>"}
+	templates := map[string]string{"/composer.json": twigEncoreComposer, "part.html.twig": "<i>{{ q }}</i>", "open.html.twig": "<b><script>"}
 	var body strings.Builder
 	for i, page := range pages {
 		templates[fmt.Sprintf("p%d.html.twig", i)] = page.text

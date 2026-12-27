@@ -100,10 +100,19 @@ func (f *phpFlow) evalChildren(n *sitter.Node) phpValue {
 	return v
 }
 
+// eval reads an expression. An empty value is one that was not read, and says so.
 func (f *phpFlow) eval(n *sitter.Node) phpValue {
 	if n == nil {
 		return phpValue{}
 	}
+	v := f.evalNode(n)
+	if phpEmpty(v) && n.Kind() != "cast_type" && n.Kind() != "comment" {
+		v.unread = true
+	}
+	return v
+}
+
+func (f *phpFlow) evalNode(n *sitter.Node) phpValue {
 	m := f.module
 	switch n.Kind() {
 	case "variable_name":
@@ -188,12 +197,15 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 			v.evidence = []analysis.Evidence{m.evidence("literal", n)}
 			return v
 		}
+		v = phpMadeString(v)
 		v.built = true
 		v.pieces = phpBoundPieces(pieces)
 		if t := phpUnquote(v.template); phpInsertRe.MatchString(t) || phpUpdateRe.MatchString(t) {
 			v.sqlWrites = []phpSQLWrite{{template: v.template, deps: v.deps}}
 		}
 		return phpTransfer(v, m.evidence("string_interpolation", n))
+	case "heredoc":
+		return phpMadeString(f.evalChildren(n))
 	case "binary_expression":
 		return f.binaryExpression(n)
 	case "parenthesized_expression":
@@ -256,7 +268,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 				allStrings = false
 			}
 			value := f.eval(valueNode)
-			v = phpCombine(v, value)
+			v = phpWithElement(v, value, key != "" || pair.NamedChildCount() == 1 && valueNode.Kind() != "variadic_unpacking")
 			if key != "" {
 				v.fields[key] = f.held(value, valueNode)
 			}
@@ -294,7 +306,7 @@ func (f *phpFlow) castValue(n *sitter.Node, v phpValue) phpValue {
 		at := f.module.evidence("numeric_conversion", n)
 		return phpTransfer(phpNumeric(v, analysis.CommandValueNumber, at), at)
 	case "string":
-		return phpTransfer(v, f.module.evidence("string_conversion", n))
+		return phpTransfer(phpMadeString(v), f.module.evidence("string_conversion", n))
 	}
 	return phpTransfer(v, f.module.evidence("type_cast", n))
 }
@@ -333,7 +345,7 @@ func (f *phpFlow) binaryValues(n *sitter.Node, op string, a, b phpValue) phpValu
 	m := f.module
 	switch op {
 	case ".":
-		v := phpCombine(a, b)
+		v := phpMadeString(phpCombine(a, b))
 		v.built = true
 		v.prefix = phpPrefixOf(a)
 		if phpConstantText(a) {
@@ -365,6 +377,7 @@ func (f *phpFlow) assign(n *sitter.Node) phpValue {
 		v = phpCombine(base, v)
 		v.built, v.prefix = true, prefix
 		if strings.Contains(phpText(f.module, n), ".=") {
+			v = phpMadeString(v)
 			v.pieces = phpBoundPieces(pieces)
 		}
 	}
@@ -431,7 +444,7 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 					}
 					updated.fields[key] = part
 				}
-				updated = phpCombine(updated, v)
+				updated = phpWithElement(updated, v, key != "" || index == nil)
 				f.env[name] = updated
 			} else {
 				f.setElement(obj, left, key, v)
@@ -517,7 +530,7 @@ func (f *phpFlow) projectValue(v phpValue, key string, n *sitter.Node) phpValue 
 		}
 	}
 	if field, ok := v.fields[key]; ok {
-		return phpTransfer(field, f.module.evidence("field_projection", n))
+		return phpTransfer(phpHeldBy(v, field), f.module.evidence("field_projection", n))
 	}
 	if v.binding == "db_row" && v.table != "" {
 		column := key

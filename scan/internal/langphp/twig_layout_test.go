@@ -24,6 +24,8 @@ func TestTwigLayout(t *testing.T) {
 		{"branch in an attribute", `<a title="a {% if a %}b{% endif %} {{ q }}">`, "", "", "encoded", "html_attribute"},
 		{"loop in an attribute", `<a title="{% for i in list %}{{ i }} {% endfor %}{{ q }}">`, "", "", "encoded", "html_attribute"},
 		{"branch in a tag", `<option {% if a %}selected{% endif %}>{{ q }}`, "", "", "unknown", "unknown"},
+		{"else of a loop", "{% for i in rows %}<p>x</p>{% else %}{{ q }}{% endfor %}", "", "", "encoded", "html_text"},
+		{"after a loop with an else that opens", "{% for i in rows %}<p>x</p>{% else %}<script>{% endfor %}{{ q }}", "", "", "unknown", "unknown"},
 		{"after a loop", "{% for i in rows %}<p>x</p>{% else %}none{% endfor %}{{ q }}", "", "", "encoded", "html_text"},
 		{"loop that opens", "{% for i in rows %}<p>{{ q }}</p><script>{% endfor %}", "", "", "unknown", "unknown"},
 		{"loop that closes what it opens in the next run", "{% for i in rows %}</script>{{ q }}<script>{% endfor %}", "", "", "unknown", "unknown"},
@@ -39,6 +41,8 @@ func TestTwigLayout(t *testing.T) {
 		{"captured name", "{% set v = '<p>' %}{% set v %}<script>{% endset %}{{ v|raw }}{{ q }}", "", "", "unknown", "unknown"},
 		{"apply", "{% apply upper %}<p>{% endapply %}{{ q }}", "", "", "unknown", "unknown"},
 		{"apply spaceless", "{% apply spaceless %}<p>{{ q }}</p> {% endapply %}", "", "", "encoded", "html_text"},
+		{"loop with a drawing", "{% for i in rows %}<svg></svg>{{ q }}{% endfor %}", "", "", "encoded", "html_text"},
+		{"after a branch with a drawing", "{% if a %}<svg></svg>{% endif %}{{ q }}", "", "", "encoded", "html_text"},
 		{"definition of a macro", "{% macro m() %}<script>{% endmacro %}{{ q }}", "", "", "encoded", "html_text"},
 		{"imported macro with a known name", "{% from 'base.html.twig' import path %}{{ path('x') }}{{ q }}", "", "", "unknown", "unknown"},
 		{"tag without its end tag", "{% if a %}{{ q }}", "", "", "unknown", "unknown"},
@@ -55,6 +59,7 @@ func TestTwigLayout(t *testing.T) {
 		{"other block that comes back", child + "{% block title %}<b>x</b>{% endblock %}", "{% block title %}{% endblock %}{% block body %}{% endblock %}", "", "encoded", "html_text"},
 		{"block that the parent does not have", child, "<p></p>", "", "unknown", "unknown"},
 		{"block at two places", child, "{% block body %}{% endblock %}<script>{{ block('body') }}", "", "unknown", "unknown"},
+		{"included template in a block at two places", "{% extends 'base.html.twig' %}{% block body %}{% include 'top.html.twig' %}{% endblock %}", "{% block body %}{% endblock %}<script>{{ block('body') }}", "{{ q }}", "unknown", "unknown"},
 		{"block inside itself", "{% block a %}{% block a %}{{ q }}{% block a %}{% endblock %}{% endblock %}{% endblock %}", "", "", "unknown", "unknown"},
 		{"text outside the blocks", "{% extends 'base.html.twig' %}{{ q }}", "{% block body %}{% endblock %}", "", "unknown", "unknown"},
 		{"short block", "{% extends 'base.html.twig' %}{% block title 'Page' %}{% block body %}{{ q }}{% endblock %}", "<title>{% block title %}{% endblock %}</title>{% block body %}{% endblock %}", "", "encoded", "html_text"},
@@ -83,7 +88,35 @@ func TestTwigLayout(t *testing.T) {
 		{"included template that opens", "{% include 'base.html.twig' %}{{ q }}", "<p><script>", "", "unknown", "unknown"},
 		{"included template that is not found", "{% include 'gone.html.twig' %}{{ q }}", "", "", "unknown", "unknown"},
 		{"escaped included template", "{{ include('base.html.twig')|upper }}{{ q }}", "<p>x</p>", "", "unknown", "unknown"},
-		{"asset tags of Encore", "{{ encore_entry_script_tags('app') }}{{ q }}", "", "", "encoded", "html_text"},
+		// The body of a script or a style that stays in it.
+		{"branch in a script", "<script>var x = {% if a %}1{% else %}2{% endif %};</script><p>{{ q }}</p>", "", "", "encoded", "html_text"},
+		{"loop in a script", "<script>{% for i in rows %}x.push({{ loop.index }});{% endfor %}</script><p>{{ q }}</p>", "", "", "encoded", "html_text"},
+		{"branch in a style", "<style>{% if a %}p{color:red}{% endif %}</style>{{ q }}", "", "", "encoded", "html_text"},
+		{"branch in a script of the parent", child, "<script>{% if a %}var x=1;{% endif %}</script>{% block body %}{% endblock %}", "", "encoded", "html_text"},
+		{"branch that ends a script", "<script>{% if a %}</script>{% endif %}</script>{{ q }}", "", "", "unknown", "unknown"},
+		{"branch that begins a comment in a script", "<script>{% if a %}<!--{% endif %}</script>{{ q }}", "", "", "unknown", "unknown"},
+		{"branch that ends in a part of a tag", "<script>{% if a %}<{% endif %}/script>{{ q }}", "", "", "unknown", "unknown"},
+		{"loop that ends a script", "<script>{% for i in rows %}</script>{% endfor %}{{ q }}", "", "", "unknown", "unknown"},
+		{"branch in a noscript", "<noscript>{% if a %}<img src=\"x\"><!-- a -->{% endif %}</noscript>{{ q }}", "", "", "encoded", "html_text"},
+		// The language gives the variable loop its numbers.
+		{"numbers of a loop", "{% for i in rows %}<li>{{ loop.index }}{{ loop.index0 }}{{ loop.revindex }}{{ loop.revindex0 }}{{ loop.length }}{{ loop.first }}{{ loop.last }}</li>{{ q }}{% endfor %}", "", "", "encoded", "html_text"},
+		{"numbers of a loop in a script", "<script>{% for i in rows %}{{ loop.index|raw }}{% endfor %}</script>{{ q }}", "", "", "encoded", "html_text"},
+		{"other value of a loop", "{% for i in rows %}{{ loop.parent }}{{ q }}{% endfor %}", "", "", "unknown", "unknown"},
+		{"loop itself", "{% for i in rows %}{{ loop }}{{ q }}{% endfor %}", "", "", "unknown", "unknown"},
+		{"loop after the loop", "{% for i in rows %}{% endfor %}{{ loop.index }}{{ q }}", "", "", "unknown", "unknown"},
+		{"other value with the name loop", "{% for i in rows %}{% set loop = {index: ext} %}{{ loop.index }}{{ q }}{% endfor %}", "", "", "unknown", "unknown"},
+		{"index of another name", "{% for i in rows %}{{ ext.index }}{{ q }}{% endfor %}", "", "", "unknown", "unknown"},
+		// Limits: these outputs are not read.
+		{"field in a captured text", "{% set t %}<b>{{ q }}</b>{% endset %}{{ t }}", "", "", "unknown", "unknown"},
+		{"calculation", "{{ 1 + 2 }}{{ q }}", "", "", "unknown", "unknown"},
+		{"filter round", "{{ 3|round }}{{ q }}", "", "", "unknown", "unknown"},
+		{"filter abs", "{{ 3|abs }}{{ q }}", "", "", "unknown", "unknown"},
+		{"function max", "{{ max(1, 2) }}{{ q }}", "", "", "unknown", "unknown"},
+		{"function random", "{{ random() }}{{ q }}", "", "", "unknown", "unknown"},
+		{"function cycle", "{{ cycle(['a', 'b'], 1) }}{{ q }}", "", "", "unknown", "unknown"},
+		{"name of the user", "{{ app.user.username }}{{ q }}", "", "", "unknown", "unknown"},
+		{"tag trans", "{% trans %}Hello{% endtrans %}{{ q }}", "", "", "unknown", "unknown"},
+		{"include as a tag with parentheses", "{%- include('base.html.twig') %}{{ q }}", "x", "", "unknown", "unknown"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := twigPageReport(t, ` #[Route('/v0')]
@@ -98,6 +131,19 @@ func TestTwigLayout(t *testing.T) {
 				t.Errorf("got %s in %s (limit %v), want %s in %s", u.XSS.Protection, u.XSS.OutputContext, hasTwigGap(u), tc.protection, tc.context)
 			}
 		})
+	}
+}
+
+// TestTwigFieldAtTwoPlaces checks that a field that the walk reached at two
+// places has none, also when it comes back to the first one.
+func TestTwigFieldAtTwoPlaces(t *testing.T) {
+	f := &twigField{}
+	for i, before := range []string{"<p>", "<script>", "<p>"} {
+		w := twigLayout{}
+		w.place.Text(before)
+		if w.output(f); f.placed != (i == 0) {
+			t.Errorf("after place %d: placed %v", i+1, f.placed)
+		}
 	}
 }
 
@@ -116,7 +162,14 @@ func TestTwigBlockOfARender(t *testing.T) {
 // power of the runs of a body.
 func TestTwigNestedLoops(t *testing.T) {
 	const depth = 200
-	page := strings.Repeat("{% for i in rows %}<p>", depth) + "{{ q }}" + strings.Repeat("</p>{% endfor %}", depth)
+	for _, page := range []string{strings.Repeat("{% for i in rows %}<p>", depth) + "{{ q }}" + strings.Repeat("</p>{% endfor %}", depth),
+		"<script>" + strings.Repeat("{% for i in rows %}a(", depth) + strings.Repeat(");{% endfor %}", depth) + "</script>{{ q }}"} {
+		testTwigNestedLoops(t, page, depth)
+	}
+}
+
+func testTwigNestedLoops(t *testing.T, page string, depth int) {
+	t.Helper()
 	start := time.Now()
 	r := twigPageReport(t, ` #[Route('/v0')]
  public function show(Request $request) { return $this->render('page.html.twig', ['q'=>$request->query->get('q')]); }`, map[string]string{"page.html.twig": page})

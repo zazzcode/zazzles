@@ -165,12 +165,13 @@ func declarationKind(relative string) string {
 	}
 	stem := strings.TrimSuffix(name, path.Ext(name))
 	switch {
-	case strings.HasPrefix(stem, "azure-pipelines"):
-		return "azure_pipelines"
 	case stem == "compose" || stem == "docker-compose" || strings.HasPrefix(stem, "compose.") || strings.HasPrefix(stem, "docker-compose."):
 		return "compose"
 	case path.Dir(relative) == ".github/workflows":
 		return "github_actions"
+	case strings.HasPrefix(stem, "azure-pipelines"):
+		// After the workflows: a GitHub workflow may carry this name and stays a workflow.
+		return "azure_pipelines"
 	case stem == "doctrine_mongodb" && symfonyProject(relative) != "":
 		return "symfony"
 	default:

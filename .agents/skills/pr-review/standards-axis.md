@@ -23,6 +23,31 @@ Zazz methodology repos are expected to store durable review guidance in `<DOCS_R
 If the standards index is missing, stale, or does not cover a changed area, state that as residual review risk instead
 of inventing a policy. General review judgment still applies, but repo standards win when they are explicit.
 
+## Zazzles shared decisions
+
+For a changed language choice in shared code, trace the choice through helpers and
+flags. Find its [contract rationale](../../../.zazz/standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
+Check [who selects the reader](../../../.zazz/standards/code-structure.md#shared-decisions-and-readers)
+and [what happens with equivalent inputs](../../../.zazz/standards/testing.md#evidence-for-readers-and-shared-decisions).
+List applicable open owner decisions, scope and exit conditions. Apply the
+[finding sizes](shared-rules.md#review-priorities--finding-sizing) to the actual impact.
+Preserve the stricter checks below for tracing and test changes.
+
+## Zazzles bug and test checks
+
+Apply [bug checkpoints](../../../.zazz/standards/bug-fixes.md) and
+  [test change alert](../../../.zazz/standards/pr-process.md#test-change-alert).
+Compare coverage against the pinned base, including renamed tests, fixtures, helpers and CI
+selection. Check the first line, rationale and approval scope against the actual diff. A
+proposal can request permission before edits. Flag hidden changes, a missing or misleading
+required warning, or unauthorized repair edits as `[rock]`. Distinguish new coverage.
+
+For a tracing fix, ask **Which other readers can hit the same failure, what did you run, and
+where are the results?** Check the control, evidence per language and the decision about
+shared logic against [the bug standard](../../../.zazz/standards/bug-fixes.md#compare-tracing-defects-across-readers).
+Flag a missing comparison, unverified applicable reader or unsupported exclusion as `[rock]`.
+Name the missing reader and the evidence needed to clear it.
+
 ## Test Quality Review
 
 The repo's testing standards — loaded via the standards index in the Standards-Driven Review step — are the

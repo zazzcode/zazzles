@@ -41,8 +41,8 @@ func (s *pythonSet) indexStaticMutations() {
 					name := pyText(m, left)
 					global := m.vars[name]
 					if global != nil {
-						// Count only module-scope assignments; a global write inside a function
-						// is conservatively invalidated as well.
+						// Only assignments of the module count. A write inside a function, also one
+						// under a global statement, does not mark the name here.
 						top := true
 						for p := n.Parent(); p != nil; p = p.Parent() {
 							if p.Kind() == "function_definition" {

@@ -166,6 +166,13 @@ There is no cache between runs, no second reviewer and no gate on severity.
 
 ## Language adapters and the shared core
 
+Here *language adapter* refers to an existing language package. A package can supply
+syntax information to an ordinary shared function, as in the
+[reader examples](#changing-a-language-reader-or-analyzer). The
+[Language Adapters trial](../proposals/language-adapters.md#outcome) did not change
+this package model. [Design principle 2](../standards/design-principles.md#2-one-rule-for-every-programming-language)
+covers the distinction between reading a fact and deciding what it means.
+
 `scan/internal/parse` is the core that the languages share. Despite its name it does more than parsing. It holds only what at
 least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its functions with one line each.
 
@@ -179,6 +186,17 @@ least two adapters, `Assemble` or `pipeline` need, and `core_api.go` lists its f
 - `langjava` records concrete methods and directly returned lambdas. Its HTTP reader binds annotated handlers to the same method inventory. The invocation walker follows positional arguments into a single local helper. The logging adapter consumes those bindings.
   The registration reader collects method references on the open tree. A registration never dispatches a call.
 - `lang` recognizes Go files. They have no runner.
+
+Code Scan illustrates [one owner per choice](../standards/code-structure.md#shared-decisions-and-readers).
+[File recognition](../../scan/internal/lang/lang.go) answers which language a file uses.
+[`parse.Inventory.Runners`](../../scan/internal/parse/inventory.go) selects the available
+runners. The [pipeline](#pipeline) schedules them. The Go example above shows why
+recognition alone cannot establish support. These choices need no common registry.
+
+For [decisions](decisions.md), compare the same facts and recorded answer at the
+point where policy interprets them. A partially followed path carries the observed
+steps and the reason it stopped. The [Audit examples](../learnings/audit-java/shared-decisions.md)
+illustrate a different product. They provide no measurements of Code Scan behavior.
 
 ### Changing a language reader or analyzer
 

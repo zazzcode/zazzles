@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-05-25
+last_updated_at: 2026-12-27
 ---
 
 # Docs hygiene reference structure
@@ -11,21 +11,20 @@ This standard governs exclusions, citations, section ordering, and worked struct
 Standards documents are reference material, not essays and not checklists. The following do not appear:
 
 - Severity gradings on individual items (`MUST` / `SHOULD` / `MAY` annotations as item-level metadata). RFC-2119
-  keywords appear inside the prose of a rule, not as a per-item header. If a statement is in the standard, it is
-  binding — there is no severity gradient inside a standard.
+  keywords appear inside the prose of a rule, not as a per-item header. Use the [voice rules](docs-hygiene.md#voice) for
+  the force of each directive.
 - Tags grading rules (`[boulder]` / `[pebble]` / `[sand]` / `[std-pattern]`). Those tags belong to PR-review
-  communication, not to the standard itself.
+  communication. A process standard can define their use in reviews.
 - Reviewer-checklist sections with bracketed items inside the standard. The standard states the rule; the reviewer
   applies it.
 - "Rationale" as a separate per-item header. Rationale, when needed, is one sentence woven into the prose.
-- Numbered test-case lists, per the rule above
-  (review precedent).
-- `SPEC`, `INVARIANT`, `D-N`, `AC-N`, `OQ-N`, `PR-finding` identifiers, per the rule above
-  (review precedent).
-- Skill names, methodology terms, or framework-specific workflow vocabulary. Standards are project-neutral reference
-  material that survives changes to the development workflow.
+- [Numbered test cases](docs-hygiene.md#test-case-lists-in-guides) or
+  [transient identifiers](docs-hygiene.md#working-doc-identifiers-do-not-appear-in-committed-files).
+- Tool names and workflow jargon unrelated to the rule. Keep portable rules independent
+  of the local workflow. Where a project rule governs a particular skill or process,
+  identify it precisely, as in [agent skills](agent-skills.md#validation).
 - Padding. Sentences that restate the section heading, preface the next sentence, or repeat a point made earlier are
-  cut. If removing a sentence leaves the document equally clear, remove it.
+  cut.
 
 ## Citations
 
@@ -34,38 +33,21 @@ example, a public issue or PR, or a short provenance note such as "review preced
 not public. Public baseline standards MUST NOT require readers to open restricted PRs, restricted repos, local
 worktrees, or machine-specific paths to understand the rule.
 
-Citation formats, used wherever flows best in the prose:
-
-- End-of-sentence:
-  `... must be the last decorator before the view function ([http-layer.md](./http-layer.md)).`
-- End-of-paragraph:
-  `(Sources: [http-layer-guide.md §Endpoint Module](./http-layer-guide.md#endpoint-module); review precedent.)`
-- Bracketed mid-sentence:
-  `The canonical pattern in `src/http_api/v1/accounts/account_list.py` shows ...`
-
-Bare file paths are acceptable only when they are repo-relative examples that establish the pattern locally. Prefer a
-markdown link for standards and long-lived docs. If the evidence is external, cite only public URLs that future readers
-can open.
-
-When multiple examples converge on the same convention, cite all relevant standards or repo-relative examples in the
-same parenthetical:
-
-```markdown
-... ([http-layer.md](./http-layer.md); `src/http_api/v1/accounts/account_list.py`).
-```
+Prefer relative Markdown links to durable documents. Source paths in examples MUST be
+repository-relative. External links MUST be public. Attach the source at the end of the
+sentence or paragraph, or name it in the sentence. Group sources together when several
+support one decision.
 
 ### Desired ✅
 
-```markdown
-HTTP routes return 422 for validation, not 400 ([http-layer-errors-and-auth.md](./http-layer-errors-and-auth.md)).
-```
+The [test protection rule](testing.md#protect-existing-tests-during-a-repair) explains
+when a repair needs a separate decision about an existing test.
 
 ### Not desired ❌
 
-```markdown
+```text
 HTTP routes return 422 for validation, not 400 (because a reviewer said so).
-<!-- unverifiable private discussion; reader cannot inspect the reason or
-     locate the durable standard that owns the rule -->
+# No traceable source, docs-hygiene-reference-structure.md at a292a47c1, Citations
 ```
 
 ## Section ordering
@@ -82,35 +64,26 @@ the repo-declared ephemeral findings files together provide the provenance audit
 
 ## Worked example: a well-formed section
 
-A complete section combines a prose paragraph stating the convention with inline citations, a Desired ✅ block
-illustrating the canonical shape, and a Not-desired ❌ block lifted from real source material with a citation comment.
+Use the [example sourcing rule](docs-hygiene.md#sourcing-real-not-desired-examples).
+Here is a section about writing a guide. The table and query are illustrative.
 
-````markdown
-## References to database tables
+#### References to database tables
 
-When an agent guide directs the agent to consult a database table for
-context, include a copy-pasteable `SELECT` query that names exact
-columns. Where the same lookup commonly resolves to a small set of
-values, name those values inline ([database-sproc-errors.md](./database-sproc-errors.md)).
+An author MUST give the exact columns and common lookup values when directing an agent to
+read a table ([database references](docs-hygiene.md#references-to-database-tables)).
 
-### Desired ✅
+##### Desired ✅
 
-```markdown
-Look up the error code in `dbo.Error` via the `sqlserver` MCP server:
+Use the `sqlserver` MCP server to run the following query. A uniqueness violation
+with error number 2627 or 2601 maps to `gcDuplicateData`.
 
-  select ErrorID, ErrorCode, ErrorMessage from dbo.Error
-
-Common situations:
-- Unique Index violations: SQLServer error_number 2627, 2601 → `gcDuplicateData`
+```sql
+SELECT ErrorID, ErrorCode, ErrorMessage FROM dbo.Error
 ```
 
-### Not desired ❌
+##### Not desired ❌
 
-```markdown
+```text
 Look up the error in the Error table.
+# Missing columns and values, docs-hygiene.md at a292a47c1, References to database tables
 ```
-````
-
-The components — prose with citation, Desired with concrete content, Not-desired with a real example — make the section
-legible to both an agent (which pattern-matches against the code blocks) and a human (who reads the prose and follows
-the citation).

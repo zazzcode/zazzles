@@ -1,21 +1,39 @@
 ---
-last_updated_at: 2026-12-24
+last_updated_at: 2026-12-27
 ---
 
 # Design principles
 
-These principles hold for every design, change and review in Zazzles. Each principle links the standard that has the details (owner direction, 2026-12-24). The brief of an agent that designs, builds or reviews names this page as
-required reading.
+## The Bitter Lesson
+
+> The "Bitter Lesson" is the observation that simple, general-purpose algorithms that scale with raw computing power consistently outperform complex systems built on human-crafted rules.
+
+This is the owner's design philosophy for Zazzles (2026-12-27). When a new case seems to need
+an exception, ask what a general method could do with more computation. Compare the results
+on different cases and account for the cost. Keep the [correctness checks](#3-elegant-before-complex),
+[work bounds](#4-nothing-fragile) and [permissions for paid work](../../AGENTS.md#credentials-and-live-model-calls).
+
+The four principles below apply to every design, change and review. An agent brief for any
+of those tasks MUST name this page as required reading (owner direction, 2026-12-24).
 
 ## 1. General before specific
 
-- You MUST look for the rule that covers the whole pattern before you write code for one case, one sample application, one library or one framework.
-- A name of a library or framework MAY add precision. Finding the weakness MUST NOT depend on it.
-- Specific code is the last step, and the specification says why the general steps do not do it.
+**Start with a general algorithm.** You MUST look for a solution that covers the whole pattern
+without code specific to a sample application, library, framework, database or driver.
+In Code Scan, a library, framework, database or driver name MAY add precision. Finding the
+weakness MUST NOT depend on that name. Add specific code only as a last step and explain
+in the specification what the general algorithm cannot do.
 
-Details: [the general rule first](general-detection.md#frameworks-and-libraries-the-general-rule-first) and [the order of decisions](general-detection.md#when-something-is-not-detected).
+For Code Scan, follow [the general rule first](general-detection.md#frameworks-and-libraries-the-general-rule-first)
+and [the order of decisions](general-detection.md#when-something-is-not-detected).
 
 ## 2. One rule for every programming language
+
+Language-specific algorithms and static application security testing (SAST) code MUST follow
+the [existing package boundaries](../architecture/README.md#11-implemented-package-boundaries).
+Put each rule in the [most widely shared layer that can express it correctly](../architecture/README.md#where-a-rule-belongs).
+Keep language-specific reading in its language package. Follow the
+[import directions for the shared core and language packages](../architecture/README.md#language-adapters-and-the-shared-core).
 
 - Questions, facts, statuses and advice MUST be the same for every supported language ([one rule for every language](scan-design.md#one-rule-for-every-language)).
 - When a language writes something in its own way, the part that reads it is a **Language Adapter**: a small, separate component that answers the questions of one shared function for one
@@ -55,9 +73,9 @@ You MUST NOT ship a fragile algorithm or a fragile architecture. It is fragile w
 
 Answer them in the specification or, for a small change, in the pull request. A change of text, a test or a repair in one place that changes no design needs no answers.
 
-1. Which pattern is this, without the name of a sample, library, framework or language?
+1. Which pattern is this, without naming a sample, library, framework, database, driver or language?
 2. Which rule finds it, and which three different cases show that?
-3. Does it hold in every supported language? Where it does not, which Language Adapter is needed, and why?
+3. Does it hold in every supported language? Which package owns the rule? Which Language Adapter, if any, is needed and why?
 4. What is the simplest version, and what would be lost with it?
 5. How does it fail, and does somebody see it when it does?
 

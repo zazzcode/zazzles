@@ -17,6 +17,7 @@ the tool a PR touches before opening it.
 
 | Label | Scope |
 |---|---|
+| `AUDIT` | Dependency Audit under `audit/` ([example](https://github.com/zazzcode/zazzles/pull/723)) |
 | `CLI` | `scan/cmd/scan`, `cmd/scan`, `scan/cli` — entry points, flags, output formats, exit codes |
 | `PARSE` | `scan/internal/parse`, `scan/internal/lang`, `scan/internal/lang*` language packages (e.g. `scan/internal/langphp`) — Tree-sitter integration, grammars, parsing, language adapters |
 | `PIPELINE` | `scan/internal/pipeline` — one walk, language-runner selection and concurrency, fixed-order assembly |
@@ -31,7 +32,7 @@ the tool a PR touches before opening it.
 | `REPORT` | `scan/internal/report` — JSON, HTML and SARIF emitters |
 | `CI` | GitHub Actions, tooling, and format gates |
 | `DOC` | Documentation, standards, and specifications |
-| `AGENT` | Agent skills and agent configuration under `.agents/` |
+| `AGENT` | Remediation Framework under `agent/`, agent skills and configuration under `.agents/` |
 
 Cross-cutting PRs combine labels with `+` and **no spaces** inside the brackets. The canonical form is
 `[ANALYSIS+TRACE]`, never `[ANALYSIS + TRACE]` or `[ANALYSIS] + [TRACE]`.
@@ -99,13 +100,15 @@ fix lands in its own commit with a clear message so `git revert` and `git blame`
 
 ## PR size and slices
 
-One logical change can still be too large to review in one pass. Authors MUST plan the slices of
-a multi-PR deliverable before implementation and MUST count each draft against its pinned base
-with `go run ./tools/prsize`. At the warning limit the author plans a split at the next green
-checkpoint. At the cap the pull request MUST be split or declare an exception; the review of
-the draft reports it as a `[rock]` and the CI `size` check is red until then. The
-limits are settings in `.zazz/settings.yaml`. [PR slices and file counts](pr-slices.md) owns the slice table, the
-file classes, the limits, the exception format and the stack rules.
+Before implementation, plan dependent and independent deliverables under
+[PR slices](pr-slices.md#plan-the-slices-before-implementation). For every draft, use the
+[pinned base count](pr-slices.md#count-each-draft-against-its-pinned-base) and follow the
+[checkpoint](pr-slices.md#limits-and-checkpoints), [exception](pr-slices.md#declare-generated-output-and-exceptions)
+and [review](pr-slices.md#review-of-a-draft-pull-request) rules there.
+
+For Markdown guides, standards and specifications, check
+[document length and recorded approvals](markdown-structure.md#document-length)
+separately from the PR file count.
 
 ## No transitional cruft on merge
 
@@ -154,9 +157,8 @@ title, after the scope label, in the form `[<scope>] <CVE-ID>: <human descriptio
 title is what makes PR-list grep, dashboards, and post-incident audits work — burying it in the body
 breaks all three.
 
-This applies to zazzles's own code, dependencies, and build tooling. Maintaining zazzles's dependencies is
-distinct from the excluded product capability of scanning target repositories for vulnerable dependencies
-(see [scope exclusions](../project/02-project-scope.md#current-delivery-exclusions-and-limits)).
+This applies to Zazzles code, dependencies and build tooling. Dependency Audit reports
+dependency issues in target projects ([product scope](../project/02-project-scope.md#current-delivery-exclusions-and-limits)).
 
 ### Desired ✅
 

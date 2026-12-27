@@ -38,6 +38,23 @@ Rules:
   Define an interface when there is a second real implementation (for example, a stubbed semantic adapter in
   tests), not in anticipation of one.
 
+### Imports and library dependencies
+
+In authored source and scripts, put imports and library declarations at file scope near
+the top, after the language's required preamble, module documentation or package declaration.
+Prefer ordinary, unconditional imports. Use a conditional, local or deferred import only
+when a concrete constraint requires it, such as an optional dependency or a platform-specific
+library. Explain the constraint where it affects loading. Never defer an import to hide
+a dependency cycle (owner direction, 2026-12-27).
+
+#### Desired ✅
+
+The [PR size tool](../../tools/prsize/main.go) puts imports directly after its package
+declaration. For platform-specific Go code, keep the import with the implementation
+selected by the build. The [Linux installer file](../../agent/install/publish_linux.go)
+imports `runtime` at file scope. The [Darwin file](../../agent/install/publish_darwin.go)
+needs no such import.
+
 ## 2. File size thresholds
 
 Use [package responsibilities](#1-package-layout) to decide where Go code belongs.

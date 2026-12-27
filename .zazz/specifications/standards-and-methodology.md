@@ -38,7 +38,7 @@ modified in the indicated directory unless marked new.
 | Branch | Directory | Files and purpose |
 | --- | --- | --- |
 | Both | `.zazz/standards/` | `README.md`, `index.yaml`, `contextual-split.md` for registration and routing |
-| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for Go size guidance and the route to Markdown rules, `agent-skills.md` for local versus upstream skills |
+| Discovery | `.zazz/standards/` | `design-principles.md` for the philosophy, `code-structure.md` for imports, Go size guidance and the route to Markdown rules, `agent-skills.md` for local versus upstream skills |
 | Discovery | `.zazz/standards/` | `docs-hygiene.md`, `docs-hygiene-reference-structure.md`, `spec-hygiene.md` for writing, sources and contract scope. Add `markdown-structure.md` for topic boundaries, length and approvals. |
 | Discovery | `.zazz/standards/` | `testing.md` and `analyzers.md` for report compatibility, `pr-process.md` and `pr-slices.md` for scope labels and sizing |
 | Workflow | Root | `AGENTS.md` for startup and task routes |
@@ -58,6 +58,7 @@ modified in the indicated directory unless marked new.
   601 lines, including existing long pages that grow, shrink or stay the same length.
   Verify the approval fields, renewal conditions and reviewer route. Check that the Go file
   review range follows architectural boundaries and that function and skill guidance stays intact.
+  Check ordinary imports, justified conditional loading and the existing rule on cycles.
 - For workflow, first compare the old approval and checkout instructions with startup.
   Trace an explicit request, a resume, an issue, a paid check and a draft from startup
   through the index. Verify the same restrictions, stop conditions, records, test protections,
@@ -111,3 +112,15 @@ changes the same links in the methodology. A single stack lets reviewers see eac
 against that parent.
 
 **Verification impact.** Recheck each base and head, changed lines, links, file count and CI.
+
+### 2026-12-27 16:49 UTC — Import placement
+
+**Source.** Owner direction during the code structure review.
+
+**Changed sections.** [Planned files](#planned-files) and [acceptance](#acceptance-and-evidence).
+
+**Rationale.** Dependency direction alone does not tell contributors where to declare imports.
+
+**Summary.** Cover file-level imports and justified exceptions in the code standard.
+
+**Verification impact.** Check the task route and compare the examples with authored Go files.

@@ -226,10 +226,11 @@ standards:
         - .zazz/standards/code-structure.md
       activities:
         - creating or modifying Go packages, tests, scripts or agent skills
+        - organizing imports, declaring library dependencies or reviewing conditional loading
         - splitting oversized Go files or functions
         - reviewing package layout, module cohesion, duplicated logic, or redundant computation
     purpose: >-
-      Repository-wide. Go file and function sizes, architecture, cohesion, naming
+      Repository-wide. Import placement, Go file and function sizes, package cohesion, naming
       and comments. Sections 1, 5 and 6 cover Code Scan package layout, computing once and
       deterministic output.
 

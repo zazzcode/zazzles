@@ -106,7 +106,7 @@ So there is one exception: **a raw field that writes one request value and nothi
 
 ## Generated checks
 
-`TestTwigGeneratedPages` builds 800 pages from a fixed seed, a third of them with a parent, and renders each in three routes: with a paragraph, with a script opener, and with both in one action. It checks that no page stops the reader, that each record has its request value and its span, that each `{{ q\|raw }}` has a raw record, that nothing after an unread piece, in a loop that holds one, or in a block without a known place is credited, and that two renders give the paths of both and the weakest of them as the record. It does not know what Twig writes. A local comparison with the real Twig did that, and its numbers are in the pull request.
+`TestTwigGeneratedPages` builds 800 pages from a fixed seed, a third of them with a parent, and renders each in three routes: with a paragraph, with a script opener, and with both in one action. It checks that no page stops the reader, that each record has its request value and its span, that each `{{ q\|raw }}` has a raw record, that nothing after an unread piece, in a loop that holds one, or in a block without a known place is credited, and that two renders give the paths of both and the weakest of them as the record. It does not know what Twig writes. Whether a branch or a loop leaves markup open also depends on what is around it, so the test claims that only where the page starts with such a body. A local comparison with the real Twig did that, and its numbers are in the pull request.
 
 ## Comparison with the other readers
 

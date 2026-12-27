@@ -163,6 +163,7 @@ func (r *twigReader) tag(i int, at analysis.Evidence) {
 func (r *twigReader) extend(rest string, at analysis.Evidence) {
 	if r.template.extends || len(r.frames) > 0 {
 		r.template.unread = true
+		r.parentTag(rest, at) // Twig refuses this, but the parent keeps its records
 		return
 	}
 	own, depth := maps.Clone(r.unsure), 0

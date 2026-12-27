@@ -21,17 +21,22 @@ var twigGeneratedKnown = []string{"{# note #}", "{# </script> {{ q }} #}", "{#- 
 	"{{ lit }}", "{{ lit|raw }}", "{{ open }}", "{{ open|raw }}", "{{ open|raw -}}", "{{ open|e|raw }}", "{{ open|upper }}", "{{ ext|e }}", "{{ ext|e('js') }}",
 	"{{ 'Title' }}", "{{ '<b>' }}", "{{ '</script>' }}", "{{ '#}' }}", "{{ path('home') }}", "{% autoescape false %}{{ open }}{{ q }}{% endautoescape %}",
 	"{% autoescape 'js' %}{{ q }}{% endautoescape %}", "{% autoescape %}{{ lit }}{% endautoescape %}", "{{ q|nl2br }}", "{% macro m(x) %}<script>{% endmacro %}",
-	"{% set c %}<b>{% endset %}", "{% from 'part.html.twig' import m %}"}
+	"{% set c %}<b>{% endset %}", "{% from 'part.html.twig' import m %}",
+	twigGeneratedOpeners[0], twigGeneratedOpeners[1], twigGeneratedOpeners[2], twigGeneratedOpeners[3]}
+
+// Each of these can leave something open in plain text. In an attribute or in a
+// script it can be harmless.
+var twigGeneratedOpeners = []string{"{% if q %}<script>{% endif %}", "{% if q %}b{% else %}<a {% endif %}", "{% for i in rows %}<a title='{% endfor %}", "{% include 'open.html.twig' %}",
+	"{{ include('open.html.twig') }}", "{% block o %}{% if q %}<!--{% endif %}{% endblock %}"}
 
 // Each pair can stand around other pieces. Its body can run once, never or
 // more often, so a body with a delimiter that it does not close loses the place.
 var twigGeneratedBodies = [][2]string{{"{% if q %}", "{% endif %}"}, {"{% if q %}<b>x</b>{% else %}", "{% endif %}"}, {"{% for i in rows %}", "{% endfor %}"},
-	{"{% for i in rows %}<li>", "</li>{% else %}none{% endfor %}"}, {"{% with %}", "{% endwith %}"}, {"{% apply spaceless %}", "{% endapply %}"}}
+	{"{% for i in rows %}<li>", "</li>{% else %}none{% endfor %}"}, {"{% with %}", "{% endwith %}"}, {"{% block n %}", "{% endblock %}"}, {"{% apply spaceless %}", "{% endapply %}"}}
 
 var twigGeneratedUnread = []string{"{{ ext }}", "{{ ext|raw }}", "{{ ext|default('x') }}", "{{ mark(q) }}", "{{ open|upper|raw }}", "{{ ('<b>' ~ q)|raw }}",
 	`{{ '\x3cb>' }}`, `{{ "#{open}" }}`, "{{ q ? '<b>' : 'x' }}", "{{ _self.m('x') }}", "{% set v = _self.m('x') %}{{ v }}", "{{ 'a' # note\n }}", "{{ q + 1 }}",
-	"{% if q %}<script>{% endif %}", "{% if q %}b{% else %}<a {% endif %}", "{% for i in rows %}{{ i }}{% endfor %}", "{% for i in rows %}<a title='{% endfor %}",
-	"{% include 'open.html.twig' %}", "{{ include('open.html.twig') }}", "{% include name %}", "{% embed 'part.html.twig' %}{% endembed %}",
+	"{% for i in rows %}{{ i }}{% endfor %}", "{% if q %}b{% else %}{{ ext }}{% endif %}", "{% include name %}", "{% embed 'part.html.twig' %}{% endembed %}",
 	"{% set v %}<b>{% endset %}{{ v }}", "{% apply upper %}<b>{% endapply %}", "{% widget %}", "{{ parent() }}", "{% block b %}<script>{% endblock %}{{ block('b') }}"}
 
 type twigGeneratedPage struct {
@@ -46,12 +51,15 @@ type twigGeneratedPage struct {
 var twigGeneratedParents = []string{"<title>{% block title %}{% endblock %}</title><p>{% block body %}{{ ext|raw }}{% endblock %}</p><script>x</script>",
 	"{% if q %}<p>x</p>{% endif %}{% include 'part.html.twig' %}{% block body %}{% endblock %}{{ ext|raw }}",
 	"<script>{% block body %}{% endblock %}</script>", "{{ ext|raw }}{% block body %}{% endblock %}", "{% include 'open.html.twig' %}{% block body %}{% endblock %}",
-	"<a {% block body %}{% endblock %}>", "<p>{% block other %}{% endblock %}", "{% block body %}{% endblock %}<script>{{ block('body') }}"}
+	"<a {% block body %}{% endblock %}>", "{% if q %}<script>{% endif %}{% block body %}{% endblock %}", "<p>{% block other %}{% endblock %}", "{% block body %}{% endblock %}<script>{{ block('body') }}"}
 
 func generateTwigPage(r *rand.Rand, number int) twigGeneratedPage {
 	page := twigGeneratedPage{unread: -1}
 	n := r.Intn(3 * len(twigGeneratedParents))
 	if n >= len(twigGeneratedParents) {
+		if r.Intn(5) == 0 {
+			page.text, page.unread = twigGeneratedOpeners[r.Intn(len(twigGeneratedOpeners))], 0
+		}
 		page.fill(r, 0)
 		return page
 	}

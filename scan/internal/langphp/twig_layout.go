@@ -47,8 +47,9 @@ const (
 type twigLayout struct {
 	place  parse.HTMLPlacement
 	blocks map[string]twigBlockBody
-	file   *twigTemplate // the template whose text is walked
-	hidden bool          // the records of this template cannot show their place
+	active map[string]bool // a block inside itself, in a template that Twig refuses
+	file   *twigTemplate   // the template whose text is walked
+	hidden bool            // the records of this template cannot show their place
 	// opened is set when a field left markup open. evidence is then the offset
 	// of the source line of the first such field.
 	opened   bool
@@ -64,7 +65,7 @@ type twigBlockBody struct {
 // render walks a template from its topmost parent. A block has the body that
 // the template nearest to the rendered one gives it.
 func (w *twigLayout) render(t *twigTemplate) {
-	w.blocks = map[string]twigBlockBody{}
+	w.blocks, w.active = map[string]twigBlockBody{}, map[string]bool{}
 	for ; t != nil && !t.unread; t = t.parent {
 		for name, pieces := range t.blocks {
 			if _, ok := w.blocks[name]; !ok {
@@ -131,10 +132,12 @@ func (w *twigLayout) loop(p *twigPiece) {
 
 func (w *twigLayout) block(name string) {
 	body, ok := w.blocks[name]
-	if !ok {
+	if !ok || w.active[name] {
 		w.place.Lose()
 		return
 	}
+	w.active[name] = true
+	defer delete(w.active, name)
 	run := func(inner *twigLayout) {
 		inner.hidden = inner.hidden || w.reused
 		inner.file = body.file

@@ -34,7 +34,7 @@ func outboundGrowthScan(t testing.TB, calls, comments int, helper bool) func() (
 		t.Fatal(err)
 	}
 	t.Cleanup(parser.Close)
-	// Only a helper visit charges expansion, once for the entire declaration.
+	// The straight-line walk charges only a helper visit, once for the entire declaration.
 	wantSteps := 0
 	if helper {
 		tree := parser.Parse(raw, nil)
@@ -53,8 +53,9 @@ func outboundGrowthScan(t testing.TB, calls, comments int, helper bool) func() (
 			t.Fatal(err)
 		}
 		steps := maxExpansion - s.remaining
-		if len(out.InvocationContexts) != 1 || steps != wantSteps {
-			t.Fatalf("invocations %d, steps %d, want 1 and %d", len(out.InvocationContexts), steps, wantSteps)
+		// The value walk visits no more nodes than the declaration has.
+		if len(out.InvocationContexts) != 1 || steps < wantSteps || steps > 2*wantSteps {
+			t.Fatalf("invocations %d, steps %d, want 1 and %d to twice that", len(out.InvocationContexts), steps, wantSteps)
 		}
 		// The final known call proves the walk reached the end of the method.
 		if len(signature) > maxExcerptBytes {

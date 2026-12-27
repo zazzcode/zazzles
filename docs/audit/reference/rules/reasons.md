@@ -225,14 +225,15 @@ code, a [vendored](#vendored-copy-reasons) code or a [projection stop](#projecti
 
 A release that would clear can still be held. These codes appear in `eligibility` decisions,
 `recommendations[].reason`, `evaluated[]`, `remaining[].reason` and as the reason of an
-`upgrade-blocked` next step.
+`upgrade-blocked` next step. For Maven and Gradle, `release_age_unknown` appears in
+`fix.age_reason` of a vulnerable package.
 
 | Code | Meaning | Next step |
 | --- | --- | --- |
 | `deprecated` | npm marks the release deprecated; it is never chosen as a new target. | Use the next non-deprecated release or plan a replacement. |
 | `release_too_new` | The release is younger than the minimum release age. A step reason ends with its publish time. | Wait until the age passes, or change the policy; see [release age](candidates.md#release-age). |
 | `dependency_too_new` | The release needs a new package, and every version of it that fits is younger than the minimum release age. A step reason names the package, the version that is old enough first and its publish time. | Wait until the age passes, or take an older release; see [release age](candidates.md#release-age). |
-| `release_age_unknown` | A release-age policy applies, but the publish time is missing. | Enrich a copy of the bundle. |
+| `release_age_unknown` | A release-age policy applies, but the publish time is missing. | Enrich a copy of the bundle. For Maven and Gradle that changes nothing: run the audit again, or look the time up; see [age of a fix target](ecosystems.md#age-of-a-fix-target). |
 | `runtime_incompatible` | The release requires a runtime or PHP extension the project binds to another version, or a disabled platform. | Plan the runtime move first; see [runtime constraints](runtime.md). |
 | `runtime_unbound` | The release requires a runtime or extension the project does not bind. | Record the runtime with `--runtime-evidence` or the manifest, then audit again. |
 | `runtime_selector_unknown` | A runtime requirement uses syntax Audit cannot evaluate. | Check the requirement by hand. |

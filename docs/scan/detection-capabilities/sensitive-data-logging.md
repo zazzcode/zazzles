@@ -271,8 +271,9 @@ private void record(String message) {
 ```
 
 The reader follows a direct reference into a single message argument on a final logger field initialized by a
-recognized factory. It can follow one call to a unique private, final or static helper in that class. It stops
-at branches, assignments and unsupported expressions. It skips wildcard annotation imports, dynamic paths,
+recognized factory. It can follow one call to a unique private, final or static helper in that class. For logging
+it stops at branches, assignments and unsupported expressions; [SQL text](sql-injection.md#java-handlers) is
+followed further. It skips wildcard annotation imports, dynamic paths,
 overloads, formatted messages and runtime dispatch. A candidate records where the message goes in the source.
 The enabled levels, log destinations and retention remain unknown.
 

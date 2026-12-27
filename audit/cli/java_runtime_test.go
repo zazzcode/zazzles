@@ -144,6 +144,13 @@ func TestJavaOpenLevelInText(t *testing.T) {
 			t.Errorf("%s: an open level is %t, want %t", runtime, !want, want)
 		}
 	}
+	// A row without a line is unknown, and there is no known line that the open level stands beside.
+	if row := (model.RuntimeRow{Runtime: "java", Status: "unknown", Reasons: []string{"unresolved"}}); row.OpenLevel() {
+		t.Error("a row without a line has an open level beside a known one")
+	}
+	if !strings.Contains(queryUsage, "--runtime "+strings.Join(runtimeNames, "|")+"]") {
+		t.Errorf("the usage of query does not list the runtimes %v", runtimeNames)
+	}
 }
 
 // TestJavaLevelWithSuppliedInventory: a parent in the repository is read for a project with a

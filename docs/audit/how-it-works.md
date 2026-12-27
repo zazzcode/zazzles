@@ -354,7 +354,7 @@ counted from the snapshot's retrieval date. An assessment more than 90 days afte
 limit `schedule_stale:<runtime>`, and the block says the schedule is stale.
 
 `audit query runtime` prints the same rows as JSON lines in summary order. Filter with
-`--project`, `--runtime node|python|php` and `--environment`; add `--declarations` to expand
+`--project`, `--runtime node|python|php|java` and `--environment`; add `--declarations` to expand
 each row's declarations. [Query a saved audit](query.md#runtime)
 
 ### Saved capture

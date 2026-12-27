@@ -47,6 +47,22 @@ func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRo
 		g.further = g.further[:room]
 	}
 	g.routes = append(g.routes, g.further...)
+	if len(g.shadowed) > 0 {
+		// A framework can have reported the same site already, or a
+		// followed call can have supplied the real path.
+		seen := map[analysis.Span]bool{}
+		for _, gap := range out.Gaps {
+			if gap.Kind == "dynamic_path" {
+				seen[gap.At] = true
+			}
+		}
+		for _, at := range g.shadowed {
+			if !seen[at] && !g.read[fmt.Sprintf("%s:%d", at.File, at.StartByte)] {
+				out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "An enclosing name hides the file value in the decorator path", At: at})
+				seen[at] = true
+			}
+		}
+	}
 	g.dropRead(out)
 	return g
 }
@@ -70,8 +86,9 @@ func registrarOf(p unreadCall) string {
 const maxGeneralRoutes = 3333
 
 type generalReader struct {
-	set    *pythonSet
-	routes []pythonRoute
+	set      *pythonSet
+	routes   []pythonRoute
+	shadowed []analysis.Span // a decorator path would take a hidden file value
 	// further are the routes of a further method. They come last, so at the limit they take
 	// no place of another handler.
 	further []pythonRoute

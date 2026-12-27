@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://zazzles.dev/schema/zazzles.audit.runtime-schedules.v1.schema.json",
-  "description": "The runtime schedule snapshot a bundle's runtime baselines were evaluated on, held inline as runtime_schedules.snapshot in raw/run.json; its identity is the SHA-256 of its compact canonical JSON. Every end date is the first unsupported day at 00:00 UTC; a month end states the month only.",
+  "description": "The runtime schedule snapshot a bundle's runtime baselines were evaluated on, held inline as runtime_schedules.snapshot in raw/run.json; its identity is the SHA-256 of its compact canonical JSON. Every end date is the first unsupported day at 00:00 UTC; a month end states the month only. OpenJDK publishes no end date, so a Java line has its upstream state and the page that states it.",
   "type": "object",
   "properties": {
     "schema": {
@@ -21,7 +21,7 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
     },
     "runtimes": {
-      "description": "Runtimes in the order node, python, php.",
+      "description": "Runtimes in the order node, python, php, java. A snapshot saved before Java was recorded has no java.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/Runtime"
@@ -46,7 +46,8 @@
           "enum": [
             "node",
             "python",
-            "php"
+            "php",
+            "java"
           ]
         },
         "boundary": {
@@ -124,7 +125,7 @@
       "type": "object",
       "properties": {
         "line": {
-          "description": "Line key: 0.x or a major for Node, major.minor for Python and PHP.",
+          "description": "Line key: 0.x or a major for Node, major.minor for Python and PHP, the feature release for Java.",
           "type": "string"
         },
         "release": {
@@ -154,13 +155,30 @@
           "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
         },
         "security_end": {
-          "description": "First unsupported day, or month when the source states the month only.",
+          "description": "First unsupported day, or month when the source states the month only. A Java line has one only when it is not long-term and the next feature release is out: six months after its release.",
           "type": "string",
           "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
         },
         "provisional": {
           "description": "Set when the line's release date is scheduled, not yet past at retrieval.",
           "type": "boolean"
+        },
+        "long_term": {
+          "description": "Java only: set for a long-term support line.",
+          "type": "boolean"
+        },
+        "upstream": {
+          "description": "Java only: whether OpenJDK maintains the line. unknown when no page of update releases lists it.",
+          "type": "string",
+          "enum": [
+            "maintained",
+            "retired",
+            "unknown"
+          ]
+        },
+        "page": {
+          "description": "Java only: the URL of the source that the line's status rests on.",
+          "type": "string"
         }
       },
       "required": [
@@ -168,7 +186,6 @@
         "release",
         "prerelease_start",
         "active_end",
-        "security_end",
         "provisional"
       ],
       "additionalProperties": false

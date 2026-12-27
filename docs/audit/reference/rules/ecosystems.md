@@ -640,7 +640,8 @@ The run conditions also name the source of the packages: "resolved by Audit from
 
 ## Gradle
 
-Audit runs neither Gradle nor any code of the project, and does not read its build files. It audits a
+Audit runs neither Gradle nor any code of the project, and does not read its build files for packages. It reads
+`build.gradle` or `build.gradle.kts` for one thing only, [the Java line](lifecycle.md#the-java-line). It audits a
 Gradle project from an inventory that the build wrote. The [fix targets](#maven-fix-targets) and their
 limits are those of Maven, because the packages come from the same registry.
 

@@ -171,6 +171,11 @@ func (r *reader) merge(ctx context.Context, p *pom, javaLevel string) (*model, e
 	if err != nil {
 		return nil, err
 	}
+	return r.mergeLine(p, line, javaLevel)
+}
+
+// mergeLine is merge for a POM whose line of parents was read.
+func (r *reader) mergeLine(p *pom, line []*pom, javaLevel string) (*model, error) {
 	m := &model{pom: p}
 	var managementOf [][]*entry // of each POM of the line
 	for i, current := range line {

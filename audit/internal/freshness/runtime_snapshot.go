@@ -27,8 +27,18 @@ const snapshotBoundary = "end_is_first_unsupported_day"
 // snapshotLimit bounds the bytes of a saved snapshot a reader accepts.
 const snapshotLimit = 1 << 20
 
-// snapshotRuntimes is the canonical runtime order.
-var snapshotRuntimes = []string{"node", "python", "php"}
+// snapshotRuntimes is the canonical runtime order. A snapshot saved before Java was recorded
+// ends with PHP, so only the runtimes before Java have to be listed.
+var snapshotRuntimes = []string{"node", "python", "php", javaRuntime}
+
+const javaRuntime = "java"
+
+// The upstream states of a Java line. OpenJDK publishes a state and no end date.
+const (
+	upstreamMaintained = "maintained"
+	upstreamRetired    = "retired"
+	upstreamUnknown    = "unknown"
+)
 
 //go:embed runtime-schedules.json
 var embeddedSnapshotJSON []byte
@@ -68,15 +78,21 @@ type ScheduleSource struct {
 // ScheduleLine is one release line. Release, PrereleaseStart and LTSStart are days; ActiveEnd
 // and SecurityEnd are a day (YYYY-MM-DD) or a month (YYYY-MM) as the source states them.
 // LTSStart is the day a Node.js line enters long-term support; it is omitted when absent, so a
-// snapshot saved before it was recorded keeps its canonical bytes.
+// snapshot saved before it was recorded keeps its canonical bytes. The fields after Provisional
+// are Java's: whether the line is long-term, its upstream state, and the URL of the source that
+// its status rests on. A Java line has a SecurityEnd only when it is not long-term and a later
+// feature release is out.
 type ScheduleLine struct {
 	Line            string  `json:"line"`
 	Release         string  `json:"release"`
 	PrereleaseStart *string `json:"prerelease_start"`
 	LTSStart        *string `json:"lts_start,omitempty"`
 	ActiveEnd       *string `json:"active_end"`
-	SecurityEnd     string  `json:"security_end"`
+	SecurityEnd     string  `json:"security_end,omitempty"`
 	Provisional     bool    `json:"provisional"`
+	LongTerm        bool    `json:"long_term,omitempty"`
+	Upstream        string  `json:"upstream,omitempty"`
+	Page            string  `json:"page,omitempty"`
 }
 
 // LineStatus is the support status of a version's line at an instant, with its reasons.
@@ -195,6 +211,23 @@ func (s *Snapshot) SourceURL(runtime string) string {
 	return ""
 }
 
+// LineSource is the source that the status of a version's line rests on: the page of its line,
+// or the runtime's first source when the line names no page. It is nil for an unlisted runtime.
+func (s *Snapshot) LineSource(runtime, version string) *ScheduleSource {
+	rt := s.Runtime(runtime)
+	if rt == nil || len(rt.Sources) == 0 {
+		return nil
+	}
+	key := LineKey(runtime, version)
+	if i := slices.IndexFunc(rt.Lines, func(l ScheduleLine) bool { return l.Line == key }); i >= 0 {
+		page := rt.Lines[i].Page
+		if at := slices.IndexFunc(rt.Sources, func(source ScheduleSource) bool { return source.URL == page }); at >= 0 {
+			return &rt.Sources[at]
+		}
+	}
+	return &rt.Sources[0]
+}
+
 // scheduleError is a validation failure with a stable code.
 type scheduleError struct {
 	Code, Detail string
@@ -216,6 +249,7 @@ var (
 	monthShape    = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}$`)
 	hexDigest     = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	hexRevision   = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	javaLineShape = regexp.MustCompile(`^[1-9][0-9]*$`)
 	nodeLineShape = regexp.MustCompile(`^(?:0\.[0-9]+|[1-9][0-9]*)$`)
 	minorShape    = regexp.MustCompile(`^[0-9]+\.[0-9]+$`)
 )
@@ -250,7 +284,11 @@ func (s *Snapshot) Validate() error {
 		}
 	}
 	// Runtimes are known and in order, so the count tells whether every runtime is listed.
-	if len(s.Runtimes) != len(snapshotRuntimes) {
+	required := len(snapshotRuntimes)
+	if s.Runtime(javaRuntime) == nil {
+		required--
+	}
+	if len(s.Runtimes) != required {
 		return invalid("schedule_missing_runtime", "%d of %d runtimes listed", len(s.Runtimes), len(snapshotRuntimes))
 	}
 	if !bytes.Equal(Canonical(s), s.raw) {
@@ -293,8 +331,11 @@ func checkLines(rt RuntimeSchedule) error {
 		return invalid("schedule_malformed", "%s has no lines", rt.Runtime)
 	}
 	shape := minorShape
-	if rt.Runtime == "node" {
+	switch rt.Runtime {
+	case "node":
 		shape = nodeLineShape
+	case javaRuntime:
+		shape = javaLineShape
 	}
 	for i, line := range rt.Lines {
 		if !shape.MatchString(line.Line) {
@@ -308,11 +349,30 @@ func checkLines(rt RuntimeSchedule) error {
 				return invalid("schedule_unsorted_lines", "%s %s after %s", rt.Runtime, line.Line, rt.Lines[i-1].Line)
 			}
 		}
+		if err := checkUpstream(rt, line); err != nil {
+			return err
+		}
 		if err := checkLineDates(rt.Runtime, line); err != nil {
 			return err
 		}
 	}
 	return checkGaps(rt)
+}
+
+// checkUpstream requires the upstream state and a listed page on a Java line, and neither on a
+// line of another runtime.
+func checkUpstream(rt RuntimeSchedule, line ScheduleLine) error {
+	if rt.Runtime != javaRuntime {
+		if line.LongTerm || line.Upstream != "" || line.Page != "" {
+			return invalid("schedule_malformed", "%s %s has an upstream state", rt.Runtime, line.Line)
+		}
+		return nil
+	}
+	if !slices.Contains([]string{upstreamMaintained, upstreamRetired, upstreamUnknown}, line.Upstream) ||
+		!slices.ContainsFunc(rt.Sources, func(source ScheduleSource) bool { return source.URL == line.Page }) {
+		return invalid("schedule_malformed", "%s %s upstream %q page %q", rt.Runtime, line.Line, line.Upstream, line.Page)
+	}
+	return nil
 }
 
 func checkLineDates(runtime string, line ScheduleLine) error {
@@ -328,6 +388,9 @@ func checkLineDates(runtime string, line ScheduleLine) error {
 		if !start.Before(release) {
 			return invalid("schedule_date_order", "%s %s prerelease_start is not before release", runtime, line.Line)
 		}
+	}
+	if runtime == javaRuntime && line.SecurityEnd == "" {
+		return nil
 	}
 	security, ok := parseEnd(line.SecurityEnd)
 	if !ok {
@@ -361,10 +424,14 @@ func checkLineDates(runtime string, line ScheduleLine) error {
 }
 
 // checkGaps rejects a missing minor between a major's lowest and highest listed minor (Python,
-// PHP) or a missing Node major from 4 to the newest; Node 0.x lines are exempt.
+// PHP), a missing Node major from 4 to the newest, or a missing Java line from the oldest listed;
+// Node 0.x lines are exempt.
 func checkGaps(rt RuntimeSchedule) error {
-	if rt.Runtime == "node" {
-		newest := 0
+	if rt.Runtime == "node" || rt.Runtime == javaRuntime {
+		oldest, newest := 4, 0
+		if rt.Runtime == javaRuntime {
+			oldest, _ = strconv.Atoi(rt.Lines[0].Line)
+		}
 		present := map[int]bool{}
 		for _, line := range rt.Lines {
 			if major, err := strconv.Atoi(line.Line); err == nil {
@@ -372,9 +439,9 @@ func checkGaps(rt RuntimeSchedule) error {
 				newest = max(newest, major)
 			}
 		}
-		for major := 4; major < newest; major++ {
+		for major := oldest; major < newest; major++ {
 			if !present[major] {
-				return invalid("schedule_gap", "node %d", major)
+				return invalid("schedule_gap", "%s %d", rt.Runtime, major)
 			}
 		}
 		return nil

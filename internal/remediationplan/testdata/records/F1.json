@@ -1,0 +1,196 @@
+{
+  "schema": "zazzles.audit.remediation-plan/v1",
+  "algorithm": 1,
+  "identity": {
+    "target": "invoice-desk",
+    "revision": "5d0c1f7a3b",
+    "evaluator": 1,
+    "build": {"audit_version": "0.0.0", "vcs_revision": "91ab22c4de", "vcs_modified": false},
+    "inputs": [
+      {"path": "remediation.json", "sha256": "1111111111111111111111111111111111111111111111111111111111111111"},
+      {"path": "dependencies.jsonl", "sha256": "2222222222222222222222222222222222222222222222222222222222222222"}
+    ],
+    "facts_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  "projects": [
+    {
+      "dir": "billing",
+      "ecosystem": "made-up",
+      "source": "planner",
+      "versions_state_lines": true,
+      "shape": "fork",
+      "option_a": "evaluated",
+      "affected": {"value": 20, "of": "packages", "basis": "evaluated"},
+      "ends": [
+        {"place": "option_a", "cleared": {"value": 9, "of": "packages", "basis": "evaluated"}},
+        {"place": "option_b", "cleared": {"value": 14, "of": "packages", "basis": "evaluated"}}
+      ],
+      "parts": [
+        {
+          "place": "common",
+          "clears": {"value": 5, "of": "packages", "basis": "credited_in_audit_order"},
+          "forced_clears": {"value": 0, "of": "packages", "basis": "credited_in_audit_order"}
+        },
+        {
+          "place": "option_a",
+          "clears": {"value": 5, "of": "packages", "basis": "credited_in_audit_order"},
+          "forced_clears": {"value": 0, "of": "packages", "basis": "credited_in_audit_order"}
+        },
+        {
+          "place": "option_b",
+          "clears": {"value": 8, "of": "packages", "basis": "credited_in_audit_order"},
+          "forced_clears": {"value": 0, "of": "packages", "basis": "credited_in_audit_order"}
+        }
+      ],
+      "written_by_both": [
+        {"file": "billing/versions.toml", "value": "platform.version"}
+      ],
+      "steps": [
+        {
+          "id": "pdf",
+          "place": "common",
+          "source": "search:pdf",
+          "kind": "change",
+          "name": "pdf.version",
+          "forced": "no",
+          "line": "inside",
+          "needs": [],
+          "edits": [
+            {"file": "billing/versions.toml", "value": "pdf.version", "absent": true, "after": "2.8.1", "target": "2.8.1"}
+          ],
+          "commands": [],
+          "moves": [
+            {"name": "paper-writer", "from": "2.7.4", "to": "2.8.1", "line": "inside"}
+          ],
+          "installed_after": {"form": "lockfile", "file": "billing/resolved.lock"},
+          "runtime": {"state": "met"},
+          "clears": {"value": 2, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": [
+            {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"}
+          ]
+        },
+        {
+          "id": "base",
+          "place": "common",
+          "source": "search:base",
+          "kind": "change",
+          "name": "base.version",
+          "forced": "no",
+          "line": "inside",
+          "needs": [],
+          "edits": [
+            {"file": "billing/project.cfg", "value": "base.version", "absent": false, "before": "5.0.2", "after": "5.0.9", "target": "5.0.9"},
+            {"file": "billing/project.cfg", "value": "base.tools", "absent": false, "before": "1.3.0", "after": "1.4.0", "target": "1.4.0"}
+          ],
+          "commands": [],
+          "moves": [
+            {"name": "base-core", "from": "5.0.2", "to": "5.0.9", "line": "inside"},
+            {"name": "base-tools", "from": "1.3.0", "to": "1.4.0", "line": "inside"}
+          ],
+          "installed_after": {"form": "lockfile", "file": "billing/resolved.lock"},
+          "runtime": {"state": "met"},
+          "clears": {"value": 3, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": [
+            {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"}
+          ]
+        },
+        {
+          "id": "platform",
+          "place": "option_b",
+          "source": "search:platform-4",
+          "kind": "change",
+          "name": "platform.version",
+          "forced": "no",
+          "line": "leaves",
+          "needs": [],
+          "edits": [
+            {"file": "billing/versions.toml", "value": "platform.version", "absent": false, "before": "3.4.1", "after": "4.1.0", "target": "4.1.0"}
+          ],
+          "commands": [],
+          "moves": [
+            {"name": "platform-web", "from": "3.4.1", "to": "4.1.0", "line": "leaves"},
+            {"name": "platform-data", "from": "3.4.1", "to": "4.1.0", "line": "leaves"}
+          ],
+          "installed_after": {"form": "lockfile", "file": "billing/resolved.lock"},
+          "runtime": {"state": "needed", "runtime": "engine", "requires": "17"},
+          "clears": {"value": 7, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": [
+            {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"}
+          ]
+        },
+        {
+          "id": "mail",
+          "place": "option_b",
+          "source": "search:mail",
+          "kind": "change",
+          "name": "mail.version",
+          "forced": "no",
+          "line": "leaves",
+          "needs": [],
+          "edits": [
+            {"file": "billing/versions.toml", "value": "mail.version", "absent": false, "before": "1.9.0", "after": "2.0.3", "target": "2.0.3"}
+          ],
+          "commands": [],
+          "moves": [
+            {"name": "letter-sender", "from": "1.9.0", "to": "2.0.3", "line": "leaves"}
+          ],
+          "installed_after": {"form": "lockfile", "file": "billing/resolved.lock"},
+          "runtime": {"state": "not_verified"},
+          "clears": {"value": 1, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": [
+            {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"},
+            {"about": "runtime", "reason": "runtime_requirement_unknown", "look": "release 2.0.3 of letter-sender in its registry"}
+          ]
+        },
+        {
+          "id": "platform",
+          "place": "option_a",
+          "source": "search:platform-3",
+          "kind": "change",
+          "name": "platform.version",
+          "forced": "no",
+          "line": "inside",
+          "needs": [],
+          "edits": [
+            {"file": "billing/versions.toml", "value": "platform.version", "absent": false, "before": "3.4.1", "after": "3.4.9", "target": "3.4.9"}
+          ],
+          "commands": [],
+          "moves": [
+            {"name": "platform-web", "from": "3.4.1", "to": "3.4.9", "line": "inside"},
+            {"name": "platform-data", "from": "3.4.1", "to": "3.4.9", "line": "inside"}
+          ],
+          "installed_after": {"form": "lockfile", "file": "billing/resolved.lock"},
+          "runtime": {"state": "met"},
+          "clears": {"value": 5, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": [
+            {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"}
+          ]
+        }
+      ],
+      "runtimes": [
+        {
+          "id": "engine",
+          "name": "engine",
+          "change": "raise",
+          "line": "11",
+          "line_status": "ending",
+          "target_line": "17",
+          "publisher_status": "unknown",
+          "source": "search:engine",
+          "open": [
+            {"about": "publisher", "reason": "publisher_not_read", "look": "the images and setup steps of the project"}
+          ]
+        }
+      ],
+      "units": [
+        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "needs_word": []},
+        {"id": "common", "kind": "steps", "place": "common", "parent": "tests", "steps": ["pdf", "base"], "needs_word": []},
+        {"id": "option_a", "kind": "steps", "place": "option_a", "parent": "common", "steps": ["platform"], "needs_word": []},
+        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "common", "steps": ["mail"], "needs_word": ["migration"]},
+        {"id": "runtime:engine", "kind": "runtime", "place": "option_b", "parent": "option_b", "steps": [], "runtime": "engine", "needs_word": ["runtime", "migration"]},
+        {"id": "option_b-on-runtime", "kind": "steps", "place": "option_b", "parent": "runtime:engine", "steps": ["platform"], "needs_word": ["runtime", "migration"]}
+      ],
+      "open": []
+    }
+  ]
+}

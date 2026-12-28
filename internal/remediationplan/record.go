@@ -1,0 +1,357 @@
+// Package remediationplan owns the record of a remediation plan and the one
+// function that gives its places, shape, units and order. A planner says what
+// each step does and needs. Build says where each step stands. Dependency
+// Audit and the remediation Agent both use this package, so it imports neither
+// of them.
+package remediationplan
+
+import (
+	"bytes"
+	"encoding/json"
+)
+
+const (
+	// Schema is the schema identifier of the record.
+	Schema = "zazzles.audit.remediation-plan/v1"
+	// Algorithm goes up whenever the same evidence gives other bytes.
+	Algorithm = 1
+)
+
+// Where the steps of a project come from.
+const (
+	SourceRows        = "rows"
+	SourcePlanActions = "plan_actions"
+	SourcePlanner     = "planner"
+	SourceNone        = "none"
+)
+
+// The shape of a plan, from its ordinary steps only.
+const (
+	ShapeFork           = "fork"
+	ShapeMigrationOnTop = "migration_on_top"
+	ShapeMigrationAlone = "migration_alone"
+	ShapeOneStack       = "one_stack"
+	ShapeNone           = "none"
+)
+
+// How Option A was found.
+const (
+	OptionADerived   = "derived"
+	OptionAEvaluated = "evaluated"
+	OptionANotStated = "not_stated"
+)
+
+// The place of a step.
+const (
+	PlaceCommon  = "common"
+	PlaceOptionA = "option_a"
+	PlaceOptionB = "option_b"
+)
+
+// What a step does. KindChange writes a value that a person keeps in a file.
+// KindRefresh moves only what is installed.
+const (
+	KindRemove  = "remove"
+	KindChange  = "change"
+	KindRefresh = "refresh"
+)
+
+// Whether a step gives a library a version that it did not ask for. Every rule
+// treats ForcedNotKnown as ForcedYes.
+const (
+	ForcedYes      = "yes"
+	ForcedNo       = "no"
+	ForcedNotKnown = "not_known"
+)
+
+// What a version does to the line of the one that it replaces.
+const (
+	LineInside    = "inside"
+	LineLeaves    = "leaves"
+	LineNotStated = "not_stated"
+	LineNoValue   = "no_value"
+)
+
+// The form of what must be installed after a step.
+const (
+	InstalledLockfile      = "lockfile"
+	InstalledPackageDigest = "package_digest"
+)
+
+// Whether today's runtime is enough for a step.
+const (
+	RuntimeMet         = "met"
+	RuntimeNeeded      = "needed"
+	RuntimeNotVerified = "not_verified"
+)
+
+// How a runtime changes. ChangeBuild changes who publishes it and keeps the line.
+const (
+	ChangeRaise = "raise"
+	ChangeBuild = "build"
+)
+
+// The support status of a runtime's line and of its publisher.
+const (
+	StatusSupported = "supported"
+	StatusEnding    = "ending"
+	StatusEOL       = "eol"
+	StatusUnknown   = "unknown"
+)
+
+// The kinds of planned pull requests.
+const (
+	UnitTests    = "tests"
+	UnitRemovals = "removals"
+	UnitRuntime  = "runtime"
+	UnitSteps    = "steps"
+	UnitForced   = "forced"
+)
+
+// What needs the owner's word before a merge.
+const (
+	WordRuntime       = "runtime"
+	WordForcedVersion = "forced_version"
+	WordMigration     = "migration"
+)
+
+// What a count counts.
+const (
+	OfAffectedCopies = "affected_copies"
+	OfPackages       = "packages"
+)
+
+// How a count was made.
+const (
+	BasisEvaluated = "evaluated"
+	BasisCredited  = "credited_in_audit_order"
+	BasisNotKnown  = "not_known"
+)
+
+// Why a value is open.
+const (
+	ReasonPackageManagerDecides      = "package_manager_decides"
+	ReasonValueNotRead               = "value_not_read"
+	ReasonLineNotStated              = "line_not_stated"
+	ReasonRuntimeNotStated           = "runtime_not_stated"
+	ReasonRuntimeRequirementUnknown  = "runtime_requirement_unknown"
+	ReasonRuntimeRequirementNotSaved = "runtime_requirement_not_saved"
+	ReasonRuntimeAboveTarget         = "runtime_above_target"
+	ReasonPublisherNotRead           = "publisher_not_read"
+	ReasonClearsUnconfirmed          = "clears_unconfirmed"
+	ReasonJudgedWithWholePlan        = "judged_with_whole_plan"
+	ReasonRangeNotRead               = "range_not_read"
+	ReasonListCut                    = "list_cut"
+	ReasonBesideNotBalanced          = "beside_not_balanced"
+	ReasonRangeJudgedBeforePlan      = "range_judged_before_plan"
+	ReasonCommandCoversMore          = "command_covers_more"
+	ReasonCountNotWorkedOut          = "count_not_worked_out"
+)
+
+// Why a project has no ordered plan, in the order in which the reasons are asked.
+const (
+	NoPlanProjectNotAudited          = "project_not_audited"
+	NoPlanNothingAffected            = "nothing_affected"
+	NoPlanEvaluationUnsupported      = "evaluation_unsupported"
+	NoPlanRecommendationsNotComputed = "recommendations_not_computed"
+	NoPlanDigestUnbalanced           = "digest_unbalanced"
+	NoPlanPinsWithoutOrder           = "pins_without_order"
+	NoPlanNoStepFound                = "no_step_found"
+	NoPlanNotPlaced                  = "plan_not_placed"
+	NoPlanEvidenceIncomplete         = "evidence_incomplete"
+)
+
+// What the reason of a missing plan is about: AboutPlan, or for NoPlanNotPlaced
+// the check that failed.
+const (
+	AboutPlan    = "plan"
+	CheckInput   = "input"
+	CheckRuntime = "runtime"
+	CheckUnits   = "units"
+	CheckNeeds   = "needs"
+	CheckBalance = "balance"
+)
+
+// Record is the plan of a repository, with a part for each project.
+type Record struct {
+	Schema    string    `json:"schema"`
+	Algorithm int       `json:"algorithm"`
+	Identity  Identity  `json:"identity"`
+	Projects  []Project `json:"projects"`
+}
+
+// Identity says what a record was made from and which build wrote it. The
+// caller fills it. A nil Revision or Evaluator was not recorded by the run.
+type Identity struct {
+	Target      string      `json:"target"`
+	Revision    *string     `json:"revision"`
+	Evaluator   *int        `json:"evaluator"`
+	Build       ToolBuild   `json:"build"`
+	Inputs      []InputFile `json:"inputs"`
+	FactsSHA256 string      `json:"facts_sha256"`
+}
+
+// ToolBuild is the build of the tool that wrote the record.
+type ToolBuild struct {
+	AuditVersion string `json:"audit_version"`
+	VCSRevision  string `json:"vcs_revision,omitempty"`
+	VCSModified  *bool  `json:"vcs_modified,omitempty"`
+}
+
+// InputFile is a saved file that the record was made from.
+type InputFile struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+// Project is the plan of one project, or in NoPlan the reason why it has none.
+// Ecosystem is a label for people: no rule reads it.
+type Project struct {
+	Dir                string    `json:"dir"`
+	Ecosystem          string    `json:"ecosystem"`
+	Source             string    `json:"source"`
+	VersionsStateLines bool      `json:"versions_state_lines"`
+	NoPlan             *Open     `json:"no_plan,omitempty"`
+	Shape              string    `json:"shape"`
+	OptionA            string    `json:"option_a,omitempty"`
+	Affected           Count     `json:"affected"`
+	Ends               []End     `json:"ends"`
+	Parts              []Part    `json:"parts"`
+	WrittenByBoth      []Value   `json:"written_by_both"`
+	Steps              []Step    `json:"steps"`
+	Runtimes           []Runtime `json:"runtimes"`
+	Units              []Unit    `json:"units"`
+	Open               []Open    `json:"open"`
+}
+
+// Open says that a value is not known, why, and where to look. About names the
+// field, such as "edits.after". One entry about a field of Edits covers every
+// edit of the step that lacks it.
+type Open struct {
+	About  string `json:"about"`
+	Reason string `json:"reason"`
+	Look   string `json:"look"`
+}
+
+// Count is a number with its unit and its basis. Value is nil when the number
+// was not worked out, and Open then says why.
+type Count struct {
+	Value *int   `json:"value"`
+	Of    string `json:"of"`
+	Basis string `json:"basis"`
+	Open  *Open  `json:"open,omitempty"`
+}
+
+// End is a place to stop, with what is cleared when every planned pull request
+// up to there is merged, the forced versions included.
+type End struct {
+	Place   string `json:"place"`
+	Cleared Count  `json:"cleared"`
+}
+
+// Part is what the steps of one place are credited with, ordinary steps and
+// forced versions apart.
+type Part struct {
+	Place        string `json:"place"`
+	Clears       Count  `json:"clears"`
+	ForcedClears Count  `json:"forced_clears"`
+}
+
+// Value is a value in a file.
+type Value struct {
+	File  string `json:"file"`
+	Value string `json:"value"`
+}
+
+// Step is one matter that is applied or left out as a whole. Needs has the IDs
+// of the steps without which it does not hold. Build sets Place.
+type Step struct {
+	ID             string         `json:"id"`
+	Place          string         `json:"place"`
+	Source         string         `json:"source"`
+	Kind           string         `json:"kind"`
+	Name           string         `json:"name"`
+	Forced         string         `json:"forced"`
+	Line           string         `json:"line"`
+	Needs          []string       `json:"needs"`
+	Edits          []Edit         `json:"edits"`
+	Commands       []string       `json:"commands"`
+	Moves          []Move         `json:"moves"`
+	InstalledAfter InstalledAfter `json:"installed_after"`
+	Runtime        StepRuntime    `json:"runtime"`
+	Clears         Count          `json:"clears"`
+	Open           []Open         `json:"open"`
+}
+
+// Edit is one value that a step writes. Absent says that the value is not there
+// today. An empty text is not known, and the step's Open says why. A removal
+// has neither After nor Target.
+type Edit struct {
+	File   string `json:"file,omitempty"`
+	Value  string `json:"value"`
+	Absent bool   `json:"absent"`
+	Before string `json:"before,omitempty"`
+	After  string `json:"after,omitempty"`
+	Target string `json:"target,omitempty"`
+}
+
+// Move is a package that a step moves.
+type Move struct {
+	Name string `json:"name"`
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+	Line string `json:"line"`
+}
+
+// InstalledAfter is what must be installed after a step. File is the lockfile.
+type InstalledAfter struct {
+	Form   string `json:"form"`
+	File   string `json:"file,omitempty"`
+	Digest string `json:"digest,omitempty"`
+}
+
+// StepRuntime says whether today's runtime is enough for a step. Runtime names
+// the entry of Runtimes that a needed one waits for, and Requires is the text
+// that was read.
+type StepRuntime struct {
+	State    string `json:"state"`
+	Runtime  string `json:"runtime,omitempty"`
+	Requires string `json:"requires,omitempty"`
+}
+
+// Runtime is a change of the runtime: of its line, or of who publishes it.
+type Runtime struct {
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	Change          string `json:"change"`
+	Line            string `json:"line,omitempty"`
+	LineStatus      string `json:"line_status"`
+	TargetLine      string `json:"target_line,omitempty"`
+	Publisher       string `json:"publisher,omitempty"`
+	PublisherStatus string `json:"publisher_status"`
+	TargetPublisher string `json:"target_publisher,omitempty"`
+	Source          string `json:"source"`
+	Open            []Open `json:"open"`
+}
+
+// Unit is one planned pull request. Parent is the unit that it stands on, and
+// NeedsWord says what in it, or below it, needs the owner's word.
+type Unit struct {
+	ID        string   `json:"id"`
+	Kind      string   `json:"kind"`
+	Place     string   `json:"place"`
+	Parent    string   `json:"parent,omitempty"`
+	Steps     []string `json:"steps"`
+	Runtime   string   `json:"runtime,omitempty"`
+	NeedsWord []string `json:"needs_word"`
+}
+
+// Encode gives the bytes of a record: compact JSON in the order of the fields,
+// without HTML escaping, with one line feed at the end.
+func Encode(r Record) ([]byte, error) {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	err := encoder.Encode(r)
+	return buf.Bytes(), err
+}

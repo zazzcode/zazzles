@@ -1,0 +1,101 @@
+{
+  "schema": "zazzles.audit.remediation-plan/v1",
+  "algorithm": 1,
+  "identity": {
+    "target": "seat-map",
+    "revision": null,
+    "evaluator": null,
+    "build": {"audit_version": "0.0.0"},
+    "inputs": [
+      {"path": "remediation.json", "sha256": "4444444444444444444444444444444444444444444444444444444444444444"}
+    ],
+    "facts_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+  },
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "made-up",
+      "source": "planner",
+      "versions_state_lines": true,
+      "shape": "fork",
+      "option_a": "evaluated",
+      "affected": {"value": 9, "of": "packages", "basis": "evaluated"},
+      "ends": [
+        {"place": "option_a", "cleared": {"value": 4, "of": "packages", "basis": "evaluated"}},
+        {"place": "option_b", "cleared": {"value": 8, "of": "packages", "basis": "evaluated"}}
+      ],
+      "parts": [
+        {
+          "place": "option_a",
+          "clears": {"value": 4, "of": "packages", "basis": "credited_in_audit_order"},
+          "forced_clears": {"value": 0, "of": "packages", "basis": "credited_in_audit_order"}
+        },
+        {
+          "place": "option_b",
+          "clears": {"value": 8, "of": "packages", "basis": "credited_in_audit_order"},
+          "forced_clears": {"value": 0, "of": "packages", "basis": "credited_in_audit_order"}
+        }
+      ],
+      "written_by_both": [
+        {"file": "catalog.list", "value": "suite"}
+      ],
+      "steps": [
+        {
+          "id": "suite",
+          "place": "option_b",
+          "source": "search:suite-3",
+          "kind": "change",
+          "name": "suite",
+          "forced": "no",
+          "line": "leaves",
+          "needs": [],
+          "edits": [
+            {"file": "catalog.list", "value": "suite", "absent": false, "before": "2.3.0", "after": "3.0.0", "target": "3.0.0"}
+          ],
+          "commands": [],
+          "moves": [],
+          "installed_after": {"form": "package_digest"},
+          "runtime": {"state": "met"},
+          "clears": {"value": 8, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": [
+            {"about": "moves", "reason": "package_manager_decides", "look": "the difference after the step"},
+            {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"}
+          ]
+        },
+        {
+          "id": "suite",
+          "place": "option_a",
+          "source": "search:suite-2",
+          "kind": "change",
+          "name": "suite",
+          "forced": "no",
+          "line": "inside",
+          "needs": [],
+          "edits": [
+            {"file": "catalog.list", "value": "suite", "absent": false, "before": "2.3.0", "after": "2.3.8", "target": "2.3.8"}
+          ],
+          "commands": [],
+          "moves": [
+            {"name": "suite-core", "from": "2.3.0", "to": "2.3.8", "line": "inside"},
+            {"name": "suite-draw", "from": "2.3.0", "to": "2.3.8", "line": "inside"},
+            {"name": "suite-events", "from": "2.3.0", "to": "2.3.8", "line": "inside"},
+            {"name": "suite-forms", "from": "2.3.0", "to": "2.3.8", "line": "inside"},
+            {"name": "suite-print", "from": "2.3.0", "to": "2.3.8", "line": "inside"},
+            {"name": "suite-text", "from": "2.3.0", "to": "2.3.8", "line": "inside"}
+          ],
+          "installed_after": {"form": "package_digest", "digest": "6666666666666666666666666666666666666666666666666666666666666666"},
+          "runtime": {"state": "met"},
+          "clears": {"value": 4, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": []
+        }
+      ],
+      "runtimes": [],
+      "units": [
+        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "needs_word": []},
+        {"id": "option_a", "kind": "steps", "place": "option_a", "parent": "tests", "steps": ["suite"], "needs_word": []},
+        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "tests", "steps": ["suite"], "needs_word": ["migration"]}
+      ],
+      "open": []
+    }
+  ]
+}

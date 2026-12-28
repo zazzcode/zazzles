@@ -2,6 +2,7 @@ package langphp
 
 import (
 	"html"
+	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -54,7 +55,12 @@ type twigLayout struct {
 	opened   bool
 	evidence int
 	reused   bool // a block function can write any block at a second place
+	// tag is the text of the open tag that is written for sure. twigUnsure stands
+	// for a body that may write.
+	tag string
 }
+
+const twigUnsure = "\x00"
 
 type twigBlockBody struct {
 	file   *twigTemplate
@@ -84,7 +90,7 @@ func (w *twigLayout) run(pieces []*twigPiece) {
 	for _, p := range pieces {
 		switch p.kind {
 		case twigText:
-			w.place.Text(p.text)
+			w.text(p.text)
 		case twigOutput:
 			w.output(p.field)
 		case twigBlock:
@@ -92,13 +98,16 @@ func (w *twigLayout) run(pieces []*twigPiece) {
 		case twigInclude:
 			w.other(func(inner *twigLayout) { inner.render(p.template) })
 		case twigBranches:
+			tag := w.tag
 			for _, body := range p.branches {
 				start := w.place
+				w.tag = tag
 				w.run(body)
 				if !twigReturns(start, w.place) {
 					w.place.Lose()
 				}
 			}
+			w.tag = tag + twigUnsure
 		case twigLoop:
 			w.loop(p)
 		default:
@@ -110,7 +119,8 @@ func (w *twigLayout) run(pieces []*twigPiece) {
 // loop walks a body that runs any number of times. It must leave the place as
 // it was, or start and end in plain text each time.
 func (w *twigLayout) loop(p *twigPiece) {
-	start, body := w.place, p.branches[0]
+	start, tag, body := w.place, w.tag, p.branches[0]
+	defer func() { w.tag = tag + twigUnsure }()
 	if end, ok := p.after[start]; ok {
 		w.place = end // the fields of the body have this place already
 		return
@@ -129,6 +139,26 @@ func (w *twigLayout) loop(p *twigPiece) {
 	p.after[start] = w.place
 }
 
+// text writes literal markup.
+func (w *twigLayout) text(text string) {
+	w.place.Text(text)
+	if at := strings.LastIndexAny(text, "<>"); at >= 0 {
+		w.tag = text[at:]
+	} else if strings.HasPrefix(w.tag, "<") {
+		w.tag += text
+	}
+}
+
+// local reports that the text before a field fixes the scheme of its address.
+func (w *twigLayout) local(f *twigField) bool {
+	_, _, _, prefix, _ := parse.HTMLAttributeValue(w.tag)
+	prefix, _, unsure := strings.Cut(prefix, twigUnsure)
+	if !unsure {
+		prefix += f.value.prefix
+	}
+	return twigLocalURL(prefix)
+}
+
 func (w *twigLayout) block(name string) {
 	body := w.blocks[name]
 	if w.active[name] {
@@ -145,7 +175,7 @@ func (w *twigLayout) block(name string) {
 	if body.file == w.file {
 		inner := *w
 		run(&inner)
-		w.place, w.opened, w.evidence = inner.place, inner.opened, inner.evidence
+		w.place, w.opened, w.evidence, w.tag = inner.place, inner.opened, inner.evidence, inner.tag
 		return
 	}
 	w.other(run)
@@ -160,7 +190,7 @@ func (w *twigLayout) other(run func(*twigLayout)) {
 	inner.hidden = w.hidden || w.opened || context != "html_text"
 	inner.place = start
 	run(&inner)
-	w.place = inner.place
+	w.place, w.tag = inner.place, w.tag+twigUnsure
 	if !twigReturns(start, w.place) {
 		w.place.Lose()
 	}
@@ -179,7 +209,7 @@ func (w *twigLayout) output(f *twigField) {
 	if f.visited && f.context != context {
 		f.placed, f.context = false, "" // the page has it at two different places
 	} else {
-		f.visited, f.placed, f.context, f.markup, f.opened = true, ok, context, markup, w.opened
+		f.visited, f.placed, f.context, f.markup, f.local = true, ok, context, markup, w.local(f)
 	}
 	start := w.place
 	switch t := f.write; {
@@ -188,7 +218,7 @@ func (w *twigLayout) output(f *twigField) {
 		if f.strategy == "html" && !t.final {
 			text = html.EscapeString(text)
 		}
-		w.place.Text(text)
+		w.text(text)
 		if !w.opened && !twigReturns(start, w.place) {
 			w.opened, w.evidence = true, f.line().Span.StartByte
 		}

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Twig tags, filters and functions: https://twig.symfony.com/doc/3.x/
@@ -72,7 +73,11 @@ func (t *twigScope) apply(node *twigNode, args []phpValue, at analysis.Evidence)
 					added = args[1].fields
 					vars = phpJoinProps(vars, added)
 				}
-				t.included = t.include(args[0], vars, added, len(nodes) < 2 || nodes[1].kind == "map", at)
+				whole := len(nodes) < 2
+				if !whole {
+					_, whole = twigMapNames(nodes[1])
+				}
+				t.included = t.include(args[0], vars, added, whole, at)
 				t.forget(slices.Collect(maps.Keys(t.included.assigned))) // the child shares the names
 			} else {
 				t.templateGap(at, "Twig source or template name is unresolved")
@@ -210,6 +215,7 @@ type twigExtension struct {
 	decl                                *phpClassDecl
 	method                              string
 	safe, charset, environment, context bool
+	plain                               bool // no option says that its result is markup, and each one was read
 }
 
 func (f *phpFlow) twigExtensions() map[string]twigExtension {
@@ -253,7 +259,7 @@ func (f *phpFlow) twigExtensions() map[string]twigExtension {
 						if !ok || method == "" {
 							return
 						}
-						e := twigExtension{decl: decl, method: method}
+						e := twigExtension{decl: decl, method: method, plain: len(args) == 2}
 						if len(args) > 2 {
 							e.readOptions(m, args[2])
 						}
@@ -266,13 +272,14 @@ func (f *phpFlow) twigExtensions() map[string]twigExtension {
 	return out
 }
 
-// twigDeclared returns the names of the functions and filters that the classes of
-// the project declare, as "function:name". One without a readable name can be any.
-func (s *phpSet) twigDeclared() map[string]bool {
+// twigDeclared counts the functions and the filters that the classes of the
+// project declare, as "function:name". One without a readable name can be any,
+// and so can one of a class that the project derives from the class of Twig.
+func (s *phpSet) twigDeclared() map[string]int {
 	if s.twig.declared != nil {
 		return s.twig.declared
 	}
-	out, index := map[string]bool{}, s.classIndex()
+	out, index := map[string]int{}, s.classIndex()
 	s.twig.declared = out
 	for _, file := range s.files {
 		m := s.modules[file]
@@ -280,26 +287,30 @@ func (s *phpSet) twigDeclared() map[string]bool {
 			continue
 		}
 		phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
-			var class *sitter.Node
-			name := ""
+			var name *sitter.Node
 			switch n.Kind() {
+			case "base_clause":
 			case "attribute":
-				class = n.NamedChild(0)
-				name, _ = attributeFirstString(m, n)
-			case "object_creation_expression":
-				class = firstNamedChild(n)
-				if args := phpNewArguments(n); len(args) > 0 {
-					name, _ = phpStringLiteral(m, args[0])
+				if args := phpField(n, "parameters"); args != nil {
+					name = firstNamedChild(firstNamedChild(args))
 				}
+			case "object_creation_expression":
+				if args := phpNewArguments(n); len(args) > 0 {
+					name = args[0]
+				}
+			default:
+				return
 			}
+			class := firstNamedChild(n)
 			if class == nil {
 				return
 			}
+			text, _ := phpStringLiteral(m, name)
 			switch strings.ToLower(index.qualify(m, phpText(m, class), class.StartByte())) {
-			case `twig\twigfunction`, `twig\attribute\astwigfunction`:
-				out["function:"+name] = true
-			case `twig\twigfilter`, `twig\attribute\astwigfilter`:
-				out["filter:"+name] = true
+			case `twig\twigfunction`, `twig\attribute\astwigfunction`, "twig_simplefunction", "twig_function":
+				out["function:"+text]++
+			case `twig\twigfilter`, `twig\attribute\astwigfilter`, "twig_simplefilter", "twig_filter":
+				out["filter:"+text]++
 			}
 		})
 	}
@@ -346,32 +357,79 @@ func twigCallableMethod(m *phpModule, n *sitter.Node) string {
 	return ""
 }
 
+// readOptions reads the options of a function or a filter. plain stays false when
+// one of them was not read, or when one can say that the result is markup.
 func (e *twigExtension) readOptions(m *phpModule, node *sitter.Node) {
 	if node.Kind() != "array_creation_expression" {
 		return
 	}
+	e.plain = true
 	for i := uint(0); i < node.NamedChildCount(); i++ {
 		pair := node.NamedChild(i)
 		if pair.Kind() != "array_element_initializer" || pair.NamedChildCount() != 2 {
+			e.plain = false
 			continue
 		}
 		name, _ := phpStringLiteral(m, pair.NamedChild(0))
 		v := pair.NamedChild(1)
 		switch name {
-		case "is_safe":
-			phpWalk(v, func(n *sitter.Node) {
-				if s, ok := phpStringLiteral(m, n); ok && s == "html" {
-					e.safe = true
-				}
-			})
 		case "needs_environment":
 			e.environment = phpText(m, v) == "true"
 		case "needs_context":
 			e.context = phpText(m, v) == "true"
 		case "needs_charset":
 			e.charset = phpText(m, v) == "true"
+		default: // is_safe and each option that can say something about markup
+			e.plain = false
+			phpWalk(v, func(n *sitter.Node) {
+				if s, ok := phpStringLiteral(m, n); ok && s == "html" && name == "is_safe" {
+					e.safe = true
+				}
+			})
+		}
+		e.plain = e.plain && v.Kind() == "boolean"
+	}
+}
+
+// extensionText reports that the method of an extension gives text for sure: each
+// value that it returns is text, when its arguments are what the template gives.
+func (t *twigScope) extensionText(e twigExtension, args []twigResult) bool {
+	_, fn, m, _ := t.flow.set.classIndex().method(e.decl, e.method)
+	if fn == nil {
+		return false
+	}
+	params, at := map[string]bool{}, 0
+	for _, own := range []bool{e.charset, e.environment, e.context} {
+		if own {
+			at--
 		}
 	}
+	for _, p := range parse.Children(phpField(fn, "parameters")) {
+		if p.Kind() == "comment" {
+			continue
+		}
+		if at >= 0 && at < len(args) {
+			params[phpVarName(m, phpField(p, "name"))] = args[at].write.plain
+		}
+		at++
+	}
+	flow := *t.flow
+	flow.module = m
+	body := phpField(fn, "body")
+	if body == nil {
+		return false
+	}
+	r, returns, text := flow.textReader(body, params), false, true
+	phpWalk(body, func(n *sitter.Node) {
+		switch n.Kind() {
+		case "return_statement":
+			returns = true
+			text = text && r.text(firstNamedChild(n))
+		case "yield_expression":
+			text = false
+		}
+	})
+	return text && returns
 }
 
 func (t *twigScope) extensionCall(e twigExtension, args []phpValue, at analysis.Evidence) twigResult {

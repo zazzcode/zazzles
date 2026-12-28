@@ -388,8 +388,6 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	if len(all.configured) > 0 {
 		all.configured = all.configured.Transfer(f.module.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	}
-	// A function of PHP itself gives strings, numbers and lists, or what a callback gives.
-	all.unread = all.unread || !phpBuiltinFunction(qname) || phpLanguageCallback(qname)
 	return all
 }
 

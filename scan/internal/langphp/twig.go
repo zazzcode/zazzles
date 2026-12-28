@@ -18,7 +18,7 @@ type twigInventory struct {
 	files      map[string]bool
 	text       *parse.TextSources
 	extensions map[*symfonyProject]map[string]twigExtension
-	declared   map[string]bool
+	declared   map[string]int
 	// unplaced has the records of raw fields without a known place, for linkStorage.
 	unplaced map[string]bool
 }
@@ -35,7 +35,7 @@ type twigScope struct {
 	flow     *phpFlow
 	call     *sitter.Node
 	vars     map[string]phpValue
-	data     map[string]twigWrite // what is known about a name, where its value does not say it
+	data     map[string]twigWrite // what is known about a name
 	unsure   map[string]bool      // names whose value is not known here; "" stands for every name
 	imported bool                 // a function can be an imported macro
 	whole    *twigNode            // the expression whose result the current tag writes
@@ -52,7 +52,8 @@ type twigRender struct {
 	reused bool // a block function can write a block at a second place
 }
 
-func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue, data map[string]twigWrite, block bool) {
+func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue, index int) {
+	data, whole := f.twigGiven(call, index)
 	t := twigScope{flow: f, call: call, vars: maps.Clone(context.fields), data: data, render: &twigRender{}, visiting: map[string]bool{}, recorded: map[analysis.Span]int{}}
 	// Repeated rendering of one template in this entry adds paths to the
 	// existing interpolation rather than duplicating its sink identity.
@@ -64,11 +65,11 @@ func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue,
 	if t.vars == nil {
 		t.vars = map[string]phpValue{}
 	}
-	if context.unread {
-		t.unsure = map[string]bool{"": true} // a part of the array that was not read can give any name
-	}
+	_, given := data["app"]
 	t.vars["app"] = phpValue{binding: "twig_app"}
-	delete(t.data, "app")
+	if whole && !given {
+		data["app"] = twigWrite{app: true}
+	}
 	cfg := f.symfony.configs[path.Join(f.symfony.root, "config/packages/twig.yaml")]
 	globals := symfonyYAMLValue(symfonyYAMLValue(cfg.value, "twig"), "globals")
 	if globals != nil && globals.Kind == yaml.MappingNode {
@@ -77,19 +78,20 @@ func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue,
 			if node.Kind != yaml.ScalarNode {
 				continue
 			}
-			delete(t.data, name)
-			value := node.Value
-			if class, service := strings.CutPrefix(value, "@"); service {
+			if class, service := strings.CutPrefix(node.Value, "@"); service {
 				t.vars[name] = f.autowireSymfony(class, call)
-			} else {
-				t.vars[name] = twigLiteral(value)
+			} else if _, given := t.vars[name]; !given { // a name of the render call replaces a global
+				t.vars[name] = twigLiteral(node.Value)
+				if whole {
+					data[name] = twigWrite{plain: true}
+				}
 			}
 		}
 	}
 	prior := len(f.context)
 	f.context = append(f.context, f.module.evidence("render_binding", call))
 	page := t.scan(name, f.module.evidence("template_render", call))
-	if !block { // a render of one block starts at a place that is not read here
+	if index == 1 { // a render of one block starts at a place that is not read here
 		layout := twigLayout{reused: t.render.reused}
 		layout.render(page)
 	}
@@ -245,7 +247,7 @@ func (t *twigScope) includeTag(expr string, at analysis.Evidence) *twigTemplate 
 			added = t.value(extra, at).value.fields
 			maps.Copy(locals, added)
 		}
-		whole = extra != nil && extra.kind == "map"
+		_, whole = twigMapNames(extra)
 	} else if p.take("ignore") {
 		p.take("missing")
 	}
@@ -381,9 +383,10 @@ type twigField struct {
 	use, from, to    int    // its record or -1, and its paths there
 	created          bool   // the record is new
 
-	visited, placed, opened bool
-	context                 string
-	markup                  analysis.Evidence
+	visited, placed bool
+	local           bool // the text that is written for sure fixes the scheme of its address
+	context         string
+	markup          analysis.Evidence
 }
 
 // line is the bounded markup around the field.
@@ -526,8 +529,8 @@ func (f *twigField) protection(context string) (protection, reason, limit string
 		protection = "encoded"
 	case (mode == "html" || mode == "auto") && context == "url":
 		protection, reason = twigURLProtection(f.text, f.value.prefix)
-		if protection == "encoded" && f.opened {
-			protection, reason = "unknown", "" // the text does not show the markup of the earlier field
+		if protection == "encoded" && !f.local {
+			protection, reason = "unknown", "" // the page can have another text there than the template shows
 		}
 	}
 	if reason == "" {

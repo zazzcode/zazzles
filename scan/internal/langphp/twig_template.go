@@ -285,7 +285,7 @@ func (r *twigReader) loop(at int, rest string, tag analysis.Evidence) {
 	if name := bindings[len(bindings)-1]; ok && name != "" {
 		r.vars[name] = items.value
 		w := items.write
-		r.data[name] = twigWrite{plain: w.plain, clean: w.clean, given: w.given}
+		r.data[name] = twigWrite{plain: w.plain, clean: w.clean}
 	}
 }
 
@@ -322,14 +322,11 @@ func (r *twigReader) define(name string, body []*twigPiece) {
 // "only", nothing is known about any name there.
 func (r *twigReader) with(rest string) {
 	p := newTwigParser(rest)
-	x := p.expression(0)
-	if x == nil || x.kind != "map" || p.at != len(p.tokens) {
-		r.forget([]string{""})
-		return
+	names, ok := twigMapNames(p.expression(0))
+	if !ok || p.at != len(p.tokens) {
+		names = []string{""}
 	}
-	for _, pair := range x.args {
-		r.forget([]string{pair.text})
-	}
+	r.forget(names)
 }
 
 func (r *twigReader) open(tag, argument string, start int) {

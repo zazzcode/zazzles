@@ -136,7 +136,6 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	// connection in $GLOBALS["___mysqli_ston"]) resolves member queries too.
 	if len(values) > 0 {
 		v := sliceFrom(values, 0)
-		v.unread = true
 		if len(v.deps) > 0 {
 			v = phpTransfer(phpProtect(v, "unknown"), m.evidence("call_argument_dependency", n))
 			v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled method effect: "+method, n))
@@ -208,7 +207,6 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return f.outsideRequest(n, phpConstantKey(values))
 	}
 	v := sliceFrom(values, 0)
-	v.unread = true
 	if decl == nil && len(v.deps) > 0 {
 		v.chosenByName = phpChosenByName(m, append(phpWords(method), phpWords(clsName)...), nodes, values)
 	}

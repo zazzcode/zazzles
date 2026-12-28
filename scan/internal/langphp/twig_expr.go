@@ -314,7 +314,7 @@ func (p *twigParser) atom() *twigNode {
 			}
 			p.need(":")
 			value := p.expression(0)
-			x.args = append(x.args, &twigNode{kind: "pair", text: key.text, args: []*twigNode{value}})
+			x.args = append(x.args, &twigNode{kind: "pair", text: key.text, inexact: key.inexact, args: []*twigNode{value}})
 			if !p.take(",") {
 				p.need("}")
 				break
@@ -403,11 +403,8 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		if !ok {
 			v.unknown = true
 		}
-		if w, ok = t.data[node.text]; !ok {
-			w = twigValueWrite(v)
-		}
-		if t.unsure[node.text] || t.unsure[""] {
-			w = twigWrite{}
+		if !t.unsure[node.text] && !t.unsure[""] {
+			w = t.data[node.text]
 		}
 	case "boolean":
 		v = twigLiteral("true")
@@ -415,7 +412,8 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 	case "property", "method":
 		owner := t.value(node.args[0], at)
 		base := owner.value
-		args := twigValues(t.arguments(node.args[1:], at))
+		results := t.arguments(node.args[1:], at)
+		args := twigValues(results)
 		if node.kind == "method" && (base.binding == "twig_macros" || node.args[0].kind == "variable" && node.args[0].text == "_self") {
 			// A macro call returns safe markup built from its arguments in a
 			// body this analysis does not expand.
@@ -431,10 +429,13 @@ func (t *twigScope) value(node *twigNode, at analysis.Evidence) twigResult {
 		switch {
 		case owner.write.loop && slices.Contains(twigLoopValues, node.text):
 			w = twigWrite{plain: true, clean: true}
-		case owner.write.given:
-			w = twigValueWrite(phpHeldBy(base, v))
-		case node.args[0].kind == "filter" && node.args[0].text == "u":
-			w.plain = owner.write.plain // a string object, and its methods give strings
+		case owner.write.app:
+			w.app = node.kind == "property" || v.binding == "symfony_bag" // app.request.query, and not app.request.getSession()
+			if base.binding == "symfony_request" || base.binding == "symfony_bag" {
+				w.plain = len(v.deps) > 0 && twigCombined(results...).plain // a read of the request, or its default value
+			}
+		default:
+			w.plain = owner.write.plain // a part of an array, or a method of a string object of the filter u
 		}
 	case "choice":
 		// Twig escapes each branch of a conditional on its own, so a raw
@@ -491,6 +492,21 @@ func twigValues(results []twigResult) []phpValue {
 		values = append(values, r.value)
 	}
 	return values
+}
+
+// twigMapNames returns the names that a map gives. ok is false when it is no map,
+// or when a key has an escape sequence: such a key can be any name.
+func twigMapNames(x *twigNode) (names []string, ok bool) {
+	if x == nil || x.kind != "map" {
+		return nil, false
+	}
+	for _, pair := range x.args {
+		if pair.inexact {
+			return nil, false
+		}
+		names = append(names, pair.text)
+	}
+	return names, true
 }
 
 // twigChoiceMode combines the escaping modes of two conditional branches. A

@@ -57,6 +57,7 @@ result depends on the literal text in front of the value.
 | Literal `http` or `https` host | `<a href="https://example.com/u/{{ q }}">` | Encoded |
 | Whole URL of a link, form or frame | `<a href="{{ q }}">`, `<form action="{{ q }}">`, `<iframe src="{{ q }}">`, `<script src="{{ q }}">` | Raw. A script URL runs |
 | Whole URL of an image or media element | `<img src="{{ q }}">` | Review |
+| Prefix that the page may not write | `<a href="{% if a %}/go/{% endif %}{{ q }}">` | Review |
 | Prefix with no path delimiter | `<a href="java{{ q }}">` | Review |
 | Script, embed or stylesheet source with a prefix | `<script src="/js/{{ q }}">` | Review |
 | Generated route URL | `{{ path('post', {id: q}) }}` | Not recorded. The parameters are percent-encoded |

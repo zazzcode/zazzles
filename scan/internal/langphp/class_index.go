@@ -513,7 +513,7 @@ func (f *phpFlow) propertyRead(n *sitter.Node) (phpValue, bool) {
 	}
 	key := phpText(m, name)
 	if p, ok := base.props[key]; ok && !base.propsUnknown {
-		return phpTransfer(phpHeldBy(base, p), m.evidence("property_read", n)), true
+		return phpTransfer(p, m.evidence("property_read", n)), true
 	}
 	if base.outside {
 		v := f.outsidePart(n, base, key)

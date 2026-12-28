@@ -97,7 +97,7 @@ encoding, safe CSS or protection in an unquoted attribute.
 
 ### Where a template field appears
 
-The context of a field in an EJS or Handlebars page comes from the markup that the page writes before it, read with the
+The context of a field in an EJS, Handlebars or Twig page comes from the markup that the page writes before it, read with the
 tokenizer states of the [HTML standard](https://html.spec.whatwg.org/multipage/parsing.html#tokenization). The scanner reads
 the tags of the page from left to right and follows the output as long as it knows what each piece writes.
 
@@ -114,6 +114,39 @@ the tags of the page from left to right and follows the output as long as it kno
   body that opens a script gives its fields no placement, because the body runs again.
 - Some markup has two readings. A script, style, title or similar element after a `<svg>`, `<math>` or `<select>`, a script
   with an HTML comment opener and then `<script`, and a CDATA section give no placement.
+
+In a Twig template:
+
+- A string in the array of the render call, or that the template writes itself, is known text. Twig writes a
+  string of the template as it is, so `{{ '<script>' }}` opens a script. An explicit escape stays in force through `raw`.
+- A comment, `{% set %}`, `{% autoescape %}`, an import and the definition of a macro write nothing.
+- A field in an `if`, a `for`, a `with` or an included template has a place when the body leaves the page as it was, or starts and
+  ends in plain text. A branch inside an inline script is such a body. After a body that can leave a script or a tag open or can
+  end one, no place is known. In such a loop no field has one.
+- With `{% extends %}` the scanner reads the parents and starts a block where the topmost template writes it. Everything before
+  that place must be known. `parent()`, `block()`, `use`, `embed` and a parent that is not found give no place.
+- A block or an included template that does not start in plain text gives its fields no place, because their records do not show
+  the markup around it.
+- Any other tag ends the known part of the page.
+- An included template has a place only when every include of the render was read. After a list of names, a computed name, an
+  `embed`, a `use`, imported macros or a tag that the scanner does not know, the same template can stand at a second place. Then
+  no field of an included template has one. The fields of the page itself keep theirs.
+- An autoescaped value counts as escaped for the later fields only when it is known not to be a `Twig\Markup` object: a literal, a
+  read of the request, or an expression of such parts. A variable counts when it has one assignment and every other mention only
+  reads it. A value that a method of the project returns, such as the getter of an entity, does not count. The numbers and
+  booleans of `loop` in a `for` are read.
+- The result of a Twig function or filter that the project declares does not count as escaped, so the fields after it have no
+  known place.
+- In a URL attribute only text that is always written before the field fixes the scheme. A prefix in a branch, a loop or a
+  captured text does not.
+- After a raw field of unknown content no later field has a place. That includes a raw request value, which has its own record.
+- A name is known until the template can give it another value: a `set`, a `for`, a `with`, or a name before a single `=` in any
+  tag. In a `with` whose argument is not one list of fixed names, and in a `with` with `only`, no outer name is known.
+- `encore_entry_script_tags` and `encore_entry_link_tags` count as complete elements, or none, when `composer.json` requires
+  `symfony/webpack-encore-bundle` and the project declares no function of that name. In a script, a title, a tag or an attribute
+  the place after them is not known. Any other function that returns markup is not read.
+- When one action renders a template more than once, each path keeps its own context. The record has the context, the protection
+  and the reason of the weakest path.
 
 An escaped or sanitized field without a placement keeps its input and its place in the file. Its context is `unknown`, it has
 the limit `render_protection_unresolved`, and no escaping is credited. A raw field that nothing protects stays raw, because no
@@ -328,6 +361,6 @@ mutation, unknown wrappers, unresolved callbacks and reached limits remain expli
 
 ## Symfony
 
-Symfony HTML responses use argument 0 of a verified HttpFoundation Response. A literal non-HTML content type excludes the HTML claim. Twig records the output context and the outermost filter or function. Raw output and autoescape-disabled regions carry no encoding evidence. Unknown template paths, transformations, and storage writers remain explicit gaps.
+Symfony HTML responses use argument 0 of a verified HttpFoundation Response. A literal non-HTML content type excludes the HTML claim. Twig records the output context and the outermost filter or function. The context follows [what the template writes before the field](#where-a-template-field-appears). Raw output and autoescape-disabled regions carry no encoding evidence. Unknown template paths, transformations, and storage writers remain explicit gaps.
 
 [Symfony analysis coverage](../symfony-support.md)

@@ -127,6 +127,22 @@ func (p HTMLPlacement) Repeats(body func(*HTMLPlacement)) bool {
 	return plain()
 }
 
+// SamePlace reports whether the next piece has the same place here as there:
+// both can take one, and what they read before makes no difference for it. The
+// last characters of a finished comment, attribute or script text make none.
+func (p HTMLPlacement) SamePlace(other HTMLPlacement) bool {
+	if !p.joins() || !other.joins() {
+		return false
+	}
+	for _, q := range []*HTMLPlacement{&p, &other} {
+		q.decl, q.comment, q.tail, q.recent, q.opaqueClean = "", 0, "", "", false
+		if q.state != htmlAttrValueQuoted {
+			q.quote = 0
+		}
+	}
+	return p == other
+}
+
 // joins reports whether another piece may follow here.
 func (p *HTMLPlacement) joins() bool { return !p.lost && !p.split && p.stable() }
 

@@ -63,7 +63,7 @@ func (f *phpFlow) recordXSS(sink analysis.Evidence, v phpValue, echoContext stri
 		// A raw witness is scoped to its own source-to-render path; unresolved
 		// sibling content merged into the same rendered value stays visible in
 		// u.Gaps without voiding the witness.
-		p, reason = "raw", "A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit."
+		p, reason = "raw", phpRawReason
 	}
 	// Protection unknown rides the value's own unresolved paths, and only
 	// when no raw path is established (a protection claim requires every
@@ -91,6 +91,8 @@ func (f *phpFlow) recordXSS(sink analysis.Evidence, v phpValue, echoContext stri
 	u.Context = append(u.Context, analysis.Evidence{Kind: "render_binding", Text: sink.Text, Span: sink.Span, SHA256: sink.SHA256})
 	f.report.Uses = append(f.report.Uses, u)
 }
+
+const phpRawReason = "A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit."
 
 // phpRenderProtection scopes encoding to the context of the eventual render,
 // whether it was applied before storage or at the read.

@@ -32,6 +32,53 @@ func placement(pieces string) (string, bool) {
 	return p.Context()
 }
 
+func TestHTMLPlacementSamePlace(t *testing.T) {
+	for _, tc := range []struct {
+		before, body string
+		same         bool
+	}{
+		{"", "<p>x</p>", true},
+		{"<script>var a = ", "1", true},
+		{"<style>", "p{}", true},
+		{"<script>", "", true},
+		{"<a title=\"", "x", true},
+		{"<noscript>", "<img src=\"x\">", true},
+		{"<noscript>", "<!-- x -->", true},
+		{"<noscript><a title='x'>", "<b title=\"x\"></b>", true},
+		{"<title>", "<b", false},
+		{"", "<script>", false},
+		{"<script>", "</script>", false},
+		{"<script>", "</script><script>", true},
+		{"<script>", "</script><style>", false},
+		{"<script>", "<!--", false},
+		{"<script>", "<", false},
+		{"<script>", "</scr", false},
+		{"<title>", "</title>", false},
+		{"<a title=\"", "\" id='", false},
+		{"<a title=\"", "\" title='", false},
+		{"<a ", "", false},
+		{"", "<svg>", false},
+		{"", "{r}", false},
+	} {
+		var before HTMLPlacement
+		before.Text(tc.before)
+		after := before
+		if tc.body == "{r}" {
+			after.Lose()
+		} else {
+			after.Text(tc.body)
+		}
+		if before.SamePlace(after) != tc.same || after.SamePlace(before) != tc.same {
+			t.Errorf("%q then %q: same place %v, want %v", tc.before, tc.body, !tc.same, tc.same)
+		}
+	}
+	// No piece can follow in a tag, so it is no place.
+	var tag HTMLPlacement
+	if tag.Text("<a "); tag.SamePlace(tag) {
+		t.Error("a tag that is half read is a place")
+	}
+}
+
 func TestHTMLPlacement(t *testing.T) {
 	for _, tc := range []struct{ pieces, want string }{
 		{"<p>", "html_text"},

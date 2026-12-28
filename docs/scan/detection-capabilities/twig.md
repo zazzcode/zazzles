@@ -23,7 +23,12 @@ operation and from the markup around the output.
 ## Output protection
 
 The table applies to a template whose name ends in `.html.twig` under the default autoescape
-strategy.
+strategy. Encoded needs a known place in the page:
+[where a template field appears](../analysis/xss.md#where-a-template-field-appears) says what the
+scanner follows. It reads branches, loops, included templates and the parents of a block. A field
+after output that can leave a tag or a script open has no known place and is in Review as
+`TWIG-R07`. Any raw field of unknown content is such output, a raw request value too. The raw field
+itself stays raw everywhere.
 
 | Output | Example | Result |
 | --- | --- | --- |
@@ -52,6 +57,7 @@ result depends on the literal text in front of the value.
 | Literal `http` or `https` host | `<a href="https://example.com/u/{{ q }}">` | Encoded |
 | Whole URL of a link, form or frame | `<a href="{{ q }}">`, `<form action="{{ q }}">`, `<iframe src="{{ q }}">`, `<script src="{{ q }}">` | Raw. A script URL runs |
 | Whole URL of an image or media element | `<img src="{{ q }}">` | Review |
+| Prefix that the page may not write | `<a href="{% if a %}/go/{% endif %}{{ q }}">` | Review |
 | Prefix with no path delimiter | `<a href="java{{ q }}">` | Review |
 | Script, embed or stylesheet source with a prefix | `<script src="/js/{{ q }}">` | Review |
 | Generated route URL | `{{ path('post', {id: q}) }}` | Not recorded. The parameters are percent-encoded |
@@ -66,6 +72,7 @@ result depends on the literal text in front of the value.
 | `TWIG-R04` | Other autoescape strategy | `{% autoescape 'js' %}`, a custom `autoescape_service` | The escaping applied is not HTML. Gap `render_protection_unresolved` |
 | `TWIG-R05` | Template that is not `.html.twig` | `mail.txt.twig` | The file name does not establish HTML autoescaping |
 | `TWIG-R06` | Stored value with no linked writer | `{{ post.title }}` when the only writer is not a request | The origin of the content is unknown |
+| `TWIG-R07` | Escaped output without a known place | `{{ intro\|raw }}{{ q }}`, `{% if a %}<script>{% endif %}{{ q }}` | Earlier output that was not read can open a script or a tag. Gap `render_protection_unresolved` |
 
 ## Not recorded
 

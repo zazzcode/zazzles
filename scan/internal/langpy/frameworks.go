@@ -92,6 +92,14 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 	return pythonValue{}, false
 }
 
+// withoutNumbers leaves out the data of a value that holds no markup in any page.
+func withoutNumbers(v pythonValue) pythonValue {
+	v.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d pythonDep) bool {
+		return d.protection == "numeric" || d.protection == "non_content"
+	})
+	return v
+}
+
 func (f *pythonFlow) outboundCall(n *sitter.Node, q string, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) pythonValue {
 	m := f.module
 	destination := pythonValue{}

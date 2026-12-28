@@ -5,6 +5,12 @@ Agent, every ecosystem.** Nothing here is approved or built. It records what the
 2026-12-27 and a design to discuss. The series that specifies it is
 [Audit remediation planner](../specifications/initiatives/audit-remediation-planner/index.md).
 
+> **States since this version (2026-12-27, late).** The first version of this page is on `stage` with #734, with a note
+> at its top. Where this page says "draft #761", "draft #759" or names #803 as open: all three are merged. The
+> specification `agent/owner-decisions.md` is merged and not built. The accepted page for verademo carries the older rule
+> for the Java raise and for forced versions, in its sections 1, 4 and 5; a generated page follows the rule of that
+> specification, also in its picture and its rows.
+
 [What is asked](#what-is-asked) · [In short](#in-short) · [Words](#words) · [One plan](#one-plan-for-every-ecosystem) ·
 [Examples](#three-examples-and-one-project-without-a-plan) · [Stated or open](#what-a-plan-states-and-what-it-marks-as-open) ·
 [The page](#the-page) · [When it is made](#when-it-is-made) · [The unattended run](#the-unattended-run) ·

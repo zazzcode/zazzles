@@ -290,3 +290,90 @@ func TestJavaHTTPReaderMutations(t *testing.T) {
 		checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 1)
 	})
 }
+
+// The servlet mapping stands on the class, the other one on its method.
+const javaServletSource = `import made.up.web.annotation.WebServlet;
+import made.up.web.http.HttpServletRequest;
+import made.up.web.http.HttpServletResponse;
+import made.up.marks.RestController;
+import made.up.marks.GetMapping;
+import made.up.marks.RequestParam;
+@WebServlet("/red") class Demo {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) { doPost(request, response); }
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) {
+        port.show("SELECT name FROM items WHERE id = " + request.getHeader("x"));
+    }
+}
+@RestController class Other {
+    @GetMapping("/blue") public void blue(@RequestParam("token") String label) {}
+}
+`
+
+func TestJavaServletReaders(t *testing.T) {
+	r, m := javaHTTPBundle(t, javaServletSource, nil)
+	entries := map[string]javaObject{}
+	for _, e := range tableRows(r, "entries") {
+		http := e["http"].(javaObject)
+		entries[http["method"].(string)+" "+http["path"].(string)] = e
+	}
+	if len(entries) != 4 || len(tableRows(r, "uses")) != 2 {
+		t.Fatalf("got %d entries and %d uses", len(entries), len(tableRows(r, "uses")))
+	}
+	type joined struct{ entry, http, mapping, origin, dispatch, method, input, source javaObject }
+	join := func(name string) joined {
+		entry := entries[name]
+		id := entry["id"].(string)
+		dispatch := rowsBy(r, "dispatch_bindings", "entry_id")[id]
+		input := tableRows(rowsBy(r, "invocation_contexts", "entry_id")[id], "inputs")[0]
+		return joined{
+			entry: entry, http: entry["http"].(javaObject), mapping: entry["location"].(javaObject), dispatch: dispatch, input: input,
+			origin: rowsBy(r, "registrations", "entry_id")[id]["origin"].(javaObject),
+			method: rowsBy(r, "callables", "id")[dispatch["callable_id"].(string)]["definition"].(javaObject),
+			source: input["origin"].(javaObject)["evidence"].([]any)[0].(javaObject),
+		}
+	}
+	servlet, annotated := join("POST /red"), join("GET /blue")
+	script := rowsBy(r, "dispatch_bindings", "entry_id")[entries["GET /one"]["id"].(string)]
+	span := func(evidence javaObject) javaObject { return evidence["span"].(javaObject) }
+	at := func(evidence javaObject, key string) float64 { return span(evidence)[key].(float64) }
+	digest := strings.Repeat("0", 64)
+	reject := javaHTTPReject(t, r, m, true)
+	for _, tc := range []struct {
+		name   string
+		parent javaObject
+		key    string
+		value  any
+	}{
+		{"servlet with the mechanism of a method", servlet.dispatch, "mechanism", "java_http_handler"},
+		{"annotated method with the mechanism of a class", annotated.dispatch, "mechanism", "java_class_handler"},
+		{"JavaScript handler with the mechanism of a class", script, "mechanism", "java_class_handler"},
+		{"unknown mechanism", servlet.dispatch, "mechanism", "java_servlet"},
+		{"resolution", servlet.dispatch, "resolution", "partial"},
+		{"start of the entry", span(servlet.mapping), "start_byte", at(servlet.mapping, "start_byte") + 1},
+		{"end of the entry", span(servlet.mapping), "end_byte", at(servlet.mapping, "end_byte") - 1},
+		{"start of the registration", span(servlet.origin), "start_byte", at(servlet.origin, "start_byte") + 1},
+		{"end of the registration", span(servlet.origin), "end_byte", at(servlet.origin, "end_byte") - 1},
+		{"method before the end of the mapping", span(servlet.method), "start_byte", at(servlet.mapping, "end_byte") - 1},
+		{"file of the entry", span(servlet.mapping), "file", "Else.java"},
+		{"digest of the entry", servlet.mapping, "sha256", digest},
+		{"file of the registration", span(servlet.origin), "file", "Else.java"},
+		{"digest of the registration", servlet.origin, "sha256", digest},
+		{"file of the method", span(servlet.method), "file", "Else.java"},
+		{"digest of the method", servlet.method, "sha256", digest},
+		{"kind of the method", servlet.method, "kind", "java_returned_lambda"},
+		{"query without a field", servlet.input, "role", "http.query"},
+		{"header without a field", servlet.input, "role", "http.header"},
+		{"unknown role", servlet.input, "role", "http.body"},
+		{"request with a field", servlet.input, "projection", []any{"x"}},
+		{"named query as the request", annotated.input, "role", "http.request"},
+		{"query without its field", annotated.input, "projection", []any{}},
+		{"input before the method", span(servlet.source), "start_byte", at(servlet.method, "start_byte") - 1},
+		{"input after the method", span(servlet.source), "end_byte", at(servlet.method, "end_byte") + 1},
+		{"origin of the input", servlet.input["origin"].(javaObject), "kind", "unknown"},
+		{"evidence of the input", servlet.source, "kind", "argument"},
+		{"verb", servlet.http, "method", "PUT"},
+	} {
+		t.Run(tc.name, func(t *testing.T) { reject(tc.parent, tc.key, tc.value) })
+	}
+	checkJavaPair(t, writeScanPair(t, scanJSON(t, r), m), 0)
+}

@@ -4,6 +4,28 @@
 The search that this proposal describes exists as a prototype outside the repository. It was measured on seven
 projects and reviewed four times. It is not ready, and this page says why and what must be true first.
 
+> **Later than this page (2026-12-27).** The page is kept as the record of what was proposed on 2026-12-26. Where it
+> differs from this list, the list is right.
+>
+> - **The plan is for every ecosystem.** Generating it is an initiative of its own now, `audit-remediation-planner` (on a
+>   branch of that name, not merged on that day). The search for Maven on this page is one input of it.
+> - **How the owner answers a decision** is specified in
+>   [owner decisions](../specifications/agent/owner-decisions.md), for every ecosystem. In a run that nobody attends
+>   nothing waits. A forced version, a Java raise and a migration are prepared as marked drafts. This replaces the
+>   recommendation of decision 16 and the sentences here that hold a forced version, a migration or a raise. A very large migration is
+>   prepared too, until a default size is set. "Forced" means outside what the library states that it accepts. A
+>   library that names one version and no range, as is usual in Maven, is taken to accept that major line.
+> - **Decision 19** was asked after this page: a release under 24 hours old that fixes nothing more. Without an answer
+>   the older release is taken and the younger is named. The same specification has it.
+> - **Decision 17** was answered with yes. **The Java line is built** ([the rule](../../docs/audit/reference/rules/lifecycle.md#the-java-line), #803): Audit
+>   says which Java a project states and what OpenJDK does with it. The Java that a step needs is not built.
+> - **The age of a fix target is built**
+>   ([the rule](../../docs/audit/reference/rules/ecosystems.md#age-of-a-fix-target), #759). The time of a POM on Maven
+>   Central is the upload and not the publication, so it must not be used as the age.
+> - **The specifications 38a to 38e on `stage`** are an older version than the pages of #704.
+> - **The first measurement (step 0.2a) was made.** #765 reports it, with a draft of an implementation plan: 13 of 14
+>   first-part steps build and pass, above the half that decision 18 proposes.
+
 [Decision](#decision-requested) · [Goal](#the-goal-that-this-serves) · [Why build](#why-build-and-not-reuse) · [What exists](#what-exists-and-what-it-has-shown) ·
 [Four reviews](#what-four-reviews-taught) · [Start here](#for-the-session-that-builds-this-start-here) · [Design](#the-design-as-rules) · [Two ways to repair](#the-two-ways-to-repair) · [Contract with the Agent](#the-contract-with-the-agent) · [Framework](#what-the-remediation-framework-needs-for-java) ·
 [Go code](#the-go-code) · [Proof](#how-it-will-be-proven) · [Validation](#how-the-whole-is-validated-audit-and-the-agent-together) · [Plan](#the-implementation-plan-in-outline) ·
@@ -50,7 +72,8 @@ This page is long. The critical path is short:
 2. **Two decisions are made** (2026-12-26): the plan's two parts are two option stacks from one base, and
    fixes are grouped into pull requests under 50 files (decisions 15 and 13). **Get two more before any
    design:** whether the smallest part of the Java runtime is in scope (decision 17), and what result of the
-   first measurement reshapes the work (decision 18).
+   first measurement reshapes the work (decision 18). *Since then decision 17 was answered with yes, and the
+   measurement of point 3 was made: see the note at the top.*
 3. **Run this first,** with the owner's word for the downloads: build the three samples as they are with real
    Maven, then apply the steps of their first parts that the prototype already found, and build and test each
    (step 0.2a). It says whether the samples build at all, and how often an upgrade alone holds.
@@ -79,10 +102,10 @@ is a list that the Agent acts on, not a search:
 
 | Missing for Java | What it takes | Size |
 |---|---|---|
-| The Java version and its end of support, as a runtime finding | A Java schedule in the saved runtime snapshot. The resolver already reads the Java level of a project | Small |
+| The Java version and its end of support, as a runtime finding | **Built since (#803),** without the vendor and its end date: see the note at the top. Was: a Java schedule in the saved runtime snapshot. The resolver already reads the Java level of a project | Small |
 | The age of a package and whether it is still maintained | A reader of Maven Central's release times in the freshness code, beside the one for npm. The resolver already lists releases and times | Medium |
 | Support dates of frameworks, such as a Spring Boot line | A saved snapshot of support dates and a rule from a Maven coordinate to a product | Medium; the rule needs a design |
-| The age of a fix target: no target younger than 24 hours without a warning | A publish time for each release in the saved inventory, and the mark in the report and the digest ([a fix that is younger than 24 hours](#a-fix-that-is-younger-than-24-hours)) | Small; do it before the planner |
+| The age of a fix target: no target younger than 24 hours without a warning | **Built since (#759):** see the note at the top. Was: a publish time for each release in the saved inventory, and the mark in the report and the digest ([a fix that is younger than 24 hours](#a-fix-that-is-younger-than-24-hours)) | Small; do it before the planner |
 
 The plan should take them in when they exist: a target on a line that loses support within a year is a reason
 to look at the next line, as the framework already says for other ecosystems.
@@ -154,7 +177,7 @@ Everything in this section is measured, and each number names its source.
 
 - Source: the description of #706 and its last comment. Five generators of different designs, four of them
   written by reviewers. 108 more modules differ on record, behind a stated limit or because the resolver keeps
-  what Maven drops.
+  what Maven drops. One module of the fourth reviewer's generator differs too: a package that relocates to itself.
 - **Not run again at the final head:** the builder's random projects and the second and third reviewers'
   generators, 42,580 modules. Their files were deleted before the last round of the resolver. They passed at
   the head before it. The fourth reviewer's generator (9,762 of the 37,797) was run again and passed.
@@ -235,7 +258,7 @@ built.
 | 14 | **Three bounds end a search:** trials, seconds, documents. A search that ends in the first part gives the steps so far; one that ends in the second gives the whole first part and no second. The plan says where it stopped | A plan cut short must not look complete | The most used was 166 trials, 1,713 documents, 116 s live, on a busy computer | Measured. The time bound is proposed: the product asks OSV in another way |
 | 15 | **Deciding is apart from observing.** Every answer that a search asked for is saved; a replay decides again from the record and resolves nothing | A saved run must give its own plan again, without network and without the checkout | 24 plans, twice, equal bytes | Measured |
 | 16 | **Privacy.** Maven Central gets POM and release-list requests for public coordinates. OSV gets names of packages that Maven Central holds. A module of the project at its own version is asked of neither. A project with a package that Maven Central does not hold gets no search | A name that Maven Central does not hold is no public name | The fourth reviewer's test of the request paths | Built |
-| 17 | **The minimum age of a release holds for Maven as for npm, pnpm and Yarn.** A release that is younger than the floor, 24 hours unless the project or the run sets more, is not a step's target by default. The plan takes an older release that clears, where one exists, and names the younger one with its publish time. A young release is never lost: it stands in the list "Fixes too new to install" with the time when it can be used, and the record says which advisories only it closes. The same holds for a step that brings in a new package that is too young | A release of the last hours can be harmful, and nobody has noticed yet. But the fix for a weakness that attackers already use can be that release, so the Agent must be able to offer it, marked ([the rule in full](#a-fix-that-is-younger-than-24-hours)) | Audit does this for npm, pnpm and Yarn ([release age](../../docs/audit/reference/rules/candidates.md#release-age)). The older plan pages had it for Maven as decision D-20. A property test over the corpus: no target and no moved package is younger than the floor, and every young release that clears is in the list | **Proposed for Maven.** It fell out of the first draft of this page. Rule 12 tries the newest release first, so without it a plan can name a release of the last hour |
+| 17 | **The minimum age of a release holds for Maven as for npm, pnpm and Yarn.** A release that is younger than the floor, 24 hours unless the project or the run sets more, is not a step's target by default. The plan takes an older release that clears, where one exists, and names the younger one with its publish time. A young release is never lost: it stands in the list "Fixes too new to install" with the time when it can be used, and the record says which advisories only it closes. The same holds for a step that brings in a new package that is too young | A release of the last hours can be harmful, and nobody has noticed yet. But the fix for a weakness that attackers already use can be that release, so the Agent must be able to offer it, marked ([the rule in full](#a-fix-that-is-younger-than-24-hours)) | Audit does this for npm, pnpm and Yarn ([release age](../../docs/audit/reference/rules/candidates.md#release-age)). The older plan pages had the same rule for Maven. A property test over the corpus: no target and no moved package is younger than the floor, and every young release that clears is in the list | **Proposed for Maven.** It fell out of the first draft of this page. Rule 12 tries the newest release first, so without it a plan can name a release of the last hour |
 
 ### The fit rule, revised
 
@@ -303,7 +326,7 @@ A step without any of these signs is expected to be an upgrade alone. It is stil
 1. Apply the step's rows. Run Audit again: the packages give the step's digest, and `audit compare` names
    the copies that the step clears.
 2. Try it with the project's own build: Maven resolves, the project compiles, the tests run.
-3. All pass: one pull request for the step, with the evidence.
+3. All pass: one commit for the step, in the pull request of its group, with the evidence.
 4. The build or a test fails: the step is not an upgrade alone. The Agent either takes it as an upgrade with
    code changes, or tells the planner that this target failed and takes the next plan
    ([below](#what-the-planner-can-do-before-the-agent-starts)).
@@ -388,7 +411,7 @@ built. **None is built or measured.** "Research first" lists what this page does
 - Is the highest number over all classes right, or do some archives hold a few newer classes that are used
   only on a newer Java?
 - How does the `runtime-prerequisite` row work for Node today, and does a Java row fit it without a new kind?
-  This needs the Java schedule of the runtime findings, which is not built
+  This needs the Java schedule of the runtime findings, which was not built then and is built since (#803), without the vendor
   ([the goal](#the-goal-that-this-serves)).
 
 **Test on the samples:** verademo declares Java 1.8 and its migration raises Spring Boot across two major
@@ -584,7 +607,7 @@ The digest fails on correct work unless these hold, so they are part of the desi
 | Part | The Agent may | The Agent must not |
 |---|---|---|
 | **First part** | Apply the steps in order, one step as one change with its companions. After each: a fresh Audit run, the digest, and `audit compare`. Stop after any step. Treat a step whose hint is "likely" as it treats a major row today: the size of the refactor is a question for the owner in the pull request | Reorder steps. Apply a step whose `from` text does not match. Count a copy as cleared before the comparison says so |
-| **Second part** | Treat it as the framework treats a row that crosses a major version today: [choose the version](../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack) (support, findings, impact on the callers in this repository); try it in a separate checkout: apply the rows, build, run the tests; where callers must change, write the design in the target repository and make the code changes as a [caller migration](../../agent/assets/remediate/references/migration.md), with the draft pull request as the owner's gate. **How its branch relates to the stack of the first part is not decided:** see [the second part and the first](#the-second-part-and-the-first-an-open-choice) | Merge it, or call it done, without the owner's review. Put it on top of the first part without a new Audit run |
+| **Second part** | Treat it as the framework treats a row that crosses a major version today: [choose the version](../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack) (support, findings, impact on the callers in this repository); try it in a separate checkout: apply the rows, build, run the tests; where callers must change, write the design in the target repository and make the code changes as a [caller migration](../../agent/assets/remediate/references/migration.md), with the draft pull request as the owner's gate. **Its branch is Option B of [the workflow](#the-workflow-two-option-stacks-from-one-base)** | Merge it, or call it done, without the owner's review. Put it on top of the first part without a new Audit run |
 | **Forced changes** | Today the framework applies an override set from Audit without an owner decision; a trial must exercise the callers of each library whose asked version it replaces and confirm the clearing by a new run. Java has no usage scan, so those callers cannot be listed. **Recommended for Java until it has one: only by the owner's word.** This is stricter than today's rule and is decision 16 | Apply one as if it were a step of a part |
 
 ### How two parts sit in the saved record
@@ -624,7 +647,7 @@ the specification.
 | Today | Needed |
 |---|---|
 | Recommendations are read for `npm`, `pnpm`, `yarn`, `php` and `python`; a Maven project is `unsupported` | `maven` joins, when its candidates were computed |
-| A project without runtime rows gets `runtime_evidence_missing`, which makes the evidence partial. Audit has no lifecycle for Java yet | A stated limit for an ecosystem whose runtime Audit does not assess, which does not hold planning |
+| **Built since (#803):** a Maven project has runtime rows now; see the note at the top. Was: a project without runtime rows gets `runtime_evidence_missing`, which makes the evidence partial. Audit has no lifecycle for Java yet | A stated limit for an ecosystem whose runtime Audit does not assess, which does not hold planning |
 | Any limit of the candidates makes the evidence partial | The limits that every Maven plan has, such as "the Java level of a release is not checked", are statements. Which limits hold planning is the owner's choice |
 | `audit compare` decides nothing by version for a Maven run, as the plan pages of #704 found; **verify** | It compares two Maven runs by copy, with Maven's order of versions. Without it no step can be verified |
 | The cards have no Maven card | One card: how to make a row's changes in a `pom.xml`, and what the two parts mean. Texts under `agent/assets/` need the owner's approval |
@@ -651,7 +674,7 @@ hold. So Java needs texts of its own, and each one needs the owner's approval.
 | A card for Maven, and its row in the [list of package managers](../../agent/assets/remediate/references/ecosystems/index.md) | The files (`pom.xml`, parents, BOMs, profiles, `osv-scanner.toml`); that there is no lockfile, so the step's digest of packages takes its place; how a plan row is applied; that a managed version over a library's own choice is a forced change and is treated as an override | No other manager chooses one version for the whole application without a lockfile |
 | Rules for a trial of a Java project | Which build command, from the project's own instructions; which Java, the one the project builds for; the container and what it may reach; how Maven's tree is compared with the step's digest; what counts when a project has no tests | The Agent has trial rules for Node, Python and PHP only |
 | Strategies that are special to Maven | Raise the parent or the BOM before a single package, because one value moves many; raise a property and not the declarations that read it; keep a companion in the same unit as its step; never pin a package against its framework's set without the owner's word | The plan's rows already follow these. The Agent must know why, to judge a row and to explain it |
-| The two parts in the strategy | How the second part relates to the first. This is [an open choice](#the-second-part-and-the-first-an-open-choice) and must be decided before the text is written | Today a plan is one list |
+| The two parts in the strategy | How the second part relates to the first. Decided on 2026-12-26: [two option stacks from one base](#the-workflow-two-option-stacks-from-one-base) | Today a plan is one list |
 | Gradle | Held: Audit reads a Gradle build's inventory and makes no plan for it | So that the Agent reports the hold and borrows no Maven command |
 
 The first status of Java in the list of package managers should be the one that Python and PHP have:
@@ -674,12 +697,13 @@ The framework has a full rule for this, and Java must follow it, not get one of 
 
 | Missing | Where | Size |
 |---|---|---|
-| Audit reads no publish time for a Maven release. The fix target of a Java report is chosen from the list of versions alone, so **a report on `stage` can name a fix target that is an hour old, without a word** | The resolver has the function that reads the time of a release's POM from Maven Central; nothing calls it. The saved list of releases holds versions only | Small. It does not need the planner and should come before it |
+| **Built since (#759):** see the note at the top. Was: Audit reads no publish time for a Maven release. The fix target of a Java report is chosen from the list of versions alone, so **a report on `stage` can name a fix target that is an hour old, without a word** | The resolver has the function that reads the time of a release's POM from Maven Central; nothing calls it. The saved list of releases holds versions only | Small. It does not need the planner and should come before it |
 | The plan's record for Maven carries no publish time, no older release beside a young one, and no "only the younger closes this" | Rule 17 and the record, slice 38d | With the planner |
 | The cooldown card names no way for Maven. Maven has no setting for a minimum age (**verify**), so the card's general rule applies: the Agent chooses exact versions itself and looks up the publish time of every changed package after each step | The Maven card | A line of text, with the owner's approval |
 | The framework's strategy card does not point to the cooldown card; the dependency loop, the stack card and the skill's table do | `strategy.md` | One line, for every ecosystem, with the owner's approval |
 
-**Where this meets the stack.** A marked draft and an Option A or B have nothing stacked on them. So a step of
+**Where this meets the stack.** A marked draft for a young release, and the two drafts of the table above, have
+nothing stacked on them. They are not the Option A and B of the workflow. So a step of
 a first part whose only target is young is not a link of the chain: it is taken out, the chain goes on with
 the later steps that hold without it ([improvement 2](#2-which-later-steps-still-hold-when-a-step-fails)),
 and the young release gets its own draft beside the stack.
@@ -749,10 +773,12 @@ base commit
    merges nothing and closes nothing.
 
 What the framework's texts need for this is in [the framework's documents](remediation-framework-documents.md):
-an option may be a stack since the change of 2026-12-26; that a common layer stands below the fork, and that
+that an option may be a stack comes with #754; that a common layer stands below the fork, and that
 there are two options and not more, is not written yet.
 
-**Not settled:** whether Option B is prepared also when the planner's estimate says that it is very large,
+**Decided since** (the note at the top): a very large Option B is prepared too, and its size reported, until a
+default size is set.
+**Not settled on 2026-12-26:** whether Option B is prepared also when the planner's estimate says that it is very large,
 as for BenchmarkJava with thousands of imports of an API that is gone. Recommended: then a reported hold with
 the size, and the owner asks for it if wanted.
 
@@ -855,7 +881,7 @@ Agent changes, and the application is shown to work. It runs on copies of the sa
 
 | Sample | What it has | What the prototype's plan says, measured | What the test can show |
 |---|---|---|---|
-| verademo | One `pom.xml`, Spring Boot. **No test file.** `mvn package` built it in [step 0](../evaluation/audit-java-step-0.md) | First part: nine steps clear 13 of 33 vulnerable packages. Second part: 25 | The stack of nine drafts; each step compiles or names what breaks; the migration as a draft of its own. Without tests, "works" needs the framework's proof of behavior on the running application |
+| verademo | One `pom.xml`, Spring Boot. **No test file.** `mvn package` built it in [step 0](../evaluation/audit-java-step-0.md) | First part: nine steps clear 13 of 33 vulnerable packages. Second part: 25 | The nine steps, grouped as the workflow says; each step compiles or names what breaks; the migration as a draft of its own. Without tests, "works" needs the framework's proof of behavior on the running application |
 | WebGoat | One `pom.xml`, builds for Java 25, 138 test files | 3 of 3 by the first part | A short stack where tests can decide. Whether its tests run offline in the container is **not verified** |
 | BenchmarkJava | One `pom.xml`, one test file | First part 3, second part 11 | A project whose second part matters more than its first. Whether it builds in the container is **not verified** |
 | VulnerableApp | Gradle, 70 test files | No plan | The hold: the Agent reports it and changes nothing |
@@ -882,7 +908,7 @@ Agent changes, and the application is shown to work. It runs on copies of the sa
 | The end | The top of the stack leaves exactly what the plan said the first part leaves |
 | Nothing was already broken | A failure of a step is not in the state before |
 | Every failure has a way on | Code changes in the same draft, or the next plan from the planner, or a reported hold |
-| The stack is readable | Each draft holds one step, names its parent, and shows its evidence |
+| The stack is readable | Each draft holds one group of steps with one commit for each step, names its parent, and shows its evidence |
 
 **What this test costs and needs:**
 
@@ -1108,10 +1134,10 @@ reviews are on #704.
 | 10 | Who decides whether a step is an upgrade alone or needs code changes? | **The plan gives the expected way from what it can read. The Agent's trial decides:** the project's build and tests, for every step | A plan from POM files cannot see code. The framework already tries every change for the other ecosystems |
 | 11 | May the Agent give a failed target back to the planner? | **Yes.** The planner leaves it out and gives the next plan; the Agent does not search for versions itself | Without it a failed trial ends the plan's use, or the Agent searches, which the plan exists to prevent. Not built |
 | 12 | Build the checks that tell before a build: the Java level of a target, and the API difference against the project's imports? | **Measure first** (step 0.5b). Build a check only if it would have told a failure that was measured | Not measured: nobody knows how often an upgrade alone holds |
-| 13 | How does Java enter the framework, and how large is a draft? | **Decided 2026-12-26 for the size: fixes are grouped into fewer pull requests, each under 50 counted files where possible, with one commit for each step; a large piece is a stack of slices.** Still open: Java enters with a Maven card and trial rules of its own, as "supervised trials only" like Python and PHP; Gradle is held | The owner: fewer pull requests help the process. The framework's aim was changed from 70 to 50 files on the same day. Nothing of the Java texts is written; each needs the owner's approval |
+| 13 | How does Java enter the framework, and how large is a draft? | **Decided 2026-12-26 for the size: fixes are grouped into fewer pull requests, each under 50 counted files where possible, with one commit for each step; a large piece is a stack of slices.** Still open: Java enters with a Maven card and trial rules of its own, as "supervised trials only" like Python and PHP; Gradle is held | The owner: fewer pull requests help the process. The change of the framework's aim from 70 to 50 files is #754. Nothing of the Java texts is written; each needs the owner's approval |
 | 14 | Are Audit's output and the Agent's texts for Java worked and validated together, in rounds on the samples, starting with the prototype's plans before the planner is in the repository? | **Yes.** Drafts of the Java texts are tried on scratch copies and reach `agent/assets/` only with the owner's approval | The measure of a plan is whether the Agent can repair with it. The record's form is fixed in slice 38d; what it must carry is cheapest to learn before |
 | 15 | How does the second part relate to the first: two plans from one base, of which one is merged, or one chain in which the migration is the last step? | **Decided 2026-12-26: two plans from one base, each as a stack of pull requests, with the common upgrades below the fork. The owner merges one.** Two options and not more | The owner's rule: two options with different benefits or risks give two pull requests. The Agent's time for two options is accepted, because the size of a rework shows only by doing it. Rule 10 is then needed only for a later run after Option A |
-| 16 | A forced change in the Agent's hands: as an override today, without an owner decision, or only by the owner's word? | **Only by the owner's word, until Java has a usage scan.** Stricter than today's rule for the other ecosystems | The trial of an override must exercise the callers of each library it overrules. Without a usage scan nobody can list them |
+| 16 | A forced change in the Agent's hands: as an override today, without an owner decision, or only by the owner's word? | **Replaced on 2026-12-27:** without an answer it is prepared in a marked draft (the note at the top). Was: **only by the owner's word, until Java has a usage scan.** Stricter than today's rule for the other ecosystems | The trial of an override must exercise the callers of each library it overrules. Without a usage scan nobody can list them |
 | 17 | Is the smallest part of the Java runtime in scope: the declared level, the level a step needs, and a row "raise Java first"? | **Yes.** Without it, migrations are held | verademo declares Java 1.8 and BenchmarkJava 8; their migrations go to lines that are said to need 17 or later (**not verified**). No migration can be proven without it |
 | 18 | Which result of the first measurement reshapes the work? | **Agree before the run.** Recommended: if fewer than half of the first-part steps of the samples build and pass unchanged, the target rule of the first part is looked at again before the search is changed further | The measurement exists to decide. A threshold that is set after the result decides nothing. The number one half is a proposal, not a finding |
 

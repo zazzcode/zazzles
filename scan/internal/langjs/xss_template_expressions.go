@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"regexp"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -9,39 +8,13 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var ejsCode = regexp.MustCompile(`<%([=-]?)([\s\S]*?)%>`)
-
-func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceModule {
+// templateModule parses the expressions and the code of a page. It returns nil
+// when they are not a script.
+func (f *flow) templateModule(file analysis.Evidence, page templatePage) *sourceModule {
 	if cached := f.set.modules[file.Span.File]; cached != nil {
 		return cached
 	}
-	skeleton := []byte(file.Text)
-	for i, ch := range skeleton {
-		if ch != '\n' && ch != '\r' {
-			skeleton[i] = ' '
-		}
-	}
-	pattern := ejsCode
-	if extension == "hbs" || extension == "handlebars" {
-		pattern = handlebarsOutput
-	} else if extension == "pug" || extension == "jade" {
-		pattern = pugOutput
-	}
-	for _, match := range pattern.FindAllStringSubmatchIndex(file.Text, -1) {
-		start, end := match[4], match[5]
-		expression := strings.TrimSpace(file.Text[start:end])
-		if expression == "else" || strings.HasPrefix(expression, "#") || strings.HasPrefix(expression, "/") {
-			continue
-		}
-		for end > start && (file.Text[end-1] == '-' || file.Text[end-1] == '_') {
-			end--
-		}
-		copy(skeleton[start:end], file.Text[start:end])
-		if end < len(skeleton) {
-			skeleton[end] = ';'
-		}
-	}
-	tree := f.set.parsers.forPath("template.js").Parse(skeleton, nil)
+	tree := f.set.parsers.forPath("template.js").Parse(page.skeleton(), nil)
 	if tree == nil || tree.RootNode().HasError() {
 		if tree != nil {
 			tree.Close()
@@ -54,17 +27,37 @@ func (f *flow) templateModule(file analysis.Evidence, extension string) *sourceM
 	return m
 }
 
-func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]value, []analysis.Evidence) {
+func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]value, map[string]string, []analysis.Evidence) {
 	env := map[string]value{}
+	// Only direct literal properties prove emitted bytes. Spreads and
+	// computed keys can replace any earlier property.
+	literals := map[string]string{}
 	var bindings []analysis.Evidence
 	if locals.Kind() == "object" {
 		for i := uint(0); i < locals.NamedChildCount(); i++ {
 			pair := locals.NamedChild(i)
 			key, expression := pair.ChildByFieldName("key"), pair.ChildByFieldName("value")
+			if pair.Kind() == "comment" {
+				continue
+			}
 			if key != nil && expression != nil {
-				env[key.Utf8Text(f.module.src)] = f.eval(expression)
+				name := key.Utf8Text(f.module.src)
+				if key.Kind() != "property_identifier" || strings.Contains(name, "\\") {
+					clear(literals)
+				} else if text, ok := pathLiteral(expression, f.module.src); ok && !strings.Contains(text, "\\") {
+					literals[name] = text
+				} else {
+					delete(literals, name)
+				}
+				env[name] = f.eval(expression)
 			} else if pair.Kind() == "shorthand_property_identifier" {
+				if strings.Contains(pair.Utf8Text(f.module.src), "\\") {
+					clear(literals)
+				}
+				delete(literals, pair.Utf8Text(f.module.src))
 				env[pair.Utf8Text(f.module.src)] = f.eval(pair)
+			} else {
+				clear(literals)
 			}
 		}
 	}
@@ -92,7 +85,7 @@ func (f *flow) templateLocals(m *sourceModule, locals *sitter.Node) (map[string]
 		}
 		visit(registration.tree.RootNode())
 	}
-	return env, bindings
+	return env, literals, bindings
 }
 
 func (f *flow) templateExpression(m *sourceModule, locals *sitter.Node, expression *sitter.Node, env map[string]value) value {

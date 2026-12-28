@@ -254,8 +254,9 @@ annotation, as in `@RequestParam String token`, takes the name of the parameter;
 annotation. The servlet response is read for a redirect. Every other parameter, such as a number, a request body
 or a model object, is not read: the handler stays an entry and the report has a gap `java_http_parameter_unread`
 at that parameter. A method with more than 16 parameters gives no entry. A method with a PUT,
-DELETE or PATCH mapping, a `RequestMapping` on the method, a path with a variable or in a constant, and a servlet
-give no entry. For example, this method in a controller passes the query field `token` into a helper.
+DELETE or PATCH mapping, a `RequestMapping` on the method, and a path with a variable or in a constant
+give no entry. A [servlet](sql-injection.md#java-servlets) is an entry for SQL text only: logging in it is not recorded, and
+no gap says so. For example, this method in a controller passes the query field `token` into a helper.
 
 ```java
 private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger("demo");

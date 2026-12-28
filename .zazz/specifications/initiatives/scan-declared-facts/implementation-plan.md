@@ -13,6 +13,13 @@ rewritten standards before the first name had left a reader. The owner agreed on
 separate the two, and said: "I'm not worried about the cost of replanning... that is way cheaper
 than the cost of implementing the wrong functionality."
 
+**How this plan stands to the launch of version 1.0.0.** The owner, 2026-12-28: "we are trying to
+get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve
+more over time". Track 1 changes no finding by design, so it is planned as work after the launch
+unless the owner says otherwise. [Two small items of track 2](#before-the-launch) are candidates
+before it. The larger lever for the launch, the records that were never sent to the model, runs
+beside this plan in its own worktree, `scan-issues-350-429`.
+
 Every existing file, function, table and test that this plan names was read in this checkout on
 2026-12-28, on the branch `scan-declared-facts-plan`. Every name that the plan proposes is marked
 **new**. [Not verified](#not-verified) lists what was not checked.
@@ -353,8 +360,9 @@ with the table of the records that moved and, where a record moved, a judged che
 accuracy". It is the smallest change that walks the whole path once: a row checked against the
 real package, the binding, the record that is decided, and the judged proof.
 
-**What the saved report shows.** Verified in `docs/samples/vuln-nextjs/findings.json`, of the
-scanner at `676776b3d`.
+**What the reports show.** Verified in `docs/samples/vuln-nextjs/findings.json`, of the scanner
+at `676776b3d`, and again in the [fresh run](#the-fresh-run-of-2026-12-28): both records are the
+same there.
 
 | Record | Status | Blockers |
 | --- | --- | --- |
@@ -414,7 +422,8 @@ these are downloaded for testing and validation", and "yes, add the download rul
 
 ### The ordered list
 
-Ranked by the Review records that an item can decide, after the demonstration. The evidence
+Ranked by the Review records that an item can decide, after the demonstration. T2-9 is listed
+where its contracts stand, although its count is the second largest: most of it waits for #864. The evidence
 column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
@@ -425,6 +434,7 @@ column says how each number is known.
 | **T2-4** | Hidden names in JavaScript ([#808](https://github.com/zazzcode/zazzles/issues/808)): six forms of a name that is bound again and still trusted | None known on a sample. It repairs wrong credits | Stated by the issue. No sample is known to have a case | T2-2 uses its proof | New |
 | **T2-5** | The builtin proof for PHP ([#809](https://github.com/zazzcode/zazzles/issues/809)): decide whether a name is PHP's own function at that place | It withdraws wrong credits. No Review record | Six cases of the issue | 09. No table | [07](07-php-builtin-proof.md), being rewritten |
 | **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4, T2-5 | [08](08-php-builtin-rows.md), being redesigned |
+| **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [04 to 06](#deferred), after rework |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
 
@@ -432,7 +442,21 @@ column says how each number is known.
 [verified census](#the-gap-census): vuln-nextjs 29, vuln-django-play-plus 4 and 10 with
 framework calls, vulnapp-python 0 and 2 with framework calls, and none on Juice Shop,
 vuln-symfony, DVWA and ThreatByte. So the accuracy pattern pays in JavaScript first and in
-Django second. PHP gains correctness, not a smaller Review pile.
+Django second. In PHP the gain is correctness, and the 14 records of T2-9.
+
+### Before the launch
+
+Two items are small and sure enough to be candidates. Neither needs track 1.
+
+| Candidate | The smallest form | It needs | How sure |
+| --- | --- | --- | --- |
+| T2-1, DOMPurify | The value flow asks the XSS catalog row that `verifiedOutputProtection` already reads. No new table, and the rows move into the rows file after the launch | N-3 and N-4, the check of both packages, one judged scan of vuln-nextjs, and a review | The cause was read in code and the two records are the same in the fresh run. What the model answers afterwards is not known. One record, two at most |
+| T2-3, the control helpers | Only the fixture that reproduces it. If it is real, it is a wrong Protected, and the repair is then decided by itself | One fixture and one offline scan | Not reproduced yet |
+
+**Not candidates.** The builtin proof for PHP failed two reviews and is being rewritten. T2-2
+needs the proof that a name is the builtin. The 14 records of vuln-symfony are the largest known
+loss, and their repair is [#864](https://github.com/zazzcode/zazzles/issues/864), outside this
+initiative: the owner may want it before the launch more than anything in this plan.
 
 ### The trial
 
@@ -495,26 +519,47 @@ their own if they need more than a section.
 
 The owner: "we need less 'review' and more vulnerable or protected".
 
-- **Decided** is Confirmed vulnerability, Confirmed data exposure, Poor practice and Protected.
-  **Review** is `needs_review` and `needs_evidence`. `not_applicable` is in neither, and is shown.
-- **The decided share** is decided, divided by decided plus Review, for each sample and each
-  language group. It is the first number of every judged checkpoint.
+- **Review** is `needs_review` and `needs_evidence`. **Decided** is every other record: Confirmed
+  vulnerability, Confirmed data exposure, Poor practice, Protected and Not applicable, as
+  [the guide](../../../../docs/scan/interpreting-results.md) groups them.
+- **The decided share** is decided, divided by all records, for each sample and each language
+  group. It is the first number of every judged checkpoint.
 - **The condition.** A decided record counts only when it is right. A wrong Protected or a wrong
   Confirmed is worse than a Review. Part A of the pass rule of 09 is that condition: no known
   weakness becomes Protected, no wrong finding is added, and every moved record is read.
 
-On the saved judged reports of the scanner at `676776b3d`:
+#### The fresh run of 2026-12-28
 
-| Group | Sample | Decided | Review | Decided share |
-| --- | --- | ---: | ---: | ---: |
-| JavaScript and TypeScript | Juice Shop | 63 | 309 | 17% |
-| | vuln-nextjs | 110 | 337 | 25% |
-| | oss-oopssec-store | 25 | 106 | 19% |
-| PHP | DVWA | 365 | 62 | 85% |
-| | vuln-symfony | 81 | 3 | 96% |
-| Python | ThreatByte | 53 | 13 | 80% |
-| | vuln-django-play-plus | 69 at most | 138 | 33% at most |
-| | vulnapp-python | 34 | 123 | 22% |
+The lead ran a judged scan of the eight samples on 2026-12-28, with scanner code equal to `stage`
+at `fb85dfe7b`, `gemini-decision-1` and 1,004 requests. It is kept outside the repository, at
+`<container>/_test-findings/sample-baseline/run-20261228-stage-fb85dfe7b/`, with its tables in
+`report.md`. The first number of each pair is from the saved reports of the scanner at `676776b3d`.
+
+| Group | Sample | Records | Protected | Review | Decided share |
+| --- | --- | ---: | ---: | ---: | ---: |
+| JavaScript and TypeScript | Juice Shop | 379 → 381 | 5 → 5 | 309 → 311 | 18.5% → 18.4% |
+| | vuln-nextjs | 447 → 447 | 35 → 35 | 337 → 337 | 24.6% → 24.6% |
+| | oss-oopssec-store | 131 → 131 | 0 → 0 | 106 → 106 | 19.1% → 19.1% |
+| PHP | DVWA | 435 → 435 | 41 → 41 | 62 → 62 | 85.7% → 85.7% |
+| | vuln-symfony | 84 → 85 | 25 → 11 | 3 → 18 | 96.4% → 78.8% |
+| Python | ThreatByte | 66 → 66 | 44 → 44 | 13 → 13 | 80.3% → 80.3% |
+| | vuln-django-play-plus | 207 → 228 | 0 → 0 | 138 → 158 | 33.3% → 30.7% |
+| | vulnapp-python | 157 → 157 | 5 → 5 | 123 → 123 | 21.7% → 21.7% |
+| **All** | | **1,906 → 1,930** | **155 → 141** | **1,091 → 1,128** | **42.8% → 41.6%** |
+
+In the fresh run 572 records are Confirmed, 562 as a vulnerability and 10 as a data exposure, 74
+are Poor practice, 141 are Protected and 1,128 are in Review.
+
+**vuln-symfony fell from 96.4% to 78.8%.** 14 XSS records went from Protected to Review. That is
+[T2-9](#the-ordered-list), the named target for PHP.
+
+**This run is not the baseline of contract 09.** 09 specifies scripts, rules for the identity of
+a record and a control for the noise of the model, and none of them exists yet. 09 can reuse
+from it: the archives of the eight sources at their pins and the list of commands; the request
+count for each sample, for its list of judged scans; the grouping of the Review records by what
+blocks them; and one observation that supports its rule on noise: on every record with an
+unchanged request the answer was the same as in the saved report. 09 still takes its own baseline
+at its own base.
 
 **What contract 09 must add,** so that this number agrees with its pass rule
 ([decision N-2](#needed-now)):
@@ -529,22 +574,27 @@ On the saved judged reports of the scanner at `676776b3d`:
 
 ### The scale, said plainly
 
-On the saved reports of seven samples, 985 records are in Review.
+In the fresh run 1,128 of 1,930 records are in Review.
 
-- **651 of them are observations** about input validation, outbound requests and the flow of a
-  rendering. They were never sent to the model, and no fact about a callee moves them.
-- **334 could be moved by a fact about a callee.** 61 of those name a library or a builtin, and
-  on 33 that call is a listed blocker of the record.
+- **913 of them were never sent to the model.** 531 are observations about input validation, of
+  which 530 were not sent. 135 are about the flow of a rendering, 81 about outbound requests and
+  43 about one log line. No fact about a callee moves these.
+- **The next groups are not about a library name either:** 53 NoSQL records that were judged
+  without a strong enough answer on the protection, and 31 SQL records of DVWA that rest on the
+  unresolved value `$_DVWA`.
+- **What a fact about a callee can move** was counted on the older saved reports of seven
+  samples, in [the census](#the-gap-census): 334 of 985 Review records, of which 61 name a
+  library or a builtin and 33 list that call as a blocker.
 
-So this initiative can decide tens of the 985 records. That is worth doing, because each is a
+So this initiative can decide tens of the 1,128 records. That is worth doing, because each is a
 record that a person no longer reads. It is not the larger lever.
 
-**The larger lever is outside this initiative.** The 651 observations are the subject of
-[#350](https://github.com/zazzcode/zazzles/issues/350) and
-[#429](https://github.com/zazzcode/zazzles/issues/429). The owner asked whether that work should
-join this initiative. The plan recommends an initiative of its own, started beside this one: it
-changes what is sent to the model and which outcomes exist, not where names live. It can use the
-same baseline and the same headline number ([decision N-6](#needed-now)).
+**The larger lever is outside this initiative, and it has started.** The records that were never
+sent are the subject of [#350](https://github.com/zazzcode/zazzles/issues/350) and
+[#429](https://github.com/zazzcode/zazzles/issues/429). It changes what is sent to the model and
+which outcomes exist, not where names live. The owner created the worktree `scan-issues-350-429`
+for it, so it runs beside this plan and not inside it. It can use the same baseline and the same
+headline number.
 
 ### The samples
 
@@ -553,8 +603,9 @@ The eight samples of [contract 09](09-findings-baseline.md#d-2--the-sample-set),
 ### The gap census
 
 A saved report names the unread callee in the detail of a gap, so the census is a script over
-`findings.json` and needs no change of the scanner. It was measured on 2026-12-28 and verified
-independently. Contract 09 [makes it again](09-findings-baseline.md#d-6--the-census) at its base.
+`findings.json` and needs no change of the scanner. It was measured on 2026-12-28 **on the saved
+reports of the scanner at `676776b3d`, not on the fresh run,** and verified independently. Every
+number of this table and every count by callee in this plan is from those reports. Contract 09 [makes it again](09-findings-baseline.md#d-6--the-census) at its base.
 
 | Sample | Records | In Review | Movable by a callee fact | Of those, naming a library or builtin | Of those, as a listed blocker |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -647,6 +698,8 @@ apart from [the download rule](#the-download-rule), under which nothing is commi
 | The download of `isomorphic-dompurify` | "approve the isomorphic-dompurify download too". 2026-12-28 |
 | [The download rule](#the-download-rule) | Downloaded for testing and validation, never committed. 2026-12-28 |
 | Sample excerpts in tests | Allowed. 2026-12-28. Which samples: N-5 |
+| N-6 · The records that were never sent to the model | Yes: they are an effort of their own beside this one: the owner created the worktree `scan-issues-350-429`. 2026-12-28 |
+| The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28. Whether track 1 waits: N-8 |
 
 ### Needed now
 
@@ -657,8 +710,8 @@ apart from [the download rule](#the-download-rule), under which nothing is commi
 | N-3 | May a checked row, bound by a proven origin, credit a protection from code that the scanner did not read? This is the proposal's decision 1. The owner's words on the DOMPurify example point to yes, and the plan does not take them as the answer | Yes | T2-1 and every crediting row after it. Nothing in track 1 |
 | N-4 | Running the check of `isomorphic-dompurify` installs its dependencies, `jsdom` and what it needs, into the scratch folder. Approve that download? | Yes. Reading the source of the two approved packages needs no more, but a check that only reads is weaker than one that runs | The run in the check of T2-1 |
 | N-5 | From which samples may a test case be cut? | [The table of licences](#the-licences-of-the-samples) | The cases of 09 and of track 2 |
-| N-6 | Shall the work on the 651 observations ([#350](https://github.com/zazzcode/zazzles/issues/350), [#429](https://github.com/zazzcode/zazzles/issues/429)) start as an initiative of its own beside this one? | Yes, as its own initiative. It is the larger lever for "less Review" | Nothing here |
 | N-7 | The decisions of contract 09 that it lists itself: the list of judged scans, the evaluator, the gap kinds of the census and the two meanings of "false positive" | As 09 recommends | 09 |
+| N-8 | Does track 1 wait until after the launch, and shall one of the [two candidates](#before-the-launch) be built before it? | Track 1 waits. The reproduction of T2-3 is built now. T2-1 before the launch only if N-3 and N-4 are answered in time | The order of the next days |
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
 the spelling of a name said, so that all 28 names leave. No page under `docs/` is generated
@@ -763,7 +816,7 @@ holds: when a third review finds one more form of the same problem, the approach
 - **The fields of `CommandCall`** for the argument layout are a design, not code that was run.
   Contract 20 proves them with the equal output.
 - **#350 and #429 were read by their titles only.**
-- **The record counts of vuln-django-play-plus by status** were not in a saved report here.
+- **Why the 14 records of vuln-symfony moved** was not bisected. #788 is the likely cause.
 - **Anchors of the first plan that the other files cite and that no longer resolve.** In the
   contracts: `#the-core-to-build-now`, `#what-the-core-is`, `#what-the-core-changes-in-the-contracts`,
   `#the-state-after-the-pivot`, `#s1--the-types` to `#s11--existing-tests` except S12,
@@ -819,18 +872,20 @@ holds: when a third review finds one more form of the same problem, the approach
 | **The scan gets slower** | The allocation test, and the scan time in each pull request | The builder and the owner |
 | **A row is `checked` on a weak check** | The record of the check names how, and the check script is committed | The reviewer of track 2 |
 | **A wrong Protected from a checked row** | Rule A2 of 09: no known weakness becomes Protected | The evaluator |
-| **Track 1 is done and no finding improved** | It is the stated expectation. T2-1 is placed fourth so that the first measured gain comes early | The owner, at the first judged checkpoint |
+| **Track 1 is done and no finding improved** | It is the stated expectation. T2-1 is placed fourth, or before the launch in its smallest form, so that the first measured gain comes early | The owner, at the first judged checkpoint |
 | **The count of names falls because names moved somewhere the counter does not read** | The counter reads every Go file of the reader packages and the files that they embed | The reviewer |
 
 ## Scope and next decisions
 
 **Excluded.** A change of behavior in track 1. Lock-file readers. The saved fields. A list of
-known exceptions. The Twig path. A fact file of a scanned project. The 651 observations, which
+known exceptions. The Twig path. A fact file of a scanned project. The records that were never
+sent to the model, which
 [#350](https://github.com/zazzcode/zazzles/issues/350) and
-[#429](https://github.com/zazzcode/zazzles/issues/429) own.
+[#429](https://github.com/zazzcode/zazzles/issues/429) own, in the worktree `scan-issues-350-429`.
 
-**What the owner decides now:** [N-1 to N-7](#needed-now). N-1, N-2, N-5 and N-7 block the
-baseline. N-3 and N-4 block only the demonstration.
+**What the owner decides now:** [N-1 to N-5, N-7 and N-8](#needed-now). N-1, N-2, N-5 and N-7
+block the baseline. N-3 and N-4 block only the demonstration. N-8 sets the order around the
+launch.
 
 **The next authorized step** after approval is contract 20, written with `spec-builder`, and the
 amendments of contract 09. Nothing is implemented before the owner approves the plan and the

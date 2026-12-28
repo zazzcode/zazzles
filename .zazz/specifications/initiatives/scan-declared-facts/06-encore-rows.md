@@ -3,7 +3,7 @@
 **Worktree / branches:** `scan-app-iteration` · `scan-declared-facts-06a-encore-test-lock`, then
 `scan-declared-facts-06b-encore-rows`
 **Initiative:** [Declared facts](index.md), deliverable 06 of the
-[implementation plan](implementation-plan.md#06--the-two-encore-rows)
+[implementation plan](implementation-plan.md#the-existing-contracts)
 **Milestone:** none assigned
 **Deliverable:** 06a gives two existing tests a `composer.lock`. 06b makes the two Encore names checked rows with
 `WritesBalancedMarkup`, removes `twigMarkupFunctions`, and lists the records that leave Protected
@@ -36,29 +36,12 @@ contract proposes. *From 01*, *from 04*, *from 05*: built by that deliverable, n
 
 ## Status: deferred
 
-**Deferred by the owner's decision of 2026-12-28.** Nothing of this contract is built now, neither 06a nor 06b
-([the core](implementation-plan.md#the-core-to-build-now), [deferred](implementation-plan.md#deferred)).
+**Deferred by the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
 
-**Why.** Like 05, 06b only withdraws credits, and the Twig rows have no measured gain on the samples. Its check
-also needs a download.
-
-**The measurement that reopens it.** 04 is built. With
-[#864](https://github.com/zazzcode/zazzles/issues/864), 04 and 06 are what its gain needs.
-
-**Stale, to redo before this contract is built.** The body below is kept as it was written and is not corrected.
-
-- **01 no longer ships what this contract uses.** In the core, 01 has the kind `encodes` and six rows of PHP. The
-  package step and the version step of the lookup, the ranges, `Also`, `LockedPackage`, the function `Package`
-  of the reference, `FactMissDetail`, the kind `writes` and the seven Twig rows move into the deferred work
-  ([what the core changes](implementation-plan.md#what-the-core-changes-in-the-contracts)). The first deliverable with a row of a
-  package builds them.
-- **08 has taken over the shared parts:** the writer of the run summary in `pipeline.go`, the constant of its
-  version, `factstest` with the conformance test of `langphp`, the two lines of `TestArchitectureBaseline`, and
-  the comparison of records. The collector of misses is not built in the core.
-- **The base and the gates change:** the stack is 09, 07, 01, 02, 03, 08. The branch, the parent, the start
-  gates and the prompt are set again when the contract is reopened.
-- **In this contract:** `WritesBalancedMarkup` is the second value of a kind that 01 no longer builds, and the
-  field `Checked` of an `Also` entry is deferred with `Also`.
+The Twig path changes no status, or only withdraws credits, and it rests on the design of 01, which is
+superseded. It reopens when the baseline shows Twig pages on which a checked row would give a field its
+place, or [#864](https://github.com/zazzcode/zazzles/issues/864) is built. It needs rework before then.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
 
 ## 0. Capability
 
@@ -89,11 +72,11 @@ still describe a project that deserves the credit.
 
 - `AGENTS.md`, [design principles](../../../standards/design-principles.md) (required: its four principles and
   five questions bind this work) and [agent execution](../../../standards/agent-execution.md).
-- The plan: [S1](implementation-plan.md#s1--the-types), [S3](implementation-plan.md#s3--the-safety-rule),
-  [S8](implementation-plan.md#s8--no-table-moves-as-a-whole), [S9](implementation-plan.md#s9--the-standards-wording),
-  [S10](implementation-plan.md#s10--the-evidence-of-a-row), [S11](implementation-plan.md#s11--existing-tests),
-  [deliverable 06](implementation-plan.md#06--the-two-encore-rows) and
-  [what is measured](implementation-plan.md#what-is-measured-before-and-after).
+- The plan: [S1](implementation-plan.md#the-row-and-the-table), [S3](implementation-plan.md#the-existing-contracts),
+  [S8](implementation-plan.md#the-existing-contracts), [S9](implementation-plan.md#the-standards),
+  [S10](implementation-plan.md#the-existing-contracts), [S11](implementation-plan.md#the-existing-contracts),
+  [deliverable 06](implementation-plan.md#the-existing-contracts) and
+  [what is measured](implementation-plan.md#findings-metrics).
 - The design: [`writes`](../../../proposals/unread-code-facts-implementation.md#writes),
   [slice 3](../../../proposals/unread-code-facts-implementation.md#slice-3-the-two-encore-rows),
   [the sample as a target](../../../proposals/unread-code-facts-implementation.md#the-sample-vuln-symfony-as-a-target),
@@ -245,7 +228,7 @@ gets two rows.
 | `Also` | What the check finds, or nothing. An entry has its package, its checked range, and its checked versions in the field `Checked` (*from 01*), which the validity rule of 01 holds against the range as it does for the row's own check |
 | Limit | One sentence: what the fact does not say, such as "the place is kept only in HTML text" |
 
-- **Each name is classified again** ([S8](implementation-plan.md#s8--no-table-moves-as-a-whole)). What the table
+- **Each name is classified again** ([S8](implementation-plan.md#the-existing-contracts)). What the table
   of the reader means today: "the result is any number of complete elements, or none" (*code*, the field
   `elements` of `twigWrite`). That is the meaning of `WritesBalancedMarkup`. The check decides whether it is true.
 - **The validation** refuses a value of `Output` outside the two constants, as for the first value.

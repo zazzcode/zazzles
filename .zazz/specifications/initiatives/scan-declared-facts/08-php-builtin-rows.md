@@ -2,7 +2,7 @@
 
 **Worktree / branches:** `scan-app-iteration` · 08a `scan-declared-facts-08a-php-first-consumer`, then 08b `scan-declared-facts-08-php-builtin-rows`
 **Initiative:** [Declared facts](index.md), deliverable 08 of the
-[implementation plan](implementation-plan.md#08--the-builtins-of-php-that-credit-as-rows), the last of [the core](implementation-plan.md#the-core-to-build-now)
+[implementation plan](implementation-plan.md#the-existing-contracts), the last of [the core](implementation-plan.md#the-existing-contracts)
 **Deliverable:** 33 builtins of PHP credit through rows of the table, and their names leave the crediting code
 of the PHP reader: one generic step asks the table and records what the row says
 **Project Owner / Deliverable Owner:** the project owner
@@ -13,7 +13,7 @@ Not approved
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, sections "08a" and "08b" · **Tracking:** the run log only
 **Implementation:** one Opus implementer for each pull request. Review by Fable ([the plan's table](implementation-plan.md#specifications-to-write))
 
-[0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
+[Status: rework needed](#status-rework-needed) · [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope-and-review-shape) · [4 Decisions](#4-decisions) · [What 01 must have](#the-seam-with-01-and-03) ·
 [Records that move](#d-7--the-records-that-move) · [The rows](#the-rows) · [Names left in the reader](#d-13--the-names-that-are-left-in-the-reader) ·
 [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) · [7 Tests](#7-test-strategy) ·
@@ -24,6 +24,17 @@ Not approved
 `fb85dfe7b`. A name that does not exist yet is marked **new**. "Probe" is a run of the current code by a
 reviewer, in `review-r2-D` of the lead's records. Nothing else here was run. The runs on PHP 8.6.0 are the
 proposal's and the reviewers'. The builder runs each row again.
+
+## Status: rework needed
+
+**A contract of track 2 that needs rework before it is built (T2-6), as of the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
+
+T1-4 first moves the 33 names with no change of behavior. This contract then only checks the rows and
+repairs the two filed issues, so its redesign takes T1-4 as its base.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
+
+The owner decided on one rows file for each language (`declared_facts_php.go` and so on).
+File names in the body below are from the earlier plan.
 
 ## 0. Capability
 
@@ -63,12 +74,12 @@ kinds and 27 rows. [Section 3](#3-scope-and-review-shape) says which part each o
 ## 1. Required reading
 
 - [Design principles](../../../standards/design-principles.md): the four principles and the five questions.
-- The plan: [the core](implementation-plan.md#the-core-to-build-now), in full: it holds where an older section
-  differs. [08](implementation-plan.md#08--the-builtins-of-php-that-credit-as-rows), [S1](implementation-plan.md#s1--the-types)
-  to [S5](implementation-plan.md#s5--the-saved-fields), [S7](implementation-plan.md#s7--binding-in-a-reader),
-  [S8](implementation-plan.md#s8--no-table-moves-as-a-whole), [S10](implementation-plan.md#s10--the-evidence-of-a-row),
-  [S11](implementation-plan.md#s11--existing-tests), [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures),
-  [the state of the decisions](implementation-plan.md#the-state-after-the-pivot),
+- The plan: [the core](implementation-plan.md#the-existing-contracts), in full: it holds where an older section
+  differs. [08](implementation-plan.md#the-existing-contracts), [S1](implementation-plan.md#the-row-and-the-table)
+  to [S5](implementation-plan.md#deferred), [S7](implementation-plan.md#the-existing-contracts),
+  [S8](implementation-plan.md#the-existing-contracts), [S10](implementation-plan.md#the-existing-contracts),
+  [S11](implementation-plan.md#the-existing-contracts), [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures),
+  [the state of the decisions](implementation-plan.md#decisions-for-the-owner),
   [pull requests](implementation-plan.md#pull-requests), [conditionals](implementation-plan.md#language-specific-conditionals-in-shared-code).
 - The contracts below this one, as merged: [01](01-table-and-lookup.md) (types, lookup, six rows, row tests,
   check script), [02](02-standard-and-known-exceptions.md), [03](03-saved-fields-and-readers.md) (saved fields),
@@ -132,7 +143,7 @@ injection.
 ## 3. Scope and review shape
 
 **Review shape:** two pull requests, split by review concern
-([the plan](implementation-plan.md#08-is-two-pull-requests)). Each is built, checked and reviewed alone on
+([the plan](implementation-plan.md#the-existing-contracts)). Each is built, checked and reviewed alone on
 what is below it. 08b starts after the review passes of 08a.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
@@ -160,7 +171,7 @@ The estimates are the plan's. Both are below `warn_files_per_pr`.
 Until 08b lands, the 27 names keep what 07 left: their arms ask the question of 07, and the fallback asks
 `PHPBuiltinContentEffect`.
 
-**Start gates,** each with [the plan's state](implementation-plan.md#the-state-after-the-pivot).
+**Start gates,** each with [the plan's state](implementation-plan.md#decisions-for-the-owner).
 
 - **08a:** decision 1 (a row may credit); decision 12, with 02 landed; decisions 6 and 17 (the two test lines,
   no pin); decision 45 (the row says what the reader saves); decision 23, asked again here (an unpacked
@@ -240,7 +251,7 @@ records it. If a meaning differs, the builder stops.
 
 | From | Name | What 08 relies on |
 | --- | --- | --- |
-| 01 | `analysispacks.FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)` | Steps 1 and 2 of [S2](implementation-plan.md#s2--the-lookup). On a miss the row and the origin are empty |
+| 01 | `analysispacks.FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)` | Steps 1 and 2 of [S2](implementation-plan.md#the-lookup-and-its-cost). On a miss the row and the origin are empty |
 | 01 | `NameRef` with `Group`, `Namespace`, `Symbol`, `Proof`; `GroupPHP`, `NamespaceFunction`, `ProofLanguage` | |
 | 01 | `DeclaredFact` with `From`, `Free`, `Contexts`, `Check`, `ID`; `FactKind` with `FactEncodes`; `MissNone`, `MissNoRow`, `MissNoProof`; `DeclaredFacts()`, `DeclaredFactsDigest()` | |
 | 01, **needed** | The rows file is `declared_facts_php.go` | One rows file for each language (the owner, 2026-12-28) |
@@ -253,7 +264,7 @@ records it. If a meaning differs, the builder stops.
 
 ### D-1 — What is built of the types
 
-*08b.* Only what 27 rows use ([S1](implementation-plan.md#s1--the-types)): `FactIndependent` and `FactCarries`
+*08b.* Only what 27 rows use ([S1](implementation-plan.md#the-row-and-the-table)): `FactIndependent` and `FactCarries`
 with their saved words, the type `ResultClass`, the field `Class`, and `ClassNumber`, `ClassBoolean`,
 `ClassDigest`, `ClassLength`.
 
@@ -360,7 +371,7 @@ One table in `declared_call.go`, keyed by fields of the row. It names no functio
 *08a.* `phpDep` gets a second **new** field: the references of the declared facts that this path passed. It
 travels with the path. The step adds the reference to every path of a result that it made from a fact. Where
 a record is made from paths, the references of its paths are written to `DeclaredFacts` of the record, each
-row once, sorted by its ID ([S5](implementation-plan.md#s5--the-saved-fields)). When a record passed two
+row once, sorted by its ID ([S5](implementation-plan.md#deferred)). When a record passed two
 calls of one row, the entry has the `at` of the first by file and position.
 
 - **Where two paths become one,** in `phpMergeDeps`, the kept path gets the references of both.
@@ -452,7 +463,7 @@ the number of different inputs. It installs nothing. PHP 8.6.0 is on this comput
 | `expected.json` of the PHP sample case of 09 | The entries of the pull request's names, and any record of its classes | **Both.** That edit is the purpose of the file ([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)) |
 | A test of 08a | None by 08b. The tests of 08a state nothing about a name of the 27: "every hash is as at the base" is evidence of the comparison in the pull request of 08a, and no test | |
 | `TestPHPBuiltinContentEffects`, `TestPHPBuiltinContentEffectShadowing`, `summary_witness_test.go` and the tests of 07 | None is planned. They are run first. A test of 07 that asserts the same-file refusal of an arm that went (M-4) is an existing expectation that changes: it stops the work and is brought to the owner with decision 36 | |
-| Every other test | None is known ([S11](implementation-plan.md#s11--existing-tests)) | A difference stops the work |
+| Every other test | None is known ([S11](implementation-plan.md#the-existing-contracts)) | A difference stops the work |
 
 **[Decision 17](implementation-plan.md#decisions-for-the-owner):** no pin of the entries in
 `TestArchitectureBaseline`.
@@ -462,7 +473,7 @@ the number of different inputs. It installs nothing. PHP 8.6.0 is on this comput
 *08a, as the first writer.*
 
 03 defines `declared_fact_table` and leaves the writer. 08 is the first writer
-([S4](implementation-plan.md#s4--a-miss-is-never-silent), [S5](implementation-plan.md#s5--the-saved-fields)).
+([S4](implementation-plan.md#the-existing-contracts), [S5](implementation-plan.md#deferred)).
 
 - **The constant.** A **new** constant in `scan/internal/analysispacks`, in its own small file, with the value
   1, here called `DeclaredFactTableVersion`. Every reader writes the same number.
@@ -473,7 +484,7 @@ the number of different inputs. It installs nothing. PHP 8.6.0 is on this comput
   `parse.Assemble`, beside the summary of the sensitive-field list. It takes the summary of any runner report
   that has one. No runner asked: no summary. The code there names no reader and no language.
 - **`misses` is absent.** No collector is built: a row of the language cannot miss for a package
-  ([the core](implementation-plan.md#what-the-core-changes-in-the-contracts)).
+  ([the core](implementation-plan.md#the-existing-contracts)).
 
 ### D-11 — The conformance programs
 

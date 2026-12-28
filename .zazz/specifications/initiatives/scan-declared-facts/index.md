@@ -65,13 +65,17 @@ checked row. The owner on this example: "this is exactly what I mean by increasi
 
 - **Track 1 moves no finding, by design.** Its measure is
   [centralization](implementation-plan.md#centralization): the names that left the readers.
-- **Track 2 can decide tens of records, not hundreds.** On the saved reports of seven samples 985
-  records are in Review. A library or builtin call is a listed blocker on 33 of them, 29 on
+- **Track 2 can decide tens of records, not hundreds.** In the judged run of 2026-12-28 on the
+  eight samples, 1,128 of 1,930 records are in Review and 41.6% are decided. On the older saved
+  reports a library or builtin call is a listed blocker on 33 Review records, 29 of them on
   vuln-nextjs ([the scale](implementation-plan.md#the-scale-said-plainly)).
-- **The larger lever for "less Review" is outside this initiative:** 651 of the 985 are
-  observations that were never sent to the model. [#350](https://github.com/zazzcode/zazzles/issues/350)
-  and [#429](https://github.com/zazzcode/zazzles/issues/429) own them. The plan recommends an
-  initiative of its own beside this one.
+- **The larger lever for "less Review" is outside this initiative:** 913 of the 1,128 were never
+  sent to the model. [#350](https://github.com/zazzcode/zazzles/issues/350) and
+  [#429](https://github.com/zazzcode/zazzles/issues/429) own them, and that work runs beside this
+  one in its own worktree, `scan-issues-350-429`.
+- **The launch of version 1.0.0.** Track 1 is planned as work after the launch unless the owner
+  says otherwise. [Two small items](implementation-plan.md#before-the-launch) are candidates
+  before it.
 - **The general rule stays first.** A row is the known answer for a name. It is never needed to
   find a weakness.
 - **Judged scans are approved** for this initiative with `gemini-decision-1`, for the baseline
@@ -89,6 +93,9 @@ checked as right.
 - **A safe record in Review because a library call is unresolved.** The DOMPurify records are the
   first case. Rows for builtins of JavaScript, such as `Number` and `JSON.parse`, are the next,
   on up to 29 records of vuln-nextjs. Some of those move toward a finding, not toward Protected.
+- **Records that lost their place.** On vuln-symfony 14 XSS records went from Protected to Review
+  between the saved report and the run of 2026-12-28. It is the named target for PHP, and most of
+  its repair is [#864](https://github.com/zazzcode/zazzles/issues/864).
 - **A wrong Protected.** A function of a PHP project with the name of a builtin gets the
   builtin's credit ([#809](https://github.com/zazzcode/zazzles/issues/809)). `md5($x, true)` and
   `strip_tags($x, '<a>')` are credited as safe

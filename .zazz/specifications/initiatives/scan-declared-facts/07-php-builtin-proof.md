@@ -2,7 +2,7 @@
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-07-php-builtin-proof`
 **Initiative:** [Declared facts](index.md), deliverable 07 of the
-[implementation plan](implementation-plan.md#07--the-builtin-proof-for-php), second in [the core](implementation-plan.md#the-core-to-build-now)
+[implementation plan](implementation-plan.md#the-existing-contracts), second in [the core](implementation-plan.md#the-existing-contracts)
 **Deliverable:** one question in the PHP reader, whether a called name is PHP's own function at that place,
 used by every place of `callValues` and `guards.go` that credits a builtin
 **Project Owner / Deliverable Owner:** the project owner
@@ -13,7 +13,7 @@ used by every place of `callValues` and `guards.go` that credits a builtin
 **Implementation:** one Opus implementer. Review by Opus; Fable if a second pass finds one more hidden form
 ([the plan's table](implementation-plan.md#specifications-to-write))
 
-[0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
+[Status: rework needed](#status-rework-needed) · [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope-and-review-shape) · [4 Decisions](#4-decisions) · [Records that move](#d-6--the-one-class-of-records-that-move) · [Five questions](#the-five-questions) ·
 [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) · [7 Tests](#7-test-strategy) ·
 [8 Sequence](#8-execution-sequence) · [9 Done](#9-definition-of-done) · [10 Open questions](#10-open-questions) ·
@@ -21,6 +21,14 @@ used by every place of `callValues` and `guards.go` that credits a builtin
 
 **How statements are marked.** Every existing file, function and test named here was read in this checkout at
 `fb85dfe7b`. A name that does not exist yet is marked **new**. Nothing here was run: no test, no scan.
+
+## Status: rework needed
+
+**A contract of track 2 that needs rework before it is built (T2-5), as of the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
+
+The new plan changes one behavior at a time, after the names are centralized. This proof uses no
+table, so it does not wait for track 1.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
 
 ## 0. Capability
 
@@ -64,10 +72,10 @@ no standard changes.
 
 - [Design principles](../../../standards/design-principles.md): the four principles and the five questions.
   They bind this change and its review.
-- The plan: [the core](implementation-plan.md#the-core-to-build-now) with its checkpoints and its pass rule,
-  [07](implementation-plan.md#07--the-builtin-proof-for-php), [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures), [S3](implementation-plan.md#s3--the-safety-rule),
-  [S7](implementation-plan.md#s7--binding-in-a-reader), [S11](implementation-plan.md#s11--existing-tests),
-  [what is measured](implementation-plan.md#what-is-measured-before-and-after).
+- The plan: [the core](implementation-plan.md#the-existing-contracts) with its checkpoints and its pass rule,
+  [07](implementation-plan.md#the-existing-contracts), [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures), [S3](implementation-plan.md#the-existing-contracts),
+  [S7](implementation-plan.md#the-existing-contracts), [S11](implementation-plan.md#the-existing-contracts),
+  [what is measured](implementation-plan.md#findings-metrics).
 - The design: [rules for the builder](../../../proposals/unread-code-facts-implementation.md#rules-for-the-builder)
   1, 2, 3, 7, 8 and 10; [PHP in "what each reader has today"](../../../proposals/unread-code-facts-implementation.md#what-each-reader-has-today);
   [slice 4](../../../proposals/unread-code-facts-implementation.md#slices-4-to-7), the acceptance table.
@@ -106,7 +114,7 @@ only if a criterion below is unclear.
 4. **No right credit is lost where the scanner can know it.** A call that PHP resolves to its own function
    keeps its result. The one exception is a global declaration, which is the owner's decision
    ([D-6](#d-6--the-one-class-of-records-that-move)).
-5. **No existing test, fixture or expectation is edited** ([S11](implementation-plan.md#s11--existing-tests)).
+5. **No existing test, fixture or expectation is edited** ([S11](implementation-plan.md#the-existing-contracts)).
 
 ## 3. Scope and review shape
 
@@ -150,8 +158,8 @@ The diff touches these paths and nothing else. The estimate of 10 is the plan's.
   `use function` import to its target or finds a function that is declared inside an `if`.
 - The other places of the PHP reader that take a name for a builtin: `authorization_guards.go`,
   `deserialization_guards.go`, `log_content.go`, `mass_assignment.go`, `upload.go`, `control.go`
-  (`terminatingCall`). 02 lists them ([S9](implementation-plan.md#s9--the-standards-wording)).
-- The three wrong credits for arguments (#860, #861). They are [08](implementation-plan.md#08--the-builtins-of-php-that-credit-as-rows).
+  (`terminatingCall`). 02 lists them ([S9](implementation-plan.md#the-standards)).
+- The three wrong credits for arguments (#860, #861). They are [08](implementation-plan.md#the-existing-contracts).
 - A call spelled in another case, such as `HtmlSpecialChars(…)`. It has no arm today and gets none.
 
 ## 4. Decisions
@@ -237,7 +245,7 @@ credit away. The review's probe showed that both reach the arm as calls. The tes
 
 ### D-5 — One function, and what 08 does with it
 
-`builtinFunction` is the origin function of [S7](implementation-plan.md#s7--binding-in-a-reader) for a PHP
+`builtinFunction` is the origin function of [S7](implementation-plan.md#the-existing-contracts) for a PHP
 function. In 07 it answers yes or no. 08 lets the same function fill the reference. The builder may choose
 another name and records it here.
 

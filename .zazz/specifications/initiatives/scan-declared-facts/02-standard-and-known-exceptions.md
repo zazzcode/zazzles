@@ -2,19 +2,19 @@
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-02-standard`
 **Initiative:** [Declared facts](index.md), deliverable 02 of the
-[implementation plan](implementation-plan.md#02--the-standard-and-the-list-of-known-exceptions)
+[implementation plan](implementation-plan.md#the-existing-contracts)
 **Milestone:** none assigned
 **Deliverable:** the standard `declared-facts.md`, the list of known exceptions in two parts, the rewritten
 sentences of two standards and the short additions to eight more documents
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** a stacked review lane in one worktree. This deliverable is one branch and one pull request
 **PR base:** `scan-declared-facts-01-table`, with 09 and 07 below it
-([the core](implementation-plan.md#the-core-to-build-now)) · **Integration branch:** `stage` · **Merge policy:** human review
+([the core](implementation-plan.md#the-existing-contracts)) · **Integration branch:** `stage` · **Merge policy:** human review
 **Drafted:** 2026-12-28 (model: Fable). Not reviewed and not approved. Nothing here is built
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "02" · **Tracking:** the run log only
 **Implementer:** Opus · **Reviewer:** Fable, as the [plan](implementation-plan.md#specifications-to-write) gives them
 
-[0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
+[Status: superseded](#status-superseded) · [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope) · [4 Decisions](#4-decisions) · [5 The wording](#5-the-wording) ·
 [6 The list](#6-the-list-and-how-it-is-made) · [7 Rules](#7-agent-implementation-rules) ·
 [8 Acceptance](#8-acceptance-criteria) · [9 Checks](#9-test-strategy) · [10 Sequence](#10-execution-sequence) ·
@@ -24,6 +24,17 @@ sentences of two standards and the short additions to eight more documents
 **How statements are marked.** *Checked*: looked up in this checkout at `fb85dfe7b` with a search, on
 2026-12-28. *Plan*: taken from the plan or the proposal and not checked again. A name that does not exist
 yet is marked **new**.
+
+## Status: superseded
+
+**Superseded by the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
+
+The list of known exceptions is not built: the unverified rows and a test that stops the count from
+rising replace it. The rewritten sentences of the standards move to T2-1.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
+
+The owner decided on one rows file for each language (`declared_facts_php.go` and so on).
+File names in the body below are from the earlier plan.
 
 ## 0. Capability
 
@@ -61,7 +72,7 @@ Read these before the first edit. Sections are named, so that nobody loads a who
 | [AGENTS.md](../../../../AGENTS.md) | All of it |
 | [Design principles](../../../standards/design-principles.md) | All of it. The four principles and the five questions bind this work |
 | [Agent execution](../../../standards/agent-execution.md) | Worktree location, delegated agents, execution records, halt conditions |
-| [Implementation plan](implementation-plan.md) | [Decisions for the owner](implementation-plan.md#decisions-for-the-owner), [S3](implementation-plan.md#s3--the-safety-rule), [S8](implementation-plan.md#s8--no-table-moves-as-a-whole), [S9](implementation-plan.md#s9--the-standards-wording), [02](implementation-plan.md#02--the-standard-and-the-list-of-known-exceptions), [pull requests](implementation-plan.md#pull-requests) |
+| [Implementation plan](implementation-plan.md) | [Decisions for the owner](implementation-plan.md#decisions-for-the-owner), [S3](implementation-plan.md#the-existing-contracts), [S8](implementation-plan.md#the-existing-contracts), [S9](implementation-plan.md#the-standards), [02](implementation-plan.md#the-existing-contracts), [pull requests](implementation-plan.md#pull-requests) |
 | [Proposal: implementation plan](../../../proposals/unread-code-facts-implementation.md) | [Glossary](../../../proposals/unread-code-facts-implementation.md#glossary), [rules for the builder](../../../proposals/unread-code-facts-implementation.md#rules-for-the-builder), [the ten kinds](../../../proposals/unread-code-facts-implementation.md#the-ten-kinds) (the meaning of each), [what a row may not hold](../../../proposals/unread-code-facts-implementation.md#what-a-row-may-not-hold), [from a name to its row](../../../proposals/unread-code-facts-implementation.md#from-a-name-to-its-row), [moving a name](../../../proposals/unread-code-facts-implementation.md#moving-a-name-out-of-a-reader), [the tests](../../../proposals/unread-code-facts-implementation.md#the-tests), [do and do not](../../../proposals/unread-code-facts-implementation.md#do-and-do-not), [proposed wording](../../../proposals/unread-code-facts-implementation.md#proposed-wording-for-standards-and-architecture-documents) |
 | [Proposal](../../../proposals/unread-code-facts.md) | [The safety rule](../../../proposals/unread-code-facts.md#the-safety-rule), [decisions for the owner](../../../proposals/unread-code-facts.md#decisions-for-the-owner) |
 | [Inventory](../../../evaluation/unread-code-facts-inventory.md) | [How it was counted](../../../evaluation/unread-code-facts-inventory.md#how-it-was-counted), and all of [every place that can credit](../../../evaluation/unread-code-facts-inventory.md#every-place-that-can-credit-from-a-name-of-unread-code) |
@@ -124,7 +135,7 @@ change log. Both figures are far below `warn_files_per_pr`. No exception and no 
 
 - The blocks that land with other deliverables. With 03: `saved-results.md`, `decisions.md`, the clause of
   `code-structure.md` on the saved reference to a row, and the user pages for the fields. With 08, which
-  is the first writer in [the core](implementation-plan.md#what-the-core-changes-in-the-contracts): the
+  is the first writer in [the core](implementation-plan.md#the-existing-contracts): the
   paragraph of `analyzers.md` in "What Protected needs", the name `factstest/` in the purpose of the
   index entry, and the link to the generated page from `docs/scan/README.md`. With the deferred 04: the
   Twig page. With the first row of `operation`: step 3 of "When something is not detected".
@@ -190,7 +201,7 @@ found from the standard.
 The [catalog check](../../../standards/contextual-split.md#maintenance-rules) fails when a file in
 `.zazz/standards/` has no entry in both lists (*checked*: the check compares the sorted file names). The
 plan names one entry. This contract adds the second, selected by activity only, so that an agent who adds
-a row does not load the list. [S9](implementation-plan.md#s9--the-standards-wording) now names both.
+a row does not load the list. [S9](implementation-plan.md#the-standards) now names both.
 
 ### D-8 — The search accounts for each crediting arm, not for each function
 
@@ -495,11 +506,11 @@ name:
   and 08. The rule that a miss is shown binds a reader from the day it asks the table, which is 08.
 - **What 01 builds in the core** decides what the page may state as a fact: the kind `encodes`, six rows
   of PHP, steps 1 and 2 of the lookup with the reasons `no_row` and `no_proof`, and the proof `language`
-  ([the core](implementation-plan.md#what-the-core-changes-in-the-contracts)). A rule for a row of a
+  ([the core](implementation-plan.md#the-existing-contracts)). A rule for a row of a
   package may stand as a rule. A sentence that says what the scanner does with a package, a version or a
   lock file may not. The reviewer reads every sentence of the page against that line.
 - The page names no module of a row: 01 builds none
-  ([S1](implementation-plan.md#s1--the-types)).
+  ([S1](implementation-plan.md#the-row-and-the-table)).
 
 #### The examples of the standard
 
@@ -777,7 +788,7 @@ says "steps 1 to 4". The rest of the old step, from "Accepted reasons", stays.
 
 The last two sentences of step 4 differ from the proposed "Such a row needs a proven origin, a checked
 version range and a check against the real library." A row of the language has no version range, in the
-core and in the whole design ([S2](implementation-plan.md#s2--the-lookup), step 2). This is
+core and in the whole design ([S2](implementation-plan.md#the-lookup-and-its-cost), step 2). This is
 [open question 3](#12-open-questions).
 
 Step 3 keeps "A package costs one table line and no list of its methods." No other page names this step
@@ -959,7 +970,7 @@ guard, a fact for the model. A place has one or more credit sites. The search ac
 - For all 462, the named file exists and holds the named declaration. This shows that nothing was renamed
   or removed. It does not show that the names inside a place are the same.
 - The plan expects 109 entries in part 1 and 353 in part 2, by the inventory's last column
-  ([S9](implementation-plan.md#s9--the-standards-wording)). [The sort rule](#which-part) of this contract
+  ([S9](implementation-plan.md#the-standards)). [The sort rule](#which-part) of this contract
   moves the three places whose only names are `die` to part 2, so the expectation here is 106 and 356,
   before the places that the search adds.
 - The inventory took its names at `f726a044b`. That commit is an ancestor of `fb85dfe7b`. Since it, 65 Go
@@ -1047,7 +1058,7 @@ record. No model is asked. Nothing is downloaded.
 6. **The places that the contracts found.** The PHP reader credits a builtin by its name outside
    `callValues` and `guards.go`: in `authorization_guards.go`, `deserialization_guards.go`,
    `log_content.go`, `mass_assignment.go` and `upload.go`
-   ([S9](implementation-plan.md#s9--the-standards-wording)). Each of these files has rows in the inventory.
+   ([S9](implementation-plan.md#the-standards)). Each of these files has rows in the inventory.
    The builder reads each file whole and confirms that every such arm is an entry. The reading of the
    flags of `htmlspecialchars` for an attribute in the PHP reader is an entry of its own in part 1.
    `twigMarkupFunctions` is an entry of its own in part 1. The three places from the reviews are read:
@@ -1174,7 +1185,7 @@ Stop the affected work and tell the lead when:
 | 3 | Each block of section 5 is in its document, word for word, at the named place. The text around it is unchanged | C-2 and the reviewer's word-by-word comparison |
 | 4 | The old point 4 of `tracing.md` and the old sentence "code the scanner could not follow is shown to the model and bars Protected" of `scan-design.md` no longer stand in a standard | C-3 |
 | 5 | Every identifier, path and test name that the new text writes as code exists at the reading commit | C-4 |
-| 5a | No sentence of the standard or of a wording block says that the scanner reads a lock file, knows a version, applies a row of a package or has a kind other than `encodes`. Each such thing stands as a rule for a later row or is marked "not yet" | The reviewer reads each sentence against [what 01 builds in the core](implementation-plan.md#what-the-core-changes-in-the-contracts) and against the code at the base |
+| 5a | No sentence of the standard or of a wording block says that the scanner reads a lock file, knows a version, applies a row of a package or has a kind other than `encodes`. Each such thing stands as a rule for a later row or is marked "not yet" | The reviewer reads each sentence against [what 01 builds in the core](implementation-plan.md#the-existing-contracts) and against the code at the base |
 | 6 | Every one of the 462 rows of the inventory has an outcome in the search record, and the outcomes sum to 462 | The search record, step 1 |
 | 7 | Every entry of the list page names a file that exists and a declaration that is found in it at the reading commit | C-5 |
 | 8 | Every entry of part 1 has its names, and each name stands in the place at the reading commit | C-5 and the reviewer's sample of 15 entries |

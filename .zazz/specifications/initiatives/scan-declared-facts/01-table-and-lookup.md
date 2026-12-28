@@ -1,7 +1,7 @@
 # Declared facts 01 — The table and the lookup
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-01-table`
-**Initiative:** [Declared facts](index.md), the third deliverable of [the core](implementation-plan.md#what-the-core-is)
+**Initiative:** [Declared facts](index.md), the third deliverable of [the core](implementation-plan.md#the-existing-contracts)
 **Milestone:** none assigned
 **Deliverable:** the row type, the kind `encodes`, the lookup `FactFor` for a row of the language, six checked rows of
 PHP, the row tests, the generated page, the JSON export and the check script for PHP
@@ -15,7 +15,7 @@ PHP, the row tests, the generated page, the JSON export and the check script for
 **Review:** Fable, because every later deliverable rests on the lookup
 ([specifications to write](implementation-plan.md#specifications-to-write))
 
-[0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) · [3 Scope](#3-scope) ·
+[Status: superseded](#status-superseded) · [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) · [3 Scope](#3-scope) ·
 [4 Decisions](#4-decisions): [types](#d-1--what-01-builds-of-the-types) · [lookup](#d-2--the-lookup) ·
 [rows](#d-3--the-six-rows) · [validity](#d-4--what-a-row-may-not-hold) ·
 [export](#d-5--the-export-the-digest-and-the-page) · [check script](#d-6--the-check-script) ·
@@ -29,6 +29,17 @@ PHP, the row tests, the generated page, the JSON export and the check script for
 **How statements are marked.** *Code*: read in this checkout at `fb85dfe7b`. *New*: a name that this deliverable
 creates; none exists in `scan/`, `agent/`, `internal/`, `cmd/` or `tools/` today (searched with `rg`). *Not verified*:
 said by the proposal and not checked for this contract.
+
+## Status: superseded
+
+**Superseded by the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
+
+The first slice of the new plan replaces this contract, and a new contract is written for it.
+The kinds, proofs and check script here are a reference for the first `checked` rows.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
+
+The owner decided on one rows file for each language (`declared_facts_php.go` and so on).
+File names in the body below are from the earlier plan.
 
 ## 0. Capability
 
@@ -55,11 +66,11 @@ or 08, and [the seam](#the-seam-what-02-03-07-and-08-rely-on) names it.
 
 - [AGENTS.md](../../../../AGENTS.md), then [design principles](../../../standards/design-principles.md). **Required
   reading for the implementer, the reviewers and every agent they start.**
-- The plan: [the core](implementation-plan.md#the-core-to-build-now), all of it, and there
-  [what the core changes in the contracts](implementation-plan.md#what-the-core-changes-in-the-contracts);
-  [the state of the decisions](implementation-plan.md#the-state-after-the-pivot);
-  [S1](implementation-plan.md#s1--the-types), [S2](implementation-plan.md#s2--the-lookup) steps 1 and 2,
-  [S3](implementation-plan.md#s3--the-safety-rule), [S10](implementation-plan.md#s10--the-evidence-of-a-row). Where a
+- The plan: [the core](implementation-plan.md#the-existing-contracts), all of it, and there
+  [what the core changes in the contracts](implementation-plan.md#the-existing-contracts);
+  [the state of the decisions](implementation-plan.md#decisions-for-the-owner);
+  [S1](implementation-plan.md#the-row-and-the-table), [S2](implementation-plan.md#the-lookup-and-its-cost) steps 1 and 2,
+  [S3](implementation-plan.md#the-existing-contracts), [S10](implementation-plan.md#the-existing-contracts). Where a
   shared section and the core differ, the core holds.
 - The design: [rules for the builder](../../../proposals/unread-code-facts-implementation.md#rules-for-the-builder),
   [the types](../../../proposals/unread-code-facts-implementation.md#the-types),
@@ -157,7 +168,7 @@ no existing Go file changes.
 01 starts only when all of these hold. The lead records each answer in the run log.
 
 - The owner approved the plan and this contract. The core itself is decided
-  ([the state after the pivot](implementation-plan.md#the-state-after-the-pivot)).
+  ([the state after the pivot](implementation-plan.md#decisions-for-the-owner)).
 - [Decision 1](implementation-plan.md#decisions-for-the-owner) is a yes: a checked row may credit from code that was
   not read. All six rows credit.
 - [Decision 13](implementation-plan.md#decisions-for-the-owner) is a yes: 07 and 08 are two deliverables.
@@ -216,8 +227,8 @@ In `scan/internal/analysispacks/declared_facts.go`:
 ### D-2 · The lookup
 
 `FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)` builds steps 1 and 2 of
-[S2](implementation-plan.md#s2--the-lookup), as
-[the core](implementation-plan.md#what-the-core-changes-in-the-contracts) says.
+[S2](implementation-plan.md#the-lookup-and-its-cost), as
+[the core](implementation-plan.md#the-existing-contracts) says.
 
 | Step | Rule | Result when it fails |
 | ---: | --- | --- |
@@ -264,7 +275,7 @@ the PHP version of that run.
   three repairs only. So a refused row or a refused context is a [halt](#5-agent-implementation-rules).
 - **All six names are in `php_builtins.txt`** (*code*), so the proof of 07 can hold for each.
 - **No record moves toward Protected in 01,** because nothing asks the table. The list that
-  [S3](implementation-plan.md#s3--the-safety-rule) asks of a change that adds a crediting row is made by 08.
+  [S3](implementation-plan.md#the-existing-contracts) asks of a change that adds a crediting row is made by 08.
 
 ### D-4 · What a row may not hold
 
@@ -357,7 +368,7 @@ tests read that variable. They declare no second flag and do not edit that file.
 
 **Decision.** One script for the ecosystem, `tools/factcheck/php.php`, checks each row of `php` on the interpreter that
 runs it. It reads the export. It installs nothing and opens no network connection
-([S10](implementation-plan.md#s10--the-evidence-of-a-row)).
+([S10](implementation-plan.md#the-existing-contracts)).
 
 **Why a script and not a Go test.** The check needs the real function, in PHP. `go test` stays without PHP.
 `TestDeclaredFactsValid` proves that a check is recorded. The script is how that record is made.
@@ -775,7 +786,7 @@ the lookup for a package, the Twig rows and their check script. Their resolution
 are [deferred](#deferred-design) with those parts. One principle of S1A-05 stays in force: with a miss the row is empty.
 
 **2026-12-28, the core** (the author, model: Fable, on the lead's instruction, after the owner approved
-[the core](implementation-plan.md#the-core-to-build-now)). Before approval and before any build.
+[the core](implementation-plan.md#the-existing-contracts)). Before approval and before any build.
 
 | Section | Change | Reason |
 | --- | --- | --- |

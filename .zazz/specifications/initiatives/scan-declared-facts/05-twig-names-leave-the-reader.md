@@ -2,7 +2,7 @@
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-05-twig-names-leave`
 **Initiative:** [Declared facts](index.md), deliverable 05 of the
-[implementation plan](implementation-plan.md#05--the-seven-twig-names-leave-the-reader)
+[implementation plan](implementation-plan.md#the-existing-contracts)
 **Milestone:** none assigned
 **Deliverable:** seven names leave the arm of `callWrite`; a field that loses its credit gets a gap with the name
 and the reason; the list of the records that leave Protected
@@ -35,28 +35,12 @@ contract proposes. *From 01*, *from 03*, *from 04*: built by that deliverable, n
 
 ## Status: deferred
 
-**Deferred by the owner's decision of 2026-12-28.** Nothing of this contract is built now
-([the core](implementation-plan.md#the-core-to-build-now), [deferred](implementation-plan.md#deferred)).
+**Deferred by the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
 
-**Why.** 05 only withdraws credits, and some of them are right. On 800 generated pages it costs 228 `encoded`
-records, and without [#864](https://github.com/zazzcode/zazzles/issues/864) nothing comes back for them.
-
-**The measurement that reopens it.** 04 is built, and its count for decision 7 is small.
-
-**Stale, to redo before this contract is built.** The body below is kept as it was written and is not corrected.
-
-- **01 no longer ships what this contract uses.** In the core, 01 has the kind `encodes` and six rows of PHP. The
-  package step and the version step of the lookup, the ranges, `Also`, `LockedPackage`, the function `Package`
-  of the reference, `FactMissDetail`, the kind `writes` and the seven Twig rows move into the deferred work
-  ([what the core changes](implementation-plan.md#what-the-core-changes-in-the-contracts)). The first deliverable with a row of a
-  package builds them.
-- **08 has taken over the shared parts:** the writer of the run summary in `pipeline.go`, the constant of its
-  version, `factstest` with the conformance test of `langphp`, the two lines of `TestArchitectureBaseline`, and
-  the comparison of records. The collector of misses is not built in the core.
-- **The base and the gates change:** the stack is 09, 07, 01, 02, 03, 08. The branch, the parent, the start
-  gates and the prompt are set again when the contract is reopened.
-- **In this contract:** the gap text rests on `FactMissDetail`, and the list of records on the comparison of
-  04's D-10. Both are then where the reopened 04 and 08 leave them.
+The Twig path changes no status, or only withdraws credits, and it rests on the design of 01, which is
+superseded. It reopens when the baseline shows Twig pages on which a checked row would give a field its
+place, or [#864](https://github.com/zazzcode/zazzles/issues/864) is built. It needs rework before then.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
 
 ## 0. Capability
 
@@ -66,7 +50,7 @@ After 04 the seven names `date`, `length`, `number_format`, `url_encode` (filter
 `csrf_token` (functions) are checked rows. Where a row binds, the record names it. Where no row binds, the arm of
 `callWrite` still credits the name by its spelling: in a project without a lock file, at a version that nobody
 checked, and when two packages have a row. That is the credit that
-[the safety rule](implementation-plan.md#s3--the-safety-rule) forbids: a row never credits on a range.
+[the safety rule](implementation-plan.md#the-existing-contracts) forbids: a row never credits on a range.
 
 ### What changes
 
@@ -91,10 +75,10 @@ has every class.
 
 - `AGENTS.md`, [design principles](../../../standards/design-principles.md) (required: its four principles and
   five questions bind this work) and [agent execution](../../../standards/agent-execution.md).
-- The plan: [S3](implementation-plan.md#s3--the-safety-rule), [S4](implementation-plan.md#s4--a-miss-is-never-silent),
-  [S9](implementation-plan.md#s9--the-standards-wording), [S11](implementation-plan.md#s11--existing-tests),
-  [deliverable 05](implementation-plan.md#05--the-seven-twig-names-leave-the-reader) and
-  [what is measured](implementation-plan.md#what-is-measured-before-and-after).
+- The plan: [S3](implementation-plan.md#the-existing-contracts), [S4](implementation-plan.md#the-existing-contracts),
+  [S9](implementation-plan.md#the-standards), [S11](implementation-plan.md#the-existing-contracts),
+  [deliverable 05](implementation-plan.md#the-existing-contracts) and
+  [what is measured](implementation-plan.md#findings-metrics).
 - The design: [slice 2](../../../proposals/unread-code-facts-implementation.md#slice-2-the-twig-names-leave-the-reader),
   [what the lookup does](../../../proposals/unread-code-facts-implementation.md#what-the-lookup-does) ("a miss is
   never silent") and
@@ -198,7 +182,7 @@ and its protection is not `raw`), and only for a marked field. The record keeps 
 **Why these places.** The note is with the render, through the pointer `read` that every copy of a layout
 shares (*code*). So the copies in `loop`, `block` and `other` need no change, and a copy that is thrown away
 loses nothing. Nothing is carried through `twigWrite` or through the data of a name. That is the form that
-[S6](implementation-plan.md#s6--how-a-row-reaches-the-record-of-a-twig-field) chose for the rows, for the same
+[S6](implementation-plan.md#deferred) chose for the rows, for the same
 reason.
 
 **Why "would have kept" and not "was known".** `HTMLPlacement.Context()` reports a known place inside a tag
@@ -211,7 +195,7 @@ so "the first such output" is well defined.
 
 | Limit | What happens | Why it is accepted |
 | --- | --- | --- |
-| **A reason through a name.** `{% set n = items\|length %}{{ n }}<p>{{ q }}</p>`: the place is lost at `{{ n }}`, which has no call | `q` is `unknown` with the gap of today, and without the gap that names the filter. The miss is in `misses` of the run and in the trial's output | Carrying a reason through a name means a field in `twigWrite` or in the data of a name, through `open`, `branch`, `close`, `forget` and `loop`. The design refused that for the rows. The plan states it as a limit ([S4](implementation-plan.md#s4--a-miss-is-never-silent)), and 05 files the issue |
+| **A reason through a name.** `{% set n = items\|length %}{{ n }}<p>{{ q }}</p>`: the place is lost at `{{ n }}`, which has no call | `q` is `unknown` with the gap of today, and without the gap that names the filter. The miss is in `misses` of the run and in the trial's output | Carrying a reason through a name means a field in `twigWrite` or in the data of a name, through `open`, `branch`, `close`, `forget` and `loop`. The design refused that for the rows. The plan states it as a limit ([S4](implementation-plan.md#the-existing-contracts)), and 05 files the issue |
 | **A second cause in the same expression.** `{{ (items\|length) ~ mystery() }}`: the output would not be read with a bound row either | The fields after it get the gap. Its text says that the output was not read and that the lookup missed. It does not say that the miss is the only cause | Telling the two apart needs a second evaluation of the expression |
 | **A second cause later.** `{{ items\|length }}{{ mystery() }}<p>{{ q }}</p>` | `q` was `unknown` at the base, because of `mystery()`. It gains the gap. A lock file does not bring a credit there | The gap is true: the first place where the page lost its place is that call. The list shows such a record in a class of its own |
 
@@ -270,7 +254,7 @@ known. A new kind of gap would be a new saved word for the same fact. The detail
 - **Expected to fail:** only tests that 04 added. They are in the table below.
 - **If a test that existed before 04 fails,** or `TestArchitectureBaseline` would change its golden file: stop.
   That change gets a draft of its own with the test change alert, and the owner decides it
-  ([S11](implementation-plan.md#s11--existing-tests)).
+  ([S11](implementation-plan.md#the-existing-contracts)).
 
 That no older expectation changes was read and not run. The seven names stand at three places of the tests and
 fixtures of `scan/` (*code*, searched at `fb85dfe7b`), and the
@@ -317,7 +301,7 @@ before and after; the call and the reason of the miss; the class.
 - **Known from the review of this contract,** on 800 generated pages with one of three calls before each page
   and no lock file, of 2143 records: 228 in class A, 78 in class B, 2 in class C. The builder states its own
   numbers from `TestTwigFactsChangeNoRecord`.
-- **Expected on the samples** ([plan](implementation-plan.md#what-is-measured-before-and-after)): on the fixtures
+- **Expected on the samples** ([plan](implementation-plan.md#findings-metrics)): on the fixtures
   none. On vuln-symfony as it is none: the place is lost at the Encore call before every field. On the copy that
   requires the Encore bundle the numbers that 04 stated before its run.
 - **No record moves toward Protected,** and none is lost: the comparison fails on a record that is gone or new.
@@ -532,7 +516,7 @@ other way is to let `apply` ask the lookup for these names in 05. Then 05 withdr
 count of 04 shows, and the thirty other names of that function still credit by spelling.
 
 **Settled by the plan:** the gap names the package, from the miss detail of 01. "A reason through a name" is a
-stated limit of [S4](implementation-plan.md#s4--a-miss-is-never-silent), and 05 files the issue for it.
+stated limit of [S4](implementation-plan.md#the-existing-contracts), and 05 files the issue for it.
 
 ## 11. Run log
 

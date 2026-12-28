@@ -1,7 +1,7 @@
 # Declared facts 03 — The saved fields, both readers and the report
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-03-saved-fields`
-**Initiative:** [Declared facts](index.md), the fifth deliverable of [the core](implementation-plan.md#what-the-core-is)
+**Initiative:** [Declared facts](index.md), the fifth deliverable of [the core](implementation-plan.md#the-existing-contracts)
 **Milestone:** none assigned
 **Deliverable:** the saved fields `declared_facts` and `declared_fact_table`, accepted and checked by both saved readers,
 shown by the HTML and text views, described in the schema, the user pages and the architecture pages
@@ -15,7 +15,7 @@ shown by the HTML and text views, described in the schema, the user pages and th
 **Review:** Opus, because the work follows the form of the sensitive-field fields, which exists
 ([specifications to write](implementation-plan.md#specifications-to-write))
 
-[0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) · [3 Scope](#3-scope) ·
+[Status: deferred](#status-deferred) · [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) · [3 Scope](#3-scope) ·
 [4 Decisions](#4-decisions): [types](#d-1--the-saved-types) · [reader checks](#d-2--what-both-readers-check) ·
 [where the checks live](#d-3--where-the-checks-live) · [the line](#d-4--the-line-in-the-report) ·
 [what stays](#d-5--what-does-not-change) · [documents](#d-6--the-documents) · [data trace](#the-trace-of-the-data) ·
@@ -28,6 +28,13 @@ shown by the HTML and text views, described in the schema, the user pages and th
 **How statements are marked.** *Code*: read in this checkout at `fb85dfe7b`. *New*: a name that this deliverable
 creates. *From 01*: a name that [deliverable 01](01-table-and-lookup.md) creates (unmerged, on
 `scan-declared-facts-01-table`).
+
+## Status: deferred
+
+**Deferred by the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
+
+It waits until a reader of a report needs the row named in the record. No such user exists yet.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
 
 ## 0. Capability
 
@@ -55,9 +62,9 @@ or existing test changes. That is acceptance criterion 12.
 - [01](01-table-and-lookup.md): [D-1](01-table-and-lookup.md#d-1--what-01-builds-of-the-types),
   [D-5](01-table-and-lookup.md#d-5--the-export-the-digest-and-the-page) and
   [the seam](01-table-and-lookup.md#the-seam-what-02-03-07-and-08-rely-on).
-- The plan: [S1](implementation-plan.md#s1--the-types), [S4](implementation-plan.md#s4--a-miss-is-never-silent),
-  [S5](implementation-plan.md#s5--the-saved-fields), [S9](implementation-plan.md#s9--the-standards-wording) (the table
-  "which deliverable lands which block"), [03](implementation-plan.md#03--the-saved-fields-both-readers-and-the-report),
+- The plan: [S1](implementation-plan.md#the-row-and-the-table), [S4](implementation-plan.md#the-existing-contracts),
+  [S5](implementation-plan.md#deferred), [S9](implementation-plan.md#the-standards) (the table
+  "which deliverable lands which block"), [03](implementation-plan.md#the-existing-contracts),
   [user documentation](implementation-plan.md#user-documentation).
 - The design: [the saved result, the report and the Agent](../../../proposals/unread-code-facts-implementation.md#the-saved-result-the-report-and-the-agent),
   and the proposed wording for
@@ -177,7 +184,7 @@ what the [data rule](../../../standards/scan-design.md#saved-records-are-contrac
 - 01 and 02 finished their review passes, and this branch starts from the tip of 02
   ([review before stacking](../../../standards/pr-process.md#review-before-stacking)).
 - [Decision 1](implementation-plan.md#decisions-for-the-owner) is a yes. Without it 01 is not built, and 03 has nothing
-  to refer to. The core itself is decided ([the state after the pivot](implementation-plan.md#the-state-after-the-pivot)).
+  to refer to. The core itself is decided ([the state after the pivot](implementation-plan.md#decisions-for-the-owner)).
 - **If 01 changed `NameOrigin`, the saved words or the form of an ID in its review,** sections
   [D-1](#d-1--the-saved-types) and [D-2](#d-2--what-both-readers-check) of this page are brought into agreement first,
   with an entry in section 13.
@@ -225,7 +232,7 @@ DeclaredFactTable *DeclaredFactTable `json:"declared_fact_table,omitempty"`
 | `uses[].declared_facts` | Every row that the reader used while it worked out what the record says. It does not say that the result rests on rows alone. Each row stands once in a record |
 | `id` | The ID of the row, such as `php/function/htmlspecialchars/encodes` |
 | `kind` | The saved word of the kind, such as `writes` |
-| `origin` | Where the name comes from: `ecosystem`, `namespace`, `symbol` and `proof`. A row of a package will add its package, its version and the line of the lock file. No row of [the core](implementation-plan.md#the-core-to-build-now) has a package, so those members do not exist yet |
+| `origin` | Where the name comes from: `ecosystem`, `namespace`, `symbol` and `proof`. A row of a package will add its package, its version and the line of the lock file. No row of [the core](implementation-plan.md#the-existing-contracts) has a package, so those members do not exist yet |
 | `at` | The call or the name that the fact was applied to |
 | `declared_fact_table` | Which table the scan used. Absent in a scan that never asked the table |
 | `version` | The version of the form of this summary and of the table's export. It is 1. The first writer, 08, defines the constant and sets it |
@@ -242,7 +249,7 @@ first writer, adds it beside the code that sets it.
 ### D-2 · What both readers check
 
 **Decision.** The same rules in both readers, each with a rule name that the corpus uses. They are structure only
-([S5](implementation-plan.md#s5--the-saved-fields)).
+([S5](implementation-plan.md#deferred)).
 
 "A saved word" is a text of 1 to 256 bytes in which no character is a control character: none below U+0020, not
 U+007F, and none from U+0080 to U+009F. The limit keeps one entry on one line of the text view and keeps a damaged file
@@ -313,9 +320,9 @@ an abstraction for one use. The corpus keeps the copies equal.
 
 **Decision.** The HTML and text views show one line on a record for each entry of `declared_facts` that they can
 describe, and one plain line for each entry that they cannot describe. The words about what a row states
-come from the row of this build ([S5](implementation-plan.md#s5--the-saved-fields)).
+come from the row of this build ([S5](implementation-plan.md#deferred)).
 
-**A report of another table gets the plain line,** as [S5](implementation-plan.md#s5--the-saved-fields) now says. A saved report can come from a build whose
+**A report of another table gets the plain line,** as [S5](implementation-plan.md#deferred) now says. A saved report can come from a build whose
 table differs: a row was added, or a row changed after a new check. `schema_version` does not change with the
 table. Describing such an entry with this build's row would state a check that the scan did not rest on
 ([invariant 7](#2-invariants)). So the line has two forms:
@@ -371,7 +378,7 @@ lines of a use, and the text view and the template both print them.
 
 ### D-6 · The documents
 
-Each block lands as [S9](implementation-plan.md#s9--the-standards-wording) assigns it to 03. Every sentence must be true
+Each block lands as [S9](implementation-plan.md#the-standards) assigns it to 03. Every sentence must be true
 on the day 03 merges: the fields are accepted, and no scan writes them yet.
 
 | Document | Change |
@@ -416,7 +423,7 @@ As [saved records are contracts](../../../standards/scan-design.md#saved-records
 | The two forms of the line, and the text keys `declared-fact=`, `at=`, `states=`, `checked=`, `described=` | 08 (its guide and its tests) |
 | The corpus `scan/cli/testdata/declared-facts/mutations.json` | A deliverable that adds a member adds its cases there |
 
-**What later deliverables keep** ([S5](implementation-plan.md#s5--the-saved-fields)): a deliverable that writes entries
+**What later deliverables keep** ([S5](implementation-plan.md#deferred)): a deliverable that writes entries
 from a new place adds no member and changes the meaning of none. A new kind is a new word, which both readers accept
 already. A new member of an origin, such as `module`, is added to both readers, the schema and the corpus in one change.
 
@@ -649,9 +656,9 @@ its [start gates](#start-gates).
 
 | Question | Settled by |
 | --- | --- |
-| The line for a report of another table: plain, not described | [S5](implementation-plan.md#s5--the-saved-fields) |
-| No rule ties the two fields to each other | [S4](implementation-plan.md#s4--a-miss-is-never-silent) and S5 |
-| The first writer writes the summary and defines the constant of `version`, which is 1. In the core that is 08 | S4, S5 and [the core](implementation-plan.md#what-the-core-changes-in-the-contracts) |
+| The line for a report of another table: plain, not described | [S5](implementation-plan.md#deferred) |
+| No rule ties the two fields to each other | [S4](implementation-plan.md#the-existing-contracts) and S5 |
+| The first writer writes the summary and defines the constant of `version`, which is 1. In the core that is 08 | S4, S5 and [the core](implementation-plan.md#the-existing-contracts) |
 
 ## 11. Run log
 
@@ -720,7 +727,7 @@ model: Fable, on the lead's instruction). Before approval and before any build.
 | The reconciled plan | D-4, start gates, section 10 | No open question | S4 and S5 settle all three |
 
 **2026-12-28, the core** (the author, model: Fable, on the lead's instruction, after the owner approved
-[the core](implementation-plan.md#the-core-to-build-now)). Before approval and before any build.
+[the core](implementation-plan.md#the-existing-contracts)). Before approval and before any build.
 
 | Section | Change | Reason |
 | --- | --- | --- |

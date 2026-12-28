@@ -11,7 +11,7 @@ situations in a more general and flexible way across language". The proposal's
 [inventory](../evaluation/unread-code-facts-inventory.md), which was read at `f726a044b`.
 
 **The state of 2026-12-27.** #788 and #856, called drafts below, were merged on 2026-12-28
-([what moved since the proposal](../specifications/initiatives/scan-declared-facts/implementation-plan.md#what-moved-since-the-proposal)).
+([what moved since the proposal](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)).
 Every existing package, type, function and path named here was checked on `stage` at
 `3fe716b27`. [#786](https://github.com/zazzcode/zazzles/pull/786) and
 [#779](https://github.com/zazzcode/zazzles/pull/779) are merged there. Two drafts are not. The
@@ -36,7 +36,7 @@ is stacked on it and has the approved change of eight test expectations. It was 
   package family that this page first proposed
   ([the files](#the-files-their-size-and-the-lookup)).
 - **Decided by the owner, 2026-12-28: a small core first.** "I'm good with your recommendations."
-  [The core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-core-to-build-now)
+  [The core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)
   is the findings baseline, the proof for a PHP builtin
   ([#809](https://github.com/zazzcode/zazzles/issues/809)), the table with its lookup, the
   standard, the saved fields, and the PHP builtins as the first rows. This supersedes
@@ -82,7 +82,7 @@ show why it is built.
    "we have to demonstrate this new feature improves finding quality". True positives, the
    accuracy of Protected and false positives hold or improve on the sample applications.
    - *Measure:* judged scans at
-     [the baseline and the checkpoints](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-baseline-the-checkpoints-and-the-pass-rule).
+     [the checkpoints](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-checkpoints).
    - *Size:* small on these samples. In [the census](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-gap-census)
      a library or builtin call is a listed blocker on 33 of 985 Review records. Most missed
      weaknesses are of a kind with no check in that language, which no row adds.
@@ -174,7 +174,7 @@ not read: a function of a package, a class of a framework, a builtin of the lang
   unread code stands in one list of "known exceptions, not yet proven", with what happens to
   it. A new name that credits is added only as a row.
 - **The first slice. Superseded 2026-12-28** by
-  [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-core-to-build-now),
+  [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts),
   whose first rows are PHP builtins. As first recommended, it
   builds the table, the lookup and the reading of `composer.lock`, with
   seven rows: what seven Twig filters and functions of `twig/twig` and `symfony/twig-bridge`
@@ -192,7 +192,7 @@ Each decision is one question with a yes or a no. The last column names the sect
 first. The format is not in the list: [the owner decided it](#outcome).
 
 **The second column is the state on 2026-12-28,** from the plan's
-[state after the pivot](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-state-after-the-pivot).
+[decisions for the owner](../specifications/initiatives/scan-declared-facts/implementation-plan.md#decisions-for-the-owner).
 "Waits" means that the core does not need the answer. The other columns are as first asked, with
 [the slice numbers of this page](#the-first-slice-and-the-trial). The plan has added decisions of
 its own, and it governs what is asked next.
@@ -202,7 +202,7 @@ its own, and it governs what is asked next.
 | 1 | **Open.** Blocks the core: 01, 02 and 08 | May a checked row credit a protection from code that the scanner did not read? | Yes | The seven crediting kinds are built. One sentence of `tracing.md` and one of `scan-design.md` are rewritten | The table holds only the three kinds that add a record. No slice of this plan is built as written | [Decision 1 in full](#decision-1-in-full-a-credit-from-code-that-was-not-read) |
 | 2 | Waits with 04 | Is the lock file of the project that owns a template enough proof for a name that has no import, such as a Twig function? | Yes | Slice 1 reads `composer.lock`. When two locked packages have a row for one name, there is no fact. A package without a row that registers the same name is a stated limit | A Twig function or filter of a package can never get a crediting row. Such names stay in the reader as known exceptions | [From a name to its package](#from-a-name-to-its-package) |
 | 3 | Waits with 04 | Must a crediting row of a package have a locked or exact version of the project, as a rule? | Yes | A row never credits on a range. What happens to the credits that a project without a lock file has today is decision 7 | A row credits whatever version the project has. The checked range of a row then means nothing | [The safety rule](#the-safety-rule) |
-| 4 | **Answered 2026-12-28: no.** The owner approved the smaller core, which starts with 09 | Is slice 1 the first thing to build: the table, the lookup, the reading of `composer.lock` and seven Twig rows, with no change of a status? | Yes. **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-core-to-build-now) | A session builds it when #788 and #856 are merged | Nothing is built. The owner names another first step | [The first slice and the trial](#the-first-slice-and-the-trial) |
+| 4 | **Answered 2026-12-28: no.** The owner approved the smaller core, which starts with 09 | Is slice 1 the first thing to build: the table, the lookup, the reading of `composer.lock` and seven Twig rows, with no change of a status? | Yes. **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts) | A session builds it when #788 and #856 are merged | Nothing is built. The owner names another first step | [The first slice and the trial](#the-first-slice-and-the-trial) |
 | 5 | Waits with 04. The first kind of the core is `encodes` | May the kind `writes` be the first kind, although only the PHP reader has names for it today? | Yes | The contract of slice 1 records the exception, with the second reader that is expected | The first slice must be a kind with names in two languages, such as `encodes`. The Twig names stay in the reader | [`writes` in the plan](unread-code-facts-implementation.md#writes) |
 | 6 | **Open.** Blocks the core: 08 | May slice 1 add two lines to the existing test `TestArchitectureBaseline`, so that its report digest is taken without the two new saved fields? | Yes | The golden file of that test does not change, and no expectation changes | Slice 1 stops before it starts: how the table is saved needs another decision | [Slice 1 in the plan](unread-code-facts-implementation.md#slice-1-the-table-the-lookup-and-the-lock-file-proof) |
 | 7 | Waits with 05 | Shall the removal of the reader's own list for the seven names (slice 2) wait for the count of slice 1 and a decision of its own? | Yes | Slice 1 keeps today's credits. The owner then sees how many credits rest on a spelling alone, and decides slice 2 | Slices 1 and 2 are one change. A project without a lock file loses the credits of these seven names at once, without a count | [The first slice and the trial](#the-first-slice-and-the-trial) |
@@ -509,7 +509,7 @@ and the 1,008 occurrences of operations move last or never. Three things keep th
 a row only where the general rule cannot do the job without a name; no row for one sample
 application; and `TestDeclaredFactsCount`, which holds the number of rows for each kind and
 language group, so that growth is visible in review. The plan says
-[when a file may be split](../specifications/initiatives/scan-declared-facts/implementation-plan.md#s1--the-types):
+[when a file may be split](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts):
 only above 750 lines, and only with the owner's approval.
 
 **Performance.** The rows are compiled into the binary. On the first lookup they are put once
@@ -727,7 +727,7 @@ the table against the general method: the model that reads the source of the cal
 ## The first slice and the trial
 
 **Superseded 2026-12-28.** The owner approved
-[a smaller core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-core-to-build-now)
+[a smaller core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)
 in place of this order, because the first slice changes no result and
 [the census](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-gap-census)
 gave a low ceiling. The text below is the first recommendation, kept with its reasoning. Its

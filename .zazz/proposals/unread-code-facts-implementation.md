@@ -20,12 +20,12 @@ samples; and the general rule comes first, with the table as the last layer.
 
 | Part of this page | State |
 | --- | --- |
-| [The types](#the-types), [the ten kinds](#the-ten-kinds), [the lookup](#from-a-name-to-its-row), [the binding in each reader](#binding-in-each-reader), [the tests](#the-tests) | **Design reference.** The core builds [only a part](../specifications/initiatives/scan-declared-facts/implementation-plan.md#what-the-core-changes-in-the-contracts) |
-| [The proposed wording](#proposed-wording-for-standards-and-architecture-documents) | **Design reference,** as amended by [the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#s9--the-standards-wording) and [contract 02](../specifications/initiatives/scan-declared-facts/02-standard-and-known-exceptions.md) |
-| [The slices](#the-slices), their order, their files and the size of the first one | **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-core-to-build-now). The seven Twig rows and `composer.lock` are [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred). The PHP builtins come first |
+| [The types](#the-types), [the ten kinds](#the-ten-kinds), [the lookup](#from-a-name-to-its-row), [the binding in each reader](#binding-in-each-reader), [the tests](#the-tests) | **Design reference.** The core builds [only a part](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts) |
+| [The proposed wording](#proposed-wording-for-standards-and-architecture-documents) | **Design reference,** as amended by [the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-standards) and [contract 02](../specifications/initiatives/scan-declared-facts/02-standard-and-known-exceptions.md) |
+| [The slices](#the-slices), their order, their files and the size of the first one | **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts). The seven Twig rows and `composer.lock` are [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred). The PHP builtins come first |
 | Rows files by package family | **Superseded** by the owner's decision of 2026-12-28: one rows file for each language. [Files and names](#files-and-names) is corrected |
 | The move of this page into `initiatives/declared-facts/` | **Superseded.** The directory is `initiatives/scan-declared-facts/`, and this page stays here |
-| #788, #856 and #781 as open drafts | **Done.** All are merged ([what moved](../specifications/initiatives/scan-declared-facts/implementation-plan.md#what-moved-since-the-proposal)) |
+| #788, #856 and #781 as open drafts | **Done.** All are merged ([what moved](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)) |
 
 **What was checked on 2026-12-27, and where.** Existing packages, types, functions and paths were checked on
 `stage` at `3fe716b27`. [#786](https://github.com/zazzcode/zazzles/pull/786)

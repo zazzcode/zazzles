@@ -2,7 +2,7 @@
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-04-twig-lock-proof`
 **Initiative:** [Declared facts](index.md), deliverable 04 of the
-[implementation plan](implementation-plan.md#04--the-lock-file-proof-in-the-twig-reader)
+[implementation plan](implementation-plan.md#the-existing-contracts)
 **Milestone:** none assigned
 **Deliverable:** the reader of `composer.lock`, the reference for a Twig name, the lookup in `callWrite`, the rows
 in the records of a render, the collector of misses, the conformance programs, the two lines of
@@ -37,30 +37,12 @@ initiative builds. It does not exist at `fb85dfe7b`, and its final form is that 
 
 ## Status: deferred
 
-**Deferred by the owner's decision of 2026-12-28.** Nothing of this contract is built now. The owner approved a
-small core (09, 07, 01, 02, 03, 08), and the lock-file path of the Twig reader is not in it
-([the core](implementation-plan.md#the-core-to-build-now), [deferred](implementation-plan.md#deferred)).
+**Deferred by the new plan on 2026-12-28.** Written for the earlier plan, which is in git at commit `e5306342e`.
 
-**Why.** 04 changes no status. The verified census gives the Twig rows no measured gain on the samples.
-
-**The measurement that reopens it.** The baseline of 09 shows Twig pages on samples, other than vuln-symfony, on
-which a checked row would give a field its place. Or [#864](https://github.com/zazzcode/zazzles/issues/864) is
-built: then 04 and 06 are what its gain needs.
-
-**Stale, to redo before this contract is built.** The body below is kept as it was written and is not corrected.
-
-- **01 no longer ships what this contract uses.** In the core, 01 has the kind `encodes` and six rows of PHP. The
-  package step and the version step of the lookup, the ranges, `Also`, `LockedPackage`, the function `Package`
-  of the reference, `FactMissDetail`, the kind `writes` and the seven Twig rows move into the deferred work
-  ([what the core changes](implementation-plan.md#what-the-core-changes-in-the-contracts)). The first deliverable with a row of a
-  package builds them.
-- **08 has taken over the shared parts:** the writer of the run summary in `pipeline.go`, the constant of its
-  version, `factstest` with the conformance test of `langphp`, the two lines of `TestArchitectureBaseline`, and
-  the comparison of records. The collector of misses is not built in the core.
-- **The base and the gates change:** the stack is 09, 07, 01, 02, 03, 08. The branch, the parent, the start
-  gates and the prompt are set again when the contract is reopened.
-- **What this contract then owns again, or takes from 08 as built:** it adds the package rows and the Twig
-  generator to what 08 left, and it builds the collector of misses, because a row of a package can miss.
+The Twig path changes no status, or only withdraws credits, and it rests on the design of 01, which is
+superseded. It reopens when the baseline shows Twig pages on which a checked row would give a field its
+place, or [#864](https://github.com/zazzcode/zazzles/issues/864) is built. It needs rework before then.
+See [the existing contracts](implementation-plan.md#the-existing-contracts) in the new plan.
 
 ## 0. Capability
 
@@ -90,14 +72,14 @@ also makes the count for decision 7, with [arm T of the trial](#d-9--the-offline
 
 - `AGENTS.md`, [design principles](../../../standards/design-principles.md) (required: its four principles and
   five questions bind this work) and [agent execution](../../../standards/agent-execution.md).
-- The plan: [S2](implementation-plan.md#s2--the-lookup), [S3](implementation-plan.md#s3--the-safety-rule),
-  [S4](implementation-plan.md#s4--a-miss-is-never-silent), [S5](implementation-plan.md#s5--the-saved-fields),
-  [S6](implementation-plan.md#s6--how-a-row-reaches-the-record-of-a-twig-field),
-  [S7](implementation-plan.md#s7--binding-in-a-reader), [S9](implementation-plan.md#s9--the-standards-wording),
-  [S10](implementation-plan.md#s10--the-evidence-of-a-row), [S11](implementation-plan.md#s11--existing-tests),
-  [deliverable 04](implementation-plan.md#04--the-lock-file-proof-in-the-twig-reader),
+- The plan: [S2](implementation-plan.md#the-lookup-and-its-cost), [S3](implementation-plan.md#the-existing-contracts),
+  [S4](implementation-plan.md#the-existing-contracts), [S5](implementation-plan.md#deferred),
+  [S6](implementation-plan.md#deferred),
+  [S7](implementation-plan.md#the-existing-contracts), [S9](implementation-plan.md#the-standards),
+  [S10](implementation-plan.md#the-existing-contracts), [S11](implementation-plan.md#the-existing-contracts),
+  [deliverable 04](implementation-plan.md#the-existing-contracts),
   [the trial](implementation-plan.md#the-trial) and
-  [what is measured](implementation-plan.md#what-is-measured-before-and-after).
+  [what is measured](implementation-plan.md#findings-metrics).
 - The design, in the proposal's implementation plan:
   [what the reader hands in](../../../proposals/unread-code-facts-implementation.md#what-the-reader-hands-in),
   [what the lookup does](../../../proposals/unread-code-facts-implementation.md#what-the-lookup-does),
@@ -164,7 +146,7 @@ of `scan/cli` in the table,
 | `tools/factcheck/` | New file | The comparison of generated pages with the real Twig, for arm T |
 | `docs/scan/detection-capabilities/twig.md` | Modified | Which names are rows, and that a record names the row |
 | `docs/scan/README.md` | Modified | The link to `docs/scan/declared-facts.md` |
-| `.zazz/standards/analyzers.md` | Modified | The paragraph of "What Protected needs" that [S9](implementation-plan.md#s9--the-standards-wording) gives to 04 |
+| `.zazz/standards/analyzers.md` | Modified | The paragraph of "What Protected needs" that [S9](implementation-plan.md#the-standards) gives to 04 |
 | `.zazz/standards/index.yaml` | Modified | The entry of 02 gets the name `factstest/` |
 | `.zazz/architecture/analysis-packs.md`, or the page that 03 chose for declared facts | Modified | The design with the measured result |
 | `.zazz/evaluation/declared-facts-twig-results.md` | New | Every arm, passed or failed, and the count for decision 7 |
@@ -179,7 +161,7 @@ See [difference 3](#where-this-contract-differs-from-the-plan). No exception is 
 - `twigMarkupFunctions` and the two Encore names: [06](06-encore-rows.md).
 - A gap on a record for a miss. In 04 a miss costs no credit, so no record gets a gap. 05 adds it.
 - Any entry of the list of known exceptions. 04 removes none: the arm still credits the seven names by spelling
-  where no row binds ([S9](implementation-plan.md#s9--the-standards-wording)).
+  where no row binds ([S9](implementation-plan.md#the-standards)).
 - A row, a kind, a type of `analysis` or `analysispacks`, a saved reader, the report views.
 - `config/bundles.php`, the members `replace` and `provide` of a lock entry, and `vendor/`.
 - Arm M of the trial, any paid request, any download.
@@ -219,13 +201,13 @@ scan, and answers the function `Package` of the reference (*from 01*: `analysis.
 - **The role of the input** is an existing role word. No new role is invented.
 - **Names** are compared as they are written.
 
-**Why.** A crediting row needs a locked or exact version ([S3](implementation-plan.md#s3--the-safety-rule)). The
+**Why.** A crediting row needs a locked or exact version ([S3](implementation-plan.md#the-existing-contracts)). The
 lookup decides about ranges and packages. The reader only says what the two files state.
 
 ### D-2 · The one function that fills the reference
 
 **Decision.** One *new* method on `twigScope` returns the reference for a function or a filter node, or says
-that there is no proof. It is the origin function of [S7](implementation-plan.md#s7--binding-in-a-reader) for
+that there is no proof. It is the origin function of [S7](implementation-plan.md#the-existing-contracts) for
 Twig names. `callWrite` is its only caller in 04.
 
 It gives **no proof** in exactly the two cases in which `callWrite` returns nothing today (*code*):
@@ -271,7 +253,7 @@ through these names today. Taking them away is the owner's decision 7, made with
 
 ### D-4 · The rows of a render reach its records
 
-**Decision.** As [S6](implementation-plan.md#s6--how-a-row-reaches-the-record-of-a-twig-field) says, in three
+**Decision.** As [S6](implementation-plan.md#deferred) says, in three
 places:
 
 | Place | Change |
@@ -315,7 +297,7 @@ The counts by reason go to `misses` of `declared_fact_table` (*from 03*). 03 def
 and leaves the writer to 04. 04 adds no member.
 
 - **The version** of the summary is a *new* constant with the value 1. 03 defines the member and its meaning,
-  and 04, the first writer, defines the constant ([S4](implementation-plan.md#s4--a-miss-is-never-silent)). It
+  and 04, the first writer, defines the constant ([S4](implementation-plan.md#the-existing-contracts)). It
   stands beside the digest in `scan/internal/analysispacks`, in its own small file, so that every reader writes
   the same number.
 - **The reader** puts its summary into the report of its own runner: that version, the digest and the number
@@ -325,7 +307,7 @@ and leaves the writer to 04. 04 adds no member.
   runner reports and adds their counts by reason. No runner asked: no summary. The code there names no reader
   and no language.
 - **"Asked"** means at least one call of the lookup, whatever its answer
-  ([S4](implementation-plan.md#s4--a-miss-is-never-silent)).
+  ([S4](implementation-plan.md#the-existing-contracts)).
 
 The list with the template and the name is not saved. The trial prints it, one line for each miss
 ([D-9](#d-9--the-offline-arms-of-the-trial)).
@@ -334,7 +316,7 @@ The list with the template and the name is not saved. The trial prints it, one l
 count says how often a lookup missed, not how many names.
 
 **Why in the reader.** The lookup is a pure function and cannot count
-([S4](implementation-plan.md#s4--a-miss-is-never-silent)). The language runners work at the same time (*code*,
+([S4](implementation-plan.md#the-existing-contracts)). The language runners work at the same time (*code*,
 `pipeline.go`), so each reader keeps its own counts, and one place sums them.
 
 **What 08 keeps.** 08 counts the misses of PHP builtins into the same state of `phpSet`. It adds no second
@@ -562,7 +544,7 @@ If the builder finds that the summing place needs to know which reader counted, 
   missing. Before the
   branch starts, the lowest open draft still merges with `stage`.
 - **If 01 changed the origin after 03 was reviewed,** the reader tests of 03 run again on the combined head
-  first ([plan](implementation-plan.md#the-combined-check)).
+  first ([plan](implementation-plan.md#verification-and-review)).
 - **May be adapted:** names of new functions, fields and files inside the scope, and how a test is laid out.
   **May not:** the invariants, decisions D-1 to D-8, the scope, the meaning of a test, the pass rule of the trial.
 - The local changes of arms T and N are never committed. Each is undone before the next commit, and

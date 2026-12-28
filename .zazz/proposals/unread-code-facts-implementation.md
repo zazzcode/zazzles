@@ -25,14 +25,14 @@ there. Two drafts are not on `stage`:
   `twig_layout.go`, `twig_template.go`, `twig_known_test.go` and `twig_generated_test.go` in
   `scan/internal/langphp`, and the names `twigDeclared`, `twigRender` and
   `symfonyProject.requires` that the draft adds to other files, were checked on the branch
-  `fix-785-php-emitted-twig-markup` at `35c4154bf`. The plan writes "draft #788" at each of
+  `fix-785-php-emitted-twig-markup` at `31f505985`. The plan writes "draft #788" at each of
   them.
 - **[#856](https://github.com/zazzcode/zazzles/pull/856), the fixtures of #788.** It is stacked
   on #788, and the owner approved its test change. #788 alone fails eight cases of
   `TestSymfonyCoverageTwig` and `TestArchitectureBaseline`. #856 changes those eight
   expectations of two Symfony fixtures to `unknown` in the context `unknown`, because a raw
   field stands before each of them. It was read on the branch `fix-785-twig-strict-fixtures`
-  at `2a7bd533a`.
+  at `f4b347c5c`.
 
 **Slice 1 starts only when #788 and #856 are both merged.** If #788 changed in its review in the
 meantime, read the functions that this plan cites again before the contract of the slice is
@@ -109,7 +109,7 @@ The issues and pull requests of 2026-12-27, and what each teaches:
 | [#788](https://github.com/zazzcode/zazzles/pull/788) and [#856](https://github.com/zazzcode/zazzles/pull/856), drafts | The Twig reader that follows what a page writes, the two Encore names, and the approved change of eight expectations. A fact was a little wrong ("one element"), and a name counted only after the package was proven. Its three review passes are the history of slices 1 to 3 |
 | [#779](https://github.com/zazzcode/zazzles/pull/779), merged | The rule "keep and add": the values that are read go on, and what is not read becomes `unknown` with a gap |
 | [#781](https://github.com/zazzcode/zazzles/pull/781), a draft, and [#768](https://github.com/zazzcode/zazzles/issues/768) | A name spelled like the Flask application counted as that application. A root counts only when the files decide it |
-| [#864](https://github.com/zazzcode/zazzles/issues/864) | A PHP value with a declared scalar type can never be a `Twig\Markup` object. It is reading of the project's code, not a row. With the Encore rows it is what brings the credit of the sample vuln-symfony back |
+| [#864](https://github.com/zazzcode/zazzles/issues/864) | A PHP value with a declared scalar type can never be a `Twig\Markup` object. It is reading of the project's code, not a row. With the Encore rows it is expected to bring the sample vuln-symfony back to about 9 of 15 credited fields |
 | [#818](https://github.com/zazzcode/zazzles/issues/818), [#821](https://github.com/zazzcode/zazzles/issues/821) | Which directories are settled, and a prefix check whose base comes from the request. Neither is repaired by a row |
 | [#808](https://github.com/zazzcode/zazzles/issues/808), [#809](https://github.com/zazzcode/zazzles/issues/809) | A trusted name that a local, a parameter or a project function hides. Slice 4 can close #809. Slice 5 does a part of #808 |
 | [#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300) | A value from unread code can pass escaping. The general rule comes first, and `trusted_markup` only adds a name |
@@ -1597,6 +1597,7 @@ For every name that a slice wants to move:
 | `jsIndependentResults` in `scan/internal/langjs/call_effects.go` (56 names) | "This call reads no request source of its own." `independentCall` asks it for a call that already has no dependencies, so that the flow leaves out the gap `unknown_call_result`. It never drops a dependency | It is the suppression of a gap, not a fact that drops a dependency. `JSON.stringify`, `config.get` and `os.hostname` are in it. As rows of `independent` they would credit wrongly: `JSON.stringify({a: "<script>"})` keeps `<script>`. It is bound by `callResolution` already |
 | `conversionCallees` in `scan/internal/langjs/document_operand_checks.go` (6 names) | "The result is no object." It is used for the operand of a document query, where an object can be an operator | No kind says that. `JSON.stringify` is in it too |
 | `nativeCall` in `scan/internal/langjs/js_summary_witness.go` (10 names) | "The global of this name is called here." It is a binding check with `moduleBinds` and `cachedShadowed` | It is a part of the proof `language`, not a fact. The origin function of slice 5 replaces the check. Which of the names get a row is decided name by name |
+| `phpTextFunctions` in `scan/internal/langphp/twig_given.go` (draft #788, 41 names) | "The result is text and never a `Twig\Markup` object." A value made with one of these PHP builtins counts as text, so the fields after it keep their place | No kind says that. It is the PHP sibling of `conversionCallees`. It names `md5`, `strip_tags` and `htmlspecialchars` too: slice 4 moves those names in `callValues` and leaves this list as it is. It stays a known exception |
 | `phpPlainCalls` in `scan/internal/langphp/sql_facts.go` (9 occurrences) and `phpWitnessBuiltin` in `scan/internal/langphp/summary_witness.go` (13 occurrences) | The same PHP names, used for the facts of an SQL operand and for the witnesses of a helper | Each name is classified in slice 4. A name that has a row is read through the lookup there. The rest stays |
 
 ### The PHP lists, name by name
@@ -1727,7 +1728,7 @@ used, and how often a row was there and did not bind.
 A row of `writes` acts on a page through the place: the fields after the call keep their place.
 So the record that gains is not the record of the call. It is the record of a later field. This
 section says what the saved field means there and how the reference gets to that record. The
-functions are those of the draft #788 at `35c4154bf`.
+functions are those of the draft #788 at `31f505985`.
 
 **The meaning, in one sentence.** `declared_facts` of a Twig record lists every declared fact
 that the reader used in the render call in which the field got its place.
@@ -1748,7 +1749,7 @@ the list is surely complete without that.
 
 | Place | Change |
 | --- | --- |
-| `twigRender` in `scan/internal/langphp/twig.go` | It gets the list of the rows that gave a fact in this render: one `analysis.DeclaredFactRef` for each row, with the first call. One `twigRender` belongs to one render call, and every template of that render shares it: the included ones and the parents are read by the same `twigScope` |
+| `twigRender` in `scan/internal/langphp/twig.go` | It gets the list of the rows that gave a fact in this render: one `analysis.DeclaredFactRef` for each row, with the first call. One `twigRender` belongs to one render call, and every template of that render shares it: the included ones and the parents are read by the same `twigScope`. At `31f505985` it also holds what the reader found about includes (`unread`, `inside`), and `twigLayout` holds a pointer to it (`read`). The list is one more field beside those |
 | `callWrite` in `scan/internal/langphp/twig_write.go` | When `FactFor` gives a fact, it adds the reference to `t.render` and returns the value of the fact. For `WritesText` that is `twigWrite{plain: true}`, which is what the arm returns for the same name |
 | `settle` in `scan/internal/langphp/twig.go` | It runs for every field after the whole render was read and laid out. When the field has a place (`f.placed`), it adds the list of the render to `DeclaredFacts` of the record, each row once, sorted by its ID |
 
@@ -1783,8 +1784,8 @@ the list is surely complete without that.
 | A set that the layout carries beside the place, united where layouts join | It needs the rows of each output. An output that reads a name needs the rows behind the name, so the data of a name would have to carry rows through `open`, `branch`, `close`, `forget` and `loop`. Without that, the set of the layout is no more exact than the list of the render. With it, six places must unite sets: `output`, `other`, `block`, both walks of `loop` and the memo entry. One that is forgotten loses a row, and no test of today would fail |
 | Only in the report, by template | It is simpler still. It loses the link from a row to the records, and that link is what the field is for. It is the fallback if a review finds the list by render wrong |
 
-**Acceptance cases.** Each is a new fixture with a `composer.lock` that has `twig/twig` inside
-the range. `q` is a request value. In cases 2 to 6 the result of `q` must be the result of the
+**Acceptance cases.** Each is a project that the test writes inline, as `twigPageReport` does,
+with a `/composer.lock` that has `twig/twig` inside the range. `q` is a request value. In cases 2 to 6 the result of `q` must be the result of the
 commit before: read it there, and write it into the test. By reading, it is `encoded` in
 `html_text` in all of them.
 
@@ -1965,8 +1966,14 @@ test is the reason: see [slice 2](#slice-2-the-twig-names-leave-the-reader).
 
 - The generated page, the export, `factstest` with the generator for Twig functions and filters,
   the conformance test of `langphp`, and the script for `writes` under `tools/factcheck/`.
-- New fixtures of the slice's own, with a `composer.lock`. A new fixture is new coverage. It is
-  no change of an existing test.
+- New test projects of the slice's own, with a `composer.lock`. **They are written inline in the
+  tests,** as `twigPageReport` in `scan/internal/langphp/twig_emitted_html_test.go` writes its
+  projects: a name that starts with a slash is a file of the project, so `/composer.lock` is
+  one more entry. No directory is added under `scan/internal/langphp/testdata`.
+  `architectureFixtures` in `scan/cli/architecture_baseline_test.go` takes every directory
+  there, and every one under `testdata/symfony`, as a fixture of `TestArchitectureBaseline`. A
+  new directory would add a fixture to its golden file, which must stay as it is. A new test
+  project is new coverage. It is no change of an existing test.
 - The standard `declared-facts.md` with its list of known exceptions, and the
   [changes to the other documents](#proposed-wording-for-standards-and-architecture-documents).
 
@@ -1990,7 +1997,7 @@ test is the reason: see [slice 2](#slice-2-the-twig-names-leave-the-reader).
 | `scan/internal/analysis/analysis.go`, a new file for the reference and the origin, `saved.go`, `saved_wire.go` | The types and the two fields |
 | `scan/internal/langphp/twig_write.go` | `callWrite` asks the lookup first |
 | `scan/internal/langphp/twig.go` | `twigRender` keeps the rows of a render, and `settle` writes them to the records |
-| `scan/internal/langphp/`: a new file for the reader of `composer.lock`, a new test file, new fixtures under `testdata/` | The lock file, and the tests of the slice |
+| `scan/internal/langphp/`: a new file for the reader of `composer.lock`, and a new test file with its projects written inline. No new directory under `testdata/` | The lock file, and the tests of the slice |
 | `scan/internal/pipeline/pipeline.go` | Attach the table summary, beside the sensitive field summary |
 | `scan/internal/report/` | One line in the HTML and text views |
 | `agent/internal/codescan/wire_scan.go`, `wire_native.go`, `wire_report.go` | Accept and check the two fields |
@@ -2016,7 +2023,8 @@ table is saved.
 **Acceptance criteria.** Each one is a test. "As before" means the result of the commit before
 the slice.
 
-1. A new Symfony fixture whose `composer.lock` lists `twig/twig` at a version inside the range,
+1. A Symfony project, written inline in the test, whose `composer.lock` lists `twig/twig` at a
+   version inside the range,
    with the page `{{ items|length }}<p>{{ q }}</p>`: the record of `q` has the context
    `html_text`, the protection `encoded`, and one entry in `declared_facts` with the ID of the
    row, the proof `locked`, the version and the line of the lock file.
@@ -2055,7 +2063,8 @@ the slice.
     criterion 1 fails: the entry is missing. Without the seven names in the reader's arm, the
     test of criterion 3 fails: `q` is `unknown` in a project without a lock file.
 16. Every existing test passes. The only edit of an existing test file is the two lines in
-    `architecture_baseline_test.go`.
+    `architecture_baseline_test.go`. No directory is added under a tree that
+    `architectureFixtures` reads, so the golden file has no new fixture.
 
 **What must not change.**
 
@@ -2076,7 +2085,7 @@ this plan.
 | --- | --- | --- |
 | vuln-symfony as it is | Escaped Twig fields that are `encoded` and that are `unknown`; raw fields; records; records with an entry | As #788: 0 of 15 `encoded`, 3 raw, 22 records. No entry, because the place is lost at the Encore call in the head of the base template, before every field |
 | A copy whose `composer.json` requires the Encore bundle | The same. And with the arm off: the credits that are lost | As #788: 2 of 15 `encoded`, the first field of two pages. The sample uses `path` 29 times, the filter `date` 4 times and `asset` 3 times, and `path` is no row. State before the run how many of the 2 are lost with the arm off |
-| The new fixtures | Credits with an entry | Each credit of a render that used one of the seven names has its entry |
+| The new test projects | Credits with an entry | Each credit of a render that used one of the seven names has its entry |
 | A second Symfony application that was not read while the slice was built | The same as for the copy | Stated before the run |
 | Generated pages against the real Twig, with the arm off | Credits at a wrong place; raw records that changed; the number of different pages | 0 wrong credits, 0 changed raw records |
 | Every fixture of `langphp` | Records that differ from the commit before | None |
@@ -2124,7 +2133,7 @@ of the proposal.
   decides before slice 1 that the loss is acceptable without a count, the two can be one pull
   request, and then its measurement is that of slice 2.
 - *No existing expectation is known to change.* The tests and fixtures of `scan/` on the branch
-  of #856 at `2a7bd533a` use one of the seven names at three places. That was read. It was not
+  of #856 at `f4b347c5c` use one of the seven names at three places. That was read. It was not
   run.
 
 | Use | Where | Why nothing changes, by reading |
@@ -2137,7 +2146,9 @@ of the proposal.
   `go test ./scan/...`. If an existing test changes all the same, the slice stops, and the
   change gets its own draft with the test change alert, as #856 did
   ([protect existing tests](../standards/testing.md#protect-existing-tests-during-a-repair)).
-- *Acceptance.* The new fixtures of slice 1 keep their results, except those of its criteria 3
+- *New cases* are written inline in the tests, as in slice 1. No directory is added under
+  `testdata/`.
+- *Acceptance.* The test projects of slice 1 keep their results, except those of its criteria 3
   and 4: a project without a lock file, and a version outside the range, now give `unknown`
   with the gap. Those two tests state the behavior that this slice changes. Their change is a
   part of the owner's decision on this slice, and the pull request carries the test change
@@ -2154,7 +2165,7 @@ of the proposal.
    is a download. Without it the two rows have no check, and `TestDeclaredFactsValid` refuses
    them.
 2. **A change of two existing tests.** The two names are bound today by a `composer.json` with a
-   range. As rows they need a locked version. The numbers are of #788 at `35c4154bf`.
+   range. As rows they need a locked version. The numbers are of #788 at `31f505985`.
 
 | Test | What it has today | What would change |
 | --- | --- | --- |
@@ -2162,7 +2173,8 @@ of the proposal.
 | `TestTwigGeneratedPages` in `scan/internal/langphp/twig_generated_test.go` | `generatedTwigUses` gives every one of its 800 pages `twigEncoreComposer`, two of the known pieces call the Encore functions, and the test needs at least 200 credited outputs | The same lock file in the files of the test. Without it the pages with those pieces lose credits. Whether the count stays above 200 was not run |
 
 - *Scope.* Two rows of `symfony/webpack-encore-bundle` with `WritesBalancedMarkup`, checked
-  against the bundle at both ends of a range. `WritesOutput` gets its second value.
+  against the bundle at both ends of a range. The lock file of the two tests is one more inline
+  entry in their files, and new cases are inline too: no directory under `testdata/`. `WritesOutput` gets its second value.
   `twigMarkupFunctions` is removed. The draft with the test change comes first, and the owner
   approves its scope before any edit.
 - *Acceptance.* A function of the Encore bundle in HTML text keeps the place. In an attribute,
@@ -2188,14 +2200,14 @@ and 3 raw ones, in 22 records. No record is lost in any state, and raw stays raw
 | Slices 1 and 2 | The same as #788, in both forms of the sample | Expected |
 | Slice 3, the sample as it is | 0 of 15. The package is not declared, so the credit is rightly withheld | Expected |
 | Slice 3, a copy that requires and locks the package at a checked version | 2 of 15 | Expected |
-| #864 as well, on that copy | Up to 15 of 15, each with a place that was checked | Expected. An upper limit, not measured |
+| #864 as well, on that copy | About 9 of 15: the count that #788 had on such a copy before its rule for PHP values | Expected, not measured. #864 itself promises no number |
 
 **Three causes, and what repairs each.**
 
 | # | Cause on this sample | Repaired by | What the table does and does not do |
 | ---: | --- | --- | --- |
 | 1 | The Encore function in the head of the base template is not read. Nothing after it has a place | The checked rows for the Encore functions, in slice 3, once the lock file of the project proves the package | It gives the fields after the function their place back, as far as cause 2 allows: 2 of 15, by the measurement of #788. In the sample as it is, it gives nothing, and that is right. The sample, or a copy, must declare and lock the package |
-| 2 | 13 fields come after another field of an entity, or stand in a loop with one. Twig does not escape a `Twig\Markup` object, and the reader counts a PHP value as text only when it read every mention of it. A getter of an entity is a method of the project that is not read that far | **Not a row.** [#864](https://github.com/zazzcode/zazzles/issues/864) reads the project's own declarations: a value with a declared scalar type can never be a `Markup` object | Only one thing: the class `Twig\Markup` is declared once as trusted markup, so that the reader of #864 does not write the class name into its code. That row is in the example file `declared_facts_php_twig.go` of this plan, as a row of `trusted_markup`. It is an adding row and needs no version. No numbered slice builds it: it lands with #864 if #864 is built after slice 1, and with the later slice for `trusted_markup` otherwise |
+| 2 | 13 fields come after another field of an entity, or stand in a loop with one. For 7 of them it is the only cause. Twig does not escape a `Twig\Markup` object, and the reader counts a PHP value as text only when it read every mention of it. A getter of an entity is a method of the project that is not read that far | **Not a row.** [#864](https://github.com/zazzcode/zazzles/issues/864) reads the project's own declarations: a value with a declared scalar type can never be a `Markup` object | Only one thing: the class `Twig\Markup` is declared once as trusted markup, so that the reader of #864 does not write the class name into its code. That row is in the example file `declared_facts_php_twig.go` of this plan, as a row of `trusted_markup`. It is an adding row and needs no version. No numbered slice builds it: it lands with #864 if #864 is built after slice 1, and with the later slice for `trusted_markup` otherwise |
 | 3 | Other output that is not read, on ordinary Symfony pages | Rows, where a check allows it | See the next table. The sample itself uses none of the first three |
 
 **Other unread output that a row could decide.**
@@ -2207,13 +2219,28 @@ and 3 raw ones, in 22 records. No record is lost in any state, and raw stays raw
 | `form_start`, `form_end` | The same | No row. One opens a `form` element, and the other closes it. No value of `writes` says that | A new value, or reading of the pair |
 | `path`, `url` | `symfony/twig-bridge`, with `symfony/routing` | A row of `WritesText`, with `symfony/routing` in `Also` | Where the base URL and the host of the request context come from, in `symfony/http-foundation`. A run showed that the URL generator writes both as they are |
 
-**The answer to the owner's question.** The table alone does not bring the credit of `stage`
-back. With the Encore rows the sample goes from 0 to at most 2 of 15, and only when it declares
-and locks the package. That is the number that #788 measured on a copy with its own list of the
-two names: the rows replace that list and add no credit. With #864 as well the expectation is
-up to 15 of 15, this time each with a checked place. That is better than `stage`, which
-credited all 15 without knowing where they stand. Both numbers after slice 3 are expectations,
-not measurements.
+**Where the 9 comes from.** Before its rule for PHP values, #788 credited 9 of 15 on a copy
+with the Encore package. Its specification at `914c77471` names the causes of the other 6.
+The rule for PHP values then took 7 of the 9 away, and #864 is the repair for that rule. So
+the expectation with #864 is those 9 again.
+
+**The other 6 fields have causes of their own.** #788 said so when it still credited 9. Neither
+a row nor a declared type repairs them.
+
+| Fields | Cause | What would repair it | Could a row decide it? |
+| ---: | --- | --- | --- |
+| 2 | They stand in a loop with output that can be markup: `{{ comment.content \| raw }}`, a stored raw value, and `template_from_string(…)`, in `blog/post.html.twig` | Nothing should. A stored raw value can write `<script>`, and then the next field of the loop stands in a script | No. The caution is right. `stage` credits these fields, and that credit is rightly withheld |
+| 2 | They stand in a loop with a field between the attributes of a tag | [#832](https://github.com/zazzcode/zazzles/issues/832), a rule of the shared walk | No. It is reading of the page |
+| 1 | It comes after flash messages, which can be `Markup` objects | Reading what the project puts into the flash messages. No issue has this yet | No. It is code of the project |
+| 1 | It comes after a raw output of a name that this render call does not give | Reading that no render call gives the name. No issue has this yet | No. It is code of the project |
+
+**The answer to the owner's question.** No. The table and #864 together are expected to bring
+the sample back to the 9 of 15 of the earlier #788, not to the 15 of `stage`. The table alone
+gives at most 2 of 15, and only when the sample declares and locks the package: the rows
+replace the list of #788 and add no credit. Those 9 each have a checked place. That is what
+is better than `stage`: no credit without a known place. What is fewer is the count: `stage`
+credits 15, and at least the credit in the loop with the raw stored value is rightly withheld.
+Every number after slice 3 is an expectation, not a measurement.
 
 **As an acceptance target.** For slice 3 and for #864: on a copy of the sample that requires and
 locks the Encore package, report the count of credited escaped fields before and after, with
@@ -2589,7 +2616,7 @@ and many of these places do not prove where the name comes from. Each one is lis
   ([how far to trace, point 1](tracing.md#how-far-to-trace)).
 ```
 
-The list itself is the three tables of the inventory, with 150, 15 and 293 places. The
+The list itself is the three tables of the inventory, with 150, 19 and 293 places. The
 inventory says how the list was made complete, and what that does not make sure.
 
 The entry in `.zazz/standards/index.yaml`. The directory of the rows is a path, so that an edit
@@ -2972,7 +2999,7 @@ facts:
 ## Names that do not exist yet
 
 **Proposed in this plan.** None of these is declared in `scan/`, `internal/`, `agent/` or
-`tools/`, on `stage` at `3fe716b27` or on the branch of #788 at `35c4154bf`. Each name was
+`tools/`, on `stage` at `3fe716b27` or on the branch of #788 at `31f505985`. Each name was
 searched for there. The type for the classes of `independent` is `ResultClass`, because
 `ValueClass` is a constant of `parse`.
 
@@ -2989,7 +3016,7 @@ searched for there. The type for the classes of `independent` is `ResultClass`, 
 | Names in the readers | The origin function of each reader, and `ref`, `written`, `lockedPackage` and `twigPackageOf` in the examples of "do and do not". They have no fixed name yet |
 | A project file | `.zazzles/policies/declared-facts.yaml` |
 
-**In the draft #788, not on `stage`.** Read at `35c4154bf`. `scan/internal/langphp/twig_write.go`
+**In the draft #788, not on `stage`.** Read at `31f505985`. `scan/internal/langphp/twig_write.go`
 with `twigWrite`, `twigMarkupFunctions`, `twigCombined` and `callWrite`; `twig_layout.go` with
 `twigLayout`, its `output`, `loop`, `block` and `other`, and the memo `after` of a loop;
 `twig_template.go` with `twigFrame` and its `end`; in `twig.go` the type `twigRender`, the type
@@ -2998,7 +3025,7 @@ with `twigWrite`, `twigMarkupFunctions`, `twigCombined` and `callWrite`; `twig_l
 `TestTwigFieldAlone`. `scan/internal/parse/html_placement.go` with `parse.HTMLPlacement` is on
 `stage` since #786.
 
-**In the draft #856, not on `stage`.** Read at `2a7bd533a`. The eight changed expectations of
+**In the draft #856, not on `stage`.** Read at `f4b347c5c`. The eight changed expectations of
 `TestSymfonyCoverageTwig`, and the golden file of `TestArchitectureBaseline` for the fixtures
 `symfony/coverage` and `symfony/twig-raw`.
 
@@ -3025,4 +3052,4 @@ the binding of a name by the scopes of Python.
 - Where the base URL and the host of a Symfony request context come from. That decides whether
   `path` and `url` can be rows.
 - The line numbers of the inventory are those of `f726a044b`. The names of slice 1 and of the
-  PHP lists were read again at `3fe716b27` and `35c4154bf`.
+  PHP lists were read again at `3fe716b27` and `31f505985`.

@@ -11,11 +11,11 @@ Every existing package, type, function and path named here was checked on `stage
 `3fe716b27`. [#786](https://github.com/zazzcode/zazzles/pull/786) and
 [#779](https://github.com/zazzcode/zazzles/pull/779) are merged there. Two drafts are not. The
 Twig reader of [#788](https://github.com/zazzcode/zazzles/pull/788) was checked on the branch
-`fix-785-php-emitted-twig-markup` at `35c4154bf`: `twig_write.go`, `twig_layout.go`,
+`fix-785-php-emitted-twig-markup` at `31f505985`: `twig_write.go`, `twig_layout.go`,
 `twig_template.go` and their tests in `scan/internal/langphp`, and the names `twigDeclared`,
 `twigRender` and `symfonyProject.requires`. [#856](https://github.com/zazzcode/zazzles/pull/856)
 is stacked on it and has the approved change of eight test expectations. It was read at
-`2a7bd533a`.
+`f4b347c5c`.
 
 ## Outcome
 
@@ -158,7 +158,7 @@ scanner does not read, and `callValues` in `scan/internal/langphp/calls.go` give
 `encoded` or `sanitized` through `verifiedOutputProtection` in
 `scan/internal/langjs/xss_protection.go`, and no line of those packages is read. The two
 sentences and the code contradict each other today. The inventory lists every such place that
-was found: 150 places with names of the crediting kinds, 15 more that a check of the code
+was found: 150 places with names of the crediting kinds, 19 more that a check of the code
 added, and 293 places for the inputs, entries, access rules and data models of frameworks, of
 which some credit
 ([the list](../evaluation/unread-code-facts-inventory.md#every-place-that-can-credit-from-a-name-of-unread-code)).
@@ -188,7 +188,7 @@ adding rows, and the logic stays in one place.
 
 | Direction | Kinds that serve it | Example from this session |
 | --- | --- | --- |
-| **Fewer false positives:** a safe record is no longer in Review | `encodes`, `writes`, `contains`, `settled`, `independent`, `carries`, `stops` | With the two names of the Encore bundle, a Symfony sample that declares the bundle goes from 0 of 15 escaped Twig fields credited to 2 of 15 ([#788](https://github.com/zazzcode/zazzles/pull/788)). As rows they are slice 3. [The sample](#the-vuln-symfony-sample-15-escaped-twig-fields) says what brings the other 13 |
+| **Fewer false positives:** a safe record is no longer in Review | `encodes`, `writes`, `contains`, `settled`, `independent`, `carries`, `stops` | With the two names of the Encore bundle, a Symfony sample that declares the bundle goes from 0 of 15 escaped Twig fields credited to 2 of 15 ([#788](https://github.com/zazzcode/zazzles/pull/788)). As rows they are slice 3. [The sample](#the-vuln-symfony-sample-15-escaped-twig-fields) says what is expected to bring 7 more back, and why 6 stay in Review |
 | **Fewer misses:** a weak place gets a record, or is no longer called safe | `trusted_markup`, `operation`, `render` | A helper that returns a `SafeString` or a `Markup` object is credited as escaped today ([#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300)). A template text that is rendered in code has no record ([#801](https://github.com/zazzcode/zazzles/issues/801)) |
 
 The check of a row also finds wrong credits. Reading today's PHP lists against the language
@@ -450,6 +450,7 @@ fails on any other double.
 | `php_builtins.txt`: PHP's own names | `scan/internal/langphp/php_builtins.txt` | Stays. It is the list that the proof `language` uses | Never moves |
 | `jsIndependentResults`: 56 names | `scan/internal/langjs/call_effects.go` | **Stays, and is not the kind `independent`.** It means "this call reads no request source of its own". The flow asks it only for a call that already has no dependencies, to leave out the gap `unknown_call_result`. It never drops a dependency. `JSON.stringify` is in it, and `JSON.stringify({a: "<script>"})` keeps `<script>` | Not in this proposal |
 | `conversionCallees`: 6 names | `scan/internal/langjs/document_operand_checks.go` | **Stays.** It means "the result is no object", for a query operand. No kind says that | Not in this proposal |
+| `phpTextFunctions`: 41 names | `scan/internal/langphp/twig_given.go` (draft #788) | **Stays.** It means "the result is text and never a `Twig\Markup` object", so that the fields after such a value keep their place. No kind says that. It is on the list of known exceptions | Not in this proposal |
 | `pathTransformKinds`: a kind by the last member name | `scan/internal/parse/path_claims.go` | The receiver is bound by origin and not by its spelling. A row has no field for the shape of a path transformation yet, so the slice needs that decision first | Slice 7 |
 | The sensitive-fields policy | `internal/sensitivefields`, `.zazzles/policies/sensitive-data-fields.yaml` | Stays as it is. It is a file of the project, and it only adds records | Never moves |
 
@@ -693,8 +694,9 @@ That was read and not run, so the first step of slice 2 is to run it.
 | **T** | The rows only. The reader's arm is switched off by a local change that is not committed | Offline |
 | **M** | No rows. For each function or filter, one closed question with its source | 56 paid requests, by decision 10 |
 
-- **Samples.** vuln-symfony as it is, a copy that requires the Encore bundle, new fixtures with
-  a `composer.lock`, and generated pages against the real Twig. The generator reports how many
+- **Samples.** vuln-symfony as it is, a copy that requires the Encore bundle, new test projects
+  with a `composer.lock`, written inline in the tests, and generated pages against the real
+  Twig. The generator reports how many
   of its pages are different.
 - **The pass rule, fixed before the first run.** S passes when no status differs from the commit
   before, on every fixture and sample. T passes with no credit at a wrong place on the
@@ -722,27 +724,43 @@ records. No record is lost in any state, and raw stays raw.
 
 | State | Escaped fields that keep their credit | Measured or expected |
 | --- | --- | --- |
-| `stage` | 15 of 15, without checking the place: the defect of [#785](https://github.com/zazzcode/zazzles/issues/785) | Measured, stated by #788 |
+| `stage` | 15 of 15, without checking the place: the defect of [#785](https://github.com/zazzcode/zazzles/issues/785) | Measured, stated by #864 |
 | #788, the sample as it is | 0 of 15. Its base template calls `encore_entry_script_tags`, and its `composer.json` does not require `symfony/webpack-encore-bundle`. So the function is not proven, and nothing after it has a place | Measured, stated by #788 |
 | #788, a copy that requires the package | 2 of 15: the first field of two pages. The owner accepted this cost on 2026-12-27: "accept the cost for #788, file the declared-types issue" | Measured, stated by #788 |
 | The Encore rows of slice 3, the sample as it is | 0 of 15 | Expected |
 | The Encore rows of slice 3, a copy that requires and locks the package | 2 of 15 | Expected |
-| The same copy, with [#864](https://github.com/zazzcode/zazzles/issues/864) as well | Up to 15 of 15, each with a checked place | Expected. An upper limit, not measured |
+| The same copy, with [#864](https://github.com/zazzcode/zazzles/issues/864) as well | About 9 of 15: the count that #788 had on such a copy before its rule for PHP values | Expected, not measured. #864 itself promises no number |
 
 **Which cause is repaired by what.**
 
 | # | Cause | Repaired by | What the table does, and does not do |
 | ---: | --- | --- | --- |
 | 1 | The Encore function in the head of the base template is not read | The checked rows for the Encore functions, in slice 3, once the lock file of the project proves the package | It gives the fields after the function their place, as far as cause 2 allows. In the sample as it is the package is not declared, so the credit is rightly withheld: the sample, or a copy, must declare and lock it |
-| 2 | 13 fields come after another field of an entity, or stand in a loop with one. Twig does not escape a `Twig\Markup` object, and the reader counts a PHP value as text only when it read every mention of it. A getter of an entity is not read that far | **Not a table row.** Issue #864 reads the project's own declarations: a value with a declared scalar type can never be a `Markup` object | One thing only: the class `Twig\Markup` is declared once, as a row of the kind `trusted_markup`, so that #864 does not write the class name into the reader. The row is among the example rows of the plan. No numbered slice builds it: it lands with #864, or with the later slice for trusted markup |
+| 2 | 13 fields come after another field of an entity, or stand in a loop with one. For 7 of them it is the only cause. Twig does not escape a `Twig\Markup` object, and the reader counts a PHP value as text only when it read every mention of it. A getter of an entity is not read that far | **Not a table row.** Issue #864 reads the project's own declarations: a value with a declared scalar type can never be a `Markup` object | One thing only: the class `Twig\Markup` is declared once, as a row of the kind `trusted_markup`, so that #864 does not write the class name into the reader. The row is among the example rows of the plan. No numbered slice builds it: it lands with #864, or with the later slice for trusted markup |
 | 3 | Other output that is not read, on ordinary Symfony pages: `importmap()`, the form functions, `path` and `url` | A row, where a check allows it | `importmap()` can be a row of complete elements once the source of `symfony/asset-mapper` is checked. `form_widget` and `form_row` can be one only for the form theme of the bridge: a theme of the project is code of the project. `form_start` and `form_end` cannot: one opens an element and the other closes it. `path` and `url` can be rows of text once it is checked where the base URL and the host come from. The sample uses only `path` of these |
 
-**The answer.** The table alone does not bring the credit of `stage` back. With the Encore rows
-the sample goes from 0 to at most 2 of 15, and only when it declares and locks the package:
-that is what #788 measured with its own list of the two names, and the rows replace that list
-without adding a credit. With #864 as well the expectation is up to 15 of 15, this time each
-with a checked place. That is better than `stage`, which credited all 15 without knowing where
-they stand. The numbers after slice 3 and after #864 are expectations, not measurements.
+**The other 6 fields have causes of their own.** #788 said so when it still credited 9. Neither
+a row nor a declared type repairs them.
+
+| Fields | Cause | What would repair it | Could a row decide it? |
+| ---: | --- | --- | --- |
+| 2 | They stand in a loop with output that can be markup: `{{ comment.content \| raw }}`, a stored raw value, and `template_from_string(…)`, in `blog/post.html.twig` | Nothing should. A stored raw value can write `<script>`, and then the next field of the loop stands in a script | No. The caution is right. `stage` credits these fields, and that credit is rightly withheld |
+| 2 | They stand in a loop with a field between the attributes of a tag | [#832](https://github.com/zazzcode/zazzles/issues/832), a rule of the shared walk | No. It is reading of the page |
+| 1 | It comes after flash messages, which can be `Markup` objects | Reading what the project puts into the flash messages. No issue has this yet | No. It is code of the project |
+| 1 | It comes after a raw output of a name that this render call does not give | Reading that no render call gives the name. No issue has this yet | No. It is code of the project |
+
+**The answer.** No. The table and #864 together are expected to bring the sample back to the 9
+of 15 that the earlier #788 had, not to the 15 of `stage`.
+
+- **The table alone:** from 0 to at most 2 of 15, and only when the sample declares and locks
+  the Encore package. That is what #788 measured with its own list of the two names. The rows
+  replace that list and add no credit.
+- **With #864 as well:** about 9 of 15, expected and not measured.
+- **What is better than `stage`:** no field is credited without a known place. `stage` credits
+  all 15 without knowing where they stand, and at least the credit in the loop with the raw
+  stored value is rightly withheld.
+- **What is fewer:** the count. 6 fields stay in Review until their own causes are repaired, and
+  for 2 of them that is the right result.
 
 **As a target.** Slice 3 and #864 both report, on a copy of the sample that requires and locks
 the Encore package, the count of credited escaped fields before and after, with the reason for
@@ -843,8 +861,10 @@ catalog that tests tie to the recognizers in both directions
 - **No Go test and no scan was run.** That no existing expectation changes when the seven names
   leave the reader's arm was read in the tests and fixtures, not run. So was the statement that
   two lines keep the golden file of `TestArchitectureBaseline` as it is. "15 of 15", "0 of 15"
-  and "2 of 15" are measurements that #788 and #864 state. Every number of the sample after
-  slice 3 and after #864 is an expectation.
+  and "2 of 15" are measurements that #788 and #864 state. "9 of 15" is what #788 measured before
+  its rule for PHP values. That #864 brings those 9 back is an inference, not a measurement,
+  and #864 promises no number. Every number of the sample after slice 3 and after #864 is an
+  expectation.
 - **The list of known exceptions** was made in two ways, from the names and from the code. The
   [inventory](../evaluation/unread-code-facts-inventory.md#every-place-that-can-credit-from-a-name-of-unread-code)
   says what they do not make sure: a place that credits without a quoted name and without one
@@ -856,7 +876,7 @@ catalog that tests tie to the recognizers in both directions
   reproduced with a scan.
 - **The counts** are those of the first version, at `f726a044b`. The readers changed since then.
   The counts were not made again. Each place of the list of known exceptions was looked up
-  again at `3fe716b27` and `35c4154bf`, and all exist. The number of different names is a range, not a count.
+  again at `3fe716b27` and `31f505985`, and all exist. The number of different names is a range, not a count.
 - **The classification of today's names into kinds was made again for the PHP lists only.** The
   JavaScript and Python lists are named with what is known, and their slices classify them.
 - What a move does to request bytes, to scan time and to the saved readers. The figures for the

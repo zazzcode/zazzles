@@ -541,7 +541,7 @@ not read, and uses that name so that a record can move toward Protected. **No pl
 checked against its library, and many prove no origin of the name.**
 
 The places were read on `stage` at `3fe716b27`. The Twig files were read on the branch of the
-draft [#788](https://github.com/zazzcode/zazzles/pull/788) at `35c4154bf`. The counts of names are those of the inventory, at `f726a044b`.
+draft [#788](https://github.com/zazzcode/zazzles/pull/788) at `31f505985`. The counts of names are those of the inventory, at `f726a044b`.
 
 **How the list was made, and how it was made sure.**
 
@@ -558,10 +558,24 @@ draft [#788](https://github.com/zazzcode/zazzles/pull/788) at `35c4154bf`. The c
    are places of the inventory under another kind, and 80 are no place of the inventory. The
    lines with the word were read in each of the 118. Most only pass a credit on, compare it or
    apply a policy. The second table has those that credit by a name or by what a framework does.
+   This way does not see a place that keeps the place of a later field without one of the
+   words: the fourth way found such places.
 3. **From the protection catalog to the places.** Each of the 33 protection forms in
    `scan/internal/analysispacks/protection_forms*.go` names its recognizer. Each recognizer was
    looked up. Those that were in neither table before are in the second table.
-4. **Java.** No place of the Java reader was found by either way.
+4. **From the files of the draft #788 to the places.** The draft adds or changes twelve files
+   under `scan/` that are no test, at `31f505985`: `sql.go`, `symfony_controller.go`,
+   `symfony_project.go`, `twig.go`, `twig_expr.go`, `twig_functions.go`, `twig_given.go`,
+   `twig_layout.go`, `twig_template.go`, `twig_write.go` and `xss.go` in
+   `scan/internal/langphp`, and `scan/internal/parse/html_placement.go`. In every function or
+   table that the draft adds or changes there, each comparison with a name, each `case` and
+   each list of names was read. That found four places that the first three ways had missed,
+   and they are in the second table: `phpTextFunctions`, `text`, the rule for the variable
+   `app` in `value`, and `twigLoopValues`. `phpTextFunctions` was missed because it is one
+   string of 41 names that is split at run time, in a file that is newer than the inventory,
+   and it writes none of the searched words. The rule for included templates of `31f505985`
+   adds no name.
+5. **Java.** No place of the Java reader was found by any way.
 
 **What this does not make sure.**
 
@@ -773,6 +787,10 @@ in the first table.
 | `langphp`, `symfony_entry.go` `symfonyParameter` with `symfonyDigitsRequirement` | A route parameter counts as a number when the route lets only digits through | The requirement of the route | Stays: an entry of a framework |
 | `langphp`, `upload.go` `symfonyUploadMove` | The name argument of `move` counts as one path component | `move` | No slice yet |
 | `langphp`, `doctrine_storage.go` `symfonyEntityDepth` | A stored field with a number type counts as a number | The column types of Doctrine | Stays: a data model of a framework |
+| `langphp`, `twig_given.go` `phpTextFunctions` with `textFunction` (draft #788) | The result of a PHP builtin counts as text and never as a `Twig\Markup` object. So a value made with it is text, and the fields after it keep their place and their credit | 41 names, such as `md5`, `date`, `substr`, `strip_tags`, `sprintf`, `json_encode` | Stays: no kind says "the result is text and never an object". It asks `phpBuiltinEffectName` for the binding. The declared return types of the 41 were read by reflection on PHP 8.6.0: 26 give a string, 4 an integer, 7 a boolean, 1 an array, 1 a string or `false`, and `empty` and `isset` are syntax |
+| `langphp`, `twig_given.go` `text` (draft #788) | A read of the request of Symfony counts as text | The request reads that `requestCall` records | Stays: an input of a framework |
+| `langphp`, `twig_expr.go` `value` (draft #788) | A read of the request through the Twig variable `app` counts as text | `app`, with `request` and its bags | Stays: an input of a framework |
+| `langphp`, `twig_write.go` `twigLoopValues` (draft #788) | The numbers and booleans of the Twig variable `loop` count as text without markup | `index`, `index0`, `revindex`, `revindex0`, `length`, `first`, `last` | Stays: the language of a template |
 | `langphp`, `twig.go` `protection` (draft #788) and `twigURLProtection` | The escaping of a Twig output: autoescaping, and the filter `e` with its strategies | None | Stays: the language of a template |
 | `langjs`, `path_guards.go` `attachImplicitGuards` with `sendRootOption` | A root that a framework enforces: `res.sendFile` with the option `root` | The Express send contract | Slice 6 |
 | `langjs`, `path_archive.go` `archiveExtract`, used by `attachImplicitGuards` | An archive library that checks its entries itself, by its version | The assessment `fixed_version` | No slice yet |

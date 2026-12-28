@@ -83,7 +83,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	f.namedRedirect(n, fn, object, method, receiver, nodes, values, kwNodes, kwValues)
 	// Recording a filesystem candidate is additive and precedes framework call
 	// models, which can consume a call such as send_from_directory whole.
-	f.pathCall(n, fn, receiver, object, method)
+	f.pathCall(n, fn, receiver, object, method, false)
 	f.uploadCall(n, fn, object, receiver, method, nodes, values)
 	if receiver.binding == "jinja_environment" && method == "from_string" && len(values) > 0 && len(values[0].deps) > 0 {
 		f.pythonInterpreter(n, "jinja2.Environment.from_string", fn, values[0], "code", "python-template-source-v1")
@@ -343,6 +343,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
 	calls, limit := f.calls()
 	if f.depth >= 3 || *calls >= limit || f.stack[key] {
+		f.set.leavesCall(f.invocation)
 		if f.budget != nil && (f.depth >= 3 || *calls >= limit) {
 			f.budget.leaveOut(f.module, call, f.budget.functionLimit())
 		}
@@ -412,7 +413,11 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}
-	pos, unsure := 0, hasSplat(call.ChildByFieldName("arguments")) || m.callsItself(fn)
+	h.settled = map[string]bool{}
+	spread, given := hasSplat(call.ChildByFieldName("arguments")), pyArgs(call)
+	self := len(values) - len(given) // the object of a method call is a value and no argument
+	comment := func(n *sitter.Node) bool { return n.Kind() == "comment" }
+	pos, unsure := 0, spread || m.callsItself(fn)
 	otherDefaults := callable.indirect || !f.set.runsAsWritten(pythonDefinition{m, fn})
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
@@ -431,13 +436,16 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			h.gaps = append(h.gaps, analysis.Gap{Kind: "python_parameter_unresolved", Detail: "unsupported helper parameter", At: parse.Span(m.file, p)})
 			continue
 		}
-		v := pythonValue{}
+		v, settled := pythonValue{}, false
 		if pos < len(values) {
 			v = pyTransfer(values[pos], m.evidence("argument_to_parameter", p))
+			settled = pos >= self && !slices.ContainsFunc(given[:pos-self], comment) && f.settledPath(f.module, given[pos-self], 0, f.settled)
 		} else if keyword := pyKeywordIn(f.module, call, pyText(m, name)); keyword != nil {
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
+			settled = f.settledPath(f.module, keyword, 0, f.settled)
 		} else {
 			v = h.eval(p.ChildByFieldName("value"))
+			settled = h.settledPath(m, p.ChildByFieldName("value"), 0, nil)
 			if otherDefaults {
 				v.known = "" // code that is not read can give another
 			}
@@ -445,7 +453,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		if unsure {
 			v.known = ""
 		}
-		h.env[pyText(m, name)] = v
+		h.env[pyText(m, name)], h.settled[pyText(m, name)] = v, settled && !spread
 		pos++
 	}
 	if plan == nil {

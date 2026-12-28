@@ -28,7 +28,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			"re-plan the remaining work", "own diff against its pinned parent", "including deletions",
 			"one file per lockfile", "regeneration command", "reproducibility or parity check",
 			"target's own size and atomicity rules govern",
-			"when a unit's estimate or checkpoint count reaches 70, consider siblings or a stack",
+			"when a unit's estimate or checkpoint count reaches 50, consider siblings or a stack",
 			"staying under 100 files is desired, but never at the expense of an overcomplicated implementation",
 			"at most three dependent layers", "prefer small layers", "never fold caller groups",
 			"plan `exception`", "draft pr body", "cannot qualify an unmatched remote draft",
@@ -36,7 +36,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			"dual-runtime caller changes", "clean install using the pinned resolver", "same head",
 			"interfaces between areas", "build `plan.json` from the unit table",
 			"`generated`", "`atomic`, `mechanical`, `generated` or `depth`", "`sizes`", "`counted`",
-			"`size_warn` at 70", "`size_exceeds` at 100", "`depth_exceeds` beyond three layers",
+			"`size_warn` at 50", "`size_exceeds` at 100", "`depth_exceeds` beyond three layers",
 			"not rename-aware", "undeclared generated output stays counted",
 			"before requesting independent review", "100 or more counted files, reflect on whether it can be sliced",
 			"planned estimate and actual counted files",
@@ -59,9 +59,9 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 		},
 		"/references/recovery.md": {"stack.md#slice-an-oversized-layer", "re-plan the remaining work first", "planning miss"},
 	}
-	// 70 counted files starts consideration; it is never a hard split rule.
+	// 50 counted files starts consideration; it is never a hard split rule.
 	stale := []string{"starts the next layer", "start the next layer there", "splitting a large finished branch defeats",
-		"`warn` without a fitting exception", "split at 70", "must stay under 70", "no more than 70"}
+		"`warn` without a fitting exception", "split at 50", "must stay under 50", "no more than 50", "split at 70", "must stay under 70", "no more than 70", "reaches 70", "nears 70", "under 70 counted", "`size_warn` at 70"}
 	for _, dir := range []string{skillDir, guidesDir} {
 		for file, want := range checks {
 			path := dir + file
@@ -82,7 +82,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 	}
 	for path, want := range map[string][]string{
 		targetSpecPath + "/README.md": {"plan the implementation as review units before writing code",
-			"estimated counted files", "review areas", "any planned exception", "work record", "one independent review agent", "under 70 counted files", "overcomplicate", "review-unit plan",
+			"estimated counted files", "review areas", "any planned exception", "work record", "one independent review agent", "under 50 counted files", "overcomplicate", "review-unit plan",
 			"re-plan the remaining work"},
 		targetSpecPath + "/specs-index.md": {"review-unit plan"},
 	} {

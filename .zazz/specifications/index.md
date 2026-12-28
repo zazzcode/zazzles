@@ -438,7 +438,10 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Java dependency support
 
 - 2026-12-26 · [Audit 37g — The age of a Java fix target](audit/37-java/37g-maven-fix-target-age.md) · Merged ([#759](https://github.com/zazzcode/zazzles/pull/759))
-- 2026-12-26 · [Audit 37h — The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) · Slice 1 in review ([#803](https://github.com/zazzcode/zazzles/pull/803)); slices 2 and 3 specified
+- 2026-12-26 · [Audit 37h — The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) · Slice 1 merged ([#803](https://github.com/zazzcode/zazzles/pull/803)); slices 2 and 3 specified
+- 2026-12-26 · [Drafts of the Agent's Java texts](audit/38-java-remediation/agent-java-texts-draft.md) · Draft, not approved
+- 2026-12-26 · [Open questions of the Java upgrade planner](audit/38-java-remediation/open-questions.md) · Draft
+- 2026-12-26 · [Plan · Java upgrade planner](audit/38-java-remediation/planner-implementation-plan.md) · Draft record, not approved
 - 2026-12-25 · [Audit 37a — One ecosystem table, and honest answers for an unknown ecosystem](audit/37-java/37a-ecosystem-table.md)
 - 2026-12-25 · [Audit 37b — Resolve a `pom.xml` to a graph, as Maven does](audit/37-java/37b-maven-resolver.md)
 - 2026-12-25 · [Audit 37c — A saved run can name an inventory that Audit wrote](audit/37-java/37c-saved-inventory.md)

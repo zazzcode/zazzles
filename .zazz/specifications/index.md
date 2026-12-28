@@ -19,6 +19,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | --- | --- | --- | --- |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Code Scan | [One shared analyzer for internal state and error text in a response](standalone/shared-data-exposure.md) | Draft, owner decisions open |
+| 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
 | 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | Merged (PR #786) |
 | 2026-12-27 | Code Scan | [Emitted HTML in Twig](scan/php-emitted-twig-markup.md) | In review (PR #788) |

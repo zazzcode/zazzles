@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-27
+last_updated_at: 2026-12-28
 ---
 
 # Spec hygiene
@@ -15,13 +15,19 @@ An **implementation contract** (or **contract**) records what the owner wants ch
 what stays outside the work and how a reviewer can verify the result. Choose the smallest
 form that answers those questions (owner decision, 2026-12-27).
 
+Start with a proposal for an open decision or an issue for a concrete request
+(owner, 2026-12-28). Feature, enhancement and bug or defect describe the
+request. Choose the contract by scope and evidence. A resolved proposal can
+feed any of the three forms below. Keep the decision linked. No separate
+feature document or intermediate issue is required.
+
 | When | Contract | What to record |
 | --- | --- | --- |
-| A narrow bug, small enhancement or simple task fits in a tracked issue | The issue itself | Include the change, constraints, pass criteria and [validation evidence](agent-execution.md#evidence-for-bugs-and-simple-tasks). Apply the [bug requirements](bug-fixes.md#define-the-contract) for a repair. Link the issue from the PR. No spec or catalog entry is needed. |
+| A small, bounded change such as a narrow bug, minor feature, enhancement or simple task fits in a tracked issue | The issue itself | Include the change, constraints, pass criteria and [validation evidence](agent-execution.md#evidence-for-bugs-and-simple-tasks). Apply the [bug requirements](bug-fixes.md#define-the-contract) for a repair. Link the issue from the PR. No spec or catalog entry is needed. |
 | One deliverable needs more detail, such as a complex repair or a feature with design decisions | A standalone specification | Set the scope, decisions, dependencies and verifiable acceptance criteria in one file. Link the originating issue when there is one. |
 | Several deliverables must fit together to achieve an outcome | An initiative's implementation plan and specifications | Put shared decisions, order and combined verification in the plan. Each specification defines the contract for its assigned slice and links the plan section and any examples its checks use. |
 
-Features beyond a small enhancement, refactors, changes across layers and changes to
+Larger features, refactors, changes across layers and changes to
 architecture, data or services require a specification. Every contract MUST name the
 change, constraints, pass criteria and validation evidence. Complete missing issue
 details before starting. If the work outgrows its contract, follow the

@@ -22,7 +22,9 @@ A phase can group slices. Link the specification for each deliverable and name a
 contracts if the repository allows several to share a review. Link any milestone
 assignments from the roadmap. A shared target date determines no review boundary.
 
-- For long-lived product direction use `feature-doc-builder` when available.
+- Start from the existing project direction or accepted proposal. Only use
+  `feature-doc-builder` for an explicitly requested or maintained capability
+  document. An initiative and its specs need no separate feature document.
 - For one bounded specification use `spec-builder` directly. For a requested set, use
   `spec-builder` for **each** full specification and keep shared decisions here.
 - Planning alone MUST NOT start implementation, change product files or authorize publication.

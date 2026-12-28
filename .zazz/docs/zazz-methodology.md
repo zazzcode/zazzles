@@ -3,7 +3,7 @@
 Zazz gives a person and an agent a shared way to answer three questions. What result
 do we want? Which part can we work on now? What evidence would let someone else accept it?
 
-[Milestones](#milestones) · [Choose a contract](#the-implementation-contract) · [Follow an initiative](#from-an-initiative-to-a-work-bundle) · [Deliver and review](#specification-driven-delivery-cycle) · [Find a rule](#section-guide) · [Improve the framework](#learning-from-delivery)
+[Milestones](#milestones) · [Choose a contract](#the-implementation-contract) · [Flowchart](#from-a-request-to-a-contract) · [Follow an initiative](#from-an-initiative-to-a-work-bundle) · [Deliver and review](#specification-driven-delivery-cycle) · [Find a rule](#section-guide) · [Improve the framework](#learning-from-delivery)
 
 ## Milestones
 
@@ -48,6 +48,49 @@ An **implementation contract**, usually shortened to **contract**, is the agreem
 the outcome, limits and proof of a change. Begin with the smallest record that lets another
 person verify the result. The [contract standard](../standards/spec-hygiene.md#where-the-contract-lives)
 defines when each form applies.
+
+Start with a **proposal** when a decision is open, or an **issue** when
+the request is concrete. A feature, enhancement or bug can start as an issue.
+After deciding the approach, choose the smallest sufficient contract. Keep
+the original discussion linked. A separate feature document is optional.
+
+### From a request to a contract
+
+```mermaid
+flowchart TD
+    P["Proposal for broader work<br/>or an open decision"] --> D["Record the decision<br/>and its rationale"]
+    I["Issue for a feature,<br/>enhancement or defect"] --> C{"Is an issue sufficient<br/>under project rules?"}
+    D -->|Proceed| C
+    D -->|Defer or decline| H["Record why and stop"]
+    C -->|Yes| T["Create or update the issue<br/>as the contract"]
+    C -->|No| M{"Do several deliverables<br/>need to work together?"}
+    M -->|No| S["Write one standalone specification"]
+    M -->|Yes| A["Create or reuse an initiative"]
+    A --> L["Write the implementation plan<br/>and shared checks"]
+    L --> U["Write a spec for each deliverable"]
+    T --> G["Confirm scope and authorization"]
+    S --> G
+    U --> G
+    G -->|Authorized| B["Build, verify and open a draft PR"]
+    G -->|Planning only| W["Stop with the agreed contract"]
+    B --> R["Independent review and separate response"]
+    R -->|All gates met| F["Human review and merge decision"]
+```
+
+An issue can expose an open decision. Link a proposal when that happens
+and return to the same contract choice once the owner decides. Keep the
+original discussion and link the governing contract in both directions.
+For an initiative, follow the delivery path for each authorized slice and
+verify the combined result against the plan.
+
+For a small issue record the requested outcome, limits, acceptance checks
+and required proof. For a defect include the reproduction, observed and
+expected results and regression coverage. Apply the project's
+[mandatory spec rules](../standards/spec-hygiene.md#where-the-contract-lives)
+even if the issue is detailed. At review, follow the
+[pass and owner stop rules](../standards/pr-process.md#review-passes-run-in-series).
+
+### Three examples
 
 Imagine three requests about the same export.
 
@@ -214,17 +257,58 @@ The loop defaults to four passes. Reaching the cap prompts an owner decision
 even when clean. Keep local earlier stops. Resolve any existing reviewer-as-fixer
 rule before activating the group.
 
-Other groups serve different tasks. These are starting points for adaptation.
-Check local links and prerequisites before copying them.
+### Choose skills by task
 
-| Task | Skills to consider together |
-| --- | --- |
-| Write and carry out a specification | `spec-builder` and `spec-driven`. Add the PR group for delivery. |
-| Plan several related deliverables | `initiative-builder` and `implementation-planner`, with `spec-builder` for each contract |
-| Manage worktrees or publish stacks | `worktree` and `gh-stack` only where the checkout layout and tools fit |
+Copy each named directory in full. A reference is part of its skill.
+Read it when the entry point calls for it. Start with the smallest set that
+covers the job. The [PR group](#copying-skills-to-another-project) always
+travels together.
 
-The Zazzles improvement pilot and the Remediation skills shipped to target
-applications are outside the PR group.
+In Zazzles start with [contract selection](#the-implementation-contract).
+Use an issue, one specification or an initiative with a plan and slice
+specifications. No feature file is required. A proposal compares options
+when a decision is open. Use `proposal-builder` if the receiving project
+provides it. Zazzles keeps [proposals](../proposals/) without that skill.
+
+For example, choosing how to share test results may need a proposal.
+Delivering the service and portal together may need an initiative.
+The API contract and screen behavior can each have a specification.
+Only maintain a separate capability document if a team needs a stable
+description of the user journey across releases.
+
+| Task | Copy | What else is needed |
+| --- | --- | --- |
+| Optionally maintain a capability across releases | `feature-doc-builder` | A project that maintains these records or an explicit request. Omit from the default Zazzles set. |
+| Write one contract | `spec-builder` | The regular template is bundled. Choose the stacked pair only for dependent PRs. |
+| Plan and specify an initiative | `initiative-builder`, `implementation-planner`, `spec-builder` | Keep the plan and slice contracts in the receiving project. Each authoring task can also use existing local formats. |
+| Execute an approved issue or contract | `spec-driven` | Add the four PR skills for the review loop. Add `spec-builder` to author a new contract. |
+| Write standards, check documentation or transfer work | `standard-builder`, `doc-check` or `handoff` individually | Use local examples, checks or the project's ignored notes location respectively. |
+| Manage sibling worktrees | `worktree` | Optional integration for Git and Worktrunk (`wt`). Requires a suitable checkout layout. |
+| Publish dependent drafts | `gh-stack` | Optional integration for Git and GitHub CLI. Explicit PR bases work without the stack extension. Add the PR group to run reviews. |
+
+Keep `zazzles-improvement-loop` local. It coordinates Zazzles-specific work.
+Skills shipped to applications by Remediation have a separate lifecycle.
+
+### Adapt a receiving project
+
+1. Stage the folders in an empty directory. Check links and names against
+   existing skills, startup instructions, templates, standards and active PRs.
+   Keep local-only skills. Resolve incompatible rules with the owner before
+   switching. For example, replace old `pr-feedback-resolution` routing with
+   `pr-fix-findings` and retire any instruction assigning repairs to reviewers.
+   Preserve review history, holds and any earlier stop for design concerns.
+2. In the receiving project's startup instructions name the integration branch,
+   local standards index, contract location, allowed tools and review authority.
+   Select checks by changed path. The skills should not guess project names
+   or depend on the source repository's guides.
+3. Trial a read-only review on a local change. For example, a CLI change may
+   need command output and an exit status. A portal screen may need a browser
+   walkthrough, loading and empty states. A service may need contract and
+   persistence checks. For a change spanning both, verify the same example
+   through both layers. Derive actual pass criteria from the local contract.
+4. Before activating the group, confirm the draft, reviewer and fixer roles,
+   owner checkpoint and required checks agree. Switch the routing and skills
+   together. Keep the previous version available until the trial succeeds.
 
 ## Learning from delivery
 

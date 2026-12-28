@@ -2,10 +2,13 @@
 
 [Specification history](../../index.md#audit-remediation-planner) · Audit and Remediation · Started 2026-12-27
 
-**State:** started on 2026-12-27, scope changed on 2026-12-28. Nothing is specified or built yet. The
-[proposals](#where-the-design-is-today) are the source until the first specification is written here.
-**Branch:** `audit-remediation-planner`, from `stage`. **Owner:** the project owner. No implementation plan exists
-yet; the [proposed outline](series-outline.md) is not approved.
+**State:** started on 2026-12-27, scope changed on 2026-12-28. Planned: the
+[implementation plan](implementation-plan.md) of 2026-12-28. Specified, not approved, not built: [01, 02 and 03](#specifications).
+Review passes 1 and 2 are [taken in](implementation-plan.md#review-record).
+Each waits for [decisions of the owner](implementation-plan.md#decisions-for-the-owner).
+For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
+**Branch:** `audit-remediation-planner`, from `stage`; the plan is on `audit-remediation-planner-plan`, on top of it.
+**Owner:** the project owner.
 
 ## What it is
 
@@ -93,13 +96,31 @@ proposal. A Python version states no line, so a Python project gets one stack.
 
 ## Specifications
 
-None yet. The [proposed outline](series-outline.md) lists nine specifications in the order to write them, with a
-measurement on saved bundles before the first. The owner has not approved it, and has not said which of them release
-1.0.0 needs.
+| # | Specification | State |
+|---:|---|---|
+| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Specified, review passes 1 and 2 taken in, not approved, not built |
+| 02 | [The record in the bundle](02-record-in-the-bundle.md) | Specified, review passes 1 and 2 taken in, not approved, not built |
+| 03 | [The plan's page, stage 1](03-page-stage-1.md) | Specified, review passes 1 and 2 taken in, not approved, not built |
+
+The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
+them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
+measurement before the first one is done: [results of step 0](../../../evaluation/audit-remediation-planner-step-0.md),
+reviewed in part. The owner wants the whole plan built (2026-12-28).
+
+**Mockup:** [one stack with two places to stop](mockups/03-one-stack-two-stops.html), an illustration with made-up names
+and numbers. It shows what the accepted page for verademo cannot: a first and a second place to stop, forced versions
+beside the trunk, a runtime raise below the one step that needs it, and a project without a plan. It informs the
+[sections and the picture of 03](03-page-stage-1.md#d-3--the-page-section-by-section) and the owner's decisions K, N, O and
+Q6. Where it differs from 03, [03 decides](03-page-stage-1.md#is-a-mockup-needed).
 
 ## Documents by date
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (specified, review passes 1 and 2 taken in; not approved, not built) |
+| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (specified, review passes 1 and 2 taken in; not approved, not built) |
+| 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (specified, review passes 1 and 2 taken in; not approved, not built) |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; review passes 1 and 2 taken in) |
 | 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |
-| 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; not approved) |
+| 2026-12-28 | [Mockup: one stack with two places to stop](mockups/03-one-stack-two-stops.html) (an illustration for 03) |
+| 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; its order is replaced by the plan) |

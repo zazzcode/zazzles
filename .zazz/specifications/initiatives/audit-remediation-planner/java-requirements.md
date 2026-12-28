@@ -14,7 +14,7 @@ Each row is one thing that the structure must be able to hold. It is written wit
 code must not name an ecosystem. The second column says where Java showed it. The third says whether a shipped
 ecosystem has the same need today. Where one has, the row is tested on real data. Where none has, it is tested on
 [records written by hand](#how-it-is-checked-now). The last column names the specification of the
-[outline](series-outline.md) that holds the row.
+[implementation plan](implementation-plan.md#the-specifications) that holds the row.
 
 "Shipped ecosystems" are npm, pnpm, Yarn, Python and PHP (Composer). The numbers of the Java column are those of the
 [page made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) and
@@ -24,36 +24,36 @@ were not run again.
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 1 | Two plans for one project that write different versions into the same value. A step's place is `common`, `option_a` or `option_b`, and the result can be two stacks from one base | verademo: 4 common steps, 5 only in A, 1 only in B | Possible. Saved pnpm and Yarn samples hold a step for which a later line is saved as an alternative that covers more. To be measured | 1, 2 |
-| 2 | A step that is one or more edits of values in files, with no command. Each edit has the file, the value, the text now or "not there", and the text after. The edits of a step are applied together, and two steps are the same only when all their edits are | A property or a managed version in a `pom.xml`; a new property; a parent's version together with a property | pnpm, for which no command is printed; a range in a `package.json`; an override that is added | 1 |
-| 3 | A step that names one value and moves many packages. What it moves is stated when it was worked out, and "not known before the package manager runs" otherwise | "Its largest step moves 35 packages. None crosses a major line" | Audit forecasts the named package only | 1, 3 |
-| 4 | What must be installed after a step, in a form that its planner gives. A lockfile is one form | No lockfile: a digest of the packages that the project resolves to | The lockfile check | 1 |
-| 5 | A runtime with two facts: its line, and who publishes the build that runs. A runtime unit stands directly below the steps that need it. A unit can change the build and keep the line | Java 8 from the package of Ubuntu 20.04, past its maintenance while OpenJDK maintains line 8 | The line, for Node.js, Python and PHP. No row has a publisher: "the publisher of the build is not read" | 1, 3 |
-| 6 | The runtime that a target needs: a measured value, or "not verified" | The Java level that a release was built for | `basis` and `prerequisite` on a plan action | 1 |
-| 7 | Every count names its unit, and a repository can hold several projects that each have a plan | Packages; one plan for each module | Affected copies for npm, pnpm and Yarn; packages for PHP and Python; workspace members | 1 |
-| 8 | A project without an ordered plan. The record says why | Gradle; a package that Maven Central does not hold | Python with flat requirements | 1, 3 |
+| 1 | Two plans for one project that write different versions into the same value. A step's place is `common`, `option_a` or `option_b`, and the result can be two stacks from one base | verademo: 4 common steps, 5 only in A, 1 only in B | Possible. Saved pnpm and Yarn samples hold a step for which a later line is saved as an alternative that covers more. To be measured | 01, 06, 07 |
+| 2 | A step that is one or more edits of values in files, with no command. Each edit has the file, the value, the text now or "not there", and the text after. The edits of a step are applied together, and two steps are the same only when all their edits are | A property or a managed version in a `pom.xml`; a new property; a parent's version together with a property | pnpm, for which no command is printed; a range in a `package.json`; an override that is added | 01 |
+| 3 | A step that names one value and moves many packages. What it moves is stated when it was worked out, and "not known before the package manager runs" otherwise | "Its largest step moves 35 packages. None crosses a major line" | Audit forecasts the named package only | 01, 03 |
+| 4 | What must be installed after a step, in a form that its planner gives. A lockfile is one form | No lockfile: a digest of the packages that the project resolves to | The lockfile check | 01, 02, 04 |
+| 5 | A runtime with two facts: its line, and who publishes the build that runs. A runtime unit stands directly below the steps that need it. A unit can change the build and keep the line | Java 8 from the package of Ubuntu 20.04, past its maintenance while OpenJDK maintains line 8 | The line, for Node.js, Python and PHP. No row has a publisher: "the publisher of the build is not read" | 01, 03, 04 |
+| 6 | The runtime that a target needs: a measured value, or "not verified" | The Java level that a release was built for | `basis` and `prerequisite` on a plan action | 01, 04 |
+| 7 | Every count names its unit, and a repository can hold several projects that each have a plan | Packages; one plan for each module | Affected copies for npm, pnpm and Yarn; packages for PHP and Python; workspace members | 01, 02 |
+| 8 | A project without an ordered plan. The record says why | Gradle; a package that Maven Central does not hold | Python with flat requirements | 01, 02, 03 |
 
 ## The page
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 9 | What each part clears: after the common steps, after A, after B | "13 of 33 cleared", "25 of 33 cleared" | In no record: one plan is judged with all its steps together, and an alternative carries its own count. To be measured | 2 |
-| 10 | The age of a release has three results: a young release is named, none is, or the age is not known. The page says which minimum was applied | The time on Maven Central is the upload time, so the age can be unknown | No minimum age is applied to Python and Composer | 3 |
-| 11 | Libraries that get another version than they ask for: one label, the ecosystem's own fact under it, no sum across ecosystems | A misfit: 5 libraries | An unmet peer in npm, a conflict in Composer | 3 |
-| 12 | Advisories that a step brings and the project does not have today | "It brings 8 advisories" | The candidate rules refuse such a release. Whether the saved record keeps them is not verified | 2, 3 |
-| 13 | Whether the end of Option A leads to Option B: checked by making the plan again, or "not checked" | "A does not lead to B": a new search cleared 0 of 20 | Not measured | 2, 3 |
-| 14 | "What was checked", in the words of the planner that made the plan | Each part applied and resolved again; real Maven gave the same versions | Each engine's own checks | 3 |
-| 15 | Sizes in the project's own code: at stage 1 "not known at this stage", at stage 2 from the Agent's notes | 14 imports in 7 files, 10 pages, no test file, counted by hand | Audit's usage scan reads npm, pnpm and Yarn projects only | 5 |
-| 16 | References by rule: the address of a release in its registry as a table of data, a support page only where the saved data names a source | Linked by hand | New for every ecosystem | 3 |
+| 9 | What each part clears: after the common steps, after A, after B | "13 of 33 cleared", "25 of 33 cleared" | In no record: one plan is judged with all its steps together, and an alternative carries its own count. To be measured | 07 |
+| 10 | The age of a release has three results: a young release is named, none is, or the age is not known. The page says which minimum was applied | The time on Maven Central is the upload time, so the age can be unknown | No minimum age is applied to Python and Composer | 03 |
+| 11 | Libraries that get another version than they ask for: one label, the ecosystem's own fact under it, no sum across ecosystems | A misfit: 5 libraries | An unmet peer in npm, a conflict in Composer | 03 |
+| 12 | Advisories that a step brings and the project does not have today | "It brings 8 advisories" | The candidate rules refuse such a release. Whether the saved record keeps them is not verified | 03, 07 |
+| 13 | Whether the end of Option A leads to Option B: checked by making the plan again, or "not checked" | "A does not lead to B": a new search cleared 0 of 20 | Not measured | 03, 07 |
+| 14 | "What was checked", in the words of the planner that made the plan | Each part applied and resolved again; real Maven gave the same versions | Each engine's own checks | 03 |
+| 15 | Sizes in the project's own code: at stage 1 "not known at this stage", at stage 2 from the Agent's notes | 14 imports in 7 files, 10 pages, no test file, counted by hand | Audit's usage scan reads npm, pnpm and Yarn projects only | 09 |
+| 16 | References by rule: the address of a release in its registry as a table of data, a support page only where the saved data names a source | Linked by hand | New for every ecosystem | 03 |
 
 ## Decisions and the run
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 17 | A forced version is shown in full, counted apart and decided by one entry of the owner's preferences. Each names the libraries that ask for the package, what each states that it accepts, and whether the version is outside it. What counts as accepted follows [D-1](../../agent/owner-decisions.md#what-a-library-accepts): an exact version is a range of one where the package manager reads it so, and the major line counts only for a preferred version without a range | "For 6 of the 8 packages that stay open a forced version would clear them" | An override is a row of today's plan, and the Agent applies it | 4 |
-| 18 | A decision that a merge cannot answer is prepared as a marked pull request, with only the dependent work on it | The raise of the Java line | The raise of Node.js or PHP | 4, 8 |
-| 19 | A migration above the default size, without an answer, is reported and not prepared | The move to a new major line of a framework | A step across a line with `refactor_required` | 4, 8 |
-| 20 | A target that failed its trial is an input of the next plan, for every planner | The search by trial | Not built for any engine | 7 |
+| 17 | A forced version is shown in full, counted apart and decided by one entry of the owner's preferences. Each names the libraries that ask for the package, what each states that it accepts, and whether the version is outside it. What counts as accepted follows [D-1](../../agent/owner-decisions.md#what-a-library-accepts): an exact version is a range of one where the package manager reads it so, and the major line counts only for a preferred version without a range | "For 6 of the 8 packages that stay open a forced version would clear them" | An override is a row of today's plan, and the Agent applies it | 08 |
+| 18 | A decision that a merge cannot answer is prepared as a marked pull request, with only the dependent work on it | The raise of the Java line | The raise of Node.js or PHP | 08, 12 |
+| 19 | A migration above the default size, without an answer, is reported and not prepared | The move to a new major line of a framework | A step across a line with `refactor_required` | 08, 12 |
+| 20 | A target that failed its trial is an input of the next plan, for every planner | The search by trial | Not built for any engine | 11 |
 
 ## How it is checked now
 
@@ -79,10 +79,12 @@ were not run again.
   each. A row with real data in a shipped ecosystem is tested on that data, and not only by hand.
 - **No ecosystem name in a condition of the shared code.** A reviewer checks it on every pull request of the series.
   An exception needs the [justification in the contract](../../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
-- **The page of a fork follows the measurement.** If the measurement finds a shipped project whose two plans differ,
-  the page draws the fork from that project's record, and the same code draws it for the fork written by hand. If it
-  finds none, no picture of a fork is built, the mockup shows it, and **the page's fork is then not checked until the
-  Java work resumes**. Rows 9, 12 and 13 in their form with two options share that state.
+- **The page of a fork is drawn from a record written by hand.** The
+  [measurement](../../../evaluation/audit-remediation-planner-step-0.md) found no fork made of ordinary steps in a shipped
+  project while Option B is today's plan. Three of seven projects have forced versions that only Option A holds, and these
+  do not count ([decision F](implementation-plan.md#what-a-e-and-f-do-together)). So specification 03 draws the fork from record F1, and the same code will draw it for a
+  real project once Option A is evaluated (specification 07). Rows 9, 12 and 13 in their form with two options say
+  "not known" until then.
 
 ## How Java joins later
 
@@ -107,6 +109,5 @@ Where the Java work stands, and what is built, is on the
 - The review of that proposal of 2026-12-27, its list of what the mockup shows and no other ecosystem can generate as
   it is. The review is kept with the session's notes and is not tracked; its rows are carried into the tables above.
 - The specification [`agent/owner-decisions.md`](../../agent/owner-decisions.md), for rows 17 to 19.
-- **Not verified:** rows 1, 9, 12 and 13 for the shipped ecosystems. The measurement before specification 1 settles
-  rows 1 and 9. The alternatives named in row 1 were read in the saved samples `vuln-nextjs` and `capital`; no plan
-  without the bound was worked out.
+- **Measured since:** rows 1 and 9 for the shipped ecosystems, in the
+  [results of step 0](../../../evaluation/audit-remediation-planner-step-0.md). **Not verified:** rows 12 and 13.

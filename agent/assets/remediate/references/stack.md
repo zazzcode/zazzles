@@ -219,9 +219,9 @@ never make fixes on this pull request, even in later rounds.
 Save each review report as the reviewer returned it, before acting on it, with the run
 records. Note the reviewer's model, the round and the exact revision reviewed. The author
 or a new agent who has never reviewed this pull request makes any fixes and reruns the
-affected checks. Have a fresh reviewer check the fixes and the full change. Call a design
-or draft reviewed only when a saved report passes the final revision. A later change
-needs a new check.
+affected checks. Have a fresh reviewer check the fixes and the full change. Check the final
+revision of the design or draft. Call it reviewed only when a saved report passes that revision.
+A later change needs a new check.
 
 Four review rounds for one draft are the limit. When the second still finds problems, you
 may [call in a stronger model](recovery.md#call-in-a-stronger-model). When the fourth does,

@@ -14,6 +14,7 @@ type genNode struct {
 	parts []*genNode
 	id    int // Of a call.
 	flag  bool
+	sign  string // In front of the ++ or -- of a change.
 	label string // Of a loop, a switch statement or a block, and of a jump to one.
 	// The number that a switch selects by. Without one it asks the port.
 	selector *genNode
@@ -213,6 +214,7 @@ var (
 	genCompares  = []string{"<", ">", "<=", ">=", "==", "!="}
 	genChanges   = []string{"=", "+=", "-=", "*=", "++", "--"}
 	genDivisions = []string{"/", "%"}
+	genSigns     = []string{"", "-", "(byte) ", "", "~", "+", "(int) -"}
 )
 
 // The place of the counter of a method that calls itself.
@@ -270,6 +272,9 @@ func (g *gen) change() *genNode {
 	n := &genNode{kind: "change", name: g.pick(genChanges), slot: g.r.IntN(genCounter)}
 	if n.name != "++" && n.name != "--" {
 		n.parts = []*genNode{g.number(1)}
+	} else {
+		// Java applies the ++ first, whatever stands in front of the name.
+		n.sign = genSigns[(g.calls+g.slots)%len(genSigns)]
 	}
 	return n
 }

@@ -127,6 +127,7 @@ type genTally struct {
 	asserts, labeled, recursive       int
 	updates                           int // Calls behind a test on numbers in the update of a for.
 	fixedLoops, laterRounds           int // Programs that run a loop whose test the source fixes, and its second round.
+	signed                            int // Programs with a ++ or -- behind a sign or a cast.
 	shortest                          string
 }
 
@@ -134,7 +135,7 @@ func (c *genTally) add(o genTally) {
 	c.records, c.limited, c.whole, c.failures = c.records+o.records, c.limited+o.limited, c.whole+o.whole, c.failures+o.failures
 	c.reached, c.loops, c.settled = c.reached+o.reached, c.loops+o.loops, c.settled+o.settled
 	c.asserts, c.labeled, c.recursive = c.asserts+o.asserts, c.labeled+o.labeled, c.recursive+o.recursive
-	c.updates += o.updates
+	c.updates, c.signed = c.updates+o.updates, c.signed+o.signed
 	c.fixedLoops, c.laterRounds = c.fixedLoops+o.fixedLoops, c.laterRounds+o.laterRounds
 	c.fail(o.shortest)
 }
@@ -174,6 +175,7 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 			c.limited++
 		}
 	}
+	signed := false
 	for _, m := range methods {
 		if m.recursive {
 			c.recursive++
@@ -182,6 +184,7 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 			if n.settled {
 				c.settled++
 			}
+			signed = signed || n.sign != ""
 			switch n.kind {
 			case "assert":
 				c.asserts++
@@ -193,6 +196,9 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 				c.updates++
 			}
 		})
+	}
+	if signed {
+		c.signed++
 	}
 	if complete {
 		c.whole++
@@ -241,8 +247,8 @@ func TestJavaValueWalkGenerated(t *testing.T) {
 	if all.failures > 0 {
 		t.Errorf("%d programs fail. The shortest is %s", all.failures, all.shortest)
 	}
-	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle; %d assertions, %d labeled switches, %d methods that call themselves, %d calls in an update; %d programs run a loop with a fixed test, %d its second round",
-		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled, all.asserts, all.labeled, all.recursive, all.updates, all.fixedLoops, all.laterRounds)
+	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle; %d assertions, %d labeled switches, %d methods that call themselves, %d calls in an update; %d programs run a loop with a fixed test, %d its second round; %d have a ++ or -- behind a sign or a cast",
+		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled, all.asserts, all.labeled, all.recursive, all.updates, all.fixedLoops, all.laterRounds, all.signed)
 	if programs >= 20000 && (all.settled < 10000 || all.records < 40000 || all.whole < 8000 || all.limited*3 > all.records*2) {
 		t.Error("the programs test too little")
 	}

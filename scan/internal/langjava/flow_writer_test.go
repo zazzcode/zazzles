@@ -104,6 +104,10 @@ func (w *genWriter) node(n *genNode) {
 	case "declare number":
 		w.all("int "+genNumbers[n.slot]+" = $; ", n.parts...)
 	case "change":
+		if n.sign != "" {
+			w.WriteString("port.use(" + n.sign + genNumbers[n.slot] + n.name + "); ")
+			break
+		}
 		w.WriteString(genNumbers[n.slot])
 		w.all(" "+n.name+strings.Repeat(" $", len(n.parts))+"; ", n.parts...)
 	case "declare":

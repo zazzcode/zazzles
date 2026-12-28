@@ -65,8 +65,8 @@ here is read from saved samples: a plan can hold a step for which a later line i
 more copies. In the pnpm sample, the step for `next` covers 2 copies, and a release of the next line covers 3. So
 two stacks side by side are possible in a shipped ecosystem. Open, and not verified:
 
-- **What Option B prefers.** By "the nearest line that clears", today's plan is Option B. By "clears the most", it is
-  neither option. The owner decides. The measurement works out each project in both ways first.
+- **What Option B prefers.** The owner decides. The measurement works out each project in both ways first, and says
+  for each project whether today's plan equals one of them.
 - **How often the two plans differ** after each is worked out whole. The
   [first step of the outline](series-outline.md#the-specifications-in-the-order-to-write-them) measures it.
 

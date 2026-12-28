@@ -106,12 +106,12 @@ Three things, and nothing that no reader uses:
 
 | Order | Deliverable | Branch | Base | Result after merge | Proof |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | 09 · The baseline, the census and the sample fixtures. `09-findings-baseline.md`, being written | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | The offline metrics and one judged scan of each sample at the base. The census at that revision. `TestDeclaredFactSamples` with its first cases | The script gives the same counts twice |
-| 2 | [07 · The builtin proof for PHP](07-php-builtin-proof.md) | `scan-declared-facts-07-php-builtin-proof` | The branch of 09 | A project function that has the name of a builtin is read as project code. No name moves | The six cases of #809. A real builtin keeps its credit |
+| 1 | [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | The offline metrics and one judged scan of each sample at the base. The census at that revision. `TestDeclaredFactSamples` with its first cases | The script gives the same counts twice |
+| 2 | [07 · The builtin proof for PHP](07-php-builtin-proof.md) | `scan-declared-facts-07-php-builtin-proof` | The branch of 09 | A project function that has the name of a builtin is read as project code. No name moves. Records move in both directions, as the classes of the contract list them | The six cases of #809. A real builtin keeps its credit |
 | 3 | [01 · The table and the lookup](01-table-and-lookup.md) | `scan-declared-facts-01-table` | The branch of 07 | The row type, the kind `encodes`, the lookup for a row of the language, six checked rows of PHP, the generated page, the export, and the check script for PHP | `TestDeclaredFactsValid`, the test of the lookup, and the script on PHP 8.6.0 |
 | 4 | [02 · The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | `scan-declared-facts-02-standard` | The branch of 01 | The rules, the list in two parts, the two rewritten sentences. A new name that credits is a row from this day | Each place of the list is found at the base |
 | 5 | [03 · The saved fields, both readers and the report](03-saved-fields-and-readers.md) | `scan-declared-facts-03-saved-fields` | The branch of 02 | Both readers accept `declared_facts` and `declared_fact_table`, and the report shows a line | The same hand-made report through both readers |
-| 6 | [08 · The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | `scan-declared-facts-08-php-builtin-rows` | The branch of 03 | The kinds `independent` and `carries`, 27 more rows, and the PHP reader asks the table for all 33. A record names its row. The wrong credits of #860 and #861 are withdrawn. No right credit is lost | The check script for each row. The listed repairs and no other change. One judged scan of each sample |
+| 6 | [08 · The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | `scan-declared-facts-08-php-builtin-rows` | The branch of 03. Two pull requests: [08a and 08b](#08-is-two-pull-requests) | The kinds `independent` and `carries`, 27 more rows, and the PHP reader asks the table for all 33. A record names its row. The wrong credits of #860 and #861 are withdrawn. No right credit is lost | The check script for each row. The listed repairs and no other change. One judged scan of each sample |
 
 After step 6 the table has a consumer, a record names the row that it rests on, and one behavior
 that matters for a finding is checked from end to end: `strip_tags($x, '<a>')` and `md5($x, true)`
@@ -135,33 +135,58 @@ The plan decides these. The contracts are corrected to agree.
 | What 01 builds of the lookup | Steps 1 and 2 of [S2](#s2--the-lookup): find the row, and apply a row of the language with the proof `language`. The reasons `no_row` and `no_proof`. `FactFor` has three results: the row, the origin and the reason | No row of the core has a package. The package step, the version step, the ranges, `Also`, `IfLocked`, `LockedPackage`, `PackageAt`, the function `Package` of the reference and `FactMissDetail` are built by the first deliverable that has a row of a package |
 | What 01 builds of the types | The reference with the group, the namespace, the symbol and the proof. The origin with the ecosystem, the namespace, the symbol and the proof. The constants that six rows of PHP use. `FactSlot` with `Arg`, and the fields `From`, `Free` and `Contexts` | The same |
 | The check of the rows | A script under `tools/factcheck/` for PHP, run on the interpreter of this computer. No package is needed | Decision 20 is not needed in the core |
+| 07, what it moves | Not only away from Protected. A call that hides behind a function of the namespace or an import loses the builtin's credit (the class C-1 of the contract, which is #809). A call that PHP resolves to the builtin gets the builtin's credit in two forms that some arms refuse today (G-1). A call that is proven PHP's own no longer takes the body of an unrelated function of that name, which can move a record either way (C-4). A project that declares a global function with the name of a builtin has that function read (C-2) | Each is right by PHP's rules, but for C-2, which the owner decides |
 | 08 | It builds `independent` and `carries`, and their 27 rows: 23 and 4. It makes the PHP reader ask the table for all 33 names. It takes over what 04 owned: the writer of the summary in `pipeline.go`, the constant of `version`, the helper `factstest` with the conformance test of `langphp`, and the two lines of [decision 6](#decisions-for-the-owner) with their alert. It lands the paragraph of `analyzers.md` on what Protected needs and the link to the generated page | 08 is the first writer now |
 | The collector of misses | Not built. `misses` stays a member that 03 defines, and it is empty | A row of the language cannot miss for a package. The collector comes with the first row of a package |
-| No right credit is lost in 08 | Where the reader cannot map the arguments of a call to the row, the arm of today answers as today: a named argument, a `...` argument. And a hash with its second argument written as `false` keeps its credit through the reader's own reading of that argument. The entry of such an arm stays on the list, with a note | The owner's direction: a correct credit that is lost is new noise. So the losses L-1b and L-4 of contract 08 do not ship, and [decision 23](#decisions-for-the-owner) is not needed in the core |
+| No right credit is lost in 08 | Where the reader cannot map the arguments of a call to the row, the arm of today answers as today: a named argument, a `...` argument. And a hash with its second argument written as `false` keeps its credit through the reader's own reading of that argument. So the entries of all 33 names stay on the list after 08, each with a note ([S9](#s9--the-standards-wording)). One wrong credit of today stays too: a hash with `binary: true` written by name, which needs the reading of a named argument. 08 files an issue for it | The owner's direction: a correct credit that is lost is new noise. So the losses L-1b and L-4 of contract 08 do not ship, and [decision 23](#decisions-for-the-owner) is not needed in the core |
 | What 08 withdraws | Three things, each a repair with its row in the same pull request: a hash whose argument for raw output is `true` or cannot be read, `strip_tags` with a second argument, and `strip_tags` in a quoted attribute where the reader records that context | #861 and #860 |
-| 07 | Unchanged, but for its base and one point: 02 lands after it, so 02 writes the notes of its list entries | The order |
+| 07, its base | The branch of 09. 02 lands after it, so 02 writes the notes of its list entries | The order |
 | 02 | The rules are those of the whole design. Its table of the kinds marks `encodes` as built, and the proof `language`. It says of the package rows, the lock-file proof and the other kinds that they are not built. The list is unchanged: every place stays listed | A standard must be true on the day it lands |
 | 03 | The saved origin has no package, version or lock entry in the core. Those members stay optional in both readers, and no test of the core writes them | The same |
 
+### 08 is two pull requests
+
+Contract 08 counts 36 files. That is below `warn_files_per_pr`, so the size rule asks for no
+split. It holds two review concerns all the same, and the plan splits by concern:
+
+| Slice | Branch | Base | Est. counted | What it is | Boundary check |
+| --- | --- | --- | ---: | --- | --- |
+| 08a | `scan-declared-facts-08a-php-first-consumer` | `scan-declared-facts-03-saved-fields` | 24 | The PHP reader asks the table for the six rows of `encodes` that 01 has. The one place that applies a fact to a call, the entries on the record, the summary and its constant, `factstest`, `TestDeclaredFactsConformance`, `TestCompareDeclaredFacts`, the two baseline lines with their alert, and the two repairs of `strip_tags` (#860) | A record differs from the base only by its entries, or it is one of the two repairs |
+| 08b | `scan-declared-facts-08-php-builtin-rows` | `scan-declared-facts-08a-php-first-consumer` | 18 | The kinds `independent` and `carries`, their 27 rows with their checks, the other consumers of the same names, and the repair of the hashes (#861) | The check script for 27 rows. A record differs only by its entries, or it is the repair |
+
+- **Why.** 08a is the mechanism: the first writer of a saved field, an edit of an existing test,
+  and a property that is easy to check, "nothing changes but the entries". 08b is data: rows that
+  each can credit wrongly, and two new kinds. A reviewer judges them in different ways. Each
+  withdrawal lands with the row that it belongs to.
+- **One contract file, two pull requests,** as 06 has. The contract gets the slice table of two
+  rows and says for each section which slice it is.
+- **Which sections go where.** 08a: D-2, D-3 and D-4 for `encodes`, D-5, D-9, D-10, D-11, D-12,
+  the part of D-13 for the six names, and of D-7 the classes for `strip_tags` and the comment
+  before an argument. 08b: D-1, D-6, D-8, the rows, the rest of D-13, and of D-7 the classes for
+  the hashes and for `carries`.
+- The judged checkpoint is after 08b.
+
 ### What each contract needs rewritten
 
-| Contract | Sections that change | How much |
-| --- | --- | --- |
-| [01](01-table-and-lookup.md) | 0, 3 with its start gates, D-1, D-2, D-3 (removed), D-4 (the six rows), D-5, D-7 and the folders of the check, the seam, the language-specific conditionals, 6, 7, 8, 10 and 12 | **Large.** About half of the contract. The export, the digest, the page and the row tests stay |
-| [02](02-standard-and-known-exceptions.md) | The block of the standard: the table of the kinds and what is built. The base. The notes of the entries of 07. The blocks that 04 would have landed go to 08 | **Small** |
-| [03](03-saved-fields-and-readers.md) | D-1, the example report, the corpus of invalid entries, and every place that names 04 as the writer | **Medium** |
-| [07](07-php-builtin-proof.md) | The slice table, the start gates and the prompt: the base is the branch of 09 | **Small** |
-| [08](08-php-builtin-rows.md) | 0, 3 with its slice table and gates, D-1, D-5 (the summary and the constant), D-7 (three repairs, two fallbacks), D-9 (the two baseline lines), the rows (27, with 6 in 01), 6, 7, 8, 10 and 12 | **Large** |
-| `09-findings-baseline.md`, being written | The judged scans are approved. The checkpoints are the base and the tip of 08 | **Small** |
-| 04, 05, 06 | One line at the top: deferred, with the measurement that reopens it | A label |
+The contracts of the core were rewritten on 2026-12-28. These points remain.
+
+| Contract | What changes |
+| --- | --- |
+| [08](08-php-builtin-rows.md) | The slice table has 08a and 08b, with the sections of each. The start gates name decisions 36 to 44 where they block it |
+| [07](07-php-builtin-proof.md) | Its open questions G-1 and C-2 are decisions 36 and 37 |
+| [01](01-table-and-lookup.md) | OQ-1 and OQ-2 are decisions 38 and 39 |
+| [02](02-standard-and-known-exceptions.md) | Its three open questions are under decision 26 |
+| [09](09-findings-baseline.md) | Its open questions are decisions 31, 35 and 40 to 43. DVWA is allowed if the owner follows the recommendation |
+| 04, 05, 06 | Deferred. No change |
 
 ### The checkpoints
 
 | Checkpoint | Offline | Judged, with `gemini-decision-1` |
 | --- | --- | --- |
-| The base, in 09 | [The metrics](#the-metrics) and the census, on the eight samples | One scan of each sample |
-| After 07 | The records that left Protected, each with its reason | None |
-| After 08, the last deliverable of the core | The same metrics, and one table with every record that moved against the base: the sample, the place, the family, the protection and the status before and after, the row or the reason | One scan of each sample, and the score against the keys by the evaluator |
+| The base, in 09 | [The metrics](#the-metrics) and the census, on the eight samples | One scan of each sample, about 980 requests. A second scan of vuln-nextjs, vuln-symfony and ThreatByte at the same revision as the control for noise, about 314 requests |
+| After 07 | The records that moved, each with its class | Only the samples with a moved record |
+| After 08a | The same table of moved records, for the two repairs of `strip_tags` | Only the samples with a moved record |
+| After 08b, the last deliverable of the core | The same metrics, and one table with every record that moved against the base: the sample, the place, the family, the protection and the status before and after, the row or the reason | One scan of each sample, and the score against the keys by the evaluator |
 
 **The paid scans are approved for this initiative.** The owner, 2026-12-28: "we can loosen this to
 determine the possible benefit", and "the cost for paid scan with the decision model is very cheap
@@ -169,9 +194,11 @@ if we are more accurate and identify more vulnerabilities". Judged scans of the 
 `gemini-decision-1` are approved for the baseline and for each checkpoint. Another provider or
 another model still needs the owner's word.
 
-**The pass rule of the core.** No record is lost. No known weakness of a key becomes Protected.
-Every record that left Protected is listed and is right against the source. No record leaves
-Protected for a reason other than the three repairs of 08 and the cases of #809. The rule on
+**The pass rule of the core.** No record is lost: a record is the same record by its identity, not
+by the digest of its report. No known weakness of a key becomes Protected.
+Every record that moved is listed with its class and is right against the source. No record
+moves for a reason other than the classes of contract 07 and the three repairs of 08. A
+difference smaller than that of the control is no result. The rule on
 fewer records in Review is not a rule of the core: the core is not built to move that number.
 
 ## Deferred
@@ -216,7 +243,7 @@ still open: [decision 35](#decisions-for-the-owner).
 | After | Statuses that change | Measured or expected |
 | --- | --- | --- |
 | 09 | None | It is the measurement |
-| 07 | Records leave Protected where a function of the project hides a builtin | Expected: few or none on the samples. The six programs of #809 are the proof |
+| 07 | Records leave Protected where a function of the project hides a builtin. In two forms that PHP resolves to the builtin a record moves toward Protected | Expected: few or none on the samples. The six programs of #809 are the proof |
 | 01, 02, 03 | None. This is an acceptance criterion | |
 | 08 | Records leave Protected for the three repairs. No right credit is lost | Expected: a handful on DVWA, which has 4 uses of `strip_tags` and 22 of the hashes. Measured at the checkpoint, record by record |
 
@@ -331,31 +358,52 @@ the answer, and what changes if the owner says no.
 
 ### The state after the pivot
 
-The tables below are unchanged, so that every number keeps its question. This table says what
-each decision is now.
+**This is the table that the lead takes to the owner.** It has every decision that the core
+needs now. The tables after it are unchanged, so that every number keeps its question.
 
-| Decision | State on 2026-12-28 |
+**Answered.**
+
+| Decision | Answer |
 | --- | --- |
-| The format: typed rows in Go | Decided by the owner, 2026-12-27 |
-| The core in place of the first plan | Decided by the owner: "I'm good with your recommendations". This answers 4 (the proposal's slice 1 is not the first thing to build) and 19 (07 comes before 01, after 09) |
-| 10, 18, 27 · Paid measurement | **Answered yes** for `gemini-decision-1` within this initiative. The owner: "we can loosen this to determine the possible benefit", and "the cost for paid scan with the decision model is very cheap if we are more accurate and identify more vulnerabilities". Judged scans of the sample set are approved for the baseline and each checkpoint. Another provider or model still needs approval. Arm M of decision 10 is approved, and waits for 04 |
-| **Needed now, for the core** | |
-| 1 · A checked row may credit from code that was not read | Blocks 01, 02 and 08 |
-| 12, 14, 15, 16, 21, 26 · The wording, its own pull request, the two parts of the list, where the list lives, a missed place, the text of the standard | Block 02 |
-| 6, 17 · The two lines in `TestArchitectureBaseline`, and no pin of the entries | Block 08, which is the first writer now |
-| 22 · 29 names stay in the reader as selectors of the saved word | Blocks 08 |
-| 24 · A function in an unread file is not seen | Blocks 07 |
-| 25 · The count table needs no alert each time | Blocks 08 |
-| 31 · Sample excerpts as fixtures, and from which samples | Blocks the fixtures of 09 |
-| 13 · The split of the proposal's slice 4 into 07 and 08 | Blocks the review shape |
-| **Open, and blocks nothing** | |
-| 35 · Which meaning of "fewer false positives" is the goal | Open. The checkpoints report both meanings apart until the owner answers |
-| 11 · A fact file of a project | Later |
-| **Not needed in the core. Each waits with its deferred deliverable** | |
-| 2, 3, 5 · The lock file as a proof, the locked version, `writes` as the first kind | With 04. The core has no row of a package, and its first kind is `encodes` |
-| 7, 8, 9, 20 | With 04, 05 and 06 |
-| 23 · A named or a spread argument | Not needed: the reader's arm answers such a call as today. It is asked again if that fallback is removed |
-| 28, 29, 30, 32, 33, 34 | With 10 to 17 |
+| The format | Typed rows in Go. The owner, 2026-12-27 |
+| The core in place of the first plan | The owner, 2026-12-28: "I'm good with your recommendations". This answers 4 and 19: the proposal's slice 1 is not the first thing to build, and 07 comes before 01, after 09 |
+| 10, 18, 27 · Paid measurement | Yes, for `gemini-decision-1` within this initiative. The owner, 2026-12-28: "we can loosen this to determine the possible benefit", and "the cost for paid scan with the decision model is very cheap if we are more accurate and identify more vulnerabilities". Another provider or model still needs approval. Arm M of decision 10 waits for 04 |
+
+**Needed now, for the core.**
+
+| # | The question, in one sentence | Recommendation | Blocks |
+| ---: | --- | --- | --- |
+| 1 | May a checked row credit a protection from code that the scanner did not read? | Yes | 01, 02, 08 |
+| 12 | Is the wording for the standards approved, with the amendment of 15? | Yes | 02 |
+| 13 | May the proposal's slice 4 be 07 and 08, and 08 be two pull requests? | Yes | The review shape |
+| 14 | May the wording land in a pull request of its own? | Yes | 02 |
+| 15 | May the list of known exceptions have two parts, of which only the first is closed? | Yes | 02 |
+| 16 | May the list be a page of its own, with a `length_exception` that this answer records? | Yes | 02 |
+| 21 | Is a missed place listed in part 1 only with proof that it stood in the code at the list's commit? | Yes | 02 |
+| 26 | Is the text of the standard in contract 02 approved, with the blocks that differ from the proposal: the section on the list, the paragraph of `scan-design.md`, step 4 of `general-detection.md`, the item of `testing.md` and "four responsibilities" in `code-structure.md`? | Yes | 02 |
+| 6 | May two lines be added to `TestArchitectureBaseline`, so that its digest leaves out the two new fields? | Yes, in 08a | 08 |
+| 17 | Shall that test pin the entries of `declared_facts`? | Not now | Nothing |
+| 22 | May 29 names stay in the reader as selectors of the saved word, while the row alone gives the credit? | Yes | 08 |
+| 25 | Is the edit of the count table by each row-adding pull request approved once? | Yes | 08 |
+| 24 | Is "a function in an unread file, such as `vendor/`, is not seen" an accepted limit of 07? | Yes, with an issue | 07 |
+| 36 | May two forms that PHP resolves to the builtin move toward Protected in 07? | Yes | 07 |
+| 37 | Does a project's global function with the name of a builtin win and get read? | Yes | 07 |
+| 38 | Is the table of context words of contract 01 the meaning of the check? | Yes | 01 |
+| 39 | Is "a row of the language applies at any PHP version" an accepted limit? | Yes, with an issue | 01, 08 |
+| 44 | May a hash with a named `binary: true` keep today's wrong credit, and the 33 entries stay listed with a note? | Yes, with an issue | 08 |
+| 31 | May a marked case cut from a sample be a test fixture, and from which samples? | Yes: the MIT and Apache samples and DVWA. No: vuln-symfony and vuln-django-play-plus ([the licences](#the-licences-of-the-samples)) | The cases of 09, 07 and 08 |
+| 40 | Is the list of judged scans of contract 09 confirmed? | Yes | 09 |
+| 42 | Shall `input_helper_unresolved` join the gap kinds of the census? | Yes | 09 |
+| 43 | Who is the evaluator? | A separate Opus agent with no access to the builders' drafts | 09 |
+| 35 | Which meaning of "fewer false positives" is the goal? | Both, reported apart. The second needs about 82 hand labels by the evaluator, once, at the baseline | The second meaning in the reports of 09. Nothing else |
+| 41 | Shall rule 3 ask for a record of the class "a credit with proof" in each group? | Not for the core | Nothing in the core |
+
+That is 24 decisions. 20 of them block a deliverable of the core.
+
+**Not needed in the core.** Each waits with its deferred deliverable: 2, 3 and 5 with 04, because
+the core has no row of a package and its first kind is `encodes`. 7, 8, 9 and 20 with 04 to 06.
+23, because the reader's arm answers a named or a spread argument as today. 28, 29, 30, 32, 33
+and 34 with 10 to 17. 11 is later.
 
 ### The decisions, as first asked
 
@@ -415,6 +463,20 @@ allowed excerpts of the samples in the tests.
 | 34 | The census shows records whose gap names a call of an object-relational mapper, such as `get_object_or_404` and `objects.filter` of Django: 23 and 24 records, 12 and 11 of them in Review, and a blocker on 4 and 1. The proposal leaves data models of frameworks as code. Shall 17 take such names as rows of `operation`, where a check allows it? | Decide after 09, with the count for each name | 17 | 17 takes names of the languages and of the packages only |
 | 35 | Which meaning of "fewer false positives" is the goal: fewer Confirmed records at safe places, which the scanner comparison counts and of which there are 22, or fewer safe records in Review, which nobody counts today? | Both, reported apart. The rows of this initiative work on the second. For the second, the evaluator labels the Review records of the three judged samples as safe or not, once, at the baseline | The pass rule of [the metrics](#findings-metrics) | Only the first is reported. Then a crediting row can show no gain, because it moves no Confirmed record |
 
+**Decisions that the contracts of the core added.**
+
+| # | Question | Recommendation | Blocks | If the owner says no |
+| ---: | --- | --- | --- | --- |
+| 36 | 07 lets two forms move toward Protected: a call that PHP resolves to the builtin, in a file that declares that name in another namespace, or written with a leading `\`. Accept? | Yes. It is the builtin by PHP's rule, and the arms without a check credit these forms today | 07 | 07 keeps the same-file check of today as one more condition, and withdraws a right credit from `md5` and the other arms that have no check |
+| 37 | A project declares a global function with the name of a builtin, such as a polyfill. Does the definition of the project win and get read, in every file? | Yes, as the safety rule says. The checkpoint after 07 states how many records of the samples are in this class | 07 | The builtin is credited whenever the name is in the list of PHP's own. A project that runs on a PHP without that function is then credited for code that never ran |
+| 38 | Is the table of context words in contract 01 the meaning of the check of an `encodes` row, also for `urlencode` and `rawurlencode`, for which no run was recorded? | Yes. It is stricter than the proposal's words, and a row that the run refuses halts before 08 | 01 | The contexts of those two rows wait for the owner's own definition |
+| 39 | A row of the language has no version: a row checked on PHP 8.6.0 applies to a project on any PHP. Accept as a stated limit? | Yes, with an issue. The page says on which version each row was checked | 01, 08 | Rows of the language get a range of interpreter versions, and the reader must read the project's PHP version |
+| 40 | Confirm the list of judged scans of contract 09: eight samples at the baseline, three control scans, then only the samples with a moved record, and all eight at the end, with `gemini-decision-1` | Yes | 09 | The lead brings a shorter list |
+| 41 | Rule 3 of the pass rule can pass when gaps fall and no record moved toward Protected. Shall it also ask for one record of the class "a credit with proof" in each language group? | No, for the core: it is not built to move that number. Decide it again when a deferred deliverable is reopened | Nothing in the core | The core cannot pass rule 3 outside PHP |
+| 42 | Shall `input_helper_unresolved` join the four gap kinds of the census? | Yes. It names a call that receives the value before its use | 09 | It is counted apart, in no rule |
+| 43 | Who is the evaluator that reads the keys? | A separate Opus agent that the lead starts for each judged checkpoint, with no access to the builders' drafts | 09 | The lead names another |
+| 44 | A hash with `binary: true` written by name keeps the wrong credit of today after 08, and the entries of the 33 names stay on the list with a note, until a slot by name is built. Accept? | Yes, with an issue. Both follow from the rule that no right credit is lost | 08 | 08 builds the reading of a named argument first |
+
 **Why decision 15 is asked.** The proposed text of the list says: "No place is added, and no name
 is added to a place. A new name that credits MUST be a row." The proposed text for general
 detection adds "in every case". The same list has places that stay for good, because each "is no
@@ -447,68 +509,80 @@ share, names the deliverable that owns each part first, and says what later deli
 saved types. A deliverable builds only the part that its rows use
 ([anti-slop rules](../../../standards/code-structure.md#4-anti-slop-rules)).
 
-| New name | Package | Built in | What it is |
+**In the core.** These are the exported names, as the contracts have them.
+
+| Name | Package | Built in | What it is |
 | --- | --- | --- | --- |
-| `NameRef`, `LockedPackage` | `scan/internal/analysis` | 01 | What a reader hands in: the group, the namespace, the symbol, the proof, and one function about the packages of the owning project. It holds no package. It is not saved. The fields `Module` and `Bound` are not built in 01 to 08: no row of these deliverables has an import. The first deliverable with such a row adds them to the reference, the origin, the key and both saved readers |
-| `NameOrigin`, `PackageAt` | `scan/internal/analysis` | 01 | What the lookup returns with a row: the reference completed with the package, the version and the lines that prove both. It is saved |
-| The constants `Group…`, `Ecosystem…`, `Namespace…`, `Proof…` | `scan/internal/analysis` | 01: the three proofs `ProofLanguage`, `ProofImport` and `ProofLocked`, because steps 2 and 3 of the lookup compare all three. Of the others, those that the seven rows and the rows of the lookup test use | Saved words |
-| `DeclaredFact`, `FactKind`, `WritesOutput`, `FactCheck`, `CheckHow`, `FactPackage`, `FactMiss` | `scan/internal/analysispacks` | 01, with `FactWrites` and `WritesText` only | The row and its closed sets |
-| `FactMissDetail` with `Ecosystem`, `Package`, `Versions` and `Locked`, and the field `Checked` of `FactPackage` | `scan/internal/analysispacks` | 01 | What a miss names: the package that the lookup failed on. It is no fact |
-| `FactFor`, `DeclaredFacts`, `DeclaredFactsDigest` | `scan/internal/analysispacks` | 01 | The lookup, the rows as a copy, the digest |
-| `DeclaredFactRef`, `DeclaredFactTable`, and the fields `DeclaredFacts` on `CandidateUse` and `DeclaredFactTable` on `AnalysisReport` | `scan/internal/analysis` | 03 | The saved reference to a row, and the summary of the run |
-| `WritesBalancedMarkup` | `analysispacks` | 06 | The second value of `writes` |
-| `FactEncodes`, `FactIndependent`, `FactCarries`, `FactSlot` with `Arg`, `ResultClass`, and the fields `From`, `Free`, `Contexts`, `Class` | `analysispacks` | 08 | The first kinds that are about arguments |
+| `GroupPHP`, `EcosystemPHP`, `NamespaceFunction`, `ProofLanguage` | `scan/internal/analysis` | 01 | The saved words that six rows of PHP use |
+| `NameRef` with `Group`, `Namespace`, `Symbol`, `Proof` | `scan/internal/analysis` | 01 | What a reader hands in. It holds no package. It is not saved. The symbol is compared as written: the reader lowers the name of a PHP function |
+| `NameOrigin` with `Ecosystem`, `Namespace`, `Symbol`, `Proof` | `scan/internal/analysis` | 01 | What the lookup returns with a row. It is saved, with these four members |
+| `DeclaredFact` with `Ecosystem`, `Namespace`, `Symbol`, `Kind`, `From`, `Free`, `Contexts`, `Source`, `Check`, `Limit`, and its `ID()`, such as `php/function/htmlspecialchars/encodes` | `scan/internal/analysispacks` | 01 | The row |
+| `FactKind` with `FactEncodes`; `FactSlot` with `Arg(position)`; `CheckHow` with `CheckRun`; `FactCheck` with `How`, `Versions`, `Date`; `FactMiss` with `MissNone`, `MissNoRow`, `MissNoProof` | `scan/internal/analysispacks` | 01 | The closed sets |
+| `FactFor(ref, kind)`, with three results: the row, the origin and the reason. `DeclaredFacts()`, `DeclaredFactsDigest()` | `scan/internal/analysispacks` | 01 | The lookup, the rows as a copy, the digest |
+| `DeclaredFactRef` with `ID`, `Kind`, `Origin`, `At`; `DeclaredFactTable` with `Version`, `SHA256`, `Rows`, `Misses`; the fields `DeclaredFacts` on `CandidateUse` and `DeclaredFactTable` on `AnalysisReport` | `scan/internal/analysis` | 03 | The saved reference to a row, and the summary of the run |
+| `DescribeDeclaredFact(entry)`, which gives what the row states, what was checked, and whether this build has the row | `scan/internal/analysispacks` | 03 | The words of the report line |
+| `FactIndependent`, `FactCarries`, `ResultClass` with four classes, the field `Class` | `scan/internal/analysispacks` | 08 | The two other kinds of the PHP builtins |
+| The constant of the summary's `version` | `scan/internal/analysispacks` | 08 | 08 is the first writer |
+
+**Not built in the core:** `ProofImport`, `ProofLocked`, `Credits`, `CheckSource`, every name of
+the deferred design below, and `ClassRandom`.
+
+**The deferred design.** These names belong to rows of a package and to the Twig path. The first
+deliverable that has such a row builds them.
+
+| Name | Package | Built with | What it is |
+| --- | --- | --- | --- |
+| `LockedPackage`, `PackageAt`, the function `Package` of the reference, and `Module` and `Bound` | `scan/internal/analysis` | The first row of a package, or the first row with an import | What the owning project says about a package, and what an import binds |
+| The members of the origin for a package: the package, the version, the lock entry, `Also` | `scan/internal/analysis` | The same | Optional in both saved readers from 03 on |
+| `FactPackage` with `Checked`, `Versions`, `Also`, `IfLocked`; `FactMissDetail` with `Ecosystem`, `Package`, `Versions`, `Locked`; the reasons `not_locked`, `no_version`, `outside_range`, `ambiguous` | `scan/internal/analysispacks` | The same. `FactFor` then gets a fourth result | The package step and the version step |
+| `FactWrites`, `WritesOutput` with `WritesText` and `WritesBalancedMarkup`, the namespaces for a template | `analysis` and `analysispacks` | 04 and 06 | The Twig rows |
 
 The sketches are in [the types](../../../proposals/unread-code-facts-implementation.md#the-types).
-They are proposed names. None exists in `scan/`, `internal/`, `agent/` or `tools/` at `fb85dfe7b`.
+None of the names exists in `scan/`, `internal/`, `agent/` or `tools/` at `fb85dfe7b`.
 
 **What later deliverables keep.** The saved words never change once 03 has merged. A new kind adds
 a constant and its fields. It changes no field of an older kind.
 
 ### S2 · The lookup
 
-**Owner: 01.** `FactFor(ref, kind)` returns the row and the origin, or the reason for nothing with its detail. It
-works in five steps, the same for every language
-([what the lookup does](../../../proposals/unread-code-facts-implementation.md#what-the-lookup-does)).
+**Owner: 01.**
 
-1. Find the rows by group, namespace, module, symbol and kind. None: `no_row`.
-2. A row of the language itself applies with the proof `language` or `import`, and needs no
-   version. With the proof `locked` it does not apply: `no_proof`.
+**In the core.** `FactFor(ref, kind)` returns the row and the origin, or the reason for nothing.
+It has two steps.
+
+1. Find the row by group, namespace, symbol and kind. None: `no_row`.
+2. A row of the language itself applies with the proof `language`. With any other proof, or with
+   none: `no_proof`. It needs no version. So a row that was checked on PHP 8.6.0 applies to a
+   project that runs any PHP. That is a stated limit, and the generated page says on which
+   version each row was checked.
+
+- **The reader never names a package,** and in the core no row has one.
+- **The lookup has no branch on a language.** The group is a part of the key.
+- **The lookup is a pure function.** It reads no file and keeps no count.
+- **With a miss the row and the origin are empty,** so a reader can take no fact from a miss.
+- The test of the lookup uses rows of its own, so that each step and each reason has a case.
+
+**The deferred design.** The first deliverable with a row of a package builds the rest of the
+design's five steps ([what the lookup does](../../../proposals/unread-code-facts-implementation.md#what-the-lookup-does)).
+These points were settled for it, and hold when it is built:
+
 3. A row of a package applies with the proof `import` or `locked`. With the proof `language`, or
    with none, it does not: `no_proof`. The lookup asks the reader's function about the package of
    each row. Exactly one package must be locked or required. Two: `ambiguous`. None:
    `not_locked`, with one exception. With the proof `import`, an adding kind and exactly one row,
-   that row applies although the manifest does not name the package: the import ties the name to
-   the module, and an adding row needs no version. **01 does not build this exception.** 01 has
-   only the crediting kind `writes`, so the branch could not be reached or tested there. The
-   deliverable that builds the first adding kind builds it, with its test.
+   that row applies although the manifest does not name the package. The deliverable that builds
+   the first adding kind builds that exception, with its test.
 4. A crediting row needs a locked or exact version inside the checked range, for its package and
    for each package in `Also`: `no_version`, `outside_range`. A package in `Also` that is marked
-   `IfLocked` is checked only in a project that has it. So `csrf_token` has its fact in a project
-   without `symfony/form`, and none in a project that locks `symfony/form` outside its range.
+   `IfLocked` is checked only in a project that has it. A package in `Also` without `IfLocked`
+   that the project does not have gives `no_version`.
 5. Return the row and the origin.
 
-These five steps sum up the design. Where a case is not said here, the design's steps govern.
-
-**Three points that the contracts needed settled.**
-
-- **What a miss returns.** `FactFor` has four results: the row, the origin, the reason and a
-  `FactMissDetail`. With every miss the row and the origin are empty, so a reader can take no
-  fact from a miss. The detail names the package that the lookup failed on, its checked range and
-  the entry of the lock file, where there is one. The reader uses it for one thing: the gap
-  names the package, as in "the version of `twig/twig` is not known". Without it the reader
-  would need a table of its own to name the package.
-- **A package in `Also` without `IfLocked` that the project does not have** gives `no_version`.
-- **The range of a row is the range of its check.** `TestDeclaredFactsValid` refuses a range
-  whose ends are not the lowest and the highest checked version. The design says the same in
-  words: widen a range only after both ends are checked.
-The test of the lookup in 01 uses rows of its own, among them a row of the language itself, so
-that step 2 and each reason of steps 1 to 4 has a case.
-
-- **The reader never names a package.** It hands in what it has. A reader that looks into the
-  table to build its question binds by spelling again.
-- **The lookup has no branch on a language.** The group is a part of the key.
-- **The lookup is a pure function.** It reads no file and keeps no count.
+- **What a miss returns then.** `FactFor` gets a fourth result, a `FactMissDetail`: the package
+  that the lookup failed on, its checked range and the entry of the lock file. The row and the
+  origin stay empty. The reader uses the detail for one thing: the gap names the package.
+- **The range of a row is the range of its check.** The test refuses a range whose ends are not
+  the lowest and the highest checked version.
 - **One syntax for a range:** `>=A <B` or `=A`, with up to three numbers. A leading `v` is
   dropped. A version of another form is outside every range.
 
@@ -534,28 +608,26 @@ What every specification relies on:
 
 ### S4 · A miss is never silent
 
-**Owner: 01** for the reason. **Owner: 03** for the saved count. **Owner: 04** for the gap and
-the first counting reader.
+**In the core. Owner: 01** for the reason. **Owner: 03** for the member `misses`. **Owner: 08**
+for the summary.
 
-When a row exists for a name and does not bind, the reason is shown in three places: in the gap
-of the record where the miss costs a credit, in `misses` of `declared_fact_table`, and as one line
-in the output of the trial.
-
-**New in this plan: where the count is kept.** The lookup is pure, so it cannot count. The reader
-that calls it records each miss in the scan's own state, and the pipeline writes the sums into the
-summary, beside the summary of the sensitive-field list. The contract of 03 defines the summary
-and its member. The contract of 04 defines the collector, with the first reader that fills it. The
-summary is absent in a scan that never asked the table. So 03 alone changes no saved report.
-
-- **Who writes the summary.** 04, in `scan/internal/pipeline/pipeline.go`, after the report is
-  assembled. Each reader keeps its own counts, and that one place sums them.
+- A row of the language cannot miss for a package. So `misses` is a member that 03 defines, and
+  in the core it is empty. No collector is built.
+- **Who writes the summary.** 08, in `scan/internal/pipeline/pipeline.go`, after the report is
+  assembled. 08 also defines the constant of `version`, with the value 1.
 - **"Asked the table"** means at least one call of the lookup by a reader, whatever the answer.
-  The summary says which table could have changed the result.
-- **The constant of `version`.** 03 defines the member and its meaning. 04, the first writer,
-  defines the constant, with the value 1.
-- **A stated limit.** A reason that travels through a name reaches no record. After
-  `{% set n = items|length %}`, the place is lost at `{{ n }}`, which has no call. The record gets
-  the gap of today, and the reason is in the count of the run. 05 files an issue for it.
+  08 keeps that as one flag of the PHP reader's set. The summary is absent in a scan that never
+  asked. So 03 alone changes no saved report.
+- **Where a call gets no fact in the core,** the reader's arm of today answers, or the record is
+  `unknown` with a gap at the call: the three repairs of 08.
+
+**The deferred design. Owner: the first deliverable with a row of a package.** When a row exists
+for a name and does not bind, the reason is shown in three places: in the gap of the record where
+the miss costs a credit, in `misses` of the summary, and as one line in the output of the trial.
+The lookup is pure, so the reader that calls it records each miss in the scan's own state, and
+the pipeline writes the sums. One limit is stated: a reason that travels through a name reaches
+no record. After `{% set n = items|length %}`, the place is lost at `{{ n }}`, which has no call.
+The record gets the gap of today, and the reason is in the count of the run.
 
 ### S5 · The saved fields
 
@@ -581,11 +653,17 @@ into a new file, `wire_declared_facts.go`, because `wire_scan.go` is long alread
   so their agreement is proven by one expected file that both tests read.
 - 03 adds one exported function, `DescribeDeclaredFact`, to `declared_facts.go` of 01. It is the
   only edit of 03 in that file.
+- **In the core** the saved origin has four required members: the ecosystem, the namespace, the
+  symbol and the proof. The members for a package are optional, and no test of the core writes
+  them. The writer of the entries, of the summary and of the two baseline lines is 08.
 
 **What later deliverables keep.** A deliverable that writes entries from a new place adds no
 member. It changes the meaning of no member.
 
 ### S6 · How a row reaches the record of a Twig field
+
+**Deferred with 04.** In the core a row reaches the record of the call that it was applied to:
+08 has one place that applies a fact to a PHP call.
 
 **Owner: 04.** The record that gains from a row of `writes` is the record of a later field, not of
 the call. So the list is by render call: `twigRender` keeps the rows that gave a fact in the
@@ -596,8 +674,9 @@ acceptance cases are in
 
 ### S7 · Binding in a reader
 
-**Owner: the first deliverable that binds in that reader.** 04 for a Twig name with the proof
-`locked`. 07 for a PHP function with the proof `language`.
+**Owner: the first deliverable that binds in that reader.** In the core that is 07, for a PHP
+function with the proof `language`: `builtinFunction` in a new file of `langphp`, on the base of
+`functionBindings`. 04, deferred, binds a Twig name with the proof `locked`.
 
 - Each reader has **one function** that fills the reference for a name at a place, or says that
   it has no proof. Every place of that reader that uses a declared fact calls it.
@@ -685,6 +764,12 @@ Three more edits follow from the two parts, and decision 15 covers them:
   a fourth entry of that list.
 - The bullet on a place that is not listed follows [decision 21](#decisions-for-the-owner).
 
+**In the core, the entries of the 33 PHP names stay on the list after 08,** each with a note:
+"credits through a declared fact; without a row only for a call with a named or unpacked
+argument". Each arm keeps one way to credit without a row, so that no right credit is lost, and
+the standard says that such a place is listed. The entries leave when a slot by name is built.
+07 writes no note: 02 lands after it and writes "origin proven" where 07 bound a name.
+
 **The sort of the inventory, by the contract of 02.** Of the 462 places, 106 go to part 1 and
 356 to part 2: the 293 places for frameworks, and 63 places of the first two tables. The builder sorts again at the base of 02.
 
@@ -695,9 +780,21 @@ each, and 07 does not bind them: 07 files an issue for them. The reader's own re
 flags of `htmlspecialchars` for an attribute stays an entry after 08, because the row is for
 `html_text` only.
 
-**Who marks a kind as built.** The standard has a table of the kinds. 02 marks `writes`. Each
-deliverable that builds a kind marks it in the same pull request: 08 marks `encodes`,
-`independent` and `carries`.
+**Who marks a kind as built.** The standard has a table of the kinds. In the core 02 marks
+`encodes` and the proof `language`, because 01 is below it. 08 marks `independent` and `carries`,
+and names the PHP reader as the first consumer. The standard says of the package rows, the
+lock-file proof and the other kinds that they are not built.
+
+**Three more blocks differ from the proposed wording,** because the proposed text is false of the
+core. [Decision 26](#decisions-for-the-owner) covers them:
+
+- The new paragraph of `scan-design.md`. The proposed one says that a record without a proof
+  says unknown, which is false at every listed place, and that the proof is always a line, which
+  is false for a row of the language.
+- Step 4 of `general-detection.md`: only a row of a package needs a checked version range.
+- The item of `testing.md`: "bound to its origin", and "the real language or library".
+- And block L of contract 02, the section of the standard on the list, says more than this
+  section gives.
 
 **Which deliverable lands which block.** A block lands with the first deliverable that makes it
 true.
@@ -706,30 +803,38 @@ true.
 | --- | --- | --- |
 | The standard, the list, the two rewritten sentences, general detection (the new paragraph and step 4), design principles, code structure without one clause, testing, spec hygiene, the architecture README, `AGENTS.md`, the paragraph of tracing on rows that credit | 02 | Each is a rule, or is true once the table of 01 exists |
 | `analyzers.md`: the sentence on unknown names and the item of "Add a form" | 02 | Both name only the table and its generated page |
-| The entries in `index.yaml` and the links in the standards `README.md`, for the standard and for the list page | 02, with a purpose that does not name `factstest/`. 04 adds that name | The helper is built in 04 |
-| `analyzers.md`, "What Protected needs": a crediting fact counts only when the record names the row in `declared_facts` | 04 | 03 accepts the field, and 04 is the first that writes it |
+| The entries in `index.yaml` and the links in the standards `README.md`, for the standard and for the list page | 02, with a purpose that does not name `factstest/`. 08 adds that name in the core | The helper is built in 08 |
+| `analyzers.md`, "What Protected needs": a crediting fact counts only when the record names the row in `declared_facts` | 08 in the core | 03 accepts the field, and 08 is the first that writes it |
 | The new paragraph of `scan-design.md` on what a declared fact cites | 02 | It is a rule for a record, and it names no field. It is true while no record has a declared fact |
 | `saved-results.md` and `decisions.md` | 03 | They describe the saved fields |
 | `code-structure.md`, the clause that the saved reference to a row lives in `scan/internal/analysis` | 03 | `DeclaredFactRef` is built in 03. 02 lands the rule with the reference and the origin only |
 | The user pages for the fields | 03 | The same |
-| The Twig page, and the link to `docs/scan/declared-facts.md` from `docs/scan/README.md` | 04 | No scan uses a row before 04 |
+| The link to `docs/scan/declared-facts.md` from `docs/scan/README.md` | 08 in the core | No scan uses a row before 08 |
+| The Twig page | 04, deferred | It describes the Twig rows |
 | Step 3 of "When something is not detected" | The first row of `operation` | As proposed |
 
 ### S10 · The evidence of a row
 
-**Owner: 01** for the row tests and the check script. **Owner: 04** for the conformance programs.
+**In the core. Owner: 01** for the row tests and the check script. **Owner: 08** for the
+conformance programs and the comparison of records.
 
-| Evidence | New name | Built in |
+| Evidence | Name | Built in |
 | --- | --- | --- |
 | Every rule of what a row may not hold | `TestDeclaredFactsValid` | 01 |
 | The number of rows for each kind and group, so that growth shows in review | `TestDeclaredFactsCount` | 01 |
 | The generated page and the JSON export are current | `TestDeclaredFactsDocCurrent`, `TestDeclaredFactsExportCurrent` | 01 |
 | Each step of the lookup and each reason for nothing, with rows of the test | The test of the lookup | 01 |
-| The check of a crediting row against the real library | A script for each ecosystem under `tools/factcheck/`. It reads the export. It never installs a package | 01 for `writes`, 08 for the PHP builtins |
-| Three generated programs for each row and reader: the name bound, the name defined by the project, the same spelling from another origin | The helper `scan/internal/analysispacks/factstest`, and one conformance test in each reader | 04 for `langphp` |
+| The check of a crediting row against the real language | `tools/factcheck/php.php`. It reads the export and runs on the interpreter of the computer. A table in contract 01 says what "leave" means for each context word | 01 for `encodes`, 08 for `independent` and `carries` |
+| Three generated programs for each row: the name bound, the name defined by the project, the same spelling from another origin | The helper `scan/internal/analysispacks/factstest`, and `TestDeclaredFactsConformance` in `langphp` | 08 |
+| The records of two builds, with their entries | `TestCompareDeclaredFacts` in `scan/cli` | 08 |
+| A case cut from a sample | `TestDeclaredFactSamples` ([S12](#s12--sample-excerpts-as-regression-fixtures)) | 09 |
 | Each condition of the lookup and of an origin function, taken out once | The mutation list in the pull request | Each deliverable |
 
 A generated comparison hashes each case and states the number of different ones.
+
+**The deferred design.** A row of a package is checked against the real library at both ends of
+its range, by a script for its ecosystem that never installs a package. 04 builds the generator
+for a Twig name.
 
 ### S11 · Existing tests
 
@@ -739,11 +844,11 @@ pull request body. The plan knows four such places.
 
 | Deliverable | The change | The owner's decision |
 | --- | --- | --- |
-| 04 | Two lines in `scan/cli/architecture_baseline_test.go`. No expectation changes, and the golden file stays as it is. Only the line for the summary can fail in 04. 08 records the mutation check of the other line | 6 |
-| 05 | Five places in four tests that 04 added change, and one test is removed. They state the behavior that 05 changes: 04 proved that the fact and the arm give the same value, and 05 ends that | 7 |
-| 06 | `TestTwigMarkupFunctions` and `TestTwigGeneratedPages` get a `composer.lock` in their inline files. This is a draft of its own, before the rows, with a version that the check has named | 8 and 9 |
+| 08, in the core | Two lines in `scan/cli/architecture_baseline_test.go`: the report digest is taken without the two new fields. No expectation changes, and the golden file stays as it is | 6 |
 | Every row | The count table of `TestDeclaredFactsCount` | 25 |
-| 07 and 08 | None is known. Each starts by running `go test ./scan/...` with its change. If an existing expectation differs, the deliverable stops, and the change gets its own draft | A new one |
+| 07 and 08 | No other is known. Each starts by running `go test ./scan/...` with its change. If an existing expectation differs, the deliverable stops, and the change gets its own draft | A new one |
+| 05, deferred | Five places in four tests that 04 added change, and one test is removed | 7 |
+| 06, deferred | `TestTwigMarkupFunctions` and `TestTwigGeneratedPages` get a `composer.lock` in their inline files, in a draft of its own | 8 and 9 |
 
 New test projects are written inline in the tests. No directory is added under a tree that
 `architectureFixtures` reads, so the golden file gets no new fixture.
@@ -756,8 +861,11 @@ sample apps in the integration-regression tests for the solution". It needs
 [decision 31](#decisions-for-the-owner), because a standard forbids it today
 ([general patterns, not sample fixes](../../../standards/general-detection.md#general-patterns-not-sample-fixes)).
 
-**The rule.** Each deliverable that adds rows, or a binding that withdraws credits, adds one small
-fixture cut from a real sample of its language group. The excerpt proves the metric. The generated
+**The rule.** Each deliverable that can change a record, by rows that a reader uses or by a
+binding that withdraws credits, adds or updates one small fixture cut from a real sample of its
+language group. 01 adds none: its rows have no reader yet, so no record can differ. In the core
+09 adds the first cases, 07 updates the PHP case if a record of it moves, and 08 updates it with
+the entries and the repairs. The excerpt proves the metric. The generated
 programs and the tests with other names and other shapes prove that the rule is general, as
 [design principle 4](../../../standards/design-principles.md#4-nothing-fragile) asks. Neither
 replaces the other.
@@ -766,12 +874,28 @@ replaces the other.
 | --- | --- |
 | What is cut | The file or the route in which the name of the row occurs, the files that the reader needs to follow it, and the manifest and the lock file, cut down to the packages that the rows name. So the binding is real |
 | Where it lives | `scan/testdata/declared-fact-samples/<sample>/<case>/`, new. `architectureFixtures` does not read that tree, so the golden file of `TestArchitectureBaseline` gets no new fixture |
-| The test | One new test in `scan/cli`, `TestDeclaredFactSamples`. It scans each case without a model and compares the records with `expected.json` beside the case: kind, place, protection, context, guards, gaps, the entries of `declared_facts` |
+| The test | One new test in `scan/cli`, `TestDeclaredFactSamples`. It scans each case without a model and compares the records with `expected.json` beside the case: kind, place, protection, context, guards, gaps, the entries of `declared_facts`, and the status of a scan without a model |
 | How large | At most 12 files and 600 lines for a case, and at most three cases for a deliverable. They are fixtures, which the [size rule](../../../standards/pr-slices.md#count-each-draft-against-its-pinned-base) counts apart |
 | Before and after | 09 adds the first cases with the records of the base. A later deliverable changes `expected.json` of its case, and the diff of that file is the list of records that moved. That edit is the purpose of the file. The pull request states it, and it needs no alert beyond the one that [decision 25](#decisions-for-the-owner) settles for count tables |
 | Who owns the expected values | The records come from the scanner. Which of them is a known weakness or a safe control comes from the answer key, and only the evaluator of [the metrics](#findings-metrics) reads a key. The agent that writes rows never opens one. So `expected.json` holds no label of a key |
 | Names | A case keeps the names of the sample: that is what the exception is for. No name of a sample enters a row, runtime code, a prompt or a generated program |
-| Licence | Each case has the licence file of its source and the pinned revision. Only the samples that decision 31 allows are copied |
+| Licence | Each case has the licence file of its source and the pinned revision. Only the samples that [decision 31](#decisions-for-the-owner) allows are copied. [The licences](#the-licences-of-the-samples) are below |
+
+#### The licences of the samples
+
+Read for contract 09. The `LICENSE` of this repository is the GPL, version 3.
+
+| Sample | Licence | May a case be cut from it? Recommendation for decision 31 |
+| --- | --- | --- |
+| Juice Shop, ThreatByte, vuln-nextjs, oss-oopssec-store | MIT | Yes, with the licence file |
+| vulnapp-python | Apache 2.0 | Yes, with the licence file and its notice |
+| DVWA | GPL, version 3 | **Yes.** It is the licence of this repository, so the copy needs the licence file and the source, and no more. The first plan said no, and that was wrong |
+| vuln-symfony | Its source is VulnerableSymfony of Secureaks, under CC BY-NC-SA 4.0 | **No.** It forbids commercial use and asks for the same licence, which a tree under the GPL cannot promise. The excerpts under `docs/samples/` are a matter of their own |
+| vuln-django-play-plus | No licence file. It extends an application that has none | **No,** until the owner says which files are ours alone and gives them a licence |
+
+**If the owner says no for DVWA too,** PHP has no case from a sample. The core then has a
+synthetic PHP case in the same layout, written for the three lines of [the example](index.md#an-example),
+and the PHP metric is measured from the checkouts only.
 
 ## Phase 1 · The table, and the proof that it binds
 
@@ -828,10 +952,10 @@ the owner's own rule, so it gets a review of its own.
   their entries.
 - **Not in it.** The blocks that [S9](#s9--the-standards-wording) gives to 03, to 04 and to the
   first row of `operation`.
-- **Handoff.** 05, 06b and 08 remove or shorten their entries, because each ends a credit by
-  spelling. 04 removes none: the arm of `callWrite` still credits the seven names where no row
-  binds. 07 removes none: a real builtin keeps its credit without a row until 08. 07 only
-  updates the note of its entries, which then says that the origin is proven.
+- **Handoff, in the core.** 02 lands after 07, so 02 writes "origin proven" on the entries that
+  07 bound. 08 removes no entry: it changes the note of the entries of its 33 names
+  ([S9](#s9--the-standards-wording)). In the deferred design, 05 and 06b remove or shorten the
+  entries of the Twig names, and 04 removes none.
 
 ### 03 · The saved fields, both readers and the report
 
@@ -973,7 +1097,9 @@ they are two deliverables ([decision 13](#decisions-for-the-owner)).
   credit away. A test shows that each keeps its credit.
 - **It is the origin function of [S7](#s7--binding-in-a-reader)** for PHP functions. In 07 it
   returns the proof. In 08 the same function fills the reference.
-- **Records leave Protected, and each is a repair.** None moves toward Protected.
+- **Records move in both directions,** as [the core](#what-the-core-changes-in-the-contracts) and
+  the classes of the contract say. Each is right by PHP's rules, but for the class that
+  [decision 37](#decisions-for-the-owner) settles.
 - **It closes #809** when all six cases pass. If the contract leaves `guards.go` out, it is "part
   of #809".
 - **It needs no table and no change of a standard.** So it does not wait for decisions 1 and 12.
@@ -1009,8 +1135,8 @@ they are two deliverables ([decision 13](#decisions-for-the-owner)).
   ([decision 23](#decisions-for-the-owner)).
 - **The saved word still comes from the reader.** The row decides whether there is a credit. The
   arm of `callValues` only selects the word: `encoded` or `sanitized`, `numeric` or `non_content`
-  ([decision 22](#decisions-for-the-owner)). Such an arm credits nothing without a fact, so its
-  entry leaves the list.
+  ([decision 22](#decisions-for-the-owner)). In the core the arm also answers a call with a named
+  or an unpacked argument as today, so its entry stays on the list with a note.
 - **What 08 does not close.** The attribute case of #860 is repaired only where the reader
   records `html_attribute` ([#792](https://github.com/zazzcode/zazzles/issues/792)). #862 is
   Python and no part of 08.
@@ -1250,18 +1376,22 @@ that the model confirms, or through a wrong Protected that is withdrawn.
 ### The baseline, the checkpoints and the pass rule
 
 - **The baseline** is the scan of the eight samples at the base of 09, on `stage` at `fb85dfe7b`
-  or a later merge of it, without a model. With decision 27, also one judged scan of Juice Shop,
-  DVWA and vuln-django-play-plus.
+  or a later merge of it: once without a model, and once judged with `gemini-decision-1`. Contract
+  09 lists the judged scans: Juice Shop 96 requests, vuln-nextjs 168, oss-oopssec-store 30, DVWA
+  380, vuln-symfony 84, ThreatByte 62, vuln-django-play-plus 115 and vulnapp-python 45, about 980
+  in all. A second scan of one sample of each group, about 314 requests, is the control for the
+  noise of the model.
 - **A checkpoint** follows each phase, and each deliverable that moves records: the offline
   metrics, as a diff against the checkpoint before.
 - **The pass rule for "improved", fixed now.** At the last checkpoint, against the baseline:
-  1. No record is lost on any sample.
+  1. No record is lost on any sample. "Lost" is by the identity of a record.
+     `TestCompareApplications` fails on any changed digest, so 09 defines the comparison.
   2. No known weakness of a key is Protected that was not Protected before.
   3. In each of the three language groups at least one sample has fewer records with a gap that
      names an unread callee, or fewer records whose protection is `unknown`.
   4. Every record that left Protected is listed with its reason, and the evaluator finds it right
      against the source.
-  5. With decision 27: on each judged sample the false positives are not more and the known
+  5. On each judged sample the false positives are not more and the known
      weaknesses that are found are not fewer, and at least one of the two is better on at least
      one sample.
 - **If rule 3 fails for a group,** the result is recorded as it is. The initiative then has given
@@ -1270,10 +1400,20 @@ that the model confirms, or through a wrong Protected that is withdrawn.
 ### Offline and paid
 
 Everything in the table that says "Offline" costs nothing and runs at every checkpoint. The
-statuses that a user sees need a judged scan. The standing permission covers one judged scan when
-the owner asks. **The recommended minimum** is decision 27: six scans, three samples before and
-after. The smallest set that still shows a status is two scans of one sample, and then of
-vuln-nextjs, because it has the most candidates of the census and safe controls to count against.
+statuses that a user sees need a judged scan.
+
+**The owner loosened the rule for this initiative** on 2026-12-28: "we can loosen this to
+determine the possible benefit". Judged scans of the sample set with `gemini-decision-1` are
+approved for the baseline and for each checkpoint. Another provider or model still needs the
+owner's word. The list is in contract 09 and is confirmed once at sign-off
+([decision 40](#decisions-for-the-owner)):
+
+| When | Samples | Requests |
+| --- | --- | ---: |
+| The baseline | All eight | About 980 |
+| The control, at the same revision | vuln-nextjs, vuln-symfony, ThreatByte | About 314 |
+| A checkpoint of a deliverable | Only the samples on which the offline table has a moved record | At most 980 |
+| The last checkpoint | All eight | About 980 |
 
 ### Who reads a key
 
@@ -1342,7 +1482,7 @@ column says what blocks it.
 
 | File | Branch of its pull request | Est. counted | Implementer | Reviewer, and why | Ready? |
 | --- | --- | ---: | --- | --- | --- |
-| `09-findings-baseline.md` | `scan-declared-facts-09-findings-baseline` | 8, and the first fixtures | Opus | Opus. A script, a test and a record | **Ready.** Decision 31 for the fixtures |
+| [09-findings-baseline.md](09-findings-baseline.md), written on 2026-12-28 | `scan-declared-facts-09-findings-baseline` | 11, and the first fixtures | Opus | Opus. A script, a test and a record | **Ready.** Decision 31 for the fixtures |
 | `10-js-origin-function.md` | `scan-declared-facts-10-js-origin-function` | 16 | Opus | Fable. A binding in the reader with the most names. This class of defect came back in three reviews | **Ready.** Decision 29 for the width |
 | `11-js-rows.md` | `scan-declared-facts-11-js-rows` | 24 | Opus | Fable. Rows that credit, and the first rows with an import | **Ready after 09:** the census fixes which builtins are in it. Decision 28 |
 | `12-trusted-markup.md` | `scan-declared-facts-12-trusted-markup` | 26. It may be two pull requests: the rule, then the rows | Opus | Fable. A general rule in three readers | **Ready.** The three issues give the expected results |
@@ -1373,7 +1513,7 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | State of `stage` after it merges |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 01 | `scan-declared-facts-01-table` | `scan-declared-facts-plan` | 14 | The plan is approved | The lookup test returns the row and the origin for a locked package, and each reason for nothing | The table and its page exist. Nothing asks the table. No scan output changes |
+| 01 | `scan-declared-facts-01-table` | `scan-declared-facts-plan` | 11 in the core | The plan is approved | The lookup test returns the row and the origin for a locked package, and each reason for nothing | The table and its page exist. Nothing asks the table. No scan output changes |
 | 02 | `scan-declared-facts-02-standard` | `scan-declared-facts-01-table` | 20 | 01 reviewed | Every place of the list is found at the base | The standards allow a declared fact and list every other credit. The scanner is unchanged |
 | 03 | `scan-declared-facts-03-saved-fields` | `scan-declared-facts-02-standard` | 27 | 02 reviewed | The same hand-made report through both readers gives the same entries | Both readers accept the fields. No scan writes them |
 | 04 | `scan-declared-facts-04-twig-lock-proof` | `scan-declared-facts-03-saved-fields` | 21 | 03 reviewed. Decision 6 | The record of `q` has the entry, and `TestArchitectureBaseline` passes with its golden file unchanged | A Twig credit names its row. No status changes. The run counts the misses |
@@ -1381,7 +1521,7 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
 | 06a | `scan-declared-facts-06a-encore-test-lock` | The top of the stack then | 3 | Decisions 8 and 9. The check has named a version | Both tests pass with the lock file and with `twigMarkupFunctions` unchanged | Two tests have a lock file. Nothing else changes |
 | 06b | `scan-declared-facts-06b-encore-rows` | `scan-declared-facts-06a-encore-test-lock` | 13 | 06a reviewed. The check passed for both rows | The six crediting cases keep their credit with a lock file. The requires-only copy loses it, record by record | No names of a package are left in the Twig reader without a check, except `path`, `url` and the function `date`, which the list names |
 | 07 | `scan-declared-facts-07-php-builtin-proof` | The top of the stack then | 10 | None. Planned above 04 | The six cases of #809 | A project function is no longer taken for a builtin |
-| 08 | `scan-declared-facts-08-php-builtin-rows` | `scan-declared-facts-07-php-builtin-proof` | 22 | 07 reviewed. 04 below it | The check script for 33 rows, and the three listed losses | 33 builtins credit as checked rows |
+| 08 | `scan-declared-facts-08-php-builtin-rows` | `scan-declared-facts-07-php-builtin-proof` | 36 in the core, as [two pull requests](#08-is-two-pull-requests) | 07 reviewed. 04 below it | The check script for 33 rows, and the three listed losses | 33 builtins credit as checked rows |
 
 - **The estimates** count product code, tests, documents, standards and the two index pages. The
   export under `testdata/` is a fixture. The generated page `docs/scan/declared-facts.md` is
@@ -1587,6 +1727,14 @@ is held, so that comparison is not made until the owner says so.
 asks for a justification of every language-specific conditional in shared code, in the contract.
 A field that only one language can set, a capability check and a selection rule count. These are
 the ones that the initiative would introduce. The planning found no `if` on a language name.
+
+| # | What it is | Where | Why it is language-specific | Justified in |
+| ---: | --- | --- | --- | --- |
+| Core | The selection rule "a row applies only to a name of its language group" | The key of the lookup, and the list of row files | A plain registration entry is data. The rule is justified once | [01](01-table-and-lookup.md), and the new sentence in design principle 2 that 02 adds |
+| Core | The symbol of a PHP function is compared in lower case | The PHP reader, which lowers the name before it asks | PHP function names ignore case. It is reading, in the language package. It is listed so that nobody moves it into the lookup | [01](01-table-and-lookup.md) and [07](07-php-builtin-proof.md) |
+| Core | Only PHP rows exist, so only the PHP reader asks the table | `langphp` | The kinds `encodes`, `independent` and `carries` name no language, and each has names in three readers today. The others are deferred | [08](08-php-builtin-rows.md) |
+
+Rows 1 to 4 and 6 to 10 below belong to the deferred design. None is built in the core.
 
 | # | What it is | Where | Why it is language-specific | Justified in |
 | ---: | --- | --- | --- | --- |

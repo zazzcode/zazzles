@@ -6,7 +6,7 @@
 a smaller [core](implementation-plan.md#the-core-to-build-now): the baseline, the proof for a PHP
 builtin, the table with its lookup, the standard, the saved fields, and the builtins of PHP as the
 first rows. The rest is [deferred](implementation-plan.md#deferred) until a measurement justifies
-it. The contracts of the core are being corrected. Nothing is built.
+it. The contracts of the core are written. Nothing is approved and nothing is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull request
 to `stage`. The implementation follows as a [stack on that branch](implementation-plan.md#pull-requests),
@@ -187,12 +187,12 @@ The plan has [the core](implementation-plan.md#what-the-core-is) in its order, a
 
 | # | Specification | State |
 | ---: | --- | --- |
-| 09 | The baseline, the census and the sample fixtures: `09-findings-baseline.md` | Core, first. The contract is being written |
+| 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | Core, first. Written, not approved, not built |
 | 07 | [The builtin proof for PHP](07-php-builtin-proof.md) | Core, second. Written, not approved, not built |
-| 01 | [The table and the lookup](01-table-and-lookup.md) | Core, third. Written for Twig rows. To correct for six rows of PHP |
-| 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Core, fourth. Written, small corrections |
-| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Core, fifth. Written, to correct |
-| 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Core, last. Written. To correct: it is the first consumer now |
+| 01 | [The table and the lookup](01-table-and-lookup.md) | Core, third. Written for six rows of PHP, not approved, not built |
+| 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Core, fourth. Written, not approved, not built |
+| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Core, fifth. Written, not approved, not built |
+| 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Core, last, as two pull requests. Written, not approved, not built |
 | 04 | [The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) | Deferred. Written |
 | 05 | [The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) | Deferred. Written |
 | 06 | [The two Encore rows](06-encore-rows.md) | Deferred. Written |
@@ -202,8 +202,8 @@ The plan has [the core](implementation-plan.md#what-the-core-is) in its order, a
 ## Open decisions
 
 The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
-the twelve of the proposal, each with the answer that the plan assumes, seven that the planning
-added, seven that the contracts added, and nine that the owner's direction of 2026-12-28 added. [The state after the pivot](implementation-plan.md#the-state-after-the-pivot) says which are
+the twelve of the proposal and 32 that the planning, the contracts and the owner's direction of
+2026-12-28 added. The core needs 24 of them now. [The state after the pivot](implementation-plan.md#the-state-after-the-pivot) says which are
 answered, which the core needs now, and which wait with a deferred deliverable. No deliverable
 starts before the owner has answered the ones that block it.
 
@@ -225,4 +225,5 @@ and what is compared before and after on which samples.
 | 2026-12-28 | [06 — The two Encore rows](06-encore-rows.md) (a contract; not approved, not built) |
 | 2026-12-28 | [07 — The builtin proof for PHP](07-php-builtin-proof.md) (a contract; not approved, not built) |
 | 2026-12-28 | [08 — The builtins of PHP that credit, as rows](08-php-builtin-rows.md) (a contract; not approved, not built) |
+| 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; review passes 1 and 2 taken in, not approved) |

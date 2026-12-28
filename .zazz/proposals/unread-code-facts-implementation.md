@@ -1,20 +1,31 @@
 # Declared facts: implementation plan
 
-**Implementation plan of a proposal · 2026-12-27 · Code Scan.** This plan belongs to the proposal
-[Declared facts](unread-code-facts.md). It is written for a session that builds the table and has
-none of the context of 2026-12-27. **Nothing here is approved until the proposal's
-[outcome](unread-code-facts.md#outcome) says so.** After the approval, each slice still needs its
-own implementation contract ([where the contract lives](../standards/spec-hygiene.md#where-the-contract-lives)).
-This page is an implementation plan, so it has no length target
+**Implementation plan of a proposal · 2026-12-27, third version · Code Scan.** This plan belongs
+to the proposal [Declared facts](unread-code-facts.md). It is written for a session that builds
+the table and has none of the context of 2026-12-27. **Nothing here is approved until the
+proposal's [outcome](unread-code-facts.md#outcome) says so.** This page is an implementation
+plan, so it has no length target
 ([Markdown structure](../standards/markdown-structure.md#proposals-specifications-and-implementation-plans)).
 
-Existing packages, types, functions and paths were checked on the branch
-`fix-785-php-emitted-twig-markup` at `914c77471`. That branch holds the drafts
-[#786](https://github.com/zazzcode/zazzles/pull/786) and
-[#788](https://github.com/zazzcode/zazzles/pull/788), so a few names are not on `stage` yet:
-`twigMarkupFunctions` and `parse.HTMLPlacement`. Every name that this plan **proposes** is in
-[names that do not exist yet](#names-that-do-not-exist-yet). Check a name against the code before
-you rely on it.
+**Where this plan goes after the approval.** New work of several slices lives in one initiative
+([where to put the work](../standards/implementation-planning.md#where-to-put-the-work)). So the
+first step after the approval is a move, with no change of content: this plan becomes
+`.zazz/specifications/initiatives/declared-facts/implementation-plan.md`, beside an `index.md`
+that names the outcome and the owner. The contract of each slice lives in the same directory,
+as `01-table-and-lock-proof.md` and so on
+([where the contract lives](../standards/spec-hygiene.md#where-the-contract-lives)). A contract
+does not go into `.zazz/specifications/scan/`.
+
+**What was checked, and where.** Existing packages, types, functions and paths were checked on
+`stage` at `2606ce8b9`. [#786](https://github.com/zazzcode/zazzles/pull/786)
+(`parse.HTMLPlacement`) and [#779](https://github.com/zazzcode/zazzles/pull/779) are merged
+there. The Twig files of the draft [#788](https://github.com/zazzcode/zazzles/pull/788) are not
+on `stage`: `twig_write.go`, `twig_layout.go`, `twig_known_test.go` and
+`twig_generated_test.go` in `scan/internal/langphp`, and the two names `twigDeclared` and
+`symfonyProject.requires` that the draft adds to other files, were checked on the branch
+`fix-785-php-emitted-twig-markup` at `914c77471`. The plan writes "draft #788" at each of them. Every name that this plan **proposes** is in
+[names that do not exist yet](#names-that-do-not-exist-yet). Check a name against the code
+before you rely on it.
 
 ## Contents
 
@@ -29,16 +40,24 @@ you rely on it.
 - [Example files](#example-files)
   - [What the checks found](#what-the-checks-found)
 - [What a row may not hold](#what-a-row-may-not-hold)
+- [From a name to its row](#from-a-name-to-its-row)
+  - [What the reader hands in](#what-the-reader-hands-in)
+  - [What the lookup does](#what-the-lookup-does)
+  - [What each reader has today](#what-each-reader-has-today)
 - [Binding in each reader](#binding-in-each-reader)
   - [JavaScript and TypeScript](#javascript-and-typescript)
   - [PHP](#php)
   - [Python](#python)
   - [Java](#java)
+- [Moving a name out of a reader](#moving-a-name-out-of-a-reader)
+  - [The PHP lists, name by name](#the-php-lists-name-by-name)
 - [The saved result, the report and the Agent](#the-saved-result-the-report-and-the-agent)
 - [The tests](#the-tests)
 - [The slices](#the-slices)
-  - [Slice 1: what a Twig function writes](#slice-1-what-a-twig-function-writes)
-  - [Slices 2 to 5](#slices-2-to-5)
+  - [Slice 1: the table, the lookup and the lock-file proof](#slice-1-the-table-the-lookup-and-the-lock-file-proof)
+  - [Slice 2: the Twig names leave the reader](#slice-2-the-twig-names-leave-the-reader)
+  - [Slice 3: the two Encore rows](#slice-3-the-two-encore-rows)
+  - [Slices 4 to 7](#slices-4-to-7)
 - [The trial](#the-trial)
 - [Do and do not](#do-and-do-not)
 - [Proposed wording for standards and architecture documents](#proposed-wording-for-standards-and-architecture-documents)
@@ -58,25 +77,26 @@ Read the first four groups before you write code. Open the others when a slice n
 | 5 | [Scan design](../standards/scan-design.md): facts are true of the lines they cite; experiments; saved records are contracts; reaching a target application | What a fact may claim, how a measurement is made, and how a saved field is added |
 | 6 | [Tracing](../standards/tracing.md) | Unread code is a limit. A change that follows more code only adds records |
 | 7 | [Analyzers](../standards/analyzers.md): tenets; add a form | What Protected needs. Unknown names are never silent |
-| 8 | [Architecture](../architecture/README.md): language adapters and the shared core; where a rule belongs; packages | The import directions and the owner of each package |
-| 9 | [Saved results](../architecture/saved-results.md): versions; the two readers; list of sensitive field names | The model for the two new saved fields |
-| 10 | [What we tried and dropped](../learnings/tried-and-dropped.md) | Lists of forms, word lists and proofs of a result failed. Do not repeat them |
-| 11 | [Package origin](../learnings/detection-generalization/database-package-operations.md) | One table line for a package worked. A list of its forms found 0 of 30 |
-| 12 | [Protection catalog](../specifications/scan/remediation-evidence/03a-protection-catalog.md), `scan/internal/analysispacks/protection_forms.go` and `protection_forms_test.go` | The form to follow: typed rows, a digest, a generated page, a test in both directions |
-| 13 | `internal/sensitivefields/load.go` and `fieldstest/` | The form to follow for one shared test table, and for the later project file |
-| 14 | The [inventory](../evaluation/unread-code-facts-inventory.md) | Every counted place with its file |
+| 8 | [Testing](../standards/testing.md): protect existing tests during a repair | An existing test, fixture or expectation changes only in its own draft, after the owner approved the scope. Slices 2 and 3 need this |
+| 9 | [Architecture](../architecture/README.md): language adapters and the shared core; where a rule belongs; packages | The import directions and the owner of each package |
+| 10 | [Saved results](../architecture/saved-results.md): versions; the two readers; list of sensitive field names | The model for the two new saved fields |
+| 11 | [What we tried and dropped](../learnings/tried-and-dropped.md) | Lists of forms, word lists and proofs of a result failed. Do not repeat them |
+| 12 | [Package origin](../learnings/detection-generalization/database-package-operations.md) | One table line for a package worked. A list of its forms found 0 of 30 |
+| 13 | [Protection catalog](../specifications/scan/remediation-evidence/03a-protection-catalog.md), `scan/internal/analysispacks/protection_forms.go` and `protection_forms_test.go` | The form to follow: typed rows, a digest, a generated page, a test in both directions |
+| 14 | `internal/sensitivefields/load.go` and `fieldstest/` | The form to follow for one shared test table, and for the later project file |
+| 15 | The [inventory](../evaluation/unread-code-facts-inventory.md) | Every counted place with its file |
 
 The issues and pull requests of 2026-12-27, and what each teaches:
 
 | Issue or pull request | What it teaches |
 | --- | --- |
 | [#849](https://github.com/zazzcode/zazzles/issues/849), [#850](https://github.com/zazzcode/zazzles/pull/850) | The owner's request and this proposal |
-| [#786](https://github.com/zazzcode/zazzles/pull/786) | `parse.HTMLPlacement`: escaping is credited only where every tag before a field was read. The kind `writes` feeds it |
-| [#788](https://github.com/zazzcode/zazzles/pull/788) | The two Encore names. A fact was a little wrong ("one element"), and a name counted only after the package was proven. Its three review passes are the history of slice 1 |
-| [#779](https://github.com/zazzcode/zazzles/pull/779) | The rule "keep and add": the values that are read go on, and what is not read becomes `unknown` with a gap |
-| [#781](https://github.com/zazzcode/zazzles/pull/781), [#768](https://github.com/zazzcode/zazzles/issues/768) | A name spelled like the Flask application counted as that application. A root counts only when the files decide it |
-| [#818](https://github.com/zazzcode/zazzles/issues/818), [#821](https://github.com/zazzcode/zazzles/issues/821) | Which directories are settled, and a prefix check whose base comes from the request |
-| [#808](https://github.com/zazzcode/zazzles/issues/808), [#809](https://github.com/zazzcode/zazzles/issues/809) | A trusted name that a local, a parameter or a project function hides. Slices 2 and 3 close these classes |
+| [#786](https://github.com/zazzcode/zazzles/pull/786), merged | `parse.HTMLPlacement`: escaping is credited only where every tag before a field was read. The kind `writes` feeds it |
+| [#788](https://github.com/zazzcode/zazzles/pull/788), a draft | The Twig reader that follows what a page writes, and the two Encore names. A fact was a little wrong ("one element"), and a name counted only after the package was proven. Its three review passes are the history of slices 1 to 3 |
+| [#779](https://github.com/zazzcode/zazzles/pull/779), merged | The rule "keep and add": the values that are read go on, and what is not read becomes `unknown` with a gap |
+| [#781](https://github.com/zazzcode/zazzles/pull/781), a draft, and [#768](https://github.com/zazzcode/zazzles/issues/768) | A name spelled like the Flask application counted as that application. A root counts only when the files decide it |
+| [#818](https://github.com/zazzcode/zazzles/issues/818), [#821](https://github.com/zazzcode/zazzles/issues/821) | Which directories are settled, and a prefix check whose base comes from the request. Neither is repaired by a row |
+| [#808](https://github.com/zazzcode/zazzles/issues/808), [#809](https://github.com/zazzcode/zazzles/issues/809) | A trusted name that a local, a parameter or a project function hides. Slice 4 can close #809. Slice 5 does a part of #808 |
 | [#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300) | A value from unread code can pass escaping. The general rule comes first, and `trusted_markup` only adds a name |
 | [#766](https://github.com/zazzcode/zazzles/issues/766), [#798](https://github.com/zazzcode/zazzles/issues/798) to [#802](https://github.com/zazzcode/zazzles/issues/802), [#829](https://github.com/zazzcode/zazzles/issues/829) | Which argument is the template and which the data. The kind `render` and the slot |
 | [#329](https://github.com/zazzcode/zazzles/issues/329) | One question for each unread callee in place of word lists. It can use the kind `operation` |
@@ -87,65 +107,95 @@ The issues and pull requests of 2026-12-27, and what each teaches:
 | --- | --- |
 | **Unread code** | Code that a call runs and that the scanner did not read: a package, a framework, a builtin of the language |
 | **Fact** | Something the scanner states about the code. A fact that the scanner reads is literally true of the lines it cites |
-| **Declared fact** | A fact about unread code that a row of the table states. It applies only together with a proven origin |
+| **Declared fact** | A fact about unread code that a row of the table states. It applies only together with a proof of where the name comes from |
 | **Row** | One declared fact: one symbol of one package, one kind |
 | **Kind** | One of the ten closed meanings of a row. A kind means the same in every language |
-| **Origin** | Where a name at a place comes from: the language's own library or a symbol of a package, with the proof |
-| **Binding** | The step in which a reader proves the origin of a name at a place |
-| **Proof** | `language`, `import` or `manifest`: how the origin was proven |
+| **Language group** | `js`, `php`, `python` or `java`. JavaScript and TypeScript are one group |
+| **Package** | The name as the manifest and the lock file write it: `PyYAML`, `twig/twig`, `escape-html` |
+| **Module** | The name as an import names it: `yaml`, `escape-html`. It is not always the package |
+| **Reference** | What a reader hands to the lookup for a name at a place: the group, the namespace, the module, the symbol and the proof. The type is `analysis.NameRef`. It holds no package |
+| **Origin** | What the lookup returns with a row, and what is saved: the reference completed with the package, its version and the lines that prove both. The type is `analysis.NameOrigin` |
+| **Binding** | The step in which a reader proves where a name at a place comes from |
+| **Origin function** | The one function of a reader that does the binding and fills the reference. Every place of that reader that uses a declared fact calls it |
+| **Proof** | `language`, `import` or `locked`: what the reader has for where the name comes from |
+| **Owning project** | The project whose manifest and lock file hold for a file: the nearest one above it |
 | **Slot** | One argument of a call, named in a neutral way: its position, its parameter name, or a key of an option object |
 | **Adding row** | A row that can only add a record, a dependency or a `raw`: the kinds `operation`, `render`, `trusted_markup` |
 | **Crediting row** | A row that can remove a dependency, a gap or an uncertainty, so that a record can move toward Protected: the other seven kinds |
 | **Settled** | A value that is decided before a request arrives |
 | **Credit** | An effect that moves a record toward Protected |
 | **Gap** | A fact that the scanner could not establish, saved on the record with its place |
+| **Occurrence** | One name at one place of the inventory. A name at two places is two occurrences |
 
 ## Rules for the builder
 
-These are the lessons of 2026-12-27, and the three rules that keep the balance between general
-code and library-specific facts. Each lesson cost at least one review pass.
+These are the lessons of 2026-12-27, the rules that keep the balance between general code and
+library-specific facts, and what the independent review of the second version added. Each
+lesson cost at least one review pass.
 
 1. **Bind by origin, never by spelling.** A name gets a fact only when the reader proved where
    it comes from at that place. A parameter named `app`, a project function named
    `htmlspecialchars` and a destructured `escape` each got the credit of the real one.
 2. **Credit only what was read.** Accept the binding forms that the reader reads. Every other
-   form gives no origin. Do not write a list of the ways in which a name can be hidden.
+   form gives no proof. Do not write a list of the ways in which a name can be hidden.
 3. **Keep what `stage` records, and add the uncertainty.** A change keeps every record. Where
    something is not read, the record gets `unknown` and a gap. It does not disappear.
-4. **One reading and one lookup.** Each reader has one function that gives the origin, and every
-   consumer in that reader uses it. No second table of names stands beside the lookup.
-5. **When a third review finds one more form, change the approach.** Do not repair the form
+4. **One reading and one lookup.** Each reader has one function that fills the reference, and
+   every consumer in that reader uses it. A new name of a kind that the table has is a row. A
+   name that is in a reader today stays there until its slice moves it, and the standard lists
+   those places.
+5. **No table moves as a whole.** A name table of today does not always mean what a kind means.
+   Classify each name again against the meaning of the kind, and check it against the library
+   or the language. A name that does not fit stays where it is, with the reason in the
+   contract ([moving a name](#moving-a-name-out-of-a-reader)).
+6. **The reader never names a package.** It hands in the name and its proof. The lookup finds
+   the row and asks the reader about the row's package. A reader that looks into the table to
+   build its question binds by spelling again.
+7. **Never change an existing test, fixture or expectation inside a slice.** When a slice needs
+   that, it stops, and the change gets its own draft with the test change alert
+   ([protect existing tests](../standards/testing.md#protect-existing-tests-during-a-repair)).
+8. **When a third review finds one more form, change the approach.** Do not repair the form
    ([stop rule](../standards/design-principles.md#4-nothing-fragile)).
-6. **A generated comparison counts its different cases.** A generator of this session repeated
+9. **A generated comparison counts its different cases.** A generator of this session repeated
    its random numbers, and its "10,000 pages" were a few hundred. Hash each generated case, and
    report and assert the number of different ones.
-7. **Remove each condition once.** For each condition of the lookup and of an origin function,
-   take it out, see that a named test fails for that reason, and put it back
-   ([proof of coverage](../standards/testing.md#evidence-for-readers-and-shared-decisions)).
-8. **A crediting row moves records toward Protected.** List each such record with the row off
-   and on, and let the owner accept the list before the merge.
-9. **A check against the library can change the row.** Three examples of this plan changed when
-   the source was read: see [what the checks found](#what-the-checks-found).
-10. **No name of a sample in a row, a fixture or a test.** A measurement may name a sample
+10. **Remove each condition once.** For each condition of the lookup and of an origin function,
+    take it out, see that a named test fails for that reason, and put it back
+    ([proof of coverage](../standards/testing.md#evidence-for-readers-and-shared-decisions)).
+11. **A crediting row moves records toward Protected.** List each such record with the row off
+    and on, and let the owner accept the list before the merge.
+12. **A check against the library can change the row.** Many examples of this plan changed when
+    the source was read or the function was run: see
+    [what the checks found](#what-the-checks-found).
+13. **No name of a sample in a row, a fixture or a test.** A measurement may name a sample
     ([general patterns](../standards/general-detection.md#general-patterns-not-sample-fixes)).
-11. **A row holds data, never logic.** No pattern, no condition, no special case. The general
+14. **A row holds data, never logic.** No pattern, no condition, no special case. The general
     code makes every decision, and a row only supplies a fact. When no kind can express what a
     library does, stop: that is a question for a new kind, and the owner decides it once for
     every language ([checklist](#checklist-add-a-kind)).
-12. **The general rule comes first.** Add a row only where the general rule cannot do the job
+15. **The general rule comes first.** Add a row only where the general rule cannot do the job
     without a name. SQL is found from the statement text and needs no row for a driver.
 
 ## The types
 
-The sketches below show the design. They are not compiled. A slice builds only the part that
-its rows use ([anti-slop rules](../standards/code-structure.md#4-anti-slop-rules)).
+The sketches below show the design. They compile in a scratch module outside the repository,
+with the function bodies left out. A slice builds only the part that its rows use
+([anti-slop rules](../standards/code-structure.md#4-anti-slop-rules)).
 
-**In `scan/internal/analysis`:** the origin and the saved references. They are here because
-they are saved with the record, and because `analysispacks` imports `analysis`, not the other
-way.
+**In `scan/internal/analysis`:** what a reader hands in, the origin and the saved references.
+They are here because the origin is saved with the record, and because `analysispacks` imports
+`analysis`, not the other way.
 
 ```go
 package analysis
+
+// Language groups. Each reader and each row file belongs to one.
+const (
+	GroupJS     = "js" // JavaScript and TypeScript
+	GroupPHP    = "php"
+	GroupPython = "python"
+	GroupJava   = "java"
+)
 
 // Ecosystems. The first four are the language's own library. The others are
 // package registries, named as their manifest names them.
@@ -171,25 +221,66 @@ const (
 	NamespaceTemplateFilter   = "template_filter"
 )
 
-// Proofs: how a reader proved the origin of a name at a place.
+// Proofs: what a reader has for where a name at a place comes from.
 const (
-	ProofLanguage = "language" // the name is the language's own here
-	ProofImport   = "import"   // a resolved import binds it, and nothing binds it again
-	ProofManifest = "manifest" // the language has no import for it: the lock file of the owning project lists the package
+	ProofLanguage = "language" // no declaration of the project and no import can be meant here
+	ProofImport   = "import"   // a resolved import binds the name to a module outside the project, and nothing binds it again
+	ProofLocked   = "locked"   // the language has no import for this name: the owning project must lock or require the package
 )
 
-// NameOrigin says where a name at a place comes from. A reader makes it.
+// LockedPackage is what the owning project says about one package.
+type LockedPackage struct {
+	// Version is the locked version, or a requirement that is one exact
+	// version. It is "" when the manifest has only a range.
+	Version string
+	// At is the entry of the lock file or of the manifest.
+	At Evidence
+}
+
+// NameRef is what a reader hands to the lookup for a name at a place. It holds
+// only what the reader has: no package and no version. It is not saved.
+type NameRef struct {
+	Group     string // Group…
+	Namespace string // Namespace…
+	// Module is the module that an import names, in the form of the group:
+	// "escape-html", "yaml". It is "" where the import names the symbol itself
+	// (PHP, Java) and for a name without an import.
+	Module string
+	// Symbol is the name inside the module, or the full name.
+	Symbol string
+	Proof  string // Proof…
+	// Bound is the import that binds the name. Only ProofImport has one.
+	Bound *Evidence
+	// Package answers for the project that owns the file: does it lock or
+	// require this package, and at which version? It is nil when the reader
+	// reads no manifest of that ecosystem.
+	Package func(ecosystem, name string) (LockedPackage, bool)
+}
+
+// PackageAt is a package of the owning project with the line that names it.
+type PackageAt struct {
+	Package string   `json:"package"`
+	Version string   `json:"version,omitempty"`
+	At      Evidence `json:"at"`
+}
+
+// NameOrigin says where a name at a place comes from. The lookup makes it
+// from a NameRef and a row. It is saved.
 type NameOrigin struct {
 	Ecosystem string `json:"ecosystem"`
 	Package   string `json:"package,omitempty"`
+	Module    string `json:"module,omitempty"`
 	Namespace string `json:"namespace"`
 	Symbol    string `json:"symbol,omitempty"`
-	// Version is the locked or exact version that the reader read, or "".
+	// Version is the locked or exact version of the package, or "".
 	Version string `json:"version,omitempty"`
 	Proof   string `json:"proof"`
-	// Bound is the line that proves it: the import, or the entry of the lock
-	// file. A language proof has none.
+	// Bound is the import that binds the name.
 	Bound *Evidence `json:"bound,omitempty"`
+	// Locked is the entry of the lock file or the manifest that names the package.
+	Locked *Evidence `json:"locked,omitempty"`
+	// Also has the other packages that the row rests on.
+	Also []PackageAt `json:"also,omitempty"`
 }
 
 // DeclaredFactRef names one row that a record rests on.
@@ -248,17 +339,23 @@ func (k FactKind) Credits() bool {
 type WritesOutput uint8
 
 const (
-	WritesText           WritesOutput = iota + 1 // a string or a number: the engine escapes it, or it holds no markup character
-	WritesBalancedMarkup                         // zero or more complete elements
+	// WritesText: the call always returns a string or a number, never a markup
+	// object. The reader keeps the place only where the engine escapes the
+	// output with the html strategy.
+	WritesText WritesOutput = iota + 1
+	// WritesBalancedMarkup: the call returns zero or more complete elements,
+	// and the engine writes them as they are. The reader keeps the place only
+	// in HTML text.
+	WritesBalancedMarkup
 )
 
-// ValueClass is all that a result of the kind independent can hold.
-type ValueClass uint8
+// ResultClass is all that a result of the kind independent can hold.
+type ResultClass uint8
 
 const (
-	ClassNumber ValueClass = iota + 1
+	ClassNumber ResultClass = iota + 1
 	ClassBoolean
-	ClassDigest // hexadecimal or base64 text of a hash
+	ClassDigest // the text of a hash: letters, digits and + / = $ . , -
 	ClassLength
 	ClassRandom
 )
@@ -281,11 +378,15 @@ type FactSlot struct {
 	receiver bool   // the value that the method is called on
 }
 
-func Arg(position int) FactSlot                   { return FactSlot{set: true, position: position} }
-func ArgNamed(position int, name string) FactSlot { return FactSlot{set: true, position: position, name: name} }
-func OptionOf(position int, key string) FactSlot  { return FactSlot{set: true, position: position, option: key} }
-func Keywords() FactSlot                          { return FactSlot{set: true, position: -1, keywords: true} }
-func Receiver() FactSlot                          { return FactSlot{set: true, position: -1, receiver: true} }
+func Arg(position int) FactSlot { return FactSlot{set: true, position: position} }
+func ArgNamed(position int, name string) FactSlot {
+	return FactSlot{set: true, position: position, name: name}
+}
+func OptionOf(position int, key string) FactSlot {
+	return FactSlot{set: true, position: position, option: key}
+}
+func Keywords() FactSlot { return FactSlot{set: true, position: -1, keywords: true} }
+func Receiver() FactSlot { return FactSlot{set: true, position: -1, receiver: true} }
 
 // CheckHow says how a row was checked against the library.
 type CheckHow uint8
@@ -302,13 +403,21 @@ type FactCheck struct {
 	Date     string // "2026-12-27"
 }
 
+// FactPackage is another package whose code a fact rests on.
+type FactPackage struct {
+	Package  string // as the manifest writes it
+	Versions string // the checked range
+}
+
 // DeclaredFact is one row.
 type DeclaredFact struct {
-	Ecosystem string // analysis.Ecosystem…
-	Package   string // as the manifest writes it; "" for the language itself
-	Versions  string // the checked range: ">=3.21.1 <3.32.0"
-	Namespace string // analysis.Namespace…
-	Symbol    string // the name as the code imports it; "" for NamespacePackage
+	Ecosystem string        // analysis.Ecosystem…
+	Package   string        // as the manifest and the lock file write it; "" for the language itself
+	Versions  string        // the checked range: ">=3.21.1 <3.31.2"
+	Also      []FactPackage // other packages whose code the fact rests on
+	Namespace string        // analysis.Namespace…
+	Module    string        // as an import names it; "" where the import names the symbol itself
+	Symbol    string        // the name inside the module, or the full name; "" for NamespacePackage
 	Kind      FactKind
 
 	// The fields of the kind. A row sets only those of its kind.
@@ -319,24 +428,44 @@ type DeclaredFact struct {
 	TemplateIs TemplateForm // FactRender
 	Data       FactSlot     // FactRender
 	Engine     string       // FactTrustedMarkup: "twig", "handlebars", "jinja"
-	From       []FactSlot   // FactCarries, FactEncodes
+	From       []FactSlot   // FactCarries, FactEncodes, FactIndependent: the arguments that the fact is about
 	Contexts   []string     // FactEncodes: XSS output contexts or operand slots
-	Class      ValueClass   // FactIndependent
+	Class      ResultClass  // FactIndependent
 	Output     WritesOutput // FactWrites
 	Root       FactSlot     // FactContains
+
+	// Free has the arguments that the check showed cannot change the fact. A
+	// fact of a kind that is about arguments (carries, encodes, independent,
+	// contains) applies only to a call whose every argument is in a field of
+	// the kind or in Free.
+	Free []FactSlot
 
 	Source string    // a public address of the tagged source or the manual
 	Check  FactCheck // required for a crediting row
 	Limit  string    // one sentence: what the fact does not say. Shown on the generated page
 }
 
-// ID is ecosystem/package/namespace/symbol/kind. Nobody types it.
+// ID is ecosystem/package/namespace/module/symbol/kind, without the empty parts. Nobody types it.
 func (f DeclaredFact) ID() string
 
-// FactFor returns the row of one kind for an origin. It returns false when
-// there is no row, when the origin has no proof, and for a crediting row of a
-// package when the version of the origin is empty or outside the range.
-func FactFor(origin analysis.NameOrigin, kind FactKind) (DeclaredFact, bool)
+// FactMiss says why the lookup gave no fact. The reader writes it into the gap.
+type FactMiss uint8
+
+const (
+	MissNone         FactMiss = iota // there is a fact
+	MissNoRow                        // no row for this name and kind
+	MissNoProof                      // the reference has no proof, or one that the row does not accept
+	MissNotLocked                    // a row exists, and the owning project does not lock or require its package
+	MissNoVersion                    // the package has no locked or exact version, or no manifest was read
+	MissOutsideRange                 // a version is outside the checked range
+	MissAmbiguous                    // two packages of the owning project have a row for this name
+)
+
+// FactFor finds the row of one kind for a name. The reference holds no
+// package: the lookup finds the rows by group, namespace, module and symbol,
+// and asks ref.Package about the package of each. It returns the row and the
+// origin, or the reason why there is no fact.
+func FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)
 
 // DeclaredFacts returns every row, sorted by ID, as a deep copy.
 func DeclaredFacts() []DeclaredFact
@@ -350,14 +479,27 @@ Points that the sketch decides:
 - **The kinds, outputs and classes are numbered types.** A misspelled constant, a misspelled
   field and a value of the wrong type do not build. A number written by hand builds, so
   `TestDeclaredFactsValid` refuses a value outside the constants.
-- **Ecosystem, namespace and proof are strings,** because they are saved. A literal that is not
-  one of the constants builds, and the same test refuses it.
-- **`FactFor` has no branch on a language.** It compares the four identity fields, the proof and
-  the version. That is all.
+- **Group, ecosystem, namespace and proof are strings,** because they are saved or compared with
+  saved words. A literal that is not one of the constants builds, and the same test refuses it.
+- **The reference and the origin are two types.** `NameRef` is what the reader has before a row
+  is found. `NameOrigin` is what is true after it: the package and the version come from the
+  row and from the project's lock file. The second version had one type for both, and its
+  reader would have needed the row to fill it.
+- **`FactFor` has no branch on a language.** It compares the group, the namespace, the module
+  and the symbol, then the proof, then the packages and the versions. That is all. The steps
+  are in [what the lookup does](#what-the-lookup-does).
+- **The lookup returns the reason for nothing.** A reader does not guess why a fact is missing.
 - **The version range has one syntax for every ecosystem:** `>=A <B`, or `=A`, with versions of
-  up to three numbers. A leading `v` is dropped. A version with another form, such as
-  `4.3.1.RELEASE` or `2.0.0-beta1`, is outside every range, so there is no fact.
-- **An origin for an adding kind needs a proof and no version.**
+  up to three numbers. A leading `v` is dropped, as `composer.lock` writes `v3.21.1`. A version
+  with another form, such as `4.3.1.RELEASE` or `2.0.0-beta1`, is outside every range, so there
+  is no fact.
+- **An adding kind needs a proof and no version.**
+- **The arguments of a row about arguments are closed.** A row of `carries`, `encodes`,
+  `independent` or `contains` names the arguments that its check covered: in the fields of its
+  kind, and in `Free` for those that cannot change the fact. A call with any other argument
+  gets no fact. This is where an argument count lives: the type has no minimum and no maximum.
+  A row of `writes`, `settled` or `stops` states something that its check showed for every
+  call.
 - **`Contexts` uses the words that exist:** `XSSOutputContexts()` in
   `scan/internal/analysispacks/protection_forms.go` and the operand slots of `analysis`, such as
   `analysis.PathSlotFile`.
@@ -393,8 +535,8 @@ parts of the name.
 
 **The family word** is short, in lower case, with letters and digits only: the framework or the
 concern, not the full package name. `declared_facts_php_symfony.go` holds `symfony/twig-bridge`
-and `symfony/webpack-encore-bundle`. Split a file by area when it passes about 40 rows:
-`declared_facts_php_builtins_strings.go`.
+and, after slice 3, `symfony/webpack-encore-bundle`. Split a file by area when it passes about
+40 rows: `declared_facts_php_builtins_strings.go`.
 
 **The package name inside the row is the truth.** The file name is only a place. A package
 whose name has a slash or a scope, such as `symfony/twig-bridge` or `@scope/name`, is written in
@@ -407,24 +549,27 @@ var factsPHPTwig = []DeclaredFact{ /* rows */ }
 
 // in declared_facts.go: one line for each file, sorted
 var declaredFactFiles = []struct {
-	group string // "js", "php", "python", "java"
+	group string // analysis.Group…
 	name  string
 	rows  []DeclaredFact
 }{
-	{"js", "builtins", factsJSBuiltins},
-	{"js", "express", factsJSExpress},
-	{"php", "builtins", factsPHPBuiltins},
-	{"php", "twig", factsPHPTwig},
+	{analysis.GroupJS, "builtins", factsJSBuiltins},
+	{analysis.GroupJS, "express", factsJSExpress},
+	{analysis.GroupPHP, "builtins", factsPHPBuiltins},
+	{analysis.GroupPHP, "twig", factsPHPTwig},
 }
 ```
 
 `TestDeclaredFactsValid` checks that every row of a file has an ecosystem of its group. Two
 authors who each add a file meet only on that one line.
 
-**How large the table can get.** The inventory counts 1,849 names. At three to five lines for a
-row that is about 6,000 to 10,000 lines in a few dozen files, if every name moved. They do not
-move at once: [the slices](#the-slices) move the names that credit first, and the 1,008 names
-of operations last or never. Three things keep the table small:
+**How large the table can get.** The inventory counts 1,849 occurrences of names. That is not
+the number of different names: a name at two places counts twice. At 357 of the 390 places the
+count script holds the names, and their 1,604 occurrences are 1,005 different spellings. The
+other 33 places were counted by hand. So there are between 1,005 and 1,250 different names. At
+three to five lines for a row, 4,000 to 6,000 lines in a few dozen files is an upper bound, if
+every name moved. They do not: [no table moves as a whole](#moving-a-name-out-of-a-reader), and
+the 1,008 occurrences of operations move last or never. Three things keep the table small:
 
 - A row stands only where the general rule cannot do the job without a name.
 - No row is for one sample application.
@@ -434,30 +579,33 @@ of operations last or never. Three things keep the table small:
 
 **Performance.** The rows are compiled into the binary. On the first call of `FactFor`, the rows
 are put once into a map in memory, with `sync.OnceValue`, as `Foundation` in
-`internal/sensitivefields/load.go` does for its list. The key is ecosystem, package, namespace,
-symbol and kind, so a lookup is one map read. Building the map refuses a second row with the
-same key, and `TestDeclaredFactsValid` fails on it before a build can ship. A few thousand rows
-cost microseconds to index and a few hundred kilobytes. A scan spends its time on parsing source
-files. No special file structure is needed.
+`internal/sensitivefields/load.go` does for its list. The key is group, namespace, module,
+symbol and kind, so a lookup is one map read. For a row of a package it then asks
+`ref.Package`, which reads a lock file that the reader has parsed once for the scan. Two rows
+may share a key only when they are of different packages, and `TestDeclaredFactsValid` fails on
+any other double before a build can ship. A few thousand rows cost microseconds to index and a
+few hundred kilobytes. A scan spends its time on parsing source files. No special file
+structure is needed.
 
 **A row that the decision model or a scan proposes** arrives as a Go literal in a pull request,
 with the gap that asked for it. It is a proposal until its check is recorded.
 
 ### Checklist: add a library
 
-No reader code changes when the kind exists and the reader can prove the origin of the name.
+No reader code changes when the kind exists and the reader can prove where the name comes from.
 
 - [ ] Say which scan showed the gap, and why the general steps do not close it.
 - [ ] Find the file: the language group, then the family. Make a new file for a new family, and
       add its line to `declaredFactFiles`.
-- [ ] Write the row: ecosystem, package as the manifest writes it, namespace, symbol as the
-      code imports it, kind, and the fields of that kind.
+- [ ] Write the row: ecosystem, package as the manifest writes it, namespace, module as an
+      import names it, symbol, kind, and the fields of that kind.
 - [ ] **An adding row** (`operation`, `render`, `trusted_markup`) needs no version, no source and
-      no check. The reader needs an origin with any proof.
+      no check. The reader needs any of the three proofs.
 - [ ] **A crediting row** (the other seven kinds) needs `Versions`, `Source` and `Check`. Check it
       against the real library at both ends of the range, by a run where the kind has a
-      property to run. The reader needs the proof `language`, or `import` or `manifest` with a
-      locked version inside the range.
+      property to run. For a kind that is about arguments, name every argument that the check
+      covered, and put those that cannot change the fact into `Free`. If the fact rests on the
+      code of a second package, name it in `Also`.
 - [ ] Run `go test ./scan/internal/analysispacks`. Change the count in `TestDeclaredFactsCount`.
       Run the same test with `-update` to write the page `docs/scan/declared-facts.md` and the
       export `testdata/declared-facts.json`.
@@ -472,7 +620,9 @@ No reader code changes when the kind exists and the reader can prove the origin 
 A new kind is a change to the design. It needs the owner's word and its own contract.
 
 - [ ] Say which pattern it is, without the name of a library, and show three packages in at
-      least two languages that have it.
+      least two languages that have it. When only one reader can use the kind today, say so,
+      name the reader that comes second and why it cannot use it yet, and ask the owner. The
+      kind `writes` is this case.
 - [ ] Say which general rule comes first, and what a missing row costs. It must cost precision,
       never a record.
 - [ ] State the meaning in one sentence that holds for every language, and whether the kind adds
@@ -494,10 +644,11 @@ is used only where the general steps of
 cannot give the result. No kind says "safe": a kind states what the code does, and the policy
 of the family decides what follows.
 
-In the tables, **Checked** names the library version and how the row was checked on 2026-12-27.
-"Source" means that the file was read. "Run" means that the function was called with a few
-inputs. "Not checked" means that the package is not on the computer where this plan was
-written: check the row before you add it.
+In the tables, **Row** gives the ecosystem, the package where there is one, the module as an
+import names it, and the symbol. **Checked** names the library version and how the row was
+checked on 2026-12-27. "Source" means that the file was read. "Run" means that the function was
+called with a few inputs. "Not checked" means that the package is not on the computer where
+this plan was written: check the row before you add it.
 
 ### `operation`
 
@@ -505,18 +656,22 @@ written: check the row before you add it.
   slot is its operand.
 - **Consumed by.** The contract of the record (`analysis.APIModel`), for which
   `analysispacks.Attach` selects the components. The decision model says what the call does.
-- **Direction and proof.** It adds a record. It cannot credit. It needs an origin with any proof,
+- **Direction and proof.** It adds a record. It cannot credit. It needs any of the three proofs,
   and no version.
 - **The general rule that comes first.** SQL by its statement text, and the project's own code.
   For a package, one row for the whole package comes before a row for a symbol.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `npm` `mongodb`, the whole package | `Family: "nosql_query_candidate"`, `Contract: MongoDBDocumentContract` | The package name, against `mongodb` 7.9.1. The row claims nothing about a method. This is `storePackages` today |
+| `npm` `mongodb`, module `mongodb`, the whole package | `Family: "nosql_query_candidate"`, `Contract: MongoDBDocumentContract` | The package name, against `mongodb` 7.9.1. The row claims nothing about a method. This is `storePackages` today |
 | `php`, function `shell_exec` | `Family: "command_execution_candidate"`, `Operand: Arg(0)` | Run, PHP 8.6.0: the one parameter is `command` |
-| `python`, function `subprocess.run` | `Family: "command_execution_candidate"`, `Operand: Arg(0)` | Run, Python 3.14.7: the signature starts with `*popenargs` |
+| `python`, module `subprocess`, function `run` | `Family: "command_execution_candidate"`, `Operand: Arg(0)` | Run, Python 3.14.7: the signature starts with `*popenargs` |
 | `java`, method `javax.script.ScriptEngine.eval` | `Family: "code_execution_candidate"`, `Contract: JavaScriptEngineContract` | Not checked. This is `scriptBinding` today |
 
+- **A row for the whole package.** Its namespace is `package`, and it has no symbol. The key of
+  the lookup is exact, so a reference for a method does not find it. The reader asks twice:
+  first for the symbol, and when there is no row, for the namespace `package` with the same
+  module and no symbol.
 - **Not allowed.** A row for each method of a package: `find`, `findOne`, `updateOne` of
   `mongodb`. That is a list of the forms of a driver, and it found 0 of 30 on other code. The
   package row and the model's answer cover them.
@@ -530,18 +685,18 @@ written: check the row before you add it.
 - **Consumed by.** The XSS records (`analysis.XSSFacts`, `parse.AssembleXSSClaims`) and, when the
   template slot holds text, the record of the family `code` with the kind
   `template_injection_candidate`.
-- **Direction and proof.** It adds a record. It needs an origin with any proof.
+- **Direction and proof.** It adds a record. It needs any of the three proofs.
 - **The general rule that comes first.** A request value in any argument of a call that compiles
   template text ([#802](https://github.com/zazzcode/zazzles/issues/802)). Which argument is the
   template cannot be asked, so it is a row.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `npm` `ejs`, function `render` | `Template: Arg(0)`, `TemplateIs: TemplateText`, `Data: Arg(1)` | Source, `ejs` 3.1.10, `lib/ejs.js`: `exports.render = function (template, d, o)`. With two arguments, option names in the data are read as options |
+| `npm` `ejs`, module `ejs`, function `render` | `Template: Arg(0)`, `TemplateIs: TemplateText`, `Data: Arg(1)` | Source, `ejs` 3.1.10, `lib/ejs.js`: `exports.render = function (template, d, o)`. With two arguments, option names in the data are read as options |
 | `composer` `twig/twig`, method `Twig\Environment::createTemplate` | `Template: ArgNamed(0, "template")`, `TemplateIs: TemplateText` | Source, `twig/twig` 3.31.1, `src/Environment.php` |
 | `composer` `twig/twig`, method `Twig\Environment::render` | `Template: ArgNamed(0, "name")`, `TemplateIs: TemplateName`, `Data: ArgNamed(1, "context")` | Source, `twig/twig` 3.31.1, `src/Environment.php` |
-| `pypi` `flask`, function `flask.render_template_string` | `Template: ArgNamed(0, "source")`, `TemplateIs: TemplateText`, `Data: Keywords()` | Not checked |
-| `maven` `com.github.jknack:handlebars`, method `com.github.jknack.handlebars.Handlebars.compileInline` | `Template: Arg(0)`, `TemplateIs: TemplateText` | Not checked. This is `templateBinding` today |
+| `pypi` `flask`, module `flask`, function `render_template_string` | `Template: ArgNamed(0, "source")`, `TemplateIs: TemplateText`, `Data: Keywords()` | Source, `flask` 3.1.3, `templating.py`: `def render_template_string(source: str, **context: t.Any) -> str` |
+| `maven` `com.github.jknack:handlebars`, method `com.github.jknack.handlebars.Handlebars.compileInline` | `Template: Arg(0)`, `TemplateIs: TemplateText` | Not checked, and the Maven name is from memory. This is `templateBinding` today |
 
 - **Not allowed.** `Symbol: "render"` without a package, for "any method named render". A name
   without an origin is a spelling.
@@ -554,17 +709,17 @@ written: check the row before you add it.
 - **Meaning.** An escaping output of the named engine writes a value of this origin as it is.
 - **Consumed by.** `analysis.XSSPath.Protection`, which becomes `raw`, and then
   `applyXSSPolicy` in `scan/internal/judge/xss.go`.
-- **Direction and proof.** It adds: `raw` in place of `unknown`. It needs an origin with any
-  proof.
+- **Direction and proof.** It adds: `raw` in place of `unknown`. It needs any of the three
+  proofs.
 - **The general rule that comes first.** A value with a step that was not read is `unknown` at
   an escaping output ([#819](https://github.com/zazzcode/zazzles/issues/819)). That rule needs no
   name. The row only names a value that is known to be raw.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `npm` `handlebars`, class `SafeString` | `Engine: "handlebars"` | Source, `handlebars` 4.7.8, `lib/handlebars/safe-string.js` and `utils.js` |
+| `npm` `handlebars`, module `handlebars`, class `SafeString` | `Engine: "handlebars"` | Source, `handlebars` 4.7.8, `lib/handlebars/safe-string.js` and `utils.js` |
 | `composer` `twig/twig`, class `Twig\Markup` | `Engine: "twig"` | Source, `twig/twig` 3.31.1, `src/Markup.php` and `src/Runtime/EscaperRuntime.php` |
-| `pypi` `markupsafe`, class `markupsafe.Markup` | `Engine: "jinja"` | Not checked |
+| `pypi` `MarkupSafe`, module `markupsafe`, class `Markup` | `Engine: "jinja"` | Run, `markupsafe` 2.1.1: `escape(Markup('<b>'))` gives `<b>`, and `escape('<b>')` gives `&lt;b&gt;` |
 
 - **Not allowed.** A row that says a result is never trusted markup, to give an escaped field
   its credit back. That is a credit under an adding kind. Use `independent` or `carries` with
@@ -574,91 +729,135 @@ written: check the row before you add it.
 
 ### `carries`
 
-- **Meaning.** The result holds the content of the named slots and of nothing else.
+- **Meaning.** The result holds the content of the named slots and of nothing else. The kind
+  changes only the dependencies of the result. **Any protection that the value had becomes
+  `unknown`,** because the function can undo an encoding.
+- **Why the protection is dropped.** `decodeURIComponent(encodeURIComponent("<b>"))` gives `<b>`
+  in a run on Node 24.21.0, and `base64_decode` and `json_decode` of PHP return the text that an
+  encoder had hidden. `phpContentValue` in `scan/internal/langphp/calls.go` does this today for
+  the six names of `PHPBuiltinContentEffect`: it keeps the sources and sets the protection to
+  `unknown`. The kind keeps that rule for every language.
+- **No field says "keeps the encoding".** A function such as `trim` does keep an HTML encoding.
+  Saying so is a second claim with its own check. It is a possible later kind, and the owner
+  decides it. Until then a value that passes a `carries` call needs its encoder after the call.
 - **Consumed by.** The `Dependencies` and `Transfers` of the record. Every policy reads them.
 - **Direction and proof.** It credits: it removes the other arguments and the gap of an unread
-  call. A row of the language needs the proof `language`. A row of a package needs `import` or
-  `manifest` and a version inside the range.
+  call. It also removes a protection, which moves a record away from Protected. A row of the
+  language needs the proof `language` or `import`. A row of a package needs `import` or
+  `locked` and a version inside the range.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `php`, function `trim` | `From: {Arg(0)}` | Run, PHP 8.6.0: with a second argument the result is still a part of the first |
+| `php`, function `base64_decode` | `From: {Arg(0)}`, `Free: {Arg(1)}` | Run, PHP 8.6.0: `base64_decode("PHNjcmlwdD4=")` gives `<script>`. The second argument only makes the decoding strict |
 | `javascript`, function `decodeURIComponent` | `From: {Arg(0)}` | Run, Node 24.21.0 |
-| `python`, function `os.path.basename` | `From: {Arg(0)}` | Run, Python 3.14.7 |
+| `python`, module `os`, function `path.basename` | `From: {Arg(0)}` | Run, Python 3.14.7 |
 
 - **Not allowed.** `array_map` of PHP with `From: {Arg(1)}`. The result depends on what the
-  callback in slot 0 does, and a row cannot say that.
-- **Tests.** The three programs. A run against the language: a marker in every other argument
-  never appears in the result.
+  callback in slot 0 does, and a row cannot say that. Also not allowed: `number_format` of PHP
+  with `From: {Arg(0)}` and its separators in `Free`. A run gives `1<i>234<b>50` for
+  `number_format(1234.5, 2, "<b>", "<i>")`: the separators are content.
+- **Tests.** The three programs. A run against the language: a marker in every argument that is
+  not in `From` never appears in the result. One program with an encoder before the call: the
+  record is `unknown`, not `encoded`.
 
 ### `encodes`
 
 - **Meaning.** The result is the content of one slot, encoded or sanitized so that it cannot
   leave the named places of use.
-- **Consumed by.** For XSS, `analysis.XSSPath.Protection` and `applyXSSPolicy`. For a path, the
-  transformation kind that `parse.TransformKind` gives. The decision model still sees the call.
+- **Consumed by.** For XSS, `analysis.XSSPath.Protection` and `applyXSSPolicy`. For another
+  family, the protection word of that family. The decision model still sees the call.
 - **Direction and proof.** It credits. Proof as for `carries`.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `npm` `escape-html`, the default export | `From: {Arg(0)}`, `Contexts: {"html_text", "html_attribute"}` | Source, `escape-html` 1.0.3, `index.js`: it replaces `"`, `&`, `'`, `<` and `>` |
-| `php`, function `htmlspecialchars` | `From: {Arg(0)}`, `Contexts: {"html_text"}` | Run, PHP 8.6.0. With `ENT_NOQUOTES` it leaves both quotes, so the attribute context stays with the reader, which reads the flags |
-| `python`, function `html.escape` | `From: {Arg(0)}`, `Contexts: {"html_text"}` | Run, Python 3.14.7. With `quote=False` it leaves both quotes |
+| `npm` `escape-html`, module `escape-html`, the default export | `From: {Arg(0)}`, `Contexts: {"html_text", "html_attribute"}` | Source, `escape-html` 1.0.3, `index.js`: it replaces `"`, `&`, `'`, `<` and `>` |
+| `php`, function `htmlspecialchars` | `From: {Arg(0)}`, `Contexts: {"html_text"}`, `Free: {Arg(1), Arg(2), Arg(3)}` | Run, PHP 8.6.0: 8,192 calls with every combination of ten flags, four encodings and both values of the last argument leave no `<`, no `>` and no bare `&`. With `ENT_NOQUOTES` both quotes stay, so the attribute context stays with the reader, which reads the flags |
+| `python`, module `html`, function `escape` | `From: {Arg(0)}`, `Contexts: {"html_text"}`, `Free: {ArgNamed(1, "quote")}` | Run, Python 3.14.7. With `quote=False` it leaves both quotes |
 
 - **Not allowed.** `encodeURIComponent` with `Contexts: {"html_attribute"}`. A run on Node
   24.21.0 shows that it leaves `'` as it is. A context that the check does not show is not in
-  the row.
+  the row. Also not allowed: `strip_tags` of PHP with its second argument in `Free`. A run gives
+  `<a href="javascript:alert(1)" onclick=x>x</a>y` for
+  `strip_tags('<a href="javascript:alert(1)" onclick=x>x</a><script>y</script>', '<a>')`.
 - **Tests.** The three programs. A run against the library: generated inputs with every
   character that can leave the context, and the property that none is left.
 
 ### `independent`
 
 - **Meaning.** The result holds no text of its arguments beyond one class: a number, a boolean,
-  a digest, a length or a random value.
+  a digest, a length or a random value. `From` names the arguments that the check covered.
 - **Consumed by.** The `Dependencies` of the record: the readers drop the dependency or mark it,
-  as the protections `non_content` and `numeric` of the Python reader do today.
+  as the protections `non_content` and `numeric` of the PHP and Python readers do today.
 - **Direction and proof.** It credits. Proof as for `carries`.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `php`, function `intval` | `Class: ClassNumber` | Run, PHP 8.6.0: `intval("12<script>")` is `12` |
-| `javascript`, function `Number` | `Class: ClassNumber` | Run, Node 24.21.0: `Number("12<script>")` is `NaN` |
-| `python`, function `len` | `Class: ClassLength` | Run, Python 3.14.7 |
+| `php`, function `intval` | `From: {Arg(0)}`, `Class: ClassNumber`, `Free: {Arg(1)}` | Run, PHP 8.6.0: `intval("12<script>")` is `12` |
+| `javascript`, function `Number` | `From: {Arg(0)}`, `Class: ClassNumber` | Run, Node 24.21.0: `Number("12<script>")` is `NaN` |
+| `python`, function `len` | `From: {Arg(0)}`, `Class: ClassLength` | Run, Python 3.14.7 |
 
 - **Not allowed.** `filter_var` of PHP as `independent`. What it returns depends on the filter
-  in slot 1. A row holds what is true of every call, so the reader keeps that reading.
+  in slot 1. Also not allowed: `md5` of PHP with its second argument in `Free`. With `true` it
+  returns raw bytes, and a run gives a result that holds `'or'` for a chosen input. Also not
+  allowed: `array_search` of PHP. It returns a key of the array, and a run gives `<script>`.
+- **Not this kind.** "The call reads no request source of its own" is another statement. That
+  is what `jsIndependentResults` means today
+  ([moving a name](#moving-a-name-out-of-a-reader)).
 - **Tests.** The three programs. A run against the language: for generated inputs the result
   has only the characters of its class.
 
 ### `writes`
 
-- **Meaning.** In a template, the call writes text that cannot change the place in the page, or
-  it writes zero or more complete elements. Text cannot change the place when the engine escapes
-  it or when it holds no markup character.
+- **Meaning.** What a call in a template writes to the page. The kind has two values.
+
+| Value | The row states | Where the reader keeps the place |
+| --- | --- | --- |
+| `WritesText` | The call always returns a string or a number, never a markup object | Only where the engine escapes the output with the `html` strategy. With autoescaping off, or with another strategy, the place after the call is lost |
+| `WritesBalancedMarkup` | The call returns zero or more complete elements, and the engine writes them as they are | Only when the call stands in HTML text, with the `html` strategy or with autoescaping off. In an attribute, a script or a tag, and with another strategy, the place is lost |
+
+- **Why the strategy is part of it.** `twigLayout.output` in
+  `scan/internal/langphp/twig_layout.go` (draft #788) keeps the place for a plain value only
+  with `!t.final && f.strategy == "html"`. A run against `twig/twig` 3.21.1 and 3.31.1 shows
+  why: inside `{% autoescape false %}`, `{{ x|date("<b>") }}` writes `<b>` as it is. The row
+  cannot say "the place stays". It says what is returned, and the reader decides with the
+  strategy that it read.
+- **What the check of a `WritesText` row must show.** Two things. The declared return type is a
+  string or a number. And the registration has no `is_safe` option for `html`: such an option
+  tells the engine not to escape, and then the text itself decides. `path` and `url` of
+  `symfony/twig-bridge` have one, and they are no rows
+  ([what the checks found](#what-the-checks-found)).
 - **Consumed by.** `parse.HTMLPlacement`, which says in which place of the page a later field
-  stands. After `WritesText` the place stays. After `WritesBalancedMarkup` the place stays in
-  HTML text, and it is lost anywhere else.
+  stands.
 - **Direction and proof.** It credits: the fields after the call keep their place. A template
-  function has no import, so the proof is `manifest`, with a version inside the range.
+  function has no import, so the proof is `locked`, with a version inside the range.
 - **The general rule that comes first.** Follow what the page writes while each piece is known
   ([#786](https://github.com/zazzcode/zazzles/pull/786)).
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `composer` `twig/twig`, filter `length` | `Output: WritesText` | Source, `twig/twig` 3.31.1, `src/Extension/CoreExtension.php`: it returns `int` |
-| `composer` `symfony/twig-bridge`, function `csrf_token` | `Output: WritesText` | Source, `symfony/twig-bridge` 6.4.51, `Extension/CsrfExtension.php` and `CsrfRuntime.php`: it returns `string` and has no `is_safe` option |
-| `composer` `symfony/twig-bridge`, function `path` | `Output: WritesText` | Source, 6.4.51, `Extension/RoutingExtension.php`. The engine does not always escape it: see [what the checks found](#what-the-checks-found) |
-| `composer` `symfony/webpack-encore-bundle`, function `encore_entry_script_tags` | `Output: WritesBalancedMarkup` | Not checked. The builder of [#788](https://github.com/zazzcode/zazzles/pull/788) read the source of the bundle |
+| `composer` `twig/twig`, filter `length` | `Output: WritesText` | Source and run, `twig/twig` 3.21.1 and 3.31.1, `src/Extension/CoreExtension.php`: it returns `int`, with no `is_safe` |
+| `composer` `twig/twig`, filter `date` | `Output: WritesText` | Source and run, both versions: `formatDate(…): string`, with no `is_safe`. With the `html` strategy `{{ x\|date("<b>") }}` gives `&lt;b&gt;` |
+| `composer` `symfony/twig-bridge`, function `csrf_token` | `Output: WritesText` | Source, `symfony/twig-bridge` 6.4.22 and 6.4.51, `Extension/CsrfExtension.php` and `CsrfRuntime.php`: it returns `string`, with no `is_safe` |
+| `composer` `symfony/twig-bridge`, function `asset` | `Output: WritesText` | Source, both versions, `Extension/AssetExtension.php`: `getAssetUrl(…): string`, with no `is_safe` |
+| `composer` `symfony/webpack-encore-bundle`, function `encore_entry_script_tags` | `Output: WritesBalancedMarkup` | **Not checked.** The bundle is not on this computer. The builder of [#788](https://github.com/zazzcode/zazzles/pull/788) read its source. It is a row only in slice 3 |
 
-The kind has names only in the PHP reader today, so all examples are of Composer packages. A
-filter of Jinja or a helper of Handlebars has the same need. It gets rows when its reader
-follows what a page writes.
-
-- **Not allowed.** The filter `nl2br` with `Output: WritesText`. In `twig/twig` 3.31.1 it has
-  `'is_safe' => ['html']` and writes `<br />`. Also not allowed: `raw` and `escape`. They are
-  the language of Twig, and their effect depends on an argument.
+- **This kind does not pass the test for a new kind.** The
+  [checklist](#checklist-add-a-kind) asks for three packages in at least two languages. The
+  kind has three packages in one language: only the PHP reader follows what a page writes
+  through a call of a package today. The reasons to build it first all the same: the need is
+  open now (#788); its meaning names no language; and its consumer is shared, because
+  `parse.HTMLPlacement` is used by `scan/internal/langjs/xss_templates.go` since #786. The
+  second reader is Python: a filter or a global of Jinja has the same need, and it gets rows
+  when the Python reader follows what a page writes. The contract of slice 1 must justify the
+  field `Output`, which only one language can set today
+  ([the contract rule](../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)).
+  The owner accepts this with decision 5 of the proposal.
+- **Not allowed.** The filter `nl2br` with `Output: WritesText`. In `twig/twig` 3.21.1 and
+  3.31.1 it has `'is_safe' => ['html']` and writes `<br />`. Also not allowed: `raw` and
+  `escape`. They are the language of Twig, and their effect depends on an argument.
 - **Tests.** The three programs. A run against the real engine: generated pages with the call
   before a field, and the property that the HTML parser is in the same state after the output.
+  One program with the call inside `{% autoescape false %}`: the field after it is `unknown`.
 
 ### `contains`
 
@@ -668,20 +867,30 @@ follows what a page writes.
   `scan/internal/judge/path.go`.
 - **Direction and proof.** It credits, and only together with a root that is settled. Proof as
   for `carries`.
+- **The check is often in a second package.** `express` hands the path to `send`, and `flask`
+  hands it to `werkzeug`. Each has its own locked version. So these rows name the second
+  package in `Also`, and the fact applies only when both versions are inside their ranges.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
-| `npm` `express`, method `response.sendFile` | `Root: OptionOf(1, "root")`, `Operand: Arg(0)` | Source, `express` 5.3.0, `lib/response.js`, and `send` 1.2.1, `index.js`: with a root, a path with a `..` part gets status 403. A link inside the root is followed |
-| `pypi` `flask`, function `flask.send_from_directory` | `Root: ArgNamed(0, "directory")`, `Operand: ArgNamed(1, "path")` | Not checked |
-| `pypi` `django`, function `django.views.static.serve` | `Root: ArgNamed(2, "document_root")`, `Operand: ArgNamed(1, "path")` | Not checked |
+| `npm` `express`, module `express`, method `response.sendFile`, also `send` | `Root: OptionOf(1, "root")`, `Operand: Arg(0)` | Source, `express` 5.3.0, `lib/response.js`, and `send` 1.2.1, `index.js`: with a root, a path with a `..` part gets status 403. A link inside the root is followed |
+| `pypi` `flask`, module `flask`, function `send_from_directory`, also `werkzeug` | `Root: ArgNamed(0, "directory")`, `Operand: ArgNamed(1, "path")` | Source, `flask` 3.1.3, `helpers.py`: `send_from_directory(directory, path, **kwargs)`. Run, `werkzeug` 3.1.9, `safe_join`: `../etc/passwd`, `/etc/passwd`, `a/../../x` and `..` give `None`, which becomes a 404. The keyword arguments were not checked, so a call with one gets no fact |
+| `pypi` `Django`, module `django`, function `views.static.serve` | `Root: ArgNamed(2, "document_root")`, `Operand: ArgNamed(1, "path")` | Not checked. The parameter names are from memory |
 
 PHP and Java have no name of this kind in the readers today.
 
+- **How the reader proves a method of a framework object.** `res` in `res.sendFile(…)` is a
+  parameter, not an import. The proof is still `import`, and it has two steps: the reader read
+  the function as a handler that is registered on an application or a router made from the
+  import of `express`, and the receiver is the response parameter of that handler. Today
+  `expressSendBinding` in `scan/internal/langjs/path_node.go` accepts any parameter of an
+  enclosing function in a module that imports `express`. That is enough to add a record. It is
+  not enough for this credit, and slice 6 has to build the stricter proof.
 - **Not allowed.** `os.path.join` of Python as `contains`. A run on Python 3.14.7 gives
   `/etc/passwd` for `os.path.join('/srv/files', '/etc/passwd')`: an absolute operand wins.
 - **Tests.** The three programs, each with a settled root and with a root from the request. A
   run against the library: operands with `..`, an absolute path and an encoded separator are
-  refused.
+  refused. One program with the second package at a version outside its range: no fact.
 
 ### `settled`
 
@@ -693,10 +902,10 @@ PHP and Java have no name of this kind in the readers today.
   of the file ([#781](https://github.com/zazzcode/zazzles/pull/781),
   [#818](https://github.com/zazzcode/zazzles/issues/818)).
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
 | `javascript`, function `process.cwd` | none | Run, Node 24.21.0. `Limit`: a program that calls `process.chdir` changes it |
-| `python`, function `os.getcwd` | none | Run, Python 3.14.7. `Limit`: `os.chdir` |
+| `python`, module `os`, function `getcwd` | none | Run, Python 3.14.7. `Limit`: `os.chdir` |
 | `php`, function `getcwd` | none | Run, PHP 8.6.0: it takes no argument. `Limit`: `chdir` |
 
 - **Not allowed.** `app.config` of Flask as a row. It is a value that the program writes.
@@ -713,11 +922,11 @@ PHP and Java have no name of this kind in the readers today.
   `carries`.
 - **The general rule that comes first.** `return`, `throw` and `raise` are read as syntax.
 
-| Origin | Fields | Checked |
+| Row | Fields | Checked |
 | --- | --- | --- |
 | `javascript`, function `process.exit` | none | It exists on Node 24.21.0. It was not called |
-| `python`, function `sys.exit` | none | Run, Python 3.14.7: it raises `SystemExit`. The reader treats it as a `raise`: a `try` around it can catch it |
-| `pypi` `flask`, function `flask.abort` | none | Not checked |
+| `python`, module `sys`, function `exit` | none | Run, Python 3.14.7: it raises `SystemExit`. The reader treats it as a `raise`: a `try` around it can catch it |
+| `pypi` `flask`, module `flask`, function `abort` | none | Source, `flask` 3.1.3, `helpers.py`: `def abort(…) -> t.NoReturn`. `werkzeug.exceptions.abort` of `werkzeug` 3.1.9 has the same return type |
 
 PHP has no row: `exit` and `die` are read as syntax.
 
@@ -729,9 +938,9 @@ PHP has no row: `exit` and `die` are read as syntax.
 
 ## Example files
 
-Six small files, as they would stand in `scan/internal/analysispacks`. Together they have a row
-of each kind. The version ranges are narrow on purpose: one version of each library was read.
-Widen a range only after both ends are checked.
+Seven small files, as they would stand in `scan/internal/analysispacks`. Together they have a
+row of each kind. A range has two ends only where two versions were checked. Where one version
+was checked, the range is that version. Widen a range only after both ends are checked.
 
 ```go
 // declared_facts_php_twig.go
@@ -742,14 +951,16 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 const twigSource = "https://github.com/twigphp/Twig/blob/v3.31.1/src/"
 
 var factsPHPTwig = []DeclaredFact{
-	// writes. Checked: twig/twig 3.31.1, src/Extension/CoreExtension.php. length returns int.
-	{Ecosystem: analysis.EcosystemComposer, Package: "twig/twig", Versions: ">=3.31.1 <3.32.0",
+	// writes. Checked: twig/twig 3.21.1 and 3.31.1, src/Extension/CoreExtension.php. length
+	// returns int and has no is_safe option. Rendered with both versions.
+	{Ecosystem: analysis.EcosystemComposer, Package: "twig/twig", Versions: ">=3.21.1 <3.31.2",
 		Namespace: analysis.NamespaceTemplateFilter, Symbol: "length",
 		Kind: FactWrites, Output: WritesText,
 		Source: twigSource + "Extension/CoreExtension.php",
-		Check:  FactCheck{How: CheckSource, Versions: "3.31.1", Date: "2026-12-27"}},
+		Check:  FactCheck{How: CheckRun, Versions: "3.21.1, 3.31.1", Date: "2026-12-27"}},
 
 	// trusted_markup. Checked: twig/twig 3.31.1, src/Markup.php and src/Runtime/EscaperRuntime.php.
+	// A PHP import names the class itself, so the row has no module.
 	{Ecosystem: analysis.EcosystemComposer, Package: "twig/twig",
 		Namespace: analysis.NamespaceClass, Symbol: `Twig\Markup`,
 		Kind: FactTrustedMarkup, Engine: "twig",
@@ -768,20 +979,24 @@ package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
+const twigBridgeSource = "https://github.com/symfony/twig-bridge/blob/v6.4.51/Extension/"
+
 var factsPHPSymfony = []DeclaredFact{
-	// writes. Checked: symfony/twig-bridge 6.4.51, Extension/CsrfExtension.php and CsrfRuntime.php.
-	{Ecosystem: analysis.EcosystemComposer, Package: "symfony/twig-bridge", Versions: ">=6.4.51 <6.5.0",
+	// writes. Checked: symfony/twig-bridge 6.4.22 and 6.4.51, Extension/CsrfExtension.php and
+	// CsrfRuntime.php. getCsrfToken returns string, and the registration has no is_safe option.
+	{Ecosystem: analysis.EcosystemComposer, Package: "symfony/twig-bridge", Versions: ">=6.4.22 <6.4.52",
 		Namespace: analysis.NamespaceTemplateFunction, Symbol: "csrf_token",
 		Kind: FactWrites, Output: WritesText,
-		Source: "https://github.com/symfony/twig-bridge/blob/v6.4.51/Extension/CsrfExtension.php",
-		Check:  FactCheck{How: CheckSource, Versions: "6.4.51", Date: "2026-12-27"}},
+		Source: twigBridgeSource + "CsrfExtension.php",
+		Check:  FactCheck{How: CheckSource, Versions: "6.4.22, 6.4.51", Date: "2026-12-27"}},
 
-	// writes. NOT CHECKED: the package is not on the computer where this plan was written.
-	// The row has no range, no source and no check, so TestDeclaredFactsValid refuses it.
-	// Fill them in from the tagged source before the row is merged.
-	{Ecosystem: analysis.EcosystemComposer, Package: "symfony/webpack-encore-bundle",
-		Namespace: analysis.NamespaceTemplateFunction, Symbol: "encore_entry_script_tags",
-		Kind: FactWrites, Output: WritesBalancedMarkup},
+	// writes. Checked: the same two versions, Extension/AssetExtension.php. getAssetUrl returns
+	// string, and the registration has no is_safe option.
+	{Ecosystem: analysis.EcosystemComposer, Package: "symfony/twig-bridge", Versions: ">=6.4.22 <6.4.52",
+		Namespace: analysis.NamespaceTemplateFunction, Symbol: "asset",
+		Kind: FactWrites, Output: WritesText,
+		Source: twigBridgeSource + "AssetExtension.php",
+		Check:  FactCheck{How: CheckSource, Versions: "6.4.22, 6.4.51", Date: "2026-12-27"}},
 }
 ```
 
@@ -794,23 +1009,34 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 const phpManual = "https://www.php.net/manual/en/function."
 
 var factsPHPBuiltins = []DeclaredFact{
-	// encodes. Checked by a run on PHP 8.6.0. The default flags convert both quotes.
+	// encodes. Checked by a run on PHP 8.6.0: 8,192 calls over the flags, the encodings and the
+	// last argument leave no <, no > and no bare &. So those three arguments are free.
 	{Ecosystem: analysis.EcosystemPHP, Namespace: analysis.NamespaceFunction, Symbol: "htmlspecialchars",
 		Kind: FactEncodes, From: []FactSlot{Arg(0)}, Contexts: []string{"html_text"},
+		Free:   []FactSlot{Arg(1), Arg(2), Arg(3)},
 		Source: phpManual + "htmlspecialchars.php",
 		Check:  FactCheck{How: CheckRun, Versions: "8.6.0", Date: "2026-12-27"},
 		Limit:  "A quoted attribute needs flags that convert the quote. The reader reads the flags."},
 
-	// independent. Checked by a run on PHP 8.6.0.
+	// independent. Checked by a run on PHP 8.6.0, with and without a base.
 	{Ecosystem: analysis.EcosystemPHP, Namespace: analysis.NamespaceFunction, Symbol: "intval",
-		Kind: FactIndependent, Class: ClassNumber,
+		Kind: FactIndependent, From: []FactSlot{Arg(0)}, Class: ClassNumber,
+		Free:   []FactSlot{Arg(1)},
 		Source: phpManual + "intval.php",
 		Check:  FactCheck{How: CheckRun, Versions: "8.6.0", Date: "2026-12-27"}},
 
-	// carries. Checked by a run on PHP 8.6.0.
-	{Ecosystem: analysis.EcosystemPHP, Namespace: analysis.NamespaceFunction, Symbol: "trim",
+	// independent. Checked by a run on PHP 8.6.0. The second argument is not free: with true
+	// the result is raw bytes. So md5($x, true) gets no fact.
+	{Ecosystem: analysis.EcosystemPHP, Namespace: analysis.NamespaceFunction, Symbol: "md5",
+		Kind: FactIndependent, From: []FactSlot{Arg(0)}, Class: ClassDigest,
+		Source: phpManual + "md5.php",
+		Check:  FactCheck{How: CheckRun, Versions: "8.6.0", Date: "2026-12-27"}},
+
+	// carries. Checked by a run on PHP 8.6.0. A decoder: the protection of the value becomes unknown.
+	{Ecosystem: analysis.EcosystemPHP, Namespace: analysis.NamespaceFunction, Symbol: "base64_decode",
 		Kind: FactCarries, From: []FactSlot{Arg(0)},
-		Source: phpManual + "trim.php",
+		Free:   []FactSlot{Arg(1)},
+		Source: phpManual + "base64-decode.php",
 		Check:  FactCheck{How: CheckRun, Versions: "8.6.0", Date: "2026-12-27"}},
 
 	// operation. An adding row: no source and no check are required.
@@ -828,7 +1054,7 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 var factsJSTemplates = []DeclaredFact{
 	// encodes. Checked: escape-html 1.0.3, index.js. It replaces " & ' < and >.
 	{Ecosystem: analysis.EcosystemNPM, Package: "escape-html", Versions: "=1.0.3",
-		Namespace: analysis.NamespaceFunction, Symbol: "default",
+		Namespace: analysis.NamespaceFunction, Module: "escape-html", Symbol: "default",
 		Kind: FactEncodes, From: []FactSlot{Arg(0)}, Contexts: []string{"html_text", "html_attribute"},
 		Source: "https://github.com/component/escape-html/blob/v1.0.3/index.js",
 		Check:  FactCheck{How: CheckSource, Versions: "1.0.3", Date: "2026-12-27"},
@@ -836,12 +1062,12 @@ var factsJSTemplates = []DeclaredFact{
 
 	// trusted_markup. Checked: handlebars 4.7.8, lib/handlebars/safe-string.js and utils.js.
 	{Ecosystem: analysis.EcosystemNPM, Package: "handlebars",
-		Namespace: analysis.NamespaceClass, Symbol: "SafeString",
+		Namespace: analysis.NamespaceClass, Module: "handlebars", Symbol: "SafeString",
 		Kind: FactTrustedMarkup, Engine: "handlebars"},
 
 	// render. Checked: ejs 3.1.10, lib/ejs.js.
 	{Ecosystem: analysis.EcosystemNPM, Package: "ejs",
-		Namespace: analysis.NamespaceFunction, Symbol: "render",
+		Namespace: analysis.NamespaceFunction, Module: "ejs", Symbol: "render",
 		Kind: FactRender, Template: Arg(0), TemplateIs: TemplateText, Data: Arg(1)},
 }
 ```
@@ -853,13 +1079,15 @@ package analysispacks
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
 var factsJSExpress = []DeclaredFact{
-	// contains. Checked: express 5.3.0, lib/response.js, and send 1.2.1, index.js.
+	// contains. Checked: express 5.3.0, lib/response.js, and send 1.2.1, index.js. The check
+	// for ".." is in send, which has its own locked version: both must be inside their range.
 	{Ecosystem: analysis.EcosystemNPM, Package: "express", Versions: "=5.3.0",
-		Namespace: analysis.NamespaceMethod, Symbol: "response.sendFile",
+		Also:      []FactPackage{{Package: "send", Versions: "=1.2.1"}},
+		Namespace: analysis.NamespaceMethod, Module: "express", Symbol: "response.sendFile",
 		Kind: FactContains, Root: OptionOf(1, "root"), Operand: Arg(0),
 		Source: "https://github.com/pillarjs/send/blob/v1.2.1/index.js",
 		Check:  FactCheck{How: CheckSource, Versions: "5.3.0", Date: "2026-12-27"},
-		Limit:  "A symbolic link inside the root is followed. The check is in the package send."},
+		Limit:  "A symbolic link inside the root is followed. Another option of the call was not checked."},
 }
 ```
 
@@ -887,23 +1115,68 @@ var factsJSBuiltins = []DeclaredFact{
 }
 ```
 
+```go
+// declared_facts_python_flask.go
+package analysispacks
+
+import "github.com/zazzcode/zazzles/scan/internal/analysis"
+
+const flaskSource = "https://github.com/pallets/flask/blob/3.1.3/src/flask/"
+
+var factsPythonFlask = []DeclaredFact{
+	// contains. Checked: flask 3.1.3, helpers.py, and werkzeug 3.1.9, utils.py and security.py.
+	// safe_join was run with nine operands. The keyword arguments were not checked, so they
+	// are not free, and a call that passes one gets no fact.
+	{Ecosystem: analysis.EcosystemPyPI, Package: "flask", Versions: "=3.1.3",
+		Also:      []FactPackage{{Package: "werkzeug", Versions: "=3.1.9"}},
+		Namespace: analysis.NamespaceFunction, Module: "flask", Symbol: "send_from_directory",
+		Kind: FactContains, Root: ArgNamed(0, "directory"), Operand: ArgNamed(1, "path"),
+		Source: flaskSource + "helpers.py",
+		Check:  FactCheck{How: CheckRun, Versions: "3.1.3", Date: "2026-12-27"},
+		Limit:  "A symbolic link inside the directory is followed. The check is in the package werkzeug."},
+
+	// stops. Checked: flask 3.1.3, helpers.py. abort is declared as NoReturn.
+	{Ecosystem: analysis.EcosystemPyPI, Package: "flask", Versions: "=3.1.3",
+		Namespace: analysis.NamespaceFunction, Module: "flask", Symbol: "abort",
+		Kind:   FactStops,
+		Source: flaskSource + "helpers.py",
+		Check:  FactCheck{How: CheckSource, Versions: "3.1.3", Date: "2026-12-27"}},
+
+	// render. Checked: flask 3.1.3, templating.py. An adding row.
+	{Ecosystem: analysis.EcosystemPyPI, Package: "flask",
+		Namespace: analysis.NamespaceFunction, Module: "flask", Symbol: "render_template_string",
+		Kind: FactRender, Template: ArgNamed(0, "source"), TemplateIs: TemplateText, Data: Keywords()},
+}
+```
+
 The source addresses in these files were written from the package names and versions. They
 were not opened. Open each one when you add its row.
 
 ### What the checks found
 
-Reading the library changed these examples. This is why a crediting row needs its check.
+Reading the library or running the function changed these examples. This is why a crediting
+row needs its check, and why no table of today moves as a whole.
 
-| Example | What the source or the run showed | What changed |
-| --- | --- | --- |
-| The Twig functions `path` and `url` | `symfony/twig-bridge` 6.4.51 gives them an `is_safe_callback`. With no parameter, or with one constant parameter, the engine writes the URL without escaping. The comment in the source says why that is safe: the generator encodes the characters of a URL, and only `&` between two parameters would need escaping | The meaning of `WritesText` is "the engine escapes it, or it holds no markup character", not "the engine escapes it" |
-| `Twig\Markup` | In `twig/twig` 3.31.1 a `Markup` object has the strategies it is safe for. The engine writes it as it is only for those | The row has a `Limit`. It is an adding row, so the wider claim is the safe one |
-| Handlebars `SafeString` | In `handlebars` 4.7.8, `escapeExpression` writes any value that is no string and has a `toHTML` member as it is. `SafeString` is one such value | The general rule of [#804](https://github.com/zazzcode/zazzles/issues/804) is needed. The row cannot replace it |
-| `htmlspecialchars` and `html.escape` | With `ENT_NOQUOTES`, and with `quote=False`, the quotes stay | The rows hold `html_text` only. The attribute context stays with the reader |
-| `encodeURIComponent` | It leaves `'` | It cannot be a row for an HTML attribute |
-| `os.path.join` | An absolute operand replaces the root | It cannot be a row of `contains` |
-| `fastapi.HTTPException` | It is a class. Building an object returns | It cannot be a row of `stops`. `pyAlwaysExits` in `scan/internal/langpy/guard_lang.go` counts an expression statement that calls it as an exit. That was read in the code and not probed with a scan. Probe it before slice 4 |
-| The sample vuln-symfony | Its template calls `encore_entry_script_tags`, but `composer.json`, `composer.lock` and `config/bundles.php` do not name the Encore bundle | With a binding by the manifest the sample gets no fact, and its 15 escaped fields stay `unknown`. The pull request of [#788](https://github.com/zazzcode/zazzles/pull/788) says the same |
+| # | Example | What the source or the run showed | What changed |
+| ---: | --- | --- | --- |
+| 1 | The Twig functions `path` and `url` | `symfony/twig-bridge` 6.4.22 and 6.4.51 register them with an `is_safe_callback`. With no parameter, or with one constant parameter, the engine writes the URL without escaping. A run of the real `UrlGenerator` of `symfony/routing` at both versions shows that it percent-encodes the route path and the parameters, and writes the base URL and the host of the request context as they are: `http://ex'<ample.test/ba'<se/plain` | They are no rows of `WritesText`. Whether a base URL or a host can hold a markup character is decided in `symfony/http-foundation`, which was not read. They stay in the reader's arm as draft #788 has them. The open question belongs to that draft |
+| 2 | The Twig function `date` | `convertDate` of `twig/twig` returns a date object at both versions. `{{ date() }}` fails with "Object of class DateTime could not be converted to string" | It is no row. It writes nothing, so the reader's arm does no harm, and it stays there |
+| 3 | The Twig filter `spaceless` | In `twig/twig` 3.21.1 it is `is_safe` for `html` and writes its input as it is. In 3.31.1 it also has `pre_escape`, so the input is escaped first | A fact about a package can change between two versions that a range would cover. The check at both ends is not a formality |
+| 4 | `Twig\Markup` | In `twig/twig` 3.31.1 a `Markup` object has the strategies it is safe for. The engine writes it as it is only for those | The row has a `Limit`. It is an adding row, so the wider claim is the safe one |
+| 5 | Handlebars `SafeString` | In `handlebars` 4.7.8, `escapeExpression` writes any value that is no string and has a `toHTML` member as it is. `SafeString` is one such value | The general rule of [#804](https://github.com/zazzcode/zazzles/issues/804) is needed. The row cannot replace it |
+| 6 | `markupsafe.Markup` | In `markupsafe` 2.1.1, `escape` returns the result of `__html__()` for any object that has that method. A run with a class of our own gives `<script>` | The same: the class is one such value, and the general rule comes first |
+| 7 | `htmlspecialchars` and `html.escape` | With `ENT_NOQUOTES`, and with `quote=False`, the quotes stay | The rows hold `html_text` only. The attribute context stays with the reader |
+| 8 | `encodeURIComponent` | It leaves `'` | It cannot be a row for an HTML attribute |
+| 9 | `os.path.join` | An absolute operand replaces the root | It cannot be a row of `contains` |
+| 10 | `md5`, `sha1`, `hash` and `hash_hmac` of PHP | With the last argument `true` they return raw bytes. `md5("129581926211651571912466741651878684928", true)` holds `'or'` | A row names only the arguments without that switch. Today `callValues` gives `non_content` for any call of them. **That is a possible wrong credit today.** It needs an issue of its own |
+| 11 | `strip_tags` of PHP | With a second argument it keeps the named tags and all their attributes. It leaves quotes in every case | A row names the first argument only, for HTML text. Today `callValues` gives `sanitized` for any call. **That is a possible wrong credit today.** It needs an issue of its own |
+| 12 | `array_search` of PHP | It returns a key of the array: `array_search("x<b>", ["<script>" => "x<b>"])` gives `<script>` | It is not `independent`. Today it is in the same arm as `count` and `strlen`. **That is a possible wrong credit today.** It needs an issue of its own |
+| 13 | `number_format` of PHP | The separators in the third and fourth argument are in the result | It is not `carries` of the first argument alone |
+| 14 | `fastapi.HTTPException` | It is a class. Building an object returns | It cannot be a row of `stops`. On `stage`, `scan/internal/langpy/guard_lang.go` line 50 lists it in `pythonExitCalls`, and lines 61 to 66 of `pyAlwaysExits` count an expression statement that calls a name of that list as an exit. `raise HTTPException(…)` is a `raise_statement` and is an exit by line 59. So the entry matters only for `HTTPException(400)` without `raise`, which does not stop. That was read in the code and not probed with a scan. Probe it before slice 6 |
+| 15 | `flask.send_from_directory` | `flask` 3.1.3 hands the path to `werkzeug` 3.1.9, where `safe_join` does the check. A run: `../etc/passwd`, `/etc/passwd` and `..` are refused, `a/../b` gives `/srv/files/b`, and an empty operand gives the directory itself | The row names `werkzeug` in `Also`. The check of a `contains` row is often not in the package that the code imports |
+| 16 | The npm packages `he` and `entities` | The catalog's own text in `scan/internal/analysispacks/protection_forms_xss.go` says that `he.encodeHTML`, `he.escapeHTML` and `entities.escapeHTML` are accepted today and that the packages do not export them. That text was read. The packages were not | A name that the library does not have gets no row |
+| 17 | `JSON.stringify` in `jsIndependentResults` | `JSON.stringify({a: "<script>"})` keeps `<script>` | The table does not mean the kind `independent`, and it does not move |
+| 18 | The sample vuln-symfony | Its template calls `encore_entry_script_tags`, but `composer.json`, `composer.lock` and `config/bundles.php` do not name the Encore bundle | With a binding by the lock file the sample gets no fact for that call, and its 15 escaped fields stay `unknown`. The pull request of [#788](https://github.com/zazzcode/zazzles/pull/788) says the same |
 
 ## What a row may not hold
 
@@ -921,7 +1194,7 @@ Each example is refused, by the compiler or by `TestDeclaredFactsValid`.
 
 // 3. A protection without a source and a check. Refused by the test.
 {Ecosystem: analysis.EcosystemNPM, Package: "escape-html", Versions: "=1.0.3",
-	Namespace: analysis.NamespaceFunction, Symbol: "default",
+	Namespace: analysis.NamespaceFunction, Module: "escape-html", Symbol: "default",
 	Kind: FactEncodes, From: []FactSlot{Arg(0)}, Contexts: []string{"html_text"}}
 
 // 4. An entry for one sample application. Refused by the compiler: no such field.
@@ -947,74 +1220,177 @@ What `TestDeclaredFactsValid` checks, for every row:
   and the check are constants of their type.
 - A registry row has a package. A language row has none. A row has a symbol unless its
   namespace is `package`.
-- The symbol has only letters, digits, `_`, `.`, `:`, `\` and `$`.
-- The fields of the kind are set, and no field of another kind is set.
+- The symbol has only letters, digits, `_`, `.`, `:`, `\` and `$`. The module also allows `-`,
+  `/` and `@`.
+- The fields of the kind are set, and no field of another kind is set. `Free` is set only on a
+  row of a kind that is about arguments.
 - A crediting row has a source and a check. A crediting row of a package has a version range
-  that parses and that holds every version of its check.
-- No two rows have the same ID.
+  that parses and that holds every version of its check. Each entry of `Also` has a package and
+  a range that parses.
+- No two rows have the same ID. Two rows have the same group, namespace, module, symbol and
+  kind only when they are of different packages of a registry.
 - Every row of a file has an ecosystem of the file's language group.
 
 **A bad row cannot reach a user.** It does not build, or this test fails. The scanner reads no
 fact file at run time.
 
-## Binding in each reader
+## From a name to its row
 
-Binding is the reader's work. The table cannot do it. Each reader gets **one function** that
-returns an `analysis.NameOrigin` for a name at a place, or nothing, and every place that uses a
-fact calls it. The function reuses what the reader has.
+This is the centre of the design. A name in the code does not say which package it belongs to:
 
-**Symbol and package are two names.** The symbol is the name as the code imports it:
-`flask.send_from_directory`, `Twig\Markup`, `com.github.jknack.handlebars.Handlebars`. The
-package is the name as the manifest writes it: `flask`, `twig/twig`,
-`com.github.jknack:handlebars`. The reader proves each one alone: the import gives the symbol,
-and the manifest gives the package and its version. The row states that this package provides
-this symbol, and its check confirms that.
+- `yaml.safe_load` in Python is a function of the package `PyYAML`.
+- `require('lodash/escape')` in JavaScript is a file of the package `lodash`.
+- A Twig filter `length` or a Twig function `csrf_token` has no import at all.
+
+So the lookup must not need the package to find the row. The second version of this plan keyed
+the lookup by ecosystem and package, and its reader would have needed the row to build the
+question that finds the row. In this version **the reader hands in only what it has, and the
+lookup finds the package.**
+
+### What the reader hands in
+
+An `analysis.NameRef`. It holds the language group, the namespace of the thing, the module and
+the symbol in the form of the group, the proof, and one function about the packages of the
+owning project.
+
+**The module and the symbol, for each group.** The form is fixed, so that a row and a reference
+meet.
+
+| Group | Module | Symbol | Example |
+| --- | --- | --- | --- |
+| `js` | The module that the import names, without a leading `node:`. Empty for a global | The exported name. `default` for a direct call of the name that `require('m')` or a default import binds. For a global, its name with its members | `escape-html` and `default`; `ejs` and `render`; no module and `process.cwd` |
+| `python` | The first part of the qualified name that the reader resolves. Empty for a bare builtin | The rest of the qualified name | `flask.send_from_directory` gives `flask` and `send_from_directory`; `os.path.basename` gives `os` and `path.basename`; no module and `len` |
+| `php` | Empty: an import of PHP names the symbol itself | The full name: a function, `Namespace\Class`, `Namespace\Class::method`, or the name of a Twig function or filter | `intval`; `Twig\Markup`; `csrf_token` |
+| `java` | Empty: an import of Java names the class itself | The full class name, with `.method` for a method | `com.github.jknack.handlebars.Handlebars.compileInline` |
+
+Two points on the JavaScript form, which the code decides:
+
+- `requireBinding` in `scan/internal/langjs/commonjs.go` gives the name `*` for
+  `const x = require('m')`, and an ES default import gives `default`. The reference maps a
+  direct call of either to the symbol `default`, and a member call `x.f(…)` to the symbol `f`.
+  `verifiedOutputProtection` treats the two names alike today.
+- A method of a framework object, such as `response.sendFile`, has the module of the import
+  that the reader derived the object from: see [`contains`](#contains).
 
 **The three proofs.**
 
-| Proof | The reader shows | Example |
+| Proof | The reader shows | It hands in |
 | --- | --- | --- |
-| `language` | The name is the language's own at this place. No definition of the project, no import and no local binding can be meant | `intval(…)` in a file whose namespace declares no `intval` and imports none |
-| `import` | An import that the reader resolved binds the name to the symbol, and nothing binds the name again before this place | `from flask import send_from_directory` |
-| `manifest` | The language has no import for this name. The lock file of the project that owns the file lists the package, and the reader read every place where the project can define such a name | A Twig function of a bundle |
+| `language` | The name is not bound at this place by a declaration of the project, by an import or by a local name. So it can only be the language's own | No module, the bare name |
+| `import` | An import that the reader resolved binds the name to a module outside the project, and nothing binds the name again before this place | The module, the symbol, and the import line as `Bound` |
+| `locked` | The language has no import for this name. The reader read every place where the project can define such a name, and none defines it | No module, the bare name |
+
+The reader does not say whether a module is the language's own library or a package. `os.path`
+and `yaml` look the same to it. The row says which it is.
+
+**The function about packages.** `ref.Package(ecosystem, name)` answers for the project that
+owns the file: does it lock or require this package, and at which version? The lookup calls it
+with the package of a row that it found. The reader answers from the lock file first and from
+the manifest second:
+
+- A lock file gives a version. So does a requirement that is one exact version.
+- A requirement with a range gives the package and no version.
+- A package that neither file names gives `false`.
+- The names are compared by the rule of the ecosystem. PyPI ignores case and treats `-`, `_` and
+  `.` alike. Composer, npm and Maven names are compared as they are written.
+- The function is `nil` when the reader reads no manifest of that ecosystem.
+
+### What the lookup does
+
+`FactFor(ref, kind)` works in the same way for every language.
+
+1. **Find the rows.** The key is group, namespace, module, symbol and kind. No row: the reason
+   `MissNoRow`.
+2. **A row of the language itself.** It applies with the proof `language` or `import`, and it
+   needs no version. Return it. A reference with the proof `locked` does not get it:
+   `MissNoProof`.
+3. **Rows of packages.** They apply with the proof `import` or `locked`. A reference with the
+   proof `language` does not get them: `MissNoProof`. For each row, ask `ref.Package` about its
+   package. Keep the rows whose package the project locks or requires. A reader without that
+   function knows no package.
+   - None, with the proof `import`, an adding kind and exactly one row: that row applies. The
+     import ties the name to the module, and an adding row needs no version.
+   - None otherwise: `MissNotLocked`.
+   - More than one: `MissAmbiguous`. Two packages of the project provide this name, and the
+     scanner cannot tell which one the code gets. It never guesses.
+4. **A crediting kind needs the versions.** The version of the package must be there
+   (`MissNoVersion`) and inside `Versions` (`MissOutsideRange`). The same holds for each package
+   in `Also`.
+5. **Return the row and the origin.** The origin has the ecosystem and the package of the row,
+   the version and the lines from `ref.Package`, and the module, the symbol, the proof and the
+   import line of the reference.
+
+**Each reason reaches the record.** The reader writes it into the gap at the call: "no declared
+fact for the filter `length`: the version of `twig/twig` is not known". A person who misses a
+credit sees what to change.
+
+**What the lookup cannot see.** A package without a row can provide the same name as a package
+with a row. For an import this cannot happen: the module is named. For a Twig name it can: a
+bundle without a row may register a filter `length`. This is a stated limit of the proof
+`locked`. The reader reduces it by reading every place where the project itself defines such a
+name.
+
+### What each reader has today
+
+Which of the three proofs each reader can give with the code that exists on `stage`, the
+function that gives it, and what is missing with the slice that builds it.
+
+| Reader | Proof | Has today | Missing, and the slice |
+| --- | --- | --- | --- |
+| JavaScript and TypeScript | `language` | `unboundBuiltin` and `callResolution` in `scan/internal/langjs/call_index.go` for a method of a global object. `nativeCall` in `scan/internal/langjs/js_summary_witness.go` for a global function, with `moduleBinds` and `cachedShadowed`. `coreModuleReference` in `scan/internal/langjs/path_modeled.go` for `process` | One function for all three. `shadowed` in `scan/internal/langjs/analysis.go` does not see a destructured name, an arrow parameter without parentheses, a `catch` name, a `for…of` name, an inner function or a plain assignment ([#808](https://github.com/zazzcode/zazzles/issues/808)). Slice 5 |
+| | `import` | `sourceModule.imports` gives an `importBinding` with the module and the exported name (`scan/internal/langjs/modules.go`). `importModule` says that a module is a file of the project. `shadowed` and `bindingReassigned` check the scope | The same scope forms. The derivation of a framework object from its registration, for a method row. Slices 5 and 6 |
+| | The packages | `resolvePackage` in `scan/internal/langjs/package_manifest.go`: a version from `npm-shrinkwrap.json`, `package-lock.json`, `pnpm-lock.yaml` or `yarn.lock`, or an exact version in `package.json`, for any package, with the file that gave it. `declarationEvidence` gives the evidence | Nothing. It answers `ref.Package` as it is |
+| | `locked` | Not needed: no JavaScript name of this plan lacks an import | |
+| PHP | `language` | `builtin` in `scan/internal/langphp/calls.go`: no function of that name in the same file. `phpBuiltinEffectName` in the same file: no `\` in the name, no function of that name in any scanned file, no `use function` in this file. `nativeCall` in `scan/internal/langphp/sql_facts.go` also refuses a file with a namespace. `php_builtins.txt` is PHP's own list | One function that every credit uses. The arms of `callValues` for `md5`, `is_numeric`, `count` and `is_file` ask nothing today ([#809](https://github.com/zazzcode/zazzles/issues/809)). Slice 4 |
+| | `import` | `qualify` on `phpClassIndex` in `scan/internal/langphp/class_index.go` gives the full name of a class through `use` | Not needed before a slice that has a class row of PHP |
+| | `locked` | `twigExtensions` in `scan/internal/langphp/twig_functions.go` reads the functions and filters that the project defines. `symfonyProjectOf` in `scan/internal/langphp/symfony_project.go` gives the owning project. The draft #788 adds two parts: `twigDeclared` in the same file reads the declarations whose name was not read, and `callWrite` refuses a function when the template imports macros | Nothing for the proof itself, once #788 is merged |
+| | The packages | On `stage`, nothing. The draft #788 adds `symfonyProject.requires`: the `require` section of `composer.json`, with ranges, and only for a project that requires `symfony/framework-bundle` | **`composer.lock` is not read at all.** Slice 1 reads its `packages` and `packages-dev` lists. `config/bundles.php` is not read either: see below |
+| Python | `language` | `builtin` on `pythonFlow` in `scan/internal/langpy/calls.go`: no local, no variable, no function and no import of that name | Nothing for a bare builtin |
+| | `import` | `qualifiedRaw` on `pythonFlow` in `scan/internal/langpy/values.go` and `qualified` on `pythonSet` in `scan/internal/langpy/modules.go` resolve a name through the imports. A function or a variable of the project gives nothing. A local that hides the root gives nothing, unless `importedAround` finds the import | The reference uses `qualifiedRaw`: `qualified` on `pythonFlow` rewrites the request objects of Quart and Bottle to `flask.request`, which is no origin. A check of the scope for every form of a name: the open draft [#781](https://github.com/zazzcode/zazzles/pull/781) has `nameAt` in `scan/internal/langpy/settled_paths.go`. A name that only an `import *` gives is no proof. Slice 6 |
+| | The packages | `pythonPackageVersion` in `scan/internal/langpy/package_versions.go` reads `requirements*.txt` with `==`, `poetry.lock` and `uv.lock`, for one package: PyYAML | A reader for any package, with the rule for PyPI names. Slice 6 |
+| | `locked` | Not needed: the Python reader does not follow a filter or a global of a template | |
+| Java | `language` and `import` | `resolve` on `source` in `scan/internal/langjava/source.go` gives the full class name from a single import. A wildcard import sets `wildcardImport`, and the reader then gives up at the places that need a class | Nothing for an adding row |
+| | The packages | Nothing. `scan/internal` reads no `pom.xml` and no Gradle file | A crediting row of a Maven package cannot apply. Maven has no lock file, so this needs a decision first. No slice of this plan |
+
+**`config/bundles.php` is not read, and slice 1 does not need it.** A bundle that is locked and
+not enabled registers no function, and a page that calls such a function fails. So a credit for
+it protects nothing wrongly. The file would say which of two packages registers a name, and that
+case returns nothing already.
 
 **Rules that hold for every reader.**
 
-- Accept only the binding forms that the reader reads. Any other form gives no origin.
+- Accept only the binding forms that the reader reads. Any other form gives no proof.
 - A definition of the project wins: the reader reads that code, and no row applies.
-- A nearer binding wins: a parameter, a local, an import of another package.
-- The manifest is that of the project which owns the file. When two projects in the repository
-  can own it, there is no origin.
-- The version comes from a lock file, or from an exact requirement in the manifest. A range in
-  the manifest is no version.
+- A nearer binding wins: a local, an import of another module. A parameter hides an imported
+  name, unless the reader derived the class of the parameter from a registration that it read.
+- The lock file and the manifest are those of the project which owns the file. When two
+  projects in the repository can own it, `ref.Package` answers `false`.
+- A range in the manifest is no version.
 - A call whose arguments the reader cannot map to the slots of the row gets no fact and a gap at
-  the call.
+  the call. For a kind that is about arguments, a call with an argument that the row does not
+  name gets no fact either.
 
 **Which lock files exist, and which are read today.**
 
 | Ecosystem | Lock files and exact requirements | Read today |
 | --- | --- | --- |
 | `npm` | `npm-shrinkwrap.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`; an exact version in `package.json` | Yes, for any package: `resolvePackage` in `scan/internal/langjs/package_manifest.go` |
-| `composer` | `composer.lock` | No. Only the `require` section of `composer.json`: `symfonyProject.requires` in `scan/internal/langphp/symfony_project.go` |
+| `composer` | `composer.lock` | No. The draft #788 reads the `require` section of `composer.json` into `symfonyProject.requires` in `scan/internal/langphp/symfony_project.go` |
 | `pypi` | `requirements*.txt` with `==`, `poetry.lock`, `uv.lock` | Partly. `pythonPackageVersion` in `scan/internal/langpy/package_versions.go` opens these files and reads the version of one package, PyYAML |
 | `maven` | Maven has no lock file. Gradle can write `gradle.lockfile` | No. `scan/internal` reads no `pom.xml` and no Gradle file |
 
+## Binding in each reader
+
+Binding is the reader's work. The table cannot do it. Each reader gets **one function** that
+fills an `analysis.NameRef` for a name at a place, or says that it has no proof, and every
+place that uses a fact calls it. The function reuses what the reader has.
+
 ### JavaScript and TypeScript
 
-- **Today.** `sourceModule.imports` maps a local name to an `importBinding` with the module and
-  the exported name (`scan/internal/langjs/modules.go`). `shadowed`
-  (`scan/internal/langjs/analysis.go`) and `bindingReassigned`
-  (`scan/internal/langjs/commonjs.go`) check the scope. `callResolution`
-  (`scan/internal/langjs/call_index.go`) gives a call one of six kinds, among them
-  `builtin_method` and `package_member`. `resolvePackage` gives the version and the file that
-  established it, and `declarationEvidence` gives the evidence `dependency_declaration` for it
-  (`scan/internal/langjs/package_manifest.go`).
-- **Missing.** Some places compare the text of a callee without these checks
-  ([#808](https://github.com/zazzcode/zazzles/issues/808)): `process.cwd()` when `process` is a
-  parameter, `escape` taken from an object of the request.
-- **The call site.** One new method on `moduleSet` returns the origin of a callee node. It uses
-  `imports`, `shadowed`, `bindingReassigned` and `resolvePackage` for a package, and
-  `callResolution` for a builtin. `verifiedOutputProtection` is the first caller.
+- **The call site.** One new method on `moduleSet` fills the reference for a callee node. It
+  uses `imports`, `importModule`, `shadowed` and `bindingReassigned` for an import, and
+  `unboundBuiltin` for a global. `resolvePackage` answers `ref.Package`.
+  `verifiedOutputProtection` is the first caller.
 
 Worked example, with `"escape-html": "1.0.3"` in `package.json`:
 
@@ -1028,38 +1404,26 @@ app.get('/greet', (req, res) => {
 | Step | Result |
 | --- | --- |
 | The reader meets the call `escapeHtml(…)` | `verifiedOutputProtection` |
-| It resolves the name | `imports["escapeHtml"]` has the module `escape-html`. The name is not shadowed and not assigned again. `resolvePackage` gives `1.0.3` from `package.json` |
-| The origin | `npm`, `escape-html`, `function`, `default`, version `1.0.3`, proof `import`, bound at the `require` line |
-| The row | `npm/escape-html/function/default/encodes` |
+| It resolves the name | `imports["escapeHtml"]` has the module `escape-html` and the name `*`. `importModule` finds no file of the project. The name is not shadowed and not assigned again |
+| The reference | `js`, `function`, module `escape-html`, symbol `default`, proof `import`, bound at the `require` line. No package |
+| The lookup finds the row | One row has this module and symbol: the package `escape-html` |
+| The lookup asks about the package | `ref.Package("npm", "escape-html")` gives `1.0.3` from `package.json`, through `resolvePackage`. That is inside `=1.0.3` |
+| The origin | `npm`, `escape-html`, module `escape-html`, `function`, `default`, version `1.0.3`, proof `import` |
 | The fact | The result is slot 0, encoded for `html_text` and `html_attribute`. The reader records the protection as it does today |
-| Without proof | `const { escape } = req.app.locals; escape(x)` has no import. There is no origin and no fact, and the value keeps its gap |
+| Without proof | `const { escape } = req.app.locals; escape(x)` has no import. The reader has no proof, asks nothing, and the value keeps its gap |
+| A second argument | `escapeHtml(x, y)` passes an argument that the row does not name: no fact |
 
-First moves:
-
-| Move | From | Names |
-| --- | --- | ---: |
-| The six library rows of the catalog, read through the lookup | `xssLibraryForms` in `scan/internal/langjs/xss_protection.go` | 6 packages |
-| The converters | `conversionCallees` in `scan/internal/langjs/document_operand_checks.go`, `nativeCall` in `scan/internal/langjs/js_summary_witness.go` | 6 and 9 |
-| The settled values of Node | `constantPathValue` and `coreModuleReference` in `scan/internal/langjs/path_modeled.go` | 6 and 4 |
-| The results that carry no content | `jsIndependentResults` in `scan/internal/langjs/call_effects.go` | 56 |
+What moves first is in [the slices](#slices-4-to-7), after each name is
+[classified again](#moving-a-name-out-of-a-reader).
 
 ### PHP
 
-- **Today.** `builtin` (`scan/internal/langphp/calls.go`) says that a called name is the
-  builtin when the same file declares no function of that name. `nativeCall`
-  (`scan/internal/langphp/sql_facts.go`) is stricter: an unqualified name in a file without a
-  namespace or imports, which no scanned file declares. `php_builtins.txt` is PHP's own list.
-  For Twig, `twigExtensions` and `twigDeclared` (`scan/internal/langphp/twig_functions.go`) read
-  the functions and filters that the project declares, and `symfonyProject.requires` holds the
-  `require` section of `composer.json`.
-- **Missing.** The arms of `callValues` that credit use no check for another file of the
-  namespace or for `use function` ([#809](https://github.com/zazzcode/zazzles/issues/809)).
-  `composer.lock` is not read, so there is no locked version.
-- **The call site.** One new method on `phpFlow` returns the origin of a called function, with
-  the proof `language`. One new method on `twigScope` returns the origin of a Twig function or
-  filter, with the proof `manifest`. `callWrite` is the first caller.
+- **The call site.** One new method on `phpFlow` fills the reference for a called function, with
+  the proof `language`. One new method on `twigScope` fills it for a Twig function or filter,
+  with the proof `locked`. A new reader of `composer.lock` answers `ref.Package`. `callWrite`
+  is the first caller.
 
-Worked example, with `twig/twig` at `v3.31.1` in `composer.lock`:
+Worked example, with `twig/twig` at `v3.21.1` in `composer.lock`:
 
 ```twig
 <p>{{ items|length }} results for {{ q }}</p>
@@ -1067,39 +1431,25 @@ Worked example, with `twig/twig` at `v3.31.1` in `composer.lock`:
 
 | Step | Result |
 | --- | --- |
-| The reader meets the filter `length` | `callWrite` in `scan/internal/langphp/twig_write.go` |
-| It resolves the name | `twigExtensions` has no filter `length` of the project. `twigDeclared` has no declaration whose name was not read. The lock file of the project that owns the template lists `twig/twig` at `v3.31.1` |
-| The origin | `composer`, `twig/twig`, `template_filter`, `length`, version `3.31.1`, proof `manifest`, bound at the entry of the lock file |
-| The row | `composer/twig/twig/template_filter/length/writes` |
-| The fact | `WritesText`: the place after the filter is the place before it. So `q` stands in HTML text, and its escaping is credited |
-| Without proof | No `composer.lock`, a version outside the range, or a filter `length` of the project: no fact. `q` is `unknown` with a gap that names the filter |
-
-First moves:
-
-| Move | From | Names |
-| --- | --- | ---: |
-| What a Twig function or filter writes | `twigMarkupFunctions` and the arm "always a string or a number" of `callWrite` in `scan/internal/langphp/twig_write.go` | 2 and 10 |
-| The builtins that encode and the builtins whose result carries no content | The crediting arms of `callValues` in `scan/internal/langphp/calls.go` | 10 and 27 |
-| The builtins whose result carries one argument | `PHPBuiltinContentEffect` in `scan/internal/analysispacks/php_effects.go` | 6 |
-| The same names in two more places | `phpPlainCalls` in `scan/internal/langphp/sql_facts.go`, `phpWitnessBuiltin` in `scan/internal/langphp/summary_witness.go` | 9 and 13 |
+| The reader meets the filter `length` | `callWrite` in `scan/internal/langphp/twig_write.go` (draft #788) |
+| It resolves the name | `twigExtensions` has no filter `length` of the project. `twigDeclared` (draft #788) has no declaration whose name was not read |
+| The reference | `php`, `template_filter`, no module, symbol `length`, proof `locked`. No package |
+| The lookup finds the row | One row has this namespace and symbol: the package `twig/twig` |
+| The lookup asks about the package | `ref.Package("composer", "twig/twig")` gives `3.21.1` and the entry of `composer.lock` of the project that owns the template. That is inside `>=3.21.1 <3.31.2` |
+| The origin | `composer`, `twig/twig`, `template_filter`, `length`, version `3.21.1`, proof `locked`, with the line of the lock file |
+| The fact | `WritesText`. The template has the `html` strategy here, so the place after the filter is the place before it. So `q` stands in HTML text, and its escaping is credited |
+| Without a lock file | The row exists, and `ref.Package` has no version: `MissNoVersion`. When `composer.json` does not name the package either, it is `MissNotLocked`. In slice 1 the reader's own arm then answers as today. After slice 2, `q` is `unknown` with a gap that names the filter and the reason |
+| A filter of the project | `twigExtensions` has `length`: the reader has no proof and asks nothing. The result is that of a project filter today |
+| Two packages | A second locked package has a row for the filter `length`: `MissAmbiguous`, and no fact |
+| Autoescaping off | `{% autoescape false %}{{ items\|length }}{% endautoescape %}`: the fact is the same, and the reader loses the place, because the engine does not escape there |
 
 ### Python
 
-- **Today.** `pythonModule.imports` maps a local name to a `pythonImport` with the module and
-  the name (`scan/internal/langpy/modules.go`). `qualified` on `pythonFlow`
-  (`scan/internal/langpy/values.go`) and on `pythonSet` (`scan/internal/langpy/modules.go`)
-  resolve a name through the imports to a qualified name such as `flask.send_from_directory`. A
-  function or a variable of the project with that name gives no qualified name.
-- **Missing.** A parameter or a local with the name of an import
-  ([#768](https://github.com/zazzcode/zazzles/issues/768)); draft
-  [#781](https://github.com/zazzcode/zazzles/pull/781) adds that check for one case. A name that
-  only an `import *` gives is kept with a doubt (`scan/internal/langpy/star_imports.go`): that
-  is no proven origin. The version reader reads one package only.
-- **The call site.** One new method on `pythonFlow` returns the origin of a callee. It uses
-  `qualified`, the scope check of #781, and a version reader for any package. `pathCall` is the
-  first caller.
+- **The call site.** One new method on `pythonFlow` fills the reference for a callee. It uses
+  `qualifiedRaw`, the scope check of #781, and a version reader for any package. `pathCall` is
+  the first caller.
 
-Worked example, with `flask==3.0.3` in `requirements.txt`:
+Worked example, with `flask==3.1.3` and `werkzeug==3.1.9` in `requirements.txt`:
 
 ```python
 from flask import Flask, request, send_from_directory
@@ -1113,33 +1463,18 @@ def f():
 | Step | Result |
 | --- | --- |
 | The reader meets the call | `pathCall` in `scan/internal/langpy/path.go` |
-| It resolves the name | `qualified` gives `flask.send_from_directory`. No parameter or local hides the name. The manifest gives `3.0.3` |
-| The origin | `pypi`, `flask`, `function`, `flask.send_from_directory`, version `3.0.3`, proof `import`, bound at the import line |
-| The row | `pypi/flask/function/flask.send_from_directory/contains` |
+| It resolves the name | `qualifiedRaw` gives `flask.send_from_directory`. No local hides the name |
+| The reference | `python`, `function`, module `flask`, symbol `send_from_directory`, proof `import`, bound at the import line. No package |
+| The lookup finds the row | One row has this module and symbol: the package `flask`, and also `werkzeug` |
+| The lookup asks about the packages | `ref.Package("pypi", "flask")` gives `3.1.3`, and `ref.Package("pypi", "werkzeug")` gives `3.1.9`. Both are inside their ranges |
 | The fact | Slot 0 is the root, slot 1 the operand. `UPLOADS` is a constant of the file, so the reader reads it as settled, and the record gets the guard `framework_root` |
-| Without proof | `def send(app): return send_from_directory(app.config['DIR'], …)`: the origin of the call is proven, but the root is not settled, so the path is raw with a gap at the directory |
-
-First moves:
-
-| Move | From | Names |
-| --- | --- | ---: |
-| The root that a framework enforces, and the one sanitizer | `pathCall` and `verifiedSanitizers` in `scan/internal/langpy/path.go` | 1 and 1 |
-| The encoders and the markup wrappers | `frameworkCall` in `scan/internal/langpy/frameworks.go` | 2 and 4 |
-| The calls that end the request | `pythonExitCalls` in `scan/internal/langpy/guard_lang.go` | 4 |
-| The settled values | `pyConstantPath` in `scan/internal/langpy/path_guards.go` | 7 |
+| The root is not settled | `def send(app): return send_from_directory(app.config['DIR'], …)`: the call has its fact, but the root is not settled, so the path is raw with a gap at the directory |
+| The module is not the package | `import yaml; yaml.safe_load(x)` gives the module `yaml`. Its row names the package `PyYAML`, and the lookup asks about `PyYAML`. The reader never knew that name |
 
 ### Java
 
-- **Today.** `source.imports` maps a simple name to an `importBinding` with the full class
-  name, and `resolve` returns it (`scan/internal/langjava/source.go`). A `codeBinding`
-  (`scan/internal/langjava/code.go`) holds a receiver class, an operation, a contract and a
-  kind: `templateBinding` and `scriptBinding`.
-- **Missing.** No manifest is read, so an origin has no version. Only one form of each call is
-  read ([#802](https://github.com/zazzcode/zazzles/issues/802)).
-- **The call site.** One new method on `source` returns the origin of a receiver class from
-  `resolve`, with the proof `import` and no version. That is enough for an adding row. A
-  crediting row of a package needs a version reader first, and that needs a decision: Maven has
-  no lock file.
+- **The call site.** One new method on `source` fills the reference for a receiver class from
+  `resolve`, with the proof `import`. `ref.Package` is `nil`. That is enough for an adding row.
 
 Worked example:
 
@@ -1153,15 +1488,92 @@ Template t = new Handlebars().compileInline(request.getParameter("t"));
 | --- | --- |
 | The reader meets the call | `recordOperation` in `scan/internal/langjava/invocation.go`, through `templateBinding` |
 | It resolves the name | `resolve("Handlebars")` gives `com.github.jknack.handlebars.Handlebars` from the import |
-| The origin | `maven`, `com.github.jknack:handlebars`, `method`, `com.github.jknack.handlebars.Handlebars.compileInline`, no version, proof `import` |
-| The row | A row of `render`: slot 0 is the template text |
-| The fact | The record of the kind `template_injection_candidate`, as today |
-| Without proof | A class `Handlebars` of the project, or no import: no origin, and the call is recorded with a gap |
+| The reference | `java`, `method`, no module, symbol `com.github.jknack.handlebars.Handlebars.compileInline`, proof `import`. No package, and no function about packages |
+| The lookup finds the row | One row of `render` has this symbol. The kind adds, the proof is `import`, and there is one row: it applies without a version |
+| The fact | Slot 0 is the template text: the record of the kind `template_injection_candidate`, as today |
+| Without proof | A class `Handlebars` of the project, or a wildcard import: no proof, and the call is recorded with a gap |
 
-First moves: `templateBinding` in `scan/internal/langjava/template.go` (2 names) and
-`scriptBinding` in `scan/internal/langjava/code.go` (2 names) become rows when a second package
-needs the same kind. Java has no crediting name today. Its gain is that the first encoder or
-converter that the Java reader credits is a row from the start.
+`templateBinding` in `scan/internal/langjava/template.go` (2 names) and `scriptBinding` in
+`scan/internal/langjava/code.go` (2 names) become rows when a second package needs the same
+kind. Java has no crediting name today. Its gain is that the first encoder or converter that
+the Java reader credits is a row from the start, once a manifest is read.
+
+## Moving a name out of a reader
+
+**No table moves as a whole.** This is a rule of the plan, and the independent review is the
+reason for it: two tables of the second version's move list did not mean what the target kind
+means, and several names in the other lists were false under it.
+
+For every name that a slice wants to move:
+
+1. **Say what the name means today.** Read the code that consults the table, not its name.
+2. **Compare it with the meaning of the kind,** in the words of [the ten kinds](#the-ten-kinds).
+3. **Check it against the library or the language,** by a run where a run can decide it.
+4. **A name that fits becomes a row.** The record that it credited before must still be
+   credited, or the slice lists it as moving away from Protected.
+5. **A name that does not fit stays where it is,** and the contract of the slice gives the
+   reason. It is no failure of the slice.
+
+**Tables that do not move in this proposal,** because they mean something that no kind means:
+
+| Table | What it means today | Why it does not move |
+| --- | --- | --- |
+| `jsIndependentResults` in `scan/internal/langjs/call_effects.go` (56 names) | "This call reads no request source of its own." `independentCall` asks it for a call that already has no dependencies, so that the flow leaves out the gap `unknown_call_result`. It never drops a dependency | It is the suppression of a gap, not a fact that drops a dependency. `JSON.stringify`, `config.get` and `os.hostname` are in it. As rows of `independent` they would credit wrongly: `JSON.stringify({a: "<script>"})` keeps `<script>`. It is bound by `callResolution` already |
+| `conversionCallees` in `scan/internal/langjs/document_operand_checks.go` (6 names) | "The result is no object." It is used for the operand of a document query, where an object can be an operator | No kind says that. `JSON.stringify` is in it too |
+| `nativeCall` in `scan/internal/langjs/js_summary_witness.go` (10 names) | "The global of this name is called here." It is a binding check with `moduleBinds` and `cachedShadowed` | It is a part of the proof `language`, not a fact. The origin function of slice 5 replaces the check. Which of the names get a row is decided name by name |
+| `phpPlainCalls` in `scan/internal/langphp/sql_facts.go` (9 occurrences) and `phpWitnessBuiltin` in `scan/internal/langphp/summary_witness.go` (13 occurrences) | The same PHP names, used for the facts of an SQL operand and for the witnesses of a helper | Each name is classified in slice 4. A name that has a row is read through the lookup there. The rest stays |
+
+### The PHP lists, name by name
+
+Slice 4 moves the builtins of PHP that credit. The second version moved three lists as a whole:
+10 names that encode, 27 names whose result carries no content, both in `callValues` in
+`scan/internal/langphp/calls.go`, and the 6 names of `PHPBuiltinContentEffect`. Each name was
+checked again for this version by a run on PHP 8.6.0.
+
+**The 10 names that encode.** 6 fit `encodes`. 4 stay.
+
+| Name | Run on PHP 8.6.0 | Result |
+| --- | --- | --- |
+| `htmlspecialchars`, `htmlentities` | No `<`, no `>` and no bare `&` is left with any flag | Fit, for `html_text`. The flags are free. The reader keeps reading them for an attribute |
+| `urlencode`, `rawurlencode` | `urlencode("<>&\"' /:~+")` gives `%3C%3E%26%22%27+%2F%3A%7E%2B` | Fit. One argument |
+| `escapeshellarg` | It gives one quoted argument: `'a -o b'\'';x'` | Fits, for one argument of a command |
+| `strip_tags` | With one argument no complete tag is left. With a second argument the named tags stay with their attributes | Fits with the first argument only, for `html_text`. A call with a second argument loses the credit that it has today |
+| `escapeshellcmd` | `escapeshellcmd("a -o b")` gives `a -o b`: the value can add arguments | **Stays.** It does not mean what `escapeshellarg` means, and the reader gives both the same word today. No context word says "cannot start a second command" |
+| `basename` | `basename("..")` gives `..` | **Stays.** It takes the last component and encodes nothing. It is a shape of a path transformation, and a row has no field for that ([slice 7](#slices-4-to-7)) |
+| `realpath` | It gives the resolved path, or `false` | **Stays.** The same reason |
+| `mysqli_real_escape_string` | Not run: it needs a connection | **Stays.** The reader records it as evidence and never as a protection, and its value is the second argument |
+
+**The 27 names whose result carries no content.** 23 fit `independent`. 4 stay.
+
+| Names | Run on PHP 8.6.0 | Result |
+| --- | --- | --- |
+| `intval`, `floatval`, `doubleval`, `crc32` | A number. `doubleval` is deprecated since 8.6 | Fit, class number |
+| `is_numeric`, `ctype_digit`, `is_int`, `is_string`, `is_array`, `in_array`, `array_key_exists`, `is_uploaded_file`, `is_file`, `file_exists`, `is_dir` | A boolean | Fit, class boolean |
+| `count`, `sizeof`, `strlen` | A number | Fit, class length |
+| `md5`, `sha1`, `hash`, `hash_hmac` | Hexadecimal text. With the last argument `true`, raw bytes | Fit **without that argument only**: the row does not name it, so a call that passes it gets no fact. Such a call loses the credit that it has today |
+| `password_hash` | `$2y$12$…` and `$argon2id$v=19$m=65536,t=4,p=1$…` | Fits, class digest, whose characters are letters, digits and `+ / = $ . , -` |
+| `array_search` | It returns a key: `<script>` | **Stays.** It can hold the text of the array |
+| `isset`, `empty` | `function isset(){}` is a syntax error | **Stay, and keep their credit.** They are syntax, like `exit`, and not in `php_builtins.txt`. A project cannot declare them, so they need no binding |
+| `assert` | Not run | **Stays.** The same arm also records it as code execution |
+
+**The 6 names of `PHPBuiltinContentEffect`.** 4 fit `carries`. 2 stay.
+
+| Name | What it holds today | Result |
+| --- | --- | --- |
+| `json_decode`, `base64_decode`, `base64_encode`, `addslashes` | The first argument, and 1 to 4, 1 to 2, 1 and 1 arguments | Fit. `From` is the first argument, and the further arguments of `json_decode` and `base64_decode` are in `Free`. The protection becomes `unknown`, as `phpContentValue` does today |
+| `array_shift` | The first argument, and `MutatesArgument` | **Stays** in `PHPBuiltinContentEffect`. It changes its argument, and no kind says that. It is a possible later kind |
+| `strrpos` | The first argument, with 2 to 3 arguments | **Stays.** It returns a position, not content. Today it keeps the dependency with an unknown protection, which is the careful side. As a row of `independent` it would be a new credit |
+
+**Where the two things stay that a row has no field for.**
+
+- **Argument mutation** stays in `PHPBuiltinContentEffect`, for `array_shift`.
+- **Argument counts** need no field. A row of a kind that is about arguments names the arguments
+  that its check covered, in the fields of its kind and in `Free`, and a call with another
+  argument gets no fact. That says what `MinArgs` and `MaxArgs` say, and it says it for every
+  language.
+
+**The count.** Slice 4 moves 33 names: 6, 23 and 4. 10 stay: 4, 4 and 2. The second version
+said 43.
 
 ## The saved result, the report and the Agent
 
@@ -1169,7 +1581,7 @@ A record that rests on a declared fact names it. The run says which table it use
 
 ```json
 {
-  "declared_fact_table": {"version": 1, "sha256": "…64 hex characters…", "rows": 12},
+  "declared_fact_table": {"version": 1, "sha256": "…64 hex characters…", "rows": 7},
   "uses": [
     {
       "kind": "xss_candidate",
@@ -1180,8 +1592,8 @@ A record that rests on a declared fact names it. The run says which table it use
           "origin": {
             "ecosystem": "composer", "package": "twig/twig",
             "namespace": "template_filter", "symbol": "length",
-            "version": "3.31.1", "proof": "manifest",
-            "bound": {"kind": "dependency_declaration", "text": "…", "span": {"file": "composer.lock"}, "sha256": "…"}
+            "version": "3.21.1", "proof": "locked",
+            "locked": {"kind": "dependency_declaration", "text": "…", "span": {"file": "composer.lock"}, "sha256": "…"}
           },
           "at": {"file": "templates/list.html.twig", "start_line": 4, "end_line": 4}
         }
@@ -1191,6 +1603,10 @@ A record that rests on a declared fact names it. The run says which table it use
 }
 ```
 
+- **When a record names a row.** When the reader used the fact for something that the record
+  says: the place of a field, a protection, a guard, a dependency that is gone. A fact that the
+  reader found and could not use, such as a `writes` fact after the place was lost, is not
+  named.
 - **Both fields are additive and optional.** The schema version stays
   ([versions](../architecture/saved-results.md#versions)). Both saved readers learn them in the
   same change: `scan/internal/analysis/saved.go` and `saved_wire.go`, and
@@ -1217,11 +1633,12 @@ A record that rests on a declared fact names it. The run says which table it use
 
 | Test | What it shows | Where |
 | --- | --- | --- |
-| `TestDeclaredFactsValid` | Every rule of [what a row may not hold](#what-a-row-may-not-hold), and no second row for one key | `scan/internal/analysispacks`, in CI |
+| `TestDeclaredFactsValid` | Every rule of [what a row may not hold](#what-a-row-may-not-hold) | `scan/internal/analysispacks`, in CI |
 | `TestDeclaredFactsCount` | The number of rows for each kind and language group | The same |
 | `TestDeclaredFactsDocCurrent` | The page `docs/scan/declared-facts.md` is what the rows generate | The same, as `TestProtectionFormsDocCurrent` does today |
 | `TestDeclaredFactsExportCurrent` | `testdata/declared-facts.json` is what the rows generate | The same |
-| The conformance test of each reader | For each row that the reader can bind, three generated programs: the name bound, the name defined by the project, the same spelling from another package | One test in each of `langjs`, `langphp`, `langpy`, `langjava`, each reading `factstest` |
+| The test of the lookup | Each step of [what the lookup does](#what-the-lookup-does), with rows of the test: one row, two packages with a row, a version outside the range, a second package outside its range, each reason for nothing | The same |
+| The conformance test of each reader | For each row that the reader can bind, three generated programs: the name bound, the name defined by the project, the same spelling from another origin | One test in each of `langjs`, `langphp`, `langpy`, `langjava`, each reading `factstest` |
 | One program for each kind in each reader | The same kind gives the same saved facts in every language | The same tests |
 | Off and on | No record is lost. Each record that moves toward Protected is listed | CI for fixtures. By hand for samples ([how to compare](../learnings/detection-generalization/experiment-method.md#compare-with-the-change-off-and-on)) |
 | The check against the real library | The content of a crediting row is true for the checked versions | `tools/factcheck/`, see below |
@@ -1232,22 +1649,23 @@ A generator takes a row and returns three small projects:
 
 | Program | Expected |
 | --- | --- |
-| **Bound.** The name is imported from the package of the row, or is the language's own, and the manifest has a version inside the range | The record has the row in `declared_facts` |
+| **Bound.** The name is imported from the module of the row, or is the language's own, or has no import, and the lock file of the project has the package at a version inside the range | The record has the row in `declared_facts` |
 | **Project.** The project defines a function, a class or a filter with the same name | No declared fact. The project's code is read |
-| **Other.** The same spelling comes from another package, a parameter or a local | No declared fact, and a gap or `unknown` |
+| **Other.** The same spelling comes from another module, a parameter or a local, or the lock file has another package | No declared fact, and a gap or `unknown` |
 
-Every reader's test asks `factstest` for the rows of its ecosystems and runs the three programs
-of each. A new row is tested without a new test. A reader that cannot bind a namespace yet
-fails the test for the first row of it, and that is the signal to build the binding first.
+Every reader's test asks `factstest` for the rows of its group and runs the three programs of
+each. A new row is tested without a new test. A reader that cannot bind a namespace yet fails
+the test for the first row of it, and that is the signal to build the binding first.
 
 **The generated page.** `docs/scan/declared-facts.md` is written by
 `go test ./scan/internal/analysispacks -run TestDeclaredFactsDocCurrent -update`. The flag
 `-update` exists in that package's tests. The page has one section for each language group and
-package. For each row it shows: the symbol and its namespace, the kind and its meaning in one
-sentence, the fields of the kind in words ("the result is argument 1, encoded for HTML text"),
-whether the row adds or credits, the checked versions, the source, the date and kind of the
-check, and the limit. It starts with the digest of the table. It is the page for a person who
-knows a library and not Go: they read it, and they correct a row by an issue or a pull request.
+package. For each row it shows: the symbol and its namespace, the module, the kind and its
+meaning in one sentence, the fields of the kind in words ("the result is argument 1, encoded
+for HTML text"), whether the row adds or credits, the checked versions, the other packages it
+rests on, the source, the date and kind of the check, and the limit. It starts with the digest
+of the table. It is the page for a person who knows a library and not Go: they read it, and
+they correct a row by an issue or a pull request.
 
 **The JSON export.** `scan/internal/analysispacks/testdata/declared-facts.json` holds every row
 with the saved words of its fields. `TestDeclaredFactsExportCurrent` fails when it is stale and
@@ -1259,10 +1677,11 @@ parse Go.
 
 | Kind | The property that the script checks |
 | --- | --- |
-| `carries` | A marker in every other argument never appears in the result |
-| `encodes` | No character that can leave the named context is left in the result |
-| `independent` | The result has only the characters of its class |
-| `writes` | Against the real engine: the HTML parser is in the same state after the output |
+| `carries` | A marker in every argument that is not in `From` never appears in the result |
+| `encodes` | No character that can leave the named context is left in the result, for every value of the arguments in `Free` |
+| `independent` | The result has only the characters of its class, for every value of the arguments in `Free` |
+| `writes`, `WritesText` | Against the real engine with the `html` strategy: the HTML parser is in the same state after the output. The registration has no `is_safe` option for `html` |
+| `writes`, `WritesBalancedMarkup` | Against the real engine, in HTML text: the HTML parser is in the same state after the output |
 | `contains` | An operand that leaves the root is refused |
 | `settled` | The value is the same in two calls and takes no argument |
 | `stops` | The statement after the call does not run |
@@ -1270,9 +1689,11 @@ parse Go.
 - **Language rows run offline,** where the interpreter is on the machine: `php`, `node`,
   `python3`. The script exits with a clear message when the interpreter is missing.
 - **Package rows need the package.** Installing it is a download, which needs the owner's word.
-  Until a job with pinned versions exists, check by hand against a checkout that has the
-  package, and record the result in `Check`. On 2026-12-27 the checkouts with packages were a
-  Symfony sample with `vendor/` and a Node project with a pnpm store.
+  The script takes the path of a directory that has the package, and it never installs one. On
+  2026-12-27 these were on the computer where this plan was written: two `vendor/` folders of a
+  Symfony sample with `twig/twig` 3.21.1 and 3.31.1 and `symfony/twig-bridge` 6.4.22 and
+  6.4.51, a Python environment with `flask` 3.1.3, `werkzeug` 3.1.9 and `markupsafe` 2.1.1, and
+  a Node project with a pnpm store.
 - **The scripts are not part of `go test`.** `TestDeclaredFactsValid` checks that every crediting
   row has a recorded check. The script is how that record is made.
 
@@ -1281,13 +1702,17 @@ named test fail for that reason, and put it back. Record the list in the pull re
 
 | Condition | Where |
 | --- | --- |
-| The proof is required | `FactFor` |
+| The proof is required, and a row of a package does not accept the proof `language` | `FactFor` |
+| With the proof `locked`, the package must be locked or required | `FactFor` |
+| Exactly one package of the project may have a row for the name | `FactFor` |
 | The version is required for a crediting row of a package | `FactFor` |
 | The version is inside the range | `FactFor` |
+| Each package in `Also` is inside its range | `FactFor`, from slice 6 |
 | A definition of the project wins | The origin function of each reader |
 | A nearer binding wins | The origin function of each reader |
-| The manifest is that of the owning project | The origin function of each reader |
-| The arguments map to the slots | The place that applies the fact |
+| The lock file is that of the owning project | The function that answers `ref.Package` |
+| The arguments map to the slots, and an argument that the row does not name gives no fact | The place that applies the fact, from slice 4 |
+| The reader keeps the place after `WritesText` only with the `html` strategy | `twigLayout.output` |
 
 **Generated comparisons.** A test that generates programs or pages hashes each one and asserts
 the number of different ones. State that number in the pull request, not the number of runs.
@@ -1295,215 +1720,432 @@ the number of different ones. State that number in the pull request, not the num
 ## The slices
 
 Each slice can be built, reviewed and judged alone. Each one needs its own implementation
-contract under `.zazz/specifications/scan/`, with the five questions answered and every
+contract in the initiative's directory, with the five questions answered and every
 language-specific conditional justified
 ([the contract rule](../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles)).
 
-| # | Slice | Kinds | Reader | Closes |
-| ---: | --- | --- | --- | --- |
-| 1 | What a Twig function writes | `writes` | PHP | The open need of [#788](https://github.com/zazzcode/zazzles/pull/788) |
-| 2 | The builtins of PHP that credit | `encodes`, `independent`, `carries` | PHP | The class of [#809](https://github.com/zazzcode/zazzles/issues/809) |
-| 3 | The trusted names of JavaScript | `encodes`, `independent`, `carries`, `settled` | JavaScript and TypeScript | The class of [#808](https://github.com/zazzcode/zazzles/issues/808) |
-| 4 | The roots that a framework enforces | `contains`, `settled`, `stops` | Python, then JavaScript | [#818](https://github.com/zazzcode/zazzles/issues/818), [#821](https://github.com/zazzcode/zazzles/issues/821) |
-| 5 | The shared table of path transformations | `carries`, `encodes` | The shared core | The one table in `parse` that decides by spelling |
-| Later | Trusted markup, render slots, operations | `trusted_markup`, `render`, `operation` | All | They add records. Each needs its own measurement |
+The last two columns say what a slice does for an issue, in the issue's own expected results.
+"Part of" means that the issue stays open after the slice.
 
-### Slice 1: what a Twig function writes
+| # | Slice | Kinds | Reader | Issue or pull request | What remains for it |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | The table, the lookup and the lock-file proof | `writes` | PHP | Part of the need of [#788](https://github.com/zazzcode/zazzles/pull/788): a place for a name of a package, with its source and its check | The two Encore names, and the reader's own list |
+| 2 | The Twig names leave the reader | `writes` | PHP | None. It carries out decision 4 of the proposal | Nothing |
+| 3 | The two Encore rows | `writes` | PHP | The open need of #788 | Nothing, when the check against the bundle passes |
+| 4 | The builtins of PHP that credit | `encodes`, `independent`, `carries` | PHP | [#809](https://github.com/zazzcode/zazzles/issues/809). It closes the issue only when all rows of the issue's table give the expected result | The names that stay in the reader, each with a possible issue of its own |
+| 5 | The trusted names of JavaScript | `encodes`, `independent`, `carries`, `settled` | JavaScript and TypeScript | Part of [#808](https://github.com/zazzcode/zazzles/issues/808): 5 of its 12 rows, and 2 more by a condition | Rows 5 and 10 go to slice 7. Rows 7, 8 and 11 are in no slice of this plan |
+| 6 | The roots that a framework enforces | `contains`, `settled`, `stops` | Python, then JavaScript | Part of [#818](https://github.com/zazzcode/zazzles/issues/818): its first form at most. It does not repair [#821](https://github.com/zazzcode/zazzles/issues/821) | The four other forms of #818 are reading of the project's code. The repair of #821 is in the shared classifier |
+| 7 | The shared table of path transformations | To decide: a row has no field for it yet | The shared core | Rows 5 and 10 of #808 | Nothing of those two rows |
+| Later | Trusted markup, render slots, operations | `trusted_markup`, `render`, `operation` | All | They add records. Each needs its own measurement | |
 
-It starts after [#788](https://github.com/zazzcode/zazzles/pull/788) is merged.
+### Slice 1: the table, the lookup and the lock-file proof
+
+It starts after [#788](https://github.com/zazzcode/zazzles/pull/788) is merged. It can be built
+and judged with what is on the computer where this plan was written. **It changes no existing
+test, no fixture and no status.**
+
+**The idea.** `callWrite` asks the table first. Where a row binds, the fact comes from the row,
+and the record names it. Where no row binds, the arms of `callWrite` answer exactly as they do
+in #788. So the result of every page is the same as before, and the slice adds the proof.
 
 **Scope.**
 
-- The types of [the types](#the-types) that the kind `writes` needs: `DeclaredFact` with
-  `Output`, `FactKind` with `FactWrites`, `FactFor`, the digest. No other kind is built.
-- `analysis.NameOrigin`, `analysis.DeclaredFactRef`, `analysis.DeclaredFactTable`, and the two
-  saved fields.
+- The types of [the types](#the-types) that the seven rows use: `DeclaredFact` with `Ecosystem`,
+  `Package`, `Versions`, `Namespace`, `Symbol`, `Kind`, `Output`, `Source`, `Check` and `Limit`;
+  `FactKind` with `FactWrites`; `WritesOutput` with `WritesText`; `FactMiss`; `FactFor`; the
+  digest. Not built yet, because no row of the slice uses them: every other kind, `Module`,
+  `Also`, `Free` and `WritesBalancedMarkup`.
+- `analysis.NameRef`, `analysis.LockedPackage`, `analysis.NameOrigin`,
+  `analysis.DeclaredFactRef`, `analysis.DeclaredFactTable`, and the two saved fields.
 - In `langphp`: a reader of `composer.lock` that gives the version of a package for the project
-  that owns a file; one method on `twigScope` that returns the origin of a Twig function or
-  filter; `callWrite` asks `FactFor`.
-- The rows: 12 names. Two of `symfony/webpack-encore-bundle` with `WritesBalancedMarkup`. Ten
-  with `WritesText`: the filters `date`, `length`, `number_format` and `url_encode`, and the
-  functions `path`, `url`, `asset`, `absolute_url`, `csrf_token` and `date`. Each row needs its
-  package, its range and its check. This plan has the check of `length`, `csrf_token` and
-  `path` for one version.
-- `twigMarkupFunctions` and the arm "always a string or a number" of `callWrite` are removed.
+  that owns a file, from its `packages` and `packages-dev` lists; one method on `twigScope`
+  that fills the reference for a Twig function or filter; `callWrite` asks `FactFor` before
+  its own arms.
+- The rows: seven names, each with `WritesText`. Each was checked at two versions on this
+  computer: the declared return type, the registration, and for the four filters a render.
+
+| Package | Checked versions | Names |
+| --- | --- | --- |
+| `twig/twig` | 3.21.1 and 3.31.1 | The filters `date`, `length`, `number_format`, `url_encode` |
+| `symfony/twig-bridge` | 6.4.22 and 6.4.51 | The functions `asset`, `absolute_url`, `csrf_token` |
+
 - The generated page, the export, `factstest` with the generator for Twig functions and filters,
-  and the conformance test of `langphp`.
+  the conformance test of `langphp`, and the script for `writes` under `tools/factcheck/`.
+- New fixtures of the slice's own, with a `composer.lock`. A new fixture is new coverage. It is
+  no change of an existing test.
 - The standard `declared-facts.md`, and the
   [changes to the other documents](#proposed-wording-for-standards-and-architecture-documents).
 
-**Out of scope.** `raw`, `e` and `escape` stay in the reader. The 18 names of `callWrite` whose
-output is that of their arguments (`upper`, `first`, `join` and the others) stay: they are the
-kind `carries`, which slice 2 builds. No other reader changes.
+**Out of scope, and why.**
+
+| Not in the slice | Why |
+| --- | --- |
+| The two Encore names in `twigMarkupFunctions` | Their check needs the bundle, which is not on this computer, and their tests use a `composer.json` without a lock file. They stay exactly as #788 has them. Slice 3 |
+| Removing the arm "always a string or a number" of `callWrite` | A fixture without a lock file would lose a credit, and an existing test would change. Slice 2 |
+| The functions `path` and `url` | The check refused them: the engine does not escape them in the common case, and the URL generator writes the base URL and the host as they are. They stay in the arm |
+| The function `date` | The check refused it: it returns a date object. It stays in the arm |
+| `raw`, `e` and `escape` | They are the language of Twig |
+| The 18 names of `callWrite` whose output is that of their arguments (`upper`, `first`, `join` and the others) | They are of the kind `carries`, which slice 4 builds for another consumer. They stay until a slice decides them |
+| Every other reader | |
 
 **Files.**
 
 | File | Change |
 | --- | --- |
 | `scan/internal/analysispacks/declared_facts.go`, `declared_facts_php_twig.go`, `declared_facts_php_symfony.go`, `declared_facts_test.go`, `factstest/`, `testdata/declared-facts.json` | New |
-| `scan/internal/analysis/analysis.go`, a new file for the origin, `saved.go`, `saved_wire.go` | The types and the two fields |
-| `scan/internal/langphp/twig_write.go`, `symfony_project.go`, a new file for the lock reader | The lookup and the origin |
+| `scan/internal/analysis/analysis.go`, a new file for the reference and the origin, `saved.go`, `saved_wire.go` | The types and the two fields |
+| `scan/internal/langphp/twig_write.go`, a new file for the reader of `composer.lock`, a new test file, new fixtures under `testdata/` | The lookup, the reference and the lock file |
 | `scan/internal/pipeline/pipeline.go` | Attach the table summary, beside the sensitive field summary |
 | `scan/internal/report/` | One line in the HTML and text views |
 | `agent/internal/codescan/wire_scan.go`, `wire_native.go`, `wire_report.go` | Accept and check the two fields |
-| `docs/scan/declared-facts.md`, `docs/scan/README.md`, `docs/scan/findings-schema.md`, `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/symfony-support.md` | The page, its link, the members, which Twig names are rows |
+| `tools/factcheck/` | The script for `writes` |
+| `docs/scan/declared-facts.md`, `docs/scan/README.md`, `docs/scan/findings-schema.md`, `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/detection-capabilities/twig.md` | The page, its link, the members, which Twig names are rows |
 | `.zazz/standards/` and `.zazz/architecture/` | The proposed wording |
-| `.zazz/specifications/scan/` and the specification index | The contract of the slice |
+| `.zazz/specifications/initiatives/declared-facts/` and the specification index | The plan, moved, and the contract of the slice |
 
-**Acceptance criteria.** Each one is a test.
+**Acceptance criteria.** Each one is a test. "As before" means the result of the commit before
+the slice.
 
-1. A Symfony project whose `composer.lock` lists `twig/twig` at a version inside the range, with
-   the page `{{ items|length }}<p>{{ q }}</p>`: the record of `q` has the context `html_text`,
-   the protection `encoded`, and one entry in `declared_facts` with the ID of the row, the proof
-   `manifest` and the line of the lock file.
-2. The same project with a filter `length` that the project declares: no entry in
-   `declared_facts`. The result is that of a project filter today.
-3. The same project without `composer.lock`: no entry. `q` is `unknown`, and a gap names the
-   filter and says that the version is not known.
-4. The same project with a version outside the range: no entry. `q` is `unknown`.
+1. A new Symfony fixture whose `composer.lock` lists `twig/twig` at a version inside the range,
+   with the page `{{ items|length }}<p>{{ q }}</p>`: the record of `q` has the context
+   `html_text`, the protection `encoded`, and one entry in `declared_facts` with the ID of the
+   row, the proof `locked`, the version and the line of the lock file.
+2. The same project with a filter `length` that the project declares: no entry. The result is
+   as before.
+3. The same project without `composer.lock`: no entry. The result is as before: `encoded` in
+   `html_text`, from the reader's arm.
+4. The same project with a version outside the range: no entry. The result is as before.
 5. Two Composer projects in one repository, and only the other one lists the package: no entry.
-6. A template that imports macros and calls a function with the name of a row: no entry.
-7. A function of the Encore bundle in HTML text keeps the place. In an attribute or a script
-   the place is lost.
-8. Both saved readers accept a report with the two fields. Each refuses a report in which one
-   field of an entry is made invalid, one field at a time.
-9. `TestArchitectureBaseline` passes, and no request byte differs from the commit before.
-10. `TestDeclaredFactsValid`, `TestDeclaredFactsCount`, `TestDeclaredFactsDocCurrent` and
+6. A template that imports macros and calls a function with the name of a row: no entry, and
+   `unknown` as before.
+7. The same page inside `{% autoescape false %}` … `{% endautoescape %}`: `q` after it is
+   `unknown`, as before, and has no entry. The reader keeps the place after `WritesText` only
+   with the `html` strategy.
+8. A page with `path`, `url` or the function `date` before a field: the result is as before, and
+   no entry names them.
+9. The lookup alone, with rows of the test: two locked packages with a row for one name give
+   nothing and the reason `MissAmbiguous`. Each other reason has one case.
+10. Both saved readers accept a report with the two fields. Each refuses a report in which one
+    field of an entry is made invalid, one field at a time.
+11. `TestArchitectureBaseline` passes, and no request byte differs from the commit before.
+12. `TestDeclaredFactsValid`, `TestDeclaredFactsCount`, `TestDeclaredFactsDocCurrent` and
     `TestDeclaredFactsExportCurrent` pass.
-11. Each [mutation check](#the-tests) fails its named test.
+13. Each [mutation check](#the-tests) of the slice fails its named test. One of them: take out
+    the lookup, and the test of criterion 1 fails; take out the reader's arm, and an existing
+    test fails.
+14. Every existing test passes without an edit to a test, a helper, a fixture or an expected
+    output.
 
 **What must not change.**
 
-- The number of records on every fixture and sample. No record is lost.
-- No status moves toward Protected, compared with the commit before, except records in the
-  accepted list.
-- `TestTwigMarkupFunctions`, `TestTwigGeneratedPages` and `TestSymfonyCoverageTwig` keep their
-  expectations. A changed expectation is a separate, early review by the owner.
+- Every existing test, helper, fixture and expected output. None is edited.
+- The status, the context, the protection and the gaps of every record, on every fixture and
+  sample. The only new content of a saved report is the two fields.
+- `twigMarkupFunctions` and the arms of `callWrite`.
 - Request bytes, Finding IDs, Use IDs and `scan-run.json`.
 - Every other reader, and every other name in the PHP reader.
 
-**Measurement, before and after.** Offline, with the rows off and on.
+**Measurement, before and after.** Offline. "Arm off" is a local change that is not committed:
+the arm "always a string or a number" answers nothing for the seven names.
 
 | Sample | Count | Expected |
 | --- | --- | --- |
-| vuln-symfony as it is | Escaped Twig fields that are `encoded` and that are `unknown`; raw fields; records | 0 of 15 `encoded`, 3 raw, 22 records: the head of #788 |
-| A copy whose `composer.json` and `composer.lock` list the Encore bundle | The same | 9 of 15 `encoded` |
-| A second Symfony application that was not read while the slice was built | The same, and the records that lose a credit because a version is not known | Stated before the run |
-| Generated pages against the real Twig | Credits at a wrong place; raw records that changed; the number of different pages | 0 wrong credits, 0 changed raw records |
-| Every fixture of `langphp` | Records nearer to Protected than before, one by one | None outside the accepted list |
+| vuln-symfony as it is | Escaped Twig fields that are `encoded` and that are `unknown`; raw fields; records; records with an entry | 0 of 15 `encoded`, 3 raw, 22 records: the head of #788. No entry is expected, because the place is lost at the Encore call in the head of the base template, before every field. State the number before the run |
+| A copy of it without the Encore call | The same. And with the arm off: the credits that are lost | 9 of 15 `encoded`, by the text of #788. The sample uses `path` 29 times, the filter `date` 4 times and `asset` 3 times, and `path` is no row. State before the run how many of the 9 are lost with the arm off |
+| The new fixtures | Credits with an entry | Each credit that passes one of the seven names has its entry |
+| A second Symfony application that was not read while the slice was built | The same as for the copy | Stated before the run |
+| Generated pages against the real Twig, with the arm off | Credits at a wrong place; raw records that changed; the number of different pages | 0 wrong credits, 0 changed raw records |
+| Every fixture of `langphp` | Records that differ from the commit before | None |
 
-The comparison with the real Twig of the reviews of #788 was made with scripts outside the
-repository. This slice writes its own under `tools/factcheck/`. The sample's lock file has
-`twig/twig` at `v3.21.1` and `symfony/twig-bridge` at `v6.4.22`. This plan checked 3.31.1 and
-6.4.51. So the rows need a check of the older versions before the sample can show a credit.
+The number of credits that are lost with the arm off is what decisions 4 and 6 of the proposal
+need. The comparison with the real Twig of the reviews of #788 was made with scripts outside
+the repository. This slice writes its own under `tools/factcheck/`.
+
+**What the slice does and does not do.**
+
+| For | It does | It does not |
+| --- | --- | --- |
+| #788 | It builds the place where a name of a package stands with its source and its check | It does not move the two Encore names. They stay bound by `composer.json`, with no version and no recorded check |
+| vuln-symfony | It shows that nothing changes | It credits no field. Its 15 escaped fields stay `unknown` |
+| A project with a lock file | Its credits through the seven names name their row | It gives no new credit |
+| A project without a lock file | Nothing | It takes no credit away. That is slice 2 |
 
 **Stop and ask the owner when:**
 
-- a record moves toward Protected and is not in the list;
-- an existing test expectation has to change;
+- a status, a context, a protection or a gap differs from the commit before;
+- an existing test fails, or an existing test, fixture or expectation would have to change;
 - a check needs a package that is not on the computer, because installing it is a download;
-- a project without `composer.lock` loses credits on a sample, and the count is not zero;
-- the origin needs more than the `packages` list of `composer.lock`, such as `config/bundles.php`;
+- the reference needs more than the two lists of `composer.lock`, such as `config/bundles.php`;
 - a third review finds one more form of the same problem.
 
-### Slices 2 to 5
+### Slice 2: the Twig names leave the reader
 
-**Slice 2: the builtins of PHP that credit.**
+**It changes existing tests. So it is its own draft, with the test change alert, and it starts
+only after the owner approved its scope**
+([protect existing tests](../standards/testing.md#protect-existing-tests-during-a-repair)).
 
-- *Scope.* One method on `phpFlow` gives the origin with the proof `language`: the call is
-  unqualified or starts with `\`, no scanned file declares a function of that name in the
-  namespace of the file or in the global namespace, no `use function` binds the name, and the
-  name is in `php_builtins.txt`. Every arm of `callValues` that credits uses it. The kinds
-  `encodes`, `independent` and `carries` are built. `PHPBuiltinContentEffect`, `phpPlainCalls`
-  and `phpWitnessBuiltin` read the lookup.
-- *Acceptance.* The three reproductions of [#809](https://github.com/zazzcode/zazzles/issues/809)
-  give `raw`. Every other fixture keeps its records. `tools/factcheck/php` passes for each row
-  on the local PHP.
-- *Must not change.* A call of the real builtin keeps its protection.
-- *Measurement.* The records that leave Protected are the repairs. List them. None moves toward
-  Protected.
+- *Scope.* The seven names of slice 1 leave the arm "always a string or a number" of
+  `callWrite`. After that, a page of a project without a lock file, or with a version outside
+  the range, loses the place after such a call: the fields after it are `unknown`, with a gap
+  that names the function and the reason. `path`, `url` and the function `date` stay in the
+  arm.
+- *What the owner decides first.* Decision 4 of the proposal, with the count of slice 1: how
+  many credits rest on a spelling alone, on each sample.
+- *The existing tests that use one of the seven names without a lock file.* Read in the fixtures
+  on the branch of #788 at `914c77471`. They were not run.
+
+| Test | Fixture | What it has | What would change |
+| --- | --- | --- | --- |
+| `TestSymfonyCoverageTwig` in `scan/internal/langphp/symfony_coverage_test.go` | `testdata/symfony/coverage`: a `composer.json` that requires only `symfony/framework-bundle`, and no lock file | `{{ asset('uploads/' ~ q) }}` in line 2 of `templates/tw.html.twig`, and nine expectations for the lines after it | Either the fixture gets a `composer.lock`, or the expectations of the lines after the call become `unknown` |
+| `TestArchitectureBaseline` in `scan/cli/architecture_baseline_test.go` | `scan/cli/testdata/architecture-baseline.json` lists the fixture `symfony/coverage` | The saved records of that fixture | The baseline changes with the fixture |
+| The tests in `scan/internal/langphp/twig_output_test.go` | `testdata/symfony/twig` | `{{ 'now'\|date('Y') }}{{ mystery('x') }}` in `templates/tw11.html.twig` | Probably nothing: the unread function after it loses the place already. Check it by a run |
+| `TestTwigFieldAlone` in `scan/internal/langphp/twig_fields_test.go` | A page with one field | `asset` is the only field | Probably nothing: the place after the call is not used. Check it by a run |
+
+- *The two ways, for the owner to choose.* Add a `composer.lock` to the fixture `coverage`, so
+  that its expectations stay: that changes a fixture. Or change the expectations: that states
+  the new behavior of a project without a lock file. The draft proposes one, with the cases,
+  the current and the proposed result, and the replacement coverage.
+- *Acceptance.* The new fixtures of slice 1 keep their results. A project without a lock file:
+  the field after such a call is `unknown`, and the gap gives the reason. No record is lost.
+- *Measurement.* The records that leave Protected, one by one. They are the count of slice 1.
+  None moves toward Protected.
+
+### Slice 3: the two Encore rows
+
+**It needs two things that only the owner can give.**
+
+1. **The source of `symfony/webpack-encore-bundle`.** No copy is on the computer where this plan
+   was written: none under the development folders and none in the Composer caches. Getting it
+   is a download, by decision 7 of the proposal. Without it the two rows have no check, and
+   `TestDeclaredFactsValid` refuses them.
+2. **A change of existing tests,** by decision 6. The two names are bound today by a
+   `composer.json` with a range. As rows they need a locked version.
+
+| Test | What it has today | What would change |
+| --- | --- | --- |
+| `TestTwigMarkupFunctions` in `scan/internal/langphp/twig_known_test.go` | 17 of its 20 cases pass `twigEncoreComposer`: a `composer.json` that requires `symfony/webpack-encore-bundle` at `^2.1`, with no lock file. 5 of them expect a credit: "in text", "without autoescaping", "escaped", "other function of the project" and "filter of the project with the name" | The files of the test get a `composer.lock` that lists the bundle at a checked version. Without it the 5 cases would have to expect no credit |
+| `TestTwigGeneratedPages` in `scan/internal/langphp/twig_generated_test.go` | `generatedTwigUses` gives every one of its 800 pages `twigEncoreComposer`, two of the known pieces call the Encore functions, and the test needs at least 200 credited outputs | The same lock file in the files of the test. Without it the pages with those pieces lose credits. Whether the count stays above 200 was not run |
+
+- *Scope.* Two rows of `symfony/webpack-encore-bundle` with `WritesBalancedMarkup`, checked
+  against the bundle at both ends of a range. `WritesOutput` gets its second value.
+  `twigMarkupFunctions` is removed. The draft with the test change comes first, and the owner
+  approves its scope before any edit.
+- *Acceptance.* A function of the Encore bundle in HTML text keeps the place. In an attribute,
+  a script, a title or a tag the place is lost. With another strategy than `html` or off the
+  place is lost. Without a lock file there is no fact.
+- *Measurement.* vuln-symfony as it is: 0 of 15, because the sample does not declare the bundle.
+  A copy whose `composer.json` and `composer.lock` list it: 9 of 15, by the text of #788.
+- *Until this slice,* the two names stay as #788 has them.
+
+### Slices 4 to 7
+
+**Slice 4: the builtins of PHP that credit.**
+
+- *Scope.* One method on `phpFlow` gives the proof `language`: the call is unqualified or
+  starts with `\`, no scanned file declares a function of that name in the namespace of the
+  file or in the global namespace, no `use function` binds the name, and the name is in
+  `php_builtins.txt`. **Every arm of `callValues` that credits asks it, also the arms of the
+  names that stay and the arms that ask nothing today.** The conditions in
+  `scan/internal/langphp/guards.go` that take `is_numeric`, `ctype_digit` or `in_array` for the
+  builtin ask it too. The kinds `encodes`, `independent` and `carries` are built, with `From`
+  and `Free`. 33 names become rows, and 10 stay, as
+  [the PHP lists](#the-php-lists-name-by-name) say.
+- *Acceptance, from [#809](https://github.com/zazzcode/zazzles/issues/809).* The issue has one
+  program and a table of five rows. With a function of the project of the same name in another
+  file of the namespace, or imported by `use function`:
+
+| Case of the issue | Current | Expected by the issue |
+| --- | --- | --- |
+| The program: `htmlspecialchars`, then `echo` | `xss=encoded` | raw, as with a function of another name |
+| `intval`, `escapeshellarg`, then `system('ls ' . $v)` | command guarded | raw |
+| `basename`, then `readfile('/srv/' . $v)` | path guarded, `component_sanitizer` | raw |
+| `strip_tags`, `urlencode`, then `echo` | XSS encoded | raw |
+| `md5`, `is_string`, declared in the same file, then `readfile` | guarded, `presence_or_type` | raw |
+| `is_numeric`, `ctype_digit`, `in_array` as a guard: `if (!is_numeric($v)) { exit; }` | guarded | raw |
+
+- *What closes the issue.* All six. `basename` stays a name of the reader, so its row is
+  repaired by the origin function in its arm, not by a row. The last row is a guard: no kind
+  says what a check accepts, and it is repaired by the origin function in `guards.go`. If the
+  contract leaves `guards.go` out, the slice is "part of #809", and the last row remains.
+- *Must not change.* A call of the real builtin keeps its protection, with two exceptions that
+  the contract lists: a call of `md5`, `sha1`, `hash` or `hash_hmac` with the argument for raw
+  output, and a call of `strip_tags` with a second argument.
+- *Measurement.* The records that leave Protected are the repairs. List them, each with its
+  reason: a function of the project, or an argument that the row does not name. None moves
+  toward Protected.
 - *Ask the owner when* a row needs a condition on an argument, such as the flags of
   `htmlspecialchars`: the reader keeps that reading, and the row holds what is true of every
-  call.
+  call with the arguments it names.
 
-**Slice 3: the trusted names of JavaScript.**
+**Slice 5: the trusted names of JavaScript.**
 
-- *Scope.* One method on `moduleSet` gives the origin, and every credit uses it. The six
-  packages of `xssLibraryForms` get rows of `encodes`: the protection form keeps its repair
-  shape and its example, and the row holds the symbol, the contexts and the check.
-  `conversionCallees`, `nativeCall`, `constantPathValue`, `coreModuleReference` and
-  `jsIndependentResults` become rows of the group `js`.
-- *Acceptance.* Each case of the table in [#808](https://github.com/zazzcode/zazzles/issues/808)
-  gives `raw`. `TestProtectionCatalogBijection` still passes, and a new test ties each library
-  form to its row.
-- *Ask the owner* for decision 7 with a count: how many records leave Protected when a package
+- *Scope.* One method on `moduleSet` fills the reference, and every place below uses it. Each
+  name is classified first ([moving a name](#moving-a-name-out-of-a-reader)).
+  - The six library rows of `xssLibraryForms` in `scan/internal/langjs/xss_protection.go`: the
+    protection form keeps its repair shape and its example, and each symbol that passes the
+    check against its package becomes a row of `encodes`. Known today: the default export of
+    `escape-html` passes. `he.encodeHTML`, `he.escapeHTML` and `entities.escapeHTML` are not
+    exported by their packages, by the catalog's own text, so they get no row. `dompurify`
+    returns its input without a browser, so its effect depends on where the code runs: it
+    stays with the reader.
+  - The ten names of `nativeCall` in `scan/internal/langjs/js_summary_witness.go`: the origin
+    function replaces the check. Up to 9 of them get a row: `Number`, `Boolean`, `parseInt` and
+    `parseFloat` fit `independent`, `String`, `decodeURI` and `decodeURIComponent` fit
+    `carries`, and `encodeURI` and `encodeURIComponent` fit `encodes` only for the contexts
+    that a run shows.
+  - The names of `constantPathValue` and `coreModuleReference` in
+    `scan/internal/langjs/path_modeled.go` that fit `settled`: `process.cwd`, `__dirname`,
+    `__filename` and `path.sep` are the candidates.
+  - **Not moved:** `jsIndependentResults` and `conversionCallees`.
+- *Acceptance, from [#808](https://github.com/zazzcode/zazzles/issues/808).* The issue has
+  twelve rows. Each row hides a trusted name by a destructured name, a parameter or a local.
+
+| # | Case of the issue | Expected by the issue | In this slice |
+| ---: | --- | --- | --- |
+| 1 | Send root, `process` is a parameter | raw | Yes |
+| 2 | Send root, `path.sep` of a parameter `path` | raw | Yes |
+| 3 | Send root, `__dirname` destructured from the request | raw | Yes |
+| 4 | Send root, a module constant `ROOT` destructured again in the handler | raw | Only if `constantPathValue` uses the scope check of the origin function for a name of the project too |
+| 5 | `path.join` with a destructured `path` | raw | No. Slice 7 |
+| 6 | The encoder `escape`, destructured from `req.app.locals` | unknown | Yes |
+| 7 | An allowlist `ALLOWED` that is a parameter | guard `unclassified` | No. It is a check, and no kind says what a check accepts |
+| 8 | A prototype write behind `Object.hasOwn`, with `Object` destructured | unknown | No. The same |
+| 9 | `Number`, destructured | no fact, `unknown_transfer` | Yes |
+| 10 | Single component, with a destructured `path` | unknown | No. Slice 7 |
+| 11 | A redirect through `new URL(…)`, with `URL` destructured | one open redirect record, raw | No. The place holds no name of a kind of this slice |
+| 12 | Next client request, with a local `encodeURIComponent` | `CLIENT-PATH` | Only if `scan/internal/langjs/next_practice.go` asks the origin function. It compares text today |
+
+- *What remains for the issue.* Rows 5 and 10 for slice 7. Rows 7, 8 and 11 for no slice of
+  this plan: they need the origin function at places that hold a check or an operation. The
+  issue's own advice covers all twelve: one shared function that every credit uses. The
+  contract of this slice may take that wider scope. Then it says so and copies all twelve rows.
+- *Also.* `TestProtectionCatalogBijection` still passes, and a new test ties each library form
+  to its rows.
+- *Ask the owner* for decision 4 with a count: how many records leave Protected when a package
   has no locked or exact version. Today only `sanitize-html` has a version rule.
 
-**Slice 4: the roots that a framework enforces.**
+**Slice 6: the roots that a framework enforces.**
 
-- *Scope.* `contains` for `flask.send_from_directory` in `pathCall`, then for
-  `response.sendFile` with `root` in `attachImplicitGuards`. Each credits only with a root that
-  the reader read as settled. `settled` and `stops` get their first rows.
+- *Scope.* `contains` for `flask.send_from_directory` in `pathCall`, with `werkzeug` in `Also`,
+  then for `response.sendFile` with `root` in `attachImplicitGuards`, with `send` in `Also`.
+  Each credits only with a root that the reader read as settled. `Also` is built. The Python
+  reader gets a version reader for any package, with the rule for PyPI names. The JavaScript
+  reader gets the proof of a response object from its registration
+  ([`contains`](#contains)). `settled` and `stops` get their first rows.
+- *The names, classified.* Of the four names of `pythonExitCalls`, three fit `stops`:
+  `flask.abort`, `werkzeug.exceptions.abort` and `sys.exit`. `fastapi.HTTPException` does not:
+  it is a class. The names of `pyConstantPath` in `scan/internal/langpy/path_guards.go` and the
+  sanitizer of `verifiedSanitizers` in `scan/internal/langpy/path.go` are classified in the
+  contract.
 - *Acceptance.* The same program shape in Python and in JavaScript gives the same saved facts.
   This is the first kind with rows in two languages, and it shows whether the kind is shared.
+  A project whose lock file has the second package outside its range gets no fact.
+- *[#818](https://github.com/zazzcode/zazzles/issues/818): part of it at most.* The issue asks
+  for five more forms of a directory that the files decide. Four are reading of the project's
+  own code: a class attribute `Config.DIR`, `app = create_app()`, a directory from a function
+  result or from the branches of an `if`, and the forms of review pass 4. No row can do them.
+  One can be a row of `settled`: `os.environ['DIR']` in the handler, which the issue calls "one
+  qualified name that no request can set". The issue's rules hold: accept a form only when the
+  reader reads it, and every other form stays raw with the gap.
+- *[#821](https://github.com/zazzcode/zazzles/issues/821): not repaired here.* The issue expects
+  that a prefix, `relative` or `commonpath` check whose base comes from the request, or from a
+  call that was not read, is raw or `unclassified`, and that a base `'/srv'` stays
+  `guarded: prefix_boundary`. The repair is in `parse.ClassifyPathGuardAST` in
+  `scan/internal/parse/path_guard_classify.go`, which receives `baseConstIs` and discards it at
+  those three branches. This slice does not change that function. It gives `baseConstIs` more
+  values that count as settled, which is the cost that the issue asks to measure before the
+  repair.
 - *Before the slice,* probe `fastapi.HTTPException` as an expression statement
   ([what the checks found](#what-the-checks-found)).
 
-**Slice 5: the shared table of path transformations.**
+**Slice 7: the shared table of path transformations.**
 
-- *Scope.* `pathTransformKinds` in `scan/internal/parse/path_claims.go` maps the last member
-  name of a callee to a kind, for JavaScript and Python together. The readers give the origin,
-  and `parse.TransformKind` takes the kind from the fact.
+- *What it is.* `pathTransformKinds` in `scan/internal/parse/path_claims.go` maps the last
+  member name of a callee to the shape of a path transformation, for JavaScript and Python
+  together: join, resolve, normalize, reduce, realpath, decode, sanitize and more.
+  `pathOperationNames` and `pathReceivers` beside it accept a path operation only on a receiver
+  that is spelled `path`, `posix`, `posixpath`, `ntpath` or `fs`.
+- *What is already true.* A method `join` on a value of another name, such as `parts.join`, is
+  no path operation today.
+- *What is wrong.* The receiver goes by its spelling. A parameter or a destructured name `path`
+  counts as the module. These are rows 5 and 10 of #808.
+- *The decision that the contract needs first.* A row has no field for the shape of a path
+  transformation, and none of the ten kinds states it. Two ways: a field on rows of `carries`
+  with the words of `analysis` that exist, such as `analysis.PathTransformJoin`; or the table
+  stays in `parse` and only its receiver is bound by the origin function. The second way is
+  the smaller one. The owner decides.
 - *Why last.* It changes shared code that every path record uses.
-- *Acceptance.* A method named `join` on a value of the project is no path operation. Every path
-  fixture keeps its records.
+- *Acceptance.* Rows 5 and 10 of #808 give raw and unknown. Every path fixture keeps its
+  records.
 
 ## The trial
 
-The trial compares the table with no facts and with the general method. Arms N and T are the
-measurement of slice 1. Arm M is one paid probe after slice 1.
+The trial compares the table with no facts and with the general method. Its offline arms are
+the measurement of slice 1. Arm M is one paid probe after slice 1.
 
 | Arm | What it does |
 | --- | --- |
-| **N** | No package names in the Twig reader |
-| **T** | The rows of slice 1, bound by the lock file |
-| **M** | No rows. For each function or filter, one closed question with its source: does it write only complete elements, only text that the engine escapes or that holds no markup character, or something else |
+| **N** | No names at all in the Twig reader |
+| **S** | What slice 1 ships: the rows, and the reader's arm where no row binds |
+| **T** | The rows only: the reader's arm is off, by a local change that is not committed |
+| **M** | No rows. For each function or filter, one closed question with its source: does the call always return a string or a number that the engine escapes with the `html` strategy, does it return only complete elements that the engine writes as they are, or something else |
 
-- **The names of arm M.** The 30 functions and filters of packages that `callWrite` knows: the
-  12 of slice 1 and the 18 whose output is that of their arguments. The source of 28 is in the
-  `vendor/` folder of a Symfony sample on the computer where this plan was written. The two of
-  the Encore bundle need the bundle installed in a copy of the sample.
-- **The request count.** 60: each name once, and each name once more with one neutral sentence
-  as the control. 56 without the Encore bundle. One attempt each, no retry, a hard stop at the
+- **The names of arm M.** The 28 functions and filters that `callWrite` knows and whose source is
+  in the `vendor/` folder of a Symfony sample on the computer where this plan was written: the
+  10 of the arm "always a string or a number" and the 18 whose output is that of their
+  arguments. The two of the Encore bundle join only if the owner approves the download.
+- **The request count.** 56: each name once, and each name once more with one neutral sentence
+  as the control. 60 with the Encore bundle. One attempt each, no retry, a hard stop at the
   count, on `gemini-decision-1`. It needs the owner's word, because it is no judged scan
   ([experiments](../standards/scan-design.md#experiments-and-measurement)).
 - **Labels.** Made from the source before any answer is seen. The check of each row is the
-  label.
-- **The pass rule, fixed before the first request.** M passes with no wrong answer on the 30
-  names, and with at least the credits of T on the samples. A difference smaller than that of
-  the control is no result.
+  label. For a name that is no row, the label is made in the same way: `path`, `url` and the
+  function `date` have the label "something else".
+- **The pass rule, fixed before the first request.** S passes when no status differs from the
+  commit before. T passes with no credit at a wrong place on the generated pages and no changed
+  raw record. M passes with no wrong answer on the 28 names, and with at least the credits of T
+  on the samples. A difference smaller than that of the control is no result.
 - **What it decides.** T passes and M fails: go on with the slices. Both pass: the owner
-  compares rows against requests for the next kind. T fails: keep the two names in the reader
-  and stop.
+  compares rows against requests for the next kind. T fails: keep the names in the reader and
+  stop.
 
 ## Do and do not
 
 **A library name inside a reader function.**
 
 ```go
-// Do not. The name is a string in the reader, and the spelling decides.
-case "function path", "function url", "function asset", "function csrf_token":
-	return twigWrite{plain: true}
+// Do not. A new name is a string in the reader, and the spelling decides.
+case "function importmap", "function form_widget":
+	return twigWrite{elements: true}
 ```
 
 ```go
-// Do. The reader proves the origin and asks the table.
-if origin, ok := t.origin(node); ok {
-	if fact, ok := analysispacks.FactFor(origin, analysispacks.FactWrites); ok {
+// Do. The reader says what it has and asks the table. It names no package.
+if ref, ok := t.ref(node); ok {
+	fact, origin, miss := analysispacks.FactFor(ref, analysispacks.FactWrites)
+	if miss == analysispacks.MissNone {
 		return t.written(fact, origin, node)
 	}
 }
-return twigWrite{} // not read: the place after it is lost
+// In slice 1 the arms of #788 follow here, unchanged. After slice 2 a name of
+// the table that has no fact is not read: the place after it is lost, and the
+// gap gives the reason.
+```
+
+**A reader that names the package.**
+
+```go
+// Do not. The reader needs a table of its own to build the question, so the
+// spelling decides again.
+origin := analysis.NameOrigin{Ecosystem: analysis.EcosystemComposer,
+	Package: twigPackageOf[node.text], Symbol: node.text}
+```
+
+```go
+// Do. The reference has no package. The lookup finds the row and asks the
+// reader's function about the row's package.
+ref := analysis.NameRef{Group: analysis.GroupPHP, Namespace: analysis.NamespaceTemplateFilter,
+	Symbol: node.text, Proof: analysis.ProofLocked, Package: t.flow.lockedPackage}
 ```
 
 **A row keyed by a bare spelling.**
@@ -1513,9 +2155,9 @@ return twigWrite{} // not read: the place after it is lost
 {Ecosystem: analysis.EcosystemJavaScript, Namespace: analysis.NamespaceFunction, Symbol: "escape",
 	Kind: FactEncodes, From: []FactSlot{Arg(0)}, Contexts: []string{"html_text"}}
 
-// Do. The package and the export.
+// Do. The package, the module and the export.
 {Ecosystem: analysis.EcosystemNPM, Package: "escape-html", Versions: "=1.0.3",
-	Namespace: analysis.NamespaceFunction, Symbol: "default",
+	Namespace: analysis.NamespaceFunction, Module: "escape-html", Symbol: "default",
 	Kind: FactEncodes, From: []FactSlot{Arg(0)}, Contexts: []string{"html_text", "html_attribute"},
 	Source: "https://github.com/component/escape-html/blob/v1.0.3/index.js",
 	Check:  FactCheck{How: CheckSource, Versions: "1.0.3", Date: "2026-12-27"}}
@@ -1530,6 +2172,25 @@ return twigWrite{} // not read: the place after it is lost
 	Kind: FactWrites, Output: WritesBalancedMarkup}
 ```
 
+**A table of today, moved as a whole.**
+
+```go
+// Do not. The table means "reads no request source of its own". The kind means
+// "holds no text of its arguments". JSON.stringify is in the table.
+for method := range jsIndependentResults["builtin:JSON"] {
+	rows = append(rows, DeclaredFact{Ecosystem: analysis.EcosystemJavaScript,
+		Namespace: analysis.NamespaceFunction, Symbol: "JSON." + method, Kind: FactIndependent})
+}
+```
+
+**An argument that the check did not cover.**
+
+```go
+// Do not. With true as the second argument md5 returns raw bytes.
+{Ecosystem: analysis.EcosystemPHP, Namespace: analysis.NamespaceFunction, Symbol: "md5",
+	Kind: FactIndependent, From: []FactSlot{Arg(0)}, Class: ClassDigest, Free: []FactSlot{Arg(1)}}
+```
+
 **A row for one sample application.**
 
 ```go
@@ -1538,10 +2199,10 @@ return twigWrite{} // not read: the place after it is lost
 	Kind: FactEncodes, From: []FactSlot{Arg(0)}, Contexts: []string{"html_text"}}
 ```
 
-**A second table beside the lookup.**
+**A new table beside the lookup.**
 
 ```go
-// Do not. A map of names in a reader, for a kind that the table has.
+// Do not. A new map of names in a reader, for a kind that the table has.
 var phpEncoders = map[string]bool{"htmlspecialchars": true, "htmlentities": true}
 ```
 
@@ -1555,22 +2216,39 @@ if strings.HasSuffix(callee, ".cwd") { return true } // a settled root
 if pyTrustedHTMLName(name) { protection = "raw" }
 ```
 
+**An existing test, changed inside a slice.**
+
+```go
+// Do not. The fixture gets a lock file so that the old expectation still holds.
+files["/composer.lock"] = `{"packages":[{"name":"symfony/webpack-encore-bundle","version":"v2.1.0"}]}`
+```
+
+Stop instead, and open the separate draft with the test change alert.
+
 ## Proposed wording for standards and architecture documents
 
 **Proposed. Not applied by this pull request.** The owner approves this wording with the
-proposal. The first slice applies it, in the same pull request that makes the table exist: a
-rule that asks for a row is of no use before there is a table.
+proposal. Slice 1 applies it, in the same pull request that makes the table exist: a rule that
+asks for a row is of no use before there is a table.
 
-**One new standard, and one sentence elsewhere.** The rules of declared facts are one topic that
-an agent loads for one task: adding or changing a fact about a library. So they get one
-standard, `declared-facts.md`. The other standards get one sentence each, with a link. The
-alternative, full text in five standards, would repeat the safety rule five times, and the
-copies would drift apart.
+**Every sentence below must be true on the day slice 1 lands.** On that day the table has one
+kind, `writes`, and seven rows of one reader. Every other name of the inventory is still in a
+reader. So no sentence says that every name is a row. The wording binds a **new** name of a
+kind **that the table has**, and the standard lists the places that still hold names. That list
+may only shrink.
+
+**One new standard, two rewritten sentences, and short additions elsewhere.** The rules of
+declared facts are one topic that an agent loads for one task: adding or changing a fact about
+a library. So they get one standard, `declared-facts.md`. Decision 2 of the proposal rewrites
+one sentence of tracing and one of scan design. The other standards get a short addition with
+a link. The alternative, full text in five standards, would repeat the safety rule five times,
+and the copies would drift apart.
 
 | Document | When |
 | --- | --- |
 | The proposal's outcome and the [index](proposals.imdex.md) | With the acceptance |
-| Everything below | With slice 1 |
+| Everything below, except the one block that is marked | With slice 1 |
+| Step 3 of "When something is not detected" in general detection | With the first row of the kind `operation` |
 | One sentence in the analysis guide of a family, under `docs/scan/analysis/` | With the slice that moves names of that family |
 
 ### New: `.zazz/standards/declared-facts.md`
@@ -1580,19 +2258,23 @@ example taken from [do and do not](#do-and-do-not):
 
 | Section | Content | Source in this plan |
 | --- | --- | --- |
-| What a declared fact is | The words, the ten kinds with their one-sentence meanings, adding and crediting | [Glossary](#glossary), [the ten kinds](#the-ten-kinds) |
+| What a declared fact is | The words, the kinds that the table has with their one-sentence meanings, adding and crediting | [Glossary](#glossary), [the ten kinds](#the-ten-kinds) |
 | When a row is allowed | The general rule comes first. A row follows a gap that a scan showed | [Checklist: add a library](#checklist-add-a-library) |
 | What a row holds, and may not hold | The fields, and the seven refusals | [The types](#the-types), [what a row may not hold](#what-a-row-may-not-hold) |
-| Binding | By origin, never by spelling. The three proofs. One origin function in each reader | [Binding in each reader](#binding-in-each-reader) |
-| The safety rule | Adding rows need an origin. Crediting rows need a proven origin, a locked version in the checked range and a check. Never from a model answer or a file of the scanned project | The proposal's [safety rule](unread-code-facts.md#the-safety-rule) |
+| Binding | By origin, never by spelling. The three proofs. The reader names no package. One origin function in each reader | [From a name to its row](#from-a-name-to-its-row) |
+| The safety rule | Adding rows need a proof. Crediting rows need a proof, a locked version in the checked range and a check. Never from a model answer or a file of the scanned project | The proposal's [safety rule](unread-code-facts.md#the-safety-rule) |
+| Moving a name | No table moves as a whole. Each name is classified again and checked | [Moving a name out of a reader](#moving-a-name-out-of-a-reader) |
+| The places that still hold names | Each function or table of a reader that holds a name of a kind that the table has, with the slice that moves it. The list may only shrink | The inventory, and [the slices](#the-slices) |
 | Evidence | The three programs, the check against the library, the count, off and on | [The tests](#the-tests) |
 
-The entry in `.zazz/standards/index.yaml`:
+The entry in `.zazz/standards/index.yaml`. The directory of the rows is a path, so that an edit
+of a row file selects the standard:
 
 ```yaml
   - file: declared-facts.md
     applies_to:
       paths:
+        - scan/internal/analysispacks/
         - docs/scan/declared-facts.md
         - tools/factcheck/
       activities:
@@ -1602,7 +2284,72 @@ The entry in `.zazz/standards/index.yaml`:
     purpose: >-
       Code Scan. Facts about code that is not read: the closed kinds, what a row may hold, binding
       by where a name comes from, the proof that a crediting row needs, and the tests of a row.
+      In scan/internal/analysispacks it applies to the files declared_facts*.go and factstest/.
 ```
+
+`.zazz/standards/README.md` lists every standard by type. In its table "Types", the row "Design
+and project preferences" gets one more file:
+
+```markdown
+[`declared-facts.md`](declared-facts.md)
+```
+
+### The two sentences that decision 2 changes
+
+This is decision 2 of the proposal. It is a change to the owner's own rules. It is applied only
+if the owner says yes.
+
+**`.zazz/standards/tracing.md`, section "How far to trace".** Point 4 reads today:
+
+```markdown
+4. **Code that was not read is shown as a limit**, and the result is then never Protected.
+```
+
+It becomes:
+
+```markdown
+4. **Code that was not read is shown as a limit.** The result is then Protected only when a
+   checked statement says what that code does, and the reader proved at that place where the
+   name comes from. Such a statement is a [declared fact](declared-facts.md) about a function
+   of the language or of a package, or a name in a place that the same standard lists until
+   its slice moves it. A name that only looks like a known function is code that was not read.
+```
+
+**`.zazz/standards/scan-design.md`, section "Facts are true of the lines they cite".** Two
+sentences read today:
+
+```markdown
+A fact records. It MUST NOT give, remove or suppress a verdict, and MUST NOT lean a
+record toward safe. Protected needs evidence the scanner read: code the scanner could not follow is shown to the model
+and bars Protected.
+```
+
+They become:
+
+```markdown
+A fact records. It MUST NOT give, remove or suppress a verdict, and MUST NOT lean a
+record toward safe beyond what its evidence shows. Protected needs evidence, in one of two
+forms. For code of the project it is lines that the scanner read. For a function of the
+language or of a package it is a checked statement about that function, applied where the
+scanner proved at the call where the name comes from: a [declared fact](declared-facts.md), or
+a name in a place that the same standard lists until its slice moves it. Code that has neither
+is shown to the model and bars Protected.
+```
+
+And one new paragraph after the first one of that section:
+
+```markdown
+A **declared fact** states what code does that the scanner did not read. The record cites what
+the scanner did read: the call, and the lines that prove where the name comes from, which are
+an import, an entry of a lock file, or both. The statement about the library comes from a
+checked row, and the record names that row. Without that proof there is no declared fact, and
+the record says unknown.
+```
+
+**Why the second form of words and not an exception.** An exception beside "MUST NOT lean a
+record toward safe" would leave two sentences that contradict each other. The rewritten
+sentences say one rule. They are also true of what the scanner does today for `htmlspecialchars`
+and for the six packages of the protection-form catalog, which the old sentences were not.
 
 ### `.zazz/standards/general-detection.md`
 
@@ -1610,29 +2357,35 @@ The entry in `.zazz/standards/index.yaml`:
 questions:
 
 ```markdown
-**A name that Go needs is a declared fact.** When the two answers show that the name of a
-library, a framework or a builtin adds precision, the name MUST be a row of the
-[declared-fact table](declared-facts.md), bound by where the name comes from. It MUST NOT be a
-string in a comparison, a `case` or a map of a reader. Code names a library only where a
+**A new name is a declared fact, where the table has its kind.** When the two answers show that
+the name of a library, a framework or a builtin adds precision, and the
+[declared-fact table](declared-facts.md) has a kind for what the name adds, a new name MUST be
+a row of that table, bound by where the name comes from. It MUST NOT be a new string in a
+comparison, a `case` or a map of a reader. A name that is in a reader today stays there until
+its slice moves it, and the standard lists those places. Code names a library only where a
 reader reads a form of that library, such as an entry or a registration, and the specification
 says why a row cannot hold it.
 ```
 
-**Section "When something is not detected".** Step 3 gets a new last sentence, a new step 4 is
-added, and the old step 4 becomes step 5 with "steps 1 to 4":
+**Section "When something is not detected".** A new step 4 is added, and the old step 4 becomes
+step 5 with "steps 1 to 4":
 
 ```markdown
-3. **The package a value comes from, with a closed question.** Go traces the value to the
-   import and states that as a fact. The model says what the operation does. A package costs
-   one row of the kind `operation` in the [declared-fact table](declared-facts.md) and no list
-   of its methods.
 4. **A declared fact about one symbol.** A row says what one function, class or filter of a
-   package or of the language does, in one of the closed kinds. Use it for what a question
-   cannot compute, such as which argument is the template, and for what MUST NOT come from a
-   model answer: a fact that credits a protection. Such a row needs a proven origin, a checked
+   package or of the language does, in one of the closed kinds that the
+   [declared-fact table](declared-facts.md) has. Use it for what MUST NOT come from a model
+   answer: a fact that credits a protection. Such a row needs a proven origin, a checked
    version range and a check against the real library.
 5. **Specific code for one framework, library or database.** The specification MUST say why
    steps 1 to 4 do not do it.
+```
+
+**With the first row of the kind `operation`, and not before.** The last sentence of step 3,
+"A package costs one table line and no list of its methods.", becomes:
+
+```markdown
+   A package costs one row of the kind `operation` in the
+   [declared-fact table](declared-facts.md) and no list of its methods.
 ```
 
 ### `.zazz/standards/design-principles.md`
@@ -1641,8 +2394,9 @@ added, and the old step 4 becomes step 5 with "steps 1 to 4":
 depend on that name.":
 
 ```markdown
-Where a name adds precision, it is a [declared fact](declared-facts.md): a row with its origin.
-A name written into a reader function is the form to avoid.
+Where a name adds precision and the [declared-fact table](declared-facts.md) has a kind for
+it, a new name is a row with its origin. A new name written into a reader function is the form
+to avoid.
 ```
 
 **Principle 2, "One rule for every programming language".** New paragraph after the paragraph
@@ -1650,9 +2404,10 @@ that starts "A plain registration entry is data.":
 
 ```markdown
 A row of the [declared-fact table](declared-facts.md) for one package, or for one language's
-own library, is data. Its selection rule, "a row applies only to an origin of its ecosystem",
-is justified once, in the contract of the table. The lookup has no branch on a language. A row
-MUST NOT bring a behavior of its own: the effect of a kind is defined once for every language.
+own library, is data. Its selection rule, "a row applies only to a name of its language
+group", is justified once, in the contract of the table. The lookup has no branch on a
+language. A row MUST NOT bring a behavior of its own: the effect of a kind is defined once for
+every language.
 ```
 
 ### `.zazz/standards/code-structure.md`
@@ -1660,21 +2415,21 @@ MUST NOT bring a behavior of its own: the effect of a kind is defined once for e
 **Section "Shared decisions and readers".** New item in the list of responsibilities:
 
 ```markdown
-- **Finding where a name comes from.** This is reading. Each Code Scan language package has
-  one function that returns the origin of a name at a place, and every consumer in that
-  package uses it. The result has one type, `analysis.NameOrigin`, in every language. What the
-  named code does is not decided there: it is a row of the
-  [declared-fact table](declared-facts.md).
+- **Finding where a name comes from.** This is reading. A Code Scan language package that uses
+  declared facts has one function that says what it has for a name at a place, and every
+  consumer of a declared fact in that package uses it. The result has one type,
+  `analysis.NameRef`, in every language, and it names no package. What the named code does is
+  not decided there: it is a row of the [declared-fact table](declared-facts.md).
 ```
 
 **Section "1. Package layout".** New rule in the list:
 
 ```markdown
 - Declared facts live in `scan/internal/analysispacks`: the row type, the kinds and the lookup
-  in `declared_facts.go`, and the rows in `declared_facts_<group>_<family>.go`. The origin of
-  a name and the saved reference to a row live in `scan/internal/analysis`. `analysispacks`
-  imports no language package and not `parse`. A language package MUST NOT keep a table of
-  names of its own for a kind that the table has.
+  in `declared_facts.go`, and the rows in `declared_facts_<group>_<family>.go`. What a reader
+  hands to the lookup, the origin of a name and the saved reference to a row live in
+  `scan/internal/analysis`. `analysispacks` imports no language package and not `parse`. A
+  language package MUST NOT add a table of names of its own for a kind that the table has.
 ```
 
 ### `.zazz/standards/analyzers.md`
@@ -1697,39 +2452,23 @@ that names the callee.
 **Section "Add a form".** New item in the checklist:
 
 ```markdown
-- [ ] A new name of a library, a framework or a builtin is a row in
-  `analysispacks/declared_facts_*.go`, not a string in the reader. A row that credits has its
-  source and its check. Its page `docs/scan/declared-facts.md` is generated.
+- [ ] A new name of a library, a framework or a builtin, of a kind that the declared-fact table
+  has, is a row in `analysispacks/declared_facts_*.go`, not a string in the reader. A row that
+  credits has its source and its check. Its page `docs/scan/declared-facts.md` is generated.
 ```
 
 ### `.zazz/standards/scan-design.md`
 
-**Section "Facts are true of the lines they cite".** New paragraph after the first one:
-
-```markdown
-A **declared fact** states what code does that the scanner did not read. The record cites two
-things that the scanner did read: the call, and the line that proves where the name comes
-from, which is an import or an entry of a lock file. The statement about the library comes
-from a checked row, and the record names that row. Without a proven origin there is no
-declared fact, and the record says unknown. This is the one case in which Protected may rest
-on code that the scanner could not follow, and only for a row that was checked against the
-real library for the version that the project locks ([declared facts](declared-facts.md)).
-```
+**Section "Facts are true of the lines they cite".** The change is in
+[the two sentences that decision 2 changes](#the-two-sentences-that-decision-2-changes).
 
 **Section "Saved records are contracts".** No change to the rule. The two new fields are
 additive, and both readers learn them in the same change, as the rule says.
 
 ### `.zazz/standards/tracing.md`
 
-**Section "How far to trace".** Point 4 becomes:
-
-```markdown
-4. **Code that was not read is shown as a limit**, and the result is then never Protected. The
-   one exception is a [declared fact](declared-facts.md) that credits: the origin of the name
-   is proven at that place, the version is inside the checked range, and the row was checked
-   against the real library. A name that only looks like a known function is code that was
-   not read.
-```
+**Section "How far to trace".** The change of point 4 is in
+[the two sentences that decision 2 changes](#the-two-sentences-that-decision-2-changes).
 
 **Section "Following more code only adds records".** New paragraph at the end:
 
@@ -1758,7 +2497,9 @@ the owner accepts the list.
 ```markdown
 A contract that adds or changes rows of the [declared-fact table](declared-facts.md) lists
 them: the ID, the kind, the scan that showed the gap, why the general steps do not close it,
-and for a crediting row the versions and the kind of its check.
+and for a crediting row the versions and the kind of its check. A contract that moves names
+out of a reader lists each name with what it means today, and each name that stays with the
+reason.
 ```
 
 ### `.zazz/architecture/README.md`
@@ -1794,7 +2535,7 @@ fact, and its effect is defined once.
 
 `declared_fact_table` says which table of declared facts the scan used: its version, its
 SHA-256 and the number of rows. `declared_facts` of a record names each row that the record
-rests on, with the origin of the name, its proof, the version, the line that proves it and
+rests on, with the origin of the name, its proof, the version, the lines that prove both and
 the place of the call.
 
 - Both fields are optional in the readers. They are not in the request to the decision model.
@@ -1817,7 +2558,7 @@ The members are in [declared facts](../../docs/scan/findings-schema.md#declared-
 | `docs/scan/declared-facts.md` | New, generated. Do not edit it by hand |
 | `docs/scan/README.md` | One new item, below |
 | `docs/scan/findings-schema.md` and the JSON schema in `docs/scan/schema/` | A section "Declared facts" with the members of the two fields |
-| `docs/scan/detection-capabilities/twig.md` | Which functions and filters are rows, and what happens without a lock file |
+| `docs/scan/detection-capabilities/twig.md` | Which functions and filters are rows, and that a row needs a `composer.lock` |
 | `docs/scan/interpreting-results.md` | One sentence: a record can rest on a declared fact, and the report names it |
 
 ```markdown
@@ -1837,7 +2578,7 @@ One new row in the table "Load context by task", after the row about supporting 
 ## The later step: a project file
 
 **Not proposed now.** It is built only if the owner allows a file of the scanned project
-(decision 5 of the proposal). The trigger is a real need: a project uses a package that has no
+(decision 9 of the proposal). The trigger is a real need: a project uses a package that has no
 row, and the owner wants the project to state it.
 
 - **The file.** `.zazzles/policies/declared-facts.yaml`, in the family of
@@ -1862,13 +2603,13 @@ facts:
 
 | Go field | YAML key | Note |
 | --- | --- | --- |
-| `Ecosystem`, `Package`, `Namespace`, `Symbol` | `ecosystem`, `package`, `namespace`, `symbol` | The saved words |
+| `Ecosystem`, `Package`, `Namespace`, `Module`, `Symbol` | `ecosystem`, `package`, `namespace`, `module`, `symbol` | The saved words |
 | `Kind` | `kind` | One of the three adding kinds |
 | `Family`, `Operand` | `family`, `operand` | For `operation`. No `contract`: a project names no contract |
 | `Template`, `TemplateIs`, `Data` | `template`, `template_is`, `data` | For `render` |
 | `Engine` | `engine` | For `trusted_markup` |
 | A `FactSlot` | `{position: 0, name: view}`, `{position: 1, option: root}`, `{keywords: true}` | |
-| `Versions`, `Source`, `Check` | none | Only crediting rows have them |
+| `Versions`, `Also`, `Free`, `Source`, `Check` | none | Only crediting rows have them |
 
 - **What it costs then.** A loader with strict decoding into typed Go structs: an unknown field
   and an unknown kind are refused. A schema test that does for the file what the compiler does
@@ -1886,38 +2627,45 @@ facts:
 
 ## Names that do not exist yet
 
-**Proposed in this plan.** None of these is in the code at `914c77471`. Each name was searched
-for in `scan/`, `internal/` and `agent/`, and none collides with a name that exists.
+**Proposed in this plan.** None of these is declared in `scan/`, `internal/`, `agent/` or
+`tools/`, on `stage` at `2606ce8b9` or on the branch of #788 at `914c77471`. Each name was
+searched for there. The type for the classes of `independent` is `ResultClass`, because
+`ValueClass` is a constant of `parse`.
 
 | Kind of name | Names |
 | --- | --- |
-| Types in `analysispacks` | `DeclaredFact`, `FactKind`, `WritesOutput`, `ValueClass`, `TemplateForm`, `FactSlot`, `CheckHow`, `FactCheck` |
-| Constants in `analysispacks` | `FactOperation` to `FactStops`, `WritesText`, `WritesBalancedMarkup`, `ClassNumber` to `ClassRandom`, `TemplateName`, `TemplateText`, `CheckRun`, `CheckSource` |
+| Types in `analysispacks` | `DeclaredFact`, `FactKind`, `WritesOutput`, `ResultClass`, `TemplateForm`, `FactSlot`, `CheckHow`, `FactCheck`, `FactPackage`, `FactMiss` |
+| Constants in `analysispacks` | `FactOperation` to `FactStops`, `WritesText`, `WritesBalancedMarkup`, `ClassNumber` to `ClassRandom`, `TemplateName`, `TemplateText`, `CheckRun`, `CheckSource`, `MissNone` to `MissAmbiguous` |
 | Functions in `analysispacks` | `FactFor`, `DeclaredFacts`, `DeclaredFactsDigest`, `Arg`, `ArgNamed`, `OptionOf`, `Keywords`, `Receiver`, the methods `ID` and `Credits` |
-| Variables in `analysispacks` | `declaredFactFiles`, `factsPHPTwig`, `factsPHPSymfony`, `factsPHPBuiltins`, `factsJSTemplates`, `factsJSExpress`, `factsJSBuiltins` |
-| Types and constants in `analysis` | `NameOrigin`, `DeclaredFactRef`, `DeclaredFactTable`, the constants `Ecosystem…`, `Namespace…` and `Proof…`, the fields `DeclaredFacts` and `DeclaredFactTable` |
+| Variables in `analysispacks` | `declaredFactFiles`, `factsPHPTwig`, `factsPHPSymfony`, `factsPHPBuiltins`, `factsJSTemplates`, `factsJSExpress`, `factsJSBuiltins`, `factsPythonFlask`, and the constants for source addresses in the example files |
+| Types and constants in `analysis` | `NameRef`, `NameOrigin`, `LockedPackage`, `PackageAt`, `DeclaredFactRef`, `DeclaredFactTable`, the constants `Group…`, `Ecosystem…`, `Namespace…` and `Proof…`, the fields `DeclaredFacts` and `DeclaredFactTable` |
 | Saved fields | `declared_facts`, `declared_fact_table` |
-| Files | `declared_facts.go`, `declared_facts_<group>_<family>.go`, `declared_facts_test.go`, `factstest/`, `testdata/declared-facts.json`, `tools/factcheck/`, `docs/scan/declared-facts.md`, `.zazz/standards/declared-facts.md` |
+| Files | `declared_facts.go`, `declared_facts_<group>_<family>.go`, `declared_facts_test.go`, `factstest/`, `testdata/declared-facts.json`, `tools/factcheck/`, `docs/scan/declared-facts.md`, `.zazz/standards/declared-facts.md`, `.zazz/specifications/initiatives/declared-facts/` |
 | Tests | `TestDeclaredFactsValid`, `TestDeclaredFactsCount`, `TestDeclaredFactsDocCurrent`, `TestDeclaredFactsExportCurrent` |
-| Methods in the readers | The origin function of each reader, and `written` on `twigScope` in the "do" example. They have no fixed name yet |
+| Names in the readers | The origin function of each reader, and `ref`, `written`, `lockedPackage` and `twigPackageOf` in the examples of "do and do not". They have no fixed name yet |
 | A project file | `.zazzles/policies/declared-facts.yaml` |
 
-**On the draft branches, not on `stage`.** `scan/internal/langphp/twig_write.go` with
-`twigMarkupFunctions` and `callWrite`, and `scan/internal/parse/html_placement.go` with
-`parse.HTMLPlacement`, come from the drafts
-[#786](https://github.com/zazzcode/zazzles/pull/786) and
-[#788](https://github.com/zazzcode/zazzles/pull/788). `TestTwigMarkupFunctions` and
-`TestTwigGeneratedPages` come from #788 too.
+**In the draft #788, not on `stage`.** `scan/internal/langphp/twig_write.go` with
+`twigMarkupFunctions` and `callWrite`, `twig_layout.go` with `twigLayout.output`,
+`twigDeclared` in `twig_functions.go`, the field `requires` of `symfonyProject`, and the tests
+`TestTwigMarkupFunctions`, `TestTwigGeneratedPages` and `TestTwigFieldAlone`.
+`scan/internal/parse/html_placement.go` with `parse.HTMLPlacement` is on `stage` since #786.
 
-**Not confirmed in the code.**
+**In the draft #781, not on `stage`.** `nameAt` on `pythonFlow`, in
+`scan/internal/langpy/settled_paths.go` on the branch `fix-768-python-config-roots`. It finds
+the binding of a name by the scopes of Python.
 
-- The check of draft [#781](https://github.com/zazzcode/zazzles/pull/781) for a name that a
-  parameter or a local hides. Its branch was not read. The first version of the proposal called
-  it `nameAt`; that name is not in the code at `914c77471`.
-- Which name `sourceModule.imports` holds for `const x = require('pkg')`. The worked example
-  says "the default export"; `verifiedOutputProtection` accepts the names `default` and `*`.
-- The parameter names of `flask.send_from_directory`, `flask.render_template_string` and
-  `django.views.static.serve`, and the Maven name `com.github.jknack:handlebars`. They are from
-  memory, and their rows are marked "not checked".
-- The line counts of the moves are those of the inventory at `f726a044b`. The numbers 2 and 10
-  for `twig_write.go` were counted again at `914c77471`.
+**Not confirmed.**
+
+- The parameter names of `django.views.static.serve` and the Maven name
+  `com.github.jknack:handlebars`. They are from memory, and their rows are marked "not checked".
+- The packages `he`, `entities`, `sanitize-html` and `dompurify`. What this plan says about
+  them comes from the text of the protection catalog.
+- Which existing tests change when the reader's arm is removed, and by how much. The fixtures
+  were read. No test was run.
+- The keyword arguments of `flask.send_from_directory`, and the other options of
+  `res.sendFile`.
+- Where the base URL and the host of a Symfony request context come from. That decides whether
+  `path` and `url` can be rows.
+- The line numbers of the inventory are those of `f726a044b`. The names of slice 1 and of the
+  PHP lists were read again at `2606ce8b9` and `914c77471`.

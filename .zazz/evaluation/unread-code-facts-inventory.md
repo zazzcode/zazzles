@@ -8,7 +8,8 @@ a function, a method, a class, a filter or a builtin, and what kind of fact each
 Read on 2026-12-27 on the branch `fix-785-php-emitted-twig-markup` at `f726a044b`. That is
 `stage` at `eb1a0cf9d` with the drafts [#786](https://github.com/zazzcode/zazzles/pull/786) and
 [#788](https://github.com/zazzcode/zazzles/pull/788). Line numbers are of that commit. Nothing
-was scanned and no model was asked.
+was scanned and no model was asked. Since this reading, #786 was merged into `stage`
+(`af5aedea5`). #788 is still a draft.
 
 ## Contents
 
@@ -40,7 +41,15 @@ quoted word in that site that names code outside the scanner. The count has four
 Limits of the count:
 
 - **A name that two sites list counts twice.** `htmlspecialchars` stands in `calls.go` and in
-  `summary_witness.go`.
+  `summary_witness.go`. So each number of names here is a number of occurrences. For the nine
+  fact kinds, the script holds the names of 357 of the 390 sites: their 1,604 occurrences are
+  1,005 different spellings. The other 33 sites hold names of several kinds or were counted by
+  hand, with 245 occurrences, and their names were not compared. The nine kinds have between
+  1,005 and 1,250 different names.
+- **The kind of a site is not the meaning of each of its names.** `jsIndependentResults` is
+  counted under `NOCONTENT`, and it means "this call reads no request source of its own". The
+  [implementation plan](../proposals/unread-code-facts-implementation.md#moving-a-name-out-of-a-reader)
+  classifies each name again before it moves.
 - **The count is too low where a name is also a word of a grammar.** `print`, `exit`, `join` and
   `trim` were removed in step 2. In `callValues` the script kept 80 names, and the arms hold 89.
 - **The kind is a reading of the file and the function,** not of each line. Treat each number

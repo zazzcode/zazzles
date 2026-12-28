@@ -50,6 +50,14 @@ The same lookup later serves `htmlspecialchars` in PHP, `escape-html` in JavaScr
 | A person who adds support for a library | A few lines of data and a check, in place of reader code. A generated page lists every row for a person who does not read Go |
 | A reviewer | One list of every place that credits today without a proof. Its first part is closed. Its second part, for what no kind of the table can hold, grows only with a justified specification |
 
+## The goal is a measured change of the findings
+
+The owner widened the deliverable on 2026-12-28: the first libraries of JavaScript and TypeScript,
+PHP and Python are a part of it, and the findings on samples of all three groups must improve in
+both directions. The plan fixes [the samples, the counts and the pass rule](implementation-plan.md#findings-metrics)
+before any code. A first census of saved reports says where the gain can come from, and where it
+cannot: most records in Review name a function of the project in their gap, not a library.
+
 ## Limits
 
 The plan states these plainly, because the owner's goal is more true positives and fewer false
@@ -102,14 +110,14 @@ the branch, what each depends on, and the models.
 | 06 | [The two Encore rows](06-encore-rows.md) | Written, with a start gate: decisions 8 and 9 |
 | 07 | [The builtin proof for PHP](07-php-builtin-proof.md) | Written, not approved, not built |
 | 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Written, not approved, not built |
-| — | The trusted names of JavaScript; the roots that a framework enforces; the shared table of path transformations | An outline in the plan |
+| 09 to 17 | [The first libraries in three language groups](implementation-plan.md#phase-4--the-first-libraries-in-three-language-groups): the baseline and the census, the origin functions of JavaScript and Python, their first rows, trusted markup, render calls, the framework roots, the path receiver, and the rows that the census ranks | Planned. No contract is written |
 | — | Arm M of the trial, a paid probe | Held. It needs the owner's word |
 
 ## Open decisions
 
 The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
 the twelve of the proposal, each with the answer that the plan assumes, seven that the planning
-added, and seven that the contracts added. No deliverable starts before the owner has answered the ones that block it.
+added, seven that the contracts added, and eight that the owner's direction of 2026-12-28 added. No deliverable starts before the owner has answered the ones that block it.
 
 ## The combined check
 

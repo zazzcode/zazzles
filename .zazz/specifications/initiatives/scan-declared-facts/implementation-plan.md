@@ -19,7 +19,9 @@ has the differences. Every name that the plan **proposes** is marked as new.
 - [Phase 1 · The table, and the proof that it binds](#phase-1--the-table-and-the-proof-that-it-binds)
 - [Phase 2 · The Twig names rest on rows alone](#phase-2--the-twig-names-rest-on-rows-alone)
 - [Phase 3 · The builtins of PHP](#phase-3--the-builtins-of-php)
+- [Phase 4 · The first libraries in three language groups](#phase-4--the-first-libraries-in-three-language-groups)
 - [Outlines](#outlines)
+- [Findings metrics](#findings-metrics)
 - [The trial](#the-trial)
 - [Specifications to write](#specifications-to-write)
 - [Pull requests](#pull-requests)
@@ -86,11 +88,26 @@ positive.
 | 06 | Records leave Protected in a project that requires the Encore bundle and does not lock it at a checked version. Today a requirement in `composer.json` is enough. 06b lists each such record. On a copy of vuln-symfony that requires and locks the bundle: 2 of 15 escaped fields, as today | The two Encore names are checked rows, and the rule on locked versions holds for them too. With [#864](https://github.com/zazzcode/zazzles/issues/864) about 9 of 15 are expected, not measured |
 | 07 | Records leave Protected where a project function hides a builtin | True positives: the six cases of [#809](https://github.com/zazzcode/zazzles/issues/809) |
 | 08 | Records leave Protected for `md5` with raw output and `strip_tags` with allowed tags or in a quoted attribute | True positives: parts of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861). The other builtins keep their credit, now with a recorded check |
-| The outlines | Both directions, in JavaScript and Python | The largest share of names is there. Not planned in detail yet |
+| 09 | None. It is the measurement | The baseline of eight samples, the census of unread callees, and the first sample fixtures |
+| 10 | Records leave Protected where a local, a parameter or a destructured name hides a trusted name in JavaScript | True positives: the rows of [#808](https://github.com/zazzcode/zazzles/issues/808). Expected, not measured: the samples may have none |
+| 11 | Toward Protected: records whose gap names a builtin of JavaScript that the check allows a row for. Away: a package without a locked, checked version | The first reduction of false positives outside Twig. The census names the candidates: 15 records for `Number`, 11 for `JSON.parse`, on two samples (measured on saved reports) |
+| 12, 13 | New records, and `raw` in place of `unknown` or `encoded` | True positives: [#801](https://github.com/zazzcode/zazzles/issues/801), [#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300). Expected |
+| 14, 15 | Mostly none: the roots that a framework enforces credit today. Away from Protected without locked versions | The credits of today get a proof and a check. Expected |
+| 16 | Records leave Protected where a name `path` is no module | True positives: two rows of #808. Expected |
+| 17 | Toward Protected, for the names that the census ranks highest and that no deliverable above took | The reduction of false positives that the census can show. Its size is not known before 09 |
 
-Most of the gain against false positives comes after this plan's eight deliverables: from rows
-for more template output, from #864 and from the JavaScript and Python slices. The first eight
-deliverables remove wrong credits and build what the later gain needs.
+**Said plainly, with what was measured on 2026-12-28.** Moving a name that a reader credits today
+into a row changes no finding. The metrics move in three ways only: a new row for a name that
+gives `unknown` today, a wrong credit that is withdrawn, and an adding kind that gives a record
+that is missed today. A first [census](#the-gap-census) of the saved reports of seven samples shows
+that most records in Review name a function of the project or a call of an object-relational
+mapper in their gap, not a library of the proposal's list. None of `escape-html`, `he`,
+`entities`, `sanitize-html`, `dompurify`, `SafeString`, `ejs`, `sendFile`, `send_from_directory`,
+`Markup` or `PyYAML` is named in a gap of any of the seven. So the rows that the proposal
+identified mostly give today's credits a proof, and withdraw wrong ones. The reduction of false
+positives that this initiative can show on the samples comes from rows for builtins that the
+census names, from 06 together with #864, and from 17. The plan does not promise a size before
+09 has measured it.
 
 ## Work bundle
 
@@ -181,8 +198,8 @@ the answer, and what changes if the owner says no.
 | 15 | The proposed wording says that a new name that credits must be a row "in every case". It also lists places that stay for good because no kind of the table can hold them. May the wording be amended so that the list has two parts, as [S9](#s9--the-standards-wording) gives it? | Yes. Every place stays on the list, so the sentence "two ways only" stays true. Part 1 is closed: no place and no name is added to it after 02. In part 2 a new name, or a new place such as a function for a new framework, is specific code that its specification justifies, and the change that adds it lists it. The reason is below the table | 02 | The wording lands as proposed. A new name of an access rule, of an entry or of a check then has no lawful form until the table has a kind for it, and the proposal says that it never will |
 | 16 | Where does the list live? | In a page of its own beside the standard, `declared-facts-known-exceptions.md`, so that an agent that adds a row loads the rules without the list. With all 462 places the page is about 600 lines, which a new standard may have only with the owner's [explicit approval](../../../standards/markdown-structure.md#when-approval-is-required). The owner approves a `length_exception` for it with this decision: the approval of record is the owner's comment on the plan pull request that answers this decision, with the login, the date and the link that the front matter needs | 02 | The builder splits the list by part into two pages, each below the length that needs approval |
 | 17 | Shall `TestArchitectureBaseline` pin the entries of `declared_facts`, as it pins the entries of the sensitive-field list? | Not now. The entries are proven by the tests of 04. A pin changes the golden file of two fixtures, which is a change of an existing expectation. Decide it again at 08, when a second place of the PHP reader writes entries | Nothing | 04 changes the golden file of `symfony/coverage` and `symfony/twig`, with the test change alert |
-| 18 | May one judged scan of vuln-symfony be made before 01 and one after 08? | Yes, if the owner wants the result in the statuses that a user sees. The offline arms count facts, and a real scan always uses a decision model ([paid model calls](../../../standards/project-preferences.md#paid-model-calls)). The standing permission covers one judged scan when the owner asks for it | Nothing. It is a measurement | The result is stated in saved facts only: context, protection, gaps |
-| 19 | Shall 07 be built first, directly on the plan branch, before 01? | Only if decision 1 or 12 takes time or is a no. 07 needs no table and no change of a standard, and it is the first gain in true positives. In the planned order it comes after 04, so that it can update its entries of the list of 02 in the same pull request | The bases of 07, 01 and 08: [the other order](#pull-requests) | 07 keeps its place in the stack |
+| 18 | May one judged scan of vuln-symfony be made before 01 and one after 08? | Yes, if the owner wants the result in the statuses that a user sees. The offline arms count facts, and a real scan always uses a decision model ([paid model calls](../../../standards/project-preferences.md#paid-model-calls)). The standing permission covers one judged scan when the owner asks for it | Nothing. It is a measurement. [Decision 27](#decisions-for-the-owner) asks for the wider set | The result is stated in saved facts only: context, protection, gaps |
+| 19 | Shall 07 be built first, before 01? | **Yes,** since the owner's direction of 2026-12-28 that the work must improve the findings metrics. 07 and 10 need no table and no change of a standard, and each withdraws wrong credits. [The order by value](#the-order-by-value) puts 09, 07 and 10 before 01 | The bases of 07, 10, 01 and 08 | 07 and 10 keep their places after 04 and 08, and the first deliverable that can move a finding comes four pull requests later |
 
 **Decisions that the contracts added.** The writers of the eight contracts found these. Each
 contract names the decision in its open questions.
@@ -195,7 +212,22 @@ contract names the decision in its open questions.
 | 23 | 08 builds the slot `Arg` only. A call of one of the 33 builtins with a named argument or with `...` then gets no fact. Is that an accepted fourth loss of credit, if the count on the fixtures and samples is not zero? | Yes, listed record by record. The reader cannot map such a call to the row, and no proof means no fact | 08 | 08 builds `ArgNamed` and the reading of a spread argument first. It grows by that reader code |
 | 24 | The proof of 07 does not see a function that an unread file declares, such as a file under `vendor/`. Is that an accepted limit? | Yes, with an issue before the pull request is ready. The stricter way gives no proof in any file with a namespace and withdraws most credits of a modern project | 07 | 07 gives no proof in a file with a namespace. The contract lists the records that leave Protected for that reason alone |
 | 25 | `TestDeclaredFactsCount` holds a small table that every pull request with a new row edits. Is that edit approved once, without the test change alert each time? | Yes. The table exists so that growth shows in review, and the pull request body states the counts | 06b, 08, and every later row | Each pull request that adds a row carries the alert for that one line |
-| 26 | Decision 12 approves the proposed wording. For the new standard that wording was an outline. Is the text of the standard in [contract 02](02-standard-and-known-exceptions.md) approved as the rules of declared facts? | Yes | 02 | The owner marks what to change, and the contract is updated before 02 starts |
+| 26 | Decision 12 approves the proposed wording. For the new standard that wording was an outline. Is the text of the standard in [contract 02](02-standard-and-known-exceptions.md) approved as the rules of declared facts? It includes two things that go beyond [S9](#s9--the-standards-wording): the new paragraph of `scan-design.md` is a fifth amended block, and block L of the contract, the section of the standard on the list, says more than S9 gives | Yes | 02 | The owner marks what to change, and the contract is updated before 02 starts |
+
+**Decisions that the owner's direction of 2026-12-28 added.** The owner widened the deliverable
+to the first libraries in three language groups, asked for a measured change of the findings, and
+allowed excerpts of the samples in the tests.
+
+| # | Question | Recommendation | Blocks | If the owner says no |
+| ---: | --- | --- | --- | --- |
+| 27 | May six judged scans be made with `gemini-decision-1`: one sample of each language group, before 01 and after the last deliverable? | Yes. Only a judged scan gives the statuses that a user sees, and only a Confirmed record counts for or against a key. The samples: Juice Shop, DVWA and vuln-django-play-plus. The smallest useful set is two scans of one sample | The user-visible part of [the metrics](#findings-metrics) | The result is stated in saved facts only. "Fewer false positives" is then a count of records whose protection changed, not of statuses |
+| 28 | May the sources of the packages of 11 to 15 be downloaded for the checks, at the versions that the samples lock: `escape-html`, `sanitize-html`, `he`, `entities`, `dompurify`, `handlebars`, `ejs`, `express`, `send`, `flask`, `werkzeug`, `markupsafe`, `PyYAML` and `Django`? | Yes, into a folder outside the repository. A crediting row without a check is refused by the test | 11, 12, 13, 14, 15 | Only rows of the languages themselves are built, which need an interpreter and no download |
+| 29 | Against [#808](https://github.com/zazzcode/zazzles/issues/808): shall every place of the JavaScript reader that credits by a trusted name use the one origin function, also where the place holds a check or an operation? | Yes. It is the issue's own advice, and one function that some places skip is the fragile form | 10 | 10 takes seven of the twelve rows. Rows 7, 8 and 11 stay open in the issue |
+| 30 | The shared table of path transformations: shall it stay in `parse`, with its receiver bound by the origin functions, in place of a new field on rows of `carries`? | Yes. It is the smaller way: no new field, and no kind changes its meaning | 16 | Rows of `carries` get a field for the shape of a transformation, for every language, and 16 waits for that design |
+| 31 | The standard says "Fixtures are synthetic" and that no name of a sample enters a test fixture. May it get one exception: a marked regression fixture cut from a sample, as [S12](#s12--sample-excerpts-as-regression-fixtures) gives it? And from which samples may code be copied? | Yes. Copy only from samples under the MIT or Apache licence and from our own: Juice Shop, ThreatByte, vuln-nextjs, vuln-django-play-plus, vuln-symfony. Do not copy DVWA, which is under the GPL, version 3: measure it from its checkout | S12, and the fixtures of 09 to 17 | The tests stay synthetic. The samples are measured from their checkouts only, and no test in CI shows the metric |
+| 32 | Shall the crediting rows of JavaScript and Python (11, 14) be built before the withdrawals of PHP (08, 05)? | Yes. The metrics then move in the owner's direction early. 08 and 05 take credits away, and their order among the later deliverables changes no result | The order of the stack above 04 | The numeric order: 05 to 08 before 09 to 17 |
+| 33 | Shall [#864](https://github.com/zazzcode/zazzles/issues/864) become a deliverable of this initiative? It is reading of the project's code and no row, and it is what brings about 7 of 15 escaped fields of vuln-symfony back | Yes, as a deliverable of its own after 06, with a contract that is not planned here | The largest known reduction of false positives in PHP | #864 stays an issue. On vuln-symfony the initiative alone shows at most 2 of 15 |
+| 34 | The census shows many records whose gap names a call of an object-relational mapper, such as `get_object_or_404` and `objects.filter` of Django. The proposal leaves data models of frameworks as code. Shall 17 take such names as rows of `operation`, where a check allows it? | Decide after 09, with the count for each name | 17 | 17 takes names of the languages and of the packages only |
 
 **Why decision 15 is asked.** The proposed text of the list says: "No place is added, and no name
 is added to a place. A new name that credits MUST be a row." The proposed text for general
@@ -231,6 +263,7 @@ saved types. A deliverable builds only the part that its rows use
 | `NameOrigin`, `PackageAt` | `scan/internal/analysis` | 01 | What the lookup returns with a row: the reference completed with the package, the version and the lines that prove both. It is saved |
 | The constants `Group…`, `Ecosystem…`, `Namespace…`, `Proof…` | `scan/internal/analysis` | 01: the three proofs `ProofLanguage`, `ProofImport` and `ProofLocked`, because steps 2 and 3 of the lookup compare all three. Of the others, those that the seven rows and the rows of the lookup test use | Saved words |
 | `DeclaredFact`, `FactKind`, `WritesOutput`, `FactCheck`, `CheckHow`, `FactPackage`, `FactMiss` | `scan/internal/analysispacks` | 01, with `FactWrites` and `WritesText` only | The row and its closed sets |
+| `FactMissDetail` with `Ecosystem`, `Package`, `Versions` and `Locked`, and the field `Checked` of `FactPackage` | `scan/internal/analysispacks` | 01 | What a miss names: the package that the lookup failed on. It is no fact |
 | `FactFor`, `DeclaredFacts`, `DeclaredFactsDigest` | `scan/internal/analysispacks` | 01 | The lookup, the rows as a copy, the digest |
 | `DeclaredFactRef`, `DeclaredFactTable`, and the fields `DeclaredFacts` on `CandidateUse` and `DeclaredFactTable` on `AnalysisReport` | `scan/internal/analysis` | 03 | The saved reference to a row, and the summary of the run |
 | `WritesBalancedMarkup` | `analysispacks` | 06 | The second value of `writes` |
@@ -244,7 +277,7 @@ a constant and its fields. It changes no field of an older kind.
 
 ### S2 · The lookup
 
-**Owner: 01.** `FactFor(ref, kind)` returns the row and the origin, or the reason for nothing. It
+**Owner: 01.** `FactFor(ref, kind)` returns the row and the origin, or the reason for nothing with its detail. It
 works in five steps, the same for every language
 ([what the lookup does](../../../proposals/unread-code-facts-implementation.md#what-the-lookup-does)).
 
@@ -269,11 +302,12 @@ These five steps sum up the design. Where a case is not said here, the design's 
 
 **Three points that the contracts needed settled.**
 
-- **What a miss returns.** With `not_locked`, `no_version` or `outside_range`, and exactly one
-  row for the key, `FactFor` returns that row beside the reason, and an empty origin. The reader
-  uses it for one thing: the gap names the package, as in "the version of `twig/twig` is not
-  known". The reader takes no fact from it. With `no_row`, `no_proof` and `ambiguous` the row is
-  empty. Without this the reader would need a table of its own to name the package.
+- **What a miss returns.** `FactFor` has four results: the row, the origin, the reason and a
+  `FactMissDetail`. With every miss the row and the origin are empty, so a reader can take no
+  fact from a miss. The detail names the package that the lookup failed on, its checked range and
+  the entry of the lock file, where there is one. The reader uses it for one thing: the gap
+  names the package, as in "the version of `twig/twig` is not known". Without it the reader
+  would need a table of its own to name the package.
 - **A package in `Also` without `IfLocked` that the project does not have** gives `no_version`.
 - **The range of a row is the range of its check.** `TestDeclaredFactsValid` refuses a range
   whose ends are not the lowest and the highest checked version. The design says the same in
@@ -461,9 +495,8 @@ Three more edits follow from the two parts, and decision 15 covers them:
   a fourth entry of that list.
 - The bullet on a place that is not listed follows [decision 21](#decisions-for-the-owner).
 
-**The sort of the inventory, by the contract of 02.** Of the 462 places, 109 go to part 1 and
-353 to part 2: the 293 places for frameworks, and 60 places of the first two tables that the
-inventory marks "Stays". The builder sorts again at the base of 02.
+**The sort of the inventory, by the contract of 02.** Of the 462 places, 106 go to part 1 and
+356 to part 2: the 293 places for frameworks, and 63 places of the first two tables. The builder sorts again at the base of 02.
 
 **The list also holds what the contracts found.** Places of the PHP reader that credit a builtin
 by its name outside `callValues` and `guards.go`: in `authorization_guards.go`,
@@ -524,6 +557,31 @@ pull request body. The plan knows four such places.
 
 New test projects are written inline in the tests. No directory is added under a tree that
 `architectureFixtures` reads, so the golden file gets no new fixture.
+
+### S12 · Sample excerpts as regression fixtures
+
+**Owner: 09** for the layout and the test. **Each deliverable that adds rows or a binding** for
+its own excerpt. The owner allowed this on 2026-12-28: "we can also include samples from our
+sample apps in the integration-regression tests for the solution". It needs
+[decision 31](#decisions-for-the-owner), because a standard forbids it today
+([general patterns, not sample fixes](../../../standards/general-detection.md#general-patterns-not-sample-fixes)).
+
+**The rule.** Each deliverable that adds rows, or a binding that withdraws credits, adds one small
+fixture cut from a real sample of its language group. The excerpt proves the metric. The generated
+programs and the tests with other names and other shapes prove that the rule is general, as
+[design principle 4](../../../standards/design-principles.md#4-nothing-fragile) asks. Neither
+replaces the other.
+
+| Point | Rule |
+| --- | --- |
+| What is cut | The file or the route in which the name of the row occurs, the files that the reader needs to follow it, and the manifest and the lock file, cut down to the packages that the rows name. So the binding is real |
+| Where it lives | `scan/testdata/declared-fact-samples/<sample>/<case>/`, new. `architectureFixtures` does not read that tree, so the golden file of `TestArchitectureBaseline` gets no new fixture |
+| The test | One new test in `scan/cli`, `TestDeclaredFactSamples`. It scans each case without a model and compares the records with `expected.json` beside the case: kind, place, protection, context, guards, gaps, the entries of `declared_facts` |
+| How large | At most 12 files and 600 lines for a case, and at most three cases for a deliverable. They are fixtures, which the [size rule](../../../standards/pr-slices.md#count-each-draft-against-its-pinned-base) counts apart |
+| Before and after | 09 adds the first cases with the records of the base. A later deliverable changes `expected.json` of its case, and the diff of that file is the list of records that moved. That edit is the purpose of the file. The pull request states it, and it needs no alert beyond the one that [decision 25](#decisions-for-the-owner) settles for count tables |
+| Who owns the expected values | The records come from the scanner. Which of them is a known weakness or a safe control comes from the answer key, and only the evaluator of [the metrics](#findings-metrics) reads a key. The agent that writes rows never opens one. So `expected.json` holds no label of a key |
+| Names | A case keeps the names of the sample: that is what the exception is for. No name of a sample enters a row, runtime code, a prompt or a generated program |
+| Licence | Each case has the licence file of its source and the pinned revision. Only the samples that decision 31 allows are copied |
 
 ## Phase 1 · The table, and the proof that it binds
 
@@ -767,20 +825,231 @@ they are two deliverables ([decision 13](#decisions-for-the-owner)).
 - **Decide [17](#decisions-for-the-owner) again here.** After 08 two places of the PHP reader
   write entries.
 
+## Phase 4 · The first libraries in three language groups
+
+### Why we need this
+
+After phase 3 the table has rows of one reader. The owner's words of 2026-12-28: "also included in
+the deliverable will be the initial set of function libraries we identified to drive building this
+feature into our architecture... we should see improved TP and reduced FP for some of our JS/TS,
+PHP and Python sample apps... the goal of this work is to improve our scan findings metrics".
+So the initiative ends when rows of JavaScript, PHP and Python are measured on samples, in both
+directions. The three outlines of the first plan are deliverables here.
+
+**Which rows are in the initial set.** A row is in it for one of three reasons, and the contract
+of its deliverable says which:
+
+1. [The census](#the-gap-census) shows records in a sample whose gap names it.
+2. It replaces a credit of today, so that the credit gets a proof and a check. This changes a
+   finding only where the proof fails.
+3. It is an adding row that gives a record which is missed today.
+
+A name with no affected record in any sample, which replaces no credit and adds no record, is not
+in the initial set.
+
+| Deliverable and specification | Why we need this | Result after merge | Depends on | Proof |
+| --- | --- | --- | --- | --- |
+| **09 · The baseline, the census and the sample fixtures.** `09-findings-baseline.md`, to write | Nobody can say that the findings improved without a count from before. The first rows were chosen from old lists, not from what costs records today | The baseline of [the metrics](#findings-metrics) at the base, the census at that revision, `TestDeclaredFactSamples` with the first cases, and the script of the census under `.zazz/evaluation/` | Decision 31. Nothing below it | The script gives the same counts twice. The test passes on the base |
+| **10 · The origin function of JavaScript.** `10-js-origin-function.md`, to write | A destructured name, a parameter or a local that hides `process`, `path`, `escape` or `Number` gets the credit of the real one ([#808](https://github.com/zazzcode/zazzles/issues/808)) | One method on `moduleSet` gives the proof `language` or `import`. Every place that credits by a trusted name asks it. No name moves | Decision 29. No table | The rows of #808 that the contract takes give the result that the issue expects. A real global keeps its credit |
+| **11 · The first rows of JavaScript.** `11-js-rows.md`, to write | The builtins that the census names give `unknown` today. The library credits of today have no check | The fields `Module` and `Bound`, a package function that gives no version for a range, and the rows of the table below | 10, 01, 03, 04. Decision 28 | The check script for each row. Each record that moves, listed in both directions |
+| **12 · Trusted markup in three languages.** `12-trusted-markup.md`, to write | A value from unread code can pass escaping, and the field is credited as escaped ([#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300)) | The general rule first: a value with a step that was not read is `unknown` at an escaping output. Then the kind `trusted_markup`, with three rows that turn `unknown` into `raw` | 01, 03, 04. The origin function of each reader: 10 for JavaScript, 07 for PHP, 14 for Python, or the part of it that the contract builds | The expected results of the three issues. The same program shape gives the same saved facts in three readers |
+| **13 · Render calls.** `13-render-calls.md`, to write | A template text that is rendered in code has no record and no gap ([#801](https://github.com/zazzcode/zazzles/issues/801)) | The kind `render`, the slots `ArgNamed` and `Keywords`, the exception of the lookup for an adding kind, and the rows below | 12 | A record for each case of #801. A call that cannot be mapped to the slot gets a gap |
+| **14 · The origin function of Python, and the roots of Flask.** `14-python-origin-and-roots.md`, to write | The framework root of `send_from_directory` credits by a name today. Python has no version reader for any package but one | One method on `pythonFlow` fills the reference, from `qualifiedRaw` and `nameAt`. `pythonPackageVersion` reads any package, with the name rule of PyPI. The kinds `contains`, `stops` and `settled` | 01, 03, 04. Decision 28 | A project that locks `werkzeug` outside its range gets no fact. The probe for [#862](https://github.com/zazzcode/zazzles/issues/862) |
+| **15 · The root of `sendFile`.** `15-js-sendfile-root.md`, to write | The same credit in JavaScript rests on any parameter of a function in a module that imports `express` | The proof of a response object from its registration, and the version of a package inside another package. One row of `contains` | 11, 14. Probe P1 | The same program shape in Python and JavaScript gives the same saved facts |
+| **16 · The receiver of a path transformation.** `16-path-transform-receiver.md`, to write | A parameter or a destructured name `path` counts as the module | `pathTransformKinds` stays in `parse`. Its receiver is bound by the origin functions of 10 and 14 | 10, 14. Decision 30 | Rows 5 and 10 of #808. Every path fixture keeps its records |
+| **17 · The rows that the census ranks.** `17-census-rows.md`, to write | After 16 the census still names callees that no row covers | Rows for the names with the most affected records, in any of the three groups, each with its check | 09 and every origin function. Decision 34 | The census at the tip, against the census of 09 |
+
+### The rows, by package
+
+"Checked" is the check of the proposal on 2026-12-27. Each deliverable runs its checks again.
+
+| In | Row | Kind | Check status | Reason to be in the set |
+| --- | --- | --- | --- | --- |
+| 11 | `Number`, `parseInt`, `parseFloat`, `Boolean` of JavaScript | `independent` | `Number` run on Node 24.21.0. The others not checked | The census: 15 records name `Number` |
+| 11 | `String`, `decodeURI`, `decodeURIComponent` | `carries` | `decodeURIComponent` run | The census names `decodeURIComponent` once. They replace credits of `nativeCall` |
+| 11 | `encodeURI`, `encodeURIComponent` | `encodes`, for the contexts that a run shows | Run: it leaves `'`, so no attribute context | They replace credits |
+| 11 | `JSON.parse`, and `Object.entries`, `Object.fromEntries`, `Object.assign` | `carries` | Not checked | The census: 11, 5, 9 and 4 records on vuln-nextjs. `JSON.stringify` is no row of `independent` |
+| 11 | `process.cwd`, `__dirname`, `__filename`, `path.sep` | `settled` | `process.cwd` run | They replace credits of `constantPathValue` |
+| 11 | `escape-html`, the default export | `encodes` | Source, 1.0.3 | It replaces a credit. No JavaScript sample that was counted imports it in its own code |
+| 11 | `sanitize-html` | `encodes`, only for the options that the check covers | Not checked. Needs the package | It replaces a credit. Juice Shop locks 1.4.2 |
+| 11 | `he.encodeHTML`, `he.escapeHTML`, `entities.escapeHTML` | None | The catalog's own text says that the packages do not export them | A wrong credit that is withdrawn |
+| 11 | `dompurify` | None. It stays with the reader | Its effect depends on where the code runs | vuln-nextjs uses it 12 times. Nothing changes |
+| 12 | `SafeString` of `handlebars`, `Markup` of `MarkupSafe`, `Twig\Markup` of `twig/twig` | `trusted_markup` | Source 4.7.8, run 2.1.1, source 3.31.1 | An adding row: `raw` in place of `unknown` |
+| 13 | `ejs.render`, `flask.render_template_string`, `Twig\Environment::createTemplate` and `render` | `render` | Source: 3.1.10, 3.1.3, 3.31.1 | Adding rows. #801 |
+| 14 | `flask.send_from_directory`, also `werkzeug` | `contains` | Source 3.1.3, run of `safe_join` 3.1.9. The keyword arguments were not checked | It replaces a credit. ThreatByte calls it 3 times |
+| 14 | `flask.abort`, `werkzeug.exceptions.abort`, `sys.exit` | `stops` | Source and run | They replace credits. `fastapi.HTTPException` is no row: a wrong credit that is withdrawn |
+| 14 | `os.getcwd` | `settled` | Run on Python 3.14.7 | It replaces a credit |
+| 14 | `yaml.safe_load` of `PyYAML` | Decided in the contract: the reader has a version rule for it today | Not checked | It replaces a credit |
+| 15 | `response.sendFile` of `express`, also `send` | `contains` | Source, 5.3.0 and 1.2.1. Juice Shop locks express 4 | It replaces a credit. Juice Shop calls it 8 times |
+| 17 | `urldecode` of PHP | `carries` | Not checked | The census: 12 records on vuln-symfony. It is the first candidate of 17, and may join 08 if 08 is built after 09 |
+| 17 | The other names of the census | By the check | Not checked | The census at 09 |
+
+### What the plan settles, so that these are contracts and not outlines
+
+- **The scope of 10** is the issue's own advice: one function, and every place that credits by a
+  trusted name uses it ([S7](#s7--binding-in-a-reader)). It accepts only the binding forms that
+  the reader reads. A form that it does not read gives no proof. It is not a list of the ways in
+  which a name can be hidden. `shadowed` in `scan/internal/langjs/analysis.go` is the base, and
+  the two `nativeCall` checks are replaced by it. Decision 29 only confirms the width.
+- **A range in `package.json` is no version.** The function that answers `ref.Package` over
+  `resolvePackage` gives a version only when it is exact. 11 builds it. Before the contract is
+  approved, the census of 09 counts the records that rest on a range today.
+- **A package inside another package** is read from the lock file, as the importing package gets
+  it: the nested copy first, then the one above. Where the lock file does not say, there is no
+  fact, and the reason is `not_locked`. No guess is made. Probe P1 shows which of the three lock
+  formats say it.
+- **The path-transformation table stays in `parse`.** A new field on rows of `carries` would add a
+  second claim to a kind. Decision 30 only confirms it.
+- **The first kind in three languages is `trusted_markup`,** not `contains`. So 12 is the
+  deliverable that shows whether a kind is shared.
+- **The general rule of 12 comes before its rows,** and it is the larger part. The rows only name
+  a value that is known to be raw.
+
+### What cannot be specified before a measurement
+
+| Part | The measurement that unblocks it | Made in |
+| --- | --- | --- |
+| The rows of 17, and which builtins join 11 | The census at the base: records affected by each callee, in each sample | 09 |
+| Whether 15 can credit on a pnpm project | Probe P1: `resolvePackage` on one npm, one pnpm and one Yarn project that has `send` under `express` | The first step of 15 |
+| Whether `fastapi.HTTPException` without `raise` credits today | The probe of #862, by a scan of four lines | The first step of 14 |
+| How many records lose a credit in 11 because a package has a range | The count on the three JavaScript samples | 09 |
+
 ## Outlines
 
-These three are not ready for a contract. Each says what is missing. When one becomes a contract,
-the index, the table of specifications, the stack and the measurement are updated together.
+The three outlines of the first plan are deliverables now: the trusted names of JavaScript are 10
+and 11, the roots that a framework enforces are 14 and 15, and the shared table of path
+transformations is 16. Their open points are settled in
+[phase 4](#what-the-plan-settles-so-that-these-are-contracts-and-not-outlines) or are decisions
+28 to 30.
 
-| Outline | Purpose | What is not known | Before it can be a contract |
+**Still an outline:** rows of the kind `operation`, which the proposal moves last or never, and
+Java, which reads no manifest. Java gets adding rows when a second package needs the same kind.
+
+## Findings metrics
+
+### Why we need this
+
+The owner asked: "we have to demonstrate this new feature improves finding quality, right?" Yes.
+The goal is a measured change of the findings on samples of three language groups, in both
+directions. This section fixes the samples, the counts, the baseline and the pass rule before any
+code is written. 09 carries it out.
+
+### What the repository has
+
+| Thing | Where | What it gives |
+| --- | --- | --- |
+| Pinned samples with answer keys | [Answer keys](../../../evaluation/answer-keys.md): nine applications, with known weaknesses and, for five of them, safe controls | The labels: what is a weakness and what is safe |
+| The scoring rules | `.zazz/evaluation/score-code-scan.py`, with the rules of [the comparison](../../../evaluation/comparison-results.md): same file, same class, within three lines. Only a Confirmed record detects a row or can be a false positive | True positives, misses and false positives of a **judged** run |
+| A comparison of two builds without a model and without a key | `TestCompareApplications` in `scan/cli/compare_applications_test.go`: one line for each record, entry and gap of every application in a folder | Which records and gaps are gone or new. A record that is gone fails |
+| Saved judged reports | `docs/samples/<application>/findings.json`, of the scanner at `676776b3d` | A first census, free |
+| The separation of the key | [Keep evaluation separate](../../../docs/scan-remediation-iterative-improvement-guide.md#keep-evaluation-separate), and [general patterns](../../../standards/general-detection.md#general-patterns-not-sample-fixes): a key is read last, as an acceptance check, never as a design input | The rule that this section keeps |
+
+### The samples
+
+Chosen by counting the names of the rows in the source of each sample, with `rg`, without
+`node_modules` and `vendor`. A count is of lines that match.
+
+| Group | Sample, and its key | The names that occur | Why it is in the set |
 | --- | --- | --- | --- |
-| **The trusted names of JavaScript.** The proposal's [slice 5](../../../proposals/unread-code-facts-implementation.md#slices-4-to-7) | One origin function on `moduleSet`. The library rows of `xssLibraryForms`, the names of the two `nativeCall` checks, and the settled names of `constantPathValue` and `coreModuleReference` become rows where each passes its check | Which names pass: `he`, `entities`, `sanitize-html` and `dompurify` were not read, only the catalog's text about them. How many records leave Protected when a package has no locked or exact version. Whether the contract takes five rows of [#808](https://github.com/zazzcode/zazzles/issues/808) or all twelve | The owner allows the downloads. A count of the records that rest on a range in `package.json`. The owner picks the scope against #808. `resolvePackage` must give no version for a range: the contract says whether that is a part of it |
-| **The roots that a framework enforces.** The proposal's slice 6 | `contains` for `flask.send_from_directory` and for `response.sendFile`, each with its second package. `settled` and `stops` get their first rows. It is the first kind with rows in two languages | How the JavaScript reader finds the version of a package inside another package, for pnpm and for npm. How it proves a response object from its registration. A version reader for any Python package. The keyword arguments of `send_from_directory` and the other options of `sendFile` were not checked | A probe of `resolvePackage` on a pnpm and an npm project. A probe of `fastapi.HTTPException` without `raise` (#862). It is likely more than one pull request: Python first, then JavaScript |
-| **The shared table of path transformations.** The proposal's slice 7 | The receiver of `pathTransformKinds` in `scan/internal/parse/path_claims.go` is bound by origin, not by the spelling `path` | A row has no field for the shape of a path transformation | The owner decides between a field on rows of `carries` and a table that stays in `parse` with a bound receiver. The proposal recommends the second, smaller way. It comes after the JavaScript outline, whose origin function it uses |
+| JavaScript and TypeScript | Juice Shop, 75 known rows | `sendFile` 8, path transformations 84, `process.cwd` and `__dirname` 29, conversions 77, `sanitize-html` locked at 1.4.2 | The most names of 11, 15 and 16 |
+| | vuln-nextjs, 77 known rows and 109 safe controls | Conversions 11, `dompurify` 12. The census names `Number`, `JSON.parse` and `Object.fromEntries` | The census, and safe controls to count a wrong Protected against |
+| | oss-oopssec-store, 13 known rows | Path transformations 41, conversions 33, `process.cwd` and `__dirname` 35 | A third application, not read while the rows are written |
+| PHP | DVWA, 11 known rows | `htmlspecialchars` and `htmlentities` 22, hashes 22, `intval` and the numeric checks 16, `strip_tags` 4, `basename` and `realpath` 8 | Every list of 07 and 08 |
+| | vuln-symfony, 30 known rows | The seven Twig names 7, an Encore call 1, hashes 12. The census names `urldecode` | 04 to 06, and #864 |
+| Python | ThreatByte, 5 known rows, two of them safe | `send_from_directory` 3, `abort` and `sys.exit` 2, path calls 9 | The rows of 14 |
+| | vuln-django-play-plus, 201 known rows and 98 safe twins | `mark_safe` and `Markup` 4, `yaml` 2, an escape call 6, `abort` and `sys.exit` 4 | 12, and safe twins to count against |
+| | vulnapp-python, 55 known rows and 36 safe places | `yaml` 2, an escape call 2, a template text 1 | A third application |
 
-**Later, and not outlined:** the adding kinds `trusted_markup`, `render` and `operation`. The row
-for `Twig\Markup` lands with [#864](https://github.com/zazzcode/zazzles/issues/864) if that issue
-is built after 01. Java gets adding rows when a second package needs the same kind.
+**What the count also showed.** `escape-html` is imported by the own code of none of the five
+JavaScript applications that were counted. It stands in lock files and manifests only. `he`,
+`entities` and `SafeString` occur in none. So their rows are in the set for reason 2 or as a
+withdrawn credit, and the plan expects no moved record from them on the samples.
+
+### The gap census
+
+**It needs no change of the scanner.** A saved report names the unread callee in the detail of a
+gap: `unknown_call_result` and `unknown_transfer` in the JavaScript reader ("call result is not
+modeled: `challenge.save`"), `php_call_unresolved` and `python_call_unresolved` in the others
+("unmodeled return/content effect: `urldecode`"). So the census is a script over `findings.json`.
+For each callee it counts the records that have such a gap, with their status.
+
+**Three limits.** A gap on a record does not prove that the gap is why the record is in Review.
+A Twig field that loses its place has a gap that names no callee, so the census does not see what
+04 to 06 are about: that count is arm T of [the trial](#the-trial). And the script cannot tell a
+function of the project from a function of a package: a person sorts the top of the list.
+
+**Measured on 2026-12-28,** on the saved judged reports at `676776b3d`. It is not the baseline:
+09 makes it again at its base.
+
+| Sample | Records | Records in Review | The callees with the most records | What it says |
+| --- | ---: | ---: | --- | --- |
+| Juice Shop | 379 | 280 | `challenge.save` 72, `antiCheat.calculateCheatScore` 72, `totalCheatScore` 68, `utils.ctfFlag` 68, `req.header` 32, `path.resolve` 6, `crypto.createHmac` 4, `Number` 3, `yaml.load` 3, `hashids.decode` 3 | The top four are functions of the project. No row can help there |
+| vuln-nextjs | 447 | 279 | The project's own database helpers 48, 48, 24 and 23, `Number` 12, `JSON.parse` 11, `Object.fromEntries` 9, `JSON.stringify` 5, `Object.entries` 5, `Object.assign` 4 | Builtins of the language are the candidates |
+| vuln-symfony | 84 | 0 | `urldecode` 12 | One builtin |
+| DVWA | 435 | 34 | Three functions of the project, 1 each | The PHP reader names few callees. Most of its gaps are values that were not resolved |
+| ThreatByte | 66 | 3 | `hashlib.md5` 1, and methods of the project's own values | Nearly nothing |
+| vuln-django-play-plus | 207 | 92 | `Survey.objects.filter` 24, `get_object_or_404` 23, `Q` 9, `Path` 4 | Calls of the object-relational mapper. Decision 34 |
+| vulnapp-python | 157 | 113 | Query builders of the project's mapper 3, 2 and 2, `os.path.basename` 1, `base64.b64decode` 1, `subprocess.getoutput` 1 | Few |
+
+**What the census decides.**
+
+- Of the libraries that the proposal identified, the census confirms none as a cause of a record
+  in Review. They stay in the set for reason 2.
+- It adds candidates that the proposal did not have: `Number`, `JSON.parse` and the `Object`
+  functions in JavaScript, `urldecode` in PHP, and the mapper calls of Django.
+- 09 ranks the candidates by affected records in each sample. 11 and 17 take them in that order.
+
+### The metrics
+
+For each sample and each family, at each checkpoint:
+
+| Metric | From | Needs |
+| --- | --- | --- |
+| Records | The report | Offline |
+| Protection, output context, guards, gaps by kind | The record | Offline |
+| Entries of `declared_facts`, and misses by reason | The record and the summary | Offline, from 04 |
+| Records that are gone, and records that are new | `TestCompareApplications` | Offline |
+| The census: records for each unread callee | The script | Offline |
+| Protected and Review | The statuses of a scan without a model, as far as policy alone decides them | Offline, and not what a user sees |
+| Protected, Review and Confirmed | The statuses of a judged scan | **Paid** |
+| Known weaknesses that are missed, and safe places that are Confirmed | The scoring script against the key | **Paid:** only a Confirmed record counts |
+| Known weaknesses that are wrongly Protected | The key against the Protected records | Offline for the facts, paid for the status |
+
+### The baseline, the checkpoints and the pass rule
+
+- **The baseline** is the scan of the eight samples at the base of 09, on `stage` at `fb85dfe7b`
+  or a later merge of it, without a model. With decision 27, also one judged scan of Juice Shop,
+  DVWA and vuln-django-play-plus.
+- **A checkpoint** follows each phase, and each deliverable that moves records: the offline
+  metrics, as a diff against the checkpoint before.
+- **The pass rule for "improved", fixed now.** At the last checkpoint, against the baseline:
+  1. No record is lost on any sample.
+  2. No known weakness of a key is Protected that was not Protected before.
+  3. In each of the three language groups at least one sample has fewer records with a gap that
+     names an unread callee, or fewer records whose protection is `unknown`.
+  4. Every record that left Protected is listed with its reason, and the evaluator finds it right
+     against the source.
+  5. With decision 27: on each judged sample the false positives are not more and the known
+     weaknesses that are found are not fewer, and at least one of the two is better on at least
+     one sample.
+- **If rule 3 fails for a group,** the result is recorded as it is. The initiative then has given
+  that group proofs and withdrawn credits, and no measured reduction.
+
+### Offline and paid
+
+Everything in the table that says "Offline" costs nothing and runs at every checkpoint. The
+statuses that a user sees need a judged scan. The standing permission covers one judged scan when
+the owner asks. **The recommended minimum** is decision 27: six scans, three samples before and
+after. The smallest set that still shows a status is two scans of one sample, and then of
+vuln-nextjs, because it has the most candidates of the census and safe controls to count against.
+
+### Who reads a key
+
+- The agents that write rows, origin functions and fixtures never open an answer key, a guide of
+  a sample or a per-record result of a scored run.
+- One evaluator, who writes no row, scores the judged runs and checks rule 2 and rule 4. It reports
+  counts and the records of rule 4, not the rows of a key.
+- The census and `TestCompareApplications` need no key, so the builders may run both.
 
 ## The trial
 
@@ -830,6 +1099,21 @@ contract and this plan differ on a shared decision, this plan holds, and the con
 | No file: the shared table of path transformations | See [the outlines](#outlines) | The owner's choice between two ways. The JavaScript outline | Not assigned | Opus | Opus | **An outline.** It needs a decision first |
 | No file: arm M of the trial | 56 paid requests | Decision 10, and 04 | None: it changes no code | The lead | The owner reads the result | **Held** |
 
+**The contracts of phase 4** are not written. Each is ready for a contract unless the last
+column says what blocks it.
+
+| File | Branch of its pull request | Est. counted | Implementer | Reviewer, and why | Ready? |
+| --- | --- | ---: | --- | --- | --- |
+| `09-findings-baseline.md` | `scan-declared-facts-09-findings-baseline` | 8, and the first fixtures | Opus | Opus. A script, a test and a record | **Ready.** Decision 31 for the fixtures |
+| `10-js-origin-function.md` | `scan-declared-facts-10-js-origin-function` | 16 | Opus | Fable. A binding in the reader with the most names. This class of defect came back in three reviews | **Ready.** Decision 29 for the width |
+| `11-js-rows.md` | `scan-declared-facts-11-js-rows` | 24 | Opus | Fable. Rows that credit, and the first rows with an import | **Ready after 09:** the census fixes which builtins are in it. Decision 28 |
+| `12-trusted-markup.md` | `scan-declared-facts-12-trusted-markup` | 26. It may be two pull requests: the rule, then the rows | Opus | Fable. A general rule in three readers | **Ready.** The three issues give the expected results |
+| `13-render-calls.md` | `scan-declared-facts-13-render-calls` | 20 | Opus | Opus. Adding rows only | **Ready** |
+| `14-python-origin-and-roots.md` | `scan-declared-facts-14-python-origin-and-roots` | 24 | Opus | Fable. An origin function, a package reader and three kinds | **Ready.** Decision 28. The probe of #862 is its first step |
+| `15-js-sendfile-root.md` | `scan-declared-facts-15-js-sendfile-root` | 16 | Opus | Fable. Two new proofs in the reader | **After probe P1.** The contract can be written now with the probe as its first step and a stop if no lock format names the nested copy |
+| `16-path-transform-receiver.md` | `scan-declared-facts-16-path-transform-receiver` | 10 | Opus | Opus. Shared code, with a small change | **Ready.** Decision 30 |
+| `17-census-rows.md` | `scan-declared-facts-17-census-rows` | Not known | Opus | Fable | **After 09.** The rows are the result of the census. Decision 34 |
+
 A row without a file is in this plan only.
 
 **Each contract answers** the [five questions](../../../standards/design-principles.md#before-you-build-five-questions)
@@ -851,7 +1135,7 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
 | --- | --- | --- | ---: | --- | --- | --- |
 | 01 | `scan-declared-facts-01-table` | `scan-declared-facts-plan` | 14 | The plan is approved | The lookup test returns the row and the origin for a locked package, and each reason for nothing | The table and its page exist. Nothing asks the table. No scan output changes |
 | 02 | `scan-declared-facts-02-standard` | `scan-declared-facts-01-table` | 20 | 01 reviewed | Every place of the list is found at the base | The standards allow a declared fact and list every other credit. The scanner is unchanged |
-| 03 | `scan-declared-facts-03-saved-fields` | `scan-declared-facts-02-standard` | 23 | 02 reviewed | The same hand-made report through both readers gives the same entries | Both readers accept the fields. No scan writes them |
+| 03 | `scan-declared-facts-03-saved-fields` | `scan-declared-facts-02-standard` | 27 | 02 reviewed | The same hand-made report through both readers gives the same entries | Both readers accept the fields. No scan writes them |
 | 04 | `scan-declared-facts-04-twig-lock-proof` | `scan-declared-facts-03-saved-fields` | 21 | 03 reviewed. Decision 6 | The record of `q` has the entry, and `TestArchitectureBaseline` passes with its golden file unchanged | A Twig credit names its row. No status changes. The run counts the misses |
 | 05 | `scan-declared-facts-05-twig-names-leave` | `scan-declared-facts-04-twig-lock-proof` | 13 | 04 reviewed. Decision 7 | A project without a lock file gets `unknown` with the gap | The seven names credit only as rows |
 | 06a | `scan-declared-facts-06a-encore-test-lock` | The top of the stack then | 3 | Decisions 8 and 9. The check has named a version | Both tests pass with the lock file and with `twigMarkupFunctions` unchanged | Two tests have a lock file. Nothing else changes |
@@ -877,6 +1161,7 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
   collector, its conformance helper and its two test lines. 07 needs nothing below it. If
   decision 7, 8 or 9 is slow, phase 3 goes first, on top of 04. The base in the table is "the
   top of the stack then" for that reason.
+- **Phase 4** stacks on the same line. The bases follow [the order by value](#the-order-by-value).
 - **The other order, if 07 is built first** ([decision 19](#decisions-for-the-owner)). The
   stack stays one line. The base of 07 is `scan-declared-facts-plan`. The base of 01 is
   `scan-declared-facts-07-php-builtin-proof`. 02 to 06b keep their bases. The base of 08 is the
@@ -889,6 +1174,32 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
 - **A known gap gets an issue before its pull request is ready.** The plan knows two. A package
   without a row can register the same Twig name as a package with a row: 04 files it. The
   versions between the two ends of a checked range were not read: 01 files it.
+
+### The order by value
+
+The numbers of the deliverables are names. The order of the stack is by what each gives the
+owner's goal, and it needs decisions 19 and 32.
+
+| Step | Deliverables | What it gives |
+| ---: | --- | --- |
+| 1 | 09 | The baseline. Nothing can be shown without it |
+| 2 | 07, 10 | **The first true positives.** Wrong credits are withdrawn in PHP and JavaScript. Neither needs the table or a decision on crediting |
+| 3 | 01, 02, 03, 04 | The table, the rules, the saved fields and the first reader. No status changes |
+| 4 | 12, 13 | True positives from the adding kinds: records that are missed today, and `raw` in place of `encoded` |
+| 5 | 11, 14 | **The first reduction of false positives:** rows for the builtins that the census names. And the credits of today in JavaScript and Python get their proof |
+| 6 | 08, 05 | The withdrawals of PHP and of the Twig names |
+| 7 | 06a, 06b, 15, 16 | The Encore rows, the root of `sendFile`, the receiver of a path transformation |
+| 8 | 17 | The rows that the census still ranks |
+
+- One branch is active at a time, and a draft finishes its review passes before the next branch
+  starts.
+- The base of each branch is the branch of the step before it. So the base of 07 is the branch
+  of 09, the base of 10 is the branch of 07, and the base of 01 is the branch of 10.
+- A deliverable needs below it what its row of the phase table says. This order keeps that: 12
+  has 07 and 10 below it, 11 has 10 and 04, 08 has 07 and 04.
+- 12 needs the origin function of Python for its Python row. In this order 14 comes after 12. So
+  12 builds the part of that function that a class from an import needs, and 14 completes it.
+  The contract of 12 says so.
 
 ## User documentation
 
@@ -961,11 +1272,12 @@ initiative that most likely means a binding form. The answer is then to accept f
 
 ### Not verified
 
-- **The two `vendor/` folders** with `twig/twig` and `symfony/twig-bridge` at two versions each
-  were not found on this computer by a search of the development folder to six levels and by the
-  file index. Without them the seven rows of 01 cannot be checked again. Getting them is a
-  download, which needs the owner's word.
-- **No test and no scan was run for this plan.** The names were looked up. The claims that no
+- **The packages for the check of 01.** Folders with `twig/twig` and `symfony/twig-bridge` are on
+  this computer. The first search of this plan missed them. Decision 20 is the fallback if a
+  version is missing.
+- **The census** was made on the saved reports under `docs/samples/`, which are of the scanner at
+  `676776b3d` and judged. It was not made at `fb85dfe7b`. 09 makes it again.
+- **No test and no scan was run for this plan.** One script was run over saved reports. The names were looked up. The claims that no
   existing expectation changes in 05, and that exactly two fixtures would change their report
   digest without the two lines, are the proposal's readings.
 - **The size estimates** are counts of the files that the proposal lists for each part. No
@@ -1053,7 +1365,7 @@ merge. The proposal's outcome, in 02. The entries of #788, #781 and #779 in the 
 are stale today and belong to their own records.
 
 **What the owner needs to decide now,** before any specification is approved: decisions 1 to 9 and
-12, and the added decisions 13 to 16, 19 to 22, 24 and 26. Decisions 23 and 25 are needed before
+12, and the added decisions 13 to 16, 19 to 22, 24, 26 to 29, 31 and 32. Decisions 23 and 25 are needed before
 08, and 25 before 06b. Decision 10 can wait until 04 is merged. Decisions 11, 17 and 18 block
 nothing.
 

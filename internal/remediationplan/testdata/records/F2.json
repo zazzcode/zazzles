@@ -91,9 +91,9 @@
       ],
       "runtimes": [],
       "units": [
-        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "needs_word": []},
-        {"id": "option_a", "kind": "steps", "place": "option_a", "parent": "tests", "steps": ["suite"], "needs_word": []},
-        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "tests", "steps": ["suite"], "needs_word": ["migration"]}
+        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "marks": []},
+        {"id": "option_a", "kind": "steps", "place": "option_a", "parent": "tests", "steps": ["suite"], "marks": []},
+        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "tests", "steps": ["suite"], "marks": ["migration"]}
       ],
       "open": []
     }

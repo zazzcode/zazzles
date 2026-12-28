@@ -575,7 +575,7 @@
           "type": "string"
         },
         "absent": {
-          "description": "Whether the value is not there today.",
+          "description": "True only when the planner knows that the value is not there today.",
           "type": "boolean"
         },
         "before": {
@@ -805,8 +805,8 @@
           "description": "The ID of its runtime change. Left out for every other kind.",
           "type": "string"
         },
-        "needs_word": {
-          "description": "What in this unit, or below it, needs the owner's word.",
+        "marks": {
+          "description": "What a reader shows on this unit: what in it, or below it, is a change of a runtime, a forced version or a migration.",
           "type": "array",
           "items": {
             "type": "string",
@@ -823,7 +823,7 @@
         "kind",
         "place",
         "steps",
-        "needs_word"
+        "marks"
       ],
       "additionalProperties": false
     }

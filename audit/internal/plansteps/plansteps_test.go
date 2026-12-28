@@ -291,8 +291,17 @@ func TestNothingIsLost(t *testing.T) {
 		"a member without its set": {func(p *project) {
 			p.records = slices.DeleteFunc(p.records, func(r digest.Record) bool { return r.Kind == digest.KindSet })
 		}, "pkg:app:child"},
-		"an action of nobody":        {func(p *project) { p.do(refresh("lost", "1.0.0@lost", "1.2.0", "t")) }, "plan.actions[4]"},
-		"an edit that no row has":    {func(p *project) { p.do(upgrade("lost", "2.0.0", "r")) }, "plan.actions[4]"},
+		"an action of nobody":     {func(p *project) { p.do(refresh("lost", "1.0.0@lost", "1.2.0", "t")) }, "plan.actions[4]"},
+		"an edit that no row has": {func(p *project) { p.do(upgrade("lost", "2.0.0", "r")) }, "plan.actions[4]"},
+		// An action that edits a manifest stays lost, also when a removal replaced what shares its recommendation.
+		"an edit beside a removal": {func(p *project) {
+			p.do(upgrade("gone", "2.0.0", "u"), upgrade("lost", "2.0.0", "u"))
+			p.add(row("gone", digest.ClassRemove, "", ""))
+		}, "plan.actions[5]"},
+		"a move that a recommendation without a step asks for too": {func(p *project) {
+			p.do(upgrade("gone", "2.0.0", "u"), refresh("lost", "1.0.0@lost", "1.2.0", "u", "t"))
+			p.add(row("gone", digest.ClassRemove, "", ""))
+		}, "plan.actions[5]"},
 		"a runtime that no row has":  {func(p *project) { p.records = p.records[1:] }, "plan.actions[0]"},
 		"an action without a target": {func(p *project) { a := refresh("lost", "1.0.0@big", "", "t"); p.do(a) }, "plan.actions[4]"},
 	} {
@@ -313,6 +322,26 @@ func TestNothingIsLost(t *testing.T) {
 	if s := stepOf(t, plan, "dep:app/wanted.json:gone"); s.Kind != remediationplan.KindRemove || len(s.Moves) != 0 || s.Edits[0].Target != "" || s.Line != remediationplan.LineNoValue {
 		t.Errorf("%+v", s)
 	}
+	// Another recommendation of the plan still asks for the move, so its step carries it.
+	p = good()
+	p.do(upgrade("gone", "2.0.0", "u"), refresh("both", "1.0.0@both", "1.2.0", "u", "s"))
+	p.add(row("gone", digest.ClassRemove, "", ""))
+	if s := stepOf(t, planned(t, p.source()), "pkg:app:child"); len(s.Moves) != 2 || s.Moves[1].Name != "both" {
+		t.Errorf("moves %+v", s.Moves)
+	}
+	// It goes to that step also where a refresh of the replaced recommendation stands above it.
+	p = good()
+	p.do(upgrade("gone", "2.0.0", "u"), refresh("kept", "1.0.0@kept", "1.2.0", "u"), refresh("both", "1.0.0@both", "1.2.0", "u", "s"))
+	p.records = append(func() []digest.Record {
+		kept := &project{}
+		kept.set("kept", member("kept", "1.2.0", "1.0.0@kept"))
+		return kept.records
+	}(), p.records...)
+	p.add(row("gone", digest.ClassRemove, "", ""))
+	plan = planned(t, p.source())
+	if kept, child := stepOf(t, plan, "pkg:app:kept"), stepOf(t, plan, "pkg:app:child"); len(kept.Moves) != 1 || len(child.Moves) != 2 {
+		t.Errorf("moves %+v and %+v", kept.Moves, child.Moves)
+	}
 	// A declared step carries a move before a refresh of the same recommendation that stands above it.
 	p = good()
 	p.do(refresh("above", "1.0.0@above", "1.2.0", "r", "other"))
@@ -330,6 +359,17 @@ func TestNothingIsLost(t *testing.T) {
 	p.do(refresh("beside", "1.0.0@beside", "1.2.0", "s"))
 	if s := stepOf(t, planned(t, p.source()), "pkg:app:child"); len(s.Moves) != 2 || s.Moves[1].Name != "beside" {
 		t.Errorf("moves %+v", s.Moves)
+	}
+	// An ordinary changed step carries the move before a forced one that stands above it.
+	p = &project{}
+	forced := refresh("pressed", "1.0.0@pressed", "2.0.0", "r")
+	forced.Selectors = []facts.Edge{library("y", "^1.0.0")}
+	p.do(forced, upgrade("x", "1.2.0", "r"), refresh("side", "1.0.0@side", "1.2.0", "r"))
+	p.set(digest.ClassOverride, member("pressed", "2.0.0", "1.0.0@pressed"))
+	p.add(row("x", digest.ClassBump, "1.2.0", "minor"))
+	plan = planned(t, p.source())
+	if pressed, x := stepOf(t, plan, "pkg:app:pressed"), stepOf(t, plan, "dep:app/wanted.json:x"); len(pressed.Moves) != 1 || len(x.Moves) != 2 {
+		t.Errorf("moves %+v and %+v", pressed.Moves, x.Moves)
 	}
 	// What Audit does not confirm stays said.
 	p = good()

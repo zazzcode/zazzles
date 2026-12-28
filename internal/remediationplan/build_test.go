@@ -146,8 +146,8 @@ func tree(p Project) []string {
 		if len(u.Steps) > 0 {
 			line += ": " + strings.Join(u.Steps, " ")
 		}
-		if len(u.NeedsWord) > 0 {
-			line += " [" + strings.Join(u.NeedsWord, " ") + "]"
+		if len(u.Marks) > 0 {
+			line += " [" + strings.Join(u.Marks, " ") + "]"
 		}
 		lines = append(lines, line)
 	}
@@ -432,7 +432,7 @@ func TestEqualInputGivesEqualBytes(t *testing.T) {
 	// Empty lists are written, nothing is escaped for HTML, and one line feed ends the file.
 	empty := encoded(t, build(t, project(step("a", func(s *Step) { s.Name = "a<b>&c" }))))
 	for _, want := range []string{`"inputs":[]`, `"needs":[]`, `"commands":[]`, `"open":[]`, `"runtimes":[]`, `"written_by_both":[]`,
-		`"steps":[]`, `"needs_word":[]`, `"revision":null`, `"evaluator":null`, `"a<b>&c"`} {
+		`"steps":[]`, `"marks":[]`, `"revision":null`, `"evaluator":null`, `"a<b>&c"`} {
 		if !strings.Contains(empty, want) {
 			t.Errorf("no %s in %s", want, empty)
 		}
@@ -523,8 +523,8 @@ func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
 		"Step.place": planPlaces, "Step.kind": kinds, "Step.forced": forcings, "Step.line": lines, "Move.line": lines,
 		"InstalledAfter.form": forms, "StepRuntime.state": states, "Runtime.change": changes,
 		"Runtime.line_status": statuses, "Runtime.publisher_status": statuses, "Unit.place": planPlaces,
-		"Unit.kind":       {UnitTests, UnitRemovals, UnitRuntime, UnitSteps, UnitForced},
-		"Unit.needs_word": {WordRuntime, WordForcedVersion, WordMigration},
+		"Unit.kind":  {UnitTests, UnitRemovals, UnitRuntime, UnitSteps, UnitForced},
+		"Unit.marks": {MarkRuntime, MarkForcedVersion, MarkMigration},
 	}
 	used := map[string]bool{}
 	names := map[reflect.Kind]string{reflect.String: "string", reflect.Int: "integer", reflect.Bool: "boolean",

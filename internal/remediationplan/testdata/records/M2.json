@@ -68,9 +68,9 @@
         }
       ],
       "units": [
-        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "needs_word": []},
-        {"id": "runtime:engine", "kind": "runtime", "place": "common", "parent": "tests", "steps": [], "runtime": "engine", "needs_word": ["runtime"]},
-        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "tests", "steps": ["store"], "needs_word": ["migration"]}
+        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "marks": []},
+        {"id": "runtime:engine", "kind": "runtime", "place": "common", "parent": "tests", "steps": [], "runtime": "engine", "marks": ["runtime"]},
+        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "tests", "steps": ["store"], "marks": ["migration"]}
       ],
       "open": []
     }

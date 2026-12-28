@@ -312,7 +312,7 @@ func TestRuntimeNeedIsReadOrOpen(t *testing.T) {
 	if mail.Runtime != (StepRuntime{State: RuntimeNotVerified}) || mail.Open[1].About != "runtime" || mail.Open[1].Reason != ReasonRuntimeRequirementUnknown {
 		t.Errorf("a need that is not verified: %+v, %v", mail.Runtime, mail.Open)
 	}
-	if u := p.Units[3]; !slices.Equal(u.Steps, []string{"mail"}) || slices.Contains(u.NeedsWord, WordRuntime) {
+	if u := p.Units[3]; !slices.Equal(u.Steps, []string{"mail"}) || slices.Contains(u.Marks, MarkRuntime) {
 		t.Errorf("a step that nobody knows to wait stands on a raise: %+v", u)
 	}
 	notVerified := func(s *Step) { s.Runtime = StepRuntime{State: RuntimeNotVerified} }

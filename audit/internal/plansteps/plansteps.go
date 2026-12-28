@@ -195,7 +195,7 @@ func (s *made) move(name, from, to, line string) {
 
 // size measures a change that has no saved size.
 func (p *planner) size(from, to string) string {
-	if p.Versions == nil || from == "" || to == "" {
+	if p.Versions == nil {
 		return sizeUnknown
 	}
 	return p.Versions.Change(from, to)

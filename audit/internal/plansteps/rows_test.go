@@ -73,6 +73,15 @@ func TestMemberIsSplitBySide(t *testing.T) {
 		}
 	}
 
+	// The order in which the needs were found makes no side.
+	ordered := &project{}
+	ordered.do(upgrade("a", "1.2.0", "a"), upgrade("b", "1.2.0", "b"), refresh("both", "2.0.0@a", "2.3.0", "a", "b"), refresh("both", "2.1.0@b", "2.3.0", "b", "a"))
+	ordered.set(digest.ClassRefresh, member("both", "2.3.0", "2.0.0@a", "2.1.0@b"))
+	ordered.add(row("a", digest.ClassBump, "1.2.0", "minor"), row("b", digest.ClassBump, "1.2.0", "minor"))
+	if s := stepOf(t, planned(t, ordered.source()), "pkg:app:both"); len(s.Needs) != 2 || len(s.Edits) != 2 {
+		t.Errorf("needs %v, edits %+v", s.Needs, s.Edits)
+	}
+
 	// Two versions on one side are one step with two edits, and keep the command.
 	one := &project{}
 	one.leave("override", "both", "2.0.0@a", "2.3.0", library("x", "2.0.0"))
@@ -138,6 +147,26 @@ func TestCutListsAreSaid(t *testing.T) {
 		t.Errorf("needs %v, runtime %+v, open %+v", s.Needs, s.Runtime, s.Open)
 	}
 
+	// What moves something else is no candidate for the cut entry: a copy that has a step of its own, or that has
+	// another version than the member moves.
+	p = &project{}
+	own := upgrade("child", "1.2.0", "r")
+	p.do(own, refresh("child", "1.0.0@a", "1.2.0", "r"), refresh("child", "1.0.0@b", "1.2.0", "r"), refresh("child", "3.0.0@c", "3.2.0", "r"))
+	p.add(row("child", digest.ClassBump, "1.2.0", "minor"))
+	p.set(digest.ClassRefresh, m)
+	if s := stepOf(t, planned(t, p.source()), "pkg:app:child"); says(s, "edits", remediationplan.ReasonListCut) {
+		t.Errorf("%+v", s.Open)
+	}
+	// A named location whose copy has another version in the plan is not known either.
+	p = &project{}
+	other := member("child", "1.2.0", "1.0.0@a", "1.1.0@b")
+	p.do(refresh("child", "1.0.0@a", "1.2.0", "r"), refresh("child", "3.0.0@b", "3.2.0", "r"))
+	other.EcosystemDetail = map[string]any{"locations": []string{"1.0.0@a", "3.0.0@b"}}
+	p.set(digest.ClassRefresh, other)
+	if s := stepOf(t, planned(t, p.source()), "pkg:app:child"); !says(s, "edits", remediationplan.ReasonListCut) {
+		t.Errorf("%+v", s.Open)
+	}
+
 	// More candidates than cut entries: the plan does not say which they are.
 	p = &project{}
 	p.do(refresh("child", "1.0.0@a", "1.2.0", "r"), refresh("child", "1.0.0@b", "1.2.0", "r"), refresh("child", "1.0.0@c", "1.2.0", "r"))
@@ -160,6 +189,18 @@ func TestCutListsAreSaid(t *testing.T) {
 		if len(s.Edits) != 2 || (s.Edits[1].Target == "2.2.0") != inPlan || says(s, "edits.target", remediationplan.ReasonListCut) == inPlan {
 			t.Errorf("in the plan %v: %+v, open %+v", inPlan, s.Edits, s.Open)
 		}
+	}
+
+	// The completed release is the one that a row shows: what the package manager selects.
+	p = &project{}
+	selected := refresh("child", "2.0.0@b", "2.2.0", "r")
+	selected.ResolvesTo = "2.2.5"
+	p.do(refresh("child", "1.0.0@a", "1.2.0", "r"), selected)
+	m = member("child", "", "1.0.0@a", "2.0.0@b")
+	m.Package.Moves, m.Package.MovesMore = []digest.Move{{From: "1.0.0", To: "1.2.0", Locations: 1}}, 1
+	p.set(digest.ClassRefresh, m)
+	if s = stepOf(t, planned(t, p.source()), "pkg:app:child"); s.Edits[1].Target != "2.2.5" {
+		t.Errorf("%+v", s.Edits)
 	}
 
 	// The other declarations that a row edits.
@@ -199,12 +240,22 @@ func TestCutListsAreSaid(t *testing.T) {
 
 	// A row from a next step takes them from the step: of its own copy those whose range excludes the release.
 	p = &project{}
-	selectors := []facts.Edge{root("wide"), {To: "1.0.0@wide", Manifest: "admits/wanted.json", Name: "wide", Range: "^1.0.0"},
+	selectors := []facts.Edge{root("wide"), library("somebody", "*"), {To: "1.0.0@wide", Manifest: "admits/wanted.json", Name: "wide", Range: "^1.0.0"},
 		{To: "1.0.0@parent", Manifest: "wanted.json", Name: "parent", Range: "^1.0.0"}}
+	p.leave("manifest-edit", "wide", "1.0.0@wide", "1.1.0", root("wide"), facts.Edge{To: "1.0.0@lower", Manifest: "wanted.json", Name: "lower", Range: "^1.0.0"})
 	p.leave("manifest-edit", "wide", "1.0.0@wide", "1.2.0", selectors...)
 	p.add(row("wide", digest.ClassBump, "1.2.0", "minor", func(r *digest.Record) { r.Basis, r.Action.EditsMore = "step", 1 }))
 	s = stepOf(t, planned(t, p.source()), "dep:app/wanted.json:wide")
 	if len(s.Edits) != 2 || s.Edits[1].Value != "parent" || says(s, "edits", remediationplan.ReasonListCut) {
+		t.Errorf("%+v, open %+v", s.Edits, s.Open)
+	}
+	// A row of the plan takes them from its own action, and neither from one to another release nor from a next step.
+	lower, chosen := upgrade("wide", "1.1.0", "r"), upgrade("wide", "1.2.0", "r")
+	lower.ManifestEdits = append(lower.ManifestEdits, facts.Edge{To: "1.0.0@lower", Manifest: "wanted.json", Name: "lower", Range: "^1.0.0"})
+	p.do(lower, chosen)
+	p.records[0].Basis = "plan"
+	s = stepOf(t, planned(t, p.source()), "dep:app/wanted.json:wide")
+	if len(s.Edits) != 1 || !says(s, "edits", remediationplan.ReasonListCut) {
 		t.Errorf("%+v, open %+v", s.Edits, s.Open)
 	}
 }
@@ -283,6 +334,41 @@ func TestRefreshNeedsItsUpgrade(t *testing.T) {
 				t.Errorf("%s is of the plan and says %+v", id, s.Open)
 			}
 		}
+	}
+}
+
+// The basis "step" has two origins. A row of the plan has it when its target rests on a projected
+// tree with an unmet peer, and a row of a next step always has it.
+func TestRowOfThePlanWithTheBasisOfAStep(t *testing.T) {
+	asStep := func(r *digest.Record) { r.Basis = "step" }
+	judged := func(p remediationplan.Project, id string) bool {
+		return says(stepOf(t, p, id), "clears", remediationplan.ReasonJudgedWithWholePlan)
+	}
+	p := &project{}
+	p.do(upgrade("big", "2.0.0", "r"))
+	p.leave("refresh", "later", "1.0.0@later", "1.1.0", library("x", "*"))
+	p.set(digest.ClassRefresh, member("later", "1.1.0", "1.0.0@later"))
+	p.add(row("big", digest.ClassMajor, "2.0.0", "major", asStep))
+	if plan := planned(t, p.source()); !judged(plan, "pkg:app:later") || judged(plan, "dep:app/wanted.json:big") {
+		t.Errorf("one step of the plan leaves its line: %+v", plan.Steps)
+	}
+	p.do(upgrade("other", "2.0.0", "o"))
+	p.add(row("other", digest.ClassMajor, "2.0.0", "major"))
+	if plan := planned(t, p.source()); !judged(plan, "pkg:app:later") || judged(plan, "dep:app/wanted.json:big") || judged(plan, "dep:app/wanted.json:other") {
+		t.Errorf("two steps of the plan leave their line: %+v", plan.Steps)
+	}
+
+	// The plan refreshes a declared dependency's own copy, and a next step moves the declaration to a higher
+	// release. The row is of the next step, and the refresh does not need it.
+	own := refresh("x", "1.0.0@x", "1.0.5", "of x")
+	own.Selectors = []facts.Edge{root("x")}
+	p.do(own)
+	p.leave("manifest-edit", "x", "1.0.0@x", "3.0.0", root("x"))
+	p.set("own", member("x", "1.0.5", "1.0.0@x"))
+	p.add(row("x", digest.ClassMajor, "3.0.0", "major", asStep))
+	plan := planned(t, p.source())
+	if s := stepOf(t, plan, "pkg:app:x"); len(s.Needs) != 0 || s.Place != remediationplan.PlaceCommon || !judged(plan, "dep:app/wanted.json:x") {
+		t.Errorf("needs %v in %s; %+v", s.Needs, s.Place, stepOf(t, plan, "dep:app/wanted.json:x").Open)
 	}
 }
 

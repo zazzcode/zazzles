@@ -95,8 +95,8 @@
       ],
       "runtimes": [],
       "units": [
-        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "needs_word": []},
-        {"id": "common", "kind": "steps", "place": "common", "parent": "tests", "steps": ["change:queue", "refresh:codec"], "needs_word": []}
+        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "marks": []},
+        {"id": "common", "kind": "steps", "place": "common", "parent": "tests", "steps": ["change:queue", "refresh:codec"], "marks": []}
       ],
       "open": []
     },
@@ -253,7 +253,7 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "web/wanted.txt", "value": "colors", "absent": false, "before": "8.4.0", "target": "8.5.1"}
+            {"file": "web/wanted.txt", "value": "colors", "absent": false, "target": "8.5.1"}
           ],
           "commands": ["force colors 8.5.1"],
           "moves": [
@@ -263,6 +263,7 @@
           "runtime": {"state": "met"},
           "clears": {"value": 1, "of": "affected_copies", "basis": "credited_in_audit_order"},
           "open": [
+            {"about": "edits.before", "reason": "value_not_read", "look": "dependencies.jsonl, row-6/colors"},
             {"about": "edits.after", "reason": "package_manager_decides", "look": "the difference after the step"},
             {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"}
           ]
@@ -277,7 +278,7 @@
           "line": "leaves",
           "needs": [],
           "edits": [
-            {"value": "matcher", "absent": false, "before": "9.0.3", "target": "11.0.0"}
+            {"value": "matcher", "absent": false, "target": "11.0.0"}
           ],
           "commands": [],
           "moves": [
@@ -288,6 +289,7 @@
           "clears": {"value": 1, "of": "affected_copies", "basis": "credited_in_audit_order"},
           "open": [
             {"about": "edits.file", "reason": "value_not_read", "look": "dependencies.jsonl, row-6/matcher"},
+            {"about": "edits.before", "reason": "value_not_read", "look": "dependencies.jsonl, row-6/matcher"},
             {"about": "edits.after", "reason": "package_manager_decides", "look": "the difference after the step"},
             {"about": "installed_after.digest", "reason": "package_manager_decides", "look": "the difference after the step"}
           ]
@@ -295,12 +297,12 @@
       ],
       "runtimes": [],
       "units": [
-        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "needs_word": []},
-        {"id": "removals", "kind": "removals", "place": "common", "parent": "tests", "steps": ["row-1"], "needs_word": []},
-        {"id": "common", "kind": "steps", "place": "common", "parent": "removals", "steps": ["row-4", "row-5"], "needs_word": []},
-        {"id": "forced:common:row-6/colors", "kind": "forced", "place": "common", "parent": "common", "steps": ["row-6/colors"], "needs_word": ["forced_version"]},
-        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "common", "steps": ["row-3", "row-2/parser"], "needs_word": ["migration"]},
-        {"id": "forced:option_b:row-6/matcher", "kind": "forced", "place": "option_b", "parent": "option_b", "steps": ["row-6/matcher"], "needs_word": ["forced_version", "migration"]}
+        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "marks": []},
+        {"id": "removals", "kind": "removals", "place": "common", "parent": "tests", "steps": ["row-1"], "marks": []},
+        {"id": "common", "kind": "steps", "place": "common", "parent": "removals", "steps": ["row-4", "row-5"], "marks": []},
+        {"id": "forced:common:row-6/colors", "kind": "forced", "place": "common", "parent": "common", "steps": ["row-6/colors"], "marks": ["forced_version"]},
+        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "common", "steps": ["row-3", "row-2/parser"], "marks": ["migration"]},
+        {"id": "forced:option_b:row-6/matcher", "kind": "forced", "place": "option_b", "parent": "option_b", "steps": ["row-6/matcher"], "marks": ["forced_version", "migration"]}
       ],
       "open": []
     }

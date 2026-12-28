@@ -108,11 +108,11 @@ const (
 	UnitForced   = "forced"
 )
 
-// What needs the owner's word before a merge.
+// What a reader shows on a unit. Whether a mark asks for the owner's word is not decided here.
 const (
-	WordRuntime       = "runtime"
-	WordForcedVersion = "forced_version"
-	WordMigration     = "migration"
+	MarkRuntime       = "runtime"
+	MarkForcedVersion = "forced_version"
+	MarkMigration     = "migration"
 )
 
 // What a count counts.
@@ -283,8 +283,9 @@ type Step struct {
 	Open           []Open         `json:"open"`
 }
 
-// Edit is one value that a step writes. Absent says that the value is not there
-// today. An empty text is not known, and the step's Open says why. A removal
+// Edit is one value that a step writes. Absent is true only when the planner
+// knows that the value is not there today. An empty text is not known, and the
+// step's Open says why. An empty Before says nothing about Absent. A removal
 // has neither After nor Target.
 type Edit struct {
 	File   string `json:"file,omitempty"`
@@ -335,15 +336,15 @@ type Runtime struct {
 }
 
 // Unit is one planned pull request. Parent is the unit that it stands on, and
-// NeedsWord says what in it, or below it, needs the owner's word.
+// Marks says what kind of change is in it or below it.
 type Unit struct {
-	ID        string   `json:"id"`
-	Kind      string   `json:"kind"`
-	Place     string   `json:"place"`
-	Parent    string   `json:"parent,omitempty"`
-	Steps     []string `json:"steps"`
-	Runtime   string   `json:"runtime,omitempty"`
-	NeedsWord []string `json:"needs_word"`
+	ID      string   `json:"id"`
+	Kind    string   `json:"kind"`
+	Place   string   `json:"place"`
+	Parent  string   `json:"parent,omitempty"`
+	Steps   []string `json:"steps"`
+	Runtime string   `json:"runtime,omitempty"`
+	Marks   []string `json:"marks"`
 }
 
 // Encode gives the bytes of a record: compact JSON in the order of the fields,

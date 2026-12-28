@@ -313,18 +313,18 @@ func twoLines(units, parent []int) (one, other int, apart bool) {
 // mark names the parent of a unit, and gives it the marks of that one and its own.
 func (b *stack) mark(at, parent int) {
 	u := &b.units[at]
-	u.NeedsWord = []string{}
+	u.Marks = []string{}
 	if parent >= 0 {
 		u.Parent = b.units[parent].ID
 	}
 	own := map[string]bool{
-		WordRuntime:       u.Kind == UnitRuntime,
-		WordForcedVersion: u.Kind == UnitForced,
-		WordMigration:     u.Kind == UnitSteps && u.Place == PlaceOptionB,
+		MarkRuntime:       u.Kind == UnitRuntime,
+		MarkForcedVersion: u.Kind == UnitForced,
+		MarkMigration:     u.Kind == UnitSteps && u.Place == PlaceOptionB,
 	}
-	for _, word := range []string{WordRuntime, WordForcedVersion, WordMigration} {
-		if own[word] || parent >= 0 && slices.Contains(b.units[parent].NeedsWord, word) {
-			u.NeedsWord = append(u.NeedsWord, word)
+	for _, mark := range []string{MarkRuntime, MarkForcedVersion, MarkMigration} {
+		if own[mark] || parent >= 0 && slices.Contains(b.units[parent].Marks, mark) {
+			u.Marks = append(u.Marks, mark)
 		}
 	}
 }

@@ -93,18 +93,31 @@ func (p *planner) declaredBy(e facts.Edge, r digest.Record) bool {
 	return declares(e) && p.manifest(e) == r.Project.Manifest && e.Name == r.Name
 }
 
-// recommendationsOf takes the plan actions that move the copy of a row's declaration, and gives the
-// recommendations that ask for them.
+// movesCopyOf says whether a plan action moves the copy of a row's declaration.
+func (p *planner) movesCopyOf(a action, r digest.Record) bool {
+	return a.Target != "" && slices.ContainsFunc(a.Selectors, func(e facts.Edge) bool { return p.declaredBy(e, r) })
+}
+
+// fromNextStep says whether a row's change comes from a next step. The basis alone does not tell: a row
+// of the plan has the same one when its target rests on a projected tree with an unmet peer. An action
+// of the plan gives such a row its target.
+func (p *planner) fromNextStep(r digest.Record) bool {
+	return r.Basis == "step" && !slices.ContainsFunc(p.actions, func(a action) bool { return p.movesCopyOf(a, r) && a.Target == r.Action.Target })
+}
+
+// recommendationsOf takes the plan actions that a row stands for, and gives the recommendations that
+// ask for them. A row from a next step stands for none: what the plan does to its copy before is
+// another step.
 func (p *planner) recommendationsOf(r digest.Record) []string {
 	var out []string
+	if p.fromNextStep(r) {
+		return nil
+	}
 	for i := range p.actions {
-		a := &p.actions[i]
-		own := func(e facts.Edge) bool { return p.declaredBy(e, r) }
-		if a.Target == "" || !slices.ContainsFunc(a.Selectors, own) && !slices.ContainsFunc(a.ManifestEdits, own) {
-			continue
+		if a := &p.actions[i]; p.movesCopyOf(*a, r) {
+			a.held = true
+			out = append(out, a.Recommendations...)
 		}
-		a.held = true
-		out = append(out, a.Recommendations...)
 	}
 	return out
 }
@@ -112,7 +125,7 @@ func (p *planner) recommendationsOf(r digest.Record) []string {
 // declaredStep is a row that removes or changes its own declaration.
 func (p *planner) declaredStep(r digest.Record) made {
 	s := p.newStep(r.ID, r.ID, remediationplan.KindChange, r.Name)
-	s.later = r.Basis == "step"
+	s.later = p.fromNextStep(r)
 	s.Commands = r.Action.Commands
 	s.Clears = p.count(cleared(r).Copies, remediationplan.BasisCredited)
 	p.unconfirmed(&s, r)
@@ -216,11 +229,11 @@ func (p *planner) editedWith(r digest.Record) []facts.Edge {
 		}
 	}
 	for _, n := range p.next {
-		if r.Basis != "step" || n.Target != r.Action.Target || !slices.ContainsFunc(n.Selectors, own) {
+		if !p.fromNextStep(r) || n.Target != r.Action.Target || !slices.ContainsFunc(n.Selectors, own) {
 			continue
 		}
 		for _, e := range n.Selectors {
-			if declares(e) && (e.To != n.Location || p.excludes(e.Range, n.Target)) {
+			if declares(e) && (e.To != n.Location || p.excludes(n.Package, e.Range, n.Target)) {
 				out = append(out, e)
 			}
 		}
@@ -228,19 +241,16 @@ func (p *planner) editedWith(r digest.Record) []facts.Edge {
 	return out
 }
 
-// excludes says whether a saved range is known to exclude a version. An alias, such as
-// npm:name@range, is read as the range behind the last @.
-func (p *planner) excludes(rng, version string) bool {
+// excludes says whether a saved range of a package is known to exclude a version. It reads the forms
+// that Audit reads when it judges the range, and an alias must name the package. The matcher gets
+// every other text as it is and does not understand it.
+func (p *planner) excludes(name, rng, version string) bool {
 	if p.Ranges == nil {
 		return false
 	}
-	if _, name, alias := strings.Cut(rng, ":"); alias {
-		if at := strings.LastIndex(name, "@"); at > 0 {
-			rng = name[at+1:]
-		}
-	}
-	matches, understood := p.Ranges(version, strings.TrimSpace(rng))
-	return understood && !matches
+	actual, constraint := facts.SelectorRange(name, rng)
+	matches, understood := p.Ranges(version, constraint)
+	return actual == name && understood && !matches
 }
 
 // set makes the steps of a set's members. Their credits must add up to the set's.
@@ -358,7 +368,8 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 	p.unconfirmed(&s, r)
 	file := p.Lockfile
 	if forced {
-		// The file is known only where Audit printed the command that writes it.
+		// The file is known only where Audit printed the command that writes it, and what stands there today
+		// is not saved.
 		file, s.Kind, s.Forced = "", remediationplan.KindChange, remediationplan.ForcedNotKnown
 		if len(r.Action.Commands) > 0 {
 			file = p.Manifest
@@ -366,8 +377,12 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 	}
 	for _, v := range versions {
 		s.Line, s.Needs = higherLine(s.Line, v.line), v.needs
+		before := v.from
+		if forced {
+			before = ""
+		}
 		for _, to := range v.to {
-			s.Edits = append(s.Edits, remediationplan.Edit{File: file, Value: r.Package.Name, Before: v.from, Target: to})
+			s.Edits = append(s.Edits, remediationplan.Edit{File: file, Value: r.Package.Name, Before: before, Target: to})
 			s.move(r.Package.Name, v.from, to, p.line(p.memberSize(r, v.from, to), v.from))
 			if to == "" {
 				s.say("edits.target", remediationplan.ReasonListCut, inRows+r.ID+": moves; remediation.json")
@@ -381,7 +396,7 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 				s.say(aboutForced, remediationplan.ReasonRangeJudgedBeforePlan, inPlan+c.source)
 			}
 			if forced && slices.ContainsFunc(c.ranges, func(rng string) bool {
-				return slices.ContainsFunc(v.to, func(to string) bool { return p.excludes(rng, to) })
+				return slices.ContainsFunc(v.to, func(to string) bool { return p.excludes(r.Package.Name, rng, to) })
 			}) {
 				s.Forced = remediationplan.ForcedYes
 			}
@@ -549,7 +564,6 @@ func (p *planner) steppedAt(name, location string, forced bool) (copyMove, bool)
 		found = true
 		c.version, c.release = n.Current, cmp.Or(n.ResolvesTo, n.Target)
 		if n.entry.Location == location {
-			c.version = cmp.Or(c.version, n.entry.Version)
 			c.declared = c.declared || slices.ContainsFunc(n.entry.Selectors, declares)
 		}
 		c.ranges = append(c.ranges, asked(n.Selectors)...)

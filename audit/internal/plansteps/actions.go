@@ -56,7 +56,7 @@ func (p *planner) manifest(e facts.Edge) string { return path.Join(p.Dir, e.Mani
 
 // movesDeclared says whether an action moves a declared dependency's own copy.
 func movesDeclared(a facts.PlanAction) bool {
-	return a.Target != "" && (a.Declaration != "" || slices.ContainsFunc(a.Selectors, declares))
+	return a.Declaration != "" || slices.ContainsFunc(a.Selectors, declares)
 }
 
 // need says what the plan saved about the runtime of an action's release.
@@ -122,11 +122,7 @@ func (p *planner) actionStep(a action) made {
 	for _, e := range a.ManifestEdits {
 		s.Edits = append(s.Edits, remediationplan.Edit{File: p.manifest(e), Value: e.Name, Before: e.Range, Target: a.Target})
 	}
-	switch {
-	case len(s.Edits) > 0:
-	case a.ManifestEdit:
-		s.Edits = []remediationplan.Edit{{File: p.Manifest, Value: a.Package, Before: a.Declaration, Target: a.Target}}
-	default:
+	if len(s.Edits) == 0 {
 		s.Edits = []remediationplan.Edit{{File: p.Lockfile, Value: a.Package, Before: a.Current, Target: a.Target}}
 	}
 	p.waits(&s, p.need(a.PlanAction), "", a.Package+" "+a.Target)
@@ -135,24 +131,27 @@ func (p *planner) actionStep(a action) made {
 }
 
 // carryRest gives each action that no step holds to the first step that shares its recommendation:
-// a step that changes a declaration, else another. Where a removal took the place of that change,
-// the action is not applied. An action that edits a manifest is never a side effect of another
-// step. It returns the first action that is left.
+// a step that changes a declaration, else another. Where a removal took the place of every
+// recommendation that asks for the action, it is not applied. An action that edits a manifest is
+// never a side effect of another step, nor of a removal. It returns the first action that is left.
 func (p *planner) carryRest(replaced []string) string {
 	for i := range p.actions {
 		a := &p.actions[i]
 		if a.held {
 			continue
 		}
-		shares := func(s made) bool { return !a.ManifestEdit && common(s.recommendations, a.Recommendations) }
-		at := slices.IndexFunc(p.steps, func(s made) bool {
-			return shares(s) && s.Kind == remediationplan.KindChange && s.Forced == remediationplan.ForcedNo
-		})
-		if at < 0 && common(replaced, a.Recommendations) {
-			continue
-		}
-		if at < 0 {
-			at = slices.IndexFunc(p.steps, shares)
+		at := -1
+		if !a.ManifestEdit {
+			at = slices.IndexFunc(p.steps, func(s made) bool {
+				return s.Kind == remediationplan.KindChange && s.Forced == remediationplan.ForcedNo && common(s.recommendations, a.Recommendations)
+			})
+			asking := slices.DeleteFunc(slices.Clone(a.Recommendations), func(id string) bool { return slices.Contains(replaced, id) })
+			if at < 0 && len(asking) == 0 && len(a.Recommendations) > 0 {
+				continue
+			}
+			if at < 0 {
+				at = slices.IndexFunc(p.steps, func(s made) bool { return common(s.recommendations, asking) })
+			}
 		}
 		if at < 0 {
 			return fmt.Sprintf("%s%s: no step has the %s of %s", inPlan, a.source, a.Action, a.Package)

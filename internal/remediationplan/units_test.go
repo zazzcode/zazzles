@@ -199,7 +199,7 @@ func TestMarksAreInherited(t *testing.T) {
 	wantTree(t, p, "tests", "common on tests: a", "runtime:engine on common [runtime]",
 		"option_b-on-runtime on runtime:engine: b [runtime migration]", "forced:option_b:f on common: f [forced_version]")
 
-	// Option A crosses no line and needs no word.
+	// Option A crosses no line and has no mark.
 	p = planned(t, withOptionA(project(step("b", leaves)), step("a"), step("f", forced)))
 	wantTree(t, p, "tests", "option_a on tests: a", "forced:option_a:f on option_a: f [forced_version]", "option_b on tests: b [migration]")
 }

@@ -17,7 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
-| 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Planned; nothing specified. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
+| 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Planned; 01 specified, not approved, not built. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
 | 2026-12-27 | Project | [Separate Zazz framework and Remediation skill authoring](skill-authoring.md) | In work |
 | 2026-12-27 | Project | [Shared decisions and language-specific readers](standalone/shared-decisions.md) | In work |
@@ -304,6 +304,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
+- 2026-12-28 · [Audit remediation planner 01 — The record of a plan, and its order](initiatives/audit-remediation-planner/01-plan-record-and-order.md) · Specified, not approved, not built
 - 2026-12-28 · [Implementation plan](initiatives/audit-remediation-planner/implementation-plan.md) · A plan; not reviewed
 - 2026-12-28 · [What the plan must hold for Java](initiatives/audit-remediation-planner/java-requirements.md) · Requirements; no contract
 - 2026-12-27 · [Proposed outline of the series](initiatives/audit-remediation-planner/series-outline.md) · An outline; its order is replaced by the plan

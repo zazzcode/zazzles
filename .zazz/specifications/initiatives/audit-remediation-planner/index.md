@@ -3,8 +3,9 @@
 [Specification history](../../index.md#audit-remediation-planner) · Audit and Remediation · Started 2026-12-27
 
 **State:** started on 2026-12-27, scope changed on 2026-12-28. Planned: the
-[implementation plan](implementation-plan.md) of 2026-12-28, not reviewed. Nothing is specified or built yet. The
-[proposals](#where-the-design-is-today) and the plan are the source until the first specification is written here.
+[implementation plan](implementation-plan.md) of 2026-12-28, not reviewed. Specified, not approved, not built:
+[01, the record of a plan and its order](01-plan-record-and-order.md). For the other slices the plan and the
+[proposals](#where-the-design-is-today) are the source.
 **Branch:** `audit-remediation-planner`, from `stage`; the plan is on `audit-remediation-planner-plan`, on top of it.
 **Owner:** the project owner.
 
@@ -94,7 +95,11 @@ proposal. A Python version states no line, so a Python project gets one stack.
 
 ## Specifications
 
-None yet. The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
+| # | Specification | State |
+|---:|---|---|
+| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Specified, not approved, not built |
+
+The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
 measurement before the first one is done: [results of step 0](../../../evaluation/audit-remediation-planner-step-0.md),
 not reviewed. The owner wants the whole plan built (2026-12-28).
@@ -103,6 +108,7 @@ not reviewed. The owner wants the whole plan built (2026-12-28).
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (specified; not approved, not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; not reviewed) |
 | 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |
 | 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; its order is replaced by the plan) |

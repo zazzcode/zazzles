@@ -78,3 +78,10 @@ Every sentence, table row, diagram, and section must justify its presence. Do no
 
 If a sentence or section is removed and the document still answers the same questions equally well, the sentence or
 section was padding and should have been left out. Prefer a short, dense document over a long, repetitive one.
+
+## Example Use Cases
+
+- define a new long-lived capability before any deliverable specifications exist
+- turn a stakeholder workshop transcript into a first feature document draft
+- update a feature document after roadmap increment 1 ships
+- decompose a feature into roadmap increments before creating individual deliverable specifications

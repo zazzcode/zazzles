@@ -221,9 +221,21 @@ Read it when the entry point calls for it. Start with the smallest set that
 covers the job. The [PR group](#copying-skills-to-another-project) always
 travels together.
 
+In Zazzles start with [contract selection](#the-implementation-contract).
+Use an issue, one specification or an initiative with a plan and slice
+specifications. No feature file is required. A proposal compares options
+when a decision is open. Use `proposal-builder` if the receiving project
+provides it. Zazzles keeps [proposals](../proposals/) without that skill.
+
+For example, choosing how to share test results may need a proposal.
+Delivering the service and portal together may need an initiative.
+The API contract and screen behavior can each have a specification.
+Only maintain a separate capability document if a team needs a stable
+description of the user journey across releases.
+
 | Task | Copy | What else is needed |
 | --- | --- | --- |
-| Define a feature, revise it or use a transcript | `feature-doc-builder` | A destination for feature documents |
+| Optionally maintain a capability across releases | `feature-doc-builder` | A project that maintains these records or an explicit request. Omit from the default Zazzles set. |
 | Write one contract | `spec-builder` | The regular template is bundled. Choose the stacked pair only for dependent PRs. |
 | Plan and specify an initiative | `initiative-builder`, `implementation-planner`, `spec-builder` | Keep the plan and slice contracts in the receiving project. Each authoring task can also use existing local formats. |
 | Execute an approved issue or contract | `spec-driven` | Add the four PR skills for the review loop. Add `spec-builder` to author a new contract. |

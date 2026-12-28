@@ -44,9 +44,9 @@ Because the directory already names the artifact type, specification filenames d
 Specifications may also live in Zazz Board or another declared external tracker when the repo policy says they are not
 committed. In that case, the implementation prompt and PR body should identify the stable external record.
 
-Related long-lived methodology documents use these directories:
+Use the receiving project’s locations for related documents. Common examples include
 
-- `<DOCS_ROOT>/features/` for feature requirements documents.
+- project decisions or initiative plans, with `<DOCS_ROOT>/features/` only where maintained.
 - `<DOCS_ROOT>/architecture/` for architecture documents.
 - `<DOCS_ROOT>/standards/` for standards.
 

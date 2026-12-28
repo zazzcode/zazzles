@@ -25,7 +25,7 @@
 > run log or external record declared below.
 
 **Worktree / lane:** `{{ lane-worktree }}`
-**Feature:** {{ feature-name-or-N/A }}
+**Product or initiative context:** {{ relevant record or N/A }}
 **Milestone:** {{ milestone-name-or-N/A }}
 **Deliverable(s):** {{ deliverable-name-list }}
 **Project Owner:** {{ name-or-role }}
@@ -94,7 +94,7 @@ remaining diff. Rerun affected checks after each update.
 ## 1. Required Reading
 
 - `{{ AGENTS.md or repo orientation }}` — {{ sections }}
-- `{{ feature document or N/A }}` — {{ sections }}
+- `{{ project decision, initiative plan, maintained capability document or N/A }}` — {{ sections }}
 - `{{ architecture document or N/A }}` — {{ sections }}
 - `{{ standards index and standards }}` — {{ sections }}
 - `{{ prior specification or N/A }}` — {{ sections }}

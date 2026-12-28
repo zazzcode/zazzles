@@ -93,7 +93,7 @@ Every deliverable specification produced by this skill carries these sections (n
 template):
 
 1. **Capability** — one-paragraph statement of what the deliverable does.
-2. **Required reading** — section-pinned references to feature docs, architecture
+2. **Required reading** — section-pinned references to relevant project or initiative decisions, architecture
    docs, prior deliverable specifications in the same delivery effort, applicable standards, existing-code
    patterns to mirror, and orientation sections. Cited by section number; never
    restated verbatim.

@@ -166,7 +166,7 @@ sessions. Stop if uncertain. Also check these conditions.
 When a worktree effort goes wrong:
 
 1. Stop forcing the bad path forward.
-2. Return to the governing proposal, feature requirements document, or deliverable specification.
+2. Return to the governing issue, proposal, initiative or specification.
 3. Decide whether to repair the same worktree or abandon it.
 4. If abandoning, preserve the work. Follow the cleanup checks and user authorization before removal or replacement.
 

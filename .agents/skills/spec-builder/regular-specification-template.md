@@ -27,7 +27,7 @@
 # {{ Deliverable Name }} — Deliverable Specification
 
 **Worktree / branch:** `{{ worktree-name }}`
-**Feature:** {{ feature-name }}
+**Product or initiative context:** {{ relevant record or N/A }}
 **Milestone:** {{ milestone-name-or-N/A }}
 **Deliverable:** {{ deliverable-name }}
 **Project Owner:** {{ name-or-role }}
@@ -68,9 +68,10 @@ license to load the whole repo.
 
 Read this specification end to end first.
 
-### 1.b Feature / Milestone Context
+### 1.b Project or initiative context
 
-- `{{ <DOCS_ROOT>/features/path.md }}` — read {{ section numbers }}.
+- {{ Link the project decision, initiative plan or maintained capability document
+  when relevant. Give the sections, or state N/A. No feature file is required. }}
 - `{{ <DOCS_ROOT>/architecture/path.md }}` — read {{ section numbers }}.
 
 ### 1.c Prior Specifications In This Delivery Effort

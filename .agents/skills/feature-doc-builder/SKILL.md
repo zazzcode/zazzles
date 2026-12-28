@@ -1,11 +1,14 @@
 ---
 name: feature-doc-builder
-description: "Help a Project Owner create, draft, refine, or update a long-lived feature document for a product capability; use when defining or improving feature purpose, current state, feature roadmap increments, related project milestone context, and feature-level direction before deliverable specification."
+description: "Create or revise a long-lived capability document only when the project maintains one or the owner requests it. Capture user journeys, current behavior, success measures and roadmap increments. For a bounded change use a specification. For coordinated work use an initiative."
 ---
 
 # Feature Doc Builder Skill
 
 ## Startup Sequence
+
+Skip this optional workflow for an issue, proposal, initiative or specification
+alone. An installed skill does not require a feature document.
 
 Before starting the dialogue:
 
@@ -188,10 +191,3 @@ A feature document draft is high quality when:
 1. related project milestones are referenced as project-scoped timeline containers, not redefined as feature-managed milestones
 1. the document helps both stakeholders and the development team
 1. the handoff to later deliverables is clear without collapsing into implementation detail
-
-## Example Use Cases
-
-- define a new long-lived capability before any deliverable specifications exist
-- turn a stakeholder workshop transcript into a first feature document draft
-- update a feature document after roadmap increment 1 ships
-- decompose a feature into roadmap increments before creating individual deliverable specifications

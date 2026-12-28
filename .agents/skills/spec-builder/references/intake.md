@@ -12,8 +12,9 @@ asking for confirmation when the codebase or methodology makes one likely.
 Before presenting a near-final specification, the spec-builder agent must be able to state:
 
 - **Deliverable boundary** — what single deliverable this specification owns.
-- **Feature and milestone** — link the feature or roadmap increment and the deliverable's
-  one current milestone in the project tracker, or note that it is unscheduled.
+- **Context and milestone** — link the relevant project decision or initiative.
+  Use a capability document only when maintained. Name the current milestone
+  in the project tracker or note that the deliverable is unscheduled.
 - **Delivery topology** — single-deliverable branch, milestone branch, sibling branch,
   or stacked review lane.
 - **Review artifact** — one PR for this specification, one milestone PR with multiple specifications,

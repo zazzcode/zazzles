@@ -22,7 +22,7 @@ coverage, so it cannot be reported as protected. The statement text itself is di
 call on it, such as `query.trim()` or `String.format(…)`, the text is not known any more, and the call
 that takes the result has no record, only the gap.
 
-A test can have an answer that the source fixes. When every value in the test of an `if`, `?:`, loop or
+A test can have an answer that the source fixes. When every value in the test of an `if`, `?:` or
 `switch` is a `boolean`, a whole number or a `String` that comes from literals, the reader works the test out with
 the rules of the Java language. It does not follow the branch that cannot run. A request value that only that branch
 would pass on gets no record. The report has a gap `java_branch_not_walked` at each such test, so a reader sees where
@@ -31,6 +31,8 @@ code was skipped.
 A local variable counts only when its declaration gives it such a value and nothing in the method assigns it again,
 not even the same value. Method parameters, fields, results of calls such as `"ABC".charAt(1)`, `null`, floating
 point, `var` and every file with a Unicode escape are not worked out. In all these cases both branches are followed.
+The test of a loop is never worked out: the body of `while (false)` is followed, and so is the code behind `while (true)`.
+A string longer than 4,000 bytes is not worked out either.
 
 A value that leaves the method through another class, a superclass,
 a field or a collection is not followed, and neither is `StringBuilder.append`. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,

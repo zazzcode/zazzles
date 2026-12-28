@@ -276,7 +276,7 @@ measurements.
   `StringBuilder.append`, and methods of another class or a superclass are not followed. A call in or after
   a loop that changes a value which the call uses carries a gap `java_loop_unresolved`; a request value that
   reaches the statement only in a later round of the loop is not seen. When
-  literals, and local variables that are declared from literals and never assigned again, fix the answer of a test,
+  literals, and local variables that are declared from literals and never assigned again, fix the answer of a test of an `if`, `?:` or `switch`,
   the branch that cannot run is not followed: it makes no record and leaves a gap `java_branch_not_walked`. Large excerpts can leave
   a coverage gap.
 - **Contracts keep their records.** A call a contract records is unchanged and gains no second record. In JavaScript a

@@ -2,10 +2,11 @@
 
 [Specification history](../../index.md#audit-remediation-planner) · Audit and Remediation · Started 2026-12-27
 
-**State:** started on 2026-12-27, scope changed on 2026-12-28. Nothing is specified or built yet. The
-[proposals](#where-the-design-is-today) are the source until the first specification is written here.
-**Branch:** `audit-remediation-planner`, from `stage`. **Owner:** the project owner. No implementation plan exists
-yet; the [proposed outline](series-outline.md) is not approved.
+**State:** started on 2026-12-27, scope changed on 2026-12-28. Planned: the
+[implementation plan](implementation-plan.md) of 2026-12-28, not reviewed. Nothing is specified or built yet. The
+[proposals](#where-the-design-is-today) and the plan are the source until the first specification is written here.
+**Branch:** `audit-remediation-planner`, from `stage`; the plan is on `audit-remediation-planner-plan`, on top of it.
+**Owner:** the project owner.
 
 ## What it is
 
@@ -93,13 +94,15 @@ proposal. A Python version states no line, so a Python project gets one stack.
 
 ## Specifications
 
-None yet. The [proposed outline](series-outline.md) lists nine specifications in the order to write them, with a
-measurement on saved bundles before the first. The owner has not approved it, and has not said which of them release
-1.0.0 needs.
+None yet. The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
+them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
+measurement before the first one is done: [results of step 0](../../../evaluation/audit-remediation-planner-step-0.md),
+not reviewed. The owner wants the whole plan built (2026-12-28).
 
 ## Documents by date
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; not reviewed) |
 | 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |
-| 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; not approved) |
+| 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; its order is replaced by the plan) |

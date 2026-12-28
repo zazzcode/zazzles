@@ -1,5 +1,10 @@
 # Audit remediation planner: outline of the series
 
+> **Replaced in part on 2026-12-28.** The [implementation plan](implementation-plan.md) sets the order, the numbers and
+> the checkpoints now, and says [what changed against this page and why](implementation-plan.md#what-changed-against-the-outline).
+> Step 0 is done ([results](../../../evaluation/audit-remediation-planner-step-0.md)). The recommendations below on what
+> Option B prefers and on where release 1.0.0 stops no longer hold. The text below stays as the record.
+
 **Proposed on 2026-12-27, revised on 2026-12-28 for the owner's change of scope. The owner has not approved it.** For
 the [initiative](index.md). It follows [the proposal](../../../proposals/remediation-plan-for-the-owner.md) and its
 review of 2026-12-27, which is kept with the session's notes and is not tracked. File names are proposals. No size is

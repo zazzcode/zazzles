@@ -275,10 +275,9 @@ measurements.
   with two matching statements is ambiguous. Text blocks, prepared objects, fields, collections,
   `StringBuilder.append`, and methods of another class or a superclass are not followed. A call in or after
   a loop that changes a value which the call uses carries a gap `java_loop_unresolved`; a request value that
-  reaches the statement only in a later round of the loop is not seen. When the
-  method itself fixes the answer of a test from literals, and the reader evaluated every earlier assignment of the
-  names in it, the branch that cannot run on the way to that test is not followed there: it makes no record on that way
-  and leaves a gap `java_branch_not_walked`. A method parameter is not fixed by what a call passes. Large excerpts can leave
+  reaches the statement only in a later round of the loop is not seen. When
+  literals, and local variables that are declared from literals and never assigned again, fix the answer of a test,
+  the branch that cannot run is not followed: it makes no record and leaves a gap `java_branch_not_walked`. Large excerpts can leave
   a coverage gap.
 - **Contracts keep their records.** A call a contract records is unchanged and gains no second record. In JavaScript a
   record made only because the method is named `query`, with no contract, takes this contract when its argument is SQL

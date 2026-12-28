@@ -132,9 +132,9 @@ func (s *pythonSet) readsOpen(m *pythonModule, n *sitter.Node, name string, seen
 	return s.leadsToOpen(openPlace{at, wholeFile}, seen)
 }
 
-// leadsToOpen reports an open name on the way from a name to what it stands for. Each binding of
-// the name counts, because any of them can be the one that a handler sees: the last statement of a
-// file need not be.
+// leadsToOpen reports an open name on the way from a name to what it stands for. It follows each
+// import of the name and each assignment to the name alone, because any of them can be the one that
+// a handler sees: the last statement of a file need not be. It follows no other binding.
 func (s *pythonSet) leadsToOpen(at openPlace, seen map[openPlace]bool) bool {
 	if open, known := s.leads[at]; known || seen[at] {
 		return open

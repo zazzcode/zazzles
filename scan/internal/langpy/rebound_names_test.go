@@ -449,9 +449,11 @@ func TestReboundTextControls(t *testing.T) {
 		"a class of the file with a method":    "class Page:\n    def show(self):\n        return own(1)\n@app.get('/v0')\ndef v0():\n    print(Page)\n" + page,
 		"another name of the same module":      "import n\n@app.get('/v0')\ndef v0():\n    print(n.fine)\n" + page,
 		"another name, imported in a function": "@app.get('/v0')\ndef v0():\n    import n\n    print(n.fine)\n" + page,
+		"a local value in an imported file":    "from t import x\n@app.get('/v0')\ndef v0():\n    print(x)\n" + page,
 	} {
 		t.Run(name, func(t *testing.T) {
 			records, names := reboundRecords(pythonReport(t, map[string]string{"m.py": reboundModule, "n.py": "def own(v):\n    return v\nfine = 1\nown, o = str, 1\n",
+				"t.py":   "from n import own\nx = 'a'\ndef other():\n    x = own('a')\n    return x\n",
 				"app.py": reboundHead + "def own(v):\n    return v\nown, o = raw, 1\n" + source}))
 			if !slices.Equal(records, []string{"xss encoded"}) || len(names) > 0 {
 				t.Errorf("records %q, names %q, want one encoded page and no name", records, names)

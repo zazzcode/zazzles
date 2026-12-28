@@ -212,19 +212,27 @@ for when a handler runs.
   includes the decorators, the default values and the types of the parameters. As above, none of the records of that route is Protected. A record
   can still say `encoded` or `guarded`, as with `q: int` in FastAPI, a path that `secure_filename` gives, or a check that calls `abort`, but its
   status is Review.
-- The same holds for a name that comes from such a file, also when the function itself imports it, and for what is assigned with such a name,
-  as in `env = Environment(autoescape=True, loader=FileSystemLoader('pages'))`. Each import of a name and each assignment to it alone counts, not only
-  the last one: in the file, in a function that says `global` or `nonlocal`, in the function around the handler and in the handler itself.
+- **What is followed.** The same holds for a name that leads to one that is not known. From a name in the text of such a function, the scan goes to
+  what an import of the name gives (`from m import x`, `import m`, `import a.b as c`) and to each name in an expression that is assigned to the name
+  alone, as in `env = Environment(autoescape=True, loader=FileSystemLoader('pages'))`. Each such import and assignment counts, not only the last one:
+  in the file, in a function that says `global`, in the function around the handler, in a function directly inside that one that says `nonlocal`, and in
+  the handler itself.
 - An import, a `def`, a `class`, a parameter and an assignment to one name make a name the function's own. It is not the one of the file. For any
   other binding in the function, such as a loop variable, a `with` target or `except ... as name`, the scan does not decide this, and the name keeps the gap.
 - The order of the statements does not count, and `del` counts too.
 - A name that is set by its text, as in `globals()['escape'] = raw`, is not noticed.
 - **Not covered: a name that the file only assigns**, such as a text, an object or a class of the file. When the file binds it again in another way,
   as in `PAGE, other = '<p>{{ q|safe }}</p>', 1`, the scan keeps the value that it read, without a gap. A record can then still be Protected.
-- **Not covered: an object that another function of the file makes under the same name**, as in `env = make()` where `make` assigns its own `env`.
-  The scan reads the settings of that `env`, but a name that is not known in `make` gives the route no gap. A record can then still be Protected.
+- **Not covered: every other way from a name that is not known to a value that the handler uses.** Examples are the result of a function that runs
+  while the file is loaded (`ALLOWED = load()`), an attribute of a class or an object (`Settings.ALLOWED`), an argument of the function around the
+  handler (`register(app, env)`), a value from `Depends`, a value that is stored in an object (`app.config['ENV'] = env`, `ALLOWED.update(names())`),
+  `import *`, `import a.b` without `as`, and a second name of a module (`x = m`, then `x.names()`). The route then has no `import_uncertain` for that
+  name, and a record can still be Protected.
+- A very long expression can take long to read when another function of the file uses a name of it for a value that leads to a name that is not known.
+  A sum of a thousand terms then takes several seconds.
 
-**Imports of everything.** `from a import *` counts as one more import of each name that `a` gives, and the rules above hold for it. `a` gives the names in
+**Imports of everything.** `from a import *` counts as one more import of each name that `a` gives, and the rules above hold for it,
+except the gaps for a name that a file binds again. `a` gives the names in
 its `__all__`. Without `__all__`, it gives each name that does not start with `_`, also those that it has from an `import *` itself. A package also gives
 a file of its own that `__all__` lists.
 

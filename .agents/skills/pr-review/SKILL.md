@@ -5,28 +5,16 @@ description: "Review a pull request, branch, or local diff once along two indepe
 
 # PR Review Skill
 
-## Mission
+## Purpose and scope
 
-Review a PR, branch, or local diff as an automated review pass along two independent axes:
+Assess a change once and report evidence, impact and checks for success.
+Only a fresh independent reviewer subagent can lead a counted pass. Author
+self-checks are advisory. Never repair the PR, approve, promote or merge it.
 
-- **Standards** — does the code conform to documented coding standards, test patterns, and architectural conventions?
-- **Spec** — does the code faithfully implement the originating specification, issue, or stated intent?
-
-A fresh independent reviewer subagent leads each counted pass. It keeps the axes
-separate and aggregates their reports. Reporting them separately prevents one axis from masking the other: code that follows every standard but
-implements the wrong thing is a Spec failure, not a pass. Code that does exactly what the issue asked but breaks the
-project's conventions is a Standards failure, not a pass.
-
-It can be used by the PR author during draft cleanup, or by a human reviewer evaluating someone else's PR.
-
-Actor boundary:
-
-- `pr-builder` drafts or updates the PR title/body from the author's evidence.
-- `pr-review` inspects the code, tests, evidence, and standards alignment. It may run on the author's own draft branch
-  or on someone else's submitted PR.
-- `pr-fix-findings` resolves the findings, and `pr-review-fix-loop` runs both until the draft is ready.
-
-This skill does not approve, merge, mark a PR ready, or replace human judgment.
+Report **Standards** (local conventions, quality and tests) and **Spec**
+(contract, issue or stated intent) separately. Check each even if the other
+passes. Use `pr-builder` for presentation, `pr-fix-findings` for the response
+and `pr-review-fix-loop` for coordination.
 
 ## One Pass At A Time
 

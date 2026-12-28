@@ -5,6 +5,12 @@ description: "Write or refine a standalone or initiative slice specification whe
 
 # Spec Builder Skill
 
+## Purpose and scope
+
+Choose the smallest sufficient contract. Write or revise one standalone
+or initiative specification when a tracked issue cannot carry the work.
+Leave sequencing across specs to the plan and implementation to delivery.
+
 Operational guidance for the agent. User-facing onboarding lives in `README.md`.
 
 ## Choose the implementation contract

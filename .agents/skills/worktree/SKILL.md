@@ -5,6 +5,13 @@ description: "Set up or manage worktrees for a Zazz-style repo; use when the use
 
 # Worktree Skill
 
+## Purpose and scope
+
+Set up, inspect or manage a bare Git repository with sibling worktrees
+using Worktrunk. Give command guidance or recover an interrupted setup.
+Advice alone authorizes no changes. Keep active checkouts and branches
+intact unless their owners explicitly authorize cleanup.
+
 ## Prerequisites
 
 This skill requires:
@@ -39,18 +46,8 @@ Before doing any work:
    - whether Worktrunk is installed
 6. Prefer the repo's existing declared pattern when it already matches the methodology. Do not "upgrade" a repo into the opinionated layout unless the user wants that change.
 
-## Purpose
-
-This skill exists to solve two related problems:
-
-1. How to establish a clean, opinionated bare-repo container with sibling worktrees.
-2. How to operate that layout safely over time with a consistent Worktrunk workflow.
-
-Its value is consistency, isolation, and recoverability. It helps teams keep one active deliverable or document effort per branch/worktree in the normal case, avoid naming patterns that fight the filesystem layout, and preserve a clear rollback path when execution goes wrong.
-
-It is also a convenience skill for humans. Most of the underlying work can be done directly by a human with the right commands; this skill exists to make that workflow easier for people who want the methodology behavior without having to remember or type every command themselves.
-
-That includes simple human requests such as "I need to review PR 193" or "create a deliverable worktree for me" where the skill can translate the request into the right Worktrunk flow and explain the next command or action clearly.
+Use the requested mode for command guidance, such as opening a review checkout.
+Explain the intended operation and recovery path before changing the layout.
 
 ## Methodology Alignment
 

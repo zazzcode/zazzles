@@ -5,6 +5,12 @@ description: "Create, draft, refine, or update a pull request title and body fro
 
 # PR Builder Skill
 
+## Purpose and scope
+
+Prepare or refresh a draft's title, body and reviewer checks from the
+actual diff and evidence. Report missing facts. Leave independent review,
+repairs and the Ready decision to the other PR skills.
+
 ## Startup Sequence
 
 Before drafting or updating PR content:

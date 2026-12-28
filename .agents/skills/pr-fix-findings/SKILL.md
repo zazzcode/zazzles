@@ -5,9 +5,12 @@ description: "Verify, fix or challenge existing PR feedback as the author or a n
 
 # Fix the findings of a review
 
-## Purpose
+## Purpose and scope
 
-Use this skill as the author or another agent outside the review team.
+Verify an existing review and answer each finding in a separate comment.
+The author or a non-reviewer can fix, choose an alternative or challenge
+with evidence. Never review your own repair or decide a disputed rejection.
+
 If you reviewed this PR independently, including either axis of any pass,
 stop and return it to the lead for reassignment. This applies even when
 asked directly to fix it. An author's self-check stays advisory.

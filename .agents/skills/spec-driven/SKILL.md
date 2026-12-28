@@ -5,8 +5,14 @@ description: "Apply the authorized implementation contract through delivery, ste
 
 # Spec-Driven Development
 
-Use this skill after the owner authorizes the work. Identify the governing contract
-from the project's standards. If a tracked issue suffices, apply the evidence, change
+## Purpose and scope
+
+Deliver the authorized part of an issue or specification and keep evidence
+current as the contract changes. Stop for unapproved scope changes. Initial
+specification authoring, independent PR review and human sign-off are separate.
+
+Identify the governing contract from the project's standards. If a tracked
+issue suffices, apply the evidence, change
 and review steps to that issue. Skip specification-only steps and catalog updates.
 For specification work, keep the assigned spec current and update recorded state
 in the project's index at handoff and merge.

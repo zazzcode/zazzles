@@ -5,19 +5,23 @@ description: "Lead or resume a draft through independent review passes, fixes an
 
 # Review and fix a draft pull request
 
-Use the four sibling skills together. [pr-builder](../pr-builder/SKILL.md) prepares the draft,
-[pr-review](../pr-review/SKILL.md) reports findings, [pr-fix-findings](../pr-fix-findings/SKILL.md)
-answers them, and this skill coordinates. Copy the complete directories, including briefs and templates.
-No other skill or documentation tree is required.
+## Purpose and scope
+
+Coordinate a draft through independent review, separate responses and
+verified readiness. Only the authorized lead promotes. Humans decide disputes
+and own approval and merge.
+
+Copy the four sibling folders in full. [pr-builder](../pr-builder/SKILL.md) drafts,
+[pr-review](../pr-review/SKILL.md) reports, [pr-fix-findings](../pr-fix-findings/SKILL.md)
+answers. No other skill or documentation tree is required.
 
 ## Project rules
 
-Read the project's instructions, PR standard and assigned contract when present.
-Use its PR service. GitHub and its draft flag below illustrate the required operations.
-Resolve the base, pass and attempt limits, required checks, authority to post and push,
-tracker, test protections, models, workflow evidence and who can mark Ready.
-Apply local requirements throughout, including on resume. Pass them to both axes and the fixer.
-If a declared requirement is unavailable, report the gap and keep the draft.
+Use the receiving project’s instructions, contract, PR service and standards.
+Resolve bases, pass and attempt limits, checks, post and push authority, tracker,
+test protections, models, evidence and Ready delegation. Apply these throughout,
+including on resume, and brief both axes and the fixer. Missing requirements hold the draft.
+GitHub illustrates the operations below.
 
 Use **four passes per PR** unless the project sets a different cap. Count a
 published complete review once. A restart, new commit or new lead never resets
@@ -37,8 +41,7 @@ the prepared text and missing steps. A local review cannot count as posted.
 | Reviewer | A different, fresh subagent for every pass | Reviews the whole change, checks earlier fixes and reports findings. Never writes or fixes the change |
 | Fixer | The author or another agent outside the review team | Resolves findings, tests, pushes and posts the outcome |
 
-Follow local escalation rules and select models explicitly when supported.
-Identify each agent by role, label and model. Keep comments public-safe.
+Select models explicitly when supported. Follow local escalation rules. Report each role, unique label and model in public-safe comments.
 
 ## Start
 

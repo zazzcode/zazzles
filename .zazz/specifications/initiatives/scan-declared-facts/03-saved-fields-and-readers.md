@@ -128,7 +128,7 @@ what the [data rule](../../../standards/scan-design.md#saved-records-are-contrac
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 03 | `scan-declared-facts-03-saved-fields` | `scan-declared-facts-02-standard` | 23 (the plan says 24) | 02 finished its review passes. 01 below it. [Start gates](#start-gates) | The same hand-made report through both readers gives the same entries | Both readers accept the fields. No scan writes them |
+| 03 | `scan-declared-facts-03-saved-fields` | `scan-declared-facts-02-standard` | 27 (the plan says 23) | 02 finished its review passes. 01 below it. [Start gates](#start-gates) | The same hand-made report through both readers gives the same entries | Both readers accept the fields. No scan writes them |
 
 | Path | | Reason |
 | --- | --- | --- |
@@ -156,7 +156,7 @@ what the [data rule](../../../standards/scan-design.md#saved-records-are-contrac
 | `.zazz/standards/code-structure.md` | Modified | One clause ([D-6](#d-6--the-documents)) |
 | `.zazz/specifications/index.md`, `.zazz/specifications/initiatives/scan-declared-facts/index.md`, this page | Modified | The state; the change log |
 
-**The diff may touch only these paths.** 23 counted files and two fixtures. No exception is planned.
+**The diff may touch only these paths.** 27 counted files and two fixtures: the table lists 28 paths, and `html.go` changes only if the template needs a function. The plan's 23 left out the three index and contract pages and one file of the views. 27 is far below `warn_files_per_pr`. No exception is planned.
 
 **Out of scope, and where it is built.**
 
@@ -178,7 +178,6 @@ what the [data rule](../../../standards/scan-design.md#saved-records-are-contrac
   ([review before stacking](../../../standards/pr-process.md#review-before-stacking)).
 - [Decision 1](implementation-plan.md#decisions-for-the-owner) is a yes. Without it 01 is not built, and 03 has nothing
   to refer to.
-- [OQ-1](#10-open-questions) is answered.
 - **If 01 changed `NameOrigin`, the saved words or the form of an ID in its review,** sections
   [D-1](#d-1--the-saved-types) and [D-2](#d-2--what-both-readers-check) of this page are brought into agreement first,
   with an entry in section 13.
@@ -245,18 +244,23 @@ first writer, adds it beside the code that sets it.
 **Decision.** The same rules in both readers, each with a rule name that the corpus uses. They are structure only
 ([S5](implementation-plan.md#s5--the-saved-fields)).
 
-"A saved word" is a text of 1 to 256 bytes without a control character. The limit keeps one entry on one line of the
-text view and keeps a damaged file from putting a page of text into a label.
+"A saved word" is a text of 1 to 256 bytes in which no character is a control character: none below U+0020, not
+U+007F, and none from U+0080 to U+009F. The limit keeps one entry on one line of the text view and keeps a damaged file
+from putting a page of text into a label. The readers count bytes. The schema's `maxLength` counts characters, so it is
+the weaker check, and the readers decide.
+
+**An optional text that is empty is read as absent.** Both readers decode `package`, `symbol` and `version` into a plain
+text, where `""` and a missing key are the same, and a writer leaves an empty one out. So `"package": ""` is accepted,
+and `fact_word` refuses an optional member only when it has text that is no saved word.
 
 | Rule | What is refused |
 | --- | --- |
 | `null` | `declared_facts: null`, `declared_fact_table: null`, `misses: null`. A writer leaves the key out |
 | `type` | A value of the wrong JSON type: an entry that is no object, a list that is no list, a count that is no integer |
 | `missing_member` | An entry without `id`, `kind`, `origin` or `at`. An origin without `ecosystem`, `namespace` or `proof`. An `also` entry without `package` or `at`. A table without `version`, `sha256` or `rows` |
-| `fact_word` | `id`, `kind`, `origin.ecosystem`, `origin.namespace` or `origin.proof` that is no saved word. `origin.package`, `origin.symbol`, `origin.version`, `also[].package` or `also[].version` that is present and no saved word |
-| `fact_place` | `at` without a file or with `start_line` 0, or a span that is not valid |
-| `file_bounds` | `at`, `origin.locked` or `also[].at` past the end of a file that `files` lists. This is the existing check of every span and evidence, which reaches the new members because they use the existing types |
-| `fact_evidence` | `origin.locked` or `also[].at` whose `sha256` is set and is not 64 lowercase hexadecimal characters, or differs from the digest that the report has for that file. This is the same existing check: it accepts an evidence without a digest, here as elsewhere |
+| `fact_word` | `id`, `kind`, `origin.ecosystem`, `origin.namespace` or `origin.proof` that is no saved word. `origin.package`, `origin.symbol`, `origin.version` or `also[].version` that has text and is no saved word. `also[].package` is required, so an empty one is refused as `missing_member` |
+| `fact_place` | What the new function decides, on a span that the existing walk let pass: an `at` that is all zero, or an `at` with a file and `start_line` 0 |
+| `source_evidence` | The existing check of every span and evidence, unchanged, which reaches the new members because they use the existing types: `at`, `origin.locked` or `also[].at` with a span that is not valid, with lines and no file, or past the end of a file that `files` lists; an evidence whose `sha256` is set and is not 64 lowercase hexadecimal characters, or differs from the digest that the report has for that file. It accepts an evidence without a digest, here as elsewhere |
 | `fact_twice` | Two entries of one record with the same `id` |
 | `table_shape` | `version` below 1, `rows` below 0, `sha256` that is not 64 lowercase hexadecimal characters |
 | `miss_count` | A key of `misses` that is no saved word, or a count below 1 |
@@ -268,10 +272,16 @@ text view and keeps a damaged file from putting a page of text into a label.
 - A record with entries in a report without `declared_fact_table`, and a table without any entry. The readers tie the
   two fields to each other by no rule: fewer rules, and [D-4](#d-4--the-line-in-the-report) handles the first case.
 - An `id` that no row of this build has, and a `sha256` of another table. A reader does not know the table.
-- An entry whose `id` does not fit its `origin`. A reader does not build IDs. "Accepts a consistently edited report" is
-  no finding ([what the readers check](../../../architecture/saved-results.md#what-the-readers-check)).
+- An entry whose `id` does not fit its `origin`. A reader does not build IDs and does not know the table. Such an
+  entry is a mixed-up record, so no view describes it: [D-4](#d-4--the-line-in-the-report) gives it the plain line.
 - An empty `declared_facts` list and an empty `misses` object. A writer writes neither.
 - A key that no build writes, such as `module` today. Both readers ignore an unknown key, here as elsewhere.
+
+**Which check answers first, and with which error.** In both readers the walk over every span and evidence runs before
+the new function. So a damaged span is refused by the walk, and `fact_place` sees only what the walk accepts. The Agent's
+walk has one error for all its cases ("saved source evidence disagrees with file inventory", *code*:
+`validateNativeEvidence`). The scanner's walk has several. That is why the corpus has one rule, `source_evidence`, for
+all of them: each reader's test maps that rule to the set of errors of its own walk, and every other rule to one error.
 
 **No message holds a part of the file,** as for every other check: the field and the reason only.
 
@@ -284,7 +294,7 @@ text view and keeps a damaged file from putting a page of text into a label.
 | Types | `analysis.DeclaredFactRef`, `DeclaredFactTable`, `NameOrigin`, `PackageAt` | Unexported copies in `wire_declared_facts.go`, with the Agent's `span` and `evidence` types |
 | The bytes: `null`, `type`, `missing_member` | `savedRequired` gets the required members of the four types. `savedFieldRequired` gets `declared_fact_table` for the report, `declared_facts` for a use and `misses` for the table | The required members and `nativeNonNullIfPresent` in `wire_native.go`, with the same keys |
 | The rules of the table above | `ValidateDeclaredFacts(r *AnalysisReport) error`, called in `ValidateSaved` after the check of the sensitive-field entries. Its errors start with `declared_fact_table.` or `uses[i].declared_facts[j].` | `validateDeclaredFacts(r report) error`, called in `index` after the check of the sensitive-field summary. Its errors start with `invalid_schema:` |
-| `file_bounds`, the digest of an evidence | `validateSavedEvidence`, unchanged | `validateNativeEvidence`, unchanged |
+| `source_evidence` | `validateSavedEvidence`, unchanged | `validateNativeEvidence`, unchanged |
 
 **Why the Agent's types are copies.** The installed tools read a bundle without the scanner, so the Agent shares no type
 of the report ([the two readers](../../../architecture/saved-results.md#the-two-readers)). Only a module-root package
@@ -296,7 +306,7 @@ an abstraction for one use. The corpus keeps the copies equal.
 
 **The existing evidence walk must reach the new members.** That holds when the Agent's copies use the types `span` and
 `evidence` and the scanner's use `Span` and `Evidence`. The corpus case "lines past the end of the file" proves it for
-each of the three places.
+each of the three places, under the rule `source_evidence`.
 
 ### D-4 · The line in the report
 
@@ -304,24 +314,26 @@ each of the three places.
 describe as crediting, and one plain line for each entry that they cannot describe. The words about what a row states
 come from the row of this build ([S5](implementation-plan.md#s5--the-saved-fields)).
 
-**The plan does not say what a view shows for a report of another table.** A saved report can come from a build whose
+**A report of another table gets the plain line,** as [S5](implementation-plan.md#s5--the-saved-fields) now says. A saved report can come from a build whose
 table differs: a row was added, or a range was widened after a new check. `schema_version` does not change with the
 table. Describing such an entry with this build's row would state a range that the scan did not use
 ([invariant 7](#2-invariants)). So the line has two forms:
 
 | The report's `declared_fact_table.sha256` | The entry's `id` | The line |
 | --- | --- | --- |
-| Equals `DeclaredFactsDigest()` of this build | A row of this build that credits | **Described:** the package, the namespace and the symbol, the version, what the row states, the checked range, and the place `at`. All but the statement and the range come from the saved entry |
+| Equals `DeclaredFactsDigest()` of this build | A row of this build that credits, **and the entry fits it:** the row's ecosystem, package, namespace, symbol and kind word equal the entry's `origin.ecosystem`, `origin.package`, `origin.namespace`, `origin.symbol` and `kind` | **Described:** the package, the namespace and the symbol, the version, what the row states, the checked range, and the place `at`. All but the statement and the range come from the saved entry |
 | Equals it | A row of this build that only adds | No line. [S5](implementation-plan.md#s5--the-saved-fields) asks for crediting facts only. No such row exists before the first adding kind |
-| Differs, or the report has no `declared_fact_table`, or no row has the ID | Any | **Plain:** the saved `id`, the version and the place, and the words "from another table of declared facts; this build does not describe it" |
+| Differs, or the report has no `declared_fact_table`, or no row has the ID, or the entry does not fit the row of its ID | Any | **Plain:** the saved `id`, the version and the place, and the words "from another table of declared facts; this build does not describe it" |
 
 *Rejected:* saving the statement in every entry. It would copy the row into each record of a render, and the plan says
 that the text comes from the row. *Rejected:* a described line whenever a row has the ID. It is wrong for a report
 whose table had another range.
 
-**One function describes a row.** `scan/internal/analysispacks` gets one exported function (*new*; the name is the
-builder's, `DescribeDeclaredFact` here) that takes an ID and returns what the row states in one sentence, its checked
-range, whether it credits, and whether the ID is a row. It uses the unexported sentence that the generated page of 01
+**One function describes an entry.** `scan/internal/analysispacks` gets one exported function (*new*; the name is the
+builder's, `DescribeDeclaredFact` here) that takes a saved entry and returns what its row states in one sentence, the
+checked range, whether the row credits, and whether this build has a row with that ID that the entry fits. The
+comparison of the entry with the row stands there, once, beside the code that builds an ID. Without it a changed `id`
+would join one row's statement to another name's symbol ([invariant 7](#2-invariants)). It uses the unexported sentence that the generated page of 01
 uses, so the page and the report say the same words. `scan/internal/report` imports `analysispacks` already (*code*:
 `strategy.go`).
 
@@ -364,11 +376,15 @@ on the day 03 merges: the fields are accepted, and no scan writes them yet.
 | Document | Change |
 | --- | --- |
 | `docs/scan/schema/zazzles.scan.findings.v4.schema.json` | `declared_fact_table` at the top level and `declared_facts` on a use, each with a `$ref` to a new definition. The definitions state the required members and the forms of [D-2](#d-2--what-both-readers-check) that the schema's keyword subset can state. `kind`, `ecosystem`, `namespace` and `proof` are plain strings, not an `enum`: a word that a build does not know is kept. No definition is closed with `additionalProperties: false` |
-| `docs/scan/findings-schema.md` | A section "Declared facts" after "List of sensitive field names": the two fields, a table of the members as [D-1](#d-1--the-saved-types) gives them, the example of [the saved result](../../../proposals/unread-code-facts-implementation.md#the-saved-result-the-report-and-the-agent), what the readers check, and that a word a reader does not know is kept. It says that the fields are absent in a report of a scan that used no row |
+| `docs/scan/findings-schema.md` | A section "Declared facts" after "List of sensitive field names": the two fields, a table of the members as [D-1](#d-1--the-saved-types) gives them, one complete example entry, what the readers check, and that a word a reader does not know is kept. It says that the fields are absent in a report of a scan that used no row |
 | `docs/scan/interpreting-results.md` | Two sentences in "Locations and evidence": a record lists the declared facts that the scanner used for it, and the report shows a line for each. The list does not say that the result rests on them alone. A link to the section of the schema page. No link to `docs/scan/declared-facts.md`: 04 adds the first link to that page |
 | `.zazz/architecture/saved-results.md` | The section "Declared facts" after "List of sensitive field names", with the [proposed text](../../../proposals/unread-code-facts-implementation.md#zazzarchitecturesaved-resultsmd-and-decisionsmd), and after it: the two functions of [D-3](#d-3--where-the-checks-live), the corpus, and the two forms of the line with the reason |
 | `.zazz/architecture/decisions.md` | The item of the proposed text in "What must not break". It is true on the day of 03: no reader uses a row yet, so no entry is owed |
 | `.zazz/standards/code-structure.md` | In "1. Package layout", in the rule on declared facts that 02 landed: the sentence "What a reader hands to the lookup and the origin of a name live in `scan/internal/analysis`" gets the saved reference, as the proposed text has it: "What a reader hands to the lookup, the origin of a name and the saved reference to a row live in `scan/internal/analysis`." Nothing else of that rule changes. The builder reads the sentence as 02 left it |
+
+**The example of the schema page is a complete entry.** The proposal's example is abbreviated: its `at` has no byte
+members and its `locked.span` has only a file, and both readers require all five members of a span. The page shows the
+example entry of the corpus in full, and a test holds the two equal.
 
 **The guide is checked by a reader who did not write it.** One agent that did not write the pages takes the hand-made
 report of `TestDeclaredFactLines`, opens its HTML and its JSON, and answers from the two user pages alone: which row,
@@ -482,20 +498,20 @@ helper of the test that adds the fields at a line that the capture has.
 | # | Criterion | Test or check |
 | ---: | --- | --- |
 | 1 | The two types and the two fields exist with the member names of [D-1](#d-1--the-saved-types). A report with neither field encodes to the same bytes as before: the capture, read and written again, is byte-equal with and without this change | `TestDeclaredFactsReaders` (scanner), case "no fields" |
-| 2 | **Both readers accept** each valid case of the corpus: the example entry; an entry with an `also` package; two entries of different rows in one record; entries in two records; a table with and without `misses`; an entry whose `kind`, `ecosystem`, `namespace` and `proof` are words that no build knows; a miss reason that no build knows; entries without a table; a table without entries; an `id` that no row has; an unknown key inside an entry | `TestDeclaredFactsReaders` in `scan/internal/analysis` and in `agent/internal/codescan` |
-| 3 | **Both readers refuse** each invalid case, one changed field at a time, by the rule that the case names: every rule of [D-2](#d-2--what-both-readers-check) has at least one case, and `missing_member` has one for each required member. Each reader's test maps the rule to the error of its own check, and fails when a case is refused by another rule or a rule has no case | The same two tests |
-| 4 | `file_bounds` has three cases: `at`, `origin.locked` and `also[].at`, each past the end of a file that `files` lists. Both readers refuse each | The same two tests |
+| 2 | **Both readers accept** each valid case of the corpus: the example entry; an entry with an `also` package; two entries of different rows in one record; entries in two records; a table with and without `misses`; an entry whose `kind`, `ecosystem`, `namespace` and `proof` are words that no build knows; a miss reason that no build knows; entries without a table; a table without entries; an `id` that no row has; an `id` of one row with the origin of another; `"package": ""`; an unknown key inside an entry | `TestDeclaredFactsReaders` in `scan/internal/analysis` and in `agent/internal/codescan` |
+| 3 | **Both readers refuse** each invalid case, one changed field at a time, by the rule that the case names: every rule of [D-2](#d-2--what-both-readers-check) has at least one case, and `missing_member` has one for each required member. Each reader's test maps a rule to the error of its own check, and `source_evidence` to the set of errors of its own walk. It fails when a case is refused by an error of another rule, or a rule has no case | The same two tests |
+| 4 | `source_evidence` has a case past the end of a file that `files` lists for each of `at`, `origin.locked` and `also[].at`, a case of an `at` with lines and no file, and a case of a digest that differs from the file's. Both readers refuse each. `fact_place` has two cases: an `at` that is all zero, and an `at` with a file and `start_line` 0 | The same two tests |
 | 5 | **The readers agree on the entries.** For each valid case, each reader's test writes what its reader returned in one canonical JSON form: for each record its entries in order, with `id`, `kind`, every member of `origin` and `at`, and the table with its `misses`. Both compare it with the one file `scan/cli/testdata/declared-facts/entries.json`. So the two readers return the same entries, and a reader that drops or changes a member fails its own test | `TestDeclaredFactsReaders` in both packages |
-| 6 | **The schema.** The published schema accepts every valid case and refuses every invalid case that the corpus marks with `"schema": "reject"`. The cases that only a reader can refuse (`fact_twice`, `file_bounds`, a digest that differs from the file's) are not marked. `TestSavedReportSchema` passes unchanged | `TestDeclaredFactsReaders` (scanner), with `checkSchemaValue` |
+| 6 | **The schema.** The published schema accepts every valid case and refuses every invalid case that the corpus marks with `"schema": "reject"`. The cases that only a reader can refuse (`fact_twice`, the bounds of a file, a digest that differs from the file's, a word that is too long in bytes only) are not marked. `TestSavedReportSchema` passes unchanged | `TestDeclaredFactsReaders` (scanner), with `checkSchemaValue` |
 | 7 | **The described line.** For a report whose table has `DeclaredFactsDigest()` and whose record has the example entry, the text view has the line `declared-fact=composer/twig/twig/template_filter/length/writes version=3.21.1 at=<file>:<line> states="…" checked=">=3.21.1 <3.31.2"`, where the statement is the sentence of the row, and the HTML has one paragraph with `data-declared-fact` equal to the ID and `data-described="yes"`, which holds the package, the symbol, the version, the statement, the range and the place. The same holds through `Text` and `HTML` of a fresh report and through `PrepareSaved` | `TestDeclaredFactLines` |
-| 8 | **The plain line.** With another `sha256` in the table, with no table, and with an `id` that no row has, each view has the line with `described=no` and `data-described="no"`, the saved ID, the version and the place, and no statement and no range of this build | `TestDeclaredFactLines` |
+| 8 | **The plain line.** With another `sha256` in the table, with no table, with an `id` that no row has, and with the ID of the row of `length` on an entry whose origin has the symbol `date`, each view has the line with `described=no` and `data-described="no"`, the saved ID, the version and the place, and no statement and no range of this build | `TestDeclaredFactLines` |
 | 9 | **Untrusted text.** An entry whose `id` and `origin.package` hold `<script>` and `"` is accepted by both readers, and the HTML holds them only escaped. The text view keeps the entry on one line | `TestDeclaredFactLines` |
 | 10 | **No record stands for another.** On a card with two records that are equal except for their declared facts, each record prints its own line, and neither is printed as "same as" the other. Two records with equal lists still fold as before | `TestDeclaredFactLines` |
-| 11 | The function that describes a row returns, for each row of `DeclaredFacts()`, a statement that is not empty, the row's range and `Credits()`, and "no row" for an unknown ID. The statement of each shipped row stands word for word in `docs/scan/declared-facts.md` | `TestDescribeDeclaredFact` in `scan/internal/analysispacks` |
+| 11 | The function that describes an entry returns, for an entry made from each row of `DeclaredFacts()`, a statement that is not empty, the row's range and `Credits()`. It returns "no row" for an unknown ID, and for an entry whose ecosystem, package, namespace, symbol or kind differs from the row of its ID, one member at a time. The statement of each shipped row stands word for word in `docs/scan/declared-facts.md` | `TestDescribeDeclaredFact` in `scan/internal/analysispacks` |
 | 12 | **Nothing else changes.** For each use with components of one scanned fixture, `Preview` and `EquivalenceSignature` give the same bytes with and without entries on the use. The Use IDs and, after `Enrich`, the Finding IDs are equal. The SARIF of the hand-made report equals the SARIF without the fields, byte for byte. `rg -n 'DeclaredFacts\s*=\|DeclaredFactTable\s*=\|DeclaredFacts:\|DeclaredFactTable:' --glob '*.go' --glob '!*_test.go' scan agent internal cmd` finds no place that sets a field. `git diff --name-status <tip of 02>...HEAD` shows no existing test file, no existing file under a `testdata/` folder and no file under `docs/samples/` | `TestDeclaredFactsChangeNoRequest`, `TestDeclaredFactLines`, the two commands |
 | 13 | **The Agent shows nothing new.** For the capture with and without the fields, the Agent's index of records and the packets that it builds are byte-equal | `TestDeclaredFactsShowNothing` in `agent/internal/codescan` |
-| 14 | The documents say what [D-6](#d-6--the-documents) lists. Each member name in `docs/scan/findings-schema.md` is a member of the schema and of the Go type, and the other way round. The walk through the guide gave the four answers | Review against D-6; the walk's answers in the pull request |
-| 15 | `go test ./... -count=1` passes with no golden file changed. `go test -race ./scan/internal/analysis ./scan/internal/analysispacks ./scan/internal/report ./scan/cli ./agent/internal/codescan -count=1`, `go vet ./...`, `gofmt -l` on the changed Go files, `go run ./tools/mdlint -base <tip of 02>` and `go test ./tools/docguard -count=1` are clean. `go run ./tools/prsize -base <tip of 02>` is at or near 23 | The commands |
+| 14 | The documents say what [D-6](#d-6--the-documents) lists. Each member name in `docs/scan/findings-schema.md` is a member of the schema and of the Go type, and the other way round. The first `json` block of the section "Declared facts" equals the example entry that the test helper builds, which both readers accept inside the capture. The walk through the guide gave the four answers | `TestDeclaredFactsReaders` (scanner) for the example; review against D-6; the walk's answers in the pull request |
+| 15 | `go test ./... -count=1` passes with no golden file changed. `go test -race ./scan/internal/analysis ./scan/internal/analysispacks ./scan/internal/report ./scan/cli ./agent/internal/codescan -count=1`, `go vet ./...`, `gofmt -l` on the changed Go files, `go run ./tools/mdlint -base <tip of 02>` and `go test ./tools/docguard -count=1` are clean. `go run ./tools/prsize -base <tip of 02>` is at or near 27 | The commands |
 | 16 | **Each condition is covered.** Each line of the [mutation table](#7-test-strategy) was taken out once, alone, and the named case failed for that reason | The list in the pull request |
 | 17 | **The combined head.** If 01 changed after this contract was written, the tests of criteria 2 to 5 ran again on the head that has that change, before 04 starts ([the prerequisite](implementation-plan.md#the-combined-check)) | The run log |
 
@@ -506,7 +522,7 @@ change alert and names its tests as new coverage.
 
 | Test | Layer | What it proves |
 | --- | --- | --- |
-| `TestDeclaredFactsReaders`, scanner | Reader, corpus | Criteria 1 to 6 |
+| `TestDeclaredFactsReaders`, scanner | Reader, corpus | Criteria 1 to 6, and the example of criterion 14 |
 | `TestDeclaredFactsReaders`, Agent | Reader, the same corpus and the same expected entries | Criteria 2 to 5. Go's rule for `internal` packages keeps one test from importing both readers, so the shared file is what joins them |
 | `TestDeclaredFactLines` | Views, on hand-made reports | Criteria 7 to 10, and SARIF of 12 |
 | `TestDescribeDeclaredFact` | Unit | Criterion 11 |
@@ -536,6 +552,7 @@ tests, and criterion 10 covers the fold with a report of its own.
 | A key in the non-null list of one reader | The `null` case of that reader |
 | The Agent's copy uses another type than `evidence` for `origin.locked` | Criterion 4, the Agent's side |
 | The comparison of the table's digest in the line | Criterion 8, "another `sha256`" |
+| The comparison of the entry with its row | Criteria 8 and 11, the entry with another symbol |
 | The check that the row credits | `TestDeclaredFactLines`, with a row of the test that does not credit, if the function that describes a row can be given one; otherwise this line is recorded as not reachable before the first adding kind |
 | `u.DeclaredFacts` in the key of `recordBlocks` | Criterion 10 |
 
@@ -602,9 +619,10 @@ func validateDeclaredFacts(r report) error
 
 // scan/internal/analysispacks/declared_facts.go
 
-// DescribeDeclaredFact says what the row with id states, for which range it was checked and
-// whether it credits. ok is false when this build has no such row.
-func DescribeDeclaredFact(id string) (states, versions string, credits, ok bool)
+// DescribeDeclaredFact says what the row of a saved entry states, for which range it was checked
+// and whether it credits. ok is false when this build has no row with the entry's ID, or the
+// entry's ecosystem, package, namespace, symbol or kind is not that row's.
+func DescribeDeclaredFact(entry analysis.DeclaredFactRef) (states, versions string, credits, ok bool)
 
 // scan/internal/report/declared_facts.go
 
@@ -639,18 +657,13 @@ The skeletons fix the shapes. Bodies and helper names are the builder's.
 The plan has [every decision for the owner](implementation-plan.md#decisions-for-the-owner) once. Those that block 03 are
 its [start gates](#start-gates).
 
-**OQ-1, for the owner: the line for a report of another table.** [D-4](#d-4--the-line-in-the-report) shows a plain
-line, without this build's words, when the report's table is not this build's. The plan says only that "the text comes
-from the row". *Recommendation:* confirm. The other way, to describe every entry whose ID this build has, is one
-condition less and can state a checked range that the scan did not use.
+**None is open.** The three questions of the first draft are settled in the plan as this page has them:
 
-**OQ-2, for the lead: no rule ties the two fields.** [D-2](#d-2--what-both-readers-check) lets a reader accept entries
-in a report without `declared_fact_table`. *Recommendation:* confirm. A rule "entries need the table" is cheap, and it
-would be one more rule that both readers and 04 must keep equal. If the lead wants it, it is one row in D-2 and one case
-in the corpus.
-
-**OQ-3, for the lead: who sets `version`.** 03 defines the member and leaves its constant to 04, the first writer
-([D-1](#d-1--the-saved-types)). *Recommendation:* confirm, and tell the writer of the contract of 04.
+| Question | Settled by |
+| --- | --- |
+| The line for a report of another table: plain, not described | [S5](implementation-plan.md#s5--the-saved-fields) |
+| No rule ties the two fields to each other | [S4](implementation-plan.md#s4--a-miss-is-never-silent) and S5 |
+| 04 writes the summary and defines the constant of `version`, which is 1 | S4 and S5 |
 
 ## 11. Run log
 
@@ -676,7 +689,7 @@ questions bind this work), .zazz/standards/agent-execution.md, section 1 of the 
 .zazz/architecture/saved-results.md. Then read sections "01" and "03" of
 .zazz/ephemeral/scan-declared-facts-run-log.md.
 
-1. Stop if a start gate of section 3 or a question of section 10 has no answer. Compare analysis.NameOrigin as 01
+1. Stop if a start gate of section 3 has no answer. Compare analysis.NameOrigin as 01
    built it with D-1 of the contract. If they differ, stop and report. Log the answers.
 2. Look the file list of section 3 up in .zazz/standards/index.yaml.
 3. Work through section 8 in order, test first: the corpus, the scanner's reader, the schema, the Agent's reader,
@@ -706,4 +719,14 @@ questions bind this work), .zazz/standards/agent-execution.md, section 1 of the 
 
 ## 13. Implementation and review change log
 
-No changes recorded. Delete this line when adding the first entry.
+**2026-12-28, review pass 1 and the reconciled plan** (one independent reviewer, model: Opus; repaired by the author,
+model: Fable, on the lead's instruction). Before approval and before any build.
+
+| Finding | Section | Change | Reason |
+| --- | --- | --- | --- |
+| S1A-06 | D-2, criterion 2 | An empty optional text is read as absent; a valid case for it | Both readers decode to a plain text and cannot tell the two apart |
+| S1A-07 | D-2, D-3, criteria 3, 4 and 6 | One rule `source_evidence` for the existing walk; `fact_place` is only what the new function decides | The Agent's walk has one error for all its cases, and it runs first |
+| S1A-08 | D-2, D-4, criteria 8 and 11, section 8 | The function takes the entry and describes it only when it fits its row | A changed `id` would have joined one row's words to another name |
+| S1A-09 | D-6, criterion 14 | The schema page shows a complete entry, held equal to the corpus by a test | The proposal's example would be refused by both readers |
+| S1A-10 | Section 3, criterion 15, D-2 | 27 counted files; a control character and the byte limit are defined | The first count left out four files |
+| The reconciled plan | D-4, start gates, section 10 | No open question | S4 and S5 settle all three |

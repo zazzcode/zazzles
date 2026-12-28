@@ -20,6 +20,7 @@ generated page, the JSON export and the check script
 [4 Decisions](#4-decisions): [types](#d-1--what-01-builds-of-the-types) · [lookup](#d-2--the-lookup-step-by-step) ·
 [versions](#d-3--versions-and-ranges) · [rows](#d-4--the-seven-rows) · [validity](#d-5--what-a-row-may-not-hold) ·
 [export](#d-6--the-export-the-digest-and-the-page) · [check script](#d-7--the-check-script) ·
+[the folders](#the-folders-of-the-check) ·
 [seam](#the-seam-what-later-deliverables-rely-on) · [conditionals](#language-specific-conditionals) ·
 [five questions](#the-five-questions) · [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) ·
 [7 Tests](#7-test-strategy) · [8 Sequence](#8-execution-sequence) · [9 Done](#9-definition-of-done) ·
@@ -44,7 +45,8 @@ its checked versions and its source. Every later deliverable needs that place.
 
 A typed table of rows exists in `scan/internal/analysispacks`, with one lookup. A reader hands in what it has for a name:
 the language group, the namespace, the symbol, the proof, and one function about the packages of the owning project. The
-lookup returns the row and the origin of the name, or one of six reasons for nothing. Seven rows of the kind `writes`
+lookup returns the row and the origin of the name, or one of six reasons for nothing, and for three of them the
+package that it failed on. Seven rows of the kind `writes`
 are in the table, each checked again against the real library. A generated page lists them for a person who does not
 read Go, and a JSON export feeds the check script.
 
@@ -163,8 +165,10 @@ get new files only: no existing Go file changes.
 - The owner approved the plan and this contract.
 - [Decisions 1, 2, 3, 4, 5 and 13](implementation-plan.md#decisions-for-the-owner) are answered with yes. Decision 1
   blocks 01 because all seven rows credit.
-- [OQ-1](#10-open-questions) is answered: the folders with the packages exist on the computer, or the owner allowed the
-  download.
+- [Decision 25](implementation-plan.md#decisions-for-the-owner) blocks nothing here: 01 creates the table of
+  `TestDeclaredFactsCount`. It decides how each later row edits that table.
+- [The folders of the check](#the-folders-of-the-check) are on the computer with the versions named there. If one is
+  missing, [decision 20](implementation-plan.md#decisions-for-the-owner) is answered with yes before the download.
 
 **If decision 2 or 5 is a no,** this contract is not built as written. The plan then says: the order becomes 07, 01, 02,
 03, 08, and 01 keeps the types, the lookup and the row tests and takes its first rows, of the kind `encodes`, from the
@@ -203,9 +207,10 @@ In `scan/internal/analysispacks/declared_facts.go`:
 | `FactKind` with `FactWrites`, its `String` (`writes`) and `Credits` | Yes. `Credits` returns true for `FactWrites`. The lookup asks it in step 4, so that the first adding kind changes no line of the version step |
 | `WritesOutput` with `WritesText` | Yes. Its word in the export is `text` |
 | `CheckHow` with `CheckRun` and `CheckSource`; `FactCheck` | Yes. The words are `run` and `source` |
-| `FactPackage` with `Package`, `Versions`, `IfLocked` | Yes |
+| `FactPackage` with `Package`, `Versions`, `Checked`, `IfLocked` | Yes. `Checked` has the versions of that package that the check covered, in the form of `FactCheck.Versions`. It is this contract's addition to the sketch: without it rule 8 could not cover an `Also` range |
 | `DeclaredFact` with `Ecosystem`, `Package`, `Versions`, `Also`, `Namespace`, `Symbol`, `Kind`, `Output`, `Source`, `Check`, `Limit`, and the method `ID` | Yes |
 | `FactMiss` with `MissNone`, `MissNoRow`, `MissNoProof`, `MissNotLocked`, `MissNoVersion`, `MissOutsideRange`, `MissAmbiguous`, and `String` | Yes |
+| `FactMissDetail` with `Ecosystem`, `Package`, `Versions`, `Locked` | Yes ([D-2](#d-2--the-lookup-step-by-step)) |
 | `FactFor`, `DeclaredFacts`, `DeclaredFactsDigest` | Yes |
 | `declaredFactFiles`, `factsPHPTwig`, `factsPHPSymfony` | Yes |
 
@@ -217,9 +222,10 @@ parts: `composer/twig/twig/template_filter/length/writes`. Nobody types an ID.
 
 ### D-2 · The lookup, step by step
 
-`FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)` follows
-[S2](implementation-plan.md#s2--the-lookup). This table is the contract of each step in 01. With any miss the row and the
-origin are their zero values.
+`FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss, FactMissDetail)` follows
+[S2](implementation-plan.md#s2--the-lookup). This table is the contract of each step in 01. **With any miss the row and
+the origin are their zero values,** so a caller that ignores the miss cannot credit. With `MissNone` the detail is its
+zero value.
 
 | Step | Rule | Result when it fails |
 | ---: | --- | --- |
@@ -230,7 +236,7 @@ origin are their zero values.
 | 4a | When `kind.Credits()`: the kept package has a version | `no_version` |
 | 4b | The version is inside the row's `Versions` | `outside_range` |
 | 4c | For each entry of `Also`, ask `ref.Package`. An entry with `IfLocked` that the project does not have is skipped. Every other entry needs a version (`no_version`) inside its own range (`outside_range`) | As named. An entry without `IfLocked` that the project does not have: `no_version` |
-| 5 | Return the row and the origin: the ecosystem and the package of the row; the namespace, the symbol and the proof of the reference; the version without a leading `v`; `Locked` is the `At` of the answer; `Also` has one `PackageAt` for each entry that was checked, in the order of the row | |
+| 5 | Return the row and the origin: the ecosystem and the package of the row; the namespace, the symbol and the proof of the reference; the version without a leading `v`; `Locked` is the `At` of the answer; `Also` has one `PackageAt` for each entry that was checked, in the order of the row, each with its version without a leading `v` | |
 
 - **The order of the reasons is fixed** by the order of the steps. A reference with the proof `language` for a package
   row gets `no_proof`, whatever the project locks.
@@ -239,9 +245,33 @@ origin are their zero values.
   ([S7](implementation-plan.md#s7--binding-in-a-reader)).
 - **A key with a language row and a package row at once** cannot exist: [D-5](#d-5--what-a-row-may-not-hold) refuses it.
 - **The exception of step 3 for an adding kind is not built** ([S2](implementation-plan.md#s2--the-lookup)).
-- **The reason for a missing `Also` package** is this contract's reading. The design says "the same holds for each
-  package in `Also`" and names no word for a package that is not there. `no_version` is the word of "the version must
-  be there". No shipped row of 01 reaches the case: the only `Also` entry has `IfLocked`.
+- **A missing `Also` package without `IfLocked` gives `no_version`,** as [S2](implementation-plan.md#s2--the-lookup)
+  settles. No shipped row of 01 reaches the case: the only `Also` entry has `IfLocked`.
+
+**The detail of a miss.** A reader must be able to say which package a credit failed on, without a table of its own.
+
+```go
+// FactMissDetail names the package that a lookup failed on. It is no fact.
+type FactMissDetail struct {
+	Ecosystem string // of the failing package
+	Package   string // the row's package, or a package of its Also list
+	Versions  string // the checked range of that package
+	Locked    string // what the project locks, without a leading v; "" when it has no version
+}
+```
+
+| Reason | Detail |
+| --- | --- |
+| `no_row`, `no_proof`, `ambiguous` | The zero value |
+| `not_locked` | With exactly one row for the key: its package and range, `Locked` empty. With more rows: the zero value, because no one package failed |
+| `no_version` | The package that has no version: the row's own, or the `Also` entry. `Locked` is empty |
+| `outside_range` | The package whose version is outside, with its own range, and `Locked` as the project has it. For `csrf_token` in a project that locks `symfony/form` outside its range, the detail names `symfony/form`, not the bridge |
+
+- **This differs from the plan's [S2](implementation-plan.md#s2--the-lookup) as committed at `5c0e1aa4b`,** which returns
+  the candidate row with these three reasons. The lead ruled on 2026-12-28 that the row stays empty and a detail is
+  returned, and the plan is brought into agreement. A full crediting row beside a miss is one ignored return value away
+  from a wrong credit, and the row cannot say which of its packages failed.
+- The detail carries no kind, no output and no origin. Nothing can be credited from it.
 
 **The index.** The rows are put into a map once, with `sync.OnceValue`. The test of the lookup must be able to run the
 same steps on rows of its own: one unexported function takes the list of files and returns the index, and one takes an
@@ -281,7 +311,7 @@ that run.
 | | `twig/twig` | `>=3.21.1 <3.31.2` | `template_filter` | `url_encode` | | Source and run, both versions |
 | `declared_facts_php_symfony.go` | `symfony/twig-bridge` | `>=6.4.22 <6.4.52` | `template_function` | `asset` | | Source, 6.4.22 and 6.4.51 |
 | | `symfony/twig-bridge` | `>=6.4.22 <6.4.52` | `template_function` | `absolute_url` | | Source, both versions |
-| | `symfony/twig-bridge` | `>=6.4.22 <6.4.52` | `template_function` | `csrf_token` | `symfony/form`, `>=6.4.22 <6.4.53`, `IfLocked` | Source, both versions; `symfony/form` at 6.4.22 and 6.4.52 |
+| | `symfony/twig-bridge` | `>=6.4.22 <6.4.52` | `template_function` | `csrf_token` | `symfony/form`, `>=6.4.22 <6.4.53`, `Checked` `6.4.22, 6.4.52`, `IfLocked` | Source, both versions; `symfony/form` at 6.4.22 and 6.4.52 |
 
 - **The source** of a row is the public address of the tagged file that registers the name. The proposal wrote its
   addresses from the package names and did not open them. The builder checks each against the file in the package folder
@@ -310,16 +340,16 @@ fields that 01 builds:
 | 5 | A row sets the fields of its kind and no other | A row of `writes` without `Output` |
 | 6 | A crediting row has a source and a check with `How`, `Versions` and a date of the form `YYYY-MM-DD` | A row of `writes` without `Source`; one without `Check` |
 | 7 | A crediting row of a package has a range that parses and that holds every version of its check | `>=3.21.1 <3.31.2` with the check `3.20.0` |
-| 8 | **The ends of the range are the checked ends.** With `>=A <B`: `A` is the lowest checked version, and `B` is the highest checked version with its last number raised by one. With `=A`: `A` is the one checked version | `>=3.21.1 <4.0.0` with the check `3.21.1, 3.31.1` |
-| 9 | Each entry of `Also` has a package and a range that parses, and names another package than the row | An entry without a range |
+| 8 | **The ends of the range are the checked ends.** With `>=A <B`: `A` is the lowest checked version, and `B` is the highest checked version with its last number raised by one. With `=A`: `A` is the one checked version. The rule holds for the row's own range with `Check.Versions`, and for each `Also` entry with its `Checked` | `>=3.21.1 <4.0.0` with the check `3.21.1, 3.31.1`; an `Also` entry `>=6.4.22 <7.0.0` with `Checked` `6.4.22, 6.4.52` |
+| 9 | Each entry of `Also` has a package, a range that parses and `Checked`, and names another package than the row | An entry without a range; an entry without `Checked` |
 | 10 | No two rows have the same ID. Two rows have the same group, namespace, symbol and kind only when both are of a registry and of different packages | Two rows of one package for one name |
 | 11 | Every row of a file has an ecosystem of the file's language group | A row of another group in a `php` file |
-| 12 | The files of `declaredFactFiles` are sorted by group and name, and no file is listed twice | |
+| 12 | The files of `declaredFactFiles` are sorted by group and name, and no file is listed twice | A list of the test with two files out of order; one with a file twice |
 
-**Rule 8 is this contract's addition.** [S3](implementation-plan.md#s3--the-safety-rule) asks for a check "at both ends
-of the range". Without rule 8 a range could be written wider than its check, and only a reviewer would see it. Rule 8
-covers the row's own package. The checked versions of an `Also` package have no field: they stand in the comment of the
-row and are shown by [the check script](#d-7--the-check-script).
+**Rule 8 makes the test hold what [S3](implementation-plan.md#s3--the-safety-rule) asks:** a check at both ends of the
+range. [S2](implementation-plan.md#s2--the-lookup) confirms it. Without it a range could be written wider than its
+check, and only a reviewer would see it. It covers each `Also` entry too, through the field `Checked`: the range of
+`symfony/form` under `csrf_token` is as much a part of the credit as the bridge's own.
 
 Rules 4 and 5 of the proposal's list that need `Module`, `Free` or another kind come with those fields.
 
@@ -334,7 +364,7 @@ member with an empty value is left out, except `credits`.
 | `id` | `DeclaredFact.ID()` |
 | `group` | The group of the row's file |
 | `ecosystem`, `package`, `versions`, `namespace`, `symbol` | As the row has them |
-| `also` | A list of `{"package", "versions", "if_locked"}`; `if_locked` only when true |
+| `also` | A list of `{"package", "versions", "checked", "if_locked"}`; `if_locked` only when true |
 | `kind` | The word of the kind |
 | `credits` | `true` or `false` |
 | `output` | The word of the output: `text` |
@@ -410,27 +440,55 @@ package is one of the row's checked versions:
 
 | # | Property | Applies to |
 | ---: | --- | --- |
-| P1 | **Every** registration of the name in the package, as a filter or as a function by the row's namespace, has no `is_safe` option that names `html` or `all`, and no `is_safe_callback`. The script finds the registrations by loading every extension class of the package. A name with no registration fails | Every row |
+| P1 | **Every** registration of the name in the package, as a filter or as a function by the row's namespace, has no option that lets its output pass unescaped: no `is_safe` and no `preserves_safety` that names `html` or `all`, and no `is_safe_callback`. The script asks the registration object for each, so that an option counts however it was set. The script finds the registrations by loading every extension class of the package. A name with no registration fails | Every row |
 | P2 | The declared return type of each registered callable is `string`, `int` or `float`, and nothing else | Every row |
-| P3 | With the `html` strategy, a template that applies the name is rendered with generated values and arguments that hold `<`, `>`, `"`, `'` and `&`. No output holds `<`, `>`, `"` or `'`. The script hashes each generated template with its values and prints the number of different cases | Rows whose check is `run` |
-| P4 | For each `also` entry whose package the folder has: the installed version, and P2 for the callable that lives in that package | Rows with `also` |
+| P3 | With the `html` strategy, a template that applies the name is rendered with generated values and arguments that hold `<`, `>`, `"`, `'` and `&`. No output holds `<`, `>`, `"` or `'`. For a filter, each case is rendered twice: on the plain value, and on the value after `\|raw`, which the engine holds as safe. The second form is what shows a filter that keeps the safety of its input. The script hashes each generated template with its values and prints the number of different cases | Rows whose check is `run` |
+| P4 | For each `also` entry whose package the folder has: the installed version must be one of the entry's `checked` versions, and P2 holds for the callable that lives in that package | Rows with `also` |
 
 - **The output** is one line for each row and version: `ok`, `FAIL` with the property and the reason, or `not checked`
   with the reason, then the row's ID, the package and the installed version. The last line gives the counts.
-- **The exit code** is 0 when every Composer row was `ok` at each of its checked versions over the folders given, 1 when
-  any property failed, 2 when a row or a checked version was not reached, when the export cannot be read or when PHP or
-  a folder is missing. Each has a clear message.
-- **Controls.** With `--controls` the script runs three names that are no rows and must fail: the function `path` of
-  `symfony/twig-bridge` (P1, an `is_safe_callback`), the filter `nl2br` of `twig/twig` (P1, `is_safe` for `html`) and
-  the function `date` of `twig/twig` (P2, it returns an object). It exits with 0 only when all three fail for the stated
-  property. A check that cannot fail proves nothing. The three are the proposal's own findings
+- **The exit code** is 0 when every Composer row was `ok` at each of its checked versions, **and each `also` entry at
+  each of its `checked` versions,** over the folders given. It is 1 when any property failed. It is 2 when a row, a
+  checked version of a row or a checked version of an `also` entry was not reached, when the export cannot be read or
+  when PHP or a folder is missing. Each has a clear message that names what was not reached. So folders without
+  `symfony/form` cannot give 0.
+- **The versions come from `vendor/composer/installed.json`,** which the script reads first, before it loads any class.
+  It prints the three versions of each folder.
+- **Controls.** With `--controls` the script runs four names that are no rows and must fail: the function `path` of
+  `symfony/twig-bridge` (P1, an `is_safe_callback`), the filter `nl2br` of `twig/twig` (P1, `is_safe` for `html`), the
+  function `date` of `twig/twig` (P2, it returns an object), and a filter that the script registers itself with
+  `preserves_safety` for `html` and nothing else, which returns its input (P1, and P3 on the `|raw` form). It exits
+  with 0 only when all four fail for the stated property. A review ran such a filter on `twig/twig` 3.31.1:
+  `{{ x|raw|keep }}` wrote `<b>` unescaped. A check that cannot fail proves nothing. The three are the proposal's own findings
   ([what the checks found](../../../proposals/unread-code-facts-implementation.md#what-the-checks-found), rows 1 and 2,
   and [`writes`](../../../proposals/unread-code-facts-implementation.md#writes), "not allowed").
 - **How the script loads an extension, reads a registration and reflects a return type is the builder's.** The classes
   and options of Twig named here are *not verified*: the packages are not on the computer where this contract was
-  written. The four properties and the three controls are the contract.
+  written. The four properties and the four controls are the contract.
 - **What the script does not prove:** the versions between the two checked ends, and a package without a row that
   registers the same name. `tools/factcheck/README.md` says both.
+
+### The folders of the check
+
+The packages are on this computer at the needed versions. A review read each `vendor/composer/installed.json` on
+2026-12-28, and this contract read them again:
+
+| Folder | `twig/twig` | `symfony/twig-bridge` | `symfony/form` |
+| --- | --- | --- | --- |
+| `<development folder>/vuln-symfony-regression-2026-12-11/vendor` | 3.31.1 | 6.4.51 | 6.4.52 |
+| `<development folder>/zazzles/remediation-agent-sca-mvp/.zazz/ephemeral/regression-round-20261211/vuln-symfony/scratch/dryrun/app/vendor` | 3.21.1 | 6.4.22 | 6.4.22 |
+
+`<development folder>` is the folder that holds the Zazzles container on the owner's computer. The lead gives the
+builder the two absolute paths in the brief and in the run log: a tracked page holds no path of a machine
+([portable paths](../../../standards/spec-hygiene.md#paths-are-repository-relative-never-absolute)).
+
+- **Both folders are read only.** The script opens files there and writes nothing. The builder copies, moves and
+  deletes nothing in them.
+- **The second folder is scratch of another worktree and may vanish.** The first step of the work is to read both
+  `installed.json` files and compare the six versions with the table. If a folder is gone or a version differs, the
+  builder halts, and [decision 20](implementation-plan.md#decisions-for-the-owner) is the fallback: one download with
+  Composer into a folder outside the repository, only after the owner's yes.
+- The samples are named here because a measurement may name a sample. No row, test or fixture names one.
 
 ### The seam: what later deliverables rely on
 
@@ -439,11 +497,12 @@ Fixed by 01. A change needs the owner's word and an entry in section 13 of this 
 | Fixed | Used by |
 | --- | --- |
 | The signature of `FactFor`, and the fields of `NameRef`, `LockedPackage`, `NameOrigin` and `PackageAt` that [D-1](#d-1--what-01-builds-of-the-types) lists | 03, 04 |
+| `FactMissDetail` and the table of what each reason returns. The row is empty with every miss | 04, 05, 06, 08 (the text of a gap) |
 | The saved words of [D-1](#d-1--what-01-builds-of-the-types), the six words of `FactMiss.String`, and the form of an ID | 03 (the readers, the schema), 04 (the gap and `misses`) |
 | The order of the reasons in [D-2](#d-2--the-lookup-step-by-step) | 04, 05 |
 | `DeclaredFacts`, `DeclaredFactsDigest`, and the unexported sentence of a row | 03 (the report line), 04 (the run summary) |
 | The member names of the export | 06, 08 (the scripts) |
-| `TestDeclaredFactsCount` and the rules of [D-5](#d-5--what-a-row-may-not-hold) | Every deliverable that adds a row |
+| `TestDeclaredFactsCount` and the rules of [D-5](#d-5--what-a-row-may-not-hold) | Every deliverable that adds a row. It edits the table of counts, which is an existing test from then on: [decision 25](implementation-plan.md#decisions-for-the-owner) says whether that needs the alert each time |
 
 **What a later deliverable adds, and must not change:**
 
@@ -508,7 +567,7 @@ conditional in shared code that only one language can reach. 01 introduces rows 
 - **May be adapted:** the names of unexported helpers, the split between the two Go files, the layout of the tests, how
   the script loads a package. **May not:** the invariants, the exported names and saved words of
   [D-1](#d-1--what-01-builds-of-the-types), the steps and reasons of [D-2](#d-2--the-lookup-step-by-step), the rules of
-  [D-5](#d-5--what-a-row-may-not-hold), the member names of the export, the four properties and three controls of the
+  [D-5](#d-5--what-a-row-may-not-hold), the member names of the export, the four properties and four controls of the
   script, the scope, the meaning of a test.
 - The lead writes the types, the lookup and the rows. It may give the script, or the renderer of the page, to one agent
   (Sonnet) after `TestFactFor` is green. Every agent that is started gets an explicit model, its description starts
@@ -523,12 +582,12 @@ conditional in shared code that only one language can reach. 01 introduces rows 
 - **Review:** at least two passes and at most four, each by a fresh independent agent on Fable that did not write or fix
   the change ([review passes](../../../standards/pr-process.md#review-passes-run-in-series)). Recommended human review:
   Standard, by the owner, with attention on [D-2](#d-2--the-lookup-step-by-step) and the seven rows.
-- No paid model call. No download without the owner's word ([OQ-1](#10-open-questions)).
+- No paid model call. No download without the owner's yes to decision 20.
 
 **Halt, and tell the owner through the lead, when:**
 
 1. A [start gate](#start-gates) has no answer.
-2. A package or a version that the check needs is not on the computer and the download is not allowed.
+2. A [folder of the check](#the-folders-of-the-check) is missing or has another version, and decision 20 has no yes.
 3. The check refuses a row so that it must be removed, or changes a range so that `3.21.1`, the version of the plan's
    [combined check](implementation-plan.md#the-combined-check), is outside it.
 4. An existing test fails, or an existing test, fixture, golden file or Go file would have to change.
@@ -553,7 +612,8 @@ application.
 | 7 | **`ambiguous`.** Two test rows of different packages for one name. Both packages in the project: `ambiguous`. Only one in the project: that row, with its package in the origin | `TestFactFor` |
 | 8 | **`no_version`.** The project has the package with the empty version | `TestFactFor` |
 | 9 | **`outside_range`,** as one table: below the lower end; equal to the upper end, which is excluded; above it; `4.3.1.RELEASE`; `2.0.0-beta1`; `1.2.3.4`. Inside: the lower end; the highest version below the upper end; `v` before the version; `3.25`, which counts as `3.25.0`. A row with `=A` applies at `A` and at no other version | `TestFactFor`, `TestVersionRange` |
-| 10 | **`Also`.** With `IfLocked`: a project without the second package gets the row, and `origin.Also` is empty; with it inside its range, `origin.Also` has its package, version and line; with it outside its range, `outside_range`; with it at a range only, `no_version`. Without `IfLocked`: a project without the second package gets `no_version`. The shipped row of `csrf_token` shows the first three cases with `symfony/form` | `TestFactFor` |
+| 10 | **`Also`.** With `IfLocked`: a project without the second package gets the row, and `origin.Also` is empty; with it inside its range, `origin.Also` has its package, version and line; with it outside its range, `outside_range`; with it at a range only, `no_version`. Without `IfLocked`: a project without the second package gets `no_version`. The shipped row of `csrf_token` shows the first three cases with `symfony/form`. An answer `v6.4.52` for the second package is saved as `6.4.52` in `origin.Also` | `TestFactFor` |
+| 10a | **The row is empty with every miss, and the detail names the failing package.** For each reason the row and the origin are their zero values. The detail is as the table of [D-2](#d-2--the-lookup-step-by-step) says: for `csrf_token` with the bridge at `6.4.30` and `symfony/form` at `v7.0.1`, the reason is `outside_range` and the detail is `{composer, symfony/form, >=6.4.22 <6.4.53, 7.0.1}`; with the bridge at `7.0.1` it names the bridge and its range; `not_locked` for one row names its package with an empty `Locked`, and for two rows of the test the detail is zero; `no_version` names the package without a version; `no_row`, `no_proof` and `ambiguous` have a zero detail | `TestFactFor` |
 | 11 | **The lookup asks only what it needs.** A function that records its questions is asked exactly `("composer", "twig/twig")` for `length`, and exactly the bridge and `symfony/form` for `csrf_token`, each once. Two calls with the same input give equal results. Many calls at once pass under the race detector | `TestFactFor`, with `go test -race` |
 | 12 | `DeclaredFacts()` is sorted by ID and is a deep copy: a changed `Also` entry of one answer is not in the next. `DeclaredFactsDigest()` has 64 lowercase hexadecimal characters, equals the SHA-256 of the compact export value, and differs for a copy of the rows in which one field of one row is changed, for each exported field | `TestDeclaredFactsDigest` |
 | 13 | The shipped rows pass every rule of [D-5](#d-5--what-a-row-may-not-hold). Each bad row of the test is refused, with a message that names its rule. Each rule has at least one bad row | `TestDeclaredFactsValid` |
@@ -561,8 +621,8 @@ application.
 | 15 | The table of counts in the test has one line, `php` and `writes`: 7. A row more or less fails the test with a message that says to change the table | `TestDeclaredFactsCount` |
 | 16 | `docs/scan/declared-facts.md` is what the rows generate, with the parts that [D-6](#d-6--the-export-the-digest-and-the-page) lists. It names every shipped row, its range and its source, and starts its table part with the digest. A stale page fails, and the message gives the command | `TestDeclaredFactsDocCurrent` |
 | 17 | `testdata/declared-facts.json` is what the rows generate, with the members of [D-6](#d-6--the-export-the-digest-and-the-page) in their order. A stale file fails, and the message gives the command | `TestDeclaredFactsExportCurrent` |
-| 18 | **The seven rows are true of the checked versions.** The script exits with 0 over the folders with `twig/twig` 3.21.1 and 3.31.1, `symfony/twig-bridge` 6.4.22 and 6.4.51, and `symfony/form` at the two versions that the row's range ends at. Each row's `Check.Date` is the day of that run. If the check moved a range, the row, the comment and this page's change log say so | The script's output, in the pull request |
-| 19 | With `--controls` the script fails `path`, `nl2br` and the function `date`, each for the property that [D-7](#d-7--the-check-script) names, and exits with 0. Without a folder, with a folder that lacks a checked version, and with an export that is no JSON, it exits with 2 and says why. It installs nothing and opens no connection: `rg -n 'curl\|http\|composer (require\|install\|update)\|file_get_contents\(.https' tools/factcheck/composer.php` finds no call that fetches | The output, and the search, in the pull request |
+| 18 | **The seven rows are true of the checked versions.** The script exits with 0 over the two [folders of the check](#the-folders-of-the-check): `twig/twig` 3.21.1 and 3.31.1, `symfony/twig-bridge` 6.4.22 and 6.4.51, and `symfony/form` 6.4.22 and 6.4.52. With the first folder alone it exits with 2 and names each version that was not reached, among them `symfony/form` 6.4.22. Each row's `Check.Date` is the day of that run. If the check moved a range, the row, the comment and this page's change log say so | The script's output, in the pull request |
+| 19 | With `--controls` the script fails `path`, `nl2br`, the function `date` and its own filter with `preserves_safety`, each for the property that [D-7](#d-7--the-check-script) names, and exits with 0. Without a folder, with a folder that lacks a checked version, and with an export that is no JSON, it exits with 2 and says why. It installs nothing and opens no connection: `rg -n 'curl\|http\|composer (require\|install\|update)\|file_get_contents\(.https' tools/factcheck/composer.php` finds no call that fetches | The output, and the search, in the pull request |
 | 20 | **Each condition of the lookup is covered.** Each line of the [mutation table](#7-test-strategy) was taken out once, alone, and the named case failed for that reason | The list in the pull request |
 | 21 | No row and no test names a sample application. `rg -n -i 'vuln-symfony\|juice\|dvwa\|goof' scan/internal/analysispacks/declared_facts*.go scan/internal/analysis/name_origin*.go tools/factcheck` finds nothing | The command |
 | 22 | The known gap has an issue, of the type Feature with the labels `enhancement` and `code scan`: the versions between the two ends of a checked range were not read. The pull request and the page's intro name the limit | The linked issue |
@@ -575,7 +635,7 @@ edited, so the pull request has no test change alert, and its verification secti
 
 | Test | Layer | What it proves |
 | --- | --- | --- |
-| `TestFactFor` | Unit, one table | Criteria 2 to 11. Its test rows are one row of the language itself (`EcosystemPHP`, `NamespaceFunction`), two rows of invented packages for one name, one row with an `Also` entry with `IfLocked` and one without, and one row with `=A`. The shipped rows are used for criteria 2 and 10 |
+| `TestFactFor` | Unit, one table | Criteria 2 to 11, with 10a. Its test rows are one row of the language itself (`EcosystemPHP`, `NamespaceFunction`), two rows of invented packages for one name, one row with an `Also` entry with `IfLocked` and one without, and one row with `=A`. The shipped rows are used for criteria 2 and 10 |
 | `TestVersionRange` | Unit, one table | [D-3](#d-3--versions-and-ranges): the forms that are versions, those that are not, the ends |
 | `TestDeclaredFactsValid` | Unit, one table | Criterion 13 |
 | `TestDeclaredFactsCount`, `TestDeclaredFactsDocCurrent`, `TestDeclaredFactsExportCurrent`, `TestDeclaredFactsDigest` | Unit | Criteria 12, 15, 16, 17 |
@@ -583,7 +643,7 @@ edited, so the pull request has no test change alert, and its verification secti
 | The check script | Against the real packages, by hand | Criteria 18 and 19. It is not a part of `go test` |
 
 **Reference data.** The test rows are written in the test. The expected origin and export are literals in the tests or
-the committed export. The real packages come from the folders of [OQ-1](#10-open-questions).
+the committed export. The real packages come from [the folders of the check](#the-folders-of-the-check).
 
 **Left out on purpose.** No test of a reader, of a saved report or of a scan: nothing asks the table, and criterion 14
 shows that. No conformance programs: `factstest` is built in 04, with the first reader that binds. No test of the
@@ -603,16 +663,18 @@ with the condition restored. The suite stays unchanged during the check
 | The version is required for a crediting row | Criterion 8 |
 | The version is inside the range · the upper end is excluded · another form is outside | Criterion 9, one case each |
 | Each `Also` package is inside its range · one with `IfLocked` is skipped only when the project lacks it | Criterion 10 |
-| The leading `v` is dropped | Criterion 2 |
+| The leading `v` is dropped, for the package · for an `Also` package | Criterion 2 · criterion 10 |
+| The row is empty with a miss | Criterion 10a |
+| The detail names the `Also` package when that one fails | Criterion 10a, the case of `symfony/form` |
 | `DeclaredFacts` copies deeply | Criterion 12 |
-| Rule 8 of the validation | `TestDeclaredFactsValid`, its bad row |
+| Rule 8 of the validation, for the row · for an `Also` entry | `TestDeclaredFactsValid`, its two bad rows |
 
 ## 8. Execution sequence
 
 **First failing test:** `TestFactFor`, case "a locked package" (criterion 2).
 
-1. **The check comes first.** Why: a row may change, and everything after it copies the rows. Confirm the folders of
-   [OQ-1](#10-open-questions). Write the script against a hand-written export of the seven rows of
+1. **The check comes first.** Why: a row may change, and everything after it copies the rows. Read both `installed.json` files of [the folders of the check](#the-folders-of-the-check)
+   and compare the versions. Write the script against a hand-written export of the seven rows of
    [D-4](#d-4--the-seven-rows), run it over both versions of both packages, then with `--controls`. Record the output in
    the run log. Stop on [halt 3](#5-agent-implementation-rules).
 2. **The reference and the origin.** `name_origin.go` and `TestNameOriginSavedForm`.
@@ -692,7 +754,7 @@ type DeclaredFact struct {
 
 func (f DeclaredFact) ID() string
 
-func FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)
+func FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss, FactMissDetail)
 func DeclaredFacts() []DeclaredFact
 func DeclaredFactsDigest() string
 
@@ -713,7 +775,7 @@ names are the builder's.
 
 - [ ] The reading of section 1 is done, and the standards were looked up again for the final file list.
 - [ ] Every [start gate](#start-gates) and open question is answered, and the answers are in the run log.
-- [ ] Criteria 1 to 23 hold, each with its evidence in the pull request.
+- [ ] Criteria 1 to 23 and 10a hold, each with its evidence in the pull request.
 - [ ] The script's output over both versions of both packages, and with `--controls`, is in the pull request.
 - [ ] Every mutation check of section 7 was made and is listed.
 - [ ] The diff has the files of section 3 only. The summary line of `tools/prsize` stands beside the estimate, with the
@@ -728,21 +790,13 @@ names are the builder's.
 The plan has [every decision for the owner](implementation-plan.md#decisions-for-the-owner) once. Those that block 01 are
 its [start gates](#start-gates). These questions are this contract's own.
 
-**OQ-1, for the owner: the packages for the check.** The check needs `twig/twig` 3.21.1 and 3.31.1, `symfony/twig-bridge`
-6.4.22 and 6.4.51, and `symfony/form` 6.4.22 and 6.4.52, each with what it requires. The two `vendor/` folders that the
-proposal used were not found on this computer ([not verified](implementation-plan.md#not-verified)). Composer 2.11.3 and
-PHP 8.6.0 are on it. *The question:* does the owner name folders that have the packages, or allow one download with
-Composer into a folder outside the repository? The plan has no numbered decision for this. Decision 9 covers the Encore
-bundle only. *Recommendation:* allow the download. Without it no row of 01 can carry a new check, and 01 halts.
+**None is open.** Three questions of the first draft are settled:
 
-**OQ-2, for the owner: rule 8.** [D-5](#d-5--what-a-row-may-not-hold), rule 8, makes the test refuse a range that is
-wider than its check. It is not in the proposal's list. *Recommendation:* confirm. If the owner says no, rule 8 and its
-bad row are left out, and a range is checked by review only.
-
-**OQ-3, for the lead: the reason for a missing `Also` package.** [D-2](#d-2--the-lookup-step-by-step), step 4c, gives
-`no_version` for an `Also` package without `IfLocked` that the project does not have. The design names no word for it.
-*Recommendation:* confirm. The other reading is `not_locked`. No shipped row of 01 to 08 reaches the case, so the word
-can be decided before the first row that does.
+| Question | Settled by |
+| --- | --- |
+| The packages for the check | They are on the computer: [the folders of the check](#the-folders-of-the-check). A download is [decision 20](implementation-plan.md#decisions-for-the-owner), the fallback only |
+| Rule 8 of the validation | Confirmed in [S2](implementation-plan.md#s2--the-lookup). Extended to `Also` entries after review pass 1 |
+| The reason for a missing `Also` package | `no_version`, in [S2](implementation-plan.md#s2--the-lookup) |
 
 ## 11. Run log
 
@@ -765,7 +819,9 @@ Required reading before any code: AGENTS.md, .zazz/standards/design-principles.m
 questions bind this work), .zazz/standards/agent-execution.md, then section 1 of the contract. Then read section "01"
 of .zazz/ephemeral/scan-declared-facts-run-log.md, if it exists.
 
-1. Stop if a start gate of section 3 or a question of section 10 has no answer. Log the answers.
+1. Stop if a start gate of section 3 has no answer. The lead gives you the two absolute paths of the folders of the
+   check: read both vendor/composer/installed.json files first and compare the versions with the contract. Use the
+   folders read only. Log the answers.
 2. Look the file list of section 3 up in .zazz/standards/index.yaml.
 3. Work through section 8 in order, test first. The check against the real packages comes first. Tracking is the run
    log only.
@@ -775,7 +831,7 @@ of .zazz/ephemeral/scan-declared-facts-run-log.md, if it exists.
    green. Pass the model explicitly, start the agent's description with "[sonnet]", name
    .zazz/standards/design-principles.md as required reading in its brief, give it no checkout of its own, and list
    every agent you started with its model in the run log and in your report.
-6. No paid model call. No download unless the owner allowed it (OQ-1). No force push. Do not merge.
+6. No paid model call. No download unless the owner said yes to decision 20. No force push. Do not merge.
 7. Halt on any condition of section 5 and report it.
 8. Run the mutation checks of section 7 and the checks of section 9.
 9. Start a verifier (model: Opus) that did not write the code, with the description "[opus] verifier 01":
@@ -791,4 +847,15 @@ of .zazz/ephemeral/scan-declared-facts-run-log.md, if it exists.
 
 ## 13. Implementation and review change log
 
-No changes recorded. Delete this line when adding the first entry.
+**2026-12-28, review pass 1 and the reconciled plan** (one independent reviewer, model: Opus; repaired by the author,
+model: Fable, on the lead's instruction). Before approval and before any build.
+
+| Finding | Section | Change | Reason |
+| --- | --- | --- | --- |
+| S1A-01 | D-7, criterion 19 | P1 refuses `preserves_safety`; P3 renders the `raw` form; a fourth control | A filter with that option alone wrote markup unescaped on `twig/twig` 3.31.1 |
+| S1A-02 | D-1, D-4, D-5 rules 8 and 9, D-6, D-7, criterion 18 | `FactPackage.Checked`; rule 8 covers `Also`; the script exits with 2 when a checked version of an `Also` entry is not reached | The range of `symfony/form` could go unchecked without a failing test |
+| S1A-03 | Start gates, the folders of the check, halt 2, section 10 | The two folders are the source of the check, read only; decision 20 is the fallback | The packages are on the computer. Verified again from both `installed.json` files |
+| S1A-04 | D-2 step 5, criterion 10 | The version of an `Also` package loses its `v` too | Two builders could have saved different words |
+| S1A-05, the lead's ruling | D-1, D-2, the seam, criterion 10a, section 8 | `FactFor` has a fourth result, `FactMissDetail`. The row is empty with every miss | 05 must name the failing package, and a row beside a miss could be credited by mistake |
+| S1A-10 | D-5 rule 12, the seam, start gates | A bad list for rule 12; decision 25 for the table of counts | Each rule has a bad case |
+| The reconciled plan | Section 10 | No open question | S2 settles two, the folders the third |

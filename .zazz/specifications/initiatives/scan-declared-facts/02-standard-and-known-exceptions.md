@@ -37,8 +37,8 @@ the places that credit today, so a new name in a reader looks like every old one
 
 - One new standard says what a declared fact is, what a row may hold, how a name is bound and what a
   crediting row needs.
-- One page beside it lists every place that credits today from a name of unread code. Part 1 is closed.
-  Part 2 holds what no kind of the table can express.
+- One page beside it lists every known place where the scanner uses a name of unread code and a credit
+  can follow. Part 1 is closed. Part 2 holds what no kind of the table can express.
 - `tracing.md` and `scan-design.md` say one rule in place of the old one: what unread code does leads to
   Protected through a declared fact or at a listed place, and in no other way.
 - Eight more documents get a short addition with a link.
@@ -80,7 +80,8 @@ Read these before the first edit. Sections are named, so that nobody loads a who
 3. **Every sentence that lands is true of the scanner at the reading commit,** and stays true while the
    later deliverables land.
 4. **Every place of the three tables of the inventory is accounted for:** listed in part 1, listed in part
-   2, or left out with a recorded reason.
+   2, or left out with a recorded reason. **Every crediting arm that the search reads is accounted for
+   too,** not only every function.
 5. **The list never calls a place checked.**
 6. **No count is copied from the inventory into the list.** The names of a place are read in the code at
    the reading commit.
@@ -126,6 +127,8 @@ change log. Both figures are far below `warn_files_per_pr`. No exception and no 
   detected" (the first row of `operation`).
 - Any change to a reader, to the table of 01, to a test or to a tool.
 - Checking a listed place against its library, and repairing #860, #861 or #862.
+- A test in `tools/docguard` that each entry names a file and a declaration that exist. The lead files a
+  Feature issue for it before the draft is ready, and the pull request links it.
 - The inventory. It stays as the record of its reading. The list supersedes its three tables, and the list
   page says so.
 - The copies of point 4 of "How far to trace" in dated specifications, for example nine files under
@@ -167,8 +170,8 @@ all names everywhere, adds about a thousand words of framework vocabulary that n
 The proposed wording says both "the list is closed" and "the change that finds a missed place lists it".
 This contract adds one clause that makes the two agree: a missed place is listed with the proof that it
 stood in the code at the reading commit ([block L](#the-section-known-exceptions-not-yet-proven)).
-**Why:** otherwise "I found it" is a way to add a new crediting place to a closed part. This clause is new
-wording, so it is [open question 1](#12-open-questions).
+**Why:** otherwise "I found it" is a way to add a new crediting place to a closed part. The owner decides
+it as [decision 21](implementation-plan.md#decisions-for-the-owner).
 
 ### D-6 — The search is recorded in a tracked page
 
@@ -182,7 +185,30 @@ found from the standard.
 The [catalog check](../../../standards/contextual-split.md#maintenance-rules) fails when a file in
 `.zazz/standards/` has no entry in both lists (*checked*: the check compares the sorted file names). The
 plan names one entry. This contract adds the second, selected by activity only, so that an agent who adds
-a row does not load the list. This is reported to the lead as a gap of the plan.
+a row does not load the list. [S9](implementation-plan.md#s9--the-standards-wording) now names both.
+
+### D-8 — The search accounts for each crediting arm, not for each function
+
+A place is a function together with one thing that it credits. A large function has many arms. `call` in
+`scan/internal/langpy/calls.go` is on the inventory four times, and one more arm of it gives `non_content`
+for `get_param_as_bool`, a name that the inventory does not have (*checked*). A search that ticks off
+functions passes over such an arm. So the unit of the search is the **credit site**: one statement that
+writes a credit. **Why this over a longer word list:** a list of words finds functions, and the miss was
+inside a function that was found.
+
+### D-9 — The seeds of the search come from what the policies read
+
+The inventory looked for the words of a credit that its author knew. `digitGuard` with `phpDigitPatterns`
+in `scan/internal/langphp/sql_digit_guard.go` uses none of them: it turns a `preg_match` of the language
+into the fact `digit_pattern_value` (*checked*), and neither function is on the inventory. So the seeds
+are taken from the consumer: everything that a rule for Protected in `scan/internal/judge` reads.
+**Why:** a credit that no policy reads moves no record, and a credit that a policy reads has a name there.
+
+### D-10 — One sort rule, by what the place is
+
+The inventory's last column was written for the proposal's slices and sorts the same word two ways: `die`
+"stays" in `callValues` and has "no slice yet" in `terminatingCall`. This contract sorts by what the place
+is ([which part](#which-part)). **Why:** two builders must make the same list.
 
 ### The five questions
 
@@ -198,9 +224,9 @@ a row does not load the list. This is reported to the lead as a gap of the plan.
 4. **What is the simplest version, and what would be lost with it?** One sentence, "a declared fact may
    credit", without a list. The standards would then be false for every credit of today, and a reviewer
    could not tell a new name from an old one.
-5. **How does it fail, and does somebody see it?** A place that credits and is not listed. The four ways of
-   the inventory and the two that this contract adds reduce it, and the reviewer draws a sample from the
-   code. What stays unproven is written on the list page. A later change that finds such a place must list
+5. **How does it fail, and does somebody see it?** A place that credits and is not listed. The search
+   reduces it, two known misses of the inventory are its control, and the reviewer draws a sample from
+   the code. No step proves that the list is complete, and the list page says so. A later change that finds such a place must list
    it or remove the credit.
 
 ### Language-specific conditionals in shared code
@@ -216,7 +242,10 @@ whose justification is in the contract of deliverable 01
 | The anchor `declared-facts.md#known-exceptions-not-yet-proven` | Six other standards link it |
 | The headings of the standard as [section 5](#the-new-standard) gives them | 03, 04 and 08 add to named sections |
 | One entry of the list is one table row, found by package, file, declaration and what it credits | 05, 06b and 08 remove or shorten entries. 07 changes only the note |
-| The column "In the table" of the kinds table | The deliverable that builds a kind sets it. 08 sets `encodes`, `independent` and `carries` |
+| The note of a bound entry reads "origin proven by" and the name of the function in backticks | 07 writes it. No other wording is used for it |
+| `twigMarkupFunctions` in `scan/internal/langphp/twig_write.go` is an entry of its own in part 1, with the two Encore names | 06b removes it |
+| The column "In the table" of the kinds table | The deliverable that builds a kind sets it. 08 sets `encodes`, `independent` and `carries`, so the standard is in its file list |
+| The sentence on what a row names has no module | The first deliverable that builds `Module` adds it there |
 | The reading commit is updated only when the whole list is read again | Every later review compares against it |
 
 A later deliverable that needs one of these changed stops and asks for an update of this contract.
@@ -235,9 +264,11 @@ written as 01 merged it, and the run log records each such difference.
 | `tracing.md`, point 4 | Part 2 is allowed | Decision 15, text in S9 |
 | `general-detection.md`, the new paragraph | Part 2 is allowed | Decision 15, text in S9 |
 | `code-structure.md`, layout rule | The clause on the saved reference is left out | S9: it lands with 03 |
-| `code-structure.md`, "Keep three responsibilities distinct" | "three" becomes "four" | [Open question 2](#12-open-questions) |
-| The fourth bullet of the list section | The proof that a missed place is old | [Open question 1](#12-open-questions) |
-| The second and third bullet of the list section, and the lines above the list | Follow the two parts and the list page | [Open question 3](#12-open-questions) |
+| `code-structure.md`, "Keep three responsibilities distinct" | "three" becomes "four" | Decision 15, as S9 says |
+| The fourth bullet of the list section | The proof that a missed place is old | [Decision 21](implementation-plan.md#decisions-for-the-owner) |
+| The second bullet of the list section, and "Part 2 is for good" | Follow the two parts | Decision 15, as S9 says |
+| The opening of the list section, the classes of its third bullet, and its fourth bullet on a place with names that stay | They say what the list holds, which classes part 2 has, what a mixed place is, and that the list is not proven complete | [Open question 1](#12-open-questions), with decision 26 |
+| `scan-design.md`, the new paragraph | It allows a listed place, and a name of the language that has no line | [Open question 2](#12-open-questions) |
 
 ### The new standard
 
@@ -294,7 +325,8 @@ A change that builds a kind sets its mark here. The rows themselves are on the g
   [when something is not detected](general-detection.md#when-something-is-not-detected) cannot give the
   result without a name. SQL is found from the statement text and needs no row for a driver.
 - **A missing row costs precision, never a record.** Without a row the record is still there, with
-  `unknown` and a gap that names the callee.
+  `unknown` and a gap that names the callee, unless a place of the list of
+  [known exceptions](#known-exceptions-not-yet-proven) names it.
 - **A row follows a gap that a scan showed.** The contract names the scan and lists the rows
   ([scope and exclusions](spec-hygiene.md#scope-and-exclusions-are-explicit)).
 - **No row is for one application.** A helper of a project is project code: it is read, or it stays
@@ -303,9 +335,9 @@ A change that builds a kind sets its mark here. The rows themselves are on the g
 
 ## What a row holds, and may not hold
 
-A row names its ecosystem, its package as the manifest writes it, the namespace of the thing, the module
-as an import names it, the symbol, the kind and the fields of that kind. A crediting row also names its
-checked versions, its source and its check.
+A row names its ecosystem, its package as the manifest writes it, the namespace of the thing, the symbol,
+the kind and the fields of that kind. A crediting row also names its checked versions, its source and its
+check.
 
 **A row holds data, never logic.** It MUST NOT hold:
 
@@ -354,15 +386,16 @@ A declared fact only adds precision.
 | Crediting, of a package | `import` or `locked`, and a locked or exact version inside the checked range | The same, a source, and a check against the real library at both ends of the range |
 
 - **No declared fact comes from a model answer at scan time, or from a file of the scanned project.**
-- **A crediting row names the arguments that its check covered.** A call with another argument gets no
-  fact.
-- **A fact can rest on a second package.** The row names it with its own range, and both must be locked.
+- **A crediting row of a kind that is about arguments names the arguments that its check covered.** A
+  call with another argument gets no fact.
+- **A fact can rest on a second package.** The row names it with its own range. A project that has that
+  package must lock it inside the range. The row says whether a project without it still gets the fact.
 - **A crediting row moves records toward Protected.** The change that adds it lists each such record with
   the row off and on, and the owner accepts the list
   ([following more code](tracing.md#following-more-code-only-adds-records)).
 - **A miss is never silent.** When a row exists for a name and does not bind, the lookup gives the reason,
   and a reader that asks the table MUST show it: in the gap of the record where the miss costs a credit,
-  and as a count in the summary of the run.
+  and in a count for the run.
 - **Stated limits.** A package without a row can provide the same name as a package with a row where the
   language has no import for the name. One version was read at each end of a range, and the versions
   between them were not.
@@ -421,8 +454,10 @@ name:
 - `<date and link>` is the owner's answer to decision 1, as the lead recorded it.
 - The four test names and `tools/factcheck/` are **new** in 01 (*plan*). The builder checks each with a
   search at the base. A name that 01 did not build is not written: the sentence is reported, not adapted.
-- The page says nothing about `factstest/`, the saved fields or a reader that asks the table. Those land
-  with 03 and 04.
+- The page names no saved field, no helper `factstest/` and no function of a reader. Those land with 03
+  and 04. The rule that a miss is shown binds a reader from the day it asks the table, which is 04.
+- The page names no module of a row: 01 builds none
+  ([S1](implementation-plan.md#s1--the-types)).
 
 #### The examples of the standard
 
@@ -450,10 +485,11 @@ The page stays below 300 lines.
 ```markdown
 ## Known exceptions, not yet proven
 
-A place on the [list](declared-facts-known-exceptions.md) credits a protection today from the name of a
-function, a class or a method that the scanner does not read. It is not a declared fact. Nobody checked it
-against its library, and many of these places do not prove where the name comes from. Each one is listed,
-so that "what Protected may rest on" has no hidden case.
+A place on the [list](declared-facts-known-exceptions.md) uses the name of a function, a class or a method
+that the scanner does not read, so that a record can move toward Protected. It is not a declared fact.
+Nobody checked it against its library, and many of these places do not prove where the name comes from.
+Every such place that was found is listed, so that "what Protected may rest on" has no case that is known
+and not shown. The list page says how it was made and what that does not make sure.
 
 - **The list has two parts.** In part 1 the names of a place fit a kind of the table. Part 1 is
   closed: no place is added to it, no name is added to a place of it, and a new name that
@@ -465,7 +501,11 @@ so that "what Protected may rest on" has no hidden case.
   that does either removes the entry in the same pull request. A change that leaves a credit by spelling
   in place leaves its entry.
 - **Part 2 is for good.** Such a place is no kind of the table: what a check accepts, the language of a
-  template, an input, an entry, an access rule or a data model of a framework.
+  template, a word of the language that a project cannot declare, an input, an entry, an access rule or a
+  data model of a framework, or a meaning that no kind states, which the entry then names. The places for
+  frameworks are listed whole: most of them only add a record or an input, and some credit.
+- **A place of part 1 can hold names that do not fit a kind.** They stay there when its other names become
+  rows, and the entry then names what is left and why.
 - **A place that credits and is not listed is a defect of this list.** The change that finds it removes
   the credit, or lists the place with the proof that it stood in the code at the commit that the list
   names. A place that was made after that commit is never listed in part 1.
@@ -475,9 +515,9 @@ so that "what Protected may rest on" has no hidden case.
   ([how far to trace, point 1](tracing.md#how-far-to-trace)).
 ```
 
-The first and the last bullet are the plan's and the proposal's text. The second, third and fourth differ
-from the proposal as [the table above](#5-the-wording) says. If the owner answers no to an open question,
-the proposal's bullet lands in its place.
+The first and the last bullet are the plan's and the proposal's text. The others, and the opening, differ
+from the proposal as [the table above](#5-the-wording) says. If the owner answers no to decision 21, the
+proposal's bullet lands in its place.
 
 ### The list page
 
@@ -491,19 +531,23 @@ last_updated_at: <the date of the edit>
 
 # Declared facts: the list of known exceptions, not yet proven
 
-This page lists every place in a reader or in shared code that credits a protection today from a name of
-code that the scanner does not read. The rules of the list are in
+This page lists the places in a reader or in shared code that use a name of code that the scanner does not
+read, so that a record can move toward Protected. It has every such place that was found. The places for
+the inputs, entries, access rules and data models of frameworks are listed whole, and most of them only
+add a record or an input. The rules of the list are in
 [declared facts](declared-facts.md#known-exceptions-not-yet-proven). Load this page when you change a
 listed place, add a name to a reader, or review such a change.
 
 **Read at commit `<the reading commit>`.** Every entry was looked up in the code at that commit. To see
 whether a name was added to a place since then, compare its file with that commit.
 
+**This list is not proven complete.** A place that credits and is not here is a defect of the list.
+
 **No place here is checked against its library.** An entry says what the code does, not that it is right.
 
 **How the list was made, and what that does not make sure.** The
 [search record](../evaluation/declared-facts-known-exceptions-search.md) has the commands and the counts.
-<three to five bullets: the limits that the record states>
+<the limits that the record states, as bullets, in plain words>
 
 ## Part 1 · Names that fit a kind of the table
 
@@ -639,13 +683,20 @@ after it stay as they are. One new paragraph follows the first paragraph of the 
 
 ```markdown
 A **declared fact** states what code does that the scanner did not read. The record cites what
-the scanner did read: the call, and the lines that prove where the name comes from, which are
-an import, an entry of a lock file, or both. The statement about the library comes from a
-checked row, and the record names that row. Without that proof there is no declared fact, and
-the record says unknown.
+the scanner did read: the call, and the line that proves where the name comes from, where there is
+one: an import, an entry of a lock file, or both. A name of the language itself has no such line:
+its proof is that nothing at that place binds the name. The statement about the library comes from a
+checked row, and the record names that row. Without that proof there is no declared fact. The record
+then says unknown, unless the place is a listed known exception.
 ```
 
-Until 04 no scan applies a row, so no record exists that this paragraph could be false of. The reviewer
+This differs from the proposed paragraph in two points, and is [open question 2](#12-open-questions).
+The proposed text says "the lines that prove where the name comes from, which are an import, an entry of
+a lock file, or both": that is false from 08, where the proof `language` has no line. It also says
+"without that proof … the record says unknown": that contradicts the sentence above it, because
+`callValues` records `encoded` for `htmlspecialchars` at a listed place without any proof.
+
+"The record names that row" is true while no record has a declared fact, which is until 04. The reviewer
 checks this reading and no stronger one.
 
 ### `general-detection.md`
@@ -830,9 +881,23 @@ This section is the method. Its result is the list page and the search record.
 ### What a place is
 
 A **place** is one function or one table in a Go file that is no test, together with one thing that it
-credits. A function that credits in two ways is two places, as in the inventory: `callValues` in
-`scan/internal/langphp/calls.go` has four. An entry is found by package, file, declaration and what it
-credits.
+does with a name of unread code. A function that credits in two ways is two places, as in the inventory:
+`callValues` in `scan/internal/langphp/calls.go` has four. An entry is found by package, file, declaration
+and what it credits.
+
+A **credit site** is one statement that writes something a rule for Protected reads: a protection word, a
+guard, a fact for the model. A place has one or more credit sites. The search accounts for credit sites
+([D-8](#d-8--the-search-accounts-for-each-crediting-arm-not-for-each-function)).
+
+### What goes on the list
+
+| The place | On the list? |
+| --- | --- |
+| It is in the first or the second table of the inventory, and it still credits from a name of unread code | Yes |
+| It is in one of those tables, and at the reading commit it no longer credits from a name | No. The search record says what was read |
+| It is in the third table: an input, an entry, an access rule or a data model of a framework | Yes, in part 2, whether it credits or only adds. The search does not sort these 293 one by one, and the page says so. It is left out only when its declaration is gone |
+| The search finds it, and it credits from a name of unread code | Yes |
+| The search finds it, and it only adds a record, a dependency or a `raw` | No. Only crediting places are searched for |
 
 ### What is known before the work starts
 
@@ -841,13 +906,19 @@ credits.
 - The three tables of the inventory have 150, 19 and 293 rows: 462.
 - For all 462, the named file exists and holds the named declaration. This shows that nothing was renamed
   or removed. It does not show that the names inside a place are the same.
-- Sorted by the last column of the inventory: 104 rows of the first table and 5 of the second name a slice
-  or "no slice yet", so 109 go to part 1. 46 rows of the first table and 14 of the second say "Stays", and
-  with the 293 of the third table 353 go to part 2.
-- The inventory read its places at `3fe716b27`, and the Twig files at `31f505985`. Both are ancestors of
-  `fb85dfe7b`. Since `3fe716b27`, 41 Go files that are no test changed in the seven packages that the
-  inventory searched, with 3,631 lines added and 317 removed: 9 in `langjava`, 11 in `langphp`, 20 in
-  `langpy`, 1 in `parse`. Since `31f505985`, five of the Twig files changed again.
+- The plan expects 109 entries in part 1 and 353 in part 2, by the inventory's last column
+  ([S9](implementation-plan.md#s9--the-standards-wording)). [The sort rule](#which-part) of this contract
+  moves the three places whose only names are `die` to part 2, so the expectation here is 106 and 356,
+  before the places that the search adds.
+- The inventory took its names at `f726a044b`. That commit is an ancestor of `fb85dfe7b`. Since it, 65 Go
+  files that are no test changed in the seven packages that the inventory searched: 18 in `langjava`, 9
+  in `langphp`, 37 in `langpy`, 1 in `parse`.
+- **Two places that the inventory missed,** found by the review of this contract:
+  `get_param_as_bool` in `call` of `scan/internal/langpy/calls.go`, which gives `non_content`, and
+  `digitGuard` with `phpDigitPatterns` in `scan/internal/langphp/sql_digit_guard.go`, which gives the fact
+  `digit_pattern_value` for a `preg_match`. They are the control of the search: see step 7.
+- `twigMarkupFunctions` in `scan/internal/langphp/twig_write.go` has no row of its own in the inventory.
+  It is named inside the row of `callWrite`.
 
 These numbers are an expectation. The builder makes them again at the reading commit.
 
@@ -855,61 +926,91 @@ These numbers are an expectation. The builder makes them again at the reading co
 
 The reading commit is the tip of `scan-declared-facts-01-table` from which the branch of 02 starts. 02
 changes nothing under `scan/`, so the code at the head of 02 is the code at the reading commit. If a merge
-of the parent or of `stage` brings a change under `scan/internal/` into the branch, steps 2 to 5 are
+of the parent or of `stage` brings a change under `scan/internal/` into the branch, steps 2 to 6 are
 repeated for the merged range, and the page names the new commit.
 
-### The six steps
+**Before the draft is marked ready,** the builder fetches `stage` and runs steps 2 to 6 once more for the
+files that differ between the reading commit and `origin/stage`. A crediting place that another pull
+request brought to `stage` in that time is no breach: the rule was not in force. It is reported to the
+lead, who has the lowest open branch merged with `stage`, so that the place is in the code of this branch
+and gets its entry here.
+
+### The seven steps
 
 Scripts are written in the scratch directory, are not committed, and their text goes into the search
 record. No model is asked. Nothing is downloaded.
 
 1. **From the inventory to the code.** For each of the 462 rows, find the declaration at the reading
-   commit by its declaration line or with `gopls`, not by a word in the file. Read the place. Give it one
-   outcome:
+   commit by its declaration line or with `gopls`, not by a word in the file. Read the whole declaration,
+   not only the arm that the row names. Give the row one outcome:
 
    | Outcome | What the builder does |
    | --- | --- |
-   | Found, and it still credits as the row says | An entry. Part by the rule below |
-   | Found, and it credits something else, or no longer credits | An entry with what it does now, or left out. The record says what was read |
+   | Found, and it still does what the row says | An entry |
+   | Found, and it credits something else, or no longer credits from a name | By [what goes on the list](#what-goes-on-the-list). The record says what was read |
    | Moved or renamed | An entry under the new file and name. The record names the commit |
    | Gone | Left out. The record names the commit that removed it and where its credit went. A successor that credits is an entry |
    | Not decidable | Stop for this place and ask the lead |
 
-2. **From the changed code to the places.** List the Go files that are no test and that changed since the
-   inventory read them, in `scan/internal/langjs`, `langpy`, `langphp`, `langjava`, `parse`, `analysispacks`
-   and `judge`: from `3fe716b27` for all, and from `31f505985` for the Twig files of step 4 of the
-   inventory. In each function and table that was added or changed, read each comparison with a name,
-   each `case` and each list of names. A place that credits from a name of unread code is an entry. The
-   files that 01 added for the table are the table and are no place.
-3. **From the words of a credit to the places.** Make the inventory's second way again at the reading
-   commit. Take every top-level declaration of the seven packages. Keep those whose text has a word that
-   states a credit. The builder takes the words from the code, not from memory: the protection words of
-   each reader, the modes of the JavaScript XSS reader, and the constants `analysis.PathGuard…`,
-   `analysis.Guard…`, `analysis.Key…` and `analysis.CommandValue…`. The record has the word list. The
-   inventory found 135 such declarations. Each declaration is on the list, or the record says in one line
-   why it is no place: it passes a credit on, compares it or applies a policy. A difference from 135 is
-   explained by the files of step 2.
-4. **From the protection catalog to the places.** Each form in
+   Each arm of the declaration that credits from a name and that no row of the inventory covers is a new
+   place.
+2. **From the changed code to the places.** List the Go files that are no test and that changed since
+   `f726a044b`, in `scan/internal/langjs`, `langpy`, `langphp`, `langjava`, `parse`, `analysispacks` and
+   `judge`. In each function and table that was added or changed, read each comparison with a name, each
+   `case` and each list of names. A place that credits from a name of unread code is an entry. The files
+   that 01 added for the table are the table and are no place.
+3. **From the policies to the seeds.** In `scan/internal/judge`, and in the two saved readers that repeat
+   the rule for Protected, list everything that a rule reads on the way to Protected: each protection
+   word, each guard and key constant, each fact for the model that a rule or a question treats as a
+   protection, such as `digit_pattern_value`. Add the words that the inventory names: the protection
+   words of each reader, the modes of the JavaScript XSS reader, and the constants `analysis.PathGuard…`,
+   `analysis.Guard…`, `analysis.Key…` and `analysis.CommandValue…`. The record has the seed list and says
+   where each seed was taken from.
+4. **From the seeds to the credit sites.** In the seven packages, find every statement that writes a seed.
+   Each is a credit site. For each one, say what decides it:
+
+   | What decides the credit site | Result |
+   | --- | --- |
+   | A quoted name of outside code, the text of a callee, or a table of such names, here or in what this statement consults | A place. Its names for this credit are an entry, or a part of one |
+   | Syntax that the reader parses, or code of the project that was read | No place. One line in the record |
+   | A credit that is passed on, compared or judged by a policy | No place. One line in the record |
+
+   "What this statement consults" goes one step inward: the functions and tables of the scanner that the
+   statement, or the condition that guards it, calls or reads directly. This is where a place answers with
+   a boolean or a table is read elsewhere. The step goes one call deep and no further. The record gives
+   the number of credit sites, and the number of each result. The inventory found 135 declarations with a
+   credit word. The record gives the number of declarations too and explains the difference.
+5. **From the protection catalog to the places.** Each form in
    `scan/internal/analysispacks/protection_forms*.go` names its recognizer. Each recognizer is on the list.
-5. **One step inward from each credit.** The inventory says what its ways do not see: a place that answers
-   with a boolean, or a table that is read elsewhere. So for each declaration of step 3 that writes a
-   credit, list the functions and tables of the scanner that it calls or reads directly. Keep those that
-   hold a quoted name of outside code or compare the text of a callee. Each is on the list, or is added, or
-   the record says why it is no place. The step goes one call deep and no further. The record says how
-   many declarations it read and how many places it added.
-6. **Sort and write.** Part 1 or part 2, by the rule below. Read the names of each place of part 1 in the
-   code. Write the entry.
+6. **The places that the contracts found.** The PHP reader credits a builtin by its name outside
+   `callValues` and `guards.go`: in `authorization_guards.go`, `deserialization_guards.go`,
+   `log_content.go`, `mass_assignment.go` and `upload.go`
+   ([S9](implementation-plan.md#s9--the-standards-wording)). Each of these files has rows in the inventory.
+   The builder reads each file whole and confirms that every such arm is an entry. The reading of the
+   flags of `htmlspecialchars` for an attribute in the PHP reader is an entry of its own in part 1.
+   `twigMarkupFunctions` is an entry of its own in part 1.
+7. **The control, then sort and write.** Before any entry is written by hand, check that steps 1 to 4
+   found the two known misses on their own: an entry that holds `get_param_as_bool`, and one for
+   `digitGuard` with `phpDigitPatterns`. If a step that should have found one did not, the step is
+   changed and run again. The entry is not simply added. Then sort by the rule below, read the names of
+   each place of part 1 in the code, and write the entries.
 
 ### Which part
 
-- **Part 2:** a row that the inventory marks "Stays", for any reason that it gives, and every row of its
-  third table. A new place that steps 2 to 5 find goes to part 2 only when it is one of the classes that
-  the section of the standard names: what a check accepts, the language of a template, an input, an
-  entry, an access rule or a data model of a framework.
-- **Part 1:** every other place. In doubt, part 1: it is the stricter part.
-- A row that the inventory marks "Stays" for a reason outside those classes, such as "no kind says that
-  the result is no object" or "`die` and `exit` are syntax", goes to part 2 with that reason in its own
-  words. The builder lists each such row for the reviewer in the pull request.
+The rule sorts by what the place is. The inventory's last column is a hint, not the rule.
+
+| The place | Part |
+| --- | --- |
+| A row of the inventory's third table | 2 |
+| What a check accepts: a membership test, a pattern, a validation library, a signature check | 2 |
+| The language of a template: its own escaping, its own variables | 2 |
+| Its only names are words of the language that a project cannot declare, such as `die`, `exit`, `isset` and `empty` of PHP | 2, wherever the place is. `callValues`, `terminatingCall`, `authzExits` and `phpExitCall` are sorted alike |
+| The inventory says that no kind states what the place means, such as `jsIndependentResults`, `conversionCallees` and `phpTextFunctions` | 2, with that meaning in the entry |
+| Some or all of its names fit a kind: an encoder, a result without content, a result that carries an argument, a call that stops, a settled value, a root that a framework enforces, what a call in a template writes | 1. A name of the place that the plan keeps in the reader is named in the entry with its reason |
+| In doubt | 1. It is the stricter part |
+
+The builder lists for the reviewer, in the pull request, each place whose part differs from the
+inventory's last column.
 
 ### The notes
 
@@ -929,14 +1030,19 @@ record. No model is asked. Nothing is downloaded.
 
 - The reading commit, the date and the model that did the work.
 - For each step: the commands or the script, and the counts.
-- Step 1: the number for each outcome, and one line for every row whose outcome is not "found, and it
-  still credits as the row says".
+- Step 1: the number for each outcome, one line for every row whose outcome is not "found, and it still
+  does what the row says", and each arm that became a new place.
 - Step 2: each file, the declarations read, and the places found.
-- Steps 3 to 5: each declaration that is no place, with its one line, and each place that was added.
+- Step 3: the seed list, with the source of each seed.
+- Step 4: every credit site with its file, its declaration, its seed and its result. This is the long
+  table of the record.
+- Steps 5 and 6: each recognizer and each file, with its entries.
+- Step 7: which step found each of the two known misses.
 - The totals: entries of part 1 and of part 2 for each package, places added, places left out.
-- **What this does not make sure,** in the builder's own words. At least: a place that credits without a
-  quoted name and without a word of a credit, more than one call away from the credit; and whether the
-  names of a place of part 2 are complete.
+- **What this does not make sure,** in the builder's own words. At least these four. The list is not
+  proven complete. A credit whose seed is not in the seed list is not found. A name that decides a credit
+  more than one call away from the credit site is not found. The 293 places for frameworks were not
+  sorted into those that credit and those that only add, and their names were not read one by one.
 - The reviewer's sample and its result ([check C-7](#9-test-strategy)).
 
 ### A place that is found later
@@ -944,12 +1050,14 @@ record. No model is asked. Nothing is downloaded.
 | When | What happens |
 | --- | --- |
 | During 02, by any step or by the review | It is added in this pull request, to the part that the rule gives. After 02, part 1 does not grow |
+| It reached `stage` from another pull request after the reading commit and before 02 merged | It is no breach. If [the last run](#the-reading-commit) saw it, it has its entry. If not, the first change that finds it lists it with the proof that it was on `stage` before the merge commit of 02, and the lead tells the owner |
 | After 02, and it stood in the code at the reading commit | It is a defect of the list. The change that finds it removes the credit, or lists it with the output of `git show <reading commit>:<file>` that shows the place. The pull request says so in its first paragraph |
 | After 02, and it was made after the reading commit, with names that fit a kind | It is a breach of the rule. The names become rows, or the credit is removed. It is never listed |
 | After 02, and it is specific code of part 2 | Its specification justifies it, and the same change lists it |
 
-When the review of 02 finds missed places by the same route in two passes, the builder does not add the
-third place. It changes the step that missed them, runs it again and records the change
+When the review of 02 finds a missed place, the builder first says which step should have found it. When
+a second pass finds one more by the same route, the builder does not add that place. It changes the step
+that missed both, runs it again and records the change
 ([stop rule](../../../standards/design-principles.md#4-nothing-fragile)).
 
 ## 7. Agent implementation rules
@@ -960,7 +1068,7 @@ third place. It changes the step that missed them, runs it again and records the
   not force push, do not mark the draft ready: the lead does that after the
   [review and fix loop](../../../standards/pr-process.md#zazzles-checks-for-the-pr-skills).
 - Title label `[DOC]`. The body gives the counter's summary line with its base, beside the estimate of 20.
-- One implementer. It may start a helper for steps 1 to 5 of [section 6](#the-six-steps), with an explicit
+- One implementer. It may start a helper for steps 1 to 6 of [section 6](#the-seven-steps), with an explicit
   model that is not Fable, the model at the start of the helper's description, and the helper named with
   its model in the report. A helper edits no tracked file.
 - The reviewer did not write the change. It edits nothing. At least two passes and at most four.
@@ -971,14 +1079,15 @@ third place. It changes the step that missed them, runs it again and records the
 
 Stop the affected work and tell the lead when:
 
-1. A start gate is not met: 01 is not reviewed, or the owner's yes to decision 1, 12, 14 or 15 is not
-   recorded. A no to decision 16 is no halt: the list is then two pages, one for each part, each with its
+1. A start gate is not met: 01 is not reviewed, or the owner's answer to decision 1, 12, 14, 15, 21 or 26
+   is not recorded. A no to decision 21 is no halt: the proposal's bullet lands. A no to decision 16 is no halt: the list is then two pages, one for each part, each with its
    own entry in the index and the catalog.
 2. A block of [section 5](#5-the-wording) is false of the scanner at the reading commit, or names
    something that 01 did not build.
 3. A place of step 1 is not decidable.
-4. Steps 2 to 5 add more than ten places. Report the count and the routes before going on: the method of
-   the inventory is then weaker than this contract assumes.
+4. The search adds more than twenty places to part 1. Report the count and the routes before going on:
+   the inventory is then weaker than this contract assumes, and the owner may want to see the list first.
+   The same holds when step 7 shows that a step had to be changed twice.
 5. The list page would pass 600 lines and the lead has no recorded approval.
 6. The work would need a change outside the [scope table](#files).
 7. A second review pass finds a missed place by a route that the first pass already showed.
@@ -997,11 +1106,14 @@ Stop the affected work and tell the lead when:
 | 6 | Every one of the 462 rows of the inventory has an outcome in the search record, and the outcomes sum to 462 | The search record, step 1 |
 | 7 | Every entry of the list page names a file that exists and a declaration that is found in it at the reading commit | C-5 |
 | 8 | Every entry of part 1 has its names, and each name stands in the place at the reading commit | C-5 and the reviewer's sample of 15 entries |
-| 9 | Every file of step 2 has a line in the search record. Every declaration of steps 3 and 5 is an entry or has its reason | The search record |
-| 10 | Every recognizer of the protection catalog is an entry | The search record, step 4 |
+| 9 | Every file of step 2 has a line in the search record. The seed list names the source of each seed. Every credit site of step 4 has a result: a place with its entry, or one line that says why it is no place | The search record, and the reviewer's sample of 20 credit sites, read in the code |
+| 10 | Every recognizer of the protection catalog is an entry. Every crediting arm of the five PHP files of step 6 is an entry. `twigMarkupFunctions` is an entry of its own | The search record, steps 5 and 6 |
+| 10a | The list has an entry that holds `get_param_as_bool` and one for `digitGuard` with `phpDigitPatterns`, and the record says which step found each without help | The search record, step 7 |
+| 10b | No word is sorted two ways: every place whose only names are `die` or `exit` is in the same part | Reading the list |
+| 10c | The last run against `origin/stage` is recorded with the commit of `stage`, and each place it found has an entry or is reported | The search record |
 | 11 | Each new place that the steps found is in the list, and the pull request names them | The pull request body against the search record |
-| 12 | The notes name #860, #861 and #862 at the entries that the issues are about. If 07 is below, its entries say "origin proven by" | The reviewer reads the three issues and the diff of 07 |
-| 13 | The list page states the reading commit, says that no place is checked, and says what the search does not make sure | Reading |
+| 12 | The notes name #860, #861 and #862 at the entries that the issues are about. If 07 is below, its entries say "origin proven by" with the function | The reviewer reads the three issues and the diff of 07 |
+| 13 | The list page states the reading commit, says that no place is checked, says that the list is not proven complete, and says what the search does not make sure | Reading |
 | 14 | The standard has fewer than 300 lines. The list page has at most 600, or carries a `length_exception` whose fields the lead supplied | `wc -l`, and the lead's record |
 | 15 | The catalog and the index both name every standard, the two new ones included | C-6 |
 | 16 | Markdown lint and the documentation guard pass, and every link and anchor of the changed files resolves | C-8 |
@@ -1041,9 +1153,9 @@ stays open, and the list page repeats it.
    base, so that a later failure is known to be new.
 2. **The names of 01.** Run C-4 for the names of section 5 against the base. Record differences. Stop on
    halt condition 2.
-3. **The search.** Steps 1 to 5 of [section 6](#the-six-steps). Write the search record as the steps run,
+3. **The search.** Steps 1 to 6 of [section 6](#the-seven-steps), then the control of step 7. Write the search record as the steps run,
    not after.
-4. **The list page.** Step 6. Run C-5 with its control. Count the lines.
+4. **The list page.** The sorting and writing of step 7. Run C-5 with its control. Count the lines.
 5. **The standard.** Write it from section 5. Add the examples. Add the two entries of the index and the
    two links of the catalog. Run C-6.
 6. **The two rewritten rules.** `tracing.md` and `scan-design.md`. Run C-3.
@@ -1051,16 +1163,19 @@ stays open, and the list page repeats it.
    document or for a group that a reviewer reads together.
 8. **The proposal.** Its outcome and its index row, from the lead's record.
 9. **The indexes.** The state of 02 in the two specification indexes.
-10. **Checks and draft.** C-1, C-8 and C-9. Open the draft. The body has: the size line, the totals of the
-    search, the places added, the rows that went to part 2 for a reason outside the named classes, each
+10. **The last run against `stage`,** as [the reading commit](#the-reading-commit) says. It is repeated
+    just before the lead marks the draft ready.
+11. **Checks and draft.** C-1, C-8 and C-9. Open the draft. The body has: the size line, the totals of the
+    search, the places added, the places whose part differs from the inventory's last column, each
     difference from the names of this contract, and what is not verified.
-11. **Review.** The reviewer runs C-2 and C-7 itself, in each pass.
+12. **Review.** The reviewer runs C-2 and C-7 itself, in each pass.
 
 ## 11. Definition of done
 
 - [ ] Every criterion of [section 8](#8-acceptance-criteria) is met, with its evidence in the run log.
 - [ ] The search record is committed and linked from the list page and the pull request.
 - [ ] The open questions are answered, and each answer is in the change log of this file.
+- [ ] The Feature issue for the check of the list in `tools/docguard` is filed and linked.
 - [ ] The review passes ended as the [PR process](../../../standards/pr-process.md#review-passes-run-in-series)
       says.
 - [ ] Each limit that the pull request names and does not fix has an issue
@@ -1070,16 +1185,20 @@ stays open, and the list page repeats it.
 
 ## 12. Open questions
 
-The owner was not present when this contract was drafted. The lead takes these to the owner with the plan.
+The owner was not present when this contract was drafted. Four earlier questions are now decisions of the
+plan: a missed place of the list is [decision 21](implementation-plan.md#decisions-for-the-owner), the
+text of the standard is decision 26, the fields of a `length_exception` are part of decision 16, and the
+edits that follow from the two parts are covered by decision 15. Two questions are new, from the review
+of this contract. Each changes wording that the owner approves.
 
 | # | Question | Recommendation | If the answer is no |
 | ---: | --- | --- | --- |
-| 1 | May the fourth bullet of the list section say that a missed place is listed only with the proof that it stood in the code at the commit that the list names, and that a newer place is never listed in part 1? | Yes. Without it "part 1 is closed" and "the change that finds a place lists it" contradict each other | The proposal's bullet lands: "The change that finds it lists it or removes the credit." The contradiction is recorded as a known limit |
-| 2 | May "Keep three responsibilities distinct" in `code-structure.md` become "four"? | Yes. The proposed item is a fourth entry of that list, and the count word would be false | The new item lands as a paragraph after the list |
-| 3 | May the second and third bullet of the list section follow the two parts: "A change that leaves a credit by spelling in place leaves its entry", and "Part 2 is for good" in place of "'Stays' means for good"? | Yes. The first is the plan's S9 in one sentence. The second names the part, because the page no longer has a column that says "Stays" | The proposal's two bullets land, and the list page gets a column "Stays" |
-| 4 | Is the text of the new standard in [section 5](#the-new-standard) approved as the rules of declared facts? Decision 12 approves the proposed wording, which for this page was an outline | Yes | The owner marks what to change, and this contract is updated before the work starts |
-| 5 | Shall a test in `tools/docguard` hold that each entry of the list names a file and a declaration that exist? It would fail when a listed function is renamed or removed without its entry | Yes, but as a pull request of its own after 02. It is code, and the plan says that 02 changes none | The list is kept right by review alone. The lead files a Feature issue for the check |
-| 6 | Which login, date and link go into a `length_exception`, if the list page passes 600 lines? | The owner's comment on the plan pull request that answers decision 16 | The list is two pages |
+| 1 | The list section of the standard says more than the proposal and S9 give. May it say that a listed place uses a name "so that a record can move toward Protected", that the places for frameworks are listed whole although most only add, that part 2 also holds a word of the language and a meaning that no kind states, that a place of part 1 can keep names that do not fit, and that the list is not proven complete? | Yes. The proposal's opening says that every listed place "credits a protection today". That is false for most of the 293 places for frameworks, by the inventory's own words. Its classes of part 2 do not cover `jsIndependentResults` or `die` | The proposal's opening and its bullet on "Stays" land. The builder then lists only the places of the third table that credit, which means sorting all 293 one by one, and the places without a class go to part 1 |
+| 2 | May the new paragraph of `scan-design.md` differ from the proposed one, as [section 5](#scan-designmd) gives it? | Yes. The proposed paragraph says that the record says unknown without a proof, which is false at every listed place, and that the proof is always a line, which is false for a builtin from 08 | The proposed paragraph lands in 02, and 08 must change it in the same pull request that builds the first row of the language itself |
+
+**For the lead.** Decision 26 should name both questions, because the owner approves the text of section
+5 as a whole. If the plan takes them in, S9 gets one more amended block (`scan-design.md`) and the sort
+counts 106 and 356.
 
 ## 13. Run log
 
@@ -1108,7 +1227,7 @@ table in section 1 of the contract. Then read the run log,
 .zazz/ephemeral/scan-declared-facts-run-log.md, section "02".
 
 What you build:
-1. The search of section 6 of the contract, in its six steps, and its record in
+1. The search of section 6 of the contract, in its seven steps, and its record in
    .zazz/evaluation/declared-facts-known-exceptions-search.md.
 2. The list page .zazz/standards/declared-facts-known-exceptions.md, in two parts.
 3. The standard .zazz/standards/declared-facts.md, with the text of section 5.
@@ -1120,6 +1239,9 @@ Rules that are not yours to bend:
   the reading commit, or names something that deliverable 01 did not build, stop and report.
   Do not rewrite it.
 - Read the names of a place in the code. Copy no count from the inventory.
+- Account for every credit site, not for every function. Read a listed function whole.
+- Do not add the two known misses by hand. Step 7 says what to do when a step did not find them.
+- Never say that the list is complete. Say what the search did and what it cannot show.
 - Look up a place by its declaration, not by a word in a file.
 - Touch only the paths of the scope table in section 3.
 - Follow the halt conditions of section 7. Follow the order of section 10.

@@ -22,6 +22,7 @@ draft pull request. **PR base:** `scan-declared-facts-03-saved-fields`
 [records](#d-4--the-rows-of-a-render-reach-its-records) · [misses](#d-5--the-collector-of-misses) ·
 [conformance](#d-6--the-conformance-programs) · [test lines](#d-7--the-two-lines-of-testarchitecturebaseline) ·
 [no status changes](#d-8--the-proof-that-no-status-changes) · [trial](#d-9--the-offline-arms-of-the-trial) ·
+[comparison](#d-10--the-comparison-of-records) ·
 [differences](#where-this-contract-differs-from-the-plan) · [five questions](#the-five-questions) ·
 [conditionals](#language-specific-conditionals-in-shared-code) ·
 [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) · [7 Tests](#7-test-strategy) ·
@@ -93,6 +94,7 @@ also makes the count for decision 7, with [arm T of the trial](#d-9--the-offline
   `twig_functions.go`, `twig_given.go`, `symfony_project.go`, `symfony_yaml.go`, and the tests
   `twig_emitted_html_test.go`, `twig_known_test.go`, `twig_generated_test.go`, `twig_fields_test.go`.
   `scan/cli/architecture_baseline_test.go` and `scan/cli/compare_applications_test.go`.
+  `scan/internal/langphp/symfony_controller.go` for the index that `renderTwig` gets.
 
 ## 2. Invariants
 
@@ -113,12 +115,14 @@ Restate these in the pull request body.
 ## 3. Scope
 
 The diff may touch `scan/internal/langphp/`, `scan/internal/analysispacks/factstest/`, the one place of
-`scan/internal/pipeline/pipeline.go` that [writes the summary](#d-5--the-collector-of-misses), `scan/cli/architecture_baseline_test.go`,
+`scan/internal/pipeline/pipeline.go` that [writes the summary](#d-5--the-collector-of-misses), the two test files
+of `scan/cli` in the table,
 `tools/factcheck/`, and the documents below. Nothing else.
 
 | Path | New / modified | Reason |
 | --- | --- | --- |
 | `scan/internal/langphp/composer_lock.go` | New | The reader of `composer.lock` and the function that answers `ref.Package` ([D-1](#d-1--the-reader-of-composerlock)) |
+| `scan/internal/analysispacks/declared_facts_version.go` | New | The constant of the summary's version, with the value 1 ([D-5](#d-5--the-collector-of-misses)) |
 | `scan/internal/langphp/twig_facts.go` | New | The origin function, and the two small methods that keep a fact and a miss ([D-2](#d-2--the-one-function-that-fills-the-reference) to [D-5](#d-5--the-collector-of-misses)) |
 | `scan/internal/langphp/twig_write.go` | Modified | `callWrite` calls the origin function and the lookup before its arms |
 | `scan/internal/langphp/twig.go` | Modified | `twigRender` keeps the rows of the render. `settle` writes them to the record |
@@ -127,6 +131,8 @@ The diff may touch `scan/internal/langphp/`, `scan/internal/analysispacks/factst
 | `scan/internal/langphp/composer_lock_test.go`, `twig_facts_test.go`, `declared_facts_conformance_test.go` | New | The tests of [section 7](#7-test-strategy) |
 | `scan/internal/analysispacks/factstest/` | New | The generator of the three programs for a Twig function and a Twig filter ([D-6](#d-6--the-conformance-programs)) |
 | `scan/internal/pipeline/pipeline.go`, and a *new* test beside `sensitive_fields_test.go` | Modified | The counts of the readers reach `declared_fact_table`. Contract 03 leaves this place to 04 |
+| `scan/cli/declared_facts_compare_test.go` | New | `TestCompareDeclaredFacts` and the test of its comparison ([D-10](#d-10--the-comparison-of-records)) |
+| `scan/internal/langphp/twig_fact_trial_test.go` | New | `TestTwigFactMisses`: one printed line for each miss of one application ([D-10](#d-10--the-comparison-of-records)) |
 | `scan/cli/architecture_baseline_test.go` | Modified, two lines | [D-7](#d-7--the-two-lines-of-testarchitecturebaseline). **An existing test: the test change alert applies** |
 | `tools/factcheck/` | New file | The comparison of generated pages with the real Twig, for arm T |
 | `docs/scan/detection-capabilities/twig.md` | Modified | Which names are rows, and that a record names the row |
@@ -137,7 +143,7 @@ The diff may touch `scan/internal/langphp/`, `scan/internal/analysispacks/factst
 | `.zazz/evaluation/declared-facts-twig-results.md` | New | Every arm, passed or failed, and the count for decision 7 |
 | `index.md` of this directory and `.zazz/specifications/index.md` | Modified | The state |
 
-**Estimate:** 21 counted files, against 18 in the [plan's stack table](implementation-plan.md#pull-requests).
+**Estimate:** 24 counted files, against 18 in the [plan's stack table](implementation-plan.md#pull-requests).
 See [difference 3](#where-this-contract-differs-from-the-plan). No exception is planned.
 
 **Out of scope.**
@@ -170,7 +176,7 @@ scan, and answers the function `Package` of the reference (*from 01*: `analysis.
 | The project's files | `Package` returns |
 | --- | --- |
 | The lock file has exactly one entry of that name | The version as the lock file writes it, and the evidence of the entry: kind `dependency_declaration`, the line of its `name` member |
-| The lock file has two entries of that name with different versions | The package, no version |
+| The lock file has more than one entry of that name, in one list or in both, with the same version or with different ones | The package, no version. The reader accepts the one form that Composer writes: one entry for a name |
 | No readable lock entry, and `requires` of the project has the name with one exact version: up to three numbers, with or without a leading `v` | That version, and the evidence of `composer.json` |
 | No readable lock entry, and `requires` has the name with anything else | The package, no version |
 | Neither file names it | `false` |
@@ -218,7 +224,8 @@ it as an issue ([plan](implementation-plan.md#pull-requests), "a known gap gets 
 **Decision.** The order in `callWrite` becomes:
 
 1. The origin function. No proof: return the zero `twigWrite`, as today.
-2. `analysispacks.FactFor(ref, analysispacks.FactWrites)` (*from 01*).
+2. `analysispacks.FactFor(ref, analysispacks.FactWrites)` (*from 01*). It has four results: the row, the origin,
+   the reason of a miss, and the miss detail (`FactMissDetail`). On every miss the row is the zero value.
 3. A fact with `WritesText`: keep the row for the render ([D-4](#d-4--the-rows-of-a-render-reach-its-records))
    and return `twigWrite{plain: true}`. A fact with an output that the reader does not know counts as no fact.
 4. A miss with any reason but `no_row`: count it ([D-5](#d-5--the-collector-of-misses)).
@@ -250,7 +257,11 @@ places:
   of its own (*code*, `twig_expr.go`), so the span is that of the tag.
 - **Two renders into one record** (the same action renders a page twice): each `settle` adds its rows. A row that
   the record has already is not added again, and its first `at` stays.
-- **A field without a place, and a render of one block** (`index == 1` in `renderTwig`): no entry.
+- **A field without a place: no entry.**
+- **A render of one block: no entry.** `renderBlock` passes the index 2, and `render` and `renderView` pass 1
+  (*code*, `symfony_controller.go`). `renderTwig` runs the layout only for the index 1, the whole page
+  (*code*). So with any other index no field has a place, and `settle` adds nothing. No condition on the index
+  is added: the rule "only a field with a place" does it.
 - **Fields that have no record** (no request value) need nothing: `settle` runs only for recorded fields.
 
 **Why by render.** The design's reasons hold: a name can carry the result of a call to any later output, and a
@@ -267,22 +278,27 @@ Twig page of the user guide says it in two sentences.
 **Decision.** The PHP reader keeps, in `phpSet`, for the scan:
 
 - that it asked the table at least once;
-- for each lookup that found a row and gave no fact: the template file, the line of the tag, the namespace, the
-  symbol and the saved word of the reason.
+- for each lookup that found a row and gave no fact: the template file, the span of the tag, the namespace,
+  the symbol, the saved word of the reason, and the miss detail of the lookup (*from 01*). 04 only prints the
+  detail. 05 builds its gap from it.
 
 A lookup with `no_row` is not kept. A lookup that gave a fact is not a miss.
 
 The counts by reason go to `misses` of `declared_fact_table` (*from 03*). 03 defines the type and its members,
 and leaves the writer to 04. 04 adds no member.
 
-- **The reader** puts its summary into the report of its own runner: the version, the digest and the number of
-  rows from `analysispacks` (*from 01*), and its counts. It does so only when it asked the table at least once.
+- **The version** of the summary is a *new* constant with the value 1. 03 defines the member and its meaning,
+  and 04, the first writer, defines the constant ([S4](implementation-plan.md#s4--a-miss-is-never-silent)). It
+  stands beside the digest in `scan/internal/analysispacks`, in its own small file, so that every reader writes
+  the same number.
+- **The reader** puts its summary into the report of its own runner: that version, the digest and the number
+  of rows from `analysispacks` (*from 01*), and its counts. It does so only when it asked the table at least once.
 - **The pipeline** writes the summary of the assembled report in `scan/internal/pipeline/pipeline.go`, after
   `parse.Assemble` and beside the summary of the sensitive-field list (*code*). It takes the summaries of the
   runner reports and adds their counts by reason. No runner asked: no summary. The code there names no reader
   and no language.
-- **"Asked"** means at least one call of the lookup, whatever its answer. 03 says "absent in a scan that never
-  asked the table", and this is the plain reading.
+- **"Asked"** means at least one call of the lookup, whatever its answer
+  ([S4](implementation-plan.md#s4--a-miss-is-never-silent)).
 
 The list with the template and the name is not saved. The trial prints it, one line for each miss
 ([D-9](#d-9--the-offline-arms-of-the-trial)).
@@ -310,10 +326,12 @@ files, in the form that `phpFixture` takes (*code*, `php_test.go`), each with th
 | **Project** | The same, and a class of the project declares a function or a filter of that name | No entry |
 | **Other** | `composer.lock` has another package and not that of the row | No entry |
 
-One *new* test in `langphp`, `TestDeclaredFactsConformance`, asks `analysispacks.DeclaredFacts()` for the rows of
-the group `php` in these two namespaces and runs the three programs of each. A row of a namespace without a
-generator fails the test with the message "build the binding first". The test hashes each generated project and
-asserts the number of different ones: 21 for seven rows.
+One *new* test in `langphp`, `TestDeclaredFactsConformance`, takes **every** row of the group `php` from
+`analysispacks.DeclaredFacts()`, with no filter on the namespace, and runs the three programs of each. A row of a
+namespace without a generator fails the test with the message "build the binding first". The test hashes each
+generated project and asserts that the number of different ones is three times the number of rows. It states
+that number: 21 for seven rows. The assertion is computed and not a literal, so that a deliverable which adds a
+row edits no test here.
 
 The helper imports no language package. It returns files and expectations. The reader's test runs them.
 
@@ -338,8 +356,9 @@ additional review required", and names the two lines, that no expectation change
 `composer.lock` (*code*: searched). So on the fixtures no row binds, and no record gets an entry. Line 1 can fail:
 without it the report digest changes for each fixture whose Twig pages make the reader ask the table.
 `symfony/coverage` calls `asset` and `symfony/twig` calls the filter `date` (*code*). Line 2 cannot fail in 04,
-because no fixture has an entry. It fails first in 08, whose builtin rows need no lock file. See
-[OQ-2](#10-open-questions).
+because no fixture has an entry. It fails first in 08, whose builtin rows need no lock file, and 08 has its mutation check. Both lines land
+here all the same: the plan settled that, so that one approved edit of the existing test leaves out both new
+fields from the day the first writer exists.
 
 ### D-8 · The proof that no status changes
 
@@ -351,7 +370,7 @@ Five pieces of evidence. Each is a criterion of [section 6](#6-acceptance-criter
 | 2 | **With and without a lock file.** Generated pages, each with calls of the seven names, are read in a project with a lock file inside the ranges and in the same project without it. The records are equal once `declared_facts` is cleared | The lookup path and the arm path give the same records, over many page shapes | Shapes that the generator does not make |
 | 3 | **The fixtures.** `TestArchitectureBaseline` passes with its golden file unchanged, and no request digest or signature digest differs | Every fixture record and every request is as before. The fixtures have no lock file, so this is the miss path | The bound path |
 | 4 | **The whole suite.** `go test ./scan/... ./agent/...` passes, and `git diff` against the base shows no edit of an existing test file but the two lines | No existing expectation moved | |
-| 5 | **The samples.** `TestCompareApplications` on vuln-symfony as it is, on the copy that requires the Encore bundle, and on a second Symfony application: no record, entry or gap line is gone or new against the base | Real projects with a lock file, which is the bound path | |
+| 5 | **The samples.** `TestCompareDeclaredFacts` ([D-10](#d-10--the-comparison-of-records)) on vuln-symfony as it is, on the copy that requires the Encore bundle, and on a second Symfony application: no record is gone or new, and every record is equal to the base once `declared_facts` is cleared | Real projects with a lock file, which is the bound path | |
 
 Evidence 2 is the one that reaches the bound path on many shapes. It is a *new* test and uses the generator of
 `TestTwigGeneratedPages` without changing it ([section 7](#7-test-strategy)).
@@ -377,20 +396,77 @@ they are run.
   application. The lead gives their places. No sample is copied into the repository.
 - **What is counted** for each arm and sample: escaped Twig fields that are `encoded` and that are `unknown`, raw
   fields, records, records with an entry, and the misses by reason, one printed line for each miss.
-- **How.** `TestCompareApplications` (*code*, `scan/cli/compare_applications_test.go`) writes one line for each
-  record. The base is run first, then each arm with `ZAZZLES_COMPARE_WITH`. It needs no model.
-- **The count for decision 7** is the list of records that are `encoded` in arm S and not in arm T, one by one,
-  for each sample. It is a handoff to [05](05-twig-names-leave-the-reader.md).
+- **How.** The two commands of [D-10](#d-10--the-comparison-of-records). The base is run first, then each arm
+  against it. They need no model. `TestCompareApplications` is not used: it hashes the whole record, so a record
+  that rightly gains an entry would count as gone, and it prints no protection and no context (*code*,
+  `recordDigest` in `scan/cli/compare_applications_test.go`).
+- **The count for decision 7** is every record whose protection, context or gaps differ between arm S and arm
+  T, one by one, for each sample and for the generated pages, in the classes of the table below. The owner
+  decides with all of them, not only with the first. It is a handoff to
+  [05](05-twig-names-leave-the-reader.md).
+
+| Class | Arm S | Arm T |
+| --- | --- | --- |
+| **A · leaves `encoded`** | `encoded` in a known context | `unknown` in `unknown`, with the gap `twigUnplaced` |
+| **B · context lost** | `unknown` in a known context such as `script` or `url` | `unknown` in `unknown`, with the gap `twigUnplaced` |
+| **C · raw, context changed** | `raw` in the context of the page, such as `script` | `raw` in the context that the text before the field shows, such as `html_text` |
+| **D · anything else** | | Any other difference. None is expected. One is a finding to explain before the count is given to the owner |
+
+- **What is known already.** The review of this contract ran arm T on the 800 pages of the generator of
+  `TestTwigGeneratedPages`, with one call of `length`, `asset` or `csrf_token` put before each page and no lock
+  file: of 2143 records, 228 left `encoded` (class A), 78 lost their context (class B), and 2 raw records
+  changed their context (class C). So classes B and C are real, and a count of class A alone would understate
+  what 05 withdraws. The builder repeats this run with the committed test of criterion 13 and states its own
+  numbers.
 - **The pages against the real Twig** (arm T: no credit at a wrong place, no changed raw record) need a
   `vendor/` folder with `twig/twig`. The comparison is a *new* script under `tools/factcheck/`, beside the
   script of 01. It takes the path of that folder and never installs a package. It prints the number of
-  different pages. **The folders were not found on this computer when the plan was written**
-  ([not verified](implementation-plan.md#not-verified)). If the lead cannot name one, this measurement is not
-  made, arm T is recorded as "not judged", and the lead asks the owner. Getting the package is a download.
+  different pages. Two such folders are on this computer, with the two checked versions: the review of 01 found
+  them, and the lead gives their places. One is scratch of another worktree and may be gone. If a folder is
+  missing, [decision 20](implementation-plan.md#decisions-for-the-owner) allows the download as a fallback.
+  Without a folder and without that decision this measurement is not made, and arm T is recorded as "not
+  judged".
 - **Time and memory:** one scan of vuln-symfony at the head, elapsed time and peak memory, beside the numbers
   taken before 01 if there are any. A signal to look, not a limit.
 - **Every result** goes to `.zazz/evaluation/declared-facts-twig-results.md`, passed or failed, with the commit
   of each arm's base and the text of each local change.
+
+### D-10 · The comparison of records
+
+**Decision.** Two *new* tests that are skipped unless a folder is named. They are development tools without a
+model, in the form of `TestCompareApplications` (*code*). 05 and 06b use them too.
+
+**`TestCompareDeclaredFacts`, in `scan/cli`.** It scans every application of a folder through the pipeline and
+writes one line for each record:
+
+```text
+<application> <record ID> <kind> <file>:<line> <protection> <context> <gaps> <digest without declared_facts> <entry IDs>
+```
+
+- `<gaps>` is the sorted list of the kinds of the record's gaps, with a short digest of their details.
+- `<digest without declared_facts>` is the digest of the whole record after `DeclaredFacts` is cleared.
+- `<entry IDs>` is printed and never compared.
+- After the records of an application it writes the summary: the counts of misses by reason.
+- With the file of an earlier run it matches the records by their ID and prints each record that differs, with
+  its class A, B, C or D ([D-9](#d-9--the-offline-arms-of-the-trial)), and the number of each class.
+- It **fails** on a record that is gone or new. With `ZAZZLES_FACTS_EQUAL=1` it also fails on any record whose
+  digest without `declared_facts` differs. That is the mode of arm S.
+- The variables: `ZAZZLES_FACTS_APPS`, `ZAZZLES_FACTS_OUT`, `ZAZZLES_FACTS_WITH`, `ZAZZLES_FACTS_EQUAL`.
+
+If a record's ID turns out to depend on its protection or its context, the match is by kind, entry and the span
+of the sink, and the builder records that.
+
+**The comparison is tested itself.** `TestCompareDeclaredFactsLines`, which always runs, gives the comparing
+function hand-made records: two that differ only in `declared_facts` are equal; one changed protection is found
+and fails the equal mode; one example of each class gets its class; a gone record fails.
+
+**`TestTwigFactMisses`, in `scan/internal/langphp`.** For one application folder
+(`ZAZZLES_FACTS_APP`), it prints one line for each miss that the collector kept: the template, the line, the
+namespace, the symbol and the reason. The list is state of the reader and is not saved, so it is printed from
+inside the package.
+
+**Why new tests and not a change of `TestCompareApplications`.** That test is existing, and its meaning, "any
+changed record is a gone line", is right for a change that only adds records.
 
 ### Where this contract differs from the plan
 
@@ -398,11 +474,14 @@ they are run.
 | ---: | --- | --- | --- |
 | 1 | `twig_expr.go` must not change | One line changes: the call of `callWrite` passes the evidence `at` | The saved reference needs the place of the call. `callWrite` has the node and no position, and a `twigNode` holds none. The only other way is a field on `twigScope` that `eval` sets, which also edits `twig_expr.go` |
 | 2 | Removing the two lines "fails `TestArchitectureBaseline` for `symfony/coverage` and `symfony/twig`" | Only the line for the summary can fail in 04 | No fixture has a `composer.lock`, so no fixture record has an entry ([D-7](#d-7--the-two-lines-of-testarchitecturebaseline)) |
-| 3 | 18 counted files | 21 | The list of [section 3](#3-scope), counted |
-| 4 | The gap of a record names the package: "the version of `twig/twig` is not known" | Not a matter of 04. 05 depends on whether the lookup of 01 returns the row with a miss | See [05, OQ-1](05-twig-names-leave-the-reader.md#10-open-questions) |
+| 3 | 18 counted files | 24 | The list of [section 3](#3-scope), counted. Two of them are the comparison of [D-10](#d-10--the-comparison-of-records) |
+| 4 | The measurement uses the comparison of saved applications | Two new tests, [D-10](#d-10--the-comparison-of-records) | `TestCompareApplications` counts a record that gains an entry as gone, and prints no protection, context or miss |
+| 5 | The count for decision 7 is "the credits that are lost" | Every record whose protection, context or gaps differ, in four classes | A measured run showed records that lose their context without leaving `encoded`, and raw records whose context changes ([D-9](#d-9--the-offline-arms-of-the-trial)) |
 
 ### If a decision of the owner is a no
 
+- **Decision 3 is a no:** the lookup has no version step. Criteria 3 and 4 and the row of D-1 on a range are
+  revised before 04 starts: a range in `composer.json` then binds.
 - **Decision 6 is a no:** 04 stops before it starts ([plan](implementation-plan.md#decisions-for-the-owner)).
 - **Decision 2 or 5 is a no:** 04 is dropped. Its shared parts move to 08, as the
   [plan](implementation-plan.md#decisions-for-the-owner) states: the collector of misses, `factstest` with the
@@ -450,7 +529,10 @@ If the builder finds that the summing place needs to know which reader counted, 
 - Work in the worktree `scan-app-iteration`, on `scan-declared-facts-04-twig-lock-proof`, started from the tip of
   `scan-declared-facts-03-saved-fields` after its review passes ended. Push that branch only. Never merge, never
   force-push.
-- **Start gates:** 01, 02 and 03 are reviewed. The owner said yes to decisions 1, 2, 5, 6 and 12. Before the
+- **Start gates:** 01, 02 and 03 are reviewed. The owner said yes to decisions 1, 2, 3, 5, 6 and 12. Decision 3
+  is needed because criteria 3 and 4 expect the reasons `no_version` and `outside_range`, which only the version
+  step of the lookup gives. Decision 20 is needed only if a `vendor/` folder with the checked packages is
+  missing. Before the
   branch starts, the lowest open draft still merges with `stage`.
 - **If 01 changed the origin after 03 was reviewed,** the reader tests of 03 run again on the combined head
   first ([plan](implementation-plan.md#the-combined-check)).
@@ -473,7 +555,7 @@ If the builder finds that the summing place needs to know which reader counted, 
 5. A name of 01 or 03 that this contract uses is not there, or means something else.
 6. Shared code would need a condition on a language or on a reader.
 7. `twig_layout.go` or `twig_template.go` would have to change, or `twigWrite` would need a field.
-8. A check or a measurement needs a package that is not on the computer.
+8. A check or a measurement needs a package that is not on the computer, and decision 20 has no yes.
 9. A third review pass finds one more form of the same problem. The answer is then to accept fewer forms.
 10. The same test fails three times without a clear next step.
 
@@ -495,18 +577,19 @@ tests are in `scan/internal/langphp` unless another place is named.
 | 6 | A template that imports macros and calls a function with the name of a row: no entry, `unknown` as before, no miss counted | The same test, case "macros" |
 | 7 | `{% autoescape false %}{{ items\|length }}{% endautoescape %}<p>{{ q }}</p>`: `q` is `unknown` as before and has no entry | The same test, case "autoescape off" |
 | 8 | A page with `path`, `url` or the function `date` before a field: as before, and no entry names them | The same test, three cases |
-| 9 | The cases 2 to 10 of [the design's table](../../../proposals/unread-code-facts-implementation.md#how-a-row-reaches-the-record-of-a-twig-field): a name, a loop, an include, two renders, a block of a parent, a name that is no row, a field before the call, two rows sorted by ID, a field without a place | `TestTwigFactByRender`, nine cases |
+| 9 | The cases 2 to 10 of [the design's table](../../../proposals/unread-code-facts-implementation.md#how-a-row-reaches-the-record-of-a-twig-field): a name, a loop, an include, two renders, a block of a parent, a name that is no row, a field before the call, two rows sorted by ID, a field without a place. And one more: the page of criterion 1 rendered with `renderBlock` gives no entry | `TestTwigFactByRender`, ten cases |
 | 10 | `csrf_token` in a project whose lock file has `symfony/form` outside its range: no entry. Without `symfony/form`: the entry is there | `TestTwigFactInRecord`, two cases |
-| 11 | The reader of the lock file: each row of the table of [D-1](#d-1--the-reader-of-composerlock); a file over the limit, invalid JSON and a file that is no regular file give no lock entry; an entry in `packages-dev` counts; a range in `composer.json` gives no version | `TestComposerLock` |
-| 12 | For every row that the reader binds, the `twigWrite` that the fact gives equals the one that the arm gives for the same node and arguments | `TestTwigFactEqualsArm` |
+| 11 | The reader of the lock file: each row of the table of [D-1](#d-1--the-reader-of-composerlock), with two entries of one name once at the same version and once at different ones; a file over the limit, invalid JSON and a file that is no regular file give no lock entry; an entry in `packages-dev` counts; a range in `composer.json` gives no version | `TestComposerLock` |
+| 12 | For every row that the reader binds, the `twigWrite` that the fact gives equals the one that the arm gives for the same node and arguments. The test also asserts that the call with the lock file put the row into the render, and that the call without it put none and counted a miss. Without that, the test would pass when the lookup never binds | `TestTwigFactEqualsArm` |
 | 13 | Generated pages with calls of the seven names give equal records with and without the lock file, once `declared_facts` is cleared. The test states and asserts the number of different pages, and that at least a quarter of the pages have a record with an entry | `TestTwigFactsChangeNoRecord` |
-| 14 | The three programs of each of the seven rows give the expectations of [D-6](#d-6--the-conformance-programs). 21 different projects | `TestDeclaredFactsConformance` |
-| 15 | A scan of a project with misses has `declared_fact_table` with the version, the digest, the number of rows and the counts by reason. A scan of a project without a Twig function or filter has no summary. A scan of a PHP project together with a JavaScript project keeps the summary | `TestDeclaredFactTableSummary` (*new*) in `scan/internal/pipeline` |
+| 14 | The three programs of each row of the group `php` give the expectations of [D-6](#d-6--the-conformance-programs). The number of different projects is three times the number of rows: 21 | `TestDeclaredFactsConformance` |
+| 15 | A scan of a project with misses has `declared_fact_table` with the version, the digest, the number of rows and the counts by reason. A scan of a project whose only Twig call is `{{ mystery() }}`, a name without a row, has the summary and no `misses`. A scan of a project without a Twig function or filter has no summary. A scan of a PHP project together with a JavaScript project keeps the summary | `TestDeclaredFactTableSummary` (*new*) in `scan/internal/pipeline` |
 | 16 | `TestArchitectureBaseline` passes. `git diff` shows no change of `scan/cli/testdata/architecture-baseline.json`. No request digest and no signature digest differs | `go test ./scan/cli -run TestArchitectureBaseline -count=1` |
 | 17 | Every existing test passes. The only edit of an existing test file is the two lines | `go test ./scan/... ./agent/... -count=1`, and `git diff --stat <base> -- '*_test.go' '*/testdata/*'` |
 | 18 | Each mutation check of [section 7](#7-test-strategy) fails its named test for the stated reason | The list in the pull request |
-| 19 | On the three samples, arm S against the base: no record, entry or gap line is gone or new. The misses are printed, one line each | `TestCompareApplications`, and the results page |
-| 20 | Arms T and N are run and recorded with the counts of [D-9](#d-9--the-offline-arms-of-the-trial). The list for decision 7 names each record | The results page |
+| 19 | On the three samples, arm S against the base: no record is gone or new, and every record is equal once `declared_facts` is cleared. The run is shown to have records with an entry, so the bound path was compared. The misses are printed, one line each | `TestCompareDeclaredFacts` with `ZAZZLES_FACTS_EQUAL=1`, `TestTwigFactMisses`, and the results page |
+| 20 | Arms T and N are run and recorded with the counts of [D-9](#d-9--the-offline-arms-of-the-trial). The list for decision 7 names each record that differs between arm S and arm T, on each sample and on the generated pages, with its class A, B, C or D and the number of each class | `TestCompareDeclaredFacts`, and the results page |
+| 20a | The comparing function finds one changed protection, ignores `declared_facts`, and gives each class its name | `TestCompareDeclaredFactsLines` |
 | 21 | A saved report of criterion 1 validates against the JSON schema that 03 extended | The schema test of 03, or `scan/cli` with that report |
 | 22 | The Twig page of the user guide says which names are rows, that a record names the row, and what the field does not say. It does not say that a project without a lock file loses a credit. `docs/scan/README.md` links the generated page | `go run ./tools/mdlint -all docs/scan`, `go test ./tools/docguard`, and reading |
 
@@ -517,7 +600,8 @@ tests are in `scan/internal/langphp` unless another place is named.
 - `TestComposerLock`: one table. It tests the reader alone, with files in a temporary directory.
 - `TestTwigFactInRecord`: one table of inline projects. Each case names the files, the page, the expected
   protection and context, the expected entry IDs, and the expected counts of misses by reason.
-- `TestTwigFactByRender`: the nine cases of the design. In cases 2 to 6 the result of `q` is that of the base.
+- `TestTwigFactByRender`: the nine cases of the design and the case of `renderBlock`. In cases 2 to 6 the
+  result of `q` is that of the base.
 - `TestTwigFactEqualsArm`: for each row of `analysispacks.DeclaredFacts()` in the two Twig namespaces, it calls
   `callWrite` in a scope with the lock file and in one without, and compares the two values with `==`.
 - `TestTwigFactsChangeNoRecord`: it takes the pages of `generateTwigPage` (*code*, `twig_generated_test.go`),
@@ -525,7 +609,7 @@ tests are in `scan/internal/langphp` unless another place is named.
   source. It does not change `generateTwigPage`, `generatedTwigUses` or any piece: those belong to an existing
   test. It hashes each page and asserts the number of different ones.
 - `TestDeclaredFactsConformance`, with `factstest`.
-- `TestDeclaredFactTableSummary` in `scan/internal/pipeline`: three inline projects, through the whole pipeline.
+- `TestDeclaredFactTableSummary` in `scan/internal/pipeline`: four inline projects, through the whole pipeline.
 
 **Existing coverage reused.** `TestTwigMarkupFunctions`, `TestTwigGeneratedPages`, `TestTwigFieldAlone`,
 `TestTwigOutput`, `TestSymfonyCoverageTwig` and `TestArchitectureBaseline` run unchanged and prove the arm path.
@@ -544,7 +628,9 @@ the suite unchanged during the check. Record the list in the pull request.
 | A range in `composer.json` is no version | The function of D-1 | Criterion 3, case "range": the entry appears |
 | The rows of a render reach only a record whose field has a place | `settle` | Criterion 9, the case without a place |
 | Each row once, the first call wins | `callWrite`, `settle` | Criterion 9, two renders |
-| `no_row` is not counted | The collector | Criterion 15, the project without a row name |
+| `no_row` is not counted | The collector | Criterion 15, the project with `{{ mystery() }}`: `misses` has `no_row` |
+| Every row of the group is taken, with no filter on the namespace | `TestDeclaredFactsConformance` | With a row of another namespace added to the rows by a local change, the test fails with "build the binding first". With the filter put in, it passes: that is the mutation |
+| The comparison clears only `declared_facts` | `TestCompareDeclaredFacts` | `TestCompareDeclaredFactsLines`, the case of one changed protection |
 | The summary is cleared before the report digest | `architecture_baseline_test.go`, line 1 | Criterion 16. Line 2 cannot fail here ([D-7](#d-7--the-two-lines-of-testarchitecturebaseline)) |
 
 The condition "the reader keeps the place after `WritesText` only with the `html` strategy" is existing code in
@@ -560,14 +646,16 @@ go test ./scan/... ./agent/... -count=1
 go vet ./scan/... && gofmt -l scan tools
 go run ./tools/mdlint -all docs/scan .zazz/standards .zazz/architecture .zazz/evaluation .zazz/specifications/initiatives/scan-declared-facts
 go test ./tools/docguard
-ZAZZLES_COMPARE_APPS=<folder> ZAZZLES_COMPARE_OUT=<file> ZAZZLES_COMPARE_WITH=<file of the base> \
-  go test ./scan/cli -run TestCompareApplications -count=1
+ZAZZLES_FACTS_APPS=<folder> ZAZZLES_FACTS_OUT=<file> ZAZZLES_FACTS_WITH=<file of the base> ZAZZLES_FACTS_EQUAL=1 \
+  go test ./scan/cli -run TestCompareDeclaredFacts -count=1 -v
+ZAZZLES_FACTS_APP=<one application> go test ./scan/internal/langphp -run TestTwigFactMisses -count=1 -v
 ```
 
 ## 8. Execution sequence
 
-1. **The base.** Run `go test ./scan/... ./agent/... -count=1` at the base and keep the result. Run
-   `TestCompareApplications` on the three samples at the base and keep the files. Write the expectations of
+1. **The base.** Run `go test ./scan/... ./agent/... -count=1` at the base and keep the result. Write the two tests of
+   [D-10](#d-10--the-comparison-of-records) first, run `TestCompareDeclaredFacts` on the three samples at the
+   base and keep the files. Write the expectations of
    [D-9](#d-9--the-offline-arms-of-the-trial) into the run log.
 2. **The first failing test:** `TestTwigFactInRecord`, case "bound". Then `TestComposerLock`.
 3. **The lock file** ([D-1](#d-1--the-reader-of-composerlock)), until `TestComposerLock` passes.
@@ -592,7 +680,7 @@ ZAZZLES_COMPARE_APPS=<folder> ZAZZLES_COMPARE_OUT=<file> ZAZZLES_COMPARE_WITH=<f
 
 - [ ] The reading of section 1 is done, and the standards were looked up again for the final file list.
 - [ ] The start gates of section 5 hold, and the answers are in the run log.
-- [ ] Criteria 1 to 22 hold, each with its evidence in the pull request.
+- [ ] Criteria 1 to 22 and 20a hold, each with its evidence in the pull request.
 - [ ] The five pieces of evidence of D-8 are in the pull request, each with its command and result.
 - [ ] Every mutation check was made and is listed.
 - [ ] `go test ./scan/... ./agent/... -count=1`, `go vet` and `gofmt -l` are clean. Markdown lint and the
@@ -607,22 +695,19 @@ ZAZZLES_COMPARE_APPS=<folder> ZAZZLES_COMPARE_OUT=<file> ZAZZLES_COMPARE_WITH=<f
 
 None of these stops the build. The contract has an answer for each.
 
-**OQ-1, for the owner: the decisions that block 04.** Decisions 1, 2, 5, 6 and 12 of the
-[plan](implementation-plan.md#decisions-for-the-owner). *Recommendation:* yes to each, as the plan assumes.
+**OQ-1, for the owner: the decisions that block 04.** Decisions 1, 2, 3, 5, 6 and 12 of the
+[plan](implementation-plan.md#decisions-for-the-owner), and decision 20 as a fallback. *Recommendation:* yes to
+each, as the plan assumes.
 
-**OQ-2, for the owner: both lines now, or the second one in 08?** The line that clears `DeclaredFacts` of each
-use cannot fail in 04 ([D-7](#d-7--the-two-lines-of-testarchitecturebaseline)). The plan's own rule says that a
-condition belongs where its test can fail. *Recommendation:* both lines in 04 all the same. Decision 6 approves
-one edit of an existing test, and the test then leaves out both new fields from the day the first writer
-exists. The other way is one line in 04 and one in 08, with a second alert.
+**OQ-2, for the lead: the second Symfony application** for the measurement, and where the samples and the two
+`vendor/` folders are on the computer.
 
-**OQ-3, for the lead: the second Symfony application** for the measurement, and where the samples and a
-`vendor/` folder with `twig/twig` are on the computer.
+**OQ-3, for the owner: classes B and C in the count for decision 7.** The count now shows records that lose
+their context while they stay `unknown`, and raw records whose context changes
+([D-9](#d-9--the-offline-arms-of-the-trial)). They are no lost credits, and they are a loss of what the record
+says. *Recommendation:* decide 7 with all classes on the table, as this contract reports them.
 
-**OQ-4, for the lead: what "asked the table" means for the summary.** This contract says: at least one call of
-the lookup by a reader, whatever the answer. Contract 03 says "a scan that never asked the table" and no more.
-The other reading is "at least one lookup that found a row". Then fewer scans have the summary, and nothing
-else changes here. *Recommendation:* the first: the summary says which table could have changed the result.
+**Settled by the plan:** both lines of D-7 land in 04, and "asked the table" means any call of the lookup.
 
 ## 11. Run log
 

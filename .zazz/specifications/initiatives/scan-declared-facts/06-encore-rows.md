@@ -11,7 +11,8 @@
 **Delivery topology:** two layers of a [stacked review lane](implementation-plan.md#pull-requests): two branches,
 two draft pull requests ([slices](#the-slices))
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branches only
-**Start gate:** the owner's yes to [decisions 8 and 9](implementation-plan.md#decisions-for-the-owner)
+**Start gate:** the owner's yes to [decisions 3, 8 and 9](implementation-plan.md#decisions-for-the-owner), and to
+decision 25 for 06b
 **Drafted:** 2026-12-28 (model: Fable). Not reviewed and not approved
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, sections "06a" and "06b" · **Tracking:** the run log only
 **Implementation:** one lead (Opus). **Reviewer:** Opus, as the
@@ -91,10 +92,14 @@ Restate these in the pull request bodies.
 
 1. **06a changes no product code and no expectation.** Its diff is test files only. Every case of both tests
    passes with the expectation that it has today, and `twigMarkupFunctions` is unchanged.
-2. **06b edits no existing test.** The tests that 06a changed pass in 06b without one more edit.
-3. **No record is lost, and none moves toward Protected.** A raw record stays raw.
-4. **A status changes in 06b only for a project that names the bundle and does not lock it at a checked
-   version.** Every such record is listed.
+2. **06b edits no test that existed before this initiative.** The two tests that 06a changed pass in 06b
+   without one more edit. Of the tests of this initiative, 06b edits one thing: the number in the table of
+   `TestDeclaredFactsCount`, which [decision 25](implementation-plan.md#decisions-for-the-owner) approves once.
+   `TestDeclaredFactsConformance` computes its number from the rows (*from 04*) and is not edited.
+3. **No record is lost, and none moves toward Protected.** A raw record keeps the protection `raw`. Its context
+   can change.
+4. **A record changes in 06b only for a project that names the bundle and does not lock it at a checked
+   version.** Every record whose protection, context or gaps differ is listed, in its class.
 5. **A row is what its check allows.** No version is in a range that the check did not cover at both ends. A row
    that the check refuses is not written.
 6. **The reader names no package after 06b.** `twigMarkupFunctions` and its line in `callWrite` are gone, and
@@ -106,8 +111,8 @@ Restate these in the pull request bodies.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check |
 | --- | --- | --- | ---: | --- | --- |
-| 06a | `scan-declared-facts-06a-encore-test-lock` | The top of the stack then: the branch of 04, or of 05 if 05 is reviewed | 3 | Decisions 8 and 9. The check of [D-1](#d-1--the-check-comes-first) has named a checked version | Both tests pass with the lock file, with `twigMarkupFunctions` unchanged and no expectation edited |
-| 06b | `scan-declared-facts-06b-encore-rows` | `scan-declared-facts-06a-encore-test-lock` | 13 | 06a reviewed. The check passed for both rows | The six crediting cases of `TestTwigMarkupFunctions` keep their credit. A project that requires without a lock entry loses it, record by record |
+| 06a | `scan-declared-facts-06a-encore-test-lock` | The top of the stack then: the branch of 04, or of 05 if 05 is reviewed | 3 | Decisions 3, 8 and 9. The check of [D-1](#d-1--the-check-comes-first) has named a checked version | Both tests pass with the lock file, with `twigMarkupFunctions` unchanged and no expectation edited |
+| 06b | `scan-declared-facts-06b-encore-rows` | `scan-declared-facts-06a-encore-test-lock` | 13 | 06a reviewed. The check passed for both rows. Decision 25 | The six crediting cases of `TestTwigMarkupFunctions` keep their credit. A project that requires without a lock entry loses it, record by record |
 
 `stage` after 06a alone: two tests have a lock file, and nothing else differs. `stage` after 06b: see
 [what changes](#what-changes). 06b can be reverted alone: the table of the reader comes back, and the lock file
@@ -127,7 +132,7 @@ in the tests does no harm.
 | --- | --- | --- |
 | `scan/internal/analysispacks/declared_facts.go` (*from 01*) | Modified | `WritesBalancedMarkup`, its saved word, its validation, its sentence on the generated page |
 | `scan/internal/analysispacks/declared_facts_php_symfony.go` (*from 01*) | Modified | Two rows |
-| `scan/internal/analysispacks/declared_facts_test.go` (*from 01*) | Modified | The count of `TestDeclaredFactsCount`: two more rows of `writes` in the group `php` |
+| `scan/internal/analysispacks/declared_facts_test.go` (*from 01*) | Modified | The count of `TestDeclaredFactsCount`: two more rows of `writes` in the group `php`. An edit of a test of this initiative, approved by decision 25 |
 | `scan/internal/analysispacks/testdata/declared-facts.json` | Regenerated | A fixture. The export |
 | `docs/scan/declared-facts.md` | Regenerated | Declared as generated output in the pull request body, with its command and `TestDeclaredFactsDocCurrent` |
 | `tools/factcheck/` | Modified or new file | The check of a row with `WritesBalancedMarkup` |
@@ -211,7 +216,7 @@ gets two rows.
 | Namespace, symbols | `template_function`; `encore_entry_link_tags` and `encore_entry_script_tags` |
 | Kind, output | `writes`, `WritesBalancedMarkup` |
 | Versions, source, check | From [D-1](#d-1--the-check-comes-first) |
-| `Also` | What the check finds, or nothing |
+| `Also` | What the check finds, or nothing. An entry has its package, its checked range, and its checked versions in the field `Checked` (*from 01*), which the validity rule of 01 holds against the range as it does for the row's own check |
 | Limit | One sentence: what the fact does not say, such as "the place is kept only in HTML text" |
 
 - **Each name is classified again** ([S8](implementation-plan.md#s8--no-table-moves-as-a-whole)). What the table
@@ -219,7 +224,9 @@ gets two rows.
   `elements` of `twigWrite`). That is the meaning of `WritesBalancedMarkup`. The check decides whether it is true.
 - **The validation** refuses a value of `Output` outside the two constants, as for the first value.
 - **`TestDeclaredFactsCount`** changes its number for `writes` in the group `php`. The design made this table to
-  be changed by a pull request that adds a row. The pull request names the change. It is no change of behavior.
+  be changed by a pull request that adds a row, and decision 25 approves that edit once, without the test change
+  alert. The pull request body states the counts. If decision 25 is a no, the pull request of 06b carries the
+  alert for that one line.
 - **The page and the export** are written by the tests of 01 under `-update`.
 
 ### D-4 · 06b: the reader
@@ -250,26 +257,41 @@ the checked range, gets no fact for the two names. The output is not read, and t
 | Neither file names it | `not_locked`. This project had no credit before either |
 
 - **What the record shows.** The miss is counted in every run (*from 04*). If 05 is below this branch, the gap
-  of 05 names the function and the reason, by its own rule and without a change here. That rule gives the gap
+  of 05 names the function, the reason and the bundle with its checked range, from the miss detail of the
+  lookup (*from 01*), by its own rule and without a change here. That rule gives the gap
   only where the engine escapes with the `html` strategy. So an Encore call inside `{% autoescape false %}` that
   misses is counted and gets no gap. 06b adds no rule of its own for that case. If 05 is not below this
   branch, the record is `unknown` with the gap of today, and the reason is in the count only.
-- **The list.** The pull request and the results page name every record that differs from the base, on every
-  fixture and on the samples of [D-6](#d-6--the-sample-as-a-target): the template and the line, the protection
-  and the context before and after, and the reason. *Expected:* on the fixtures none, because no fixture names
-  the bundle (*code*: searched). On the copy that requires the bundle without a lock entry: both of its 2
-  credited fields.
-- **The owner sees the list before the merge.**
+- **The list.** The pull request and the results page name every record whose protection, context or gaps
+  differ from the base, on every fixture, on the generated pages of `TestTwigGeneratedPages` read without the
+  lock file of 06a, and on the samples of [D-6](#d-6--the-sample-as-a-target): the template and the line, the
+  protection and the context before and after, the reason, and the class. The tool is
+  `TestCompareDeclaredFacts` (*from 04*), which matches records by their ID and clears `declared_facts`.
+
+| Class | At the base | After 06b |
+| --- | --- | --- |
+| **A · leaves `encoded`** | `encoded` in a known context | `unknown` in `unknown` |
+| **B · context lost** | `unknown` in a known context | `unknown` in `unknown` |
+| **C · raw, context changed** | `raw` in the context of the page | `raw` in the context that the text before the field shows |
+| **D · anything else** | | None is expected. One stops the work |
+
+- **Why three classes.** Removing a place withdraws more than credits. A run for the seven names of 05 showed
+  all three classes on generated pages ([05, D-5](05-twig-names-leave-the-reader.md#d-5--the-records-that-leave-protected)).
+  06b removes places in the same way. That was read and not run for the Encore names.
+- *Expected:* on the fixtures none, because no fixture names the bundle (*code*: searched). On the copy that
+  requires the bundle without a lock entry: both of its 2 credited fields in class A, and the numbers of classes
+  B and C as the run gives them.
+- **The owner sees the list before the merge,** with every class.
 
 ### D-6 · The sample as a target
 
 The lead gives the places of the samples. No sample is copied into the repository. All of it is offline, with
-`TestCompareApplications` (*code*, `scan/cli/compare_applications_test.go`).
+`TestCompareDeclaredFacts` (*from 04*).
 
 | Sample | Counted, before and after 06b | Expected |
 | --- | --- | --- |
 | vuln-symfony as it is | Escaped fields `encoded` and `unknown`, raw fields, records, records with an entry | 0 of 15, 3 and 22. No difference |
-| A copy that requires the Encore bundle, without a lock entry | The same, and each record that leaves Protected | 2 of 15 before, 0 of 15 after |
+| A copy that requires the Encore bundle, without a lock entry | The same, and each record that differs, in its class | 2 of 15 before, 0 of 15 after |
 | A copy that requires the bundle and has a lock entry at a checked version | The same, and for each escaped field without a credit the reason | 2 of 15 before and after. The 2 records name the row |
 
 The reasons for the 13 other fields are those of the
@@ -281,7 +303,7 @@ hand. Running Composer would be a download.
 
 | # | The plan says | This contract | Why |
 | ---: | --- | --- | --- |
-| 1 | 06a needs decision 8, and 06b decision 9 | Both decisions, and the check, come before 06a | The lock file of 06a needs a checked version ([D-1](#d-1--the-check-comes-first)). And if decision 9 is a no, 06 is dropped, so 06a alone would be an edit of two tests for nothing |
+| 1 | "The records that leave Protected" | Three classes of records that change ([D-5](#d-5--06b-the-credit-that-is-withdrawn)) | A removed place also costs a context, and can change the context of a raw record |
 | 2 | 12 counted files for 06b | 13, plus the generated page and the export | The list of section 3, counted |
 | 3 | After 06b a project without a locked version loses the credit "and the gap says why" (the table of today and after) | The reason is on the record only if 05 is below, and only with the `html` strategy | 06 does not need 05, and the gap is 05's |
 
@@ -324,7 +346,11 @@ The lookup, the validation and the generated page get no branch on a language fo
 
 - Work in the worktree `scan-app-iteration`, one branch at a time. 06a is reviewed, in its passes, before the
   branch of 06b starts. Push the two branches only. Never merge, never force-push.
-- **Start gates:** the owner's yes to decisions 8 and 9, each recorded with its date. 04 is reviewed. Before
+- **Start gates:** the owner's yes to decisions 3, 8 and 9, each recorded with its date, before 06a, and to
+  decision 25 before 06b. 04 is reviewed. Decision 3 is needed because the reasons `no_version` and
+  `outside_range` of [D-5](#d-5--06b-the-credit-that-is-withdrawn) come from the version step of the lookup. If
+  it is a no, a range in `composer.json` binds, 06b withdraws no credit for it, and this contract is revised
+  first. Before
   each branch starts, the lowest open draft still merges with `stage`.
 - **The download** of decision 9 is made once, into a folder outside the repository that the lead names. The
   run log has what was fetched, from where, and the two versions.
@@ -339,8 +365,10 @@ The lookup, the validation and the generated page get no branch on a language fo
 1. The check refuses a row, or cannot be made at two versions.
 2. In 06a a case of either test fails, or needs another expectation, or the number of credited outputs of
    `TestTwigGeneratedPages` differs.
-3. In 06b an existing test fails, or would need an edit. The answer is not a second edit of a test.
-4. A record is lost, a record moves toward Protected, or a raw record changes.
+3. In 06b a test fails, or would need an edit other than the number of `TestDeclaredFactsCount`. The answer is
+   not a second edit of a test.
+4. A record is lost, a record moves toward Protected, a raw record gets another protection, or a record differs
+   in a way that is no class of D-5.
 5. A record changes in a project that locks the bundle inside the checked range.
 6. The check shows that the fact rests on something that a row cannot say, such as a setting of the project.
    That is a question for the owner, not a special case in the reader.
@@ -371,11 +399,11 @@ written inline. `q` is a request value.
 | B3 | `rg twigMarkupFunctions scan/` finds nothing. `rg 'webpack-encore' scan/internal/langphp --glob '!*_test.go'` finds nothing | The two commands |
 | B4 | `TestTwigMarkupFunctions` and `TestTwigGeneratedPages` pass as 06a left them, with no edit. In the six crediting cases the record of `q` has the entry of the row | The tests, the diff of the two files, and one new assertion in a new test |
 | B5 | New cases, one table: requires with a range and no lock entry gives no credit and the miss `no_version`; a lock entry outside the range gives none and `outside_range`; a lock entry in `packages-dev` inside the range gives the credit and the entry | `TestTwigEncoreRows` (*new*) |
-| B6 | The three programs of each of the two rows pass. The conformance test counts 27 different projects | `TestDeclaredFactsConformance` |
+| B6 | The three programs of each of the two rows pass. The conformance test is not edited and counts three times nine rows: 27 different projects | `TestDeclaredFactsConformance` |
 | B7 | `TestDeclaredFactsCount`, `TestDeclaredFactsDocCurrent` and `TestDeclaredFactsExportCurrent` pass | `go test ./scan/internal/analysispacks -count=1` |
 | B8 | After the first commit of D-4, with the table still in place, the whole suite passes. After the second it passes again | The two results in the pull request |
-| B9 | Every existing test passes without an edit. `TestArchitectureBaseline` passes with its golden file unchanged | `go test ./scan/... ./agent/... -count=1`, and `git diff --stat <base>` over test files and `testdata` |
-| B10 | On every fixture and on the three samples of D-6, each record that differs from the base is listed with its reason. None is lost, and none moves toward Protected | `TestCompareApplications`, and the results page |
+| B9 | Every test passes. The diff of test files has new cases, and one edited line: the number of `TestDeclaredFactsCount`. `TestArchitectureBaseline` passes with its golden file unchanged | `go test ./scan/... ./agent/... -count=1`, and `git diff --stat <base>` over test files and `testdata` |
+| B10 | On every fixture, on the generated pages and on the three samples of D-6, each record whose protection, context or gaps differ from the base is listed with its reason and its class A, B or C. None is gone or new, none moves toward Protected, and none is in class D | `TestCompareDeclaredFacts` (*from 04*), and the results page |
 | B11 | On the copy that requires and locks the bundle: the count of credited escaped fields before and after, and the reason for each field without a credit | The results page |
 | B12 | The entry of `twigMarkupFunctions` is gone from the list of known exceptions. The Twig page of the user guide says that the two names need a locked, checked version | Markdown lint, the documentation guard, and reading |
 | B13 | Each mutation check of section 7 fails its named test | The list in the pull request |
@@ -411,18 +439,18 @@ go test ./scan/... ./agent/... -count=1
 go vet ./scan/... && gofmt -l scan tools
 go run ./tools/mdlint -all docs/scan .zazz/standards .zazz/architecture .zazz/evaluation .zazz/specifications/initiatives/scan-declared-facts
 go test ./tools/docguard
-ZAZZLES_COMPARE_APPS=<folder> ZAZZLES_COMPARE_OUT=<file> ZAZZLES_COMPARE_WITH=<file of the base> \
-  go test ./scan/cli -run TestCompareApplications -count=1
+ZAZZLES_FACTS_APPS=<folder> ZAZZLES_FACTS_OUT=<file> ZAZZLES_FACTS_WITH=<file of the base> \
+  go test ./scan/cli -run TestCompareDeclaredFacts -count=1 -v
 ```
 
 ## 8. Execution sequence
 
-1. **The gates.** Decisions 8 and 9 are in the run log.
+1. **The gates.** Decisions 3, 8 and 9 are in the run log, and decision 25 before 06b.
 2. **The check** ([D-1](#d-1--the-check-comes-first)), with no file of the repository changed. Its result goes
    into the run log. Stop if a row is refused.
 3. **06a.** The branch, the two edits of [D-2](#d-2--06a-the-lock-file-of-two-existing-tests), criteria A1 to
    A6, the draft with the alert, and its review passes.
-4. **06b, the base.** Run the suite and `TestCompareApplications` on the three samples at the tip of 06a.
+4. **06b, the base.** Run the suite and `TestCompareDeclaredFacts` on the three samples at the tip of 06a.
 5. **The first failing test:** `TestTwigEncoreRows`, the case with a range and no lock entry.
 6. **The rows** ([D-3](#d-3--06b-the-two-rows)): the value, the validation, the two rows, the count, the page and
    the export.
@@ -440,10 +468,10 @@ ZAZZLES_COMPARE_APPS=<folder> ZAZZLES_COMPARE_OUT=<file> ZAZZLES_COMPARE_WITH=<f
 ## 9. Definition of done
 
 - [ ] The reading of section 1 is done, and the standards were looked up again for each final file list.
-- [ ] Decisions 8 and 9 are in the run log. The check is recorded for both names at both versions.
+- [ ] Decisions 3, 8, 9 and 25 are in the run log. The check is recorded for both names at both versions.
 - [ ] 06a: criteria A1 to A6 hold, and its review passes ended before 06b started.
 - [ ] 06b: criteria B1 to B13 hold, each with its evidence in the pull request.
-- [ ] The owner saw the list of the records that leave Protected.
+- [ ] The owner saw the list of the records that change, with every class.
 - [ ] Every mutation check was made and is listed.
 - [ ] `go test ./scan/... ./agent/... -count=1`, `go vet` and `gofmt -l` are clean. Markdown lint and the
       documentation guard pass.
@@ -453,18 +481,17 @@ ZAZZLES_COMPARE_APPS=<folder> ZAZZLES_COMPARE_OUT=<file> ZAZZLES_COMPARE_WITH=<f
 
 ## 10. Open questions
 
-**OQ-1, for the owner: decisions 8 and 9.** A yes to decision 8 also accepts the loss of
-[D-5](#d-5--06b-the-credit-that-is-withdrawn). *Recommendation:* the plan's.
+**OQ-1, for the owner: decisions 8 and 9,** and decision 25 for 06b. A yes to decision 8 also accepts the
+loss of [D-5](#d-5--06b-the-credit-that-is-withdrawn), in all three classes. *Recommendation:* the plan's.
 
-**OQ-2, for the owner: the order of the gates.** This contract asks for both decisions before 06a
-([difference 1](#where-this-contract-differs-from-the-plan)). *Recommendation:* accept. The other way is 06a
-with a version that nobody checked, and a second edit of the two tests if the check leaves it out.
-
-**OQ-3, for the lead: which two versions of the bundle** are the ends of the range. *Recommendation:* the oldest
+**OQ-2, for the lead: which two versions of the bundle** are the ends of the range. *Recommendation:* the oldest
 version that satisfies `^2.1`, which the tests require today, and the newest one of that major line on the day
 of the check. The check decides whether both hold.
 
-**OQ-4, for the lead: where the three samples are,** and who writes the lock entry of the third copy.
+**OQ-3, for the lead: where the three samples are,** and who writes the lock entry of the third copy.
+
+**Settled by the plan:** decisions 8 and 9 and the check come before 06a. 06 does not need 05, and the reason is
+on the record only with 05 below.
 
 ## 11. Run log
 
@@ -486,15 +513,17 @@ sections "06a" and "06b" of .zazz/ephemeral/scan-declared-facts-run-log.md, then
 .zazz/standards/design-principles.md is required reading: its four principles and five questions bind this work.
 You have not read the proposal. The contract links what you need.
 
-1. Stop unless the run log has the owner's yes to decisions 8 and 9.
+1. Stop unless the run log has the owner's yes to decisions 3, 8 and 9. 06b also needs decision 25.
 2. Make the check of D-1 before you change a file. The source of the bundle is fetched once, outside the
    repository, where the lead of the initiative says. Install nothing. Stop if the check refuses a row.
 3. 06a changes two test files and nothing else under scan/. It edits no expectation. Its pull request body
    starts with the test change alert. Finish its review passes before you start 06b.
-4. 06b edits no existing test. Work through section 8 in order, test first, with the two commits of D-4.
+4. 06b edits no test from before this initiative, and of the others only the number in TestDeclaredFactsCount.
+   Work through section 8 in order, test first, with the two commits of D-4.
 5. The range of a row is what the check covered at both ends, and nothing more.
 6. After 06b the reader names no package. Put nothing in the place of twigMarkupFunctions.
-7. List every record that differs from the base. None may be lost, and none may move toward Protected.
+7. List every record whose protection, context or gaps differ from the base, with its class. None may be lost,
+   and none may move toward Protected.
 8. Look each file list of section 3 up in .zazz/standards/index.yaml.
 9. Halt on any condition of section 5, and tell the lead of the initiative.
 10. Any agent that you start gets an explicit model, and its description starts with the model in brackets,

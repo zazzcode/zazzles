@@ -4,8 +4,9 @@ Contract for the first part of [issue 772](https://github.com/zazzcode/zazzles/i
 carries a check that never saw its value. It replaces
 `.zazz/specifications/scan/772-check-scope.md` (unmerged, pull request 853), which was stopped after
 three attempts. The owner asked for this contract on 2026-12-27 and agreed to its decisions 1 to 3
-the same day. **State: phase 0, the trial. Nothing is built in the repository,** and no slice starts
-before the trial's result and the owner's word.
+the same day. **State: paused by the owner on 2026-12-28, after phase 0 passed its gate. Nothing is
+built in the repository.** What is open, and what a new start needs, is on issue 772 and under
+[open questions](#open-questions).
 
 [Capability](#capability) · [Required reading](#required-reading) ·
 [What the first approach showed](#what-the-first-approach-showed) · [The rule](#the-rule) ·
@@ -181,11 +182,13 @@ branch, the difference it handles and why a shared fact cannot carry it, before 
 |---|---|---|---|
 | 1 | Try the rule before building it | Yes: [phase 0](#order-of-the-work), with the gate below, and the owner's word after it | Three attempts failed on forms that nobody had listed. A trial on the 399 programs costs a day and shows the fourth before a pull request does |
 | 2 | May this work show a true check that is not shown today (`raw` to `guarded`)? | Yes, each listed | The rule finds the parameter by its place, so the check in a JavaScript helper appears also when the caller uses another name. Forbidding it would need an extra rule to hide a right answer |
-| 3 | Pull request 853 | Close it when slice 1 opens. Carry over the callable index and the tests of the false forms | Its rule is replaced. Its index, tests and programs are what the new rule is measured with |
+| 3 | Pull request 853 | Close it. Carry over the callable index and the tests of the false forms | Its rule is replaced. Its index, tests and programs are what the new rule is measured with |
 | 4 | Value-level forms (the same variable set again; a function entered twice; the raising helper) | Out, a later contract | They need the value at the time of the check, which only a reader that follows the flow has. Mixing them in was the "second step" that never had a design |
 | 5 | A check of another field of the same object | Out, stays as today | It needs a decision on whether a check of the whole object covers its fields |
 
-The owner agreed to decisions 1 to 3 on 2026-12-27 ("Agree, start the trial").
+The owner agreed to decisions 1 to 3 on 2026-12-27 ("Agree, start the trial"). Pull request 853 was
+closed on 2026-12-28, when the work was paused. Its branch `fix-772-check-scope` stays for the
+carry-over.
 
 ## Scope and slices
 
@@ -199,14 +202,37 @@ queries, page output); which conditions a reader collects
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check |
 |---|---|---|---:|---|---|
-| 0. Trial, no pull request | none: outside the checkout | `stage` | 0 | decisions 1 to 3 | the gate of [phase 0](#order-of-the-work), posted on issue 772 |
-| 1. Facts: callable index, bindings for PHP, a shared check kept for each call site | `772-check-facts` | `stage` | 20 | the owner's word after phase 0 | The decision is unchanged: the fixed set gives today's protection for every path, and each sample record whose cited check moves to its own call site is listed |
-| 2. The rule in `FinishOperandPaths`, tests, guide | `772-check-places` | `772-check-facts` | 30 | slice 1 reviewed | Acceptance 1 to 6 |
+| 0. Trial, no pull request | none: outside the checkout | `stage` | 0 | decisions 1 to 3 | the gate of [phase 0](#order-of-the-work), posted on issue 772. Done |
+| 1. The facts, the rule in `FinishOperandPaths` that reads them, tests, guide | `772-check-places` | `stage` | 30 | the owner's word for a new start; a reference build of the `stage` it branches from | Acceptance 1 to 8 |
 
-While only slice 1 is merged, `stage` decides as today. Slice 1 owns the shared facts; slice 2 only
-reads them. The file list of each slice is added here when phase 0 has shown which files the rule
-needs; the change stays inside `scan/internal/parse`, `scan/internal/langpy`, `scan/internal/langjs`,
-`scan/internal/langphp`, `docs/scan/analysis` and `.zazz/specifications`.
+One pull request holds the facts and the rule. The first plan had the facts in a slice of their own
+with the decision unchanged. Nothing in that slice would have read the callable index, the adapter
+for PHP or the parameters, and the [code rules](../../standards/code-structure.md#4-anti-slop-rules)
+allow no code without a present caller. Thirty counted files are below the size at which a split is
+planned.
+
+Files, as the trial changed them. The change stays inside these directories and `.zazz/specifications`.
+
+| Path | New or modified | Reason |
+|---|---|---|
+| `scan/internal/parse/guard_names.go` | new | the callable index, carried over from pull request 853 |
+| `scan/internal/parse/check_places.go` | new | the rule: which names of a path count for a check |
+| `scan/internal/parse/command_completeness.go`, `command_guards.go`, `core_api.go` | modified | `FinishOperandPaths` and the derived names ask the rule |
+| `scan/internal/parse/guard_climb.go` | modified | a shared check is kept for each caller |
+| `scan/internal/parse/guard_names_test.go`, `check_places_test.go` | new | the index, and the rule with synthetic facts under five file names |
+| `scan/internal/langpy/guard_lang.go`, `modules.go` | modified | the callables and parameters of a Python file |
+| `scan/internal/langjs/guard_lang.go`, `modules.go` | modified | the same for JavaScript and TypeScript |
+| `scan/internal/langphp/modules.go` | modified | the same for PHP, and its adapter for bindings and writes |
+| `scan/internal/langpy/command.go`, `code_redirect.go`, `frameworks.go`, `deserialization.go` | modified | the call sites of `FinishOperandPaths` pass the facts |
+| `scan/internal/langjs/command_claims.go`, `outbound_ssrf.go`, `code_redirect.go`, `deserialization.go`, `redirect_normalization.go` | modified | the same |
+| `scan/internal/langphp/deserialization.go` | modified | the same |
+| `scan/internal/langpy/guard_scope_test.go`, `scan/internal/langjs/guard_scope_test.go`, `scan/internal/langphp/guard_scope_test.go` | new | the table tests of the [fixed set](#tests) |
+| `docs/scan/analysis/command-injection.md` | modified | the paragraph on guards |
+| This contract and `.zazz/specifications/index.md` | modified | the result and the state |
+
+The list is from the trial against `stage` at `2606ce8b9`. `stage` has changed
+`scan/internal/langpy/path_guards.go` and other files of the Python reader since. A new start reads
+that code first and corrects this list before it writes code.
 
 ## Acceptance
 
@@ -219,7 +245,7 @@ needs; the change stays inside `scan/internal/parse`, `scan/internal/langpy`, `s
    pass on `stage` and on the head.
 3. **New true checks are listed.** Each path of the fixed set and of the samples that changes from
    `raw` to `guarded` is listed with the check that it now shows. Verified by the comparison of
-   phase 0, repeated on the head of slice 2.
+   phase 0, repeated on the head of the pull request.
 4. **One decision for every language.** The rule is in `scan/internal/parse`; a unit test runs each
    line of it with equal facts under the file names of five languages, and each line has a case
    that fails without it.
@@ -237,8 +263,9 @@ needs; the change stays inside `scan/internal/parse`, `scan/internal/langpy`, `s
 ## Tests
 
 **The fixed set.** The three reviews of pull request 853 and its author wrote 399 small programs
-with their results on the code before that pull request. They are local files. For this work they
-become tracked table cases, one for each **class** of form and reader, not 399 folders:
+with their results on the code before that pull request. Phase 0 added 100 more, so its counts are
+of 499 folders. They are local files. For this work they become tracked table cases, one for each
+**class** of form and reader, not 499 folders:
 
 - false controls: the four classes of acceptance 1, each in two shapes and with two sets of names;
 - lost in pass 1: field in the method of the operation; request input read again (also in a nested
@@ -273,11 +300,10 @@ Gate, all four:
 
 The result goes to issue 772 as a checkpoint: the counts, each failed line, and what the facts of
 the readers could not give. If the gate fails, the trial names the line of the rule that failed and
-what a simpler rule (question 4) reaches, and the owner decides. No slice starts before the owner's
-word.
+what a simpler rule (question 4) reaches, and the owner decides. No code is built in the repository
+before the owner's word.
 
-**Slice 1, then slice 2,** each: tests first, failing; the code; the checks; a draft; review passes
-in series; ready. Slice 2 starts when the passes of slice 1 have ended.
+**Slice 1:** tests first, failing; the code; the checks; a draft; review passes in series; ready.
 
 ### Phase 0 result
 
@@ -327,10 +353,11 @@ three readers). The base for every comparison is a build of `stage`.
 
 ## Done
 
-- [ ] The owner agreed to decisions 1 to 3.
-- [ ] Phase 0 passed its gate, and the owner gave the word for slice 1.
-- [ ] Slice 1 merged; pull request 853 closed with a link to it.
-- [ ] Slice 2 merged; acceptance 1 to 8 shown on its reviewed head.
+- [x] The owner agreed to decisions 1 to 3.
+- [x] Phase 0 passed its gate.
+- [x] Pull request 853 closed with a link to this contract's pull request.
+- [ ] The owner gave the word for a new start.
+- [ ] Slice 1 merged; acceptance 1 to 8 shown on its reviewed head.
 - [ ] Issue 772 says which of its parts are repaired and which are open; issues 851 and 852 are
       updated with what this work changed for them.
 
@@ -345,7 +372,14 @@ three readers). The base for every comparison is a build of `stage`.
    comes from the JavaScript reader. For those, the second half of the parameter row does not
    apply, and the result is as today.
 4. The two samples that were still being scanned when the result was first written are done
-   (2026-12-27). Nothing is open after phase 0.
+   (2026-12-27). Nothing is open from phase 0 itself.
+5. Open for a new start: does the rule give the same result on today's `stage`? The trial is
+   measured against `2606ce8b9`. The Python reader's guard code has changed since. The first step
+   of a new start is the comparison of phase 0 again, with the saved trial as a patch to read, not
+   to apply.
+6. Open for a new start: a fourth form. Phase 0 shows that the rule passes the set that defeated
+   the first approach. A review of slice 1 that finds one more lost true check falls under the
+   [stop conditions](#stop-conditions).
 
 ## Run log and prompt
 
@@ -354,7 +388,7 @@ names; nothing from it is committed. Checkpoints go to issue 772.
 
 Prompt for the session that does the work: "Read `AGENTS.md`, the design principles and this
 contract. Work only in the assigned checkout. Do phase 0 first and post its result on issue 772;
-start no slice before the owner's word. Reviews are done by fresh agents, one pass at a time; pass
+build nothing in the repository before the owner's word. Reviews are done by fresh agents, one pass at a time; pass
 an explicit model to every agent and show it. No paid model call. The owner merges."
 
 ## History
@@ -370,3 +404,6 @@ an explicit model to every agent and show it. No paid model call. The owner merg
   path. Without the second, the trial lost one true check of the set (a JSON body parsed in the
   handler and again in the helper). The contract's idea is unchanged: a check is taken from a path
   only on what the scanner can see.
+- 2026-12-28: the owner paused the work on bugs. Pull request 853 was closed. The plan of two
+  slices became one: a slice of facts that nothing reads is not allowed by the code rules, and the
+  whole change is about thirty counted files. The file list of the trial was added.

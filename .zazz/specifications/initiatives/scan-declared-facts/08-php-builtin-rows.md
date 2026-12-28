@@ -3,34 +3,38 @@
 **Worktree / branches:** `scan-app-iteration` · 08a `scan-declared-facts-08a-php-first-consumer`, then 08b `scan-declared-facts-08-php-builtin-rows`
 **Initiative:** [Declared facts](index.md), deliverable 08 of the
 [implementation plan](implementation-plan.md#08--the-builtins-of-php-that-credit-as-rows), the last of [the core](implementation-plan.md#the-core-to-build-now)
-**Deliverable:** the kinds `independent` and `carries` with 27 checked rows, the PHP reader that credits 33
-builtins only through a row, and the parts of a first writer: the run summary, the conformance programs and
-the two lines of `TestArchitectureBaseline`
+**Deliverable:** 33 builtins of PHP credit through rows of the table, and their names leave the crediting code
+of the PHP reader: one generic step asks the table and records what the row says
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** a stacked review lane in one worktree; this deliverable is two branches and two pull requests, 08a and 08b
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
-**Drafted:** 2026-12-28 (model: Fable). Not reviewed and not approved
+**Drafted:** 2026-12-28 (model: Fable), rewritten after two reviews and the owner's decision on centralization.
+Not approved
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, sections "08a" and "08b" · **Tracking:** the run log only
 **Implementation:** one Opus implementer for each pull request. Review by Fable ([the plan's table](implementation-plan.md#specifications-to-write))
 
 [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
-[3 Scope](#3-scope-and-review-shape) · [4 Decisions](#4-decisions) · [Accepted changes](#d-7--the-changes-that-the-owner-accepts) · [The rows](#the-rows) ·
-[The names that stay](#the-names-that-stay) · [Summary](#d-10--the-summary-of-a-run) · [Five questions](#the-five-questions) ·
+[3 Scope](#3-scope-and-review-shape) · [4 Decisions](#4-decisions) · [What 01 must have](#the-seam-with-01-and-03) ·
+[Records that move](#d-7--the-records-that-move) · [The rows](#the-rows) · [Names left in the reader](#d-13--the-names-that-are-left-in-the-reader) ·
 [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) · [7 Tests](#7-test-strategy) ·
 [8 Sequence](#8-execution-sequence) · [9 Done](#9-definition-of-done) · [10 Open questions](#10-open-questions) ·
 [11 Run log](#11-run-log) · [12 Prompt](#12-agent-implementation-prompt) · [13 Changes](#13-implementation-and-review-change-log)
 
 **How statements are marked.** Every existing file, function and test named here was read in this checkout at
-`fb85dfe7b`. A name that does not exist yet is marked **new**. Names that 01, 03 and 07 build are cited as the
-plan's core gives them ([the seam](#the-seam-with-01-and-03)). Nothing here was run. The runs
-on PHP 8.6.0 are the proposal's, of 2026-12-27. The builder runs each again.
+`fb85dfe7b`. A name that does not exist yet is marked **new**. "Probe" is a run of the current code by a
+reviewer, in `review-r2-D` of the lead's records. Nothing else here was run. The runs on PHP 8.6.0 are the
+proposal's and the reviewers'. The builder runs each row again.
 
 ## 0. Capability
 
 ### Why we need this
 
-After [07](07-php-builtin-proof.md) a builtin is bound by its origin. What it does is still a string in the
-reader, and nobody recorded a check. The checks of the proposal found three calls that are credited wrongly:
+The owner's purpose, 2026-12-28: "the idea was to centralize names for functions and libraries in the Go data
+structure instead of scattered through the code", and "I do not want any library or function names hard
+coded". Today `callValues` in `scan/internal/langphp/calls.go` holds 30 of the 33 names of this deliverable as
+strings in a `switch`, and each arm decides by itself what the call means. Nobody recorded a check, and three
+calls are credited wrongly ([#860](https://github.com/zazzcode/zazzles/issues/860),
+[#861](https://github.com/zazzcode/zazzles/issues/861)):
 
 ```php
 <?php
@@ -40,27 +44,21 @@ echo strip_tags($q, '<a>');                      // keeps <a onclick=…>, recor
 echo '<a title="' . strip_tags($q) . '">x</a>';  // keeps the quote, recorded as sanitized
 ```
 
-`callValues` looks at the name and not at the arguments
-([#860](https://github.com/zazzcode/zazzles/issues/860), [#861](https://github.com/zazzcode/zazzles/issues/861)).
-
 ### What changes
 
-01 ships the kind `encodes` with six checked rows of PHP, and nothing asks the table. This deliverable is the
-first consumer and the first writer.
+- **One generic step.** For a call of a function, the reader proves the origin (07), asks the table, and
+  applies the fact. The row says which arguments the fact covers and what the reader saves. A name without a
+  row is a name that the reader does not know.
+- **The arms go.** After 08a the six names of `encodes` are in no arm of `callValues`. After 08b the 27 others
+  are gone too. No arm, no selector and no fallback names one of the 33 functions.
+- **A record names its row,** and a scan that asked the table says so.
+- **The three calls above lose their credit.** So does a call that unpacks its arguments with `...`.
+- **What is left, said plainly.** The same names stand at other places of the PHP reader that mean other
+  things. [D-13](#d-13--the-names-that-are-left-in-the-reader) counts them by file: 60 occurrences after 08b,
+  of 105 today.
 
-- The table gets the kinds `independent` and `carries`, and 27 more rows, each checked by a run on PHP 8.6.0.
-- The PHP reader credits the 33 names only where the origin function of 07 gives the proof, the lookup gives
-  the row, and the arguments of the call are those that the row names. The record lists the row.
-- The three calls above lose their credit. **No right credit is lost:** where the reader cannot map the
-  arguments of a call to the row, the arm answers as it does today.
-- A scan that asked the table says so in `declared_fact_table`.
-- 10 names stay in the reader, each with its reason.
-
-Every record that changes is in one of the [listed classes](#d-7--the-changes-that-the-owner-accepts).
-
-**Two pull requests.** 08a is the mechanism: the reader asks the table for the six rows that 01 has, a record
-names its row, and the scan writes its summary. 08b is data: two kinds, 27 rows and the consumers of the same
-names. [Section 3](#3-scope-and-review-shape) says which part of this page each one builds.
+**Two pull requests.** 08a builds the generic step for the kind `encodes`, whose six rows 01 has. 08b adds two
+kinds and 27 rows. [Section 3](#3-scope-and-review-shape) says which part each one builds.
 
 ## 1. Required reading
 
@@ -77,6 +75,7 @@ names. [Section 3](#3-scope-and-review-shape) says which part of this page each 
   [07](07-php-builtin-proof.md), and `09-findings-baseline.md` for the sample cases and the checkpoint table.
 - [04](04-twig-lock-proof.md) is deferred. Read only its D-6, D-7 and D-10: this contract takes those designs
   over, as far as the core needs them.
+- The plan's [centralization metric](implementation-plan.md#centralization) and its decision 45.
 - The design: [rules for the builder](../../../proposals/unread-code-facts-implementation.md#rules-for-the-builder);
   [the types](../../../proposals/unread-code-facts-implementation.md#the-types), the fields `From`, `Free`,
   `Contexts`, `Class` and `FactSlot`; the kinds [`carries`](../../../proposals/unread-code-facts-implementation.md#carries),
@@ -113,22 +112,22 @@ injection.
 | A path of a value | `phpDep` and `phpMergeDeps` in `values.go`; `linkStorage` in `sql.go` |
 | Where the summary of a run is written | `scan/internal/pipeline/pipeline.go`, beside the summary of the sensitive-field list |
 | The report digest | `scan/cli/architecture_baseline_test.go`, the lines that clear `SensitiveFields` and `SensitiveFieldEntries` |
-| The other consumers | `phpPlainCalls`, `operandValue`, `nativeCall` in `sql_facts.go`; `phpWitnessBuiltin` and `phpWitnessValue` in `summary_witness.go` |
+| The other places of the same names | `phpWitnessBuiltin` and `phpWitnessValue` in `summary_witness.go`; `operandValue` and `phpPlainCalls` in `sql_facts.go`; `impliedProtections` in `guards.go` |
 
 ## 2. Invariants
 
-1. **A row never credits a call that its check did not cover.**
-2. **The reader never names a row.** It hands in the reference of 07's function and the kind.
-3. **A record changes only in a class of [D-7](#d-7--the-changes-that-the-owner-accepts).** Three classes
-   withdraw a credit, and each is a repair.
-4. **No right credit is lost.** Where the arguments cannot be mapped to the row, the arm answers as today.
-5. **No record is lost, and no dependency of a record is lost.**
-6. **A credit from a row is visible:** the record lists the row in `declared_facts`, and the report has
-   `declared_fact_table`.
-7. **No request byte, Finding ID or Use ID changes.** `TestArchitectureBaseline` passes with its golden file
-   unchanged.
-8. **No existing test, fixture or expectation is edited,** except those that [D-9](#d-9--existing-tests) names.
-9. **A row holds data.** No condition, no pattern, no word of the PHP reader.
+1. **No arm of `callValues` names one of the 33 functions** after the pull request that moves it. The one
+   exception is the arm that reads a request body through `json_decode`, which adds a source.
+2. **A row never credits a call that its check did not cover.**
+3. **The reader never names a row.** It hands in the reference of 07's function and a kind.
+4. **A row holds data.** What the reader saves follows from typed fields of the row, by one table in the reader
+   that is keyed by those fields and by no name.
+5. **A record changes only in a class of [D-7](#d-7--the-records-that-move).**
+6. **No record is lost, and no dependency of a record is lost.**
+7. **A credit from a row is visible:** the record lists the row in `declared_facts`.
+8. **No request byte, Finding ID or Use ID changes** for a record that is in no class of D-7.
+   `TestArchitectureBaseline` passes with its golden file unchanged.
+9. **No existing test, fixture or expectation is edited,** except those that [D-9](#d-9--existing-tests) names.
 
 ## 3. Scope and review shape
 
@@ -138,8 +137,8 @@ what is below it. 08b starts after the review passes of 08a.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 08a | `scan-declared-facts-08a-php-first-consumer` | `scan-declared-facts-03-saved-fields` | 24 | 03 reviewed, with 09, 07, 01 and 02 below it | A record differs from the base only by its entries, or it is R-2, R-3 or A-1 | Six builtins credit as checked rows. A record names its row, and a scan that asked the table says so |
-| 08b | `scan-declared-facts-08-php-builtin-rows` | `scan-declared-facts-08a-php-first-consumer` | 18 | 08a reviewed | The check script for 27 rows. A record differs from 08a only by its entries, or it is R-1 or A-2 | 33 builtins credit as checked rows |
+| 08a | `scan-declared-facts-08a-php-first-consumer` | `scan-declared-facts-03-saved-fields` | 24 | 03 reviewed, with 09, 07, 01 and 02 below it. 01 has the fields of [the seam](#the-seam-with-01-and-03) | A record differs from the base only by its entries, or it is in a class of D-7 that is 08a's. Six names are in no arm | Six builtins credit as checked rows. A record names its row |
+| 08b | `scan-declared-facts-08-php-builtin-rows` | `scan-declared-facts-08a-php-first-consumer` | 18 | 08a reviewed | The check script for 27 rows. The same for 08b's classes. No arm names one of the 33 | 33 builtins credit as checked rows |
 
 The estimates are the plan's. Both are below `warn_files_per_pr`.
 
@@ -147,270 +146,300 @@ The estimates are the plan's. Both are below `warn_files_per_pr`.
 
 | Part of this page | 08a | 08b |
 | --- | --- | --- |
-| D-1, the types | | All |
-| D-2, `declaredCall` | All of it, used for `encodes`. The own reading of step 6 for `strip_tags` | The own reading of step 6 for the hashes |
-| D-3, the arms | The six arms of `encodes` | The 23 arms of `independent`, and the fallback for `carries` |
+| D-1, the types | | The two kinds and `Class` |
+| D-2, the generic step; D-3, what the reader saves | All, for `encodes` | The rows of the saving table for `independent` and `carries` |
 | D-4, the contexts; D-5, the references | All | |
-| D-6, the other consumers | | All |
-| D-7, the classes | R-2, R-3, K-1 and A-1 for the six names, K-3 | R-1, K-1 for the 27 names, K-2, A-2 |
+| D-6, the witnesses | The six names | The rest |
+| D-7, the classes | M-1 to M-5 for the six names, M-7 | M-1, M-4 and M-5 for the 27 names, M-6, M-8, M-9, M-10 |
 | D-8, the check script | | All |
 | D-9, existing tests | The two baseline lines; `expected.json` | The count table; `expected.json` |
-| D-10 summary, D-11 conformance, D-12 comparison | All | Nothing: their tests take the new rows by themselves |
-| D-13, the list | The six names | The 27 names and the names that stay |
+| D-10 summary, D-11 conformance, D-12 comparison | All ([if 08 is not the first consumer](#if-08-is-not-the-first-consumer)) | Nothing: their tests take the new rows by themselves |
+| D-13, the names left; the list | The six names | The 27 names and the names that stay |
 | The rows | It reads the six of 01 | The 27 |
 
-Until 08b lands, the 27 names keep what 07 left: their arms ask the proof of 07, and the fallback asks
+Until 08b lands, the 27 names keep what 07 left: their arms ask the question of 07, and the fallback asks
 `PHPBuiltinContentEffect`.
 
 **Start gates,** each with [the plan's state](implementation-plan.md#the-state-after-the-pivot).
 
 - **08a:** decision 1 (a row may credit); decision 12, with 02 landed; decisions 6 and 17 (the two test lines,
-  no pin); decision 22 (the selectors); decision 31 (the sample case); decision 38 (the contexts of 01's rows);
-  decision 39 (a row of the language has no version); decision 44 (the entries stay listed); and the owner's
-  word on the classes of [D-7](#d-7--the-changes-that-the-owner-accepts) that are 08a's.
-- **08b:** the same, and decision 25 (the count table), and the owner's word on R-1, K-2 and A-2.
-- Decision 23 is not needed: a named or unpacked argument loses nothing.
-
-In the table below, the last column says which pull request touches the path.
+  no pin); decision 45 (the row says what the reader saves); decision 23, asked again here (an unpacked
+  argument gets no fact); decision 31 (the sample case); decisions 38 and 39; and the owner's word on the
+  classes of [D-7](#d-7--the-records-that-move) that are 08a's.
+- **08b:** the same, and decision 25 (the count table), and the owner's word on 08b's classes.
+- Decisions 22 and 44 are not needed: no selector and no fallback is left.
 
 | Path | | Reason | Slice |
 | --- | --- | --- | --- |
-| `scan/internal/analysispacks/declared_facts.go` (new in 01) | Modified | `FactIndependent`, `FactCarries`, `ResultClass` with four classes, `Class`, and their validation | 08b |
-| `scan/internal/analysispacks/declared_facts_php_builtins.go` (new in 01) | Modified | 27 rows beside the six of 01 | 08b |
-| A small new file in `scan/internal/analysispacks` | New | The constant of the summary's `version` ([D-10](#d-10--the-summary-of-a-run)) | 08a |
-| `scan/internal/analysispacks/declared_facts_test.go` (new in 01) | Modified | New cases of `TestDeclaredFactsValid`; the count ([D-9](#d-9--existing-tests)) | 08b |
+| `scan/internal/analysispacks/declared_facts.go` (new in 01) | Modified | `FactIndependent`, `FactCarries`, `ResultClass` with four classes, `Class`; their validation, export members and sentences | 08b |
+| `scan/internal/analysispacks/declared_facts_php.go` (new in 01) | Modified | 27 rows beside the six of 01 | 08b |
+| A small new file in `scan/internal/analysispacks` | New | The constant of the summary's `version` | 08a |
+| `scan/internal/analysispacks/declared_facts_test.go` (new in 01) | Modified | New cases of `TestDeclaredFactsValid`; the count | 08b |
 | `scan/internal/analysispacks/testdata/declared-facts.json` | Generated fixture | The export | 08b |
 | `docs/scan/declared-facts.md` | Generated | Written by `go test ./scan/internal/analysispacks -run TestDeclaredFactsDocCurrent -update`, checked by the same test | 08b |
 | `scan/internal/analysispacks/php_effects.go` | Modified | Four names leave `PHPBuiltinContentEffect` | 08b |
-| `scan/internal/analysispacks/factstest/` | New | The generator of three programs for a function of the language ([D-11](#d-11--the-conformance-programs)) | 08a |
+| `scan/internal/analysispacks/factstest/` | New | The generator of three programs for a function of the language | 08a |
 | `tools/factcheck/php.php` (new in 01) | Modified | The properties of `independent` and `carries` | 08b |
 | `scan/internal/langphp/builtin_origin.go` (new in 07) | Modified | The function of 07 fills the reference | 08a |
-| `scan/internal/langphp/declared_call.go`, `declared_call_test.go` | New | The one place that applies a fact to a call | 08a, 08b |
-| `scan/internal/langphp/calls.go`, `values.go`, `flow.go`, `xss.go`, `command.go`, `sql.go` | Modified | The arms; the references on a path and where paths merge; the record; the contexts; the read of a stored value | 08a; `calls.go` also 08b |
-| `scan/internal/langphp/sql_facts.go` | Modified | `operandValue` | 08b |
+| `scan/internal/langphp/declared_call.go`, `declared_call_test.go` | New | The generic step and the saving table | 08a, 08b |
+| `scan/internal/langphp/calls.go` | Modified | The arms of the six names go, and the step is called | 08a. 08b: the other arms go |
+| `scan/internal/langphp/values.go`, `flow.go`, `xss.go`, `command.go`, `sql.go` | Modified | The references and the contexts on a path and where paths merge; the record; the contexts at the place of use; the read of a stored value | 08a |
+| `scan/internal/langphp/summary_witness.go` | Modified | The names with a row leave `phpWitnessBuiltin` ([D-6](#d-6--the-witnesses-of-a-helper)) | 08a, 08b |
 | `scan/internal/langphp/declared_facts_conformance_test.go` | New | `TestDeclaredFactsConformance` | 08a |
 | `scan/internal/pipeline/pipeline.go`, and its test | Modified | The summary of the assembled report | 08a |
 | `scan/cli/architecture_baseline_test.go` | **Modified, existing test** | Two lines ([D-9](#d-9--existing-tests)) | 08a |
-| `scan/cli/compare_declared_facts_test.go` | New | `TestCompareDeclaredFacts` and `TestCompareDeclaredFactsLines` ([D-12](#d-12--the-comparison-of-records)) | 08a |
-| `scan/testdata/declared-fact-samples/` (new in 09), the PHP case | Modified | `expected.json` gets the entries and the repairs ([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)) | 08a, 08b |
-| `.zazz/standards/declared-facts.md` (new in 02) | Modified | `independent` and `carries` are marked as built, and the PHP reader as the first consumer | 08a: the first consumer. 08b: the two kinds |
-| `.zazz/standards/declared-facts-known-exceptions.md` (new in 02) | Modified | The entries of the 33 names change as [D-13](#d-13--the-list-of-known-exceptions) says | 08a, 08b |
-| `.zazz/standards/analyzers.md` | Modified | The paragraph "what Protected needs" of the [proposed wording](../../../proposals/unread-code-facts-implementation.md#zazzstandardsanalyzersmd): a crediting fact counts only when the record names the row | 08a |
+| `scan/cli/compare_declared_facts_test.go` | New | `TestCompareDeclaredFacts` and `TestCompareDeclaredFactsLines` | 08a |
+| `scan/testdata/declared-fact-samples/` (new in 09), the PHP case | Modified | `expected.json` | 08a, 08b |
+| `.zazz/standards/declared-facts.md` (new in 02) | Modified | 08a: the PHP reader is the first consumer. 08b: the two kinds are built | 08a, 08b |
+| `.zazz/standards/declared-facts-known-exceptions.md` (new in 02) | Modified | The entries of the arms that went leave | 08a, 08b |
+| `.zazz/standards/analyzers.md` | Modified | The paragraph "what Protected needs" of the [proposed wording](../../../proposals/unread-code-facts-implementation.md#zazzstandardsanalyzersmd) | 08a |
 | `docs/scan/README.md` | Modified | The link to the generated page | 08a |
 | `docs/scan/analysis/` pages for XSS and command injection | Modified | One sentence each: which calls are credited through a row | 08a |
-| The evaluation page of 09 under `.zazz/evaluation/` | Modified | The checkpoint tables "after 08a" and "after 08b" | 08a, 08b |
+| The evaluation page of 09 under `.zazz/evaluation/` | Modified | The checkpoint tables "after 08a" and "after 08b", with C1 and C2 | 08a, 08b |
 | This page, [`index.md`](index.md), [the root index](../../index.md) | Modified | State | 08a, 08b |
 
 The diff of each pull request touches its paths and nothing else.
 
 **Out of scope**
 
-- The kind `encodes` and its six rows. They are 01's. 08 changes none of them.
-- The package step and the version step of the lookup, a collector of misses, `FactMissDetail`, `Module`,
-  `Bound`, a lock file. `misses` stays empty: a row of the language cannot miss for a package.
-- A judged scan. The lead runs the judged checkpoint after 08, and only the evaluator reads an answer key.
-- A row for any name of [the names that stay](#the-names-that-stay). `array_search` keeps its wrong credit: that
-  is the rest of #861.
-- `FactSlot` by name, by option or for a receiver. `ClassRandom`. Any other kind.
-- `phpTextFunctions` in `twig_given.go`, which means something that no kind means.
+- The fields that 01 owns ([the seam](#the-seam-with-01-and-03)). 08 changes no row of 01.
+- The package step and the version step of the lookup, a collector of misses, a lock file. `misses` stays
+  empty: a row of the language cannot miss for a package.
+- **The other places of the PHP reader that hold the same names** ([D-13](#d-13--the-names-that-are-left-in-the-reader)).
+  They are the plan's R1. In particular `guards.go`, `sql_facts.go` and the request-body arm of `json_decode`.
+- A row for any name of [the names that stay](#the-names-that-stay). `array_search` keeps its wrong credit.
+- The routes for a name that no row has: `helperFunction`, `uniqueFunction`, the unresolved fallback. As in
+  [07](07-php-builtin-proof.md#3-scope-and-review-shape), they are not edited.
+- A slot for an option or a receiver. `ClassRandom`. Any other kind.
 - The place of built PHP output ([#792](https://github.com/zazzcode/zazzles/issues/792)).
-- A row for a builtin that has no arm today. A new credit needs its own list of records.
-- The flags of `htmlspecialchars` in an attribute. The reader keeps what it does today.
+- A judged scan. The lead runs the judged checkpoint after 08b, and only the evaluator reads an answer key.
+
+### If 08 is not the first consumer
+
+The owner may have another slice built first, such as the command operations of Python. That slice is then
+the first writer, and it builds what belongs to every reader. 08a keeps only what is the PHP reader's.
+
+| Part | If another slice is first |
+| --- | --- |
+| The constant of `version`; the writer in `pipeline.go` (D-10) | That slice builds them. 08a only sets its reader's summary |
+| The two lines of `TestArchitectureBaseline`, with their alert (D-9) | That slice. 08a edits no existing test, and runs the mutation of the line for the entries of a use if no fixture of that slice could fail it |
+| `TestCompareDeclaredFacts` and its line test (D-12) | That slice. 08a uses them |
+| The package `factstest` (D-11) | That slice creates it with its own generator. 08a adds the generator for a function of PHP |
+| `TestDeclaredFactsConformance` in `langphp` | 08a, always: one test for each reader |
+| The paragraph of `analyzers.md`, and the link from `docs/scan/README.md` | That slice |
+
+This contract is revised for its file list and its alert before 08a starts in that order.
 
 ## 4. Decisions
 
 ### The seam with 01 and 03
 
-This contract builds on these names. If one differs at the base of 08, the builder uses the merged name and
+08 builds on these names. Those marked **needed** are not in 01 as it stands. Writer A aligns 01, and 08a
+does not start before they are merged. If a name differs at the base, the builder uses the merged name and
 records it. If a meaning differs, the builder stops.
 
 | From | Name | What 08 relies on |
 | --- | --- | --- |
-| 01 | `analysispacks.FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)` | Three results. Steps 1 and 2 of [S2](implementation-plan.md#s2--the-lookup). On a miss the row and the origin are empty. The reasons are `no_row` and `no_proof` |
-| 01 | In `scan/internal/analysis/name_origin.go`: `NameRef` with `Group`, `Namespace`, `Symbol`, `Proof`; `NameOrigin` with `Ecosystem`, `Namespace`, `Symbol`, `Proof`; `GroupPHP`, `EcosystemPHP`, `NamespaceFunction`, `ProofLanguage` | The reference has no function about packages in the core |
-| 01 | `DeclaredFact` with `Ecosystem`, `Namespace`, `Symbol`, `Kind`, `From`, `Free`, `Contexts`, `Source`, `Check`, `Limit` and `ID`; `FactSlot` with `Arg(position int)` and `Position() int`; `FactKind` with `FactEncodes`; `FactCheck`, `CheckRun`; `FactMiss` with `MissNone`, `MissNoRow`, `MissNoProof`; `factsPHPBuiltins` | 08b adds one field and constants and changes none. An ID reads `php/function/htmlspecialchars/encodes` |
-| 01 | `DeclaredFacts()`, `DeclaredFactsDigest()`, `TestDeclaredFactsValid`, `TestDeclaredFactsCount`, the export and the page | |
-| 01 | The six rows of `encodes`: `htmlspecialchars`, `htmlentities`, `urlencode`, `rawurlencode`, `escapeshellarg`, `strip_tags`, with the fields of [the rows](#the-rows) | The contexts of each row are those that 01's run showed |
-| 03 | `analysis.DeclaredFactRef` with `ID`, `Kind`, `Origin`, `At`; `analysis.DeclaredFactTable` with `Version`, `SHA256`, `Rows`, `Misses`; the fields `DeclaredFacts` of `CandidateUse` and `DeclaredFactTable` of `AnalysisReport` | 03 leaves the writer and the constant of `version` to the first writer |
-| 07 | `builtinFunction` on `phpFlow`, with its four answers | |
+| 01 | `analysispacks.FactFor(ref analysis.NameRef, kind FactKind) (DeclaredFact, analysis.NameOrigin, FactMiss)` | Steps 1 and 2 of [S2](implementation-plan.md#s2--the-lookup). On a miss the row and the origin are empty |
+| 01 | `NameRef` with `Group`, `Namespace`, `Symbol`, `Proof`; `GroupPHP`, `NamespaceFunction`, `ProofLanguage` | |
+| 01 | `DeclaredFact` with `From`, `Free`, `Contexts`, `Check`, `ID`; `FactKind` with `FactEncodes`; `MissNone`, `MissNoRow`, `MissNoProof`; `DeclaredFacts()`, `DeclaredFactsDigest()` | |
+| 01, **needed** | The rows file is `declared_facts_php.go` | One rows file for each language (the owner, 2026-12-28) |
+| 01, **needed** | A slot has a parameter name: `ArgNamed(position int, name string) FactSlot`, with `Position()` and `Name()`. Every slot of a PHP row has the name that PHP gives the parameter | A call that passes an argument by name maps to its slot. The script checks each name by reflection |
+| 01, **needed** | `Off []FactSlot` on `DeclaredFact`: the arguments that the check covered only when they are switched off | The reader accepts such an argument only as a literal `false`, `null`, `0`, empty string or empty array. The script runs the row with each of these literals that the parameter accepts |
+| 01, **needed** | A typed field of `encodes` that says how the function protects, here called `Effect`, with `EffectEscapes` and `EffectRemoves` | `EffectRemoves`: the result is its argument with characters taken out, and nothing is put in. It is true of the function in every language. The reader saves `sanitized` for it ([D-3](#d-3--what-the-reader-saves)) |
+| 01, **needed** | The six rows as [the rows](#the-rows) gives them: `strip_tags` has `Off` for `allowed_tags` and `EffectRemoves`; the others `EffectEscapes`; the contexts of today | With fewer contexts a credit of today is lost, and the builder stops |
+| 03 | `analysis.DeclaredFactRef` with `ID`, `Kind`, `Origin`, `At`; `analysis.DeclaredFactTable`; the fields `DeclaredFacts` of `CandidateUse` and `DeclaredFactTable` of `AnalysisReport`; `DescribeDeclaredFact` | |
+| 07 | `builtinFunction` on `phpFlow`: the name, and yes or no | |
 
 ### D-1 — What is built of the types
 
-*08b.*
+*08b.* Only what 27 rows use ([S1](implementation-plan.md#s1--the-types)): `FactIndependent` and `FactCarries`
+with their saved words, the type `ResultClass`, the field `Class`, and `ClassNumber`, `ClassBoolean`,
+`ClassDigest`, `ClassLength`.
 
-Only what 27 rows use ([S1](implementation-plan.md#s1--the-types)): `FactIndependent` and `FactCarries` with
-their saved words, the type `ResultClass`, the field `Class`, and `ClassNumber`, `ClassBoolean`, `ClassDigest`, `ClassLength`.
-`TestDeclaredFactsValid` learns: a row of these kinds has `From`; `Class` is set on a row of `independent` and
-on no other; `Contexts` is not set on these kinds. **Why:** a field without a row is unused code.
+- `TestDeclaredFactsValid` learns: a row of these kinds has `From`; `Class` is set on a row of `independent`
+  and on no other; `Contexts` and `Effect` are not set on these kinds.
+- **The export** gets the member of `Class`, with the saved words `number`, `boolean`, `digest` and `length`.
+  The script reads it.
+- **The sentence of a row,** which the generated page and `DescribeDeclaredFact` of 03 print, is written for
+  both kinds: "the result holds no text of its arguments beyond a …", and "the result holds the content of
+  arguments … and of nothing else; a protection that the value had is lost".
 
-### D-2 — One place applies a fact
+### D-2 — The generic step
 
-A **new** method in `declared_call.go`, here called `declaredCall(call, kind)`. It has three answers: **a
-fact**, **as today**, and **no fact**. No other place of the reader does any of its steps for a builtin.
+One **new** method in `declared_call.go`, here called `declaredCall(call, nodes, values)`. `callValues` calls
+it once for a `function_call_expression`, before the `switch` of the transforms. It gets the values that
+`call` evaluated, so nothing is evaluated twice. It has two outcomes for a call that it knows, and it leaves
+every other call alone.
 
-1. Ask `builtinFunction` of 07. Any answer but "PHP's own": **no fact.** This is no miss. The table was not
-   asked, so nothing is counted, and the call takes the route that 07 gives it, which leaves a record.
-2. Fill the reference: the group `php`, the namespace `function`, the name, the proof `language`. Ask
-   `analysispacks.FactFor(ref, kind)`, and note that the table was asked
-   ([D-10](#d-10--the-summary-of-a-run)). A miss: **no fact.** The reference always has the proof, so the only
-   miss that a test of 08 expects is `no_row`.
-3. Read the arguments from the `argument` nodes of the call. A comment is no argument and is skipped.
-   Position 0 is the first `argument` node. `phpArgs` is not used for this: it counts a comment as an argument
-   and gives the name node of a named argument.
-4. **An argument with a name, or an unpacking with `...`: as today.** The reader cannot map such a call to
-   the slots, and PHP runs the same builtin. The arm does what it does at the base of 08, and the record gets
-   no entry.
-5. Map the positions. Every position is in `From` or in `Free`, and every slot of `From` is present: **a
-   fact**, with its `analysis.DeclaredFactRef`, whose `at` is the call, and with the value of each position,
-   so that an arm never counts positions itself.
-6. A position that the row does not name: the arm may have **its own reading of that one argument**
-   ([D-7](#d-7--the-changes-that-the-owner-accepts) names the two arms that do: `strip_tags` in 08a, the hashes in 08b). Where that reading shows the
-   builtin's meaning unchanged: **as today.** Otherwise: **no fact,** and a gap at the call that names the
-   function and says that an argument is outside the checked form. The gap kind is new:
-   `php_declared_fact_arguments`.
+1. **The origin.** Ask `builtinFunction` of 07. No: the step does nothing, and `callValues` goes on as today.
+   The table was not asked.
+2. **The row.** Fill the reference: the group `php`, the namespace `function`, the name, the proof
+   `language`. Ask `FactFor` for each kind that the reader applies to a call: `encodes` in 08a, and from 08b
+   also `independent` and `carries`. Note that the table was asked. No row of any kind: the step does nothing.
+   **A name without a row is a name that the reader does not know.**
+3. **The arguments.** Read them from the `argument` nodes of the call. A comment is no argument. An argument
+   with a name goes to the slot of that name. An argument without a name goes to the slot of its position.
+4. **A fact,** when every argument has a slot of the row, every slot of `From` has an argument, and every
+   argument of a slot in `Off` is a literal `false`, `null`, `0`, empty string or empty array. The step
+   returns the value that [D-3](#d-3--what-the-reader-saves) gives, with the reference of the row on its
+   paths.
+5. **No fact,** in every other case: an argument that the row does not name, an argument in `Off` that is
+   anything else, a name that no slot has, or an unpacking with `...`. The step returns the value of
+   D-3 for "no fact", and one gap at the call: `php_declared_fact_arguments` (**new**), which names the
+   function and says that an argument is outside the checked form.
 
-**Why one place:** the argument rule is the new condition of these kinds, and a second copy would drift.
+**A call that is PHP's own and has a row never reaches the routes for a name that the reader does not know:**
+not `helperFunction`, not `uniqueFunction`, not the gap `php_call_unresolved`. The reader knows which function
+runs. That gap would turn a whole record `unknown` although a later call protects every path (probe:
+`htmlspecialchars(md5($q, true))`). The new gap is in no list that blocks a status.
 
-**"As today" is a credit without a row.** It is the price of losing no right credit. The record has no entry,
-so it does not claim a check that was not made. Each arm that can answer so stays on the list of known
-exceptions with a note ([D-13](#d-13--the-list-of-known-exceptions)). A call with `binary: true` by name keeps
-the wrong credit of today: that is a stated limit
-([decision 44](implementation-plan.md#decisions-for-the-owner)), and the builder of 08b files an issue for it.
+**Why two outcomes and not three.** An earlier draft had a third, "as today", for the calls that it could not
+map. It kept a copy of every name in the reader as a fallback. With a name on each slot and with `Off`, a
+named argument and a literal `false` map to the row, so the fallback has nothing left to do but `...`.
 
-**After "no fact" the call is still PHP's own.** It takes the first route of
-[07, D-3](07-php-builtin-proof.md#d-3--which-arms-ask): `unknown` with its dependencies and the gap
-`php_call_unresolved`. It never reaches `helperFunction` or `uniqueFunction`.
+**An unpacked argument gets no fact** ([decision 23](implementation-plan.md#decisions-for-the-owner), asked
+again). With `md5(...$a)` the reader cannot know whether the raw-output argument is set. Today such a call is
+credited, and for that reason wrongly (probe).
 
-### D-3 — The arm records, the row credits
+### D-3 — What the reader saves
 
-For `encodes` and `independent`, the arm of `callValues` stays and asks `declaredCall` in place of the proof of
-07. With a fact, it records what it records today: the same protection word, the same evidence kind, the same
-gap for the flags of `htmlspecialchars`. It builds the value from the same arguments as today, taken by
-position from `declaredCall`. With the answer "as today" it does the same and adds no reference. With "no
-fact" the arm does not apply.
+One table in `declared_call.go`, keyed by fields of the row. It names no function.
 
-For `carries`, there is no arm. The part of `callValues` after the helper lookups asks `declaredCall` with
-`FactCarries` before it asks `PHPBuiltinContentEffect`. A call that is PHP's own comes there directly
-([07, D-3](07-php-builtin-proof.md#d-3--which-arms-ask)), so a function `Other\base64_decode` of the project
-never comes before the row. With a fact it does what the code does today: `phpContentValue` over **all**
-arguments of the call.
+| The row | The paths of the result | Saved as | Evidence kind, as today |
+| --- | --- | --- | --- |
+| `encodes`, `EffectRemoves` | Those of the `From` argument | A path without a protection gets `sanitized`. **A path that has a protection keeps it** | `sanitize_transform` |
+| `encodes`, `EffectEscapes`, with `analysis.CommandSlotShell` in `Contexts` | The same | `shell_quoted` | `shell_quote` |
+| `encodes`, `EffectEscapes`, with `url` in `Contexts` | The same | `url_encoded` | `url_encode_transform` |
+| `encodes`, `EffectEscapes`, any other | The same | `encoded`, and the gap `php_escape_flags` with the source text of the argument in the first slot of `Free`, as today | `escape_transform` |
+| `independent`, `ClassNumber` | Those of the `From` arguments | `numeric`, by `phpNumeric` with `analysis.CommandValueNumber` | `numeric_conversion` |
+| `independent`, any other class | The same | `non_content` | `non_content` |
+| `carries` | The same | `unknown`, by `phpContentValue` | `call_argument_dependency` |
+| **No fact,** a row with `EffectRemoves` | Those of all arguments | Each path keeps what it had. Nothing is added | None |
+| **No fact,** any other row | Those of all arguments | `unknown` | `call_argument_dependency` |
 
-**`From` and `Free` decide whether the fact applies. They drop no dependency in 08.** Today the fallback keeps
-the paths of every argument: `json_decode('1', $_GET['a'])` gives a record with `unknown`. By the meaning of
-the kind the path of a `Free` argument could go, and that record with it. A change keeps every record, so the
-paths stay, and [criterion 9](#6-acceptance-criteria) holds them. Which paths a result keeps is a part of the
-recording, like the saved word. The fallback asks `phpBuiltinEffectName` for these four names today, which refuses
-any file with a `use function`. The proof of 07 does not. So in such a file a call can lose the gap
-`php_call_unresolved`, while its protection stays `unknown` (class A-2).
+- **For a fact the saved value is the one that the arm of today gives,** in the protection, the evidence, the
+  transfers and the gaps. [Criterion 5](#6-acceptance-criteria) compares every one of the 33 with the base.
+  The three exceptions are classes of D-7: a path that already had a protection before a removing function
+  (M-7), `crc32` (M-8), and a comment among the arguments (M-5).
+- **Why a removing function keeps a protection.** `strip_tags(htmlspecialchars($q))` holds no `<` and no
+  quote, with or without allowed tags. Today the arm overwrites `encoded` with `sanitized`, and the credit in
+  an attribute would then go with M-3. The rule holds for a fact and for no fact.
+- **Why "no fact" is `unknown` otherwise.** A hash with raw output does not keep an encoding: its bytes are new.
+- **The paths.** `From` is chosen in each row so that the result has the paths that the arm of today gives it
+  ([the rows](#the-rows)). So no dependency is lost.
+- **The names are gone.** The arms of the 33 names, the four names in `PHPBuiltinContentEffect` and the test
+  of `phpBuiltinEffectName` before it are removed. `array_shift` and `strrpos` keep that function.
 
-**Why.** A row cannot say which word the PHP reader saves. `htmlspecialchars` and `strip_tags` have the same
-`Contexts` and are saved as `encoded` and `sanitized`. `intval` and `crc32` have the same `Class` and are saved
-as `numeric` and `non_content`. A rule from the fields alone would change saved words, and with `crc32` it
-would move records toward Protected. Neither is a class of D-7.
+**This reverses decision 22.** The plan asks it as [decision 45](implementation-plan.md#decisions-for-the-owner).
 
-**What this costs, said plainly.** The 29 names of `encodes` and `independent` still stand in the `switch`, as the selector
-of how the reader records them. The credit no longer comes from there. A new PHP encoder still needs an arm.
-This is [decision 22](implementation-plan.md#decisions-for-the-owner).
+### D-4 — The contexts belong to the current protection
 
-**The drift that is left** is an arm whose word does not fit its row. A missing row and a missing arm both
-fail closed. One test holds the two sides together ([criterion 11](#6-acceptance-criteria)).
+*08a.* `phpDep` gets one **new** field: the contexts of the row that gave the path its current protection.
 
-**Rejected:** a new map from a name to a word beside the lookup
-([do and do not](../../../proposals/unread-code-facts-implementation.md#do-and-do-not)). The arms exist.
+- A fact of `encodes` that sets the protection of a path sets these contexts with it.
+- **Any later change of the protection replaces or clears them.** They never outlive the protection that they
+  belong to. A removing function that leaves a protection as it is leaves its contexts too.
+- **A merge.** `phpMergeDeps` joins two paths with the same source and protection. Their contexts become the
+  intersection.
+- **At the place of use,** a protection with contexts holds in a context that the row names. In another
+  context it holds only where the reader has a reading of its own. There is one, as today: `encoded` in
+  `html_attribute`, with the gap that shows the flags. It is keyed by the saved word and stays on the list of
+  known exceptions.
+- A protection without contexts is handled as today.
 
-### D-4 — The contexts of an `encodes` row are used where the value is used
-
-A path whose protection came from a row of `encodes` carries the contexts of that row. At the place of use the
-protection holds in a context that the row names. In another context it holds only where the reader has a
-reading of its own. After 08 the reader has exactly one such reading: `encoded` in `html_attribute`, with the
-gap `php_escape_flags` that shows the flags, as today. It stays on the list of known exceptions.
-
-| Row | Protection word | In the row's contexts | Elsewhere |
+| Row | Saved word | In the row's contexts | Elsewhere |
 | --- | --- | --- | --- |
 | `htmlspecialchars`, `htmlentities` | `encoded` | `html_text`: as today | `html_attribute`: as today, by the reader's reading. Any other: `unknown`, as today |
-| `strip_tags` | `sanitized` | `html_text`: as today | `html_attribute`: **`unknown`. This is loss 3.** Any other: `unknown`, as today |
+| `strip_tags` | `sanitized` | `html_text`: as today | `html_attribute`: **`unknown`. This is M-3.** Any other: `unknown`, as today |
 | `urlencode`, `rawurlencode` | `url_encoded` | The four contexts of today | `unknown`, as today |
 | `escapeshellarg` | `shell_quoted` | A shell command operand: as today | As today |
 
-**Why not in `phpRenderProtection` by the word alone:** the row would then state a context that no code reads,
-and the next row with `sanitized` would inherit a rule that nobody checked for it.
-
 ### D-5 — How a row reaches the record
 
-`phpDep` gets one **new** field: the references of the declared facts that this path passed. It travels with
-the path exactly as its protection does. `declaredCall` adds the reference to every path of the result. Where
+*08a.* `phpDep` gets a second **new** field: the references of the declared facts that this path passed. It
+travels with the path. The step adds the reference to every path of a result that it made from a fact. Where
 a record is made from paths, the references of its paths are written to `DeclaredFacts` of the record, each
-row once, sorted by its ID ([S5](implementation-plan.md#s5--the-saved-fields)).
+row once, sorted by its ID ([S5](implementation-plan.md#s5--the-saved-fields)). When a record passed two
+calls of one row, the entry has the `at` of the first by file and position.
 
-Two places need care, and each has a test ([criterion 6](#6-acceptance-criteria)).
+- **Where two paths become one,** in `phpMergeDeps`, the kept path gets the references of both.
+- **Where a stored value is read,** `linkStorage` in `sql.go` builds the paths of the read record from the
+  paths of the writer. The references and the contexts of the writer's paths go with them.
 
-- **Where two paths become one.** `phpMergeDeps` in `values.go` keeps one of two paths with the same source and
-  protection. The kept path gets the references of both. The key of the merge does not hold the references.
-- **Where a stored value is read.** `linkStorage` in `sql.go` builds the paths of the read record from the paths
-  of the writer, after the flow has ended. The references of the writer's paths go to the read record.
+The references are not the contexts. An entry says that a row was used. Only D-4 decides a protection.
 
-**Why on the path:** the record that gains is the record at the place of use, which can be far from the call.
-The path already carries what the call did to it. **The bound:** a path holds at most one reference for each
-row. **Not verified:** that `addUseAt`, the four other places that append to `report.Uses` and `linkStorage` are
+**Not verified:** that `addUseAt`, the four other places that append to `report.Uses` and `linkStorage` are
 all the places that make or change a record from paths. The builder lists them in the pull request.
 
-### D-6 — The other consumers of the same names
+### D-6 — The witnesses of a helper
 
-| Consumer | What it means today | In 08 |
-| --- | --- | --- |
-| `operandValue` in `sql_facts.go` | `intval` gives a number, `md5` and `sha1` give a hash, each with one argument, bound by `nativeCall` | The three calls also need a fact from `declaredCall` with `FactIndependent`. `nativeCall` stays as a further condition: its claim is stated as literally true. The words `number` and `hash` stay with the name, for the reason of D-3. `mysqli_real_escape_string` has no row and stays as it is |
-| `phpPlainCalls` in `sql_facts.go` | "The call writes no variable and runs no code of the program." 10 names | **It stays, whole.** No kind says that. `trim`, `stripslashes`, `is_object` and `trigger_error` are in it and have no row. Its three names with a row credit only in `operandValue` |
-| `phpWitnessBuiltin` in `summary_witness.go` | "The witness of a helper may hold this call, with this many arguments." The value comes from `callValues` | **It stays, whole.** No kind says that. A name with a row is read through the lookup because `phpWitnessValue` calls `callValues`, which asks `declaredCall`. A test shows it ([criterion 9](#6-acceptance-criteria)) |
-| `PHPBuiltinContentEffect` | The content effect of six names | `json_decode`, `base64_decode`, `base64_encode` and `addslashes` leave it. `array_shift` and `strrpos` stay |
+`phpWitnessBuiltin` in `summary_witness.go` says which calls the witness of a helper may hold, each with a
+fixed number of arguments. 16 of the 33 names are in it. The value of such a call comes from `callValues`, so
+it goes through the generic step already.
 
-### D-7 — The changes that the owner accepts
+**The names with a row leave that list.** A call is allowed in a witness when the first four points of D-2
+give a fact for it, read from the source alone. The names without a row stay in the list.
+
+**What this changes.** The list allows one argument for most names. A row also allows its `Free` arguments,
+so the witness of a helper that calls `htmlspecialchars($x, ENT_QUOTES)` is now built. Whether that moves a
+record was not probed. It is class M-9, and the comparison shows it.
+
+**Not moved here:** `operandValue` and `phpPlainCalls` in `sql_facts.go`, and `guards.go`
+([D-13](#d-13--the-names-that-are-left-in-the-reader)).
+
+### D-7 — The records that move
 
 Every record that differs from the base is in one of these classes. The pull request lists each record with its
-class, and each goes into the checkpoint table of its pull request, "after 08a" or "after 08b", of 09. A record that differs and is in none stops
-the work.
+class, and each goes into the checkpoint table of its pull request. A record that differs and is in none
+stops the work.
 
-**Withdrawals. Each is a repair.** R-2 and R-3 are 08a's. R-1 is 08b's.
+**Credits that are withdrawn.**
 
-| # | Call | Today | After 08 | Why it is right | Issue | Test |
-| ---: | --- | --- | --- | --- | --- | --- |
-| R-1 | `md5`, `sha1`, `hash` or `hash_hmac` whose argument for raw output is `true`, or is anything that the reader cannot read as the literal `false` | `non_content` | No fact: `unknown`, with the gap of D-2 | The result is raw bytes, or may be | Row 3 of #861 | `TestPHPDeclaredCallRepairs` |
-| R-2 | `strip_tags` whose second argument is anything but literally empty | `sanitized` | No fact: `unknown`, with the gap | The named tags stay with all their attributes | Row 3 of #860 | The same |
-| R-3 | `strip_tags` with one argument, used in `html_attribute` | `sanitized` | `unknown` | The quotes stay | Row 5 of #860, only where the reader records `html_attribute`. With #792 open, the program of the issue is still recorded as `html_text` | The same |
-
-**Kept as today, without an entry.** No record of these moves. K-1 holds in each pull request for the names
-that it moves. K-3 is 08a's, K-2 is 08b's.
-
-| # | Call | Why it is kept | Test |
-| ---: | --- | --- | --- |
-| K-1 | Any of the 33 builtins with an argument by name or with `...` | The reader cannot map the call, and PHP runs the same builtin | `TestPHPDeclaredCallKeptAsToday` |
-| K-2 | A hash whose argument for raw output is the literal `false` | The result is hexadecimal. The arm reads that one literal. #861 expects this form to keep its credit | The same |
-| K-3 | `strip_tags` whose second argument is a literal `null`, an empty string literal or an empty array literal | No tag is allowed. The arm reads that the literal is empty | The same |
-
-K-2 and K-3 are one property each of one argument, read by the arm that has the argument. They are not a list
-that grows: any other form of that argument is R-1 or R-2.
-
-**Corrections that add.** A-1 is 08a's, for the six names, and 08b's for its 27. A-2 is 08b's.
-
-| # | Call | Today | After 08 | Direction | Test |
+| # | Call | Today | After | A repair? | Test |
 | ---: | --- | --- | --- | --- | --- |
-| A-1 | A comment before the first argument: `htmlspecialchars(/* x */ $q)` | No record. `phpArgs` takes the comment for argument 0 | The record of `htmlspecialchars($q)` | A record appears, with the credit of the row | `TestPHPDeclaredCallCredits` |
-| A-2 | A row of `carries` in a file with an unrelated `use function` | `unknown`, with the gap `php_call_unresolved`: `phpBuiltinEffectName` refuses the file | `unknown`, without that gap | A gap leaves. The protection stays `unknown` | `TestPHPDeclaredCallCarries` |
+| M-1 | Any of the 33 with `...`: `htmlspecialchars(...$a)`, `md5(...$a)`, `strip_tags(...$a)` | The credit of the arm | No fact | **Not known.** The call may or may not set an argument that changes the result. The owner decides ([open question 1](#10-open-questions)) | `TestPHPDeclaredCallUnpacked` |
+| M-2 | `strip_tags` with a second argument that is not literally empty, by position or by name | `sanitized` | No fact: a raw path stays raw | Yes. Row 3 of #860 | `TestPHPDeclaredCallRepairs` |
+| M-3 | `strip_tags` whose path is `sanitized`, used in `html_attribute` | `sanitized` | `unknown` | Yes. The quotes stay. Row 5 of #860, only where the reader records `html_attribute` (#792) | The same |
+| M-6 | `md5`, `sha1`, `hash` or `hash_hmac` whose argument for raw output is not a literal `false`, by position or by name | `non_content` | No fact: `unknown` | Yes. Row 3 of #861 | The same |
 
-**What also stays as it is,** and has a test: a comment after an argument (`md5($q /* x */)`); request data in
-a `Free` argument, which keeps its record; `htmlspecialchars(string: $q)`, which gives no record today and is
-not this deliverable's.
+**Records that move toward Protected, or appear.** Each is right against the source.
 
-08a says **"Part of #860"**, and 08b says **"Part of #861"**. `array_search` (row 5 of #861) is not repaired.
+| # | Call | Today | After | Test |
+| ---: | --- | --- | --- | --- |
+| M-4 | A call that PHP resolves to the builtin, in a file that declares that name in another namespace, or written with a leading `\`, for a name whose arm asks `builtin` today | Not credited: the same-file check refuses it | Credited through the row. The step asks the question of 07 alone ([decision 36](implementation-plan.md#decisions-for-the-owner)) | `TestPHPDeclaredCallSameFile` |
+| M-5 | A comment among the arguments. Before the first: `htmlspecialchars(/* x */ $q)`. After it: `htmlspecialchars($q /* x */, ENT_QUOTES)` | No record, because the comment is taken for argument 0. Or the comment is the "flags" in the gap | The record of the call without the comment | `TestPHPDeclaredCallComments` |
+| M-9 | A helper whose witness is now built ([D-6](#d-6--the-witnesses-of-a-helper)) | Not probed | The comparison lists each record. A record that loses a credit stops the work | The comparison |
+| M-8, 08b | `crc32` | `non_content` | `numeric`. It is a decimal integer. Where a family credits a number and not `non_content`, the record moves toward Protected | `TestPHPDeclaredCallCRC32` |
+| M-10, 08b | A row of `carries` where `phpBuiltinEffectName` refuses today: the file has any `use function`, or any scanned file declares a function of that name in another namespace | The gap `php_call_unresolved`, which makes the record `unknown` even when a later call encodes every path. With an unrelated function of that name in another file: its body is read, and there can be no record | The fact. `htmlspecialchars(base64_decode($q))` becomes `encoded`. A record appears where the unrelated body gave none | `TestPHPDeclaredCallCarries` |
+
+**A saved word changes, and no status.**
+
+| # | Call | Today | After | Test |
+| ---: | --- | --- | --- | --- |
+| M-7 | `strip_tags` over a path that already has a protection: `strip_tags(htmlspecialchars($q))`, `strip_tags(intval($q))` | The path is `sanitized` | The path keeps `encoded` or `numeric`. In `html_attribute` the credit stays, which is right | `TestPHPDeclaredCallRemoves` |
+
+**What does not move, and has a test:** a named argument that maps (`md5(string: $q)`,
+`htmlspecialchars($q, double_encode: false)`); a literal that switches an argument off (`md5($q, false)`,
+`strip_tags($q, null)`, `strip_tags($q, '')`, `strip_tags($q, [])`); a repaired call inside a crediting call
+(`htmlspecialchars(strip_tags($q, '<a>'))`, `htmlspecialchars(md5($q, true))`, `md5(hash('sha256', $q, true))`,
+`intval(strip_tags($q, '<a>'))`, `escapeshellarg(strip_tags($q, '<a>'))`); request data in a `Free` argument.
+
+**Wrong credits that 08 keeps.** `array_search`, which has no row (row 5 of #861). `strip_tags` in a quoted
+attribute where the reader records `html_text` (#792). The reader's reading of `encoded` in an attribute
+without reading the flags. No other is known. The named and unpacked forms that an earlier draft kept are
+M-1, M-2 and M-6 now.
+
+08a says **"Part of #860"**, and 08b says **"Part of #861"**.
 
 ### D-8 — The check script
 
-*08b.* 01 built `tools/factcheck/php.php`, with the property of `encodes`. 08b adds
-the properties of `independent` and `carries`
+*08b.* 01 built `tools/factcheck/php.php`, with the property of `encodes`, the names of the parameters and the
+literals of `Off`. 08b adds the properties of `independent` and `carries`
 ([the tests](../../../proposals/unread-code-facts-implementation.md#the-tests)): the result has only the
 characters of its class; a marker in an argument that is not in `From` never appears in the result. It runs each
-row over generated inputs, with every value of the arguments in `Free`, and states the number of different
-inputs. It checks by reflection that the function has no required parameter beyond the slots of the row. It
-installs nothing. PHP 8.6.0 is on this computer.
+row over generated inputs, with every value of the arguments in `Free` and every literal of `Off`, and states
+the number of different inputs. It installs nothing. PHP 8.6.0 is on this computer.
 
 **A check can change a row.** A row that its run refuses stops 08b: the set of credited records would change.
 
@@ -418,16 +447,19 @@ installs nothing. PHP 8.6.0 is on this computer.
 
 | Test or file | The change | Standing |
 | --- | --- | --- |
-| `scan/cli/architecture_baseline_test.go` | Two lines. `report.DeclaredFactTable` is set to nothing beside `report.SensitiveFields`, and `DeclaredFacts` of each use is cleared beside `SensitiveFieldEntries`. No expectation changes, and the golden file stays as it is | **08a. An existing test changes.** [Decision 6](implementation-plan.md#decisions-for-the-owner). Only 08a carries the [test change alert](../../../standards/pr-process.md#test-change-alert): 08b edits no existing test beyond the count table. Both lines can fail in 08a, if a PHP fixture calls one of the six names; the builder states which fixture. Each is taken out once ([criterion 17](#6-acceptance-criteria)) |
+| `scan/cli/architecture_baseline_test.go` | Two lines. `report.DeclaredFactTable` is set to nothing beside `report.SensitiveFields`, and `DeclaredFacts` of each use is cleared beside `SensitiveFieldEntries`. No expectation changes, and the golden file stays as it is | **08a. An existing test changes.** [Decision 6](implementation-plan.md#decisions-for-the-owner). Only 08a carries the [test change alert](../../../standards/pr-process.md#test-change-alert). Both lines can fail in 08a: `testdata/xss/escaped.php` calls one of the six names (a reviewer's reading). Each is taken out once |
 | The count table in `TestDeclaredFactsCount`, the export and the generated page | 27 more rows in two kinds | **08b.** [Decision 25](implementation-plan.md#decisions-for-the-owner) |
-| `expected.json` of the PHP sample case of 09 | 08a: the entries of the six names, and any record of R-2 and R-3. 08b: the entries of the 27 names, and any record of R-1 | **Both.** That edit is the purpose of the file ([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)). The pull request states it |
-| `TestPHPBuiltinContentEffects` and `TestPHPBuiltinContentEffectShadowing` in `effects_test.go`, and the tests of 07 | None. They must pass as they are | |
-| Every other test | None is known ([S11](implementation-plan.md#s11--existing-tests)). The first step is to run them | A difference stops the work |
+| `expected.json` of the PHP sample case of 09 | The entries of the pull request's names, and any record of its classes | **Both.** That edit is the purpose of the file ([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)) |
+| A test of 08a | None by 08b. The tests of 08a state nothing about a name of the 27: "every hash is as at the base" is evidence of the comparison in the pull request of 08a, and no test | |
+| `TestPHPBuiltinContentEffects`, `TestPHPBuiltinContentEffectShadowing`, `summary_witness_test.go` and the tests of 07 | None is planned. They are run first. A test of 07 that asserts the same-file refusal of an arm that went (M-4) is an existing expectation that changes: it stops the work and is brought to the owner with decision 36 | |
+| Every other test | None is known ([S11](implementation-plan.md#s11--existing-tests)) | A difference stops the work |
 
 **[Decision 17](implementation-plan.md#decisions-for-the-owner):** no pin of the entries in
-`TestArchitectureBaseline`. The entries are proven by the tests of this contract.
+`TestArchitectureBaseline`.
 
 ### D-10 — The summary of a run
+
+*08a, as the first writer.*
 
 03 defines `declared_fact_table` and leaves the writer. 08 is the first writer
 ([S4](implementation-plan.md#s4--a-miss-is-never-silent), [S5](implementation-plan.md#s5--the-saved-fields)).
@@ -436,7 +468,7 @@ installs nothing. PHP 8.6.0 is on this computer.
   1, here called `DeclaredFactTableVersion`. Every reader writes the same number.
 - **The reader.** The PHP reader keeps, in `phpSet`, that it asked the table at least once. "Asked" is a call
   of `FactFor`, whatever its answer. When it asked, it puts the summary into the report of its own runner:
-  the constant, `DeclaredFactsDigest()` and the number of rows: 6 after 08a, 33 after 08b.
+  the constant, `DeclaredFactsDigest()` and the number of rows of the table.
 - **The pipeline.** `scan/internal/pipeline/pipeline.go` writes the summary of the assembled report after
   `parse.Assemble`, beside the summary of the sensitive-field list. It takes the summary of any runner report
   that has one. No runner asked: no summary. The code there names no reader and no language.
@@ -455,13 +487,12 @@ reads the slots with `Position()`.
 | --- | --- | --- |
 | **Bound** | The call, in a file with a namespace | The record has the entry of the row |
 | **Project** | The same, and another file of the namespace declares a function of that name that returns its first argument | No entry, **and** the protection is that of the returned argument, not the builtin's |
-| **Other** | The same call, and `use function Lib\conv as <name>;` | No entry, and `unknown` |
+| **Other** | The same call, and `use function Lib\conv as <name>;` | No entry, and `unknown` with the gap `php_call_unresolved` |
 
 One **new** test, `TestDeclaredFactsConformance` in `langphp`, takes **every** row of the group `php` from
 `analysispacks.DeclaredFacts()` and runs the three programs of each. A row of a namespace without a generator
 fails with "build the binding first". The test hashes each project and asserts that the number of different
-ones is three times the number of rows: 18 in 08a, and 99 after 08b. The number is computed, so 08b edits
-no line of this test. The
+ones is three times the number of rows. The number is computed, so 08b edits no line of this test. The
 helper imports no language package.
 
 ### D-12 — The comparison of records
@@ -474,65 +505,84 @@ counts a record that gains an entry as gone. So 08 builds the part of
   of the folder without a model and writes one line for each record: the application, the record ID, the
   kind, the place, the protection, the context, the kinds of the gaps, the digest of the record after
   `DeclaredFacts` is cleared, and the IDs of the entries. With the file of an earlier run it prints each
-  record that differs. It fails on a record that is gone, and on a record that is new and is not of class A-1.
+  record that differs. It fails on a record that is gone, and on a record that is new and is in no class of D-7.
 - **`TestCompareDeclaredFactsLines`** always runs and tests the comparing function with hand-made records: two
   that differ only in `declared_facts` are equal; a changed protection is found; a gone record fails.
 - Not built: the classes of the Twig trial, the list of misses and `TestTwigFactMisses`.
 
-### D-13 — The list of known exceptions
+### D-13 — The names that are left in the reader
 
-| Entry of the list | After 08 |
-| --- | --- |
-| The arms of the 29 names of `encodes` (08a) and `independent` (08b) | The entry stays, with the note: "credits through a declared fact; without a row only for a call with a named or unpacked argument". The hash arm and the arm of `strip_tags` also name their one literal |
-| The fallback of the four names of `carries` (08b) | The same note |
-| The names that stay (08b) | Their reason, and "origin proven by `builtinFunction`" where 07 bound them |
+The strict measure is C2 of the [plan](implementation-plan.md#centralization): a row's symbol as a quoted
+string in a Go file of `scan/internal/langphp` or `scan/internal/parse` that is no test. Counted for this
+contract at `fb85dfe7b` with one search for each name, by lines: **105 occurrences in 18 files**, none in
+`parse`. The plan says 12 files. The script of 09 gives the exact number.
 
-**Why they stay:** with the owner's rule that no right credit is lost, each arm keeps one way to credit
-without a row, and the standard says that such a place is listed
-([decision 44](implementation-plan.md#decisions-for-the-owner)). The entries leave when a slot by name is built.
+| File | Today | After 08a | After 08b | What is left, and why |
+| --- | ---: | ---: | ---: | --- |
+| `calls.go` | 30 | 24 | **1** | `json_decode` in the arm that reads a request body. It adds a source and credits nothing |
+| `summary_witness.go` | 16 | 10 | **0** | |
+| `log_content.go` | 9 | 9 | 9 | Which calls give a value that is no content for a log line. R1 |
+| `password_hash.go` | 9 | 9 | 9 | Which hash is a password hash. No kind says that |
+| `sql_facts.go` | 8 | 8 | 8 | `operandValue` states "an integer" and "hexadecimal", which are narrower than `ClassNumber` and `ClassDigest`: `floatval` and `password_hash` would get a false fact. `phpPlainCalls` means "runs no code of the program". R1, with a decision on two finer classes |
+| `recovery_delivery.go`, `deserialization_guards.go` | 16 | 16 | 16 | Account recovery; what a check accepts. R1 |
+| `guards.go` | 4 | 4 | 4 | What a check accepts: `is_numeric`, `ctype_digit`, `in_array` as a condition. No kind says that, and the proposal leaves it code |
+| Ten other files | 13 | 13 | 13 | One or two each. R1 |
+| **All** | **105** | **93** | **60** | |
+
+**Names with no occurrence left in `langphp`:** 6 after 08a, the six of `encodes`. 13 after 08b: those six,
+`floatval`, `doubleval`, `is_uploaded_file`, `is_file`, `file_exists`, `is_dir` and `addslashes`. The other 20
+leave only with R1. `PHPBuiltinContentEffect` in `analysispacks` loses four names, which C2 does not count.
+
+**The lead's target** was zero in the crediting path of `callValues`, `guards.go`, `sql_facts.go` and
+`summary_witness.go`. It holds for `callValues` and `summary_witness.go`. It does not hold for `guards.go`
+and `sql_facts.go`, for the reasons in the table.
+
+**The list of known exceptions.** The entries of the arms of the 33 names and of the fallback for the four
+names of `carries` leave the list: 08a the six, 08b the rest. No fallback credits without a row. The entries
+of the places in the table above stay. The names that stay keep their reason, with the note "origin proven by
+`builtinFunction`".
 
 ### The rows
 
-All are of the ecosystem `php`, namespace `function`, with the proof `language` and no version. `Source` is the
-page of the function in the PHP manual. `Check` is a run on PHP 8.6.0 with the date of the builder's run.
-`From` has the arguments that the fact is about, and `Free` those that the run showed cannot change it. Neither
-drops a path in 08 ([D-3](#d-3--the-arm-records-the-row-credits)). The builder's run decides each row.
+All are of the ecosystem `php`, namespace `function`, with the proof `language` and no version
+([decision 39](implementation-plan.md#decisions-for-the-owner)). `Source` is the page of the function in the
+PHP manual. `Check` is a run on PHP 8.6.0 with the date of the builder's run. Each slot is written with its
+position and the name of the parameter, as `ArgNamed`. `From` is chosen so that the result has the paths that
+the arm of today gives it. The builder's run decides each row.
 
-**The 27 rows of 08b.**
-
-| Kind | Symbols | `From` | `Free` | Further field |
-| --- | --- | --- | --- | --- |
-| `independent` | `intval` | 0 | 1 | `ClassNumber` |
-| `independent` | `floatval`, `doubleval`, `crc32` | 0 | | `ClassNumber` |
-| `independent` | `is_numeric`, `ctype_digit`, `is_int`, `is_string`, `is_array`, `is_uploaded_file`, `is_file`, `file_exists`, `is_dir` | 0 | | `ClassBoolean` |
-| `independent` | `array_key_exists` | 0, 1 | | `ClassBoolean` |
-| `independent` | `in_array` | 0, 1, 2 | | `ClassBoolean` |
-| `independent` | `strlen` | 0 | | `ClassLength` |
-| `independent` | `count`, `sizeof` | 0, 1 | | `ClassLength` |
-| `independent` | `md5`, `sha1` | 0 | | `ClassDigest`. Argument 1 is not named |
-| `independent` | `hash` | 0, 1 | | `ClassDigest`. Arguments 2 and 3 are not named |
-| `independent` | `hash_hmac` | 0, 1, 2 | | `ClassDigest`. Argument 3 is not named |
-| `independent` | `password_hash` | 0, 1, 2 | | `ClassDigest` |
-| `carries` | `json_decode` | 0 | 1, 2, 3 | |
-| `carries` | `base64_decode` | 0 | 1 | |
-| `carries` | `base64_encode`, `addslashes` | 0 | | |
-
-The count: 23 of `independent` and 4 of `carries`.
-
-**The six rows of 01 that 08a reads,** as this contract needs them. 01 owns them
+**The six rows of 01 that 08a reads,** as this contract needs them
 ([decision 38](implementation-plan.md#decisions-for-the-owner)).
 
-| Symbols | `From` | `Free` | `Contexts` that the reader relies on |
-| --- | --- | --- | --- |
-| `htmlspecialchars`, `htmlentities` | 0 | 1, 2, 3 | `html_text` |
-| `urlencode`, `rawurlencode` | 0 | | `html_text`, `html_attribute`, `unquoted_attribute`, `url`: the contexts of today |
-| `escapeshellarg` | 0 | | `analysis.CommandSlotShell` |
-| `strip_tags` | 0 | | `html_text` |
+| Symbols | `From` | `Free` | `Off` | `Effect` | `Contexts` |
+| --- | --- | --- | --- | --- | --- |
+| `htmlspecialchars`, `htmlentities` | 0 `string` | 1 `flags`, 2 `encoding`, 3 `double_encode` | | Escapes | `html_text` |
+| `urlencode`, `rawurlencode` | 0 `string` | | | Escapes | `html_text`, `html_attribute`, `unquoted_attribute`, `url` |
+| `escapeshellarg` | 0 `arg` | | | Escapes | `analysis.CommandSlotShell` |
+| `strip_tags` | 0 `string` | | 1 `allowed_tags` | Removes | `html_text` |
 
-If a merged row of 01 has fewer contexts than this table, a credit of today would be lost. The builder stops.
+**The 27 rows of 08b.** The parameter names are those of the PHP manual and are checked by reflection.
 
-After 08b the group `php` has 6, 23 and 4: **33 rows.** A row has no version: it was checked on PHP 8.6.0 and
-applies to a project on any PHP ([decision 39](implementation-plan.md#decisions-for-the-owner)).
+| Kind | Symbols | `From` | `Free` | `Off` | `Class` |
+| --- | --- | --- | --- | --- | --- |
+| `independent` | `intval` | 0 | 1 `base` | | Number |
+| `independent` | `floatval`, `doubleval`, `crc32` | 0 | | | Number |
+| `independent` | `is_numeric`, `ctype_digit`, `is_int`, `is_string`, `is_array`, `is_uploaded_file`, `is_file`, `file_exists`, `is_dir` | 0 | | | Boolean |
+| `independent` | `array_key_exists` | 0, 1 | | | Boolean |
+| `independent` | `in_array` | 0, 1, 2 | | | Boolean |
+| `independent` | `strlen` | 0 | | | Length |
+| `independent` | `count`, `sizeof` | 0, 1 | | | Length |
+| `independent` | `md5`, `sha1` | 0 | | 1 `binary` | Digest |
+| `independent` | `hash` | 0, 1 | | 2 `binary`, 3 `options` | Digest |
+| `independent` | `hash_hmac` | 0, 1, 2 | | 3 `binary` | Digest |
+| `independent` | `password_hash` | 0, 1, 2 | | | Digest |
+| `carries` | `json_decode` | 0, 1, 2, 3 | | | |
+| `carries` | `base64_decode` | 0, 1 | | | |
+| `carries` | `base64_encode`, `addslashes` | 0 | | | |
+
+- The rows of `carries` have every argument in `From`, because the fallback of today keeps the paths of every
+  argument (probe: `json_decode('1', $_GET['a'])` gives a record). That says more than is true, on the
+  careful side: the result holds the content of these arguments and of nothing else.
+- After 08b the group `php` has 6, 23 and 4: **33 rows.**
 
 ### The names that stay
 
@@ -548,156 +598,170 @@ applies to a project on any PHP ([decision 39](implementation-plan.md#decisions-
 | `strrpos` | `PHPBuiltinContentEffect` | It returns a position. As a row of `independent` it would be a new credit |
 
 The other arms of `callValues` that 07 bound, such as `trim`, `sprintf` and `explode`, are not among the 43
-names of the proposal's lists. They stay as 07 left them, on the list of known exceptions.
+names of the proposal's lists. They stay as 07 left them, on the list of known exceptions. Each is a
+candidate for a later row.
 
 ### The five questions
 
-1. **Which pattern?** A call of code that the scanner does not read returns its argument encoded, or a value of
-   a narrow class, or the content of one argument. Whether that holds depends on which arguments are passed.
-2. **Which rule, and three cases?** A checked row states it for named arguments, and a call with any other
-   argument gets no fact. An encoder with free flags; a digest with a switch for raw output that is not named;
-   a decoder whose result keeps the content and loses the protection.
-3. **Every language?** The three kinds mean the same in every language, and the proposal shows rows of each for
-   JavaScript and Python. `analysispacks` owns the rows and the lookup. Mapping a call to slots and recording
-   the result is reading and stays in `langphp`. See the conditionals below.
-4. **The simplest version?** 07 and 01 alone: the names stay bound, the table has no reader, and the three
-   wrong credits stay.
-   The version here keeps the arms and adds one function.
+1. **Which pattern?** A call of code that the scanner does not read returns its argument protected, or a value
+   of a narrow class, or the content of its arguments. Whether that holds depends on which arguments are passed.
+2. **Which rule, and three cases?** A checked row states it for named arguments, and the reader saves what the
+   row says. An encoder with free flags; a digest whose switch for raw output must be off; a function that only
+   removes, which never takes a protection away.
+3. **Every language?** The kinds, the slots, `Off` and `Effect` mean the same in every language. `analysispacks`
+   owns them. Mapping a call to slots and the table of what is saved are reading and stay in `langphp`.
+4. **The simplest version?** This one: one step and one table of nine lines. The draft before it kept 29 arms
+   as selectors and all 33 names in a fallback, with a step of three outcomes. It lost nothing that this one
+   keeps, and it left every name in the reader.
 5. **How does it fail, and who sees it?** A wrong row is refused by the script before the merge, and after it
-   every record that it touched names it. A call outside the checked form shows a gap. A reader place that
-   forgets the references fails a named test. Growth shows in `TestDeclaredFactsCount`.
+   every record that it touched names it. A call outside the checked form shows a gap that blocks nothing. A
+   saved value that differs from the arm of today fails the comparison of all 33. A name that comes back into
+   the reader raises C2 at the next checkpoint.
 
 ### Language-specific conditionals in shared code
 
-This deliverable adds no branch on a language. It adds fields to the shared row type that only PHP rows set on
-the day it lands.
+This deliverable adds no branch on a language.
 
 | What | Where | Justification |
 | --- | --- | --- |
-| The kinds `independent` and `carries`, with `Class` | `analysispacks`, the row type | The meaning names no language. The design has checked candidate rows of each kind for JavaScript and Python (`Number`, `decodeURIComponent`, `len`), which the deferred deliverables 11 and 17 would add. Until then only PHP rows set them. Exit: the first row of another group. 01 records the same for `encodes` |
+| The kinds `independent` and `carries`, with `Class` | `analysispacks`, the row type | The meaning names no language. Only PHP rows set them on the day they land. Exit: the first row of another group. 01 records the same for `encodes`, `Off` and `Effect` |
 | The summary in `pipeline.go` | Shared code | It takes the summary of any runner report. It names no reader and no language |
 
 ## 5. Agent implementation rules
 
 - Work only in the assigned checkout and on the branch of your pull request. 08a and 08b are two sessions.
-  The builder of 08b changes nothing that 08a owns, except to add its names where this page says so. Verify both before the first edit. Commit and push the feature
-  branch; never merge. Open a draft and run `pr-review-fix-loop`.
+  The builder of 08b changes nothing that 08a owns, except to add its lines where this page says so.
 - No paid model call, no download, no install. The script uses the `php` that is on the machine.
 - A subagent gets an explicit model, and its description starts with the model. The report lists each one.
 - Record phases, deviations and evidence in the run log.
 
 **Halt and ask the lead when**
 
-- a record differs from the base and is in no class of [D-7](#d-7--the-changes-that-the-owner-accepts), or a
-  record or a dependency is lost;
-- a credit is withdrawn that is right against the source. That breaks the owner's rule, whatever its class;
-- in 08a, a merged row of 01 lacks a context of [the rows](#the-rows); in 08b, the run refuses a row;
-- a name or a meaning of [the seam](#the-seam-with-01-and-03) differs at the base;
+- a record differs from the base and is in no class of [D-7](#d-7--the-records-that-move), or a record or a
+  dependency is lost;
+- a credit is withdrawn that is right against the source, in a class other than M-1;
+- a function name of the 33 seems to be needed in `declared_call.go` or in an arm;
+- in 08a, a field or a row of [the seam](#the-seam-with-01-and-03) is missing at the base; in 08b, the run
+  refuses a row;
 - `TestArchitectureBaseline` needs a changed golden file, or an existing expectation differs beyond D-9;
-- a row seems to need a condition on the value of an argument;
+- a row seems to need a condition that `From`, `Free` and `Off` cannot say;
 - the lookup or a saved field needs a change;
 - a third review pass finds one more form of the same problem.
 
 ## 6. Acceptance criteria
 
 Tests write their projects inline with `phpFixture` and read them with `phpAnalyze`. Tests of the reader are
-in `declared_call_test.go` unless a name is given.
+in `declared_call_test.go` unless a name is given. Each criterion is marked with its pull request. One marked
+with both is proven in 08a for the six names and in 08b for the 27: its test reads the rows from
+`analysispacks.DeclaredFacts()`, so 08b edits no test of 08a. "The base" is the branch below the pull request.
 
-Each criterion is marked with its pull request. One marked with both is proven twice: in 08a for the six names
-of `encodes` and what 08a builds, in 08b for the 27 names. Where the two differ, the criterion says so. "The
-base" is the branch below the pull request: for 08b that is 08a.
-
-1. *[08b]* **The rows are valid and counted.** `TestDeclaredFactsValid` passes with 27 more rows and refuses, as new
-   cases: a row of `independent` without `Class`; `Class` on a row of `carries`; `Contexts` on a row of
+1. *[08b]* **The rows are valid and counted.** `TestDeclaredFactsValid` passes with 27 more rows and refuses,
+   as new cases: a row of `independent` without `Class`; `Class` on a row of `carries`; `Effect` on a row of
    `independent`. `TestDeclaredFactsCount` holds 6, 23 and 4 for the group `php`.
-2. *[08b]* **The page and the export are current.** `TestDeclaredFactsDocCurrent`, `TestDeclaredFactsExportCurrent`.
-3. *[08b]* **Each row is checked.** `tools/factcheck/php.php` passes for all 33 on PHP 8.6.0. Its output, with the version and the
-   number of different inputs for each row, is in the pull request. Each of the 27 has the date of that run.
-4. *[08b]* **The examples that must fail do.** The script, given `md5` with `Free: 1`, `array_search` as `independent`
-   and `number_format` as `carries` of argument 0, refuses each. A test of the script, or three recorded runs.
-5. *[08a, 08b]* **A credited call names its row.** For one symbol of each line of both tables of [the rows](#the-rows), the
-   record at the place of use has the same protection as at the base and one entry in `declared_facts`, with
-   the ID of the row, the kind, the proof `language` and `at` on the call. `htmlspecialchars(/* x */ $q)` gives
-   the record of `htmlspecialchars($q)` (A-1). `TestPHPDeclaredCallCredits`.
-6. *[08a]* **Every family writes the entry.** An XSS record, a command record, a path record and an SQL record that
-   each rest on a row carry the entry. So does the record at the read of a stored value:
-   `htmlspecialchars($_POST['n'])` in an INSERT, then SELECT and `echo`. And
-   `$c ? htmlspecialchars($q) : htmlentities($q)` before `echo` gives one record with both entries.
-   `TestPHPDeclaredCallFamilies`.
-7. *[08a, 08b]* **The three repairs.** 08a proves R-2 and R-3, and in 08a every call of a hash is as at the
-   base. 08b proves R-1. `md5($q, true)`, `md5($q, $flag)`, `hash('sha256', $q, true)` and
-   `hash_hmac('sha256', $q, 'k', true)` before `echo` (R-1); `strip_tags($q, '<a>')` and
-   `strip_tags($q, $tags)` before `echo` (R-2): each is `unknown`, has no entry, has the gap
-   `php_declared_fact_arguments`, and keeps its record and its dependencies. `strip_tags($q)` in a record whose
-   context is `html_attribute` is `unknown` without that gap (R-3). The controls `md5($q)`, `strip_tags($q)` in
-   `html_text` and `htmlspecialchars($q)` in `html_attribute` are as at the base. `TestPHPDeclaredCallRepairs`.
-8. *[08a, 08b]* **No right credit is lost.** 08a proves the cases of `htmlspecialchars` and `strip_tags`, 08b
-   those of the hashes. Each of these has the protection that it has at the base, and no entry:
-   `htmlspecialchars($q, double_encode: false)`, `htmlspecialchars(...$a)`, `md5(string: $q)` (K-1);
-   `md5($q, false)`, `hash('sha256', $q, false)` (K-2); `strip_tags($q, null)`, `strip_tags($q, '')`,
-   `strip_tags($q, [])` (K-3). `md5($q /* x */)` and `strip_tags($q /* x */)` are as at the base, with the
-   entry. `TestPHPDeclaredCallKeptAsToday`.
-9. *[08b]* **The content effect.** For the four names of `carries`, the record has the dependencies of today, the
-   protection `unknown`, no gap `php_call_unresolved`, and the entry. An encoder before the call does not
-   survive: `base64_decode(htmlspecialchars($q))` is `unknown`. `json_decode('1', $_GET['a'])` and
-   `base64_decode('eA==', $_GET['a'])` keep their record with `unknown`, and `json_decode(/* c */ $q, true)`
-   keeps the dependency of `$q`. With a function `Other\base64_decode` in another file, `base64_decode($q)` in
-   `App` has the entry and takes nothing from that body, and `md5($q, true)` with a function `Other\md5` gives
-   `unknown` and takes nothing from that body. `TestPHPBuiltinContentEffects` passes unchanged.
-   `PHPBuiltinContentEffect` knows `array_shift` and `strrpos` and no other name. `TestPHPDeclaredCallCarries`.
-10. *[08b]* **The other consumers.** An SQL operand built with `intval`, `md5` or `sha1` states the same operand fact
-    as at the base. The same call with a function of the project of that name states none, as at the base. A
-    helper whose witness holds `htmlspecialchars` gives the caller's record the entry.
-    `TestPHPDeclaredCallConsumers`, and the tests of `sql_facts_test.go` and `summary_witness_test.go` unchanged.
-11. *[08a, 08b]* **The arms and the rows agree.** For every row of `encodes`, and from 08b of `independent`, of
-    the group `php`, a
-    generated call of that symbol is credited through an arm. Every name that an arm credits through
-    `declaredCall` has a row of that kind. The word `numeric` appears only for a row of `ClassNumber`.
-    `TestPHPDeclaredCallArmsMatchRows`, which reads `analysispacks.DeclaredFacts()`.
-12. *[08a, 08b]* **Conformance.** `TestDeclaredFactsConformance` runs the three programs of D-11 for each of the 33 rows,
-    with the expectations of that table: 6 rows and 18 different projects in 08a, 33 and 99 in 08b.
-13. *[08a, 08b]* **The summary.** A scan of a PHP project that calls one of the 33 builtins has `declared_fact_table` with
-    the constant, the digest of this build and the number of rows (6 in 08a, 33 in 08b), and no `misses`. In 08a
-    the project calls one of the six names; a project that calls only `md5` has no summary there. A scan of a project in which no reader
-    asked the table has no summary. A saved report of each passes the saved reader of 03. A test in
-    `scan/internal/pipeline`, and one in `langphp`.
-14. *[08a, 08b]* **The baseline.** `TestArchitectureBaseline` passes with `scan/cli/testdata/architecture-baseline.json`
-    unchanged. In 08a, with either of the two lines of D-9 taken out, it fails for a PHP fixture. 08b runs it
-    again and edits nothing.
-15. *[08a, 08b]* **Nothing else moves, on fixtures and samples.** `go test ./scan/... -count=1` passes with no edited
-    expectation except those of D-9. `TestCompareDeclaredFacts`, base against head, on every PHP fixture and on
-    the eight samples of 09, lists each record that differs, with a class of D-7 that belongs to that pull request. None is lost, and none
-    loses a dependency. Each record goes into the checkpoint table "after 08a" or "after 08b" of the evaluation page of 09:
-    the sample, the place, the family, the protection before and after, the row or the reason.
-    `TestCompareDeclaredFactsLines` passes.
-16. *[08a, 08b]* **The sample case.** `TestDeclaredFactSamples` passes with the changed `expected.json` of the PHP case of
-    09. Its diff has the entries of that pull request's names, and any record of its repairs, and nothing else. If
-    the case has no `strip_tags` (08a) or no call of a hash (08b), that builder adds one case that has, within the limits of S12 and from a sample
-    that [decision 31](implementation-plan.md#decisions-for-the-owner) allows.
-17. *[08a, 08b]* **Each condition is needed.** 08a: all but the literal `false` and `operandValue`, which are
-    08b's. Taken out once each, with a named test that fails: the proof in
-    `declaredCall`; "every position is in `From` or `Free`"; "every slot of `From` is present"; the answer "as
-    today" for a named argument; the reading of the literal `false`; the reading of the literally empty
-    argument; the contexts of the row at the place of use; the reference on the path; the union of the
-    references in `phpMergeDeps`; the references in `linkStorage`; the write to the record; the fact in
-    `operandValue`; "asked" before the summary; each of the two lines of D-9. The list is in the pull request.
-18. *[08a, 08b]* **The documents.** The entries of the list read as D-13 says. In 08a the standard names the PHP reader as the first consumer, `analyzers.md` has the paragraph on what
-    Protected needs, and `docs/scan/README.md` links the generated page. In 08b the standard marks
-    `independent` and `carries` as built. `go run ./tools/mdlint` and `go test ./tools/docguard` pass.
+2. *[08b]* **The page, the export and the sentence are current.** `TestDeclaredFactsDocCurrent`,
+   `TestDeclaredFactsExportCurrent`. `TestDescribeDeclaredFact` of 03 passes for a row of each of the two
+   kinds, and the export has the member of `Class`.
+3. *[08b]* **Each row is checked.** `tools/factcheck/php.php` passes for all 33 on PHP 8.6.0. Its output, with
+   the version and the number of different inputs for each row, is in the pull request.
+4. *[08b]* **The examples that must fail do.** The script, given `md5` with `binary` in `Free`, `array_search`
+   as `independent` and `number_format` as `carries` of argument 0, refuses each. Three recorded runs.
+5. *[08a, 08b]* **The step saves what the arm saved.** For every row of the pull request, one generated call
+   with only its `From` arguments, and one with every `Free` argument, written with `echo`: the record equals
+   the record of the base in everything but `declared_facts`, and has one entry with the ID of the row, the
+   kind, the proof `language` and `at` on the call. The one exception is `crc32` (M-8).
+   `TestPHPDeclaredCallSavesAsBefore`, whose expected records are made at the base and written into the test
+   by the builder before any arm is removed.
+6. *[08a]* **Every family writes the entry.** An XSS record whose path passed a row carries the entry. So do a
+   command record, a path record and an SQL record whose value passed `htmlspecialchars`, although the row
+   credits nothing there. So does the record at the read of a stored value: `htmlspecialchars($_POST['n'])`
+   in an INSERT, then SELECT and `echo`. And `$c ? htmlspecialchars($q) : htmlentities($q)` before `echo`
+   gives one record with both entries. `TestPHPDeclaredCallFamilies`.
+7. *[08b]* **A row of `independent` credits in each family.** `intval($q)` before `system`, `md5($q)` before
+   `readfile` and `intval($q)` in an SQL text give the protection of the base, with the entry.
+   `TestPHPDeclaredCallIndependentFamilies`.
+8. *[08a]* **The repairs of `strip_tags`.** `strip_tags($q, '<a>')`, `strip_tags($q, $tags)` and
+   `strip_tags($q, allowed_tags: '<a>')` before `echo` are raw, with the gap `php_declared_fact_arguments`, no
+   gap `php_call_unresolved` and no entry (M-2). `strip_tags($q)` in a record whose context is
+   `html_attribute` is `unknown` (M-3). `TestPHPDeclaredCallRepairs`.
+9. *[08b]* **The repair of the hashes.** `md5($q, true)`, `md5($q, $flag)`, `md5($q, binary: true)`,
+   `hash('sha256', $q, true)` and `hash_hmac('sha256', $q, 'k', true)` before `echo` are `unknown`, with the
+   gap `php_declared_fact_arguments`, no gap `php_call_unresolved` and no entry (M-6). The same test.
+10. *[08a, 08b]* **What must not move.** Each has the protection of the base, and the entry.
+    08a: `htmlspecialchars($q, double_encode: false)`, `htmlspecialchars(string: $q)`, `strip_tags($q, null)`,
+    `strip_tags($q, '')`, `strip_tags($q, [])`, `htmlspecialchars(strip_tags($q, '<a>'))`,
+    `escapeshellarg(strip_tags($q, '<a>'))` before `system`.
+    08b: `md5(string: $q)`, `md5($q, false)`, `hash('sha256', $q, false)`, `htmlspecialchars(md5($q, true))`,
+    `md5(hash('sha256', $q, true))`, `intval(strip_tags($q, '<a>'))`, and
+    `password_hash(base64_encode(hash('sha384', $q, true)), PASSWORD_DEFAULT)`.
+    `TestPHPDeclaredCallKept`.
+11. *[08a]* **A removing function keeps a protection.** `strip_tags(htmlspecialchars($q))`,
+    `strip_tags(htmlspecialchars($q), '<a>')` and `strip_tags(intval($q), '<a>')` before `echo`: the record is
+    `encoded` as at the base, and the path keeps `encoded` or `numeric` (M-7). In `html_attribute`,
+    `strip_tags(htmlspecialchars($q))` stays credited, `strip_tags($q)` and `strip_tags($q, null)` are both
+    `unknown`, and `htmlspecialchars(strip_tags($q))` stays credited. `TestPHPDeclaredCallRemoves`.
+12. *[08a, 08b]* **An unpacked argument.** `htmlspecialchars(...$a)` and `strip_tags(...$a)` in 08a, `md5(...$a)`
+    in 08b: no fact, the gap, no entry, and the record and its dependencies are kept (M-1).
+    `TestPHPDeclaredCallUnpacked`.
+13. *[08a]* **The contexts.** Two paths of one source, one from `strip_tags($q)` and one from
+    `urlencode($q)` joined in a conditional, hold in a context only where both rows name it. A protection that
+    a later call replaces has the contexts of the later row. `TestPHPDeclaredCallContexts`.
+14. *[08a]* **Comments and the same-file forms.** `htmlspecialchars(/* x */ $q)` and
+    `htmlspecialchars($q /* x */, ENT_QUOTES)` give the record of the call without the comment (M-5).
+    `echo \htmlspecialchars($q)` in a file that declares `App\htmlspecialchars` is `encoded` (M-4).
+    `TestPHPDeclaredCallComments`, `TestPHPDeclaredCallSameFile`.
+15. *[08b]* **The content effect.** For the four rows of `carries`, criterion 5 holds.
+    `base64_decode(htmlspecialchars($q))` is `unknown`. `json_decode('1', $_GET['a'])` keeps its record. In a
+    file with an unrelated `use function`, `htmlspecialchars(base64_decode($q))` is `encoded`; with a function
+    `Other\base64_decode` in another file, `base64_decode($q)` in `App` has the entry and takes nothing from
+    that body (both M-10). `crc32($q)` before `echo` has a path with `numeric`. `PHPBuiltinContentEffect` knows
+    `array_shift` and `strrpos` and no other name. `TestPHPBuiltinContentEffects` passes unchanged.
+    `TestPHPDeclaredCallCarries`, `TestPHPDeclaredCallCRC32`.
+16. *[08a, 08b]* **The witnesses.** A helper whose body returns `htmlspecialchars($x)` gives the caller's
+    record the entry. The tests of `summary_witness_test.go` pass unchanged. `phpWitnessBuiltin` names no
+    function that has a row. `TestPHPDeclaredCallWitness`.
+17. *[08a, 08b]* **The names are gone.** `TestPHPDeclaredNamesNotInCallValues` reads the source of `calls.go`,
+    `declared_call.go` and `summary_witness.go` and fails when the symbol of a row of the group `php` stands
+    there as a quoted string. Its one allowed place is `json_decode` in the arm of the request body. In 08a it
+    covers the six rows, and from 08b all 33, with no edit.
+18. *[08a, 08b]* **Conformance.** `TestDeclaredFactsConformance` runs the three programs of D-11 for each row,
+    with the expectations of that table: 18 different projects in 08a, 99 after 08b.
+19. *[08a]* **The summary.** A scan of a PHP project that calls a builtin that has a row has
+    `declared_fact_table` with the constant, the digest of this build and the number of rows of the table, and
+    no `misses`. A scan of a project whose only call is of a function of the project has no summary. A saved
+    report of each passes the saved reader of 03. A test in `scan/internal/pipeline`, and one in `langphp`.
+20. *[08a]* **The baseline.** `TestArchitectureBaseline` passes with
+    `scan/cli/testdata/architecture-baseline.json` unchanged. With either of the two lines of D-9 taken out, it
+    fails for a PHP fixture. 08b runs it and edits nothing.
+21. *[08a, 08b]* **Nothing else moves, on fixtures and samples.** `go test ./scan/... -count=1` passes with no
+    edited expectation except those of D-9. `TestCompareDeclaredFacts`, base against head, on every PHP
+    fixture and on the eight samples of 09, lists each record that differs, with a class of D-7 that belongs
+    to that pull request. None is lost. Each record goes into the checkpoint table "after 08a" or "after 08b"
+    of the evaluation page of 09, with C1 and C2 from the script of 09. `TestCompareDeclaredFactsLines` passes.
+22. *[08a, 08b]* **The sample case.** `TestDeclaredFactSamples` passes with the changed `expected.json` of the
+    PHP case of 09. Its diff has the entries of that pull request's names, and any record of its classes, and
+    nothing else.
+23. *[08a, 08b]* **Each condition is needed.** Taken out once each, with a named test that fails: the question
+    of 07 in the step; "every argument has a slot"; "every slot of `From` has an argument"; the literal of
+    `Off`; the slot by name; the refusal of `...`; each line of the table of D-3; "a removing function keeps a
+    protection"; the contexts at the place of use; the contexts replaced by a later protection; the
+    intersection in a merge; the reference on the path; the union in `phpMergeDeps`; `linkStorage`; the write
+    to the record; "asked" before the summary; each of the two lines of D-9. The list is in the pull request.
+24. *[08a, 08b]* **The documents.** The entries of the arms that went have left the list. In 08a the standard
+    names the PHP reader as the first consumer, `analyzers.md` has the paragraph on what Protected needs, and
+    `docs/scan/README.md` links the generated page. In 08b the standard marks `independent` and `carries` as
+    built. `go run ./tools/mdlint` and `go test ./tools/docguard` pass.
 
 ## 7. Test strategy
 
-- **Rows:** the tests of 01, with new refusing cases only for the new fields (criterion 1).
-- **Truth of a row:** the script, not `go test` (criteria 3 and 4).
-- **The reader:** one table by row line (criterion 5), one by family (6), one of the repairs with their
-  controls (7), one of the kept credits (8), one for `carries` (9), one of consumers (10), one that ties arms
-  to rows (11). The conformance test covers "defined by the project" and "another origin" for all 33, so those
-  are not written again by hand.
-- **The writer:** the summary (13) and the baseline (14).
-- **No change elsewhere:** the comparison (15) and the sample case (16).
-- **Not tested:** each of 33 symbols in each family. One symbol of each row line shows the wiring.
-- **No name of a sample** in a row, in runtime code or in a generated program. The sample case keeps the names
-  of its sample: that is what S12 allows.
+- **The saved value:** one generated test over every row, against records of the base (criterion 5). It is
+  the proof that the table of D-3 saves what 33 arms saved.
+- **The argument rule:** tables of the forms that the reviews probed (criteria 8 to 12 and 14).
+- **Contexts and references:** criteria 6, 11 and 13.
+- **Rows:** the tests of 01, with new refusing cases for the new fields. The truth of a row is the script's.
+- **Centralization:** a test that reads the source (criterion 17), and C2 at the checkpoint.
+- **The writer:** the summary and the baseline (criteria 19 and 20).
+- **No change elsewhere:** the comparison and the sample case (criteria 21 and 22).
+- **No name of a sample** in a row, in runtime code or in a generated program.
 
 Commands:
 
@@ -710,8 +774,8 @@ gofmt -l scan tools && go vet ./scan/... ./tools/...
 go run ./tools/mdlint -all .zazz docs/scan && go test ./tools/docguard
 ```
 
-The script, in 08b: `php tools/factcheck/php.php --export scan/internal/analysispacks/testdata/declared-facts.json`. The folder of the samples for
-`TestCompareDeclaredFacts` is the one that 09 names.
+The script, in 08b: `php tools/factcheck/php.php --export scan/internal/analysispacks/testdata/declared-facts.json`.
+The folder of the samples for `TestCompareDeclaredFacts` is the one that 09 names.
 
 ## 8. Execution sequence
 
@@ -719,34 +783,38 @@ The script, in 08b: `php tools/factcheck/php.php --export scan/internal/analysis
 
 1. **Run first.** All tests at the base. Check [the seam](#the-seam-with-01-and-03). Write
    `TestCompareDeclaredFacts` and its line test, and save the lines of the PHP fixtures and of the samples.
-2. **The failing tests.** R-2, R-3 and the kept credits of `htmlspecialchars` and `strip_tags` (criteria 7, 8).
-3. **`declaredCall`,** then the six arms of `encodes` with the contexts. Run the package tests after each.
-4. **The references** on the path and in the record (criteria 5 and 6).
-5. **The writer:** the summary and its constant, then the two baseline lines (criteria 13 and 14).
-6. **`factstest` and conformance** (criteria 11 and 12).
-7. **Compare** (criteria 15 and 16). Stop on any halt condition.
-8. **Mutations,** the list, the standards, the guides, the checkpoint table, the draft with its alert.
+   Make the expected records of criterion 5 for the six rows, with the arms still in place.
+2. **The failing tests.** Criteria 8, 10, 11, 12 and 14.
+3. **The step** for `encodes`, with the table of D-3, called before the `switch`. Then remove the six arms.
+4. **The contexts and the references** (criteria 6, 11, 13).
+5. **The witnesses** for the six names, and the test that the names are gone (criteria 16 and 17).
+6. **The writer:** the summary and its constant, then the two baseline lines (criteria 19 and 20).
+7. **`factstest` and conformance** (criterion 18).
+8. **Compare** (criteria 21 and 22). Stop on any halt condition.
+9. **Mutations,** the list, the standards, the guides, the checkpoint table with C1 and C2, the draft with
+   its alert.
 
 **08b,** after the review passes of 08a
 
-1. **Run first.** All tests at the base, which is 08a. Save the comparison lines.
+1. **Run first.** All tests at the base, which is 08a. Save the comparison lines. Make the expected records of
+   criterion 5 for the 27 rows, with their arms still in place.
 2. **The script and the rows.** Extend the script, run it for each of the 27 candidate rows, then write the
    kinds and the rows with the date of the run. Criteria 1 to 4.
-3. **The failing tests.** R-1 and K-2 (criteria 7 and 8).
-4. **`carries`** at the fallback, then the arms of `independent`, with the reading of the literal `false`.
-5. **The consumers** (criterion 10). Conformance and the agreement of arms and rows now cover 33 rows.
-6. **Compare** (criteria 15 and 16). Stop on any halt condition.
-7. **Mutations,** the list, the standard, the checkpoint table, the draft. Tell the lead that the tip is ready
-   for the judged checkpoint.
+3. **The failing tests.** Criteria 9, 10, 12 and 15.
+4. **The table of D-3** for the two kinds. Then remove the arms, the four names of `PHPBuiltinContentEffect`
+   and the names of `phpWitnessBuiltin`.
+5. **Compare** (criteria 21 and 22). Stop on any halt condition.
+6. **Mutations,** the list, the standard, the checkpoint table with C1 and C2, the draft. Tell the lead that
+   the tip is ready for the judged checkpoint.
 
 ## 9. Definition of done
 
 For each pull request:
 
 - [ ] Its criteria pass, each with its named test or evidence.
-- [ ] The comparison lists each record that differs by class of D-7, its checkpoint table is filled, and the
-      owner has accepted the list.
-- [ ] No withdrawn credit is right against the source.
+- [ ] No arm, selector or fallback names a function that has a row.
+- [ ] The comparison lists each record that differs by class of D-7, its checkpoint table is filled with C1
+      and C2, and the owner has accepted the list.
 - [ ] The mutation list is in the pull request.
 - [ ] No existing test, fixture or expectation is edited beyond its part of D-9.
 - [ ] The draft has had at least two review passes by a Fable reviewer that did not write it.
@@ -761,20 +829,27 @@ For each pull request:
 
 - [ ] The output of the script for 33 rows and the number of rows for each kind and group are in the pull
       request, which says "Part of #861" with the row that remains.
-- [ ] The issue for a named `binary: true` is filed.
 - [ ] The lead has been told that the tip is ready for the judged checkpoint.
 
 ## 10. Open questions
 
-All are for the owner, and all are decisions of the [plan](implementation-plan.md#decisions-for-the-owner).
+All are for the owner.
 
-1. **Decision 22:** the 29 selectors stay in the reader (D-3).
-2. **Decisions 6, 17 and 25:** the two baseline lines with their alert in 08a, no pin, the count table in 08b.
-3. **Decision 39:** a row of the language applies at any PHP version.
-4. **Decision 44:** a named `binary: true` keeps the wrong credit of today, and the entries of the 33 names
-   stay on the list with a note (D-2, D-13).
-5. **The classes of [D-7](#d-7--the-changes-that-the-owner-accepts),** which no decision of the plan names as a
-   whole: three repairs withdraw, two corrections add, and three forms are kept as today without an entry.
+1. **An unpacked argument gets no fact** (M-1, decision 23 asked again). Cost: every call of one of the 33
+   builtins with `...` loses the credit that it has today. How many records that is on the samples is counted
+   at the checkpoint after 08a and is not known now. Recommended: accept. The other way is reader code that
+   follows the unpacked array, or a second copy of the names in a fallback, which is what the purpose forbids.
+2. **[Decision 45](implementation-plan.md#decisions-for-the-owner):** the row says what the reader saves, by
+   `Effect` for `encodes` and by the class for `independent`. `crc32` is then saved as `numeric` (M-8).
+3. **[Decision 36](implementation-plan.md#decisions-for-the-owner), asked here and no longer in 07:** the two
+   forms of M-4 move toward Protected, because one generic step cannot keep a check that only some arms had.
+   Recommended: accept. They are the builtin by PHP's rule.
+4. **Decisions 6, 17 and 25:** the two baseline lines with their alert in 08a, no pin, the count table in 08b.
+5. **`From` of the four rows of `carries` names every argument** (the rows), so that no record is lost.
+   Recommended: accept. The other way moves the flags to `Free`, and then a record whose only request value
+   is such a flag goes.
+6. **The other classes of [D-7](#d-7--the-records-that-move),** and the count of
+   [D-13](#d-13--the-names-that-are-left-in-the-reader): 60 occurrences are left after 08b, for R1.
 
 ## 11. Run log
 
@@ -792,6 +867,10 @@ Two prompts, one for each pull request. The second is given only after the revie
 You implement pull request 08a of the initiative "Declared facts" in Zazzles (Code Scan, the PHP reader as
 the first consumer of the table of declared facts). You are an Opus agent. You have not read the proposal.
 
+The purpose, in the owner's words: no library or function name is hard coded in a reader. After your change
+the six functions htmlspecialchars, htmlentities, urlencode, rawurlencode, escapeshellarg and strip_tags are
+named in no arm of callValues. One generic step asks the table and saves what the row says.
+
 Checkout: the worktree scan-app-iteration. Branch: scan-declared-facts-08a-php-first-consumer, created by
 the lead from scan-declared-facts-03-saved-fields, with 09, 07, 01 and 02 below it. Verify with pwd,
 git branch --show-current and git status before any edit. Use no other worktree.
@@ -801,23 +880,22 @@ Read first, in this order:
    this change) and .zazz/standards/agent-execution.md.
 2. .zazz/specifications/initiatives/scan-declared-facts/08-php-builtin-rows.md, end to end. It is the
    contract. Section 3 says which parts are 08a.
-3. In the same directory: "The core, to build now" of implementation-plan.md, the contracts 01, 02, 03, 07
-   and 09 for the names that you build on, and D-6, D-7 and D-10 of 04, which is deferred.
+3. In the same directory: "The core, to build now" and "Centralization" of implementation-plan.md, the
+   contracts 01, 02, 03, 07 and 09 for the names that you build on, and D-6, D-7 and D-10 of 04.
 4. Issue #860 (gh issue view 860).
 5. The code of the table "Code to trace".
 
-Do: check the seam first. Build declaredCall with its three answers (D-2), let the six arms of encodes ask it
-(D-3), apply the contexts (D-4), carry the references to the record (D-5), write the summary and its constant
-(D-10), build factstest and the conformance test (D-11), the comparison (D-12) and the two test lines (D-9).
+Do: check the seam first, and stop if a field of 01 is missing. Make the expected records of criterion 5
+while the arms are still there. Build the step of D-2 for the kind encodes with the table of D-3, the
+contexts of D-4, the references of D-5, the witnesses of D-6 for the six names, the summary of D-10, the
+conformance programs of D-11, the comparison of D-12 and the two test lines of D-9. Remove the six arms.
 Prove every criterion marked 08a. Follow the sequence of section 8 for 08a.
 
-The owner's rule: no right credit is lost. In 08a only R-2 and R-3 of D-7 withdraw a credit.
-
-Do not: add a row or a kind; change a row of 01; touch the arms of the 27 names of 08b, operandValue or
-PHPBuiltinContentEffect; put a condition or a reader's word into a row; add a map of names to the reader;
-build a collector of misses, a package step or a lock-file reader; change the lookup, a saved field or the
-golden file; edit an existing test beyond the two lines; open an answer key of a sample; run a scan with a
-decision model; make a download or an install.
+Do not: write a function name of a row into declared_call.go or into an arm; keep an arm as a selector or a
+fallback; add a row or a kind; change a row of 01; touch the arms of the 27 names of 08b, sql_facts.go,
+guards.go, helperFunction or uniqueFunction; build a collector of misses, a package step or a lock-file
+reader; change the lookup, a saved field or the golden file; edit an existing test beyond the two lines;
+open an answer key of a sample; run a scan with a decision model; make a download or an install.
 
 Stop and report to the lead on any halt condition of section 5.
 
@@ -825,8 +903,8 @@ If you start a subagent, give it an explicit model, start its description with t
 list every subagent with its model in your report. Do not use Fable for a subagent.
 
 Deliver: commits on the branch, a draft pull request against scan-declared-facts-03-saved-fields that starts
-with the test change alert, with the comparison (each record that differs and its class of D-7), the
-mutation list and the commands with their results. Do not merge.
+with the test change alert, with the comparison (each record that differs and its class of D-7), C1 and C2,
+the mutation list and the commands with their results. Do not merge.
 ```
 
 **08b**
@@ -834,6 +912,9 @@ mutation list and the commands with their results. Do not merge.
 ```text
 You implement pull request 08b of the initiative "Declared facts" in Zazzles (Code Scan, two kinds of
 declared facts and 27 rows for builtins of PHP). You are an Opus agent. You have not read the proposal.
+
+The purpose, in the owner's words: no library or function name is hard coded in a reader. After your change
+no arm of callValues names one of the 33 functions that have a row.
 
 Checkout: the worktree scan-app-iteration. Branch: scan-declared-facts-08-php-builtin-rows, created by the
 lead from scan-declared-facts-08a-php-first-consumer after its review. Verify with pwd,
@@ -844,20 +925,21 @@ Read first, in this order:
    this change) and .zazz/standards/agent-execution.md.
 2. .zazz/specifications/initiatives/scan-declared-facts/08-php-builtin-rows.md, end to end. It is the
    contract. Section 3 says which parts are 08b.
-3. In the same directory: "The core, to build now" of implementation-plan.md, and the contracts 01 and 07.
+3. In the same directory: "The core, to build now" and "Centralization" of implementation-plan.md, and the
+   contracts 01 and 07.
 4. Issue #861 (gh issue view 861).
 5. The code of 08a on your base: declared_call.go and its tests, factstest, the conformance test.
 
-Do: extend tools/factcheck/php.php and run it for each candidate row before you write the row. Build the
-kinds independent and carries (D-1), the 27 rows, the arms of independent and the fallback for carries (D-3),
-the reading of the literal false in the hash arm (D-2, D-7), and the consumers (D-6). Prove every criterion
-marked 08b. Follow the sequence of section 8 for 08b.
+Do: make the expected records of criterion 5 while the arms are still there. Extend tools/factcheck/php.php
+and run it for each candidate row before you write the row. Build the kinds independent and carries (D-1),
+the 27 rows, and their lines of the table of D-3. Remove the arms of the 27 names, the four names of
+PHPBuiltinContentEffect and the names of phpWitnessBuiltin that have a row. Prove every criterion marked
+08b. Follow the sequence of section 8 for 08b.
 
-The owner's rule: no right credit is lost. In 08b only R-1 of D-7 withdraws a credit.
-
-Do not: change declaredCall beyond what the 27 names need; change a row of 01, the summary, the comparison,
-the conformance test or the baseline lines; give a row to a name of "the names that stay"; repair
-array_search; edit an existing test beyond the count table; open an answer key of a sample; run a scan with a
+Do not: write a function name of a row into declared_call.go or into an arm; change the step beyond the two
+kinds; change a row of 01, the summary, the comparison, the conformance test or the baseline lines; edit a
+test of 08a; give a row to a name of "the names that stay"; repair array_search; touch sql_facts.go or
+guards.go; edit an existing test beyond the count table; open an answer key of a sample; run a scan with a
 decision model (the lead runs the judged checkpoint); make a download or an install.
 
 Stop and report to the lead on any halt condition of section 5.
@@ -867,7 +949,7 @@ list every subagent with its model in your report. Do not use Fable for a subage
 
 Deliver: commits on the branch, a draft pull request against scan-declared-facts-08a-php-first-consumer,
 with the output of the script, the row counts, the comparison (each record that differs and its class of
-D-7), the mutation list and the commands with their results. Do not merge.
+D-7), C1 and C2, the mutation list and the commands with their results. Do not merge.
 ```
 
 ## 13. Implementation and review change log

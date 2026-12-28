@@ -11,8 +11,9 @@ vulnerable or protected".
 **State:** planned a second time on 2026-12-28. The owner agreed to a simpler approach:
 [centralize first, tighten second](implementation-plan.md#the-approach-centralize-first-tighten-second).
 The first plan is in git at commit `e5306342e`. The new plan is written and not approved.
-Contract 09 is written. Contracts 07 and 08 are being rewritten. The contract of the first slice
-is not written yet. Nothing is built.
+Contract 09 is written. Contract 07 was written new, and the owner adopted it for before the
+launch of version 1.0.0. Contract 08 is being redesigned. The contract of the first slice is not
+written yet. Nothing is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull
 request to `stage`. The implementation follows as a
@@ -42,15 +43,18 @@ The work has two tracks.
 ## Two examples
 
 **Track 1.** The Python reader holds 28 command calls, such as `subprocess.run` and `os.system`,
-in a table of its own, and reads the spelling of some of them at four more places. After the
+in a table of its own, reads the spelling of some of them at four more places, and names 16 of
+them again in a second list. After the
 [first slice](implementation-plan.md#the-first-slice-the-command-calls-of-python) they are 28
 rows in `declared_facts_python.go`, the reader asks the table, and every scan is equal.
 
 **Track 2.** On the sample vuln-nextjs two safe pages call `DOMPurify.sanitize` from
-`isomorphic-dompurify`. One place of the JavaScript reader knows the call and records
-`sanitized`. Another does not and records two gaps, so both records stay in Review. After the
-[demonstration](implementation-plan.md#t2-1--the-demonstration-dompurify) both places ask one
-checked row. The owner on this example: "this is exactly what I mean by increasing accuracy".
+`isomorphic-dompurify`. The scanner records `sanitized`, the model answers `unknown`, and both
+records stay in Review. The lead put it to the owner as "a checked row could clear them", and the
+owner said: "this is exactly what I mean by increasing accuracy". That is the goal. Whether a
+checked row changes the model's answer for these two records is not shown yet, so
+[the demonstration](implementation-plan.md#t2-1--the-demonstration-dompurify) starts with a
+cheap trial of the changed request.
 
 ## Who benefits
 
@@ -65,17 +69,18 @@ checked row. The owner on this example: "this is exactly what I mean by increasi
 
 - **Track 1 moves no finding, by design.** Its measure is
   [centralization](implementation-plan.md#centralization): the names that left the readers.
-- **Track 2 can decide tens of records, not hundreds.** In the judged run of 2026-12-28 on the
-  eight samples, 1,128 of 1,930 records are in Review and 41.6% are decided. On the older saved
-  reports a library or builtin call is a listed blocker on 33 Review records, 29 of them on
-  vuln-nextjs ([the scale](implementation-plan.md#the-scale-said-plainly)).
+- **Track 2 can decide at most tens of records, not hundreds.** In the judged run of 2026-12-28
+  on the eight samples, 1,128 of 1,930 records are in Review and 41.6% are decided. On the older
+  saved reports 33 Review records name a library or builtin call in their blocking evidence, 29
+  of them on vuln-nextjs. That is an upper bound, not a count of records that such a call blocks ([the scale](implementation-plan.md#the-scale-said-plainly)).
 - **The larger lever for "less Review" is outside this initiative:** 913 of the 1,128 were never
   sent to the model. [#350](https://github.com/zazzcode/zazzles/issues/350) and
   [#429](https://github.com/zazzcode/zazzles/issues/429) own them, and that work runs beside this
-  one in its own worktree, `scan-issues-350-429`.
+  one in its own worktree, `scan-issues-350-429`, as the initiative
+  `scan-review-finding-reduction`.
 - **The launch of version 1.0.0.** Track 1 is planned as work after the launch unless the owner
-  says otherwise. [Two small items](implementation-plan.md#before-the-launch) are candidates
-  before it.
+  says otherwise. Contract 07 is built before it, by the owner's decision.
+  [Two cheap steps](implementation-plan.md#before-the-launch) are candidates beside it.
 - **The general rule stays first.** A row is the known answer for a name. It is never needed to
   find a weakness.
 - **Judged scans are approved** for this initiative with `gemini-decision-1`, for the baseline
@@ -90,9 +95,11 @@ The owner asked for this account on 2026-12-28. The headline number is
 that end as a finding or as Protected, against the records in Review, with each decided record
 checked as right.
 
-- **A safe record in Review because a library call is unresolved.** The DOMPurify records are the
-  first case. Rows for builtins of JavaScript, such as `Number` and `JSON.parse`, are the next,
-  on up to 29 records of vuln-nextjs. Some of those move toward a finding, not toward Protected.
+- **A safe record in Review because the scanner cannot vouch for a library call.** The two
+  DOMPurify records are the first case, and a trial comes before anything is built for them.
+  Builtins of JavaScript, such as `Number` and `JSON.parse`, are the next: 29 Review records of
+  vuln-nextjs name such a call. How many of them a row would decide is not shown. Some would move
+  toward a finding, not toward Protected.
 - **Records that lost their place.** On vuln-symfony 14 XSS records went from Protected to Review
   between the saved report and the run of 2026-12-28. It is the named target for PHP, and most of
   its repair is [#864](https://github.com/zazzcode/zazzles/issues/864).
@@ -144,8 +151,8 @@ checked as right.
 | 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | First. Written, not approved, not built. [Three amendments](implementation-plan.md#the-existing-contracts) follow from this plan |
 | 20 | The table, the lookup, the ratchet and the command calls of Python | Track 1, the first slice. An [outline in the plan](implementation-plan.md#the-first-slice-the-command-calls-of-python). No contract is written |
 | 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). No contract is written |
-| 23 | The DOMPurify demonstration | Track 2. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
-| 07 | [The builtin proof for PHP](07-php-builtin-proof.md) | Track 2. Written for the first plan. A rewrite is in progress |
+| 23 | The DOMPurify demonstration | Track 2. A trial comes first. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
+| 07 | [The origin proof for a PHP function name](07-php-builtin-proof.md) | Track 2, **before the launch.** Written new and adopted by the owner on 2026-12-28. Its open questions are answered. In review, not built |
 | 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Track 2. Written for the first plan. A redesign is in progress |
 | 01 | [The table and the lookup](01-table-and-lookup.md) | Superseded by the first slice. A reference for the first checked rows |
 | 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Superseded. The list is not built |
@@ -161,7 +168,7 @@ Contracts 01 to 08 were written for the first plan and still cite its sections. 
 ## Open decisions
 
 The plan lists [what the owner has answered](implementation-plan.md#answered), the
-[seven decisions that it needs now](implementation-plan.md#needed-now) and
+[decisions that it needs now](implementation-plan.md#needed-now) and
 [what waits for track 2](implementation-plan.md#waiting-for-track-2). An
 [appendix](implementation-plan.md#appendix-the-decisions-of-the-first-plan) maps the 45 numbers of
 the first plan to their state. No deliverable starts before the owner has answered the decisions
@@ -170,8 +177,8 @@ that block it.
 ## The combined check
 
 One example is followed through both tracks: `subprocess.run` from a quoted key to a row with
-equal output, and `DOMPurify.sanitize` from a call that one place of a reader knows to a checked
-row that decides a record. The plan names
+equal output, and `DOMPurify.sanitize` from a row of a catalog for which the model answers
+`unknown`, through a trial of the changed request, to a checked row. The plan names
 [the test that proves each step](implementation-plan.md#verification-and-review).
 
 ## Documents by date
@@ -184,7 +191,7 @@ row that decides a record. The plan names
 | 2026-12-28 | [04 — The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) (a contract; deferred, not built) |
 | 2026-12-28 | [05 — The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) (a contract; deferred, not built) |
 | 2026-12-28 | [06 — The two Encore rows](06-encore-rows.md) (a contract; deferred, not built) |
-| 2026-12-28 | [07 — The builtin proof for PHP](07-php-builtin-proof.md) (a contract; being rewritten, not approved, not built) |
+| 2026-12-28 | [07 — The origin proof for a PHP function name](07-php-builtin-proof.md) (a contract; written new and adopted on the same day, in review, not built) |
 | 2026-12-28 | [08 — The builtins of PHP that credit, as rows](08-php-builtin-rows.md) (a contract; being redesigned, not approved, not built) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; the second plan of the day, not approved) |

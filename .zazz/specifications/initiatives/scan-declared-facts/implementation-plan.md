@@ -16,8 +16,9 @@ than the cost of implementing the wrong functionality."
 **How this plan stands to the launch of version 1.0.0.** The owner, 2026-12-28: "we are trying to
 get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve
 more over time". Track 1 changes no finding by design, so it is planned as work after the launch
-unless the owner says otherwise. [Two small items of track 2](#before-the-launch) are candidates
-before it. The larger lever for the launch, the records that were never sent to the model, runs
+unless the owner says otherwise. Of track 2, the owner adopted the rewritten
+[contract 07](07-php-builtin-proof.md) for before the launch: "adopt the fresh 07 and include it
+before launch". [Two more small steps](#before-the-launch) are candidates before it. The larger lever for the launch, the records that were never sent to the model, runs
 beside this plan in its own worktree, `scan-issues-350-429`.
 
 Every existing file, function, table and test that this plan names was read in this checkout on
@@ -76,6 +77,11 @@ row for that call, bound to the package that the project really imports, lets th
 decided correctly. A wrong Protected or a wrong Confirmed is worse than a record in Review, so
 "decided" always means "decided and right".
 
+These words define the accuracy goal. For the two DOMPurify records themselves the mechanism is
+not yet shown: [the review of this plan found](#t2-1--the-demonstration-dompurify) that they are
+in Review because of the model's answer, and no trial has yet shown that a checked row changes
+it.
+
 ### One example, as the code is today
 
 `scan/internal/langpy/command.go` holds the command calls of Python in a table of its own:
@@ -103,7 +109,7 @@ against the real library.
 | Names of libraries, frameworks and builtins stand at 983 places in four readers and the shared core | One Go file for each language holds them. A reader asks the table where it compared strings | A person who adds or reviews support for a library |
 | A new quoted name in a reader passes every check | A test fails, and its message names the rows file | The owner: the count only falls |
 | Nobody knows which names were checked | Each row says `unverified` or `checked`. The unverified rows are the list of what still rests on a spelling | The owner and every reviewer |
-| A library call that one place of a reader knows and another does not leaves a record in Review | Both places ask the same row, and the record is decided | A person who reads a report |
+| A library call that the scanner cannot vouch for leaves a safe record in Review | A checked row states what the call does, to the model and to the policy. Whether that decides the record is [tried first](#t2-1--the-demonstration-dompurify) | A person who reads a report |
 
 **If we leave it.** Each review of a reader finds one more name that decides by its spelling, and
 each new library adds reader code. The Review pile stays where one row could decide a record.
@@ -126,7 +132,7 @@ test counts. In track 2 each change stands alone, with its own records, and can 
 or reverted alone.
 
 **The honest expectation for findings.** Track 1 moves no record, by design. Every gain of goal 2
-comes from track 2, and [it is tens of records, not hundreds](#the-scale-said-plainly).
+comes from track 2, and [it is at most tens of records, not hundreds](#the-scale-said-plainly).
 
 ## Shared design
 
@@ -169,6 +175,18 @@ type Table[T any] struct {
 func (t *Table[T]) Get(name string) (T, bool) // one map read
 func (t *Table[T]) Names() []string           // sorted, made once
 
+// what the package list holds: no T, so tables of every row type fit in one slice
+type tableInfo struct {
+	Language string
+	Tag      Tag
+	Names    []string          // sorted
+	Checked  map[string]string
+}
+
+var tables []tableInfo
+
+func declare[T any](t Table[T]) *Table[T] // appends a tableInfo, returns &t
+
 // declared_facts_python.go (new): every table of Python
 var PythonCommandCalls = declare(Table[CommandCall]{Language: analysis.GroupPython, Tag: Operation,
 	Rows: map[string]CommandCall{
@@ -185,7 +203,8 @@ var PythonCommandCalls = declare(Table[CommandCall]{Language: analysis.GroupPyth
   `checked` by a line that names its check.
 - **A duplicate name does not compile,** because `Rows` is a map literal.
 - **`declare` registers the table** in one package list, so that the count, the test and a later
-  page see every table. No table can be forgotten in a second list.
+  page see every table. The list holds a `tableInfo` without the row type: the names, the tag
+  and the status are all that the count needs. A reader never goes through that list.
 - **The rows files are the owner's layout:** `declared_facts_php.go`, `declared_facts_js.go`
   for JavaScript and TypeScript, `declared_facts_python.go`, `declared_facts_java.go`, beside the
   shared `declared_facts.go`. A file is made with the first table of its language.
@@ -226,34 +245,56 @@ A tag says in one sentence what a reader uses the names of a table for.
   That is a threshold for a look, not a hard limit, and the owner can set another.
 - **One level of indirection.** The author of a reader writes
   `analysispacks.PythonCommandCalls.Get(q)` where the code said `pythonCommandOps[q]`. Go to
-  definition lands on the rows. There is no interface, no lookup by a kind at run time and no
-  second table to keep in step.
+  definition lands on the rows. A lookup goes through no interface and no registry, there is no
+  lookup by a kind at run time, and no second table to keep in step.
 
 ### Enforcement by a test, not by a list
 
-`TestReaderNames` (**new**) is the ratchet. It runs with `go test` and in CI.
+`TestReaderNames` (**new**) is the ratchet. It runs with `go test` and in CI. The first review of
+this plan showed that a collection by the place of a literal gives false alarms and is easy to
+evade, so the collection is the wide one of
+[C3 in contract 09](09-findings-baseline.md#d-12--the-centralization-metric).
 
-| It checks | How |
+**What it collects.** Every string literal in the Go files of `langjs`, `langpy`, `langphp`,
+`langjava` and `parse` that are no test, wherever it stands: a `case`, a map key, a call
+argument such as `f.builtin("mysqli_real_escape_string")`, a constant, a struct field. A literal
+that is a list of words, as in `strings.Fields("eval exec …")`, counts once for each word. Left
+out are the words of the tracked list that 09 makes: node kinds and field names of the grammars,
+and the scanner's own kinds, gap codes and evidence words.
+
+**The unit** is one occurrence: a package, a file, the enclosing top-level function or
+declaration, and the literal. Line numbers are not part of it.
+
+| Rule | How |
 | --- | --- |
-| No new quoted name in a reader | It parses the Go files of `langjs`, `langpy`, `langphp`, `langjava` and `parse` with `go/parser`, and collects the string literals at the places where a reader matches a name: a `case`, a map key, an element of a string list, an operand of `==`, an argument of a prefix, suffix or pattern test. The result is compared with a generated file. A line that is new, or a count that rose, fails. The message names the rows file |
-| A moved name does not come back | No name of a table stands as a literal at such a place in the package of its language |
-| Nothing new is unverified | For each language, one stored number: the names still in the reader plus the unverified rows. It never rises. A move keeps it or lowers it, a check lowers it, and a new row must arrive `checked` |
+| No new quoted name in a reader | The occurrences are compared with a generated file. An occurrence that is not in the file fails. The message names the rows file |
+| A moved name does not come back | An occurrence of a row's name in the package of its language fails, unless the tracked table of exceptions has it |
 | A reader asks only its own language | No language package names a table of another language |
+| The rows are counted | `TestDeclaredFactsCount` (**new**) stores, for each table, its rows by status. A pull request that adds a row edits that number, so growth shows in review |
 
-**How it avoids false alarms.** Comments are no literals to the parser. Test files and `testdata`
-are not read. A literal that is compared with a node kind of a grammar (`n.Kind() == "call"`) is
-left out by its syntax, with no list. For the rest, such as a keyword of a language that is also
-a function name, the test uses the tracked list of words that
-[contract 09 makes](09-findings-baseline.md#d-12--the-centralization-metric). A new word that is
-no name costs one reviewed line in that list.
+**Exceptions are keyed by place and meaning.** `exec` becomes a row of `child_process` at T1-2.
+The same literal means the `exec` of an SQL client in `langjs/account.go`, `sql_libraries.go`
+and `pglite.go`. Each such occurrence is one line of a small tracked table: the package, the
+function, the literal and what it means there. Putting `exec` into the list of words would hide
+the real ones, so that is not done. An exception line is added only with the reviewer's reading.
 
-**The generated file only shrinks.** A move regenerates it, and its diff is the list of names
-that left. It is made by the test, so it is no page that a person maintains.
+**"Nothing new is unverified" is checked between two commits,** not inside one. The `compare`
+step of 09 reads the base and the head: every row that is unverified at the head and was no row
+at the base must have had an occurrence of its name in that package at the base. The unit is a
+distinct row name for each table. A row that is new and was nowhere before must arrive
+`checked`.
 
-**Its relation to the names script of 09.** Contract 09 defines the count of names with a Python
-script and two hand-made lists. Two counters with two definitions would disagree. The plan
-recommends one: the Go collector of this test, which 09's page reads
+**The generated file only shrinks.** A move regenerates it, and its diff is the list of
+occurrences that left. It is made by the test, so it is no page that a person maintains.
+
+**Its relation to the names script of 09.** Contract 09 defines the same count with a Python
+script. Two counters with two definitions would disagree. The plan recommends one: the Go
+collector of this test, which 09's page and its `compare` step read
 ([decision N-1](#needed-now)).
+
+**One search with every contract.** A table is often not the only place that quotes its names.
+Every contract of track 1 attaches the search for each row name in its package, and lists every
+place that the search returns.
 
 ### Where the tag approach fails or is weak
 
@@ -277,38 +318,52 @@ rest are arms and comparisons, which move one function at a time.
 ## The first slice: the command calls of Python
 
 **Why we need this.** It proves the whole of track 1 on the smallest real case: the type, the
-lookup, the rows file, a reader that asks, the ratchet and the proof that nothing moved. The
-names are a table already, so the move is mechanical. A row of the tag `operation` only makes a
-record, so no row of this slice can wrongly mark anything Protected.
+lookup, the rows file, a reader that asks, the ratchet and the proof that nothing moved. A row of
+the tag `operation` only makes a record, so no row of this slice can wrongly mark anything
+Protected.
 
-**Verified in the code.**
+**Verified in the code,** with a search for each of the 28 names in `scan/internal/langpy`.
 
-- `pythonCommandOps` has 28 qualified names: 2 of the contract `PythonOSContract`, 5 of
-  `PythonSubprocessID` and 21 of `PythonProcessContract`.
+- `pythonCommandOps` in `command.go` has 28 qualified names: 2 of the contract
+  `PythonOSContract`, 5 of `PythonSubprocessID` and 21 of `PythonProcessContract`.
 - Three places read the table: `commandOperation` and `commandCall` in `command.go`, and
   `dangerousNames` in `dangerous_calls.go`.
-- **Four more places read the spelling of a name, which the lead's count missed.**
-  `programArguments` compares with `"asyncio.create_subprocess_exec"` and cuts the prefixes
-  `"os.exec"` and `"os.spawn"`. `commandCall` compares with `"subprocess.Popen"`. So moving the
-  28 keys alone leaves two full names and two prefixes quoted in the reader.
+- **Four places read the spelling of a name.** `programArguments` compares with
+  `"asyncio.create_subprocess_exec"` and cuts the prefixes `"os.exec"` and `"os.spawn"`.
+  `commandCall` compares with `"subprocess.Popen"`.
+- **A second list holds 16 of the 28 names.** `nativeCall` in `summary_witness.go` names them in
+  one `case`, beside ten names of other libraries. The 12 that it does not name are
+  `os.execlpe`, the eight `os.spawn*`, the two `asyncio` names and `pty.spawn`. So asking the
+  table there as it is would change behavior. The review of this plan found this list. The
+  lead's count and the first draft of this plan missed it.
+
+So the 28 names stand as 48 literals: 28 keys, 4 at the spelling reads and 16 in the second list.
 
 **What is in it.** One pull request, with its consumer.
 
 | Part | Content |
 | --- | --- |
-| `declared_facts.go` | `Tag`, `Table`, `Get`, `Names`, `declare`, the list of tags with `operation` |
-| `declared_facts_python.go` | `PythonCommandCalls`: the 28 rows of the type `CommandCall`: the contract, the shell flag, the parameter name, and what the spelling said: how the arguments are laid out, whether a mode comes first, whether an environment comes last, and the positions of the two options that `Popen` takes by position |
-| The Python reader | The three places ask the table. The four places read the row in place of the spelling. `pythonCommandOps` is deleted |
-| The tests | A test over all 28 rows that the new fields equal what the spelling gave. The allocation test and the benchmark. `TestReaderNames` with its generated file |
+| A test that is green on the base first | `TestPythonCommandCallShapes` (**new**), as the first commit, on the unchanged reader. For each of the 28 names it pins the operand slots, the argv shape, the shell mode and the gaps, in each form that the reader tells apart: the arguments one by one, a list, no list, a mode first, an environment last, and the options of `Popen` by position and by keyword |
+| `declared_facts.go` | `Tag`, `Table`, `Get`, `Names`, `declare`, `tableInfo`, the list of tags with `operation` |
+| `declared_facts_python.go` | `PythonCommandCalls`: the 28 rows of the type `CommandCall`: the contract, the shell flag, the parameter name; what the spelling said: how the arguments are laid out, whether a mode comes first, whether an environment comes last, and the positions of the two options that `Popen` takes by position; and one flag for whether `nativeCall` takes the name as a native call, true for the 16 |
+| The Python reader | The three places ask the table. The four places and `nativeCall` read the row in place of the spelling. `pythonCommandOps` is deleted |
+| The tests | The allocation test and the benchmark. `TestReaderNames` with its generated file. `TestDeclaredFactsCount` |
 | The rule | The short rule in the standard ([the standards](#the-standards)) |
-| The proof | `TestArchitectureBaseline` passes with its golden file not in the diff. `TestCompareApplications` in its equal mode shows no difference on the eight samples. No existing test file is edited. The scan time is recorded |
+| The proof | `TestPythonCommandCallShapes` passes unchanged after the move. `TestArchitectureBaseline` passes with its golden file not in the diff. `TestCompareApplications` in its equal mode shows no difference on the eight samples. No existing test file is edited. The scan time is recorded |
 
-- **Names that leave:** 32 literals. All 28 names leave the reader.
-- **What stays, named:** the keyword names `shell` and `executable`, and the other table of that
-  file, `pythonCommandBlockers`. They are later moves.
+**Why the equal output is not enough.** No golden fixture and no record of a sample has a call of
+`os.exec*`, `os.spawn*`, `asyncio.*` or `pty.spawn`, and the one `Popen` call of a fixture uses
+keywords only. Those are the four spelling reads that the slice replaces. An equal output would
+pass a wrong row for any of them. So the test above comes first and must not change.
+
+- **Names that leave:** 48 literals. All 28 names leave the reader.
+- **What stays, named:** the keyword names `shell` and `executable`; the prefixes `"os."` and
+  `"subprocess."` in `summary_witness.go`, which are module names and no rows of this slice; the
+  ten other names of that `case`; and the other table of `command.go`, `pythonCommandBlockers`.
+  They are later moves.
 - **Not in it:** no change of a binding. No saved field. No lock file. No check of a row against
   Python. No page under `docs/`. No standard beyond the short rule. No row for another family.
-- **Size:** about 11 counted files, and one generated file.
+- **Size:** about 13 counted files, and one generated file.
 
 ## Track 1 · The roadmap
 
@@ -321,17 +376,21 @@ commit. They are upper bounds, because a table can hold words that are no names.
 | Step | What moves | Names | Risk | Needs |
 | --- | --- | ---: | --- | --- |
 | T1-1 | [The command calls of Python](#the-first-slice-the-command-calls-of-python) | 28 | Low | 09 |
-| T1-2 | JavaScript: the operations of `child_process` and `fs`. `nodeCommandOps` with 6 names at three places, `nodeFSOps` with 24 at two, and the module spellings | 30 | Low. Bound by `import` or `require` today | T1-1, and the key of two parts |
+| T1-2 | JavaScript: the operations of `child_process` and `fs`. `nodeCommandOps` with 6 names at three places, `nodeFSOps` with 24 at two, and the module spellings. `sensitiveMiddlewareCallees` in `path_chain.go` repeats the six command names with another meaning, and `next_practice.go` the module names | 30 | Low for the tables. The second places need a flag or an exception each | T1-1, and the key of two parts |
 | T1-3 | JavaScript: what an output library and a template engine do. `marked` and `SafeString` in `xss_protection.go`, the 7 modules of `jsTemplateEngines`, `storePackages`, and the six packages of the XSS catalog | About 30 | Low. It decides whether the six packages become rows that the catalog reads | T1-2 |
-| T1-4 | PHP: `phpCommandOps` with 6 names at three places, and the 33 builtins that credit, each with its saved word as data | 39 names; 105 occurrences of the 33 in 12 files | Medium: `switch` arms. Byte-identical, so the first plan's question about selectors is gone | T1-1 |
+| T1-4 | PHP: `phpCommandOps` with 6 names, read at two places, with four of them again at two places of `summary_witness.go` and `shell_exec` in `flow.go`; and the 33 builtins that credit, each with its saved word as data | 39 names; 105 occurrences of the 33 in 12 files | Medium: `switch` arms. Byte-identical, so the first plan's question about selectors is gone | T1-1 |
 | T1-5 | Python: the other operation tables. `pyDirectoryOps` 44, `pyNetworkClients` 30, `pyModeledPathCalls` 21, `pythonRedirects` 18, `pyPathlibOps` 18, `pyArchiveOpens` 18, and the list in `dangerousNames` | About 200 | Low | T1-1 |
 | T1-6 | JavaScript: tables by a resolved receiver. `jsIndependentResults` with 60 strings | About 60 | Low. A tag of its own | T1-2 |
 | T1-7 | JavaScript: method names with no proof of the receiver, such as the finders of Sequelize, Mongoose and Prisma | About 80 | Low to move. None can be `checked` before its receiver is bound | T1-6 |
-| T1-8 | Java: `requestMethods` with 74 strings, and the bindings by receiver class | About 100 | Low. The first framework tag, for an input | T1-2 |
+| T1-8 | Java: `requestMethods` with 74 strings, and the bindings by receiver class | About 100 | Medium: neither the golden fixtures nor the eight samples hold Java, so the equal output proves nothing here. A test that is green on the base comes first. The first framework tag, for an input | T1-2 |
 | T1-9 | The arms and comparisons, one large function at a time, the largest first | 1,849 less the tables above, inventory | Medium. Each needs its behavior as row data | The steps above |
 | T1-10 | Framework names: entries, inputs, access rules, data models, settings | 957, inventory | Medium. New tags, each seen by the owner | T1-8 |
 | T1-11 | The shared tables of `parse` | 86 strings | Medium. The split by language | A decision |
 | — | Words of a language and of public standards | 686, inventory | They are no names of a library. They stay | |
+
+**Two rules for every step,** from the review of this plan. Its contract attaches the search for
+each row name in the package and lists every place. And where no fixture and no sample runs the
+code that a move replaces, a test that is green on the base pins that code first.
 
 T1-1 to T1-3 are planned as contracts. T1-4 to T1-8 are outlines: each becomes a contract when
 its turn comes, with the count made again at its base. T1-9 to T1-11 are outlines whose order
@@ -343,7 +402,7 @@ The owner asked: "are there any good applications for this new feature for any o
 apps?" Yes, in both tracks.
 
 - **The best first moves** are T1-2 and T1-3: about 60 names that are bound by an import today,
-  with no receiver problem. T1-3 is the step that the DOMPurify demonstration needs.
+  with no receiver problem.
 - **The receiver problem comes first** for T1-7 only, and only for checking those rows.
 - **What can change a finding** on Juice Shop, vuln-nextjs or oss-oopssec-store is in track 2:
   [the DOMPurify demonstration](#t2-1--the-demonstration-dompurify), then
@@ -356,52 +415,60 @@ with the table of the records that moved and, where a record moved, a judged che
 
 ### T2-1 · The demonstration: DOMPurify
 
-**Why we need this.** It is the example that the owner called "exactly what I mean by increasing
-accuracy". It is the smallest change that walks the whole path once: a row checked against the
-real package, the binding, the record that is decided, and the judged proof.
+**Why we need this.** It is the example on which the owner said "this is exactly what I mean by
+increasing accuracy". Two safe pages are in Review, and a person must read them.
 
-**What the reports show.** Verified in `docs/samples/vuln-nextjs/findings.json`, of the scanner
-at `676776b3d`, and again in the [fresh run](#the-fresh-run-of-2026-12-28): both records are the
-same there.
+**What the reports show.** Verified in `docs/samples/vuln-nextjs/findings.json` and in the
+[fresh run](#the-fresh-run-of-2026-12-28). Both give the same.
 
-| Record | Status | Blockers |
+| Record | Status | Protection in the request | The model's answers | Blocking gaps of the policy |
+| --- | --- | --- | --- | --- |
+| Stored XSS, `pages/xss/sanitized/comments.js` | `needs_evidence` | `sanitized` | Exposure, encoding, sanitizer and all paths: `unknown` | None |
+| Reflected XSS, `pages/xss/sanitized/reflected.js` | `needs_evidence` | `sanitized` | The same four: `unknown` | None |
+| For comparison: `pages/xss/safe/script-context.js` | Protected | — | Protected, effective, all paths yes | None |
+
+**The cause is the model's answer.** The first draft of this plan said that two gaps block the
+records. That was wrong, and the review of the plan corrected it.
+
+- Both records carry the gaps `unknown_transfer` for `DOMPurify.sanitize` and `unknown_value` for
+  `DOMPurify`. They come from the value flow, which does not know the call that
+  `verifiedOutputProtection` knows. But the policy lists no blocking gap for either record.
+- The record of `script-context.js` carries the same kinds of gap, `conditional_merge` included,
+  and is Protected. So the gaps alone do not keep a record in Review.
+- The report shows the gaps under "blocking evidence" because `p5_explain.go` lists every gap
+  when the policy has none. That is why the census read them as blockers.
+- The request already said `sanitized`. The model answered `unknown` to all four questions.
+
+**What a checked row could add.** Two things, and neither is shown to work yet.
+
+| Where | What the row adds | Open question |
 | --- | --- | --- |
-| Stored XSS, `pages/xss/sanitized/comments.js`, line 30 | `needs_evidence`, static protection `sanitized` | `unknown_transfer` for `DOMPurify.sanitize`, and `unknown_value` for `DOMPurify` |
-| Reflected XSS, `pages/xss/sanitized/reflected.js`, line 16 | `needs_evidence`, static protection `sanitized` | The same two at line 22, and `conditional_merge` at line 21 |
+| The request | In place of two gaps that say the effect of the call is unknown, one statement: this call is `sanitize` of `isomorphic-dompurify`, bound by the import, checked at these versions, and it returns markup that is safe as HTML text | Does the model then answer "protected"? |
+| The policy | For a checked row, bound and inside its versions, in the context that it was checked for, the protection may rest on the row | [Decision N-3](#needed-now) |
 
-**Why the name is unresolved.** Read in the JavaScript reader. Two places of one reader disagree
-about the same call.
+**The first step is a cheap trial, before anything is built.** The two requests of the fresh run
+are taken as they were sent. Each is changed by hand as the first row of the table says, and
+sent again, beside the request of one page of the sample that is known to be weak, as a control
+against a model that says "protected" to everything. That is six requests
+([decision N-9](#needed-now)).
 
-- `verifiedOutputProtection` in `xss_protection.go` knows it. It proves the import, refuses a
-  hidden or reassigned binding, finds `isomorphic-dompurify` in the XSS catalog and records
-  `sanitized`.
-- The value flow does not. In `flow_expressions.go` an identifier that is no local value gets
-  `unknown_value`, and an import binding is none. In `flow_calls.go` every call that was not
-  followed and has a dependent argument gets `unknown_transfer`.
+- If the answers change to "protected" on the two and stay on the control, the rest of T2-1 is
+  built: the rows, the check, and the request text.
+- If they do not, T2-1 is a question about the request or about the policy, and it is decided
+  with N-3 before any row is checked.
 
-So the record carries a credit and two gaps that deny it, and the gaps block it.
-
-**The change.** One general rule, not a rule for DOMPurify: a call whose effect a checked row
-states, bound by the import, gets no gap that says its effect is unknown, and its import binding
-is no unresolved value. Both places ask the same row. It holds for every row of that tag.
-
-| It needs | State |
+| The build needs | State |
 | --- | --- |
-| The rows for `dompurify` and `isomorphic-dompurify` in `declared_facts_js.go` | T1-3 |
-| The proof of the import | It exists: `verifiedOutputProtection` reads the import table, `shadowed` and `bindingReassigned`. No new origin function is needed for this case |
-| The version | A simpler honest form exists. `packageVersion` and `exactVersion` in `xss_versions.go` already read the version that a file resolves to, for the advisories of `marked` and `sanitize-html`. The row is checked at stated versions, and the gaps go only where the project resolves to an exact version inside them. Otherwise the record is as today. No new lock-file reader is built |
+| The names | They are data already: the XSS catalog in `analysispacks` has rows for `dompurify` and `isomorphic-dompurify`, and no file of `langjs` quotes either name. So T2-1 needs nothing from T1-2 or T1-3. It needs contract 20 only for the place where a check is recorded |
+| The proof of the import | It exists: `verifiedOutputProtection` reads the import table, `shadowed` and `bindingReassigned` |
+| The version | `packageVersion` and `exactVersion` in `xss_versions.go` already read the version that a file resolves to. No new lock-file reader is built |
 | The check against the real package | A script runs `sanitize` of both packages in Node on a small set of payloads. The source of the wrapper is read to show that its `sanitize` is DOMPurify's, with a window from `jsdom`. So the check needs the source of both packages, at the versions that vuln-nextjs locks |
-| The downloads | `dompurify` and `isomorphic-dompurify` are approved ([answered](#answered)). Running the wrapper installs its dependencies, `jsdom` and what `jsdom` needs: [decision N-4](#needed-now) |
-| The rule on crediting | [Decision N-3](#needed-now), and with it the [two sentences of the standards](#the-standards) |
+| The downloads | `dompurify` and `isomorphic-dompurify` are approved ([answered](#answered)). Running the wrapper installs `jsdom` and what it needs: [decision N-4](#needed-now) |
 
-**What is expected to move.** The record of `comments.js` has no other blocker, so it leaves
-Review if the model's answer about the sanitizer is positive. The record of `reflected.js` loses
-two of three blockers and can stay in Review for the third. So the honest expectation is one
-record decided, and two at most.
+**What is expected to move.** Not known before the trial. At most the two records.
 
 **How the judged checkpoint shows it.** Both records have a changed request, so both are in the
-table of contract 09. The evaluator checks each against the safe controls of the key. The decided
-share of vuln-nextjs rises by one or two records, and
+table of contract 09. The evaluator checks each against the safe controls of the key, and
 [no known weakness becomes Protected](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed).
 
 ### The download rule
@@ -428,35 +495,35 @@ column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
 | --- | --- | --- | --- | --- | --- |
-| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify) | 1 to 2, vuln-nextjs | Measured on a saved report. The cause was read in code | T1-3, N-3, N-4 | New |
-| **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Up to 29, vuln-nextjs. 0 on Juice Shop, where 11 records name such a call and none lists it as a blocker | Measured on saved reports. What a row would do to a record was not tried | T2-1, and the proof that a name is the builtin | New |
+| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify) | 0 to 2, vuln-nextjs | The records are measured. **The mechanism is not shown:** the trial comes first | N-9 for the trial; then 20, N-3, N-4 | New |
+| **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Not known. 29 Review records of vuln-nextjs and 11 of Juice Shop **name** such a call. That is no count of records that it blocks: by the reviewer's count, of 30 NoSQL records with such a gap 19 stopped at "Protection would rest on code the scanner did not follow itself" and 11 at a weak answer. A row removes neither by itself. The first needs N-3 | The naming is measured on saved reports. What a row would do to a record was not tried | The trial of T2-1, N-3, and the proof that a name is the builtin | New |
 | **T2-3** | The control helpers: `nodeControlHelperGaps` skips a gap for `JSON.parse`, `includes` and `indexOf`, which can lead to Protected for a Mongoose `findById` | Unknown. If it is real, it is a wrong Protected, which is worse than a Review | Read in code by a reviewer. **Not reproduced by a scan.** The first step is a fixture that reproduces it | T1-7 for the names | New |
 | **T2-4** | Hidden names in JavaScript ([#808](https://github.com/zazzcode/zazzles/issues/808)): six forms of a name that is bound again and still trusted | None known on a sample. It repairs wrong credits | Stated by the issue. No sample is known to have a case | T2-2 uses its proof | New |
-| **T2-5** | The builtin proof for PHP ([#809](https://github.com/zazzcode/zazzles/issues/809)): decide whether a name is PHP's own function at that place | It withdraws wrong credits. No Review record | Six cases of the issue | 09. No table | [07](07-php-builtin-proof.md), being rewritten |
+| **T2-5** | The origin proof for a PHP function name ([#809](https://github.com/zazzcode/zazzles/issues/809)): is this name PHP's own at this call? **Adopted by the owner for before the launch** | It withdraws wrong credits. No Review record | The cases of the issue and of two reviews | Nothing from track 1, and not 09 | [07](07-php-builtin-proof.md), rewritten and adopted on 2026-12-28. A review of it is running |
 | **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4, T2-5 | [08](08-php-builtin-rows.md), being redesigned |
 | **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [04 to 06](#deferred), after rework |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
 
-**Review records whose listed blocker is an unresolved library or builtin call,** from the
-[verified census](#the-gap-census): vuln-nextjs 29, vuln-django-play-plus 4 and 10 with
+**Review records that name an unresolved library or builtin call in their blocking evidence,**
+from the [verified census](#the-gap-census): vuln-nextjs 29, vuln-django-play-plus 4 and 10 with
 framework calls, vulnapp-python 0 and 2 with framework calls, and none on Juice Shop,
-vuln-symfony, DVWA and ThreatByte. So the accuracy pattern pays in JavaScript first and in
-Django second. In PHP the gain is correctness, and the 14 records of T2-9.
+vuln-symfony, DVWA and ThreatByte. [The census says](#the-gap-census) why this is an upper bound
+and not a count of blocked records. So the accuracy pattern is to be looked for in JavaScript
+first and in Django second. In PHP the gain is correctness, and the 14 records of T2-9.
 
 ### Before the launch
 
-Two items are small and sure enough to be candidates. Neither needs track 1.
-
-| Candidate | The smallest form | It needs | How sure |
+| Item | State | It needs | How sure |
 | --- | --- | --- | --- |
-| T2-1, DOMPurify | The value flow asks the XSS catalog row that `verifiedOutputProtection` already reads. No new table, and the rows move into the rows file after the launch | N-3 and N-4, the check of both packages, one judged scan of vuln-nextjs, and a review | The cause was read in code and the two records are the same in the fresh run. What the model answers afterwards is not known. One record, two at most |
-| T2-3, the control helpers | Only the fixture that reproduces it. If it is real, it is a wrong Protected, and the repair is then decided by itself | One fixture and one offline scan | Not reproduced yet |
+| **T2-5, contract 07** | **Decided:** the owner adopted it for before the launch, and answered its four open questions on 2026-12-28: "spec 07 - I agree with your recommendations" | Its review, then the build on `scan-declared-facts-07-php-builtin-proof` | It is a contract. It withdraws wrong credits and moves no Review record |
+| The trial of T2-1 | A candidate | N-9: six requests. No code | It costs little and says whether T2-1 is worth building |
+| T2-3, only the fixture that reproduces it | A candidate | One fixture and one offline scan | Not reproduced yet. If it is real, it is a wrong Protected |
 
-**Not candidates.** The builtin proof for PHP failed two reviews and is being rewritten. T2-2
-needs the proof that a name is the builtin. The 14 records of vuln-symfony are the largest known
-loss, and their repair is [#864](https://github.com/zazzcode/zazzles/issues/864), outside this
-initiative: the owner may want it before the launch more than anything in this plan.
+**Not candidates.** The build of T2-1 waits for its trial. T2-2 needs N-3 and the proof that a
+name is the builtin. The 14 records of vuln-symfony are the largest known loss, and their repair
+is [#864](https://github.com/zazzcode/zazzles/issues/864), outside this initiative: the owner
+may want it before the launch more than anything else in this plan.
 
 ### The trial
 
@@ -479,7 +546,7 @@ note at the top of each file.
 | [02 · The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | **Superseded.** The list of 462 places is not built: the unverified rows and the ratchet replace it. The rewritten sentences move to T2-1 | Status note |
 | [03 · The saved fields, both readers and the report](03-saved-fields-and-readers.md) | **Deferred until a user exists:** a reader of a report who needs the row named in the record | Status note |
 | [04](04-twig-lock-proof.md), [05](05-twig-names-leave-the-reader.md), [06](06-encore-rows.md) · The Twig path | **Deferred,** as before. They rest on the design of 01 and need rework before they reopen | Status note |
-| [07 · The builtin proof for PHP](07-php-builtin-proof.md) | **A track 2 contract** after the rewrite in progress: T2-5. It uses no table, so it does not wait for track 1 | Nothing by this plan |
+| [07 · The origin proof for a PHP function name](07-php-builtin-proof.md) | **Active, and before the launch.** Written new on 2026-12-28 and adopted by the owner: "adopt the fresh 07 and include it before launch". It is T2-5. It uses no table, waits for neither track 1 nor 09, and its base is `scan-declared-facts-plan`. Its four open questions are answered. An independent review is running | Nothing by this plan |
 | [08 · The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | **A track 2 contract** after the redesign in progress: T2-6. T1-4 moves the 33 names first with no change of behavior, so 08 only checks rows and repairs the two issues | The redesign takes T1-4 as its base |
 
 ## Deferred
@@ -584,17 +651,19 @@ In the fresh run 1,128 of 1,930 records are in Review.
   unresolved value `$_DVWA`.
 - **What a fact about a callee can move** was counted on the older saved reports of seven
   samples, in [the census](#the-gap-census): 334 of 985 Review records, of which 61 name a
-  library or a builtin and 33 list that call as a blocker.
+  library or a builtin and 33 show that call in their blocking evidence. That is an upper
+  bound: [29 of the 33 are no blockers of the policy](#the-gap-census).
 
-So this initiative can decide tens of the 1,128 records. That is worth doing, because each is a
-record that a person no longer reads. It is not the larger lever.
+So this initiative can decide at most tens of the 1,128 records, and how many is not shown yet.
+Each one is a record that a person no longer reads. It is not the larger lever.
 
 **The larger lever is outside this initiative, and it has started.** The records that were never
 sent are the subject of [#350](https://github.com/zazzcode/zazzles/issues/350) and
 [#429](https://github.com/zazzcode/zazzles/issues/429). It changes what is sent to the model and
 which outcomes exist, not where names live. The owner created the worktree `scan-issues-350-429`
-for it, so it runs beside this plan and not inside it. It can use the same baseline and the same
-headline number.
+for it, so it runs beside this plan and not inside it, as the initiative `scan-review-finding-reduction`.
+A proposal on input validation without a field policy is being written there. It can use the
+same baseline and the same headline number.
 
 ### The samples
 
@@ -607,7 +676,7 @@ A saved report names the unread callee in the detail of a gap, so the census is 
 reports of the scanner at `676776b3d`, not on the fresh run,** and verified independently. Every
 number of this table and every count by callee in this plan is from those reports. Contract 09 [makes it again](09-findings-baseline.md#d-6--the-census) at its base.
 
-| Sample | Records | In Review | Movable by a callee fact | Of those, naming a library or builtin | Of those, as a listed blocker |
+| Sample | Records | In Review | Movable by a callee fact | Of those, naming a library or builtin | Of those, in the blocking evidence |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Juice Shop | 379 | 309 | 121 | 11 | 0 |
 | vuln-nextjs | 447 | 337 | 70 | 29 | 29 |
@@ -617,6 +686,11 @@ number of this table and every count by callee in this plan is from those report
 | vuln-django-play-plus | 207 | 138 | 58 | 17 | 4 |
 | vulnapp-python | 157 | 123 | 11 | 3 | 0 |
 | **All** | **1,775** | **985** | **334** | **61** | **33** |
+
+**The last column is not a count of blocked records.** The report lists every gap of a record
+under "blocking evidence" when the policy recorded no blocking gap (`scan/internal/report/p5_explain.go`).
+The review of this plan found that this is the case for every record of vuln-nextjs behind the
+29. So 29 of the 33 name such a call, and the policy did not stop on it.
 
 **Its limits.** A gap on a record does not prove that the gap is why the record is in Review. The
 census sets no ceiling for wrong credits that are withdrawn or for new records, because neither
@@ -650,7 +724,7 @@ It is goal 1 and the first measure.
 - **The rule** is the ratchet: the count never rises, and nothing new is unverified.
 - **What "left" means.** A name has left when no code of its language package quotes it. The
   first slice shows why the strict meaning matters: moving the 28 keys would have left four
-  places that read the spelling.
+  places that read the spelling and a second list with 16 of the names.
 - **The base, from the inventory:** 1,849 occurrences of names of the nine kinds at 390 places,
   957 of framework names and 686 words of a language or a public standard.
 
@@ -674,11 +748,15 @@ apart from [the download rule](#the-download-rule), under which nothing is commi
 
 | Sample | Licence | May a case be cut from it? |
 | --- | --- | --- |
-| Juice Shop, ThreatByte, vuln-nextjs, oss-oopssec-store | MIT | Yes, with the licence file |
-| vulnapp-python | Apache 2.0 | Yes, with the licence file and its notice |
+| Juice Shop, ThreatByte, vuln-nextjs | MIT | Yes, with the licence file |
 | DVWA | GPL, version 3, as this repository | Yes, with the licence file |
+| oss-oopssec-store | MIT | **No. Contract 09 holds it out,** so no builder reads its code for a case |
+| vulnapp-python | Apache 2.0 | **No. Contract 09 holds it out** |
 | vuln-symfony | CC BY-NC-SA 4.0 | No |
 | vuln-django-play-plus | No licence file | No, until the owner says which files are ours |
+
+This agrees with [the sample set of 09](09-findings-baseline.md#d-2--the-sample-set). A held-out
+sample is scanned and counted, and never cut.
 
 ## Decisions for the owner
 
@@ -699,6 +777,7 @@ apart from [the download rule](#the-download-rule), under which nothing is commi
 | [The download rule](#the-download-rule) | Downloaded for testing and validation, never committed. 2026-12-28 |
 | Sample excerpts in tests | Allowed. 2026-12-28. Which samples: N-5 |
 | N-6 · The records that were never sent to the model | Yes: they are an effort of their own beside this one: the owner created the worktree `scan-issues-350-429`. 2026-12-28 |
+| Contract 07 | "adopt the fresh 07 and include it before launch", and on its four open questions "spec 07 - I agree with your recommendations". 2026-12-28 |
 | The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28. Whether track 1 waits: N-8 |
 
 ### Needed now
@@ -707,16 +786,17 @@ apart from [the download rule](#the-download-rule), under which nothing is commi
 | ---: | --- | --- | --- |
 | N-1 | Which is the one counter of names: the Go collector of `TestReaderNames`, which 09's page then reads, or the Python script of 09 as written, with a second definition in the test? | The Go collector. The gate must run with `go test`, and a parser sees a literal exactly. 09 keeps its list of words and its page | The ratchet of the first slice, and D-12 of 09 |
 | N-2 | Shall 09 report the decided share first, and get a fourth gain for a weak record that leaves Review for a finding? | Yes | The final text of 09 |
-| N-3 | May a checked row, bound by a proven origin, credit a protection from code that the scanner did not read? This is the proposal's decision 1. The owner's words on the DOMPurify example point to yes, and the plan does not take them as the answer | Yes | T2-1 and every crediting row after it. Nothing in track 1 |
+| N-3 | May a checked row, bound by a proven origin, credit a protection from code that the scanner did not read? This is the proposal's decision 1. The owner's words on the DOMPurify example point to yes, and the plan does not take them as the answer. It is also what the reason "Protection would rest on code the scanner did not follow itself" waits for | Yes | The build of T2-1, T2-2, and every crediting row after them. Nothing in track 1 |
 | N-4 | Running the check of `isomorphic-dompurify` installs its dependencies, `jsdom` and what it needs, into the scratch folder. Approve that download? | Yes. Reading the source of the two approved packages needs no more, but a check that only reads is weaker than one that runs | The run in the check of T2-1 |
-| N-5 | From which samples may a test case be cut? | [The table of licences](#the-licences-of-the-samples) | The cases of 09 and of track 2 |
+| N-5 | From which samples may a test case be cut? | [The table of licences](#the-licences-of-the-samples): Juice Shop, ThreatByte, vuln-nextjs and DVWA | The cases of 09 and of track 2 |
 | N-7 | The decisions of contract 09 that it lists itself: the list of judged scans, the evaluator, the gap kinds of the census and the two meanings of "false positive" | As 09 recommends | 09 |
-| N-8 | Does track 1 wait until after the launch, and shall one of the [two candidates](#before-the-launch) be built before it? | Track 1 waits. The reproduction of T2-3 is built now. T2-1 before the launch only if N-3 and N-4 are answered in time | The order of the next days |
+| N-8 | Does track 1 wait until after the launch? And of the two candidates beside contract 07, which are done [before it](#before-the-launch)? | Track 1 waits. The trial of T2-1 and the fixture of T2-3 are done now: both are cheap and neither changes the scanner | The order of the next days |
+| N-9 | May the trial of T2-1 send six requests to `gemini-decision-1`: the two requests of the DOMPurify records, changed by hand, and one control? It is a probe, not a judged scan, so the standing approval does not cover it | Yes | T2-1 |
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
-the spelling of a name said, so that all 28 names leave. No page under `docs/` is generated
-before the first `checked` row. New contracts are numbered from 20. T2-1 comes directly after
-T1-3 and before the rest of track 1.
+the spelling of a name said and one flag for the second list, so that all 28 names leave. No page under `docs/` is generated
+before the first `checked` row. New contracts are numbered from 20. The build of T2-1
+comes directly after contract 20, if its trial passes.
 
 ### Waiting for track 2
 
@@ -725,8 +805,7 @@ Each is asked when its item starts, with the count that the baseline gives.
 - Must a crediting row of a package always have an exact version in a checked range? T2-1 assumes
   yes for its own rows.
 - Does a row of the language itself apply at any version of the language? T2-2 and T2-6.
-- The three decisions of the builtin proof for PHP, in 07. The decisions of 08 on named and
-  unpacked arguments.
+- The decisions of 08 on named and unpacked arguments.
 - The wording of the two rewritten sentences, with T2-1.
 - The first tag for a framework name, with T1-8, and the tags for entries, access rules and data
   models, with T1-10.
@@ -741,8 +820,9 @@ Each is asked when its item starts, with the count that the baseline gives.
 | 20 | T1-1 · The table, the lookup, the ratchet and the command calls of Python | To write first |
 | 21 | T1-2 · The module operations of JavaScript, and the key of two parts | To write |
 | 22 | T1-3 · The output libraries and template engines of JavaScript | To write |
-| 23 | T2-1 · The DOMPurify demonstration, the rule on crediting and the download rule | To write, after N-3 |
-| 07, 08 | T2-5 and T2-6 | Being rewritten by another writer |
+| 23 | T2-1 · The DOMPurify demonstration, the rule on crediting and the download rule | To write, after its trial and N-3 |
+| 07 | T2-5 | Written and adopted. In review |
+| 08 | T2-6 | Being redesigned by another writer |
 | — | T1-4 to T1-11, T2-2 to T2-4, T2-7, T2-8 | Outlines. Each needs the count at its base before it is a contract |
 
 Numbers 10 to 19 are not used: the first plan gave them to outlines, and contract 09 and the
@@ -756,16 +836,17 @@ the contracts are one documentation pull request to `stage`.
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
 | 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As 09 states | N-1, N-2, N-5, N-7 | Its scripts give the same counts twice | The baseline exists. No behavior differs |
-| 20 · T1-1 | `scan-declared-facts-20-python-command-calls` | The branch of 09 | 11 | 09 | Equal output on the eight samples. `TestReaderNames` | 28 names are rows. No behavior differs |
+| 07 · T2-5 | `scan-declared-facts-07-php-builtin-proof` | `scan-declared-facts-plan` | As 07 states | Its review. Before the launch | As 07 states | A project function is no builtin |
+| 20 · T1-1 | `scan-declared-facts-20-python-command-calls` | The branch of 09 | 13 | 09 | `TestPythonCommandCallShapes` unchanged. Equal output on the eight samples. `TestReaderNames` | 28 names are rows. No behavior differs |
 | 21 · T1-2 | `scan-declared-facts-21-js-module-operations` | The branch of 20 | 8 | 20 | The same | 30 more |
 | 22 · T1-3 | `scan-declared-facts-22-js-output-libraries` | The branch of 21 | 10 | 21 | The same | About 30 more |
-| 23 · T2-1 | `scan-declared-facts-23-dompurify` | The branch of 22 | 14 | 22, N-3, N-4 | The two records of vuln-nextjs, and no other record moved | The first `checked` rows. One or two records decided |
-| 07 · T2-5 | As its contract names | The branch of 09 | As 07 states | 09 | As 07 states | A project function is no builtin |
+| 23 · T2-1 | `scan-declared-facts-23-dompurify` | The branch of 20 | 14 | Its trial, 20, N-3, N-4 | The two records of vuln-nextjs, and no other record moved | The first `checked` rows |
 
 - **20 owns the shared types.** Later slices add tables and at most one method, and never change
   the meaning of `Get`.
-- **07 does not depend on track 1.** It is a sibling above 09 and is built when the worktree is
-  free.
+- **07 comes first.** It depends on neither 09 nor track 1, its base is the plan branch, and the
+  owner wants it before the launch. The stack of 09 and 20 follows when the worktree is free.
+- **23 does not wait for 21 and 22.** It is a sibling of 21 above 20.
 - **Backing out** a slice of track 1 is a revert of one pull request: the reader's own table
   comes back, and no saved output ever differed.
 
@@ -785,8 +866,9 @@ the contracts are one documentation pull request to `stage`.
 **The combined check.** One example is followed through both tracks. `subprocess.run` is a quoted
 key in the Python reader at the base. After 20 it is a row, the reader asks the table,
 `TestReaderNames` refuses the quoted name, and the scan of every sample is equal. `DOMPurify.sanitize`
-is known to one place of the JavaScript reader at the base. After 22 it is a row. After 23 the
-row is `checked`, both places ask it, and the record of `comments.js` is decided.
+is a row of the XSS catalog at the base, and the model answers `unknown` for the two records.
+The trial shows whether the statement of a checked row changes that answer. After 23 the row is
+`checked`, the request states it, and the two records are judged again.
 
 | What | Named check | Track |
 | --- | --- | --- |
@@ -794,6 +876,7 @@ row is `checked`, both places ask it, and the record of `comments.js` is decided
 | Nothing moved on the samples | `TestCompareApplications` in its equal mode, or the comparison of 09 | 1 |
 | No existing expectation was edited | No existing test file is in the diff ([protect existing tests](../../../standards/testing.md#protect-existing-tests-during-a-repair)) | 1 |
 | Names left, and none came back | `TestReaderNames` and its generated file | 1 |
+| The code that a move replaces is run | A test that is green on the base first and unchanged after: `TestPythonCommandCallShapes` for 20 | 1 |
 | The lookup is free | The allocation test, `BenchmarkDeclaredLookup`, and the scan time before and after | 1 |
 | A record moved, and rightly | The table of 09's procedure, the evaluator's reading, and the cut case | 2 |
 | The rule is general | Generated programs with other names and other shapes, for at least three rows of the tag | 2 |
@@ -809,12 +892,14 @@ holds: when a third review finds one more form of the same problem, the approach
   `dompurify` it resolves to was not read.
 - **Whether `packageVersion` resolves the version of a dependency of a dependency** was not read.
   T2-1 binds the version of the package that the file imports.
-- **What the model answers** for the two records once the gaps are gone is not known. Today's
-  answers were `unknown`.
+- **What the model answers** for the two records with a changed request is not known. The trial
+  of T2-1 asks it. The reviewer's count of 19 and 11 NoSQL records was not made again here.
 - **The count of T1-7 and T1-8** is an estimate from the table sizes. T1-9 and T1-10 use the
   inventory's occurrences at an older commit.
 - **The fields of `CommandCall`** for the argument layout are a design, not code that was run.
-  Contract 20 proves them with the equal output.
+  Contract 20 proves them with `TestPythonCommandCallShapes`.
+- **The second places of T1-2 and T1-4** are those that the review named. The search for every
+  row name was run for the first slice only.
 - **#350 and #429 were read by their titles only.**
 - **Why the 14 records of vuln-symfony moved** was not bisected. #788 is the likely cause.
 - **Anchors of the first plan that the other files cite and that no longer resolve.** In the
@@ -863,7 +948,8 @@ holds: when a third review finds one more form of the same problem, the approach
 
 | Risk | How it shows | Who sees it |
 | --- | --- | --- |
-| **Fragility:** a moved row differs from what the reader held | The output is not equal | The builder, before the pull request opens |
+| **Fragility:** a moved row differs from what the reader held | The test that was green on the base fails, or the output is not equal | The builder, before the pull request opens |
+| **A second list of the same names is missed,** as in the first draft of this plan | The search for every row name, attached to the contract. `TestReaderNames` fails on an occurrence that stays | The builder and the reviewer |
 | **Fragility:** a name stays behind in the spelling logic, as in the first slice | The generated file of `TestReaderNames` still lists it | The reviewer, in the diff of that file |
 | **A new quoted name** | `TestReaderNames` fails | The author, in CI |
 | **Indirection grows:** a second lookup method, then a third | Each new method is in the diff of `declared_facts.go`, which contract 20 owns | The reviewer and the owner |
@@ -872,7 +958,7 @@ holds: when a third review finds one more form of the same problem, the approach
 | **The scan gets slower** | The allocation test, and the scan time in each pull request | The builder and the owner |
 | **A row is `checked` on a weak check** | The record of the check names how, and the check script is committed | The reviewer of track 2 |
 | **A wrong Protected from a checked row** | Rule A2 of 09: no known weakness becomes Protected | The evaluator |
-| **Track 1 is done and no finding improved** | It is the stated expectation. T2-1 is placed fourth, or before the launch in its smallest form, so that the first measured gain comes early | The owner, at the first judged checkpoint |
+| **Track 1 is done and no finding improved** | It is the stated expectation. Contract 07 and the trial of T2-1 come before it, so that the first measured gain comes early | The owner, at the first judged checkpoint |
 | **The count of names falls because names moved somewhere the counter does not read** | The counter reads every Go file of the reader packages and the files that they embed | The reviewer |
 
 ## Scope and next decisions
@@ -883,12 +969,12 @@ sent to the model, which
 [#350](https://github.com/zazzcode/zazzles/issues/350) and
 [#429](https://github.com/zazzcode/zazzles/issues/429) own, in the worktree `scan-issues-350-429`.
 
-**What the owner decides now:** [N-1 to N-5, N-7 and N-8](#needed-now). N-1, N-2, N-5 and N-7
-block the baseline. N-3 and N-4 block only the demonstration. N-8 sets the order around the
-launch.
+**What the owner decides now:** [N-1 to N-5 and N-7 to N-9](#needed-now). N-1, N-2, N-5 and N-7
+block the baseline. N-9 blocks the trial of T2-1, and N-3 and N-4 its build. N-8 sets the order
+around the launch.
 
-**The next authorized step** after approval is contract 20, written with `spec-builder`, and the
-amendments of contract 09. Nothing is implemented before the owner approves the plan and the
+**The next authorized step** is contract 07, which the owner adopted. After the approval of this
+plan follow contract 20, written with `spec-builder`, and the amendments of contract 09. Nothing is implemented before the owner approves the plan and the
 contract.
 
 ## Appendix: the decisions of the first plan
@@ -908,7 +994,8 @@ The first plan numbered 45 decisions. Their text is in git at `e5306342e`.
 | 6, 17 | Deferred with the saved fields, 03 |
 | 22, 45 | No longer needed: T1-4 moves the saved word as data, with equal output |
 | 23, 44 | Waiting for track 2, with 08 |
-| 24, 36, 37, 38 | Waiting for track 2: the rewrite of 07, and the meaning of the check of an encoding row |
+| 24, 36, 37 | Replaced by the four open questions of the rewritten 07, which the owner answered |
+| 38 | Waiting for track 2: the meaning of the check of an encoding row |
 | 5, 7, 8, 9, 20 | Deferred with the Twig path |
 | 11 | Later, as before |
 | 28 | Replaced by the download rule: each package is asked for |

@@ -268,7 +268,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ## Documents by initiative
 
 - [Agent tooling](#agent-tooling) · [Audit HTML reports](#audit-html-reports) · [Audit output for agents](#audit-output-for-agents) · [Audit remediation facts](#audit-remediation-facts)
-- [Audit review evidence](#audit-review-evidence) · [Code Scan architecture](#code-scan-architecture) · [Common entry and dispatch](#common-entry-and-dispatch) · [Dependency remediation framework](#dependency-remediation-framework)
+- [Audit review evidence](#audit-review-evidence) · [Code Scan architecture](#code-scan-architecture) · [Common entry and dispatch](#common-entry-and-dispatch) · [Declared facts](#declared-facts) · [Dependency remediation framework](#dependency-remediation-framework)
 - [Detection generalization](#detection-generalization) · [Detection parity](#detection-parity) · [Java dependency support](#java-dependency-support) · [Juice Shop review](#juice-shop-review)
 - [Remediation evidence](#remediation-evidence) · [Remediation reporting](#remediation-reporting) · [Remediation strategies](#remediation-strategies) · [Result outcomes](#result-outcomes)
 - [Runtime lifecycle](#runtime-lifecycle) · [Shared analysis engine](#shared-analysis-engine) · [Shared code in reports](#shared-code-in-reports) · [Source remediation workflow](#source-remediation-workflow)

@@ -48,7 +48,7 @@ The same lookup later serves `htmlspecialchars` in PHP, `escape-html` in JavaScr
 | A person who reads a report | A credit from library code names its row, its package and its version. A missing credit says why: no lock file, a version outside the range, two packages |
 | The owner | Fewer wrong credits: a project function with the name of a builtin no longer gets the builtin's protection ([#809](https://github.com/zazzcode/zazzles/issues/809)), and a wrong fact is found by the check of its row before it ships. Fewer safe records in Review, where a checked row gives a field its place back |
 | A person who adds support for a library | A few lines of data and a check, in place of reader code. A generated page lists every row for a person who does not read Go |
-| A reviewer | One list of every place that credits today without a proof. Nothing may be added to it |
+| A reviewer | One list of every place that credits today without a proof. No place may be added to it |
 
 ## Limits
 
@@ -56,8 +56,9 @@ The plan states these plainly, because the owner's goal is more true positives a
 positives ([what the owner gets](implementation-plan.md#what-the-owner-gets-and-when)).
 
 - **Deliverables 01 to 04 change no status.** They build the table and prove the binding.
-- **Deliverable 05 moves records away from Protected.** It is the price of the rule on locked
-  versions, and the owner decides it with a count.
+- **Deliverables 05 and 06 move records away from Protected.** It is the price of the rule on
+  locked versions: a project without a locked, checked version loses the credit of these names.
+  The owner decides 05 with a count, and 06 with decision 8.
 - **On the sample vuln-symfony the table alone brings at most 2 of 15 escaped Twig fields back,**
   and only when the sample declares and locks the Encore bundle. About 7 more wait for
   [#864](https://github.com/zazzcode/zazzles/issues/864), which is not part of this initiative.
@@ -107,7 +108,7 @@ with the file name, the branch, what each depends on and whether its design is s
 ## Open decisions
 
 The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
-the twelve of the proposal, each with the answer that the plan assumes, and six that the planning
+the twelve of the proposal, each with the answer that the plan assumes, and seven that the planning
 added. No deliverable starts before the owner has answered the ones that block it.
 
 ## The combined check

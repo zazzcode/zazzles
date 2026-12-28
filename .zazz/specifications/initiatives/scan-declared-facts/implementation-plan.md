@@ -83,7 +83,7 @@ positive.
 | --- | --- | --- |
 | 01 to 04 | None. This is an acceptance criterion | The table exists, a credit names its row, and the count for decision 7 is made. No finding changes yet |
 | 05 | Records leave Protected, in a project without a lock file or outside the checked range. The count of 04 says how many | The rule "a row never credits on a range" holds for these names. No record is lost |
-| 06 | None is expected. On a copy of vuln-symfony that requires and locks the Encore bundle: 2 of 15 escaped fields, as today | The two Encore names are checked rows. With [#864](https://github.com/zazzcode/zazzles/issues/864) about 9 of 15 are expected, not measured |
+| 06 | Records leave Protected in a project that requires the Encore bundle and does not lock it at a checked version. Today a requirement in `composer.json` is enough. 06b lists each such record. On a copy of vuln-symfony that requires and locks the bundle: 2 of 15 escaped fields, as today | The two Encore names are checked rows, and the rule on locked versions holds for them too. With [#864](https://github.com/zazzcode/zazzles/issues/864) about 9 of 15 are expected, not measured |
 | 07 | Records leave Protected where a project function hides a builtin | True positives: the six cases of [#809](https://github.com/zazzcode/zazzles/issues/809) |
 | 08 | Records leave Protected for `md5` with raw output and `strip_tags` with allowed tags or in a quoted attribute | True positives: parts of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861). The other builtins keep their credit, now with a recorded check |
 | The outlines | Both directions, in JavaScript and Python | The largest share of names is there. Not planned in detail yet |
@@ -108,8 +108,11 @@ The initiative [index](index.md) names the outcome and the owner. The owner aske
 
 The proposal's implementation plan said that it would be moved here without a change. It is not
 moved. It stays in `.zazz/proposals/` as the design record, and this plan cites it by section.
-This plan owns the order, the pull requests, the sizes and the decisions. Where the two differ,
-this plan holds, and [what moved](#what-moved-since-the-proposal) says where.
+This plan owns the order, the pull requests, the sizes and the decisions. On those this plan
+holds, and [what moved](#what-moved-since-the-proposal) says where. The design itself is the
+proposal's: where this plan sums up a type, the lookup or a rule, the cited section of the
+proposal governs, unless this plan names a difference. It names two: [the wording](#s9--the-standards-wording)
+and [where a miss is counted](#s4--a-miss-is-never-silent).
 
 ## What moved since the proposal
 
@@ -156,18 +159,18 @@ the answer, and what changes if the owner says no.
 
 | # | Question | The plan assumes | Blocks | If the owner says no |
 | ---: | --- | --- | --- | --- |
-| 1 | May a checked row credit a protection from code that the scanner did not read? | Yes | 02, and every deliverable that credits: 04 to 08 | The table holds the three adding kinds only. No deliverable of this plan is built as written. A new plan starts from the kinds `operation`, `render` and `trusted_markup` |
-| 2 | Is the lock file of the owning project enough proof for a name without an import, such as a Twig filter? | Yes | 01 (the proof `locked`), 04 | The Twig names stay in the reader as known exceptions. 01 loses its seven rows, and 04, 05 and 06 are dropped. Phase 3 becomes the first use of the table |
-| 3 | Must a crediting row of a package have a locked or exact version? | Yes | 01 (the version step of the lookup), 05 | The lookup has no version step, and a checked range means nothing. 05 has nothing to take away |
+| 1 | May a checked row credit a protection from code that the scanner did not read? | Yes | 02, and every deliverable that uses the table to credit: 04, 05, 06 and 08. Not 07, which uses no table and only withdraws wrong credits | The table holds the three adding kinds only. Of this plan only 07 is built as written, and it still closes #809. A new plan starts from the kinds `operation`, `render` and `trusted_markup` |
+| 2 | Is the lock file of the owning project enough proof for a name without an import, such as a Twig filter? | Yes | 01 (the proof `locked`), 04 | The Twig names stay in the reader as known exceptions. 01 loses its seven rows, and 04, 05 and 06 are dropped. Phase 3 becomes the first use of the table. 08 is then the first writer, and it takes over what 04 owns for every reader: the collector of misses, the helper `factstest` with the conformance test of `langphp`, and the two test lines of decision 6, which then blocks 08 |
+| 3 | Must a crediting row of a package have a locked or exact version? | Yes | 01 (the version step of the lookup), 05 | The lookup has no version step, and a checked range means nothing. 05 shrinks: a project with a range in `composer.json` keeps its credit, and only a project whose files do not name the package at all still loses it, by step 3 of the lookup |
 | 4 | Is the proposal's slice 1 the first thing to build? | Yes: deliverables 01 to 04 | 01 to 04 | Nothing is built. The owner names another first step |
 | 5 | May `writes` be the first kind, although only the PHP reader has names for it? | Yes | 01, which records the exception | Phase 3 comes first, with `encodes`, which has names in three languages. The Twig names stay in the reader |
 | 6 | May two lines be added to `TestArchitectureBaseline`, so that its report digest is taken without the two new saved fields? | Yes, in deliverable 04 | 04 | 04 stops before it starts. How the fields are saved needs another decision, and 03 waits for it |
 | 7 | Shall the removal of the seven names from the reader wait for the count of 04 and a decision of its own? | Yes | 05 | 04 and 05 are one pull request. A project without a lock file loses the credits at once, and the measurement is that of 05 |
-| 8 | May two existing tests get a `composer.lock`, in a draft of their own with the test change alert? | Yes | 06 | The two Encore names stay in `twigMarkupFunctions` for good, as a known exception. 06 is dropped |
+| 8 | May two existing tests get a `composer.lock`, in a draft of their own with the test change alert? A yes also accepts that a project which requires the Encore bundle without a locked, checked version loses the credit that it has today | Yes | 06 | The two Encore names stay in `twigMarkupFunctions` for good, as a known exception, bound by a requirement in `composer.json`. 06 is dropped |
 | 9 | May the source of `symfony/webpack-encore-bundle` be downloaded? | Yes | 06. Arm M has 60 requests in place of 56 | 06 is dropped: its rows have no check |
 | 10 | May arm M of the trial spend 56 paid requests on `gemini-decision-1`? | **Held.** The plan does not assume a yes | Arm M only | Only the offline arms run. No deliverable changes |
 | 11 | May a project later add a fact file of its own, for adding kinds? | Later | Nothing | Facts come only from this repository |
-| 12 | Is the proposed wording for the standards and the architecture documents approved? | Yes | 02, and through it 04 to 08 | 02 cannot land, and 04 cannot either: the standards would forbid what it builds |
+| 12 | Is the proposed wording for the standards and the architecture documents approved, with the amendment of [decision 15](#decisions-for-the-owner)? | Yes | 02, and through it 04, 05, 06 and 08. Not 07 | 02 cannot land, and 04 cannot either: the standards would forbid what it builds. 07 can still be built |
 
 **Decisions that the planning added.** Each has a recommendation.
 
@@ -175,19 +178,22 @@ the answer, and what changes if the owner says no.
 | ---: | --- | --- | --- | --- |
 | 13 | May the proposal's slice 1 be four pull requests, and its slice 4 two? | Yes. As one pull request slice 1 is in the warning band of the [size rule](../../../standards/pr-slices.md#limits-and-checkpoints), and it holds four review concerns: the lookup, the owner's rules, a saved contract with two readers, and the Twig reader | The review shape of 01 to 04 and of 07 and 08 | Slice 1 is one pull request of about 60 counted files. It needs the planned split or the small-remainder reason in its body, and one reviewer sees all four concerns at once |
 | 14 | May the wording for the standards land in a pull request of its own, second in the stack, in place of "with slice 1"? | Yes. On that day the table exists and no reader asks it yet. Every sentence of the wording is true of the scanner then. The proposal asked for exactly that | 02 | The wording moves into 04. That pull request then carries the owner's rules, a closed list and the Twig reader together |
-| 15 | Which places are on the closed list of known exceptions? | The 169 places of the crediting kinds: 150 with names, and 19 that the check of the code added. The 293 places for inputs, entries, access rules and data models of frameworks are named as outside the table, and are not closed. The reason is below the table | 02 | All 462 places are closed. A new name of an access rule of a framework must then be a row, and no kind of the table can hold it |
-| 16 | Where does the list live? | In a page of its own beside the standard, `declared-facts-known-exceptions.md`. The rules and a list of 169 places together come to about 450 lines, above the [length target](../../../standards/markdown-structure.md#standards-and-guides) for a standard. An agent that adds a row then loads the rules without the list. Each page stays below the length that needs approval | 02 | One page holds both. If decision 15 is also a no, the list of 462 places alone is about 590 lines, and the page needs the owner's [explicit approval](../../../standards/markdown-structure.md#when-approval-is-required) of its length |
+| 15 | The proposed wording says that a new name that credits must be a row "in every case". It also lists places that stay for good because no kind of the table can hold them. May the wording be amended so that the list has two parts, as [S9](#s9--the-standards-wording) gives it? | Yes. Every place stays on the list, so the sentence "two ways only" stays true. Part 1 is closed to new names. In part 2 a new name is specific code that its specification justifies. The reason is below the table | 02 | The wording lands as proposed. A new name of an access rule, of an entry or of a check then has no lawful form until the table has a kind for it, and the proposal says that it never will |
+| 16 | Where does the list live? | In a page of its own beside the standard, `declared-facts-known-exceptions.md`, so that an agent that adds a row loads the rules without the list. With all 462 places the page is about 600 lines, which a new standard may have only with the owner's [explicit approval](../../../standards/markdown-structure.md#when-approval-is-required). The owner approves a `length_exception` for it with this decision | 02 | The builder splits the list by part into two pages, each below the length that needs approval |
 | 17 | Shall `TestArchitectureBaseline` pin the entries of `declared_facts`, as it pins the entries of the sensitive-field list? | Not now. The entries are proven by the tests of 04. A pin changes the golden file of two fixtures, which is a change of an existing expectation. Decide it again at 08, when a second place of the PHP reader writes entries | Nothing | 04 changes the golden file of `symfony/coverage` and `symfony/twig`, with the test change alert |
 | 18 | May one judged scan of vuln-symfony be made before 01 and one after 08? | Yes, if the owner wants the result in the statuses that a user sees. The offline arms count facts, and a real scan always uses a decision model ([paid model calls](../../../standards/project-preferences.md#paid-model-calls)). The standing permission covers one judged scan when the owner asks for it | Nothing. It is a measurement | The result is stated in saved facts only: context, protection, gaps |
+| 19 | Shall 07 be built first, directly on the plan branch, before 01? | Only if decision 1 or 12 takes time or is a no. 07 needs no table and no change of a standard, and it is the first gain in true positives. In the planned order it comes after 04, so that it can remove its entries from the list of 02 in the same pull request | The base of 07 | 07 keeps its place in the stack |
 
 **Why decision 15 is asked.** The proposed text of the list says: "No place is added, and no name
-is added to a place. A new name that credits MUST be a row." It also says that a place for an
-access rule or an entry of a framework "stays for good", because it "is no kind of the table". For
-such a place both sentences cannot hold. A new decorator of a framework that checks a login
-credits, and it has no kind. The proposal itself says that these 293 places "stay code", and that
-they "were not sorted into those that credit and those that only add". So the plan closes the list
-for the kinds that the table has or will have, and leaves the framework places under
-[the general rule first](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first).
+is added to a place. A new name that credits MUST be a row." The proposed text for general
+detection adds "in every case". The same list has places that stay for good, because each "is no
+kind of the table": what a check accepts, the language of a template, an input, an entry, an
+access rule or a data model of a framework. The inventory marks a part of the 169 places of the
+crediting kinds in that way, and all 293 places for frameworks, of which some credit. For such a
+place both sentences cannot hold: a new decorator of a framework that checks a login credits, and
+it has no kind. Taking those places off the list is no answer, because the rewritten sentences of
+tracing and scan design would then be false: they allow a declared fact or a listed place, and
+nothing else. So every place stays listed, and the rule for a new name differs by part.
 
 **Decisions that a later contract needs,** not now: which way the shared table of path
 transformations goes (the proposal's slice 7), how narrow the JavaScript slice is against
@@ -230,13 +236,21 @@ works in five steps, the same for every language
 ([what the lookup does](../../../proposals/unread-code-facts-implementation.md#what-the-lookup-does)).
 
 1. Find the rows by group, namespace, module, symbol and kind. None: `no_row`.
-2. A row of the language itself applies with the proof `language` or `import`, and needs no version.
-3. A row of a package applies with the proof `import` or `locked`. The lookup asks the reader's
-   function about the package of each row. Exactly one package must be locked or required. None:
-   `not_locked`. Two: `ambiguous`.
+2. A row of the language itself applies with the proof `language` or `import`, and needs no
+   version. With the proof `locked` it does not apply: `no_proof`.
+3. A row of a package applies with the proof `import` or `locked`. With the proof `language`, or
+   with none, it does not: `no_proof`. The lookup asks the reader's function about the package of
+   each row. Exactly one package must be locked or required. Two: `ambiguous`. None:
+   `not_locked`, with one exception. With the proof `import`, an adding kind and exactly one row,
+   that row applies although the manifest does not name the package: the import ties the name to
+   the module, and an adding row needs no version.
 4. A crediting row needs a locked or exact version inside the checked range, for its package and
-   for each package in `Also`: `no_version`, `outside_range`.
+   for each package in `Also`: `no_version`, `outside_range`. A package in `Also` that is marked
+   `IfLocked` is checked only in a project that has it. So `csrf_token` has its fact in a project
+   without `symfony/form`, and none in a project that locks `symfony/form` outside its range.
 5. Return the row and the origin.
+
+These five steps sum up the design. Where a case is not said here, the design's steps govern.
 
 - **The reader never names a package.** It hands in what it has. A reader that looks into the
   table to build its question binds by spelling again.
@@ -337,14 +351,60 @@ principles, code structure, analyzers, testing, spec hygiene and the architectur
 row in `AGENTS.md`. The text is the
 [proposed wording](../../../proposals/unread-code-facts-implementation.md#proposed-wording-for-standards-and-architecture-documents).
 
-- Every sentence must be true of the scanner on the day 02 lands, and on every day after.
+- Every sentence must be true of the scanner on the day it lands, and on every day after.
 - What unread code does leads to Protected in two ways only: through a declared fact, or at a
-  place of the list "known exceptions, not yet proven". A new name that credits is a row.
-- The list is closed. A deliverable that makes names rows, or removes a credit, removes the entry
-  in the same pull request.
-- The parts of the wording that describe something a later deliverable builds land with that
-  deliverable: the saved fields with 03, the Twig page with 04, the step about packages in general
-  detection with the first row of `operation`.
+  place of the list "known exceptions, not yet proven". Every place of the three tables of the
+  inventory is on the list, so that this sentence is true.
+- No place is added to the list. A deliverable that makes names rows, or removes a credit,
+  removes the entry in the same pull request.
+
+**The amendment of [decision 15](#decisions-for-the-owner).** The list has two parts, and three
+blocks of the proposed wording change. Everything else lands as proposed.
+
+| Part | Its places | A new name that credits |
+| --- | --- | --- |
+| 1 · Names that fit a kind | The places that the inventory marks with a slice or with "no slice yet" | MUST be a row. When the table does not have its kind yet, the kind is built first. No name is added to the place |
+| 2 · No kind of the table | The places that the inventory marks "Stays", and the 293 places for inputs, entries, access rules and data models of frameworks | Is specific code under [the general rule first](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first). Its specification says why no row can hold it, and the change that adds it updates the entry of the place |
+
+In the section "Known exceptions, not yet proven", the first bullet becomes:
+
+```markdown
+- **No place is added.** The list has two parts. In part 1 the names of a place fit a kind of
+  the table: no name is added to such a place, and a new name that credits MUST be a row. When
+  the table does not have its kind yet, the kind is built first, with its first row. In part 2
+  no kind of the table can hold what the place does. A new name there is specific code: its
+  specification says why a row cannot hold it, and the same change updates the entry.
+```
+
+In `tracing.md`, point 4, the sentence "A new name that credits MUST be a declared fact." becomes:
+
+```markdown
+A new name that credits MUST be a declared fact, unless it stands at a place of part 2 of that
+list, which no kind of the table can hold.
+```
+
+In `general-detection.md`, the sentence that starts "A new name that credits a protection MUST be
+a row in every case" becomes:
+
+```markdown
+A new name that credits a protection MUST be a row: when the table does not have its kind yet,
+the kind is built first. The one exception is a place of part 2 of the list of
+[known exceptions](declared-facts.md#known-exceptions-not-yet-proven), which no kind can hold.
+```
+
+**Which deliverable lands which block.** A block lands with the first deliverable that makes it
+true.
+
+| Block of the proposed wording | Lands with | Why |
+| --- | --- | --- |
+| The standard, the list, the two rewritten sentences, general detection (the new paragraph and step 4), design principles, code structure, testing, spec hygiene, the architecture README, `AGENTS.md`, the paragraph of tracing on rows that credit | 02 | Each is a rule, or is true once the table of 01 exists |
+| `analyzers.md`: the sentence on unknown names and the item of "Add a form" | 02 | Both name only the table and its generated page |
+| The entry in `index.yaml` | 02, with a purpose that does not name `factstest/`. 04 adds that name | The helper is built in 04 |
+| `analyzers.md`, "What Protected needs": a crediting fact counts only when the record names the row in `declared_facts` | 04 | 03 accepts the field, and 04 is the first that writes it |
+| `saved-results.md` and `decisions.md` | 03 | They describe the saved fields |
+| The user pages for the fields | 03 | The same |
+| The Twig page, and the link to `docs/scan/declared-facts.md` from `docs/scan/README.md` | 04 | No scan uses a row before 04 |
+| Step 3 of "When something is not detected" | The first row of `operation` | As proposed |
 
 ### S10 · The evidence of a row
 
@@ -392,7 +452,7 @@ deliverables here ([decision 13](#decisions-for-the-owner)). The phase is done w
 | Deliverable and specification | Why we need this | Result after merge | Depends on | Proof |
 | --- | --- | --- | --- | --- |
 | **01 · The table and the lookup.** `01-table-and-lookup.md`, to write | The seven Twig names credit by spelling, and nobody recorded a check. There is no place where a name stands with its package, its checked versions and its source | The row type, the kind `writes`, `FactFor`, seven checked rows, the generated page `docs/scan/declared-facts.md`, the export and the check script. No reader asks the table. No scan output changes | Decisions 1 to 5. The two `vendor/` folders for the check | `TestDeclaredFactsValid`, the test of the lookup with every reason, and the check script run against both versions of both packages |
-| **02 · The standard and the list of known exceptions.** `02-standard-and-known-exceptions.md`, to write | Two standards say that unread code never leads to Protected, and the code does it at 169 places. A rule that asks for a row needs a table to exist | The standard `declared-facts.md`, the closed list, the two rewritten sentences and the short additions. No code changes | 01. Decisions 1, 12, 14, 15, 16 | Each place of the list is found at the base by a search that the pull request records. Markdown lint and the documentation guard pass |
+| **02 · The standard and the list of known exceptions.** `02-standard-and-known-exceptions.md`, to write | Two standards say that unread code never leads to Protected, and the code does it at 169 places. A rule that asks for a row needs a table to exist | The standard `declared-facts.md`, the closed list, the two rewritten sentences and the short additions. No code changes | 01. Decisions 1, 12, 14, 15, 16 | Each place of the list is found at the base and sorted into its part, by a search that the pull request records. Markdown lint and the documentation guard pass |
 | **03 · The saved fields, both readers and the report.** `03-saved-fields-and-readers.md`, to write | A credit from a row must be visible in the record, and a saved field is a contract with two readers. The Agent's reader is in another module | `declared_facts` and `declared_fact_table` are accepted and checked by both readers and shown by the report. No scan writes them yet | 01 | Each reader accepts a report with the fields and refuses one with a single field made invalid, one field at a time |
 | **04 · The lock-file proof in the Twig reader.** `04-twig-lock-proof.md`, to write | The table is not used until a reader proves where a name comes from. Nothing in `scan/` reads `composer.lock` | `callWrite` asks the table first. Where a row binds, the records of the render name it. Where none binds, the reader's arm answers as today. The run counts the misses. **No status changes** | 01, 02, 03. Decision 6 | The 16 acceptance criteria of the proposal's slice 1, `TestArchitectureBaseline` with its golden file unchanged, and arm S of [the trial](#the-trial) |
 
@@ -406,7 +466,9 @@ deliverable has nothing to cite.
   `writes` under `tools/factcheck/`. The rows: the filters `date`, `length`, `number_format` and
   `url_encode` of `twig/twig`, and the functions `asset`, `absolute_url` and `csrf_token` of
   `symfony/twig-bridge`.
-- **Not in it.** Any reader, any saved field, any other kind, `Module`, `Free`, `FactSlot`.
+- **Not in it.** Any reader, any saved field, any other kind, `Module`, `Free`, `FactSlot`. The
+  page is generated and checked here, and no guide links it before 04: until then no scan uses
+  a row, and a reader of the guides would take the page for what the scanner does.
 - **The check comes first.** The proposal recorded its checks on 2026-12-27. The builder runs the
   script again on both versions of both packages, and the rows carry that date. A check that
   changes a row changes the row, as it did nineteen times in the proposal.
@@ -420,12 +482,14 @@ the owner's own rule, so it gets a review of its own.
 - **Scope.** [S9](#s9--the-standards-wording), and the proposal's outcome and
   [index entry](../../../proposals/proposals.imdex.md) with the owner's decisions.
 - **The list is made again.** The inventory is of `f726a044b`, and three reader changes merged
-  since. The builder looks up each of the 169 places at the base of 02 and records the search.
+  since. The builder looks up each place of the three tables at the base of 02, sorts it into part 1
+  or part 2, and records the search.
   A place that is gone is left out with the reason. A place that is found and not listed is added
   in this pull request, which is the last time the list grows.
 - **It names the three places that the checks showed wrong:** #860, #861 and #862 stand beside
   their entries.
-- **Not in it.** The section on the saved fields, the Twig page, and the step about packages.
+- **Not in it.** The blocks that [S9](#s9--the-standards-wording) gives to 03, to 04 and to the
+  first row of `operation`.
 - **Handoff.** 04 to 08 each remove their entries from the list.
 
 ### 03 · The saved fields, both readers and the report
@@ -455,7 +519,8 @@ measurement that the owner needs for decision 7.
   One method on `twigScope` that fills the reference. `callWrite` asks `FactFor` before its own
   arms. [S6](#s6--how-a-row-reaches-the-record-of-a-twig-field). The collector of misses. The
   helper `factstest` and the conformance test of `langphp`. The two lines of decision 6.
-  `docs/scan/detection-capabilities/twig.md`. The design in `.zazz/architecture/`, written with
+  `docs/scan/detection-capabilities/twig.md`, the link to the generated page from
+  `docs/scan/README.md`, and the paragraph of `analyzers.md` on what Protected needs. The design in `.zazz/architecture/`, written with
   the measured result ([the design of a measured change](../../../standards/project-preferences.md#the-design-of-a-measured-detection-change)).
 - **Must not change.** The status, the context, the protection and the gaps of every record.
   `twigMarkupFunctions` and the arms of `callWrite`. `twig_layout.go`, `twig_template.go` and
@@ -479,7 +544,7 @@ Each deliverable waits for the owner.
 | Deliverable and specification | Why we need this | Result after merge | Depends on | Proof |
 | --- | --- | --- | --- | --- |
 | **05 · The seven Twig names leave the reader.** `05-twig-names-leave-the-reader.md`, to write | A project without a lock file, or with a version that nobody checked, still gets the credit | The seven names are gone from the arm of `callWrite`. Such a project gets `unknown` with a gap that names the call and the reason. `path`, `url` and the function `date` stay | 04, its count, and decision 7 | The two tests of 04 expect `unknown` with the gap. No record is lost. Each record that leaves Protected is listed |
-| **06 · The two Encore rows.** `06-encore-rows.md`, to write. Two pull requests | The two Encore names are the only names of a package in the Twig reader that are bound without a version and without a check | `twigMarkupFunctions` is removed. The two names are rows with `WritesBalancedMarkup`, checked at both ends of a range | 05 is not needed: 04 is. Decisions 8 and 9 | The six crediting cases of `TestTwigMarkupFunctions` keep their credit with a lock file. Without a lock file there is no fact. The count on the sample copy, before and after |
+| **06 · The two Encore rows.** `06-encore-rows.md`, to write. Two pull requests | The two Encore names are the only names of a package in the Twig reader that are bound without a version and without a check | `twigMarkupFunctions` is removed. The two names are rows with `WritesBalancedMarkup`, checked at both ends of a range. A project that requires the bundle and does not lock it at a checked version loses the credit | 05 is not needed: 04 is. Decisions 8 and 9 | The six crediting cases of `TestTwigMarkupFunctions` keep their credit with a lock file. Without a lock file there is no fact, and each record that leaves Protected for that reason is listed. The count on the sample copy, before and after |
 
 ### 05 · The seven Twig names leave the reader
 
@@ -497,6 +562,10 @@ Each deliverable waits for the owner.
   passes as before, which shows that the lock file alone changes nothing. Then the rows.
 - **The check needs the bundle's source,** which is a download. The range of the rows is what the
   check allows. If the check refuses a row, the name stays in the reader, as `path` and `url` did.
+- **06b takes credits away, and says so.** Today `callWrite` credits the two names when
+  `composer.json` merely requires the bundle. After 06b that is not enough. 06b scans the copy of
+  the sample that requires the bundle without a lock entry, before and after, and lists each
+  record that leaves Protected. The owner accepts that loss with decision 8.
 - **The sample as a target.** On a copy of vuln-symfony that requires and locks the bundle: the
   count of credited escaped fields before and after, and the reason for each field that has none
   ([the sample as a target](../../../proposals/unread-code-facts-implementation.md#the-sample-vuln-symfony-as-a-target)).
@@ -514,8 +583,8 @@ they are two deliverables ([decision 13](#decisions-for-the-owner)).
 
 | Deliverable and specification | Why we need this | Result after merge | Depends on | Proof |
 | --- | --- | --- | --- | --- |
-| **07 · The builtin proof for PHP.** `07-php-builtin-proof.md`, to write | A project function named like a builtin is credited as the builtin: a weak place reported as safe | One method on `phpFlow` gives the proof `language`. Every arm of `callValues` that credits asks it, and so do the guards in `guards.go` that take `is_numeric`, `ctype_digit` or `in_array` for the builtin. No name moves | 02, for the entries of the list. It needs no table | The six cases of #809 give the result that the issue expects. A call of the real builtin keeps its protection |
-| **08 · The builtins of PHP that credit, as rows.** `08-php-builtin-rows.md`, to write | 43 names credit with no recorded check. Three of them are wrong for some calls | The kinds `encodes`, `independent` and `carries`, with `From` and `Free`. 33 names are rows, checked on PHP 8.6.0. 10 stay, each with its reason | 07, 03 | The check script for each row. The three listed losses of credit and no other. `TestDeclaredFactsCount` |
+| **07 · The builtin proof for PHP.** `07-php-builtin-proof.md`, to write | A project function named like a builtin is credited as the builtin: a weak place reported as safe | One method on `phpFlow` gives the proof `language`. Every arm of `callValues` that credits a function asks it. `isset` and `empty` are syntax and keep their credit without it. So do the guards in `guards.go` that take `is_numeric`, `ctype_digit` or `in_array` for the builtin. No name moves | Nothing below it. If 02 has landed, it updates the list | The six cases of #809 give the result that the issue expects. A call of the real builtin keeps its protection |
+| **08 · The builtins of PHP that credit, as rows.** `08-php-builtin-rows.md`, to write | 43 names credit with no recorded check. Three of them are wrong for some calls | The kinds `encodes`, `independent` and `carries`, with `From` and `Free`. 33 names are rows, checked on PHP 8.6.0. 10 stay, each with its reason | 07, 01, 03 and 04. Decision 6, through 04 | The check script for each row. The three listed losses of credit and no other. `TestDeclaredFactsCount` |
 
 ### 07 · The builtin proof for PHP
 
@@ -523,11 +592,18 @@ they are two deliverables ([decision 13](#decisions-for-the-owner)).
   declares a function of that name in the namespace of the file or in the global namespace, no
   `use function` binds the name, and the name is in `php_builtins.txt`. `phpBuiltinEffectName` in
   `calls.go` is the base: it is the strictest check of today.
+- **`isset` and `empty` are exempt by name.** They credit today in an arm of `callValues`, they
+  are not in `php_builtins.txt`, and a project cannot declare a function of either name:
+  `function isset(){}` is a syntax error. So they need no binding, and the proof would take their
+  credit away. A test shows that each keeps its credit.
 - **It is the origin function of [S7](#s7--binding-in-a-reader)** for PHP functions. In 07 it
   returns the proof. In 08 the same function fills the reference.
 - **Records leave Protected, and each is a repair.** None moves toward Protected.
 - **It closes #809** when all six cases pass. If the contract leaves `guards.go` out, it is "part
   of #809".
+- **It needs no table and no change of a standard.** So it does not wait for decisions 1 and 12.
+  If 02 has landed, 07 removes or updates its entries of the list. The owner can have it built
+  first ([decision 19](#decisions-for-the-owner)).
 
 ### 08 · The builtins of PHP that credit, as rows
 
@@ -535,6 +611,15 @@ they are two deliverables ([decision 13](#decisions-for-the-owner)).
   6 names of `encodes`, 23 of `independent`, 4 of `carries`. The names that stay: `escapeshellcmd`,
   `basename`, `realpath`, `mysqli_real_escape_string`, `array_search`, `isset`, `empty`, `assert`,
   `array_shift`, `strrpos`.
+- **It builds on 04, not only on 03.** 04 owns the collector of misses, the helper `factstest`
+  and the conformance test of `langphp`, and the two lines that keep the report digests of
+  `TestArchitectureBaseline`. 08 writes `declared_facts` for builtins that the PHP fixtures use.
+  Without those two lines their digests would change.
+- **The two other consumers of the same names.** `phpPlainCalls` in
+  `scan/internal/langphp/sql_facts.go` and `phpWitnessBuiltin` in
+  `scan/internal/langphp/summary_witness.go` hold the same PHP names, for the facts of an SQL
+  operand and for the witnesses of a helper. Each of their names is classified here. A name that
+  has a row is read through the lookup there too. The rest stays, with the reason.
 - **Three losses of credit that the contract lists.** `md5`, `sha1`, `hash` and `hash_hmac` with
   the argument for raw output. `strip_tags` with a second argument. `strip_tags` with one argument
   in a quoted attribute. Each is right, and each is a part of #860 or #861. The contract says
@@ -578,7 +663,7 @@ measurement of 04. The rule and the arms are the proposal's
 - **The pass rule, fixed before the first run.** S passes when no status differs from the commit
   before, on every fixture and sample. T passes with no credit at a wrong place on the generated
   pages and no changed raw record. M passes with no wrong answer on its 28 names and at least the
-  credits of T.
+  credits of T. A difference smaller than that of the control is no result.
 - **What it decides.** T passes and M fails or is not run: go on with phase 2. Both pass: the
   owner compares rows against requests for the next kind. T fails: keep the names in the reader,
   and stop after 04.
@@ -597,13 +682,13 @@ exists yet.
 | File | Scope | Depends on | Branch of its pull request | Implementer | Reviewer, and why | Ready? |
 | --- | --- | --- | --- | --- | --- | --- |
 | `01-table-and-lookup.md` | The types, the kind `writes`, `FactFor`, seven checked rows, the row tests. The page, the export and the check script | Decisions 1 to 5, 13 | `scan-declared-facts-01-table` | Opus | Fable. Every later deliverable rests on the lookup, and an error in the safety rule credits wrongly everywhere | **A contract now** |
-| `02-standard-and-known-exceptions.md` | The new standard, the closed list made again at its base, the two rewritten sentences. The short additions to seven documents and `AGENTS.md` | 01. Decisions 1, 12, 14, 15, 16 | `scan-declared-facts-02-standard` | Opus | Fable. It changes the owner's own rules, and a place that the list misses is a credit that nobody sees | **A contract now** |
+| `02-standard-and-known-exceptions.md` | The new standard, the list in two parts, made again at its base, the two rewritten sentences. The short additions to seven documents and `AGENTS.md` | 01. Decisions 1, 12, 14, 15, 16 | `scan-declared-facts-02-standard` | Opus | Fable. It changes the owner's own rules, and a place that the list misses is a credit that nobody sees | **A contract now** |
 | `03-saved-fields-and-readers.md` | The two saved fields, both readers, the report line. The schema, the user pages and the two architecture pages | 01 | `scan-declared-facts-03-saved-fields` | Opus | Opus. It follows the form of the sensitive-field fields, which exists | **A contract now** |
 | `04-twig-lock-proof.md` | The reader of `composer.lock`, the reference for a Twig name, `callWrite` and `settle`, the collector of misses. The conformance programs, the two test lines, the offline arms | 01, 02, 03. Decision 6 | `scan-declared-facts-04-twig-lock-proof` | Opus | Fable. It is the first credit path, in the reader whose last change took three passes, and it must change no status | **A contract now** |
 | `05-twig-names-leave-the-reader.md` | Seven names leave the arm of `callWrite`. The gap and its reason, and the list of records that leave Protected | 04 and its count. Decision 7 | `scan-declared-facts-05-twig-names-leave` | Opus | Opus. A few lines, with a fixed acceptance | **A contract now, with a start gate:** it starts only after the count of 04 and the owner's decision 7. Its design is settled |
-| `06-encore-rows.md` | Two rows with `WritesBalancedMarkup`, and the removal of `twigMarkupFunctions`. Before them, a draft that gives two existing tests a lock file | 04. Decisions 8 and 9 | `scan-declared-facts-06a-encore-test-lock`, then `scan-declared-facts-06b-encore-rows` | Opus | Opus. Small, but it changes existing tests: the reviewer checks the alert against the diff | **A contract now, with a start gate:** decisions 8 and 9. The range of the rows is fixed by the check, not by the contract |
-| `07-php-builtin-proof.md` | One origin function for a PHP function. Every crediting arm of `callValues` and the builtin guards of `guards.go` ask it | 02 | `scan-declared-facts-07-php-builtin-proof` | Opus | Opus. The issue gives the six cases. Use Fable if a second pass finds one more hidden form | **A contract now** |
-| `08-php-builtin-rows.md` | Three kinds about arguments, 33 rows checked on PHP 8.6.0, 10 names that stay. The three listed losses of credit | 07, 03 | `scan-declared-facts-08-php-builtin-rows` | Opus | Fable. The first kinds about arguments, 33 rows that each can credit wrongly, and credits that are withdrawn on purpose | **A contract now.** The name lists are complete in the proposal. The checks are run again by the builder |
+| `06-encore-rows.md` | Two rows with `WritesBalancedMarkup`, and the removal of `twigMarkupFunctions`. Before them, a draft that gives two existing tests a lock file. The records that leave Protected without a locked version | 04. Decisions 8 and 9 | `scan-declared-facts-06a-encore-test-lock`, then `scan-declared-facts-06b-encore-rows` | Opus | Opus. Small, but it changes existing tests: the reviewer checks the alert against the diff | **A contract now, with a start gate:** decisions 8 and 9. The range of the rows is fixed by the check, not by the contract |
+| `07-php-builtin-proof.md` | One origin function for a PHP function. Every crediting arm of `callValues` and the builtin guards of `guards.go` ask it. `isset` and `empty` are exempt | Nothing. After 02 it also updates the list | `scan-declared-facts-07-php-builtin-proof` | Opus | Opus. The issue gives the six cases. Use Fable if a second pass finds one more hidden form | **A contract now** |
+| `08-php-builtin-rows.md` | Three kinds about arguments, 33 rows checked on PHP 8.6.0, 10 names that stay. The same names in `phpPlainCalls` and `phpWitnessBuiltin`. The three listed losses of credit | 07, 01, 03, 04. Decision 6 | `scan-declared-facts-08-php-builtin-rows` | Opus | Fable. The first kinds about arguments, 33 rows that each can credit wrongly, and credits that are withdrawn on purpose | **A contract now.** The name lists are complete in the proposal. The checks are run again by the builder |
 | No file: the trusted names of JavaScript | See [the outlines](#outlines) | The owner's choices on downloads and on the scope against #808 | Not assigned | Opus | Fable | **An outline.** The names are not classified, and four packages were not read |
 | No file: the roots that a framework enforces | See [the outlines](#outlines) | Two probes of the JavaScript package reader | Not assigned | Opus | Fable | **An outline.** Three parts of reader code have no design yet |
 | No file: the shared table of path transformations | See [the outlines](#outlines) | The owner's choice between two ways. The JavaScript outline | Not assigned | Opus | Opus | **An outline.** It needs a decision first |
@@ -634,9 +719,9 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
 | 04 | `scan-declared-facts-04-twig-lock-proof` | `scan-declared-facts-03-saved-fields` | 18 | 03 reviewed. Decision 6 | The record of `q` has the entry, and `TestArchitectureBaseline` passes with its golden file unchanged | A Twig credit names its row. No status changes. The run counts the misses |
 | 05 | `scan-declared-facts-05-twig-names-leave` | `scan-declared-facts-04-twig-lock-proof` | 8 | 04 reviewed. Decision 7 | A project without a lock file gets `unknown` with the gap | The seven names credit only as rows |
 | 06a | `scan-declared-facts-06a-encore-test-lock` | The top of the stack then | 3 | Decision 8 | Both tests pass with the lock file and with `twigMarkupFunctions` unchanged | Two tests have a lock file. Nothing else changes |
-| 06b | `scan-declared-facts-06b-encore-rows` | `scan-declared-facts-06a-encore-test-lock` | 12 | Decision 9. The check passes | The six crediting cases keep their credit | No names of a package are left in the Twig reader without a check, except `path`, `url` and the function `date`, which the list names |
-| 07 | `scan-declared-facts-07-php-builtin-proof` | The top of the stack then | 10 | 02 merged or below it | The six cases of #809 | A project function is no longer taken for a builtin |
-| 08 | `scan-declared-facts-08-php-builtin-rows` | `scan-declared-facts-07-php-builtin-proof` | 22 | 07 reviewed | The check script for 33 rows, and the three listed losses | 33 builtins credit as checked rows |
+| 06b | `scan-declared-facts-06b-encore-rows` | `scan-declared-facts-06a-encore-test-lock` | 12 | Decision 9. The check passes | The six crediting cases keep their credit with a lock file. The requires-only copy loses it, record by record | No names of a package are left in the Twig reader without a check, except `path`, `url` and the function `date`, which the list names |
+| 07 | `scan-declared-facts-07-php-builtin-proof` | The top of the stack then | 10 | None. Planned above 04 | The six cases of #809 | A project function is no longer taken for a builtin |
+| 08 | `scan-declared-facts-08-php-builtin-rows` | `scan-declared-facts-07-php-builtin-proof` | 22 | 07 reviewed. 04 below it | The check script for 33 rows, and the three listed losses | 33 builtins credit as checked rows |
 
 - **The estimates** count product code, tests, documents, standards and the two index pages. The
   export under `testdata/` is a fixture. The generated page `docs/scan/declared-facts.md` is
@@ -652,12 +737,14 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
   new branch, check that the lowest open draft still merges with `stage`.
 - **A fix goes to the lowest unmerged layer that owns it,** and is carried upward by a merge. No
   force push.
-- **Phases 2 and 3 do not depend on each other.** 07 needs only 02. If decision 7, 8 or 9 is
-  slow, phase 3 goes first, on top of 04. The base in the table is "the top of the stack then"
-  for that reason.
-- **Backing out.** 04 can be reverted alone: the fields then have no writer, and the readers
-  accept that. 02 cannot be reverted while 04 is merged. 05 can be reverted alone, and the
-  credits of the spelling come back.
+- **Phases 2 and 3 do not depend on each other, above 04.** Both build on 04: 08 needs its
+  collector, its conformance helper and its two test lines. 07 needs nothing below it. If
+  decision 7, 8 or 9 is slow, phase 3 goes first, on top of 04. The base in the table is "the
+  top of the stack then" for that reason.
+- **Backing out.** 04 can be reverted alone only while 05, 06b and 08 are not merged: each of
+  them needs it. Then the fields have no writer, and the readers accept that. 02 cannot be
+  reverted while 04 is merged. 05 can be reverted alone, and the credits of the spelling come
+  back. 07 can be reverted alone at any time before 08.
 - **A known gap gets an issue before its pull request is ready.** The plan knows two. A package
   without a row can register the same Twig name as a package with a row: 04 files it. The
   versions between the two ends of a checked range were not read: 01 files it.
@@ -667,7 +754,7 @@ parent ([stacks](../../../standards/pr-slices.md#stacks)).
 | Guide | The question it must answer | Updated in | The check that follows the guide |
 | --- | --- | --- | --- |
 | `docs/scan/declared-facts.md`, new and generated | What does Code Scan know about a function of my library, at which versions, and from which source? | 01, and each deliverable that adds a row | `TestDeclaredFactsDocCurrent` |
-| `docs/scan/README.md` | Where is that page? | 01 | Markdown lint checks the link |
+| `docs/scan/README.md` | Where is that page? | 04, when the first scan uses a row | Markdown lint checks the link |
 | `docs/scan/findings-schema.md` and the JSON schema | What are the members of `declared_facts` and `declared_fact_table`? | 03 | A saved report of 04 validates against the schema |
 | `docs/scan/interpreting-results.md` | What does the new line in the report mean, and what does it not say? | 03 | A walkthrough on the report of the example page |
 | `docs/scan/detection-capabilities/twig.md` | Which Twig names are rows, why does my project need a `composer.lock`, and what do I see without one? | 04, 05, 06 | The example of the guide is a test project of 04, and after 05 its lockless form |
@@ -705,9 +792,9 @@ All of it is offline. "Before" is the tip of the layer below. The numbers of tod
 
 | Sample | Measured | At | Expected |
 | --- | --- | --- | --- |
-| Every fixture of `scan/` | Records that differ from the layer below. Request digests | Each deliverable | None for 01 to 04 and 06a. For 05, 07 and 08 only the listed records |
+| Every fixture of `scan/` | Records that differ from the layer below. Request digests | Each deliverable | None for 01 to 04 and 06a. For 05, 06b, 07 and 08 only the listed records |
 | vuln-symfony as it is | Escaped fields `encoded` and `unknown`, raw fields, records, records with an entry | 04, 05, 06b | 0 of 15, 3 and 22 throughout. No entry: the place is lost at the Encore call before every field |
-| A copy that requires the Encore bundle | The same. With the arm off: the credits that are lost | 04, 05 | 2 of 15. The builder states before the run how many of the 2 are lost |
+| A copy that requires the Encore bundle, without a lock entry for it | The same. With the arm off: the credits that are lost. At 06b: each record that leaves Protected | 04, 05, 06b | 2 of 15 at 04. The builder states before the run how many of the 2 are lost at 05. At 06b none of the 2 is left, because the bundle is not locked |
 | A copy that requires and locks the bundle | The same, with the reason for each field that has no credit | 06b | 2 of 15 |
 | A second Symfony application, not read while 04 is built | The same as for the copy | 04, 05 | Stated before the run. The lead names the application |
 | Generated pages against the real Twig, with the arm off | Credits at a wrong place, raw records that changed, the number of different pages | 04 | 0 and 0 |
@@ -824,8 +911,8 @@ merge. The proposal's outcome, in 02. The entries of #788, #781 and #779 in the 
 are stale today and belong to their own records.
 
 **What the owner needs to decide now,** before any specification is approved: decisions 1 to 9 and
-12, and the added decisions 13 to 16. Decision 10 can wait until 04 is merged. Decisions 11, 17
-and 18 block nothing.
+12, and the added decisions 13 to 16 and 19. Decision 10 can wait until 04 is merged. Decisions
+11, 17 and 18 block nothing.
 
 **The next authorized step** is to write the eight contracts on this branch, review them, and
 bring the plan, the contracts and [the decisions](#decisions-for-the-owner) to the owner. This

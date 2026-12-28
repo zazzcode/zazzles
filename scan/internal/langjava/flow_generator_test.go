@@ -18,11 +18,14 @@ type genNode struct {
 	selector *genNode
 	// The source fixes the answer of this test, so the walk has to know it.
 	settled bool
+	// The number that a call gives to a method that calls itself.
+	count *genNode
 }
 
 type genMethod struct {
 	name        string
 	overridable bool
+	recursive   bool // It has a number more, and calls itself with the next one.
 	body        *genNode
 }
 
@@ -120,7 +123,11 @@ func (g *gen) invoke(depth int) *genNode {
 	m := g.methods[g.r.IntN(len(g.methods))]
 	g.calls++
 	id := g.calls
-	return &genNode{kind: "invoke", name: m.name, id: id, parts: []*genNode{g.expression(depth - 1), g.expression(depth - 1)}}
+	n := &genNode{kind: "invoke", name: m.name, id: id, parts: []*genNode{g.expression(depth - 1), g.expression(depth - 1)}}
+	if m.recursive {
+		n.count = &genNode{kind: "integer", name: g.pick([]string{"0", "1", "2"})}
+	}
+	return n
 }
 
 func (g *gen) conditional(depth int) *genNode {
@@ -186,10 +193,10 @@ func (g *gen) condition(depth int) (n *genNode, yes, no []genName) {
 	return &genNode{kind: "test"}, nil, nil
 }
 
-// Every method has two numbers of its own. They stand beside its variables, which
+// Every method has two numbers of its own, and one that calls itself a counter. They stand beside its variables, which
 // hold inputs.
 var (
-	genNumbers   = []string{"i", "j"}
+	genNumbers   = []string{"i", "j", "k"}
 	genIntegers  = []string{"0", "1", "2", "7", "42", "86", "106", "196", "200", "500", "2147483647", "0x7f", "'A'"}
 	genComputes  = []string{"+", "-", "*", "&", "|", "^", "<<", ">>", ">>>"}
 	genCompares  = []string{"<", ">", "<=", ">=", "==", "!="}
@@ -197,11 +204,30 @@ var (
 	genDivisions = []string{"/", "%"}
 )
 
+// The place of the counter of a method that calls itself.
+const genCounter = 2
+
+// recurse puts a call behind a test on the counter, which a run reaches only when it
+// counted that far, and a call of the method itself with the next number.
+func (g *gen) recurse(m *genMethod) {
+	counter := &genNode{kind: "number", slot: genCounter}
+	last := g.r.IntN(6)
+	when := func(operator string, then *genNode) *genNode {
+		limit := &genNode{kind: "integer", name: fmt.Sprint(last)}
+		return &genNode{kind: "if", parts: []*genNode{{kind: "compare", name: operator, parts: []*genNode{counter, limit}}, {kind: "block", parts: []*genNode{then}}, nil}}
+	}
+	mark := when("==", g.mark(&genNode{kind: "name", name: "x", slot: 1}))
+	g.calls++
+	again := &genNode{kind: "invoke", name: m.name, id: g.calls, parts: []*genNode{{kind: "name", name: "x", slot: 1}, {kind: "name", name: "y", slot: 2}}}
+	again.count = &genNode{kind: "compute", name: "+", parts: []*genNode{counter, {kind: "integer", name: "1"}}}
+	m.body.parts = append([]*genNode{mark, when("<", &genNode{kind: "drop value", parts: []*genNode{again}})}, m.body.parts...)
+}
+
 func (g *gen) pick(names []string) string { return names[g.r.IntN(len(names))] }
 
 func (g *gen) integer() *genNode { return &genNode{kind: "integer", name: g.pick(genIntegers)} }
 
-func (g *gen) held() *genNode { return &genNode{kind: "number", slot: g.r.IntN(len(genNumbers))} }
+func (g *gen) held() *genNode { return &genNode{kind: "number", slot: g.r.IntN(genCounter)} }
 
 func (g *gen) number(depth int) *genNode {
 	pick := g.r.IntN(100)
@@ -230,7 +256,7 @@ func (g *gen) compare() *genNode {
 }
 
 func (g *gen) change() *genNode {
-	n := &genNode{kind: "change", name: g.pick(genChanges), slot: g.r.IntN(len(genNumbers))}
+	n := &genNode{kind: "change", name: g.pick(genChanges), slot: g.r.IntN(genCounter)}
 	if n.name != "++" && n.name != "--" {
 		n.parts = []*genNode{g.number(1)}
 	}
@@ -251,11 +277,11 @@ func (g *gen) declareNumbers(body *genNode) {
 	}
 	var assigned [2]bool
 	genVisit(body, func(n *genNode) {
-		if n.kind == "change" {
+		if n.kind == "change" || n.kind == "set compare" {
 			assigned[n.slot] = true
 		}
 	})
-	var known [2]bool
+	var known [3]bool // Never the counter.
 	settled := func(n *genNode) bool {
 		open := false
 		genVisit(n, func(p *genNode) {
@@ -292,6 +318,9 @@ func newGenProgram(seed uint64) []*genMethod {
 		m.body = g.block(2)
 		if !genEnds(m.body) {
 			m.body.parts = append(m.body.parts, &genNode{kind: "return", parts: []*genNode{{kind: "name", name: "x", slot: 1}}})
+		}
+		if m.recursive = r.IntN(5) == 0; m.recursive {
+			g.recurse(m)
 		}
 		g.declareNumbers(m.body)
 		methods = append(methods, m)

@@ -47,7 +47,21 @@ func (w *genWriter) node(n *genNode) {
 		w.WriteString("port.test()")
 	case "invoke":
 		w.starts[w.Len()] = n.id
-		w.all(n.name+"($, $, "+w.witness+")", n.parts...)
+		w.all(n.name+"($, $, "+w.witness, n.parts...)
+		if n.count != nil {
+			w.all(", $", n.count)
+		}
+		w.WriteString(")")
+	case "drop value":
+		w.all("$; ", n.parts...)
+	case "assert":
+		w.all("assert $", n.parts[0])
+		if len(n.parts) > 1 {
+			w.all(" : $", n.parts[1])
+		}
+		w.WriteString("; ")
+	case "set compare":
+		w.all("("+genNumbers[n.slot]+" = $) "+n.name+" $", n.parts...)
 	case "mark":
 		w.starts[w.Len()] = n.id
 		if n.flag {
@@ -124,6 +138,17 @@ func (w *genWriter) node(n *genNode) {
 		if n.parts[2] != nil {
 			w.all("finally $", n.parts[2])
 		}
+	case "labeled switch":
+		w.WriteString("out: switch (port.pick()) { ")
+		for i, group := range n.parts {
+			w.WriteString(fmt.Sprintf("case %d: ", i))
+			for _, p := range group.parts {
+				w.node(p)
+			}
+		}
+		w.WriteString("} ")
+	case "break":
+		w.WriteString(strings.TrimSpace("break "+n.name) + "; ")
 	case "switch":
 		if n.selector != nil {
 			w.all("switch ($ & 3) { ", n.selector)
@@ -160,14 +185,18 @@ func genSource(methods []*genMethod) (string, map[int]int) {
 	w := &genWriter{starts: map[int]int{}}
 	w.WriteString(httpImports + "@RestController class C {\n private String " + strings.Join(genNames, ", ") + ";\n")
 	for _, m := range methods {
+		counter := ""
+		if m.recursive {
+			counter = ", int " + genNumbers[genCounter]
+		}
 		w.witness = "w"
 		if m.name == "" {
 			w.witness = "c"
 			w.WriteString(` @GetMapping("/a") public void show(@RequestParam("a") String a, @RequestParam("b") String b, @RequestParam("c") String c) `)
 		} else if m.overridable {
-			w.WriteString(" String " + m.name + "(String x, String y, String w) ")
+			w.WriteString(" String " + m.name + "(String x, String y, String w" + counter + ") ")
 		} else {
-			w.WriteString(" private String " + m.name + "(String x, String y, String w) ")
+			w.WriteString(" private String " + m.name + "(String x, String y, String w" + counter + ") ")
 		}
 		w.node(m.body)
 		w.WriteString("\n")

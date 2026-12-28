@@ -28,6 +28,7 @@ type genRun struct {
 	// The run took a way that Java does not take, and that the walk need not know to
 	// be closed.
 	unreal  bool
+	asserts int // Whether assertions run: not chosen yet, off or on.
 	path    []int
 	arrived map[string]genArrival // Per path and argument.
 }
@@ -57,7 +58,7 @@ func (r *genRun) choose(n int) int {
 type genFrame struct {
 	*genRun
 	env   map[int]int
-	nums  [2]int32
+	nums  [3]int32
 	try   int
 	given int // The value of a return or yield on its way.
 }
@@ -77,6 +78,9 @@ func (f *genFrame) eval(n *genNode) (value int, how string) {
 			return f.answer(n.settled, 1, 2), ""
 		}
 		return f.answer(n.settled, 0, 2), ""
+	case "set compare":
+		f.nums[n.slot] = f.number(n.parts[0])
+		return f.answer(false, map[bool]int{true: 1}[genCompare(n.name, f.nums[n.slot], f.number(n.parts[1]))], 2), ""
 	case "?":
 		test, how := f.eval(n.parts[0])
 		if how != "" {
@@ -130,6 +134,9 @@ func (f *genFrame) eval(n *genNode) (value int, how string) {
 		f.path = append(f.path, n.id)
 		inner := &genFrame{genRun: f.genRun, env: map[int]int{genWitness: f.env[genWitness], 1: values[0], 2: values[1]}, try: f.try}
 		m := f.methods[slices.IndexFunc(f.methods, func(m *genMethod) bool { return m.name == n.name })]
+		if n.count != nil {
+			inner.nums[genCounter] = f.number(n.count)
+		}
 		how := inner.run(m.body)
 		f.path = f.path[:len(f.path)-1]
 		if how == "throw" || how == "endless" {
@@ -195,6 +202,26 @@ func (f *genFrame) effect(n *genNode) string {
 			f.env[slot] = v
 		}
 		return how
+	case "drop value":
+		_, how := f.eval(n.parts[0])
+		return how
+	case "assert":
+		if f.asserts == 0 {
+			f.asserts = 1 + f.choose(2)
+		}
+		if f.asserts == 1 {
+			return ""
+		}
+		test, how := f.eval(n.parts[0])
+		if how != "" || test == 1 {
+			return how
+		}
+		if len(n.parts) > 1 {
+			if _, how := f.eval(n.parts[1]); how != "" {
+				return how
+			}
+		}
+		return "throw"
 	case "drop":
 		_, how := f.eval(n.parts[0])
 		return how
@@ -243,7 +270,7 @@ func (f *genFrame) effect(n *genNode) string {
 		}
 		f.given = given
 		return how
-	case "switch":
+	case "switch", "labeled switch":
 		return f.pick(n)
 	case "return", "yield":
 		f.given = 0
@@ -368,7 +395,7 @@ func genArrivals(methods []*genMethod, seed uint64) (map[string]genArrival, bool
 				complete = false
 			}
 		}()
-		r.next, r.work, r.later, r.unreal, r.path = 0, 0, false, false, nil
+		r.next, r.work, r.later, r.unreal, r.asserts, r.path = 0, 0, false, false, 0, nil
 		f := &genFrame{genRun: r, env: map[int]int{genWitness: genInputC, 1: genInputA, 2: genInputB}}
 		f.run(methods[len(methods)-1].body)
 	}
@@ -399,14 +426,17 @@ func (f *genFrame) answer(settled bool, real, width int) int {
 	if settled {
 		return real
 	}
-	given := f.choose(width)
+	given := (real + f.choose(width)) % width // The first choice is the real one.
 	f.unreal = f.unreal || given != real
 	return given
 }
 
 func (f *genFrame) compare(n *genNode) bool {
-	a, b := f.number(n.parts[0]), f.number(n.parts[1])
-	switch n.name {
+	return genCompare(n.name, f.number(n.parts[0]), f.number(n.parts[1]))
+}
+
+func genCompare(operator string, a, b int32) bool {
+	switch operator {
 	case "<":
 		return a < b
 	case ">":
@@ -420,7 +450,7 @@ func (f *genFrame) compare(n *genNode) bool {
 	case "!=":
 		return a != b
 	}
-	panic(n.name)
+	panic(operator)
 }
 
 // number computes with the int of Java, which is the int32 of Go but for the count

@@ -62,24 +62,35 @@ func genProblem(arrived map[string]genArrival, complete bool, records map[string
 		if g.Kind == "java_value_walk_failed" {
 			return g.Detail
 		}
-		if g.Kind == "java_statement_unread" {
+		if g.Kind == "java_statement_unread" && !strings.Contains(g.Detail, "assert statement") && !strings.Contains(g.Detail, "labeled statement") {
 			return "a statement is not read: " + g.Detail // Every generated kind is one that the walk knows.
 		}
 		if id := starts[g.At.StartByte]; g.Kind == "work_limit" && id != 0 {
 			cut[strconv.Itoa(id)] = true
 		}
 	}
+	recorded := map[string]bool{} // Calls with the witness, on any path.
+	for key, r := range records {
+		recorded[genCall(key)] = recorded[genCall(key)] || r.inputs&genInputC != 0
+	}
 	for _, key := range slices.Sorted(maps.Keys(arrived)) {
+		if strings.Count(key, " ")-1 > maxCallDepth {
+			// The walk does not go this deep. The call needs a record on a shorter path.
+			if id := genCall(key); arrived[key].any&genInputC != 0 && !recorded[id] && !cut[id] {
+				return fmt.Sprintf("%s: the call runs below the depth limit, and has no record", key)
+			}
+			continue
+		}
 		any, once := arrived[key].any, arrived[key].once
-		r, recorded := records[key]
+		r, found := records[key]
 		switch {
 		case any&genInputC&^r.inputs != 0 && !cut[genCall(key)]:
 			return fmt.Sprintf("%s: the call runs, and no record has the witness", key)
-		case !recorded && once != 0 && !cut[genCall(key)]:
+		case !found && once != 0 && !cut[genCall(key)]:
 			return fmt.Sprintf("%s: no record, and %b arrives in one round", key, once)
-		case recorded && once&^r.inputs != 0:
+		case found && once&^r.inputs != 0:
 			return fmt.Sprintf("%s: %b arrives in one round and the record has %b", key, once, r.inputs)
-		case recorded && any&^r.inputs != 0 && !r.loop:
+		case found && any&^r.inputs != 0 && !r.loop:
 			return fmt.Sprintf("%s: %b arrives, the record has %b and no loop gap", key, any, r.inputs)
 		}
 	}
@@ -113,12 +124,14 @@ type genTally struct {
 	records, limited, whole, failures int
 	reached, loops                    int // Programs with a record, and with a call in or after a loop.
 	settled                           int // Tests that the walk has to settle.
+	asserts, labeled, recursive       int
 	shortest                          string
 }
 
 func (c *genTally) add(o genTally) {
 	c.records, c.limited, c.whole, c.failures = c.records+o.records, c.limited+o.limited, c.whole+o.whole, c.failures+o.failures
 	c.reached, c.loops, c.settled = c.reached+o.reached, c.loops+o.loops, c.settled+o.settled
+	c.asserts, c.labeled, c.recursive = c.asserts+o.asserts, c.labeled+o.labeled, c.recursive+o.recursive
 	c.fail(o.shortest)
 }
 
@@ -152,9 +165,18 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 		}
 	}
 	for _, m := range methods {
+		if m.recursive {
+			c.recursive++
+		}
 		genVisit(m.body, func(n *genNode) {
 			if n.settled {
 				c.settled++
+			}
+			switch n.kind {
+			case "assert":
+				c.asserts++
+			case "labeled switch":
+				c.labeled++
 			}
 		})
 	}
@@ -205,8 +227,8 @@ func TestJavaValueWalkGenerated(t *testing.T) {
 	if all.failures > 0 {
 		t.Errorf("%d programs fail. The shortest is %s", all.failures, all.shortest)
 	}
-	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle",
-		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled)
+	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle; %d assertions, %d labeled switches, %d methods that call themselves",
+		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled, all.asserts, all.labeled, all.recursive)
 	if programs >= 20000 && (all.settled < 10000 || all.records < 40000 || all.whole < 8000 || all.limited*3 > all.records*2) {
 		t.Error("the programs test too little")
 	}

@@ -63,6 +63,36 @@ func (g *gen) disturb(body *genNode) *genNode {
 	return body
 }
 
+// assert has a test that often assigns, and at times a message that does.
+func (g *gen) assert() *genNode {
+	n := &genNode{kind: "assert"}
+	if g.chance(60) {
+		parts := []*genNode{g.number(1), g.number(1)}
+		n.parts = append(n.parts, &genNode{kind: "set compare", name: g.pick(genCompares), slot: g.r.IntN(genCounter), parts: parts})
+	} else {
+		test, _, _ := g.condition(1)
+		n.parts = append(n.parts, test)
+	}
+	if g.chance(30) {
+		n.parts = append(n.parts, &genNode{kind: "=", parts: []*genNode{g.variable(), g.expression(0)}})
+	}
+	return n
+}
+
+// labeled is a statement that the walk does not read. It only changes numbers,
+// because no record can tell of a call or an input in it.
+func (g *gen) labeled() *genNode {
+	n := &genNode{kind: "labeled switch"}
+	for range 1 + g.r.IntN(3) {
+		group := &genNode{kind: "case", parts: []*genNode{g.change()}}
+		if g.chance(60) {
+			group.parts = append(group.parts, &genNode{kind: "break", name: "out"})
+		}
+		n.parts = append(n.parts, group)
+	}
+	return n
+}
+
 func (g *gen) mark(args ...*genNode) *genNode {
 	g.calls++
 	return &genNode{kind: "mark", id: g.calls, parts: args, flag: g.chance(50)}
@@ -127,6 +157,10 @@ func (g *gen) statement() *genNode {
 		return &genNode{kind: "assign", parts: []*genNode{g.variable(), g.expression(2)}, flag: g.chance(25)}
 	case pick < 31:
 		return g.change()
+	case pick < 33:
+		return g.assert()
+	case pick < 35:
+		return g.labeled()
 	case pick < 44:
 	case pick < 47:
 		return &genNode{kind: "drop", parts: []*genNode{g.conditional(2)}}
@@ -282,7 +316,7 @@ func (g *gen) loop() *genNode {
 
 // genLeaves finds a break or continue for the statement around n.
 func genLeaves(n *genNode, kind string) bool {
-	if n == nil || n.kind == "while" || n.kind == "do" || n.kind == "for" || n.kind == "each" || n.kind == "switch" && (n.flag || kind == "break") {
+	if n == nil || n.kind == "labeled switch" || n.kind == "while" || n.kind == "do" || n.kind == "for" || n.kind == "each" || n.kind == "switch" && (n.flag || kind == "break") {
 		return false
 	}
 	return n.kind == kind || slices.ContainsFunc(n.parts, func(p *genNode) bool { return genLeaves(p, kind) })

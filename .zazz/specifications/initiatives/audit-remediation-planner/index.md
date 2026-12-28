@@ -5,8 +5,8 @@
 **State:** started on 2026-12-27, scope changed on 2026-12-28. The [implementation plan](implementation-plan.md) and
 [01, 02 and 03](#specifications) are merged ([#874](https://github.com/zazzcode/zazzles/pull/874),
 [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. The owner confirmed the
-[decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28. 01 is in build; its draft pull
-request is to come. 02 and 03 are not built.
+[decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28. 01 is built as draft
+[#890](https://github.com/zazzcode/zazzles/pull/890) and waits for the owner's word on one line of an existing test. 02 and 03 are not built.
 For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
 **Branch:** `planner-01-record-order`, from `stage`.
 **Owner:** the project owner.
@@ -99,7 +99,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 
 | # | Specification | State |
 |---:|---|---|
-| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | In build on `planner-01-record-order`; draft pull request to come |
+| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Built on `planner-01-record-order`, draft [#890](https://github.com/zazzcode/zazzles/pull/890); waits for the owner's word on one line of an existing test |
 | 02 | [The record in the bundle](02-record-in-the-bundle.md) | Specified, four review passes taken in, not built |
 | 03 | [The plan's page, stage 1](03-page-stage-1.md) | Specified, four review passes taken in, not built |
 
@@ -118,7 +118,7 @@ Q6. Where it differs from 03, [03 decides](03-page-stage-1.md#is-a-mockup-needed
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (in build) |
+| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (built, draft [#890](https://github.com/zazzcode/zazzles/pull/890)) |
 | 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (specified; not built) |
 | 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (specified; not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; four review passes taken in) |

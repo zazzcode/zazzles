@@ -11,11 +11,12 @@ here is approved or built. It records what the owner asked for on 2026-12-26 and
 >   [Owner decisions](../specifications/agent/owner-decisions.md) has the rule. What a merge can decide, the Agent
 >   prepares as a marked draft of its own, also a forced version, a runtime raise and a migration. What a merge cannot
 >   answer, the plan lists with the line to add to the preferences file. This replaces the recommendation under
->   "Is it a gate" and the answer to question 1.
+>   "Is it a gate", the answer to question 1, and every sentence here that makes the Agent wait for the owner's word.
 > - **Where does the page live?** On a draft pull request of its own. Whether it is also a tracked file is open.
 > - **The first page for verademo** stays the reference for content and styling, and is not edited. It carries the older
->   rule for the Java raise and for forced versions: "The Agent does not do this without your word" and "No pull request
->   of this plan does that". A generated page follows the rule of today.
+>   rule wherever it speaks of the Java raise and of forced versions: in section 1 under "Also needs your word, because a
+>   merge cannot answer it", in section 4 under "Runtime", and in section 5. By the rule of today a merge can answer both,
+>   and each gets a marked draft. A generated page follows the rule of today, also in its picture and its rows.
 
 [What is asked](#what-is-asked) · [Why now](#why-now) · [When it is made](#when-it-is-made) ·
 [What it shows](#what-it-shows) · [The pictures](#the-pictures) · [Is it a gate](#is-it-a-gate) ·
@@ -160,8 +161,8 @@ Agent writes facts and reasons into a record; it does not write HTML.
 Step 2 above is done. [The first page](remediation-plan-for-the-owner/verademo-first-version.html) was made by
 hand on 2026-12-26 for verademo, from the plan that the prototype of the Java planner saved and the Audit run
 of the same day. Open the file in a browser. **The owner accepted it on 2026-12-26 as the MVP for content and
-styling.** A generator must give this page for this run before it changes anything, apart from the two sentences
-that the note at the top names.
+styling.** A generator must give this page for this run before it changes anything, apart from what the note at the top
+names.
 
 Nothing on the page was built or tested, and the page says so at its top.
 

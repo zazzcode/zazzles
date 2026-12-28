@@ -12,7 +12,7 @@ projects and reviewed four times. It is not ready, and this page says why and wh
 > - **How the owner answers a decision** is specified in
 >   [owner decisions](../specifications/agent/owner-decisions.md), for every ecosystem. In a run that nobody attends
 >   nothing waits. A forced version, a Java raise and a migration are prepared as marked drafts. This replaces the
->   recommendation of decision 16 and the sentences here that hold a migration or a raise. A very large migration is
+>   recommendation of decision 16 and the sentences here that hold a forced version, a migration or a raise. A very large migration is
 >   prepared too, until a default size is set. "Forced" means outside what the library states that it accepts. A
 >   library that names one version and no range, as is usual in Maven, is taken to accept that major line.
 > - **Decision 19** was asked after this page: a release under 24 hours old that fixes nothing more. Without an answer
@@ -23,7 +23,8 @@ projects and reviewed four times. It is not ready, and this page says why and wh
 >   ([the rule](../../docs/audit/reference/rules/ecosystems.md#age-of-a-fix-target), #759). The time of a POM on Maven
 >   Central is the upload and not the publication, so it must not be used as the age.
 > - **The specifications 38a to 38e on `stage`** are an older version than the pages of #704.
-> - **The first measurement (step 0.2a) was made.** #765 reports it, with a draft of an implementation plan.
+> - **The first measurement (step 0.2a) was made.** #765 reports it, with a draft of an implementation plan: 13 of 14
+>   first-part steps build and pass, above the half that decision 18 proposes.
 
 [Decision](#decision-requested) · [Goal](#the-goal-that-this-serves) · [Why build](#why-build-and-not-reuse) · [What exists](#what-exists-and-what-it-has-shown) ·
 [Four reviews](#what-four-reviews-taught) · [Start here](#for-the-session-that-builds-this-start-here) · [Design](#the-design-as-rules) · [Two ways to repair](#the-two-ways-to-repair) · [Contract with the Agent](#the-contract-with-the-agent) · [Framework](#what-the-remediation-framework-needs-for-java) ·
@@ -410,7 +411,7 @@ built. **None is built or measured.** "Research first" lists what this page does
 - Is the highest number over all classes right, or do some archives hold a few newer classes that are used
   only on a newer Java?
 - How does the `runtime-prerequisite` row work for Node today, and does a Java row fit it without a new kind?
-  This needs the Java schedule of the runtime findings, which is not built
+  This needs the Java schedule of the runtime findings, which was not built then and is built since (#803), without the vendor
   ([the goal](#the-goal-that-this-serves)).
 
 **Test on the samples:** verademo declares Java 1.8 and its migration raises Spring Boot across two major
@@ -646,7 +647,7 @@ the specification.
 | Today | Needed |
 |---|---|
 | Recommendations are read for `npm`, `pnpm`, `yarn`, `php` and `python`; a Maven project is `unsupported` | `maven` joins, when its candidates were computed |
-| A project without runtime rows gets `runtime_evidence_missing`, which makes the evidence partial. Audit has no lifecycle for Java yet | A stated limit for an ecosystem whose runtime Audit does not assess, which does not hold planning |
+| **Built since (#803):** a Maven project has runtime rows now; see the note at the top. Was: a project without runtime rows gets `runtime_evidence_missing`, which makes the evidence partial. Audit has no lifecycle for Java yet | A stated limit for an ecosystem whose runtime Audit does not assess, which does not hold planning |
 | Any limit of the candidates makes the evidence partial | The limits that every Maven plan has, such as "the Java level of a release is not checked", are statements. Which limits hold planning is the owner's choice |
 | `audit compare` decides nothing by version for a Maven run, as the plan pages of #704 found; **verify** | It compares two Maven runs by copy, with Maven's order of versions. Without it no step can be verified |
 | The cards have no Maven card | One card: how to make a row's changes in a `pom.xml`, and what the two parts mean. Texts under `agent/assets/` need the owner's approval |
@@ -775,7 +776,8 @@ What the framework's texts need for this is in [the framework's documents](remed
 that an option may be a stack comes with #754; that a common layer stands below the fork, and that
 there are two options and not more, is not written yet.
 
-**Decided since:** it is prepared, and its size reported, until a default size is set (the note at the top).
+**Decided since** (the note at the top): a very large Option B is prepared too, and its size reported, until a
+default size is set.
 **Not settled on 2026-12-26:** whether Option B is prepared also when the planner's estimate says that it is very large,
 as for BenchmarkJava with thousands of imports of an API that is gone. Recommended: then a reported hold with
 the size, and the owner asks for it if wanted.

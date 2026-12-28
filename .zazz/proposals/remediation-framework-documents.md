@@ -3,8 +3,9 @@
 **Draft for the owner · 2026-12-26 · The remediation Agent, every ecosystem.** Nothing here is approved. It
 records a question that the owner raised on 2026-12-26 and proposes a review before anything is moved.
 
-> **Later than this page (2026-12-27).** [Owner decisions](../specifications/agent/owner-decisions.md) is merged. It
-> adds the rule for a run that nobody attends and four entries for the preferences file. Its section "Scope" lists the
+> **Later than this page (2026-12-27).** [Owner decisions](../specifications/agent/owner-decisions.md) is merged as a
+> specification and is not built: the installed cards and the preferences file are unchanged. It specifies the rule for a
+> run that nobody attends and four entries for the preferences file. Its section "Scope" lists the
 > sentences of the cards that contradict it. The review proposed here starts from that list. Generating the plan is now
 > the initiative `audit-remediation-planner`, for every ecosystem (on a branch of that name, not merged on that day). The
 > search for Java is one input of it.

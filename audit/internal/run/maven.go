@@ -24,7 +24,8 @@ const (
 )
 
 // MavenInput is what a run reads for a Maven project: its files, and every POM file of the target,
-// because a parent or a module can be anywhere in it. The files are the copy that discovery read.
+// because a parent or a module can be anywhere in it. The files are the copy that discovery read. A
+// project with a supplied inventory has the files alone.
 type MavenInput struct {
 	Project mavenproject.Project
 	Files   map[string][]byte
@@ -46,6 +47,7 @@ func collectMaven(root string, dirs map[string]*directory, order []string, resul
 		}
 		if dirs[rel].supplied {
 			projects = append(projects, project(rel, model.EcosystemMaven, "Java"))
+			result.Maven[rel] = MavenInput{Files: files}
 		}
 		if mavenlayout.BelowTarget(file) {
 			continue

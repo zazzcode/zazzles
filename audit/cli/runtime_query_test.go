@@ -98,7 +98,7 @@ func TestQueryRuntime(t *testing.T) {
 			want string
 		}{
 			{[]string{"--project", "nowhere"}, `"error":"unknown_project"`},
-			{[]string{"--runtime", "ruby"}, "--runtime must be node, python or php"},
+			{[]string{"--runtime", "ruby"}, "--runtime must be node, python, php or java"},
 			{[]string{"--scope", "prod"}, "--scope does not apply to runtime"},
 			{[]string{"--format", "table"}, "--format must be jsonl for runtime"},
 		} {

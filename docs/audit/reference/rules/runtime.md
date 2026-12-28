@@ -219,3 +219,7 @@ bundle saved before schedules were saved is read and re-evaluated on `legacy-202
 conversion of the earlier built-in tables, with the limit
 `schedule_assumed:legacy-2026-12-07`. An assessment more than 90 days after the snapshot's
 retrieval date has the limit `schedule_stale:<runtime>`; one before it, `schedule_future`.
+
+A snapshot saved before Java was recorded has no Java lines and stays valid. A Java line has the state
+that OpenJDK gives it and the page that says so, and an end date only by
+[the six-month rule](lifecycle.md#the-java-line). The retrieval date of the snapshot is that of its oldest source.

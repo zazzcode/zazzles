@@ -58,7 +58,7 @@ var logMethods = map[string]bool{"debug": true, "info": true, "warning": true, "
 // list of sensitive fields, or a whole part of a request: its log calls can write one, and
 // the log rule decides later whether one does. Most log calls are no dangerous call.
 func (s *pythonSet) sensitiveLogCall(m *pythonModule, n *sitter.Node) bool {
-	fn := n.ChildByFieldName("function")
+	fn := calledFunction(n)
 	if fn == nil || fn.Kind() != "attribute" || !logMethods[pyText(m, fn.ChildByFieldName("attribute"))] {
 		return false
 	}
@@ -118,7 +118,7 @@ func (s *pythonSet) dangerousFunctions() (holds map[string]bool, sites map[strin
 			found := false
 			switch n.Kind() {
 			case "call":
-				found = s.dangerousName(m, n.ChildByFieldName("function")) || s.sensitiveLogCall(m, n)
+				found = s.dangerousName(m, calledFunction(m.withoutStar(n))) || s.sensitiveLogCall(m, n)
 			case "string":
 				found = !docstring(n) && statementWords.MatchString(pyText(m, n))
 			case "aliased_import": // from subprocess import run as r, inside of a function

@@ -146,8 +146,9 @@ func TestPythonUnfollowedConfiguredValueLeavesAGap(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			logs, gaps := logCalls(t, "url = os.environ['HOOK_URL']\n"+call+"\nlogging.info(url)", nil)
-			if len(logs) != 0 || !hasWorkLimit(gaps) {
-				t.Errorf("%d log records, gaps %v, want no record and a gap", len(logs), gaps)
+			// Which branch of a function that calls itself runs is not known, so its send is read.
+			if (len(logs) != 0) != (name == "recursion") || !hasWorkLimit(gaps) {
+				t.Errorf("%d log records, gaps %v, want no record, but for the recursion, and a gap", len(logs), gaps)
 			}
 			if _, gaps := logCalls(t, "url = os.environ['HOOK_URL']\n"+call+"\nlogging.info('sent')", nil); hasWorkLimit(gaps) {
 				t.Error("no configured value is logged, but the entry has the gap")

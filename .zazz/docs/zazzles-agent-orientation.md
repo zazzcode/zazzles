@@ -75,6 +75,7 @@ Use these guides when needed.
 | Task | Standard | Procedure or reference |
 | --- | --- | --- |
 | Start or resume | [Authorization and scope](../standards/agent-execution.md#authorization-and-delivery) | [Execution guide](agent-execution-discipline.md) |
+| Resolve an open decision | [Contract choices](../standards/spec-hygiene.md#where-the-contract-lives) | [Proposal builder](../../.agents/skills/proposal-builder/SKILL.md) and [previous decisions](../proposals/proposals.imdex.md) |
 | Investigate a bug | [Issue checkpoints](../standards/bug-fixes.md#issue-checkpoints) | [Contract selection](human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks) |
 | Verify and record work | [Verification](../standards/agent-execution.md#verification), [evidence](../standards/testing.md#9-evidence-expected-on-a-pr) | [Contributor checks](../../docs/contributing.md#verification), [handoff example](agent-execution-discipline.md#execution-records) |
 | Prepare a draft | [PR process](../standards/pr-process.md), [PR slices](../standards/pr-slices.md) | [Pull request commands](terminal-cheat-sheet.md#pull-requests) |

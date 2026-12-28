@@ -45,6 +45,7 @@ For Go navigation, follow the [LSP and fallback rules](.zazz/standards/agent-exe
 | Find the code that decides a status, confidence, answer meaning or repair strategy | [How a status is decided](.zazz/architecture/decisions.md) |
 | Change a saved field, a report reader, the run manifest, HTML or SARIF | [Saved results](.zazz/architecture/saved-results.md) |
 | Graph structure or outbound service paths | [Repository graph design](.zazz/architecture/repository-graph.md), then relevant architecture sections |
+| Compare approaches, revise a proposal or record an owner decision | `proposal-builder` and the [proposal index](.zazz/proposals/proposals.imdex.md). Keep proposals in the [proposal directory](.zazz/proposals/) and update that index for saved work. |
 | Start from a proposal or issue, choose a contract or find prior work | [Issue, standalone specification or initiative](.zazz/standards/spec-hygiene.md#where-the-contract-lives) and [dated history](.zazz/specifications/index.md) |
 | Organize an initiative and its work bundle | [Implementation planning](.zazz/standards/implementation-planning.md) and `initiative-builder` |
 | Sequence deliverables or revise an initiative plan | [Implementation planning](.zazz/standards/implementation-planning.md) and `implementation-planner` |

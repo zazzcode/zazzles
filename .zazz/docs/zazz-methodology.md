@@ -51,15 +51,19 @@ defines when each form applies.
 
 Start with a **proposal** when a decision is open, or an **issue** when
 the request is concrete. A feature, enhancement or bug can start as an issue.
-After deciding the approach, choose the smallest sufficient contract. Keep
-the original discussion linked. A separate feature document is optional.
+Use [proposal-builder](../../.agents/skills/proposal-builder/SKILL.md) to
+compare approaches with the owner. A successful trial supplies evidence.
+The owner decides whether to proceed. Record the reason and link the original
+discussion. Approval alone does not authorize implementation or set a date.
 
 ### From a request to a contract
 
 ```mermaid
 flowchart TD
-    P["Proposal for broader work<br/>or an open decision"] --> D["Record the decision<br/>and its rationale"]
-    I["Issue for a feature,<br/>enhancement or defect"] --> C{"Is an issue sufficient<br/>under project rules?"}
+    I["Issue for a feature,<br/>enhancement or defect"] -->|Approach settled| C{"Is an issue sufficient<br/>under project rules?"}
+    I -->|Open choice| P
+    Q["Open product, architecture<br/>or delivery decision"] --> P["Compare options in a proposal"]
+    P --> D["Record the owner's decision<br/>and its rationale"]
     D -->|Proceed| C
     D -->|Defer or decline| H["Record why and stop"]
     C -->|Yes| T["Create or update the issue<br/>as the contract"]
@@ -77,11 +81,11 @@ flowchart TD
     R -->|All gates met| F["Human review and merge decision"]
 ```
 
-An issue can expose an open decision. Link a proposal when that happens
-and return to the same contract choice once the owner decides. Keep the
-original discussion and link the governing contract in both directions.
-For an initiative, follow the delivery path for each authorized slice and
-verify the combined result against the plan.
+For an open choice within an issue, link the proposal and return to the
+issue once the owner decides. Link the decision and governing contract in
+both directions. An accepted proposal can go directly to an initiative and
+its plan. Follow the delivery path for each authorized slice and verify the
+combined result against the plan. A separate feature document is optional.
 
 For a small issue record the requested outcome, limits, acceptance checks
 and required proof. For a defect include the reproduction, observed and
@@ -189,7 +193,8 @@ The last column below gives a local procedure or example.
 | Decision | Governing standard | Procedure |
 | --- | --- | --- |
 | What is due, and when? | [Milestone planning](../standards/implementation-planning.md#milestones-and-delivery-dates) | [Project roadmap](../project/implementation-plan.md) |
-| Which solution fits the project? | [Design principles](../standards/design-principles.md) | [Architecture map](../architecture/README.md) |
+| Which approach should we choose? | [Design principles](../standards/design-principles.md) | [Proposal builder](../../.agents/skills/proposal-builder/SKILL.md) and [proposal index](../proposals/proposals.imdex.md) |
+| How does the current system work? | [Design principles](../standards/design-principles.md) | [Architecture map](../architecture/README.md) |
 | Who authorized this work and where can it happen? | [Agent execution](../standards/agent-execution.md#authorization-and-delivery) | [Worktree setup](worktree-setup.md#start-or-resume-in-an-existing-worktree) |
 | Is an issue enough? | [Contract selection](../standards/spec-hygiene.md#where-the-contract-lives) | [Issue evidence](../standards/agent-execution.md#evidence-for-bugs-and-simple-tasks) |
 | Where do I start an initiative? | [Initiative layout](../standards/implementation-planning.md#where-to-put-the-work) | [Initiative builder](../../.agents/skills/initiative-builder/SKILL.md) and [dated history](../specifications/index.md) |
@@ -266,18 +271,21 @@ travels together.
 
 In Zazzles start with [contract selection](#the-implementation-contract).
 Use an issue, one specification or an initiative with a plan and slice
-specifications. No feature file is required. A proposal compares options
-when a decision is open. Use `proposal-builder` if the receiving project
-provides it. Zazzles keeps [proposals](../proposals/) without that skill.
+specifications. The [proposal skill](../../.agents/skills/proposal-builder/SKILL.md)
+works on its own. Copy the entire folder, including its template, references
+and license. The receiving project can name a storage location, index, local
+identifiers and product records in its startup instructions. Without a clear
+destination, the skill returns Markdown.
 
-For example, choosing how to share test results may need a proposal.
-Delivering the service and portal together may need an initiative.
-The API contract and screen behavior can each have a specification.
-Only maintain a separate capability document if a team needs a stable
-description of the user journey across releases.
+For example, a portal and service can share a [walkthrough](../../.agents/skills/proposal-builder/references/bundles.md)
+while the owner decides retry behavior and partial visibility separately.
+One decision can stay open after the other is accepted. Grouping proposals
+does not commit the team to an initiative. When delivery requires coordinated
+changes, the API and screen behavior can each have a specification.
 
 | Task | Copy | What else is needed |
 | --- | --- | --- |
+| Discuss, compare or revise an open decision | `proposal-builder` | Copy alone. Add planning skills only for an assigned handoff. |
 | Optionally maintain a capability across releases | `feature-doc-builder` | A project that maintains these records or an explicit request. Omit from the default Zazzles set. |
 | Write one contract | `spec-builder` | The regular template is bundled. Choose the stacked pair only for dependent PRs. |
 | Plan and specify an initiative | `initiative-builder`, `implementation-planner`, `spec-builder` | Keep the plan and slice contracts in the receiving project. Each authoring task can also use existing local formats. |

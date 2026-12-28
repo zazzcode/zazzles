@@ -291,6 +291,11 @@ Standards and Spec axes of one pass may run side by side. Different pull request
 
 - **Finish the [handoff](#who-reviews-and-who-fixes) before the next pass.**
   Resolve findings, push any fixes and post the outcome, even for a clean pass.
+  If the comparison unexpectedly changes before the outcome outside the
+  integration exceptions below, stop edits. Post a linked outcome identifying
+  each unresolved defect for [recheck](../../.agents/skills/pr-review-fix-loop/SKILL.md#changed-comparison).
+  Count this pass once. Preserve holds and IDs. Recheck the changed comparison
+  in the next permitted pass before edits. All blockers stay on this PR.
 - **Review the current head.** Check earlier outcomes against the requirements and
   evidence, then the delta and the full PR. Distinguish a failed repair from a
   new defect or changed requirement. Link recurring cases by the assumption
@@ -307,10 +312,15 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   pass follows. Merging `stage` or the parent branch is no such change, and neither is a conflict that is resolved by
   keeping both sides, such as two new rows of an index. Any other resolved conflict is a change, and another pass follows.
   The fix comment of each pass ends with one line per pass so far: its head commit and its counts per size.
-- **Stop after the fourth pass.** If it still finds something that needs a change, do not fix it yet. The author's lead
-  tells the owner in a few lines what is open and why, and proposes a way on: split the change, simplify it, or fix it and
-  do one more pass. Fixes and further passes wait for the owner's word. A pull request with an open `[boulder]`, `[rock]`
-  or `[pebble]` is never called ready, whatever the number of passes.
+- **Stop after the fourth pass.** The lead MUST keep the draft and ask the
+  owner even on a clean fourth pass (owner, 2026-12-28). Post the outcome and
+  what the passes reveal about the requirements or design. Recommend checking
+  readiness if clean. Otherwise explain what remains, impact, evidence and
+  whether to simplify, split, redesign or authorize a specific fix and further
+  review. No repairs, additional passes or promotion until the owner decides.
+  Record the decision and any new cap on the PR. A restart or push never
+  resets the count. No decision waives unresolved blockers or required gates.
+
 - [Models for each role](project-preferences.md#models-for-each-role) governs review, building
   and fixes and takes precedence over older specifications.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a

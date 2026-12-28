@@ -4,7 +4,7 @@
 
 ## Check runtime support
 
-Audit assesses recognized Node.js, Python and PHP declarations on every run.
+Audit assesses recognized Node.js, Python, PHP and Java declarations on every run.
 Check the worst status and evidence limits in the run conditions, then expand the rows
 for the affected environment. `summary.md` shows up to ten rows needing attention.
 Lifecycle changes no finding count, exit code or `--fail-on` result.
@@ -20,9 +20,9 @@ alongside the schedule-based suggestion.
 [Runtime lifecycle](../how-it-works.md#runtime-lifecycle) explains the sources, statuses, saved
 capture and what the remediation Agent reads.
 
-For a Maven or Gradle project, Audit does not check the support of the Java version, the
-support dates of its packages or their age yet. The report says so. Look up the Java version
-of your build and of your servers with their vendor.
+For a Maven or Gradle project, a row says whether OpenJDK still maintains the Java line. Audit does
+not read the vendor of the build yet, the Java of an image, or the support dates and the age of the
+packages. The report says so. Look up the Java of your build and of your servers with their vendor.
 
 ## Check package freshness
 

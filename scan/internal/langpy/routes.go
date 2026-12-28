@@ -29,6 +29,7 @@ type pythonRoute struct {
 	route         analysis.Route
 	module        *pythonModule
 	fn, decorator *sitter.Node
+	second        bool // this is the second walk; see second_walk.go
 	receiver      pythonReceiver
 	html          bool
 	// methods resolves self.<name> calls inside a class-based handler.

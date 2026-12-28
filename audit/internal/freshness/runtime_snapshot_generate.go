@@ -20,6 +20,7 @@ const (
 	nodeInterpretation   = "schedule.json end is the first unsupported day, 00:00 UTC"
 	pythonInterpretation = "python-releases.toml end-of-life is the first unsupported day, 00:00 UTC; a scheduled YYYY-MM-01 value states the month only"
 	phpInterpretation    = "branches.inc get_branch_support_state returns eol when now >= security at midnight; security is the first unsupported day, 00:00 UTC"
+	javaInterpretation   = "OpenJDK states which lines it maintains and no end date; a line that is not long-term ends six months after its release once the next feature release is out, by the release model of the JDK Project"
 )
 
 // sourceManifest is testdata/schedule-sources/sources.json: the snapshot's id and retrieval
@@ -51,7 +52,7 @@ type upstreamSource struct {
 }
 
 // GenerateSnapshot builds the canonical snapshot from the pinned sources: the committed
-// Python files, the Node and PHP transcriptions, and sources.json. Every committed file's
+// Python files, the Node, PHP and Java transcriptions, and sources.json. Every committed file's
 // SHA-256 and byte count must equal sources.json, and every derived value must agree with
 // the rules it is checked against.
 func GenerateSnapshot(sources fs.FS) ([]byte, error) {
@@ -111,6 +112,9 @@ func GenerateSnapshot(sources fs.FS) ([]byte, error) {
 		case "php":
 			rt.Interpretation = phpInterpretation
 			rt.Lines, err = phpLines(files["php-facts.json"])
+		case javaRuntime:
+			rt.Interpretation = javaInterpretation
+			rt.Lines, err = javaLines(files["java-facts.json"])
 		}
 		if err != nil {
 			return nil, err
@@ -340,4 +344,55 @@ func phpSecurityEnd(branch string, release time.Time) string {
 		return release.AddDate(3, 0, 0).Format(time.DateOnly)
 	}
 	return time.Date(release.Year()+4, 12, 31, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+}
+
+// javaModelPage is the page that states the six-month release model and the releases under it.
+const javaModelPage = "releases"
+
+// javaLines reads the transcribed lines. A line that is not long-term and is released under the
+// six-month model ends six months after its release when the next line is released too. The page
+// of a line is the one that states its upstream state, or the page of the release model when that
+// model alone ends the line: the list of active update releases lags behind it.
+func javaLines(data []byte) ([]ScheduleLine, error) {
+	var facts struct {
+		Transcription string            `json:"transcription"`
+		Retrieved     string            `json:"retrieved"`
+		Pages         map[string]string `json:"pages"`
+		LongTerm      []string          `json:"long_term"`
+		Lines         []struct {
+			Line         string `json:"line"`
+			Release      string `json:"release"`
+			ReleasePage  string `json:"release_page"`
+			Upstream     string `json:"upstream"`
+			UpstreamPage string `json:"upstream_page"`
+		} `json:"lines"`
+	}
+	if err := strictJSON(data, &facts); err != nil {
+		return nil, fmt.Errorf("java-facts.json: %w", err)
+	}
+	var lines []ScheduleLine
+	for i, row := range facts.Lines {
+		release, ok := parseDay(row.Release)
+		if !ok || facts.Pages[row.ReleasePage] == "" || facts.Pages[row.UpstreamPage] == "" {
+			return nil, fmt.Errorf("java %s lacks a release date or a page", row.Line)
+		}
+		if row.Release > facts.Retrieved {
+			return nil, fmt.Errorf("java %s is not released on the retrieval date", row.Line)
+		}
+		line := ScheduleLine{Line: row.Line, Release: row.Release, LongTerm: slices.Contains(facts.LongTerm, row.Line),
+			Upstream: row.Upstream, Page: facts.Pages[row.UpstreamPage]}
+		if !line.LongTerm && row.ReleasePage == javaModelPage && i+1 < len(facts.Lines) {
+			line.SecurityEnd = release.AddDate(0, 6, 0).Format(time.DateOnly)
+			if line.Upstream != upstreamRetired {
+				line.Page = facts.Pages[javaModelPage]
+			}
+		}
+		lines = append(lines, line)
+	}
+	for _, name := range facts.LongTerm {
+		if !slices.ContainsFunc(lines, func(l ScheduleLine) bool { return l.Line == name }) {
+			return nil, fmt.Errorf("java-facts.json: long-term line %s is not listed", name)
+		}
+	}
+	return lines, nil
 }

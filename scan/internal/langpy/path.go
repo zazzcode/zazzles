@@ -302,10 +302,8 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		b.operand(analysis.PathSlotContent, "path_content", contentNode, f.quiet(contentNode))
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, m.file, call.StartByte(), "path_traversal_candidate")
-	for _, existing := range f.report.Uses {
-		if existing.ID == id {
-			return // several syntactic paths reach one call in one invocation; one record
-		}
+	if f.wayRecorded(id, call) {
+		return
 	}
 	var all pythonValue
 	for _, d := range b.deps {

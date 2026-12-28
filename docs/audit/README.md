@@ -32,7 +32,8 @@ For a **Maven** project, Audit reports the vulnerable packages, the paths to the
 fixes each, where there is one. It does not plan the upgrades yet
 ([Maven rules](reference/rules/ecosystems.md#maven)). For a **Gradle** project it does the same, but
 only with an [inventory that you let the build write](guides/running.md#java-inventory-from-the-build);
-without one, the project is listed as `unsupported`.
+without one, the project is listed as `unsupported`. [How Audit works for Java](java.md) has the whole
+way in one page.
 
 ## Explore sample reports
 

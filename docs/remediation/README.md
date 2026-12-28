@@ -135,7 +135,8 @@ Each group follows the order in which things happen.
 
 - **Team preferences.** `.zazzles/standards/project-preferences.md` in your project says how your team
   writes code, which dependencies it accepts and how much a pull request says about open weaknesses. An
-  entry marked `Not decided` never stops the work.
+  entry marked `Not decided` never stops the work. Planned: answers to the
+  [decisions that need the owner](../agent/owner-decisions.md), such as a runtime raise.
 - **Standards.** The other files in `.zazzles/standards/` hold rules for one topic, such as tests or
   database queries. You can edit them and add your own. A new file counts only when `index.yaml` in the
   same folder lists it.

@@ -73,6 +73,7 @@ package parse
 //
 // XSS and HTML (xss_claims.go, html_context.go, render_context.go):
 //   - AssembleXSSClaims: drops code-owned XSS uses and attaches XSS claim completeness.
+//   - HTMLPlacement: follows the markup a template writes and gives the context of the next field (html_placement.go).
 //   - HTMLOutputContext: the HTML output context that follows a prefix.
 //   - RenderMarkup: bounded surrounding markup for one interpolation.
 //

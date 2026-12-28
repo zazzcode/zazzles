@@ -2,9 +2,11 @@ package platform
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -139,5 +141,59 @@ func writePlatformFixture(t *testing.T, root, relative, content string) {
 	}
 	if err := os.WriteFile(file, []byte(content), 0644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestWorkflowNamedLikeAPipeline: the folder decides what a file is. A GitHub workflow whose name
+// begins as an Azure pipeline's does keeps its setup steps and its container, and the same name
+// outside the workflows is read as a pipeline.
+func TestWorkflowNamedLikeAPipeline(t *testing.T) {
+	target := t.TempDir()
+	writePlatformFixture(t, target, ".github/workflows/azure-pipelines-mirror.yml", `jobs:
+  verify:
+    container: example.com/tools/builder:4
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - task: Maven@4
+        inputs: {jdkVersionOption: '1.11'}
+`)
+	writePlatformFixture(t, target, "ci/azure-pipelines-mirror.yml", "steps:\n- task: Maven@4\n  inputs: {jdkVersionOption: '1.17'}\n")
+	images, _, limits, sites := DiscoverRuntimes(target)
+	if len(images) != 1 || images[0].Repository != "example.com/tools/builder" || len(limits) != 0 {
+		t.Errorf("the workflow's container: %+v, %v", images, limits)
+	}
+	if len(sites.Steps) != 2 || len(sites.Unreadable) != 0 {
+		t.Fatalf("steps %+v, unreadable %v", sites.Steps, sites.Unreadable)
+	}
+	for _, step := range sites.Steps {
+		want := RuntimeStep{File: ".github/workflows/azure-pipelines-mirror.yml", Job: "verify", Runtime: "node", Input: "node-version", Value: "22", Line: step.Line}
+		if step.AzureTask {
+			want = RuntimeStep{File: "ci/azure-pipelines-mirror.yml", Job: "steps", Runtime: "java", Input: "jdkVersionOption", Value: "1.17", Line: step.Line, AzureTask: true}
+		}
+		if !reflect.DeepEqual(step, want) {
+			t.Errorf("step %+v, want %+v", step, want)
+		}
+	}
+}
+
+// TestPipelinesLeaveTheOtherDeclarations: pipelines that are too large, or that use up what may be
+// read of them, are listed as unreadable. They set no platform limit, and a declaration that the
+// walk meets after them is read.
+func TestPipelinesLeaveTheOtherDeclarations(t *testing.T) {
+	target := t.TempDir()
+	full := strings.Repeat("#", declarationBytes)
+	for i := range discoveryBytes / declarationBytes {
+		writePlatformFixture(t, target, fmt.Sprintf("ci/%02d/azure-pipelines.yml", i), full)
+	}
+	writePlatformFixture(t, target, "ci/large/azure-pipelines.yml", full+"#")
+	writePlatformFixture(t, target, "ci/rest/azure-pipelines.yml", "steps: []\n")
+	writePlatformFixture(t, target, "service/Dockerfile", "FROM example.com/tools/runner:2\n")
+	images, _, limits, sites := DiscoverRuntimes(target)
+	if len(images) != 1 || len(limits) != 0 {
+		t.Errorf("images %+v, limits %v", images, limits)
+	}
+	if want := []string{"ci/large/azure-pipelines.yml", "ci/rest/azure-pipelines.yml"}; !slices.Equal(sites.Unreadable, want) {
+		t.Errorf("unreadable %v, want %v", sites.Unreadable, want)
 	}
 }

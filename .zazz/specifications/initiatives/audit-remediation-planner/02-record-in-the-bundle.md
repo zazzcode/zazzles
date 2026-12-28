@@ -246,8 +246,9 @@ when the bytes differ.** This list is the one place that states the order. The f
    later algorithm may have a new word.
 5. The published schema in current mode, also in a legacy folder, since only today's code writes the file. A file that
    fails step 2 or this one: invalid, `plan_invalid`.
-6. Build the record again, with the saved record's own `identity.build` in place of the build that runs, and compare the
-   bytes. Equal: **no line**, whichever build wrote it. When the building gives an error: invalid, `plan_not_rebuilt`.
+6. Build the record again, with the saved record's own `identity.build` in place of the build that runs
+   (this program builds it; only that field is copied), and compare the bytes. Equal: **no line**, whichever
+   build wrote it. When the building gives an error: invalid, `plan_not_rebuilt`.
 7. Different, and a digest in `identity.inputs` is not the folder's: valid, with the notice `plan_stale`.
 8. Different, and `identity.build` is not the build that runs: valid, with the notice `plan_other_build`.
 9. Different, and `identity.facts_sha256` differs: valid, with the notice `plan_stale`.
@@ -279,9 +280,10 @@ forgotten. **`TestPlanBytesChangeOnlyWithAlgorithm`** makes the record of three 
 compares the bytes with `expected/<algorithm>/<folder>.json`. When they differ, or when there is no file for the number,
 it fails with "the bytes changed: raise `algorithm`".
 
-- **The input of this test never changes.** `node-ordering` is a **copy** of the folder of `agent-intake`, and no other test
-  writes it. The original would not do: `TestAgentIntakeBundlesCurrent` makes it again whenever the evaluator changes. The
-  record holds the evaluator and two digests, so its bytes would then change though no rule of the plan did.
+- **The input of this test changes in one case only:** a repaired reader refuses a folder
+  ([what to do then](#rows-4-7-and-8-on-real-folders)). `node-ordering` is a **copy** of the folder of
+  `agent-intake`, and no other test writes it. The original would not do: `TestAgentIntakeBundlesCurrent` makes it again
+  whenever the evaluator changes. The record holds the evaluator and two digests, so its bytes would then change though no rule of the plan did.
 - `-update` writes files for a **new** number and refuses to write over an existing one. So a later slice adds a folder,
   such as `expected/2/`, and changes no saved output.
 - The files of an older number stay. The case `another algorithm` reads one.
@@ -450,7 +452,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 20 | `go test ./... -count=1`, `go test -race ./audit/cli ./internal/remediationplan`, vet, format, `docguard` and `mdlint` are clean | Commands |
 | 21 | **One of two projects cannot be placed.** The record is written, that project says `plan_not_placed`, the other has the plan that it has alone, standard error names the project, and the exit code is that of the run without the failure | `TestOnePlanMissingIsSaid` |
 | 22 | The bytes of three committed folders equal `expected/<algorithm>/`. With one byte changed and the same number the test fails with "the bytes changed: raise `algorithm`", and `-update` writes over no file | `TestPlanBytesChangeOnlyWithAlgorithm` |
-| 23 | No file under `audit/testdata/remediation-plan/` holds `/Users/`, `/home/`, a Windows user folder or the home folder of who runs the test. **Each of the three folders there replays** with `ingest --raw` | `TestPlanFixturesNameNobody`; `TestLifecycleLegacyBundles` (exists), whose output names the three folders |
+| 23 | No file under `audit/testdata/remediation-plan/`, a compressed one after it is unpacked, holds `/Users/`, `/home/`, a Windows user folder or the home folder of who runs the test. **Each of the three folders there replays** with `ingest --raw` | `TestPlanFixturesNameNobody`; `TestLifecycleLegacyBundles` (exists), whose output names the three folders |
 
 ## 7. Test strategy
 
@@ -468,7 +470,7 @@ the report's summary line belongs to 04, and grows in 05 and 07.
 | The comparison with the rebuilt bytes | `TestPlanStates`, `TestPlanReadersDisagree` |
 | The comparison of `inputs` · of `facts_sha256` | `TestPlanStates` (`stale`, `stale facts`), and the existing `TestQuerySchemaAndValidate` |
 | The comparison of the build | `TestPlanStates` (`another build, other bytes`) |
-| The record is built with the saved build, not with the one that runs | `TestPlanStates` (`another build, equal bytes`) |
+| The saved `identity.build` is copied into the rebuilt record before the comparison | `TestPlanStates` (`another build, equal bytes`) |
 | The digests of `inputs` are asked before the build | `TestPlanStates` (`stale, another build`) |
 | The algorithm is read before the closed schema | `TestPlanStates` (`another algorithm`, which also has an unknown word) |
 | The version check | `TestPlanStates` (`future version`) |
@@ -495,6 +497,11 @@ it. So the folder is made in one of two ways, and its `README.md` says which:
    (`filePathToken` in `audit/internal/model/clean.go`). Then **every digest that depends on the file is corrected:** in
    `findings.json`, in `raw/comparison-context.json`, and in `raw/run.json` for all three. An `evidence.json`, which the
    fixture does not have, would hold one too.
+
+**What the `README.md` also says:** "In way 2 the folder is an edited copy and not the output of a run. When a repaired
+reader refuses a folder, the folder and its file under the current number are made again in one pull request, with the test
+change alert. The number stays, because no rule of the plan changed." The old file under the number is deleted first, because
+`-update` writes over none.
 
 *Tried on 2026-12-28* (reviewer of pass 2, and again by its fixer): `validate` accepts the folder, `ingest --raw` replays it
 with an equal `remediation.json`, and the tests of `audit`, `agent` and `internal` pass with the folders added. With only the
@@ -597,7 +604,7 @@ var buildPlan = remediationplan.Build // tests replace it to reach the failure
 func planFacts(ecosystem string) (lines bool, versions *model.VersionScheme, ranges model.RangeMatcher)
 
 // plan makes the record from the saved files. rows are those that the manifest names.
-func (q *queryBundle) plan(rows []depdigest.Record) ([]byte, error)
+func (q *queryBundle) plan(rows []depdigest.Record, build model.RunBuild) ([]byte, error)
 // writePlan writes it into the staged folder. notices are the lines for standard error, and missing says that there is no
 // record, which makes the exit code 3.
 func writePlan(q *queryBundle, rows []depdigest.Record, stage string) (notices []string, missing bool, err error)
@@ -723,3 +730,12 @@ reviewer and not the fixer of pass 1). Before approval and before any build.
 | Plan 7 | 3, "What guards the number", 42 fixtures | The third folder is a copy that no test writes | Each new evaluator would have raised `algorithm` for a wrong reason |
 | Plan 4 | 3, user guides, 37 counted | `docs/automation.md` | It explains exit 3 to who runs a job |
 | Plan 3 | 3, 5, 9, 10, 12 | What blocks 02 stands in the plan's list only | It stood in several places, and they differed |
+
+**2026-12-28, review pass 3** (one fresh independent reviewer, model: Opus; repaired by a fixer, model: Opus, that is neither
+the reviewer nor an earlier fixer). Before approval and before any build. The number is that of the finding.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 3 | Criterion 23 | A compressed file is unpacked before the search for a person's path | Each folder has `raw/remediation-inputs.json.gz`, and a search of its bytes finds nothing |
+| 5 | D-4 step 6, mutation checks, section 8 | This program builds the record, and only the field `identity.build` is copied. `plan` is given the build | It could be read as if an older program were needed, and the function had no way to get the build |
+| 7 | "What guards the number", real folders | What an edited folder is, and what to do when a repaired reader refuses one | The page said that the input never changes |

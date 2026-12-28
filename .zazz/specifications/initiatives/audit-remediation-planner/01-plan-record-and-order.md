@@ -312,9 +312,9 @@ otherwise take the plan from the other 29. Its rules, each with its test:
 | R3 | **Place.** A step is common when both plans hold its ID with the same edits, compared as a set, and every step that it needs is common. Any other step stands in the option whose plan holds it. **When Option B then has no ordinary step of its own, the options do not differ:** every step of its plan is common, also a forced version that leaves its line. Its `line` stays `leaves` | `TestCommonNeedsEveryEdit`, `TestShapeAgreesWithPlaces` |
 | R4 | **Shape,** from ordinary steps only. Some only in A and some only in B: `fork`. Some only in B, with common ones: `migration_on_top`. Without: `migration_alone`. Else `one_stack`. An Option A that the planner gave while Option B has no ordinary step of its own is refused, `input` ([why](#the-shape-and-the-places-agree)) | `TestShapeIgnoresForcedVersions`, `TestShapeAgreesWithPlaces` |
 | R5 | **Trunk.** Tests, then removals, then the ordinary common steps, then each option on the common ones. Tests are always named, with no step: Audit does not plan them. An empty unit is left out, and the next stands on what is below | `TestUnitsStandInOrder` |
-| R6 | **Runtime.** A step waits when its runtime is `needed`, or when it needs a step that waits. The runtime unit stands on the trunk of the part that has waiting steps, and those stand on it in a unit of their own. When more than one part has some, it stands on the common trunk, and the waiting steps of an option take along what they need of that option. **A step of that option that needs a step taken along goes with it,** until nothing changes. **What a unit stands on,** for every unit: the highest of its floor, the units that its steps need, and the units that the forced versions above it need. The floor is the runtime for waiting steps and the trunk of its part for the others. So the waiting steps of an option stand on the common waiting steps when one of them needs one of those, and else directly on the runtime | `TestRuntimeStandsBelowWhatNeedsIt` |
+| R6 | **Runtime.** A step waits when its runtime is `needed`, or when it needs a step that waits. The runtime unit stands on the trunk of the part that has waiting steps, and those stand on it in a unit of their own. When more than one part has some, it stands on the common trunk, and the waiting steps of an option take along what they need of that option. **A step of that option that needs a step taken along goes with it,** until nothing changes. **What a unit stands on,** for every unit: the highest of its floor, the units that its steps need, and the units that the forced versions above it need, other than itself and what stands on it. The floor is the runtime for waiting steps and the trunk of its part for the others. So the waiting steps of an option stand on the common waiting steps when one of them needs one of those, and else directly on the runtime | `TestRuntimeStandsBelowWhatNeedsIt` |
 | R7 | **A runtime that no step is known to need** stands on the removals, or on the tests, and nothing stands on it. `not_verified` puts no runtime below a step | `TestUnneededRuntimeStandsBeside` |
-| R8 | **Forced version.** Each step whose `forced` is `yes` or `not_known` is a unit of its own on the trunk of its part, above the runtime or the step that it needs. Nothing stands on it but another forced version that needs it | `TestForcedVersionsStandApart` |
+| R8 | **Forced version.** Each step whose `forced` is `yes` or `not_known` is a unit of its own. R6 says on what it stands. Nothing stands on it but another forced version that needs it | `TestForcedVersionsStandApart` |
 | R9 | **Mark.** A runtime unit has `runtime`, a forced unit has `forced_version`, and a unit of ordinary steps of Option B has `migration`. A unit also has every mark of the one below it. So a forced version of Option B has `migration` only when it stands on a unit of Option B | `TestMarksAreInherited` |
 | R10 | **Order in a unit.** The planner's order, but a step comes after the steps that it needs. Steps that need each other keep the planner's order | `TestStepFollowsWhatItNeeds` |
 | R11 | **Counts.** A part has the sum of its credits, ordinary and forced apart; `not_known` when one credit is. When all steps have one place and none is forced, the part has the plan's own count | `TestPartsSayHowTheyWereCounted` |
@@ -560,6 +560,7 @@ The full list, with the recommendations, is [in the plan](implementation-plan.md
 | F, forced versions do not make a fork | R4 counts them too |
 | G, the record is not named in `run.json`; H, `summary.md` | Nothing; they belong to 02 and 05 |
 | I, a runtime that is not stated is no reason for a raise below | R6 takes `not_verified` with `runtime_not_stated` as waiting. In capital most of the plan then stands on the raise |
+| R, the build in the record | `identity.build` leaves D-1. No rule changes |
 | Q1, a runtime at its end through its publisher | Record M2, and R7 for it |
 
 ### The five questions
@@ -813,8 +814,9 @@ record, because it is the data; units can be put together later, and a joined on
 goes is decided with slice 04, which builds its side. The second way needs `owner-decisions.md`, D-1, changed with the
 owner's approval. R8 and its test stay in both.
 
-**OQ-3, for the owner: a forced version that crosses a line stands on Option B's trunk,** as part of that option. It then
-cannot be merged without the migration, even when it does not need it; whether it does is not saved. *Recommendation:*
+**OQ-3, for the owner: a forced version that crosses a line stands on Option B's trunk,** as part of that option. This is
+the usual case; R6 decides. It then cannot be merged without the migration, even when it does not need it; whether it does
+is not saved. *Recommendation:*
 keep it until 07 judges the parts. The other way is a place on the common trunk, with the same mark. When Option B has no
 ordinary step, there is no such trunk, and the forced version stands on the common one (R3). When all ordinary steps of
 Option B wait for the runtime, the forced version stands on the common steps, below the raise, and can be merged without the
@@ -904,3 +906,11 @@ reviewer and not the fixer of pass 1). Before approval and before any build.
 | 01-Q | D-4 | An alias range is read | Its text said that the range could not be read |
 | Plan 9 | D-1, OQ-2 | When the Agent may join units; the two ways as the owner's choice | The plan said that forced versions are grouped, and this page said never |
 | Plan 3 | 3, 5, 9, 10, 12 | What blocks 01 stands in the plan's list only | It stood in several places, and they differed |
+
+**2026-12-28, review pass 3** (one fresh independent reviewer, model: Opus; repaired by a fixer, model: Opus, that is neither
+the reviewer nor an earlier fixer). Before approval and before any build. The number is that of the finding.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 4 | R6, R8, OQ-3 | R6 alone says on what a forced version stands, and a unit does not ask for itself or what stands on it. OQ-3 names the usual case | R8 said the place in its own words, and they did not fit when a common step waits |
+| 6 | "If the owner decides otherwise" | A row for R | OQ-1 points to the table for every row that blocks 01 |

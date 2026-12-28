@@ -4,7 +4,7 @@
 
 **State:** started on 2026-12-27, scope changed on 2026-12-28. Planned: the
 [implementation plan](implementation-plan.md) of 2026-12-28. Specified, not approved, not built: [01, 02 and 03](#specifications).
-Review passes 1 and 2 are [taken in](implementation-plan.md#review-record); pass 3 is due.
+Review passes 1 and 2 are [taken in](implementation-plan.md#review-record).
 Each waits for [decisions of the owner](implementation-plan.md#decisions-for-the-owner).
 For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
 **Branch:** `audit-remediation-planner`, from `stage`; the plan is on `audit-remediation-planner-plan`, on top of it.

@@ -109,11 +109,11 @@ Before writing code, look the file list of section 3 up in the [index](../../../
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks | `stage` after its merge |
 |---|---|---|---:|---|---|---|
-| 03 | `planner-03-page` | `stage` | 40 | 02 merged; the decisions that [block 03](implementation-plan.md#answer-before) | Criteria 1 to 27 | Checkpoint 2: the plan in both places |
+| 03 | `planner-03-page` | `stage` | 46 | 02 merged; the decisions that [block 03](implementation-plan.md#answer-before) | Criteria 1 to 27 | Checkpoint 2: the plan in both places |
 
 The number is a sketch: `tools/prsize` counted a throwaway repository with the paths below, 38 counted, 13 fixtures and
 one mirror. Added by hand since: `audit/cli/plan_output.go` and three fixtures in review pass 1, `audit/cli/manifest.go` in
-review pass 2. **40 counted, 16 fixtures, 1 mirror.**
+review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.**
 
 | Path | | Reason |
 |---|---|---|
@@ -138,6 +138,13 @@ review pass 2. **40 counted, 16 fixtures, 1 mirror.**
 | `.zazz/architecture/README.md`, this page, both indexes | Modified | Package map; state |
 
 The diff touches these paths and nothing else.
+
+**Guides on the files of a run.** Where a guide names `remediation-plan.json` as a file of the folder, as an output of a
+command, as a name that `--replace` owns or as a cause of exit 3, 03 adds the page there. These guides are among those that
+02 changed; after 02 a text search under `docs/` for that name and for "exit 3" finds any other. Known now, all under
+`docs/`: `audit/how-it-works.md`, `audit/reference/commands.md`, `audit/reference/rules/evidence.md`,
+`audit/guides/troubleshooting.md`, `audit/guides/ci.md` and `automation.md`. One more that the search finds is in the scope:
+it is logged and counted, and is no halt.
 
 **Out of scope**
 
@@ -653,7 +660,7 @@ There is no empty section and no "coming soon" for the plan's pull request (10):
 | 8 | Proposal, default | The box "Beside the stack: none" is shown | 01 has no unit for a young release | A warning. When a slice adds such a unit, the tree has the side column for it |
 | 9 | Proposal's difference list, "Prepared as a pull request marked …" | The page says "prepared" | At checkpoint 2 the Agent does not do that | "Planned" and "needs your word" |
 | 10 | [Step 0](../../../evaluation/audit-remediation-planner-step-0.md#the-runtime) | juice-shop, capital and vuln-symfony were judged on the **suggested** runtime | 01 lets the raise stand beside, and its count does not name the runtime | `judged_on` and its sentence in section 1. The plan's table names it. Otherwise "22 of 29" would seem to hold on PHP 8.1 |
-| 11 | Plan | About 25 counted files | 38 in the sketch, 40 after two review passes | The slice table |
+| 11 | Plan | About 25 counted files | 38 in the sketch, 40 after two review passes, 46 after three | The slice table |
 
 ### Is a mockup needed?
 
@@ -785,7 +792,8 @@ inside the script, and nobody reviewed it. The build does not start from it.
 `docs/audit/guides/remediation-plan.md` answers: how do I read the plan, what does each warning mean, where can I stop?
 It has: how to get the page (`--remediation-facts`), the seven sections, the two places to stop and "derived", "in Audit's
 own order", "needs your word", each warning in one line, a project without a plan, and that `report.html` has the plan
-too, for now. The other pages get one sentence with a link. Its example is `vuln-nextjs`.
+too, for now. The other pages get one sentence with a link, and the guides on the files
+of a run what [section 3](#3-scope) says. Its example is `vuln-nextjs`.
 
 ## 8. Execution sequence
 
@@ -820,7 +828,7 @@ func writePlanPage(stage string) (notice string, err error)
 - [ ] Every mutation check of section 7 was made and is listed.
 - [ ] `go test ./... -count=1`, `go vet ./...`, `gofmt -l audit agent scan cmd tools internal`, `docguard` and `mdlint`
       are clean.
-- [ ] The diff has the files of section 3 only. The count of `tools/prsize` stands in the pull request beside 40.
+- [ ] The diff has the files of section 3 only. The count of `tools/prsize` stands in the pull request beside 46.
 - [ ] A verifier that did not write the code checked every criterion. No finding is open.
 - [ ] The owner saw the first generated page beside the accepted one, with the [list of differences](#against-the-accepted-page).
 - [ ] The requests for 04 and 05 are with the owner, so that checkpoint 2 stays short.
@@ -933,3 +941,10 @@ reviewer and not the fixer of pass 1). Before approval and before any build.
 | Plan 6 | D-3, D-10 | One sentence stands between the build of `owner-decisions.md` and 08 | The page does not read the entries before 08 |
 | Plan 1 | D-2 | Pointer to the one order of the reader's checks | One place states it |
 | Plan 3 | 3, 5, 9, 10, 12 | What blocks 03 stands in the plan's list only | It stood in several places, and they differed |
+
+**2026-12-28, review pass 3** (one fresh independent reviewer, model: Opus; repaired by a fixer, model: Opus, that is neither
+the reviewer nor an earlier fixer). Before approval and before any build. The number is that of the finding.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 1 | 3, 7 (the user guide), 9, disagreement 11 | A rule completes the list of guides that name the files of a run. Six are known; 46 counted | The page adds a file, a managed name and a cause of exit 3, and the scope had none of these guides |

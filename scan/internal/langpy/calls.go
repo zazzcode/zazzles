@@ -275,6 +275,10 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 		return pyTransfer(all, m.evidence("trusted_html_wrapper", n))
 	}
 
+	if f.route.dispatch == nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
+		// What is called is an expression of its own: make(c)(), (lambda: c)().
+		f.readAside(fn)
+	}
 	v := pyCombine(receiver, all)
 	v.file = ""
 	if v.binding == wsgiItemBinding {
@@ -406,6 +410,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	h.imports = map[string]pythonImport{}
 	h.openEnclosingNames(fn)
 	h.limitOpenNames(fn)
+	h.noteReads(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
 	if f.route.module == m && sameNode(fn, f.route.fn) {
@@ -455,7 +460,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
 			settled = f.settledPath(f.module, keyword, 0, f.settled)
 		} else {
-			v = h.eval(p.ChildByFieldName("value"))
+			v = h.defaultValue(callable, p)
 			settled = h.settledPath(m, p.ChildByFieldName("value"), 0, nil)
 			if otherDefaults {
 				v.known = "" // code that is not read can give another

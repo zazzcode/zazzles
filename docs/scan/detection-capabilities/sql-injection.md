@@ -22,13 +22,21 @@ coverage, so it cannot be reported as protected. The statement text itself is di
 call on it, such as `query.trim()` or `String.format(…)`, the text is not known any more, and the call
 that takes the result has no record, only the gap.
 
-A test whose answer the source fixes has one branch. When every value in the test of an `if`, `?:`, loop or
+A test can have an answer that the source fixes. When every value in the test of an `if`, `?:`, loop or
 `switch` is a `boolean`, a whole number or a `String` that the method itself sets from literals, the reader
-works the test out with the rules of the Java language and follows only the branch that runs. A request value
-that only the other branch would pass on gets no record. The report has a gap `java_branch_not_walked` at each
-such test, so a reader sees where code was skipped. Fields, results of calls such as `"ABC".charAt(1)`,
-`null`, floating point, `var`, a name that a loop assigns, and every file with a Unicode escape are not worked out:
-both branches are followed. A value that leaves the method through another class, a superclass,
+works the test out with the rules of the Java language. It does not follow the branch that cannot run on the way
+to that test. A request value that only that branch would pass on gets no record. The report has a gap
+`java_branch_not_walked` at each such test, so a reader sees where code was skipped. The reader can come to one
+test on several ways, for example through a `finally` block, and the other branch can still be followed on another way.
+
+The reader trusts a name only when it evaluated every earlier assignment to that name in the method. After an
+assignment in code that it does not read, such as a `switch` with a label, the value of the name is open. An
+`assert` can run or not, so both states are kept. A method parameter has no fixed value until the method assigns
+one, whatever a call passes. Fields, results of calls such as `"ABC".charAt(1)`, `null`, floating point, `var`, a
+name that a loop assigns, and every file with a Unicode escape are not worked out either. In all these cases both
+branches are followed.
+
+A value that leaves the method through another class, a superclass,
 a field or a collection is not followed, and neither is `StringBuilder.append`. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,
 the reader records `id` separately. In a statement built with `+`, the value is part of the text.
 The same value can occupy both positions.

@@ -10,7 +10,7 @@ is made, exactly as today when a name is set to a literal after it held an input
 Nothing else changes. Wherever a value is not fixed, both branches are walked as today.
 
 It follows from the measurement that step 5 of the [Java MVP order](../../project/scan-language-foundation.md#java-mvp-order-and-finish-line) asks for.
-It builds on [servlets as entries](java-servlet-entries.md) (unmerged, PR 824).
+It builds on [servlets as entries](java-servlet-entries.md) (merged, PR 824).
 
 ## Contents
 
@@ -127,10 +127,20 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
      or `java.lang.String`. `var`, `Object`, `Integer`, `CharSequence` and an array give none: the name is
      never fixed. Each assignment converts to the declared type as Java does (`byte b = (byte) 200` is -56;
      `c += 1` on a `char` narrows).
-   - A parameter of an entered method takes the fixed value of its argument, converted to its type. Each call
-     is entered on its own, so this is exact.
-   - A parameter of the handler has no fixed value at entry. Like any local, it gets one when the method
-     assigns it a constant and its declared type is one of the eight.
+   - **The walk trusts only what it evaluated.** "In the text of the method" is not "read by the walk": a statement
+     or a part of an expression that the walk does not evaluate can hold an assignment. So each method has the
+     list of its assignment sites (assignment operators, `++`, `--` on a plain name), made once from its text, and
+     each walk of the method keeps which sites it evaluated and which code it left out because the state had
+     ended. A name has a fixed value at a place only when every site of that name that stands before the place
+     was evaluated or left out in that way. Otherwise it has none there. This is one rule for every form that the
+     walk does not read, today and later; no form is listed.
+   - `assert` runs or does not run: what follows it is the join of both.
+   - A parameter never has a fixed value at entry, in the handler or in an entered method. A method is also
+     reached by calls that the walk does not enter (past the depth limit, through another object, a method
+     reference, a recursion past the limit), and the record of a call inside it is made only while both branches
+     are walked. Like any local, a parameter gets a fixed value when the method assigns it a constant and its
+     declared type is one of the eight.
+     - *Gives up:* `use(q, 0)` with `if (n > 5)` in `use` keeps its record.
    - A pattern variable, a `catch` parameter, a lambda parameter, the variable of an enhanced `for`, a resource
      and a field are never fixed.
    - *Gives up:* the result of a call is never fixed, also of an entered method (`int n = limit();`). Adding it
@@ -170,7 +180,8 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
      above the equal label takes the value first. Checked in the container of acceptance step 2.
    - The note of Decision 11 is written only when the `switch` closes a way.
 6. **Loops.** A loop body is walked once, for every round. Before the walk of a loop, each name that the loop
-   assigns anywhere in its text (test, body, update, nested code) loses its fixed value. Decision 2 is why
+   assigns anywhere in its text (test, body, update, nested code) loses its fixed value. The names come from
+   the list of sites of Decision 2 by position, so a nested loop is not read once more for each loop around it. Decision 2 is why
    the text is enough. A name that the loop does not assign keeps its value, so `while (flag)` with a fixed
    `flag` is settled, and `for (int i = 0; i < 3; i++)` is not.
    - *Gives up:* a loop that the walk could count (`i < 3`) is not counted.
@@ -206,11 +217,13 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
    It concludes only from code that it read and computed by the language's own rule. Kept records need no
    fact either: of the 111 weak cases of these four shapes with a record the model confirmed 107 without one.
 10. **Cost.** `constant` spends the work of the file like every other step. It runs once for each stored
-    expression and each leaf of a test. BenchmarkJava-test: 3.8 to 4.8 s base, 4.4 to 5.5 s with A, three runs
+    expression and each leaf of a test. The list of sites is made once for a method and asked by position. BenchmarkJava-test: 3.8 to 4.8 s base, 4.4 to 5.5 s with A, three runs
     each on a loaded machine; the report shrinks from 61 MB to 54 MB.
 
 11. **A settled test leaves a note.** For each test that the walk settles, the report gets one gap `java_branch_not_walked`
-    at the test, once for a place: "Java test has a fixed answer in the source. The branch that cannot run is not walked."
+    at the test, once for a place: "On a way to this Java test its answer is fixed in the source. The branch that cannot
+    run on that way is not walked." The wording says "a way" because a `finally` or a shared statement is walked on
+    several ways, and the other branch can run on another one.
     For a `switch` it stands at the selector. It is a gap in the plain sense: code that was not walked. It goes into the
     report's list `gaps`, as `java_call_unread` does for a call that is not entered, and adds no field and no reader rule.
     It is not among the limits of any record: the record of the dropped branch does not exist, and a record of the
@@ -251,16 +264,16 @@ The difference in results is a deferred capability under
 
 ## Scope and files
 
-One pull request, branch `scan-java-fixed-values`, base `scan-java-servlet-entries` (PR 824), or `stage` once that has
-merged. Estimated 16 to 18 files. The prototype of A is one new file of about 500 lines (with its measuring switches) and
+One pull request, branch `scan-java-fixed-values`, base `stage` (PR 824, on which it builds, has
+merged). Estimated 16 to 18 files. The prototype of A is one new file of about 500 lines (with its measuring switches) and
 about 80 changed lines in six. The diff stays inside `scan/internal/langjava/`, `docs/scan/`, `.zazz/specifications/` and
 `.zazz/project/`.
 
 | Action | Files | What |
 |---|---|---|
-| Add | `scan/internal/langjava/flow_fixed.go`, `flow_fixed_test.go`, `constant_results_test.go` | Decisions 1, 3, 6 and 11; the tables of acceptance steps 1 and 2 |
+| Add | `scan/internal/langjava/flow_fixed.go`, `flow_sites.go`, `flow_fixed_test.go`, `constant_results_test.go` | Decisions 1, 3, 6 and 11; the assignment sites of Decision 2; the tables of acceptance steps 1 and 2 |
 | Add | `scan/internal/langjava/testdata/constant-results/ConstantResults.java`, `results.tsv` | The program of acceptance step 2 and what it printed |
-| Edit | `values.go`, `flow.go`, `flow_expressions.go`, `flow_calls.go`, `flow_loops.go`, `flow_switch.go`, `flow_scopes.go` | The field; the join; declarations, assignments and parameters; the leaf of a test; the loop; the groups |
+| Edit | `source.go`, `values.go`, `flow.go`, `flow_expressions.go`, `flow_calls.go`, `flow_loops.go`, `flow_switch.go`, `flow_scopes.go` | The field; the join; declarations, assignments and parameters; the leaf of a test; the loop; the groups |
 | Edit | `flow_generator_test.go`, `flow_generator_statements_test.go`, `flow_writer_test.go`, `flow_interpreter_test.go`, `flow_generated_test.go` | Acceptance step 0 |
 | Edit | `flow_test.go` | The five rows of acceptance step 3 |
 | Edit | `docs/scan/detection-capabilities/sql-injection.md`, `docs/scan/analysis/database-injection.md`, `.zazz/specifications/spec-index.md`, `.zazz/project/scan-language-foundation.md`, `.zazz/specifications/scan/java-servlet-entries.md` (its limits table) | What is settled and what is not; the new gap; the score |
@@ -292,9 +305,11 @@ collections; the other languages; the questions to the decision model; any saved
      `>=`, 88; a closed default arm, 1,525; `int` that does not wrap, 41; a shift count that is not cut, 121.
      The first three counts are small: the generator should assign numbers in loops and in `try` more often
      before this is relied on.
+   - **It generates since review pass 1:** `assert` with an assignment, run with assertions on and off; a labeled
+     `switch`; a method that calls itself with a number that counts.
    - **It does not generate, and step 1 holds these:** `long`, `byte`, `short`, `char` variables; strings as
-     fixed values; methods of a string; fixed arguments of an entered method; lambdas; labels of a `switch`
-     that are not fixed.
+     fixed values; methods of a string; lambdas; labels of a `switch` that are not fixed; Unicode escapes;
+     parts of an expression that the walk does not evaluate.
 1. **Table.** `TestJavaFixedValues`, one small handler per row, asserting record or no record. The prototype
    gave the stated result for 22 of 23 hand-made servlets, which are untracked and are rewritten as this
    table; the one other is `int j = i++;` of Decision 3, where the record stays:
@@ -302,10 +317,12 @@ collections; the other languages; the questions to the decision model; any saved
      zero; `a == b` on two strings; `(byte) 200 > 0`; a `switch` that falls from the equal label into the group
      with the input; a `switch` without default and without an equal label; a number changed in a loop; two
      boxed `Integer`; a field in the test; a name set again from a call; a Unicode escape in a comment, a string or a character of the file; a guarded pattern above the
-     equal label of a `switch`; the input in the arm of `?:` that runs.
+     equal label of a `switch`; a fixed argument of an entered method, also in a recursion with a counter, past
+     the depth limit, through `C.this`, a static name, `new C()`, an anonymous or local class and a method
+     reference; an assignment in an `assert`, in its message, in a labeled `switch`, and in the qualifier of
+     `x.new Inner()`; the input in the arm of `?:` that runs.
    - *No record:* the same sum as `long`; `c += 1` on a `char`; a default arm that is not
-     selected; `i > 5 && (bar = param) != null` with `i = 1`; `1 << 33 == 2`; a fixed argument of an entered
-     private method; a lambda that reads a fixed name; the arm of `?:` that cannot run.
+     selected; `i > 5 && (bar = param) != null` with `i = 1`; `1 << 33 == 2`; a lambda that reads a fixed name; the arm of `?:` that cannot run.
    - *No record and no note:* an escape inside a name, as in `s\u0069ze = 9;`. The grammar does not read it, the
      file gets `java_syntax_error` and is not walked, as before this work (`TestJavaFixedValuesEscapedName`).
    - Each row also with other names and, where it applies, as `if`, `?:`, `while` and `switch`.
@@ -362,10 +379,14 @@ No sink of a weak case is lost; safe cases lose 79 sinks; no case of another cat
 of weak cases lose the limit `java_sql_text_unread` and change in nothing else. The 57 safe cases that keep a record:
 in a nested class 15 arithmetic, 6 `switch`, 11 list and 9 map cases; in the handler 16 `switch` cases on a method
 of a fixed string (Decision 7). WebGoat-test: one note, at `challenge1/Assignment1.java:37`, and nothing else
-changes. VulnerableApp-test: byte-identical. The generated test passes 200,000 programs with 176,052 tests that
-the walk has to settle. All 18,337 rows of the results file that the grammar reads agree with Java.
+changes. VulnerableApp-test: byte-identical. The generated test passes 200,000 programs with 139,631 tests that
+the walk has to settle, 64,633 assertions, 64,674 labeled switches and 30,112 methods that call themselves. The rules of
+review pass 1 changed no number of the table: both reports differ from those before them only in the text of the note. All 18,337 rows of the results file that the grammar reads agree with Java.
 
 ## Stated limits
+
+- A fixed value rests on the walk having evaluated every earlier assignment of the name (Decision 2). What that rule
+  cannot see is code that the walk evaluates wrongly: there the generated test and the table are the check.
 
 - **41 of the 97 safe cases are behind a nested class** and stay recorded until step C, which needs step B
   first: alone it loses 18 weak cases.
@@ -428,3 +449,8 @@ existed. Acceptance step 4: a kept record can lose `java_sql_text_unread`.
 2026-12-27. After the fix round. The count of settled tests is 419 places, not 923: the prototype's 923 had methods of a
 fixed string and nested classes switched on. An escape inside a name is not read by the grammar at all. One row of the
 results file, `0_17`, is not read by the grammar and is named in the test. Added the measured result.
+
+2026-12-27. After review pass 1 (two rocks, four pebbles). Decision 2: the walk trusts a fixed value only when it
+evaluated every earlier assignment site of the name, one rule in place of the claim that the text is enough; `assert`
+may not run; a parameter is never fixed at entry, because calls that are not entered reach the method too. Decision 6:
+names of a loop by position. Decision 11: the note says "on a way". Acceptance steps 0 and 1 follow.

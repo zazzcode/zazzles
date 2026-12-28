@@ -3,7 +3,7 @@
 Zazz gives a person and an agent a shared way to answer three questions. What result
 do we want? Which part can we work on now? What evidence would let someone else accept it?
 
-[Milestones](#milestones) · [Choose a contract](#the-implementation-contract) · [Follow an initiative](#from-an-initiative-to-a-work-bundle) · [Deliver and review](#specification-driven-delivery-cycle) · [Find a rule](#section-guide) · [Improve the framework](#learning-from-delivery)
+[Milestones](#milestones) · [Choose a contract](#the-implementation-contract) · [Flowchart](#from-a-request-to-a-contract) · [Follow an initiative](#from-an-initiative-to-a-work-bundle) · [Deliver and review](#specification-driven-delivery-cycle) · [Find a rule](#section-guide) · [Improve the framework](#learning-from-delivery)
 
 ## Milestones
 
@@ -53,6 +53,44 @@ Start with a **proposal** when a decision is open, or an **issue** when
 the request is concrete. A feature, enhancement or bug can start as an issue.
 After deciding the approach, choose the smallest sufficient contract. Keep
 the original discussion linked. A separate feature document is optional.
+
+### From a request to a contract
+
+```mermaid
+flowchart TD
+    P["Proposal for broader work<br/>or an open decision"] --> D["Record the decision<br/>and its rationale"]
+    I["Issue for a feature,<br/>enhancement or defect"] --> C{"Is an issue sufficient<br/>under project rules?"}
+    D -->|Proceed| C
+    D -->|Defer or decline| H["Record why and stop"]
+    C -->|Yes| T["Create or update the issue<br/>as the contract"]
+    C -->|No| M{"Do several deliverables<br/>need to work together?"}
+    M -->|No| S["Write one standalone specification"]
+    M -->|Yes| A["Create or reuse an initiative"]
+    A --> L["Write the implementation plan<br/>and shared checks"]
+    L --> U["Write a spec for each deliverable"]
+    T --> G["Confirm scope and authorization"]
+    S --> G
+    U --> G
+    G -->|Authorized| B["Build, verify and open a draft PR"]
+    G -->|Planning only| W["Stop with the agreed contract"]
+    B --> R["Independent review and separate response"]
+    R -->|All gates met| F["Human review and merge decision"]
+```
+
+An issue can expose an open decision. Link a proposal when that happens
+and return to the same contract choice once the owner decides. Keep the
+original discussion and link the governing contract in both directions.
+For an initiative, follow the delivery path for each authorized slice and
+verify the combined result against the plan.
+
+For a small issue record the requested outcome, limits, acceptance checks
+and required proof. For a defect include the reproduction, observed and
+expected results and regression coverage. Apply the project's
+[mandatory spec rules](../standards/spec-hygiene.md#where-the-contract-lives)
+even if the issue is detailed. At review, follow the
+[pass and owner stop rules](../standards/pr-process.md#review-passes-run-in-series).
+
+### Three examples
 
 Imagine three requests about the same export.
 

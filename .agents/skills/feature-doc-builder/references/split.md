@@ -1,24 +1,7 @@
-# Choose the file layout for a feature document
+# Split an unusually long capability record
 
-## Output Naming and Placement
-
-Use methodology naming guidance:
-
-- Feature requirements document: `<DOCS_ROOT>/features/{feature-key}.md`
-- Features index: `<DOCS_ROOT>/features/index.yaml`
-
-Filename authority rule:
-
-- An explicit user-provided feature document filename or path wins over generated names.
-- Do not infer a replacement filename from the feature title, a broad capability label,
-  or a previous mistaken document name.
-- If two filenames appear in the conversation or repo state, ask which one is canonical
-  before editing paths, indexes, or downstream specification references.
-- If the user explicitly renames the feature document, update the feature index and all
-  downstream references in the same change.
-
-Keep `features/` flat by default: one feature key maps to one feature document. Do not
-create a sibling feature document for additional discussion about the same feature.
+Preserve the assigned path unless a move is authorized. Keep the original
+key, update the index and incoming references together, and check the links.
 
 Only split a feature into subdocuments when the feature document itself becomes large
 enough to need it, typically around 700-800+ lines. Treat that range as a prompt to

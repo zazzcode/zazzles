@@ -1,193 +1,64 @@
 ---
 name: feature-doc-builder
-description: "Create or revise a long-lived capability document only when the project maintains one or the owner requests it. Capture user journeys, current behavior, success measures and roadmap increments. For a bounded change use a specification. For coordinated work use an initiative."
+description: "Create or revise a long-lived capability document only when the project maintains one or the owner requests it. Capture user journeys, current behavior, success measures and roadmap increments. A bounded change may need only an issue. For coordinated work use an initiative."
 ---
 
 # Feature Doc Builder Skill
 
-## Startup Sequence
+## Purpose and scope
 
-Skip this optional workflow for an issue, proposal, initiative or specification
-alone. An installed skill does not require a feature document.
+Maintain product direction for one user capability across releases. Capture
+who needs it, journeys, failure states, current behavior, success measures
+and planned increments. Use it when the project maintains a capability
+record or the owner requests one.
 
-Before starting the dialogue:
+Link proposals for open decisions and project plans for release dates and
+ownership. Leave issue intake, initiative sequencing, implementation specs
+and authorization to their own workflows. None requires a feature document.
 
-1. Use `AGENTS.md` as the source of truth for repo-specific settings such as docs root, tracking system, project-code
-   conventions, and documentation workflow rules. Read it if that context is not already available.
-1. Identify whether you are creating a new feature document, evolving an existing one, or converting a transcript into
-   a draft.
-1. Find the standards index and any existing feature documents, feature roadmap notes, or project milestone references
-   that should shape the discussion.
-1. Then begin the dialogue and keep the conversation at feature scope rather than deliverable implementation scope.
+## Choose a mode
 
-## Mission
+Read the receiving project's instructions, applicable standards and existing
+capability record or index first. Reuse the owner's terminology, prior
+decisions and confirmed answers. Work with the Project Owner and relevant
+stakeholders. Make the result understandable to someone joining the project.
 
-Create or evolve a feature requirements document that explains a long-lived application capability at the product and system level.
+| Situation | Action |
+| --- | --- |
+| The owner wants to explore intent and scope | Use the [owner dialogue](references/dialogue.md). Establish the user, value, current journey, desired outcome and exclusions. Draft early and refine together. |
+| The input is a transcript or notes | Identify decisions, disagreements, facts and assumptions. Draft from the evidence. Use the [question bank](references/dialogue.md#facilitator-question-bank) only for material gaps. |
+| A capability already has a record | Read it first. Follow the [revision example](references/revision.md). Check what shipped before changing status, flows or success measures. |
+| The request is to improve this skill itself | In development mode edit the skill and its companions. Keep them read-only during feature work. |
 
-The feature requirements document should help answer:
+When the owner asks for a draft, write it from available evidence and mark
+unknowns. For an update, change only what the new evidence affects. If a
+choice between approaches remains, capture the open question and link a
+proposal. Use the project's proposal workflow if available. Keep settled
+parts of the capability record usable.
 
-- why this feature exists
-- what value it creates
-- what is live today
-- what still needs to be built
-- how the feature should evolve through roadmap increments
-- which project milestones or timeline windows the feature work may contribute to
+## Write and check
 
-This skill is for feature definition and feature evolution. It is not a deliverable-specification skill and it does not
-replace deliverable specification authoring.
+1. Use the [writing guide](references/writing.md) for inputs, destination,
+   index, flows, sections and roadmap increments. Preserve an explicit
+   filename. Resolve uncertain destinations before editing. Only consider
+   a [split](references/split.md) when sections need separate navigation.
+2. Distinguish shipped, proposed, planned and deferred behavior. Verify
+   current claims against product evidence. Explain value, realistic user
+   and system flows, failure states, constraints and success measures.
+3. For each increment, name the capability in one sentence, candidate
+   deliverables and timing or “unscheduled”. Link milestones from project
+   planning. Never create a release commitment through this document.
+4. Check the index, links and required local documentation checks. Report
+   what changed, evidence, open decisions and any checks you could not run.
 
-It should help the Project Owner articulate feature-level success criteria and roadmap-increment outcomes that later
-inform deliverable acceptance criteria. If project milestones exist, treat them as project timeline context, not as
-feature-managed containers.
+## Hand off an agreed outcome
 
-## Primary Audience
+Give the deliverable owner the record's key and path, increment, current
+state, desired outcome, relevant flows and concepts, constraints, non-goals,
+likely deliverables and any scheduled milestone. Keep implementation detail
+in the receiving contract.
 
-Work primarily with:
-
-- Project Owner
-- Deliverable Owner when a planned delivery needs feature context
-- stakeholders with domain context
-
-Secondary audiences for the resulting feature requirements document:
-
-- developers onboarding to the project
-- the development team reviewing feature intent, roadmap increments, and project milestone context
-- future agents that need product context before creating deliverable specifications
-
-## Docs Root Convention
-
-Use the repo docs root declared in `AGENTS.md`, the standards index, or another
-repo-local orientation document as the base for Zazz methodology artifacts. Example
-paths in this skill may use `<DOCS_ROOT>/...` as shorthand.
-
-Important: do not infer that a directory literally named `docs/` is the docs root. Some
-repos use a Zazz root such as `.zazz/`, with `.zazz/docs/` reserved for imported
-reference guides. In that layout, feature documents belong under `.zazz/features/`, not
-under `.zazz/docs/features/`.
-
-## What This Skill Produces
-
-Primary artifact:
-
-- `<DOCS_ROOT>/features/{feature-key}.md`
-
-If the user provides an explicit feature document filename or path, that filename/path is
-sacrosanct. Use it exactly, normalized only for the repo's docs root when necessary. Do
-not replace it with a slug inferred from the feature title, domain language, an earlier
-draft title, or adjacent filenames.
-
-Supporting discovery artifact:
-
-- update `<DOCS_ROOT>/features/index.yaml` when the feature document is created or materially revised
-
-## Boundaries
-
-### This skill does
-
-- define the feature's purpose, value, and current state
-- capture feature-level success criteria and roadmap-increment outcomes
-- capture system-level behavior and important user/system flows
-- decompose feature evolution into roadmap increments
-- identify what is live, planned, proposed, or deferred
-- ingest transcripts or meeting notes and turn them into a feature document draft
-- produce handoff guidance for later deliverable specifications
-
-### This skill does not
-
-- write deliverable-level acceptance criteria for implementation tasks
-- produce execution-ready task decomposition
-- replace proposal analysis when the team is still deciding whether to pursue an idea
-- implement the feature
-
-Artifact boundaries:
-
-- `proposal-builder` helps decide whether or how to proceed
-- `feature-doc-builder` defines the long-lived feature and feature roadmap increments
-- `spec-builder` defines one deliverable's execution contract
-
-## Interaction Modes
-
-### Mode A: Live Project Owner dialogue (default)
-
-Use a conversational process with a Project Owner, Deliverable Owner, or stakeholder to draw out the feature's why, current
-state, and future roadmap increments.
-
-### Mode B: Transcript ingestion
-
-If the user provides a transcript or meeting notes:
-
-1. summarize the core problem, goals, and decisions
-1. infer the feature's intent and current/planned states
-1. identify open questions and missing roadmap-increment detail
-1. generate or refresh the feature document draft
-
-### Mode C: Existing feature-document revision
-
-When the user already has a feature document:
-
-1. read the current feature document
-1. identify what changed after the latest roadmap increment or discussion
-1. update current-state sections, roadmap increment statuses, and flows
-1. preserve long-lived feature intent while refreshing stale sections
-
-### Mode D: Development mode
-
-If the user says "development mode" or equivalent, the focus is on improving this skill itself. In development mode,
-you may edit `.agents/skills/feature-doc-builder/SKILL.md`. Outside development mode, this file is read-only.
-
-## Choose the next step
-
-- For a new discussion, transcript gaps or unclear revisions, use the
-  [dialogue guide](references/dialogue.md) and only the relevant
-  [questions](references/questions.md). Reuse available answers.
-- For every draft or revision, follow the [writing guide](references/writing.md)
-  for inputs, context, content, sections and [file placement](references/placement.md).
-  Preserve the requested destination. Apply the generation triggers and quality checks below.
-
-## Generation Triggers
-
-When the user says:
-
-- "generate the feature document"
-- "draft the feature doc"
-- "write the feature requirements"
-- "create a feature document"
-
-...generate a draft immediately from the discussion so far, then iterate.
-
-When the user says:
-
-- "roadmap increment 1 is complete"
-- "update the feature document"
-- "refresh the feature doc"
-
-...update the current-state and feature roadmap sections to reflect the new system reality.
-
-## Feature Document -> Deliverable Handoff
-
-When the feature document is approved or a roadmap increment is ready for execution, provide a handoff package for
-later deliverable specification work containing:
-
-1. feature key and feature document path
-1. roadmap increment being implemented
-1. related project milestone or target timeline, if known
-1. current-state summary
-1. desired roadmap-increment outcome
-1. relevant flows and concepts
-1. constraints and non-goals
-1. likely deliverable slices
-
-This handoff informs deliverable specification creation but does not replace `spec-builder`.
-
-## Quality Bar
-
-A feature document draft is high quality when:
-
-1. the feature's why is explicit and persuasive
-1. the current state is accurate and not hand-wavy
-1. the major concepts and flows are understandable to a new developer
-1. roadmap increments are meaningful, ordered, and not just arbitrary task buckets
-1. every roadmap increment has a timeline note, a one-sentence capability statement, and a candidate deliverables list
-1. related project milestones are referenced as project-scoped timeline containers, not redefined as feature-managed milestones
-1. the document helps both stakeholders and the development team
-1. the handoff to later deliverables is clear without collapsing into implementation detail
+A small change can use an issue, one larger deliverable a specification,
+and several coordinated specs an initiative with an implementation plan.
+Follow the receiving project's contract rules. Requesting a capability
+document grants no authority to publish, implement or schedule it.

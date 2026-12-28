@@ -13,13 +13,13 @@ evidence even when both use the same review procedure. Keep the procedure in
 the skill and the choice of local checks in the receiving repository.
 
 - Update the [methodology](../../docs/zazz-methodology.md#copying-skills-to-another-project)
-  with groups, prerequisites and migration guidance. Route startup through
+  with groups, prerequisites, migration guidance and a contract flowchart. Route startup through
   `AGENTS.md` and `zazzles-agent-orientation.md`.
 - In `.agents/skills/` organize `feature-doc-builder`, `spec-builder`, `spec-driven`
   and `worktree` by task. Clarify proposal and issue intake in [spec hygiene](../../standards/spec-hygiene.md#where-the-contract-lives). Route optional capability documents in `implementation-planner`. Keep templates, startup checks, authorization and existing
   entry points. Make `gh-stack` usable without source guides. Align stack guidance
   across the contract, template and execution skills.
-- Include this contract and its index entry. Estimate 21 files. The split into task-specific references and optional routing bring this to 30. Leave the four
+- Include this contract and its index entry. Estimate 21 files. The new references, routing and guide bring this to 31. Leave the four
   PR skills, local improvement pilot, installed assets and other projects untouched.
   No tool installation, new framework runtime or product changes.
 
@@ -28,7 +28,7 @@ the skill and the choice of local checks in the receiving repository.
 | Check | Expected result |
 | --- | --- |
 | Copy the documented reusable directories under an empty skills root. Run the [header check](../../standards/zazz-framework-skill-authoring.md#validation) there. Resolve relative links and anchors. | All 14 skills parse. The 13 without the optional feature workflow still work. Links stay inside each skill or its declared group. No source guide is required. Entry points stay below 200 lines. |
-| Walk a proposal, one feature revision, an issue, a standalone contract, a planned slice and a changed contract. Compare the moved sections with the parent. | Each route points to the needed instructions. A proposal records a decision. A sufficient small issue of any type skips templates. A spec and an initiative need no feature file. The correct template, evidence, authorization, review boundaries and contract history remain reachable when applicable. |
+| Walk a proposal, one feature revision, an issue, a standalone contract, a planned slice and a changed contract. Compare the moved sections with the parent. | Each route points to the needed instructions. Trace both flowchart entries, including a deferred proposal and planning without implementation. A proposal records a decision. A sufficient small issue of any type skips templates. A spec and an initiative need no feature file. The correct template, evidence, authorization, review boundaries and contract history remain reachable when applicable. |
 | Use a receiving project with an older fixer name and a conflicting role rule. Then compare service and UI changes. | The guide identifies what to reconcile before switching and how to select local evidence. No copy into a live project. |
 | Trace a stack targeting a branch other than `stage`, with and without the stack tool. Change its lower branch after publication. | Each draft targets its direct parent. Preserve published history, verify each diff and recover uncertain publication by inspecting the remote first. No force push. |
 | Inspect an assigned checkout with and without Worktrunk. | Separate inspection, creation and cleanup. No assumed ignored-file transfer, branch deletion or layout change. Report missing tools. |
@@ -63,3 +63,14 @@ The owner clarified that a feature, enhancement or defect is an issue type.
 Select by scope and evidence. A sufficient issue governs directly, one
 deliverable can use a spec and coordinated specs need an initiative and
 implementation plan. Keep the stricter local triggers for a specification.
+
+
+### 2026-12-28 09:13 EST — Check the workflow against receiving projects
+
+The owner requested a diagram, independent verification of its paths and an
+explicit product-direction boundary for the optional skill. Check its owner
+dialogue and post-release revision examples. The owner confirmed the
+interactive mode for refining intent and scope. The [first review](https://github.com/zazzcode/zazzles/pull/872#issuecomment-8153046820)
+found assumptions about local commands, comparison bases and branch removal.
+Check a portal and service using their own tools, compare a published child
+to its parent and preserve the branch during worktree-only cleanup.

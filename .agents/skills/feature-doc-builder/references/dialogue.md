@@ -1,5 +1,28 @@
 # Start and guide a feature conversation
 
+## Refine intent with the owner
+
+Start with one real journey. Ask what a person needs to accomplish and
+what they can do today. Reflect the proposed scope back in the owner's
+words. Confirm what is excluded. Ask one consequential question at a
+time and update a short draft as the answers settle.
+
+For example, an owner asks to compare test runs. A useful exchange is
+
+> **Agent** — When a release manager opens the latest run, what decision should they be able to make?
+>
+> **Owner** — I need to tell which tests started failing since the previous release.
+>
+> **Agent** — So the first view should show new failures. Should it also explain their causes?
+>
+> **Owner** — No. Show the change and let me open the result for details.
+
+Record the comparison journey and exclude root-cause analysis. If choosing
+a baseline automatically versus letting the user choose is unresolved,
+link a proposal comparing those options. Leave that choice open in the
+feature document. A proposal asks which approach to choose. This dialogue
+defines the user's outcome and its boundaries.
+
 ## Human-Facing Usage Guidance
 
 This is an interactive, back-and-forth skill.
@@ -85,3 +108,45 @@ section was padding and should have been left out. Prefer a short, dense documen
 - turn a stakeholder workshop transcript into a first feature document draft
 - update a feature document after roadmap increment 1 ships
 - decompose a feature into roadmap increments before creating individual deliverable specifications
+
+## Facilitator Question Bank
+
+### Problem and value
+
+- What problem does this feature solve?
+- Why is it necessary now?
+- What business, user, or operational value does it add?
+- What gets worse if we do not build this?
+
+### Current state
+
+- What does the system do today in this area?
+- What is already shipped?
+- Where are the current pain points, workarounds, or gaps?
+
+### Domain and concepts
+
+- What are the important nouns and concepts in this feature?
+- Which actors or systems participate?
+- What terminology should be stable in the feature document?
+
+### Flows
+
+- What are the most important user flows?
+- What are the key system flows behind them?
+- Which flows differ across roadmap increments?
+
+### Feature roadmap and project milestones
+
+- What is the smallest meaningful first feature roadmap increment?
+- Which increments unlock visible user or system value?
+- Which increments are backend-first, frontend-following, or cross-system?
+- Which project milestones or timeline windows should these increments contribute to?
+- Could one project milestone contain deliverables from this feature and other features?
+- Which parts are definitely in scope now, and which should wait?
+
+### Handoff to deliverables
+
+- Which roadmap increment slices are likely to become separate deliverables?
+- Are there project milestone or timeline dependencies the spec-builder should know about later?
+- Which parts require multiple deliverables rather than one large implementation?

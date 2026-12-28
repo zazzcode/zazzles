@@ -128,3 +128,26 @@ Use this section order unless the Project Owner explicitly asks for a different 
 1. Current state summary
 1. Planned future evolution
 1. Open questions and follow-ups
+
+## Output Naming and Placement
+
+Resolve `<DOCS_ROOT>` from project instructions. Use the local convention
+or these defaults. Update the index when creating or materially revising
+a record. If the destination is uncertain, prepare the draft in the
+conversation and confirm the location before writing.
+
+- Feature requirements document: `<DOCS_ROOT>/features/{feature-key}.md`
+- Features index: `<DOCS_ROOT>/features/index.yaml`
+
+Filename authority rule:
+
+- An explicit user-provided feature document filename or path wins over generated names.
+- Do not infer a replacement filename from the feature title, a broad capability label,
+  or a previous mistaken document name.
+- If two filenames appear in the conversation or repo state, ask which one is canonical
+  before editing paths, indexes, or downstream specification references.
+- If the user explicitly renames the feature document, update the feature index and all
+  downstream references in the same change.
+
+Keep `features/` flat by default: one feature key maps to one feature document. Do not
+create a sibling feature document for additional discussion about the same feature.

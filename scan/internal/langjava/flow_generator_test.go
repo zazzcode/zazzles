@@ -14,6 +14,7 @@ type genNode struct {
 	parts []*genNode
 	id    int // Of a call.
 	flag  bool
+	label string // Of a loop, a switch statement or a block, and of a jump to one.
 	// The number that a switch selects by. Without one it asks the port.
 	selector *genNode
 	// The source fixes the answer of this test, so the walk has to know it.
@@ -48,7 +49,14 @@ type gen struct {
 	loops   int
 	breaks  int
 	yields  int
+	labels  []genLabel // That a jump can name here.
+	labeled int
 	helper  bool
+}
+
+type genLabel struct {
+	name string
+	loop bool
 }
 
 var genNames = []string{"p", "q", "r", "s", "t", "u"}

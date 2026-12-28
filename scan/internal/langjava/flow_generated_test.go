@@ -125,6 +125,7 @@ type genTally struct {
 	reached, loops                    int // Programs with a record, and with a call in or after a loop.
 	settled                           int // Tests that the walk has to settle.
 	asserts, labeled, recursive       int
+	updates                           int // Calls behind a test on numbers in the update of a for.
 	shortest                          string
 }
 
@@ -132,6 +133,7 @@ func (c *genTally) add(o genTally) {
 	c.records, c.limited, c.whole, c.failures = c.records+o.records, c.limited+o.limited, c.whole+o.whole, c.failures+o.failures
 	c.reached, c.loops, c.settled = c.reached+o.reached, c.loops+o.loops, c.settled+o.settled
 	c.asserts, c.labeled, c.recursive = c.asserts+o.asserts, c.labeled+o.labeled, c.recursive+o.recursive
+	c.updates += o.updates
 	c.fail(o.shortest)
 }
 
@@ -175,8 +177,12 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 			switch n.kind {
 			case "assert":
 				c.asserts++
-			case "labeled switch":
-				c.labeled++
+			case "switch":
+				if n.label != "" {
+					c.labeled++
+				}
+			case "use":
+				c.updates++
 			}
 		})
 	}
@@ -227,8 +233,8 @@ func TestJavaValueWalkGenerated(t *testing.T) {
 	if all.failures > 0 {
 		t.Errorf("%d programs fail. The shortest is %s", all.failures, all.shortest)
 	}
-	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle; %d assertions, %d labeled switches, %d methods that call themselves",
-		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled, all.asserts, all.labeled, all.recursive)
+	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle; %d assertions, %d labeled switches, %d methods that call themselves, %d calls in an update",
+		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled, all.asserts, all.labeled, all.recursive, all.updates)
 	if programs >= 20000 && (all.settled < 10000 || all.records < 40000 || all.whole < 8000 || all.limited*3 > all.records*2) {
 		t.Error("the programs test too little")
 	}

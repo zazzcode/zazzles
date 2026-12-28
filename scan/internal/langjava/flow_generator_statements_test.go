@@ -1,6 +1,7 @@
 package langjava
 
 import (
+	"fmt"
 	"slices"
 )
 
@@ -79,20 +80,6 @@ func (g *gen) assert() *genNode {
 	return n
 }
 
-// labeled is a statement that the walk does not read. It only changes numbers,
-// because no record can tell of a call or an input in it.
-func (g *gen) labeled() *genNode {
-	n := &genNode{kind: "labeled switch"}
-	for range 1 + g.r.IntN(3) {
-		group := &genNode{kind: "case", parts: []*genNode{g.change()}}
-		if g.chance(60) {
-			group.parts = append(group.parts, &genNode{kind: "break", name: "out"})
-		}
-		n.parts = append(n.parts, group)
-	}
-	return n
-}
-
 func (g *gen) mark(args ...*genNode) *genNode {
 	g.calls++
 	return &genNode{kind: "mark", id: g.calls, parts: args, flag: g.chance(50)}
@@ -122,15 +109,15 @@ func genEnds(n *genNode) bool {
 	case "return", "throw", "break", "continue", "yield":
 		return true
 	case "block":
-		return len(n.parts) > 0 && genEnds(n.parts[len(n.parts)-1])
+		return len(n.parts) > 0 && genEnds(n.parts[len(n.parts)-1]) && !genNamed(n, "break", n.label)
 	case "if":
 		return n.parts[2] != nil && genEnds(n.parts[1]) && genEnds(n.parts[2])
 	case "do":
-		return genEnds(n.parts[0]) && !genLeaves(n.parts[0], "break") && !genLeaves(n.parts[0], "continue")
+		return genEnds(n.parts[0]) && !genLeft(n, "break") && !genLeft(n, "continue")
 	case "switch":
 		last := n.parts[len(n.parts)-1]
 		return !n.flag && last.flag && genEnds(last.parts[len(last.parts)-1]) &&
-			!slices.ContainsFunc(n.parts, func(group *genNode) bool { return genLeaves(group, "break") })
+			!slices.ContainsFunc(n.parts, func(group *genNode) bool { return genLeaves(group, "break") }) && !genNamed(n, "break", n.label)
 	case "try":
 		if n.parts[2] != nil && genEnds(n.parts[2]) {
 			return true
@@ -157,10 +144,8 @@ func (g *gen) statement() *genNode {
 		return &genNode{kind: "assign", parts: []*genNode{g.variable(), g.expression(2)}, flag: g.chance(25)}
 	case pick < 31:
 		return g.change()
-	case pick < 33:
+	case pick < 32:
 		return g.assert()
-	case pick < 35:
-		return g.labeled()
 	case pick < 44:
 	case pick < 47:
 		return &genNode{kind: "drop", parts: []*genNode{g.conditional(2)}}
@@ -180,6 +165,8 @@ func (g *gen) statement() *genNode {
 			g.scope = append(g.scope, no...)
 		}
 		return n
+	case pick < 65:
+		return g.labeledBlock()
 	case pick < 78:
 		return g.loop()
 	case pick < 82:
@@ -231,6 +218,13 @@ func (g *gen) mismatch(v genName) *genNode {
 }
 
 func (g *gen) leave() *genNode {
+	if len(g.labels) > 0 && g.chance(50) {
+		to := g.labels[g.r.IntN(len(g.labels))]
+		if to.loop && g.chance(50) {
+			return &genNode{kind: "continue", label: to.name}
+		}
+		return &genNode{kind: "break", label: to.name}
+	}
 	switch g.r.IntN(5) {
 	case 0:
 		if g.yields == 0 {
@@ -261,6 +255,7 @@ func (g *gen) loop() *genNode {
 	mark := len(g.scope)
 	kind := []string{"while", "do", "for", "each"}[g.r.IntN(4)]
 	n := &genNode{kind: kind, parts: make([]*genNode, 4)} // body, test, head, update
+	defer g.labelTo(n, true, 10)()
 	body := func() *genNode {
 		g.loops++
 		g.breaks++
@@ -302,13 +297,21 @@ func (g *gen) loop() *genNode {
 		}
 		if kind == "for" && g.chance(70) {
 			n.parts[3] = g.with(yes, func() *genNode {
-				return &genNode{kind: "assign", parts: []*genNode{g.variable(), g.expression(1)}}
+				updates := &genNode{kind: "updates"}
+				if g.chance(60) {
+					updates.parts = append(updates.parts, &genNode{kind: "=", parts: []*genNode{g.variable(), g.expression(1)}})
+				}
+				if len(updates.parts) == 0 || g.chance(40) {
+					updates.parts = append(updates.parts, &genNode{kind: "use", parts: []*genNode{g.compare(), g.mark(g.expression(0))}})
+				}
+				return updates
 			})
 		}
 		n.parts[0] = g.with(yes, body)
 	}
 	g.close(mark)
-	if !genLeaves(n.parts[0], "break") {
+	// The walk drops the names of a loop with a label.
+	if !genLeaves(n.parts[0], "break") && n.label == "" {
 		g.scope = append(g.scope, no...)
 	}
 	return n
@@ -316,10 +319,40 @@ func (g *gen) loop() *genNode {
 
 // genLeaves finds a break or continue for the statement around n.
 func genLeaves(n *genNode, kind string) bool {
-	if n == nil || n.kind == "labeled switch" || n.kind == "while" || n.kind == "do" || n.kind == "for" || n.kind == "each" || n.kind == "switch" && (n.flag || kind == "break") {
+	if n == nil || n.kind == "while" || n.kind == "do" || n.kind == "for" || n.kind == "each" || n.kind == "switch" && (n.flag || kind == "break") {
 		return false
 	}
-	return n.kind == kind || slices.ContainsFunc(n.parts, func(p *genNode) bool { return genLeaves(p, kind) })
+	return n.kind == kind && n.label == "" || slices.ContainsFunc(n.parts, func(p *genNode) bool { return genLeaves(p, kind) })
+}
+
+// genLeft finds a break or continue for the loop n, with or without its label.
+func genLeft(n *genNode, kind string) bool {
+	return genLeaves(n.parts[0], kind) || genNamed(n, kind, n.label)
+}
+
+func genNamed(n *genNode, kind, label string) bool {
+	found := false
+	genVisit(n, func(p *genNode) { found = found || label != "" && p.kind == kind && p.label == label })
+	return found
+}
+
+// labelTo gives a statement a label at times. The jumps to it stand inside it, until
+// the function that it returns is called.
+func (g *gen) labelTo(n *genNode, loop bool, percent int) func() {
+	before := g.labels
+	if g.chance(percent) {
+		g.labeled++
+		n.label = fmt.Sprintf("to%d", g.labeled)
+		g.labels = append(slices.Clip(before), genLabel{n.label, loop})
+	}
+	return func() { g.labels = before }
+}
+
+func (g *gen) labeledBlock() *genNode {
+	n := &genNode{kind: "block"}
+	defer g.labelTo(n, false, 100)()
+	n.parts = g.block(3).parts
+	return n
 }
 
 // label is how the default arm is written, when a case is one.
@@ -339,14 +372,14 @@ func (g *gen) choose(value bool) *genNode {
 		n.selector = g.number(1)
 	}
 	mark := len(g.scope)
-	loops, breaks, yields, taken := g.loops, g.breaks, g.yields, g.taken
+	loops, breaks, yields, taken, labels := g.loops, g.breaks, g.yields, g.taken, g.labels
 	defer func() {
-		g.loops, g.breaks, g.yields, g.taken = loops, breaks, yields, taken
+		g.loops, g.breaks, g.yields, g.taken, g.labels = loops, breaks, yields, taken, labels
 		g.close(mark)
 	}()
 	count := 1 + g.r.IntN(3)
 	if value {
-		g.loops, g.breaks, g.yields = 0, 0, 1
+		g.loops, g.breaks, g.yields, g.labels = 0, 0, 1, nil
 		for i := range count {
 			rule := &genNode{kind: "case", name: g.label(), flag: i == count-1}
 			body := g.block(3)
@@ -359,6 +392,7 @@ func (g *gen) choose(value bool) *genNode {
 		return n
 	}
 	g.breaks++
+	g.labelTo(n, false, 30)
 	for i := range count {
 		group := &genNode{kind: "case", name: g.label(), flag: i == count-1 && g.chance(50)}
 		if i > 0 && g.chance(40) {

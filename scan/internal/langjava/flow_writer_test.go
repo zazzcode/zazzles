@@ -21,7 +21,24 @@ func (w *genWriter) all(format string, parts ...*genNode) {
 	}
 }
 
+func (w *genWriter) mark(n *genNode) {
+	w.starts[w.Len()] = n.id
+	if n.flag {
+		w.all(`port.mark("SELECT * FROM t WHERE x = " + $`, n.parts[0])
+	} else {
+		w.all(`port.mark("SELECT * FROM t WHERE x = ?", $`, n.parts[0])
+	}
+	for _, p := range n.parts[1:] {
+		w.all(", $", p)
+	}
+	w.WriteString(", " + w.witness + ")")
+}
+
 func (w *genWriter) node(n *genNode) {
+	jump := n.kind == "break" || n.kind == "continue"
+	if n.label != "" && !jump {
+		w.WriteString(n.label + ": ")
+	}
 	switch n.kind {
 	case "name":
 		w.WriteString(n.name)
@@ -62,17 +79,18 @@ func (w *genWriter) node(n *genNode) {
 		w.WriteString("; ")
 	case "set compare":
 		w.all("("+genNumbers[n.slot]+" = $) "+n.name+" $", n.parts...)
+	case "use":
+		w.all("port.use($ ? ", n.parts[0])
+		w.mark(n.parts[1])
+		w.WriteString(" : null)")
+	case "updates":
+		for i, p := range n.parts {
+			w.WriteString(map[bool]string{true: ", "}[i > 0])
+			w.node(p)
+		}
 	case "mark":
-		w.starts[w.Len()] = n.id
-		if n.flag {
-			w.all(`port.mark("SELECT * FROM t WHERE x = " + $`, n.parts[0])
-		} else {
-			w.all(`port.mark("SELECT * FROM t WHERE x = ?", $`, n.parts[0])
-		}
-		for _, p := range n.parts[1:] {
-			w.all(", $", p)
-		}
-		w.WriteString(", " + w.witness + "); ")
+		w.mark(n)
+		w.WriteString("; ")
 	case "integer":
 		w.WriteString(n.name)
 	case "number":
@@ -125,7 +143,7 @@ func (w *genWriter) node(n *genNode) {
 		}
 		w.all("$; ", n.parts[1])
 		if n.parts[3] != nil {
-			w.all("$ = $", n.parts[3].parts...)
+			w.node(n.parts[3])
 		}
 		w.all(") $", n.parts[0])
 	case "empty":
@@ -138,17 +156,6 @@ func (w *genWriter) node(n *genNode) {
 		if n.parts[2] != nil {
 			w.all("finally $", n.parts[2])
 		}
-	case "labeled switch":
-		w.WriteString("out: switch (port.pick()) { ")
-		for i, group := range n.parts {
-			w.WriteString(fmt.Sprintf("case %d: ", i))
-			for _, p := range group.parts {
-				w.node(p)
-			}
-		}
-		w.WriteString("} ")
-	case "break":
-		w.WriteString(strings.TrimSpace("break "+n.name) + "; ")
 	case "switch":
 		if n.selector != nil {
 			w.all("switch ($ & 3) { ", n.selector)
@@ -177,7 +184,7 @@ func (w *genWriter) node(n *genNode) {
 	case "throw":
 		w.WriteString("throw new Error(); ")
 	default:
-		w.WriteString(n.kind + "; ")
+		w.WriteString(strings.TrimSpace(n.kind+" "+n.label) + "; ")
 	}
 }
 

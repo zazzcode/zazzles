@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -164,6 +165,9 @@ func (f *genFrame) run(n *genNode) string {
 		return "throw"
 	}
 	how := f.effect(n)
+	if n.label != "" && n.kind != "break" && how == "break "+n.label {
+		how = ""
+	}
 	if fail == 2 && (how == "" || how == "yield" || how == "return") {
 		return "throw" // Such as a call around an assignment.
 	}
@@ -270,7 +274,7 @@ func (f *genFrame) effect(n *genNode) string {
 		}
 		f.given = given
 		return how
-	case "switch", "labeled switch":
+	case "switch":
 		return f.pick(n)
 	case "return", "yield":
 		f.given = 0
@@ -283,7 +287,20 @@ func (f *genFrame) effect(n *genNode) string {
 		}
 		return n.kind
 	case "throw", "break", "continue":
-		return n.kind
+		return strings.TrimSpace(n.kind + " " + n.label)
+	case "updates":
+		for _, p := range n.parts {
+			if p.kind == "use" {
+				test, _ := f.eval(p.parts[0])
+				if test == 1 {
+					if how := f.effect(p.parts[1]); how != "" {
+						return how
+					}
+				}
+			} else if _, how := f.eval(p); how != "" {
+				return how
+			}
+		}
 	}
 	return ""
 }
@@ -358,7 +375,7 @@ func (f *genFrame) loop(n *genNode) string {
 			}
 		}
 		switch how := f.run(body); how {
-		case "", "continue":
+		case "", "continue", "continue " + n.label:
 		case "break":
 			return ""
 		default:

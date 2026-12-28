@@ -240,8 +240,18 @@ The two decisions are different facts. The first asks whether the source text na
 a container of it. The second asks what the text of a field step is: an expression, a name that
 the step binds, or a bare key. Neither follows the language: JavaScript records the container
 `req.query` with the bare key `tool` for `const { tool } = req.query`, and that key is the
-variable the check reads. Review pass 4 of pull request 859 read this source as the Python branch reads
-a container, in a build of its own: the path became `raw`, a true check lost.
+variable the check reads. Three builds of `CommandDepNames`, each scanned on that program with a
+check of `tool`, show which decision the check depends on:
+
+| Build | The path |
+|---|---|
+| As on `stage` | `guarded` |
+| Only the first decision as for a Python file: the source text is no name | `guarded` |
+| Only the second decision as for a Python file: the bare key is dropped | `raw`, a true check lost |
+| Both as for a Python file | `raw`, a true check lost |
+
+In this program, reading `req.query` as a container changes nothing. Dropping the bare key loses
+the check (builds and scans of review pass 5 of pull request 859, repeated by the author).
 
 Before the build, this contract gets, for each of the two decisions, either a fact of the reader
 with one meaning for every language or the
@@ -578,3 +588,6 @@ The owner merges."
 - 2026-12-28, fourth review: the recorded source depends on the form of the read as well as on the
   reader, shown as a table of scans; the test on the file name makes two decisions, and each needs
   its own fact or justification.
+- 2026-12-28, fifth review: the example for the two decisions named the wrong one as the cause of
+  the lost check. It is now a table of three builds: the bare key carries the check, not the way
+  the source is read.

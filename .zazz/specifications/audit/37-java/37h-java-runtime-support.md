@@ -47,8 +47,7 @@ approval, and not part of this specification.
 **Why we need this.** Audit has support schedules for Node.js, Python and PHP and none for Java. A Java report on `stage`
 says nothing about a project that builds for Java 8 on a build that no longer gets fixes. The Java upgrade planner also
 needs the project's Java, because a migration can need a newer one (decision 17 of the
-[Java planner proposal](../../../proposals/audit-java-remediation-plan.md), which is on the branch of draft pull request
-#734 and not merged).
+[Java planner proposal](../../../proposals/audit-java-remediation-plan.md)).
 
 **What differs from Node.js.** Node.js has one publisher and one end date for each line. Java has one upstream project,
 OpenJDK, and many vendors that build from it, each with its own end date for a line. Section 2 has what the sources say.

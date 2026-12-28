@@ -13,8 +13,9 @@ vulnerable or protected".
 The first plan is in git at commit `e5306342e`. The new plan is written and not approved.
 The owner answered every open decision of the plan on 2026-12-28, and wants all of it worked on
 over the next days: "do cheap items first but we will do all". Contract 09 is written. Contract
-07 was written new and adopted, and is being corrected after its first review. Contract 08 is
-being redesigned. The contract of the first slice is not written yet. Nothing is built.
+07 was written new and adopted, and is held since its second review: it is not built before the
+launch. The seven other contracts of the first plan are not in the tree. The contracts of the
+first slices are being written. Nothing is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull
 request to `stage`. The implementation follows as a
@@ -83,8 +84,8 @@ cheap trial of the changed request.
   `scan-review-finding-reduction`.
 - **The launch of version 1.0.0.** Nothing waits for it.
   [The order of work](implementation-plan.md#the-order-of-work): two cheap items first, then the
-  first slice, contract 07 once its correction passes a fresh review, then the next moves of
-  track 1 and the items of track 2 as their trials justify them.
+  first slice, then the next moves of track 1 and the items of track 2 as their trials justify
+  them. Contract 07 is [held](implementation-plan.md#contract-07-is-held) until after the launch.
 - **A checked row with a proven origin may credit a protection**
   ([the rule](implementation-plan.md#the-rule-on-crediting); owner, 2026-12-28). No such row
   ships before the report says [what the Protected rests on](implementation-plan.md#what-a-protected-rests-on).
@@ -156,21 +157,18 @@ checked as right.
 | # | Specification | State |
 | ---: | --- | --- |
 | 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | First. Written, not approved, not built. [Three amendments](implementation-plan.md#the-existing-contracts) follow from this plan |
-| 20 | The table, the lookup, the ratchet and the command calls of Python | Track 1, the first slice. An [outline in the plan](implementation-plan.md#the-first-slice-the-command-calls-of-python). No contract is written |
-| 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). No contract is written |
+| 20 | The table, the lookup, the ratchet and the command calls of Python | Track 1, the first slice. An [outline in the plan](implementation-plan.md#the-first-slice-the-command-calls-of-python). Its contract is being written |
+| 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). The contract of 21 is being written |
 | 23 | The DOMPurify demonstration | Track 2. A trial comes first. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
-| 07 | [The origin proof for a PHP function name](07-php-builtin-proof.md) | Track 2. Written new and adopted by the owner on 2026-12-28. Its first review found three faults. Built once the corrected prototype passes a fresh review |
-| 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Track 2. Written for the first plan. A redesign is in progress |
-| 01 | [The table and the lookup](01-table-and-lookup.md) | Superseded by the first slice. A reference for the first checked rows |
-| 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Superseded. The list is not built |
-| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Returns in a slim form, by the owner's requirement: the saved reference on a record and the line of the report. To rewrite before the first checked crediting row |
-| 04 | [The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) | Deferred |
-| 05 | [The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) | Deferred |
-| 06 | [The two Encore rows](06-encore-rows.md) | Deferred |
+| 24 | What a Protected rests on: the saved reference on a record and the line of the report | Track 2. Required by the owner before the first checked crediting row. No contract is written |
+| 07 | [The origin proof for a PHP function name](07-php-builtin-proof.md) | Track 2. **Held on 2026-12-28** after its second review, and not built before the launch. [It reopens with a changed approach](implementation-plan.md#contract-07-is-held) |
 
-Contracts 01 to 08 were written for the first plan and still cite its sections. The plan lists
-[what each is now](implementation-plan.md#the-existing-contracts) and
-[the links that no longer resolve](implementation-plan.md#not-verified).
+**Seven contracts of the first plan are not in the tree:** 01 the table and the lookup, 02 the
+standard and the list of known exceptions, 03 the saved fields, 04 to 06 the Twig path, and 08
+the PHP builtins as rows. They were written for the replaced design, and were removed so that a
+reviewer reads what is being built. Each can be read in git at `75f739b9a`, under
+`.zazz/specifications/initiatives/scan-declared-facts/`. The plan says
+[what replaces each](implementation-plan.md#the-existing-contracts).
 
 ## Open decisions
 
@@ -192,13 +190,7 @@ equal output, and `DOMPurify.sanitize` from a row of a catalog for which the mod
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [01 — The table and the lookup](01-table-and-lookup.md) (a contract; superseded, not built) |
-| 2026-12-28 | [02 — The standard and the list of known exceptions](02-standard-and-known-exceptions.md) (a contract; superseded, not built) |
-| 2026-12-28 | [03 — The saved fields, both readers and the report](03-saved-fields-and-readers.md) (a contract; to rewrite in a slim form, not built) |
-| 2026-12-28 | [04 — The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) (a contract; deferred, not built) |
-| 2026-12-28 | [05 — The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) (a contract; deferred, not built) |
-| 2026-12-28 | [06 — The two Encore rows](06-encore-rows.md) (a contract; deferred, not built) |
-| 2026-12-28 | [07 — The origin proof for a PHP function name](07-php-builtin-proof.md) (a contract; written new and adopted on the same day, being corrected after its first review, not built) |
-| 2026-12-28 | [08 — The builtins of PHP that credit, as rows](08-php-builtin-rows.md) (a contract; being redesigned, not approved, not built) |
+| 2026-12-28 | [07 — The origin proof for a PHP function name](07-php-builtin-proof.md) (a contract; written new and adopted on the same day, then held; not built) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; the second plan of the day, not approved) |
+| 2026-12-28 | Seven contracts of the first plan, 01 to 06 and 08 (not in the tree; in git at `75f739b9a`) |

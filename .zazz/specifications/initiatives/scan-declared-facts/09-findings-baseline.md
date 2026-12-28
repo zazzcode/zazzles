@@ -2,7 +2,7 @@
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-09-findings-baseline`
 **Initiative:** [Declared facts](index.md), deliverable 09 of the
-[implementation plan](implementation-plan.md#phase-4--the-first-libraries-in-three-language-groups)
+[implementation plan](implementation-plan.md#findings-metrics)
 **Deliverable:** the measurement of the initiative: the one pass rule, the frozen protocol, the baseline of eight
 samples without a model and with one, the count of hard-coded names in the readers, the gap census script, the
 checkpoint procedure, and the test `TestDeclaredFactSamples` with its first cases
@@ -83,7 +83,7 @@ that no name of a library or a function is hard coded in a reader, has its own c
 | The sample fixtures | `TestDeclaredFactSamples` (**new**) with the first cases cut from samples, each with a synthetic twin |
 
 **No status changes.** This deliverable changes no product code. Its only diff under `scan/` is one test file and one
-fixture tree ([what the owner gets](implementation-plan.md#what-the-owner-gets-and-when), row 09).
+fixture tree ([the checkpoints](implementation-plan.md#the-checkpoints)).
 
 ## 1. Required reading
 
@@ -91,12 +91,12 @@ fixture tree ([what the owner gets](implementation-plan.md#what-the-owner-gets-a
   bind this change and its review.
 - The plan: [findings metrics](implementation-plan.md#findings-metrics), all its parts, with the two meanings of
   "false positive"; [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures);
-  [S11](implementation-plan.md#s11--existing-tests);
+  [no existing expectation is edited](implementation-plan.md#verification-and-review);
   [decisions 25, 31, 35 and 40 to 43](implementation-plan.md#decisions-for-the-owner);
   [the checkpoints](implementation-plan.md#the-checkpoints); [centralization](implementation-plan.md#centralization);
   [the licences of the samples](implementation-plan.md#the-licences-of-the-samples);
-  [what the owner gets](implementation-plan.md#what-the-owner-gets-and-when);
-  [what cannot be specified before a measurement](implementation-plan.md#what-cannot-be-specified-before-a-measurement).
+  [the scale](implementation-plan.md#the-scale-said-plainly);
+  [what is not verified](implementation-plan.md#not-verified).
   The plan is being ordered again around a small core. This contract cites its sections by name and depends on no
   order but one: 09 is first.
 - [Answer keys](../../../evaluation/answer-keys.md): **only its table of applications and pins.** The builder opens
@@ -150,7 +150,7 @@ again.
 7. **A case proves a number, and its twin proves the rule.** No case stands without a synthetic twin with other names
    and another shape.
 8. **No product code, no existing test, fixture or expectation is edited**
-   ([S11](implementation-plan.md#s11--existing-tests)).
+   ([the plan's verification](implementation-plan.md#verification-and-review)).
 9. **One pass rule.** The plan and every later contract cite
    [D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed). None states a rule of its own.
 10. **No deliverable adds a hard-coded name to a reader,** from the baseline on.
@@ -205,7 +205,7 @@ The script holds all but the pass rule as data in one place and prints one SHA-2
 digest** (**new**). Every output file carries it. `compare` refuses two files with different digests. The test
 `test_declared_facts_census.py` holds the digest as a literal. So a later deliverable that changes a pin, a gap kind
 or the identity edits an existing test, and that needs the owner's decision and the test change alert, by the rule
-that the repository has already ([S11](implementation-plan.md#s11--existing-tests)).
+that the repository has already ([the plan's verification](implementation-plan.md#verification-and-review)).
 
 The pass rule is text in this contract and on the results page. It is not in the digest and not in code, because
 most of its rules need a person. It changes only by an edit of this contract that the owner approves, and the plan
@@ -582,9 +582,9 @@ The census sees what gives `unknown` today. It does not see a credit that rests 
 expected gain is the withdrawal of such credits, so the baseline needs their number too.
 
 `credit-names.json` (**new**) lists the names that the initiative will move into rows or bind by an origin function:
-the names of [the plan's table of rows](implementation-plan.md#the-rows-by-package), the seven Twig names of
-[05](05-twig-names-leave-the-reader.md), the two of [06](06-encore-rows.md) and the 33 builtins of
-[08](08-php-builtin-rows.md). Each entry has the name, the language group, the package or the word `language`, the
+the names of [the plan's roadmap and ordered list](implementation-plan.md#track-1--the-roadmap), and the seven Twig names,
+the two Encore names and the 33 PHP builtins of the first plan's contracts 05, 06 and 08, which are not in the tree and can
+be read in git at `75f739b9a` under `.zazz/specifications/initiatives/scan-declared-facts/`. Each entry has the name, the language group, the package or the word `language`, the
 deliverable, and the place in the plan or the contract that it was taken from. No name comes from a key or from a
 sample.
 
@@ -610,7 +610,7 @@ give the exact number for a name that is a row, and every checkpoint shows both.
 **The packages behind the names.** For each sample and each package of `credit-names.json` that its manifest
 declares, the page has one line: declared with an exact version or with a range, and the version in the lock file or
 "not locked". The builder makes it by hand with recorded commands. It is the count that the plan asks 09 for
-([what cannot be specified before a measurement](implementation-plan.md#what-cannot-be-specified-before-a-measurement)):
+([the plan's limits of the census](implementation-plan.md#the-gap-census)):
 the candidates of a package without a locked version are the records that a rule on locked versions can cost.
 
 ### D-8 — Who reads a key

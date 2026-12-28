@@ -77,7 +77,8 @@ show why it is built.
      [#809](https://github.com/zazzcode/zazzles/issues/809) and the parts of
      [#860](https://github.com/zazzcode/zazzles/issues/860) and
      [#861](https://github.com/zazzcode/zazzles/issues/861) that
-     [contract 08](../specifications/initiatives/scan-declared-facts/08-php-builtin-rows.md) names.
+     contract 08 of the first plan named. That contract is not in the tree and can be read in git at
+     `75f739b9a` as `.zazz/specifications/initiatives/scan-declared-facts/08-php-builtin-rows.md`.
 3. **Improve the findings.** "The goal of this work is to improve our scan findings metrics", and
    "we have to demonstrate this new feature improves finding quality". True positives, the
    accuracy of Protected and false positives hold or improve on the sample applications.
@@ -197,14 +198,18 @@ first. The format is not in the list: [the owner decided it](#outcome).
 [the slice numbers of this page](#the-first-slice-and-the-trial). The plan has added decisions of
 its own, and it governs what is asked next.
 
+The numbers 04, 05, 06 and 08 in the column "State" are contracts of the first plan. They are not
+in the tree and can be read in git at `75f739b9a` under
+`.zazz/specifications/initiatives/scan-declared-facts/`.
+
 | # | State | Question | Recommendation | If yes | If no | Read first |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | **Open.** Blocks the core: 01, 02 and 08 | May a checked row credit a protection from code that the scanner did not read? | Yes | The seven crediting kinds are built. One sentence of `tracing.md` and one of `scan-design.md` are rewritten | The table holds only the three kinds that add a record. No slice of this plan is built as written | [Decision 1 in full](#decision-1-in-full-a-credit-from-code-that-was-not-read) |
+| 1 | **Answered 2026-12-28: yes,** under [the conditions of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-rule-on-crediting) | May a checked row credit a protection from code that the scanner did not read? | Yes | The seven crediting kinds are built. One sentence of `tracing.md` and one of `scan-design.md` are rewritten | The table holds only the three kinds that add a record. No slice of this plan is built as written | [Decision 1 in full](#decision-1-in-full-a-credit-from-code-that-was-not-read) |
 | 2 | Waits with 04 | Is the lock file of the project that owns a template enough proof for a name that has no import, such as a Twig function? | Yes | Slice 1 reads `composer.lock`. When two locked packages have a row for one name, there is no fact. A package without a row that registers the same name is a stated limit | A Twig function or filter of a package can never get a crediting row. Such names stay in the reader as known exceptions | [From a name to its package](#from-a-name-to-its-package) |
 | 3 | Waits with 04 | Must a crediting row of a package have a locked or exact version of the project, as a rule? | Yes | A row never credits on a range. What happens to the credits that a project without a lock file has today is decision 7 | A row credits whatever version the project has. The checked range of a row then means nothing | [The safety rule](#the-safety-rule) |
 | 4 | **Answered 2026-12-28: no.** The owner approved the smaller core, which starts with 09 | Is slice 1 the first thing to build: the table, the lookup, the reading of `composer.lock` and seven Twig rows, with no change of a status? | Yes. **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts) | A session builds it when #788 and #856 are merged | Nothing is built. The owner names another first step | [The first slice and the trial](#the-first-slice-and-the-trial) |
 | 5 | Waits with 04. The first kind of the core is `encodes` | May the kind `writes` be the first kind, although only the PHP reader has names for it today? | Yes | The contract of slice 1 records the exception, with the second reader that is expected | The first slice must be a kind with names in two languages, such as `encodes`. The Twig names stay in the reader | [`writes` in the plan](unread-code-facts-implementation.md#writes) |
-| 6 | **Open.** Blocks the core: 08 | May slice 1 add two lines to the existing test `TestArchitectureBaseline`, so that its report digest is taken without the two new saved fields? | Yes | The golden file of that test does not change, and no expectation changes | Slice 1 stops before it starts: how the table is saved needs another decision | [Slice 1 in the plan](unread-code-facts-implementation.md#slice-1-the-table-the-lookup-and-the-lock-file-proof) |
+| 6 | Waits with the first plan's 08 | May slice 1 add two lines to the existing test `TestArchitectureBaseline`, so that its report digest is taken without the two new saved fields? | Yes | The golden file of that test does not change, and no expectation changes | Slice 1 stops before it starts: how the table is saved needs another decision | [Slice 1 in the plan](unread-code-facts-implementation.md#slice-1-the-table-the-lookup-and-the-lock-file-proof) |
 | 7 | Waits with 05 | Shall the removal of the reader's own list for the seven names (slice 2) wait for the count of slice 1 and a decision of its own? | Yes | Slice 1 keeps today's credits. The owner then sees how many credits rest on a spelling alone, and decides slice 2 | Slices 1 and 2 are one change. A project without a lock file loses the credits of these seven names at once, without a count | [The first slice and the trial](#the-first-slice-and-the-trial) |
 | 8 | Waits with 06 | May slice 3 change two existing tests, in a draft of its own with the test change alert? | Yes | `TestTwigMarkupFunctions` and `TestTwigGeneratedPages` get a `composer.lock` in their files. The two Encore names become checked rows | The two names stay in `twigMarkupFunctions` for good, as a known exception | [Slice 3 in the plan](unread-code-facts-implementation.md#slice-3-the-two-encore-rows) |
 | 9 | Waits with 06 | May the source of `symfony/webpack-encore-bundle` be downloaded? | Yes | Slice 3 can check its two rows. Arm M of the trial has 30 names | Slice 3 cannot be built. The same as a no to decision 8 | [Slice 3 in the plan](unread-code-facts-implementation.md#slice-3-the-two-encore-rows) |
@@ -734,11 +739,15 @@ gave a low ceiling. The text below is the first recommendation, kept with its re
 design still serves the [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred)
 Twig path. Slice numbers on this page mean these deliverables of the plan:
 
-| Slice here | Deliverable of the plan | State |
+The deliverables 01 to 06 and 08 of this table are contracts of the first plan. They are not in
+the tree and can be read in git at `75f739b9a`. The second plan says
+[what replaces each](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts).
+
+| Slice here | Deliverable of the first plan | State |
 | --- | --- | --- |
-| 1 | 01, 02 and 03, with PHP builtins as the first rows. 04 has the Twig rows and `composer.lock` | 01 to 03 in the core. 04 deferred |
+| 1 | 01, 02 and 03, with PHP builtins as the first rows. 04 has the Twig rows and `composer.lock` | 01 to 03 superseded. 04 deferred |
 | 2, 3 | 05, 06 | Deferred |
-| 4 | 07, 08 | In the core |
+| 4 | 07, 08 | 07 held until after the launch. 08 waits for track 2 |
 | 5 | 10, 11 | Deferred |
 | 6 | 14, 15 | Deferred |
 | 7 | 16 | Deferred |

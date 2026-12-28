@@ -1,8 +1,11 @@
 # Declared facts 07 — The origin proof for a PHP function name
 
-**Status:** active. A track 2 contract, to be built before the v1.0.0 launch by the owner's decision of 2026-12-28:
-"adopt the fresh 07 and include it before launch". It was written from scratch on that day and replaces the earlier
-contract of the same name, which is in git before the commit that adds this one.
+**Status:** held on 2026-12-28, and not built before the v1.0.0 launch
+([the plan](implementation-plan.md#contract-07-is-held)). The second independent review of the corrected prototype
+found further forms in which a record is lost or appears, and it was the fourth review of this deliverable over two
+contracts, so the stop rule applies and the approach changes. The contract was written from scratch on that day, the
+owner adopted it ("adopt the fresh 07 and include it before launch"), and it replaces the earlier contract of the
+same name, which is in git before the commit that adds this one.
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-07-php-builtin-proof`
 **Initiative:** [Declared facts](index.md), item T2-5 of [track 2](implementation-plan.md#the-ordered-list). It needs nothing from track 1
@@ -682,6 +685,10 @@ and is no start gate.
 **Answered again by the owner on 2026-12-28, after the review and the corrections:** "yes to all four", on the
 lead's condition that the second independent review of the corrected prototype finds nothing that needs a change.
 OQ-1 to OQ-4 below are each accepted as recommended.
+
+**The condition of the second answer was not met (2026-12-28).** The second independent review of the corrected
+prototype found changes that are needed. So the acceptance does not stand, the contract is held, and the four
+questions are asked anew when it reopens.
 
 **OQ-1, for the owner: a project that declares a global function with the name of a PHP function.** PHP refuses a
 second global function of a name that it has, so this is a polyfill inside `if (!function_exists(…))`, in older

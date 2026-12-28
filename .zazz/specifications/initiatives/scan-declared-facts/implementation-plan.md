@@ -474,7 +474,7 @@ weak, as a control against a model that says "protected" to everything. That is 
 | The version | `packageVersion` and `exactVersion` in `xss_versions.go` already read the version that a file resolves to. No new lock-file reader is built |
 | The check against the real package | A script runs `sanitize` of both packages in Node on a small set of payloads. The source of the wrapper is read to show that its `sanitize` is DOMPurify's, with a window from `jsdom`. So the check needs the source of both packages, at the versions that vuln-nextjs locks |
 | The downloads | `dompurify`, `isomorphic-dompurify` and `jsdom` with what it needs are approved ([answered](#answered)), into the scratch folder |
-| The report | [What a Protected rests on](#what-a-protected-rests-on): the slimmed contract 03 lands with or before the first checked crediting row |
+| The report | [What a Protected rests on](#what-a-protected-rests-on): contract 24 lands with or before the first checked crediting row |
 
 **What is expected to move.** Not known before the trial. At most the two records.
 
@@ -515,7 +515,7 @@ out in the scan report why marked protected?", and then: "yes add that requireme
 It is in the HTML report, the text report and the saved JSON. So every record that rests on a
 row can be found if the row proves wrong.
 
-**So a slimmed contract 03 returns from "deferred".** It holds the saved reference on the record
+**So a slim contract returns in place of the first plan's 03,** as contract 24. It holds the saved reference on the record
 and the line of the report, and nothing that a first crediting row does not need: no summary of
 misses, no field for a proof that no row uses yet. It lands with or before the first checked
 crediting row, T2-1 or whichever comes first. A row that only adds a record, as in the first
@@ -545,13 +545,13 @@ column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
 | --- | --- | --- | --- | --- | --- |
-| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify) | 0 to 2, vuln-nextjs | The records are measured. **The mechanism is not shown:** the trial comes first | The trial, which is approved; then 20 and the slimmed 03 | New |
-| **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Not known. 29 Review records of vuln-nextjs and 11 of Juice Shop **name** such a call. That is no count of records that it blocks: by the reviewer's count, of 30 NoSQL records with such a gap 19 stopped at "Protection would rest on code the scanner did not follow itself" and 11 at a weak answer. A row removes neither by itself. The first is what the rule on crediting now allows for a checked row | The naming is measured on saved reports. What a row would do to a record was not tried | The trial of T2-1, the slimmed 03, and the proof that a name is the builtin | New |
+| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify) | 0 to 2, vuln-nextjs | The records are measured. **The mechanism is not shown:** the trial comes first | The trial, which is approved; then 20 and 24 | New |
+| **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Not known. 29 Review records of vuln-nextjs and 11 of Juice Shop **name** such a call. That is no count of records that it blocks: by the reviewer's count, of 30 NoSQL records with such a gap 19 stopped at "Protection would rest on code the scanner did not follow itself" and 11 at a weak answer. A row removes neither by itself. The first is what the rule on crediting now allows for a checked row | The naming is measured on saved reports. What a row would do to a record was not tried | The trial of T2-1, contract 24, and the proof that a name is the builtin | New |
 | **T2-3** | The control helpers: `nodeControlHelperGaps` skips a gap for `JSON.parse`, `includes` and `indexOf`, which can lead to Protected for a Mongoose `findById` | Unknown. If it is real, it is a wrong Protected, which is worse than a Review | Read in code by a reviewer. **Not reproduced by a scan.** The first step is a fixture that reproduces it | T1-7 for the names | New |
 | **T2-4** | Hidden names in JavaScript ([#808](https://github.com/zazzcode/zazzles/issues/808)): six forms of a name that is bound again and still trusted | None known on a sample. It repairs wrong credits | Stated by the issue. No sample is known to have a case | T2-2 uses its proof | New |
-| **T2-5** | The origin proof for a PHP function name ([#809](https://github.com/zazzcode/zazzles/issues/809)): is this name PHP's own at this call? **Adopted by the owner** | It withdraws wrong credits. No Review record | The cases of the issue and of two reviews | Nothing from track 1, and not 09 | [07](07-php-builtin-proof.md), rewritten and adopted on 2026-12-28. Its first review found three faults, and the corrected prototype is being proven |
-| **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4, T2-5 | [08](08-php-builtin-rows.md), being redesigned |
-| **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [04 to 06](#deferred), after rework |
+| **T2-5** | The origin proof for a PHP function name ([#809](https://github.com/zazzcode/zazzles/issues/809)): is this name PHP's own at this call? **Held, not before the launch** | It withdraws wrong credits. No Review record | The cases of the issue and of two reviews | Nothing from track 1, and not 09 | [07](07-php-builtin-proof.md), [held](#contract-07-is-held) after its second review. It reopens after the launch with a changed approach |
+| **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4, T2-5 | To write anew when it starts. The first plan's 08 is in git at `75f739b9a` |
+| **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [Deferred](#deferred). To write anew |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
 
@@ -586,26 +586,58 @@ scans. It works only where the source of the package is there to read.
 
 ## The existing contracts
 
-Contracts 01 to 08 were written for the first design. This table says what each is now, and what
-the lead does with the file. The least churn that leaves no false statement is a short status
-note at the top of each file.
+The first plan had nine contracts. Seven of them, 01 to 06 and 08, were written for the replaced
+design and are **not in the tree.** They were removed so that a reviewer of the pull request
+reads what is being built. Each can be read in git at `75f739b9a`, under
+`.zazz/specifications/initiatives/scan-declared-facts/`, with the file name of the table.
 
-| Contract | State now | What the lead does |
-| --- | --- | --- |
-| [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | **Stays.** Its pass rule D-5 is the only pass rule, and the owner approved its two parts | Three amendments, all decided: the names page is produced from `TestReaderNames`; the decided share is reported first and a fourth gain is added; and its links to this plan ([broken anchors](#not-verified)) |
-| [01 · The table and the lookup](01-table-and-lookup.md) | **Superseded** by the first slice. Its kinds, proofs and check script are a reference for the first `checked` rows | Status note. A new contract is written for the first slice |
-| [02 · The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | **Superseded.** The list of 462 places is not built: the unverified rows and the ratchet replace it. The rewritten sentences land with the first checked crediting row | Status note |
-| [03 · The saved fields, both readers and the report](03-saved-fields-and-readers.md) | **Returns, slimmed,** by the owner's requirement of 2026-12-28: [what a Protected rests on](#what-a-protected-rests-on). Only the saved reference on the record and the line of the report. It is tied to the first checked crediting row | Rewritten as a slim contract before T2-1 is built |
-| [04](04-twig-lock-proof.md), [05](05-twig-names-leave-the-reader.md), [06](06-encore-rows.md) · The Twig path | **Deferred,** as before. They rest on the design of 01 and need rework before they reopen | Status note |
-| [07 · The origin proof for a PHP function name](07-php-builtin-proof.md) | **Active.** Written new on 2026-12-28 and adopted by the owner: "adopt the fresh 07 and include it before launch". It is T2-5. It uses no table, waits for neither track 1 nor 09, and its base is `scan-declared-facts-plan`. Its first review found three faults: an import of PHP's own function is refused, records disappear, and a mock of a test changes results of production code. The fix is being proven on a prototype. It is built once the corrected prototype passes a fresh review, and the owner's acceptance of its four questions is asked again then | Nothing by this plan |
-| [08 · The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | **A track 2 contract** after the redesign in progress: T2-6. T1-4 moves the 33 names first with no change of behavior, so 08 only checks rows and repairs the two issues | The redesign takes T1-4 as its base |
+| Contract of the first plan | File at `75f739b9a` | State now | What replaces it |
+| --- | --- | --- | --- |
+| 01 · The table and the lookup | `01-table-and-lookup.md` | Superseded | Contract 20, the first slice. Its kinds, proofs and check script stay a reference for the first `checked` rows |
+| 02 · The standard and the list of known exceptions | `02-standard-and-known-exceptions.md` | Superseded. The list of 462 places is not built | The unverified rows and the ratchet. The rewritten sentences land with the first checked crediting row |
+| 03 · The saved fields, both readers and the report | `03-saved-fields-and-readers.md` | Superseded in this form | A new, slim contract for [what a Protected rests on](#what-a-protected-rests-on): the saved reference on the record and the line of the report. It is written before the first checked crediting row |
+| 04, 05, 06 · The Twig path | `04-twig-lock-proof.md`, `05-twig-names-leave-the-reader.md`, `06-encore-rows.md` | Deferred | Nothing yet. If the Twig path reopens, its contracts are written anew from this plan |
+| 08 · The builtins of PHP that credit, as rows | `08-php-builtin-rows.md` | Waits for track 2: T2-6 | Written anew from this plan when it starts. T1-4 moves the 33 names first with no change of behavior, so the new contract only checks rows and repairs the two issues |
+
+Two contracts are in the tree.
+
+| Contract | State now |
+| --- | --- |
+| [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | **Stays.** Its pass rule D-5 is the only pass rule, and the owner approved its two parts. Three amendments are decided: the names page is produced from `TestReaderNames`; the decided share is reported first and a fourth gain is added; and its text follows this plan where it still describes the first one |
+| [07 · The origin proof for a PHP function name](07-php-builtin-proof.md) | **Held on 2026-12-28. Not built before the launch.** [Why](#contract-07-is-held) |
+
+### Contract 07 is held
+
+The lead decided it on 2026-12-28, and the owner confirms it.
+
+- **What happened.** The contract was written new on 2026-12-28 and the owner adopted it: "adopt
+  the fresh 07 and include it before launch". The second independent review of its corrected
+  prototype did not come back clean. Its two repairs of the function index remove records in
+  some forms, for example a path record after `use function file_get_contents;` and a real file
+  disclosure through `highlight_file`. Records appear at arms where a recorder writes only when
+  a value is not encoded. Right credits of an outer PHP function are lost when an inner hidden
+  name gains the blocker. Three statements in the questions for the owner are untrue.
+- **The stop rule applies.** This was the fourth review of this deliverable, over two contracts,
+  and each found one more form of the same problem
+  ([nothing fragile](../../../standards/design-principles.md#4-nothing-fragile)). The approach
+  changes. The forms are not repaired one by one.
+- **The owner's acceptance of its four questions** rested on a clean second review. That
+  condition is not met, so the questions are asked anew when the contract reopens.
+- **What holding it costs.** It changes no record on any of 26 real PHP trees, so it does not
+  move the published comparison. As written it can lose a record on a project that imports PHP
+  functions.
+- **How it reopens, after the launch.** The starting point is the variant that the reviewer
+  tried: only `builtinFunction` reads the two repairs, and the 13 older call sites keep today's
+  index. It gave no difference from the base in 48,400 programs. The routes for names that are
+  not listed, the contract's issue I-1, probably come first. Every class of records that moves
+  is listed for the owner before a build.
 
 ## Deferred
 
 | What | Why | What reopens it |
 | --- | --- | --- |
-| The Twig path, 04 to 06 | It changes no status, or only withdraws credits | The baseline shows Twig pages on which a checked row would give a field its place, or [#864](https://github.com/zazzcode/zazzles/issues/864) is built |
-| The parts of 03 beyond the reference on the record and the line of the report | No row needs them yet | A row that needs one of them |
+| The Twig path, the first plan's 04 to 06 | It changes no status, or only withdraws credits | The baseline shows Twig pages on which a checked row would give a field its place, or [#864](https://github.com/zazzcode/zazzles/issues/864) is built |
+| The parts of the first plan's 03 beyond the reference on the record and the line of the report | No row needs them yet | A row that needs one of them |
 | Lock-file proofs beyond the version reading that exists | T2-1 does not need one | A crediting row for a name that no import binds |
 | A fact file of a scanned project | Later, as in the proposal | The owner asks for it |
 | The first plan's outlines 10 to 17 | Their content is in the roadmap and the ordered list above | — |
@@ -849,14 +881,14 @@ sample is scanned and counted, and never cut.
 | N-6 · The records that were never sent to the model | Yes: they are an effort of their own beside this one: the owner created the worktree `scan-issues-350-429`. 2026-12-28 |
 | N-7 · The decisions of contract 09 | "yes, agree to all of these": both meanings of "false positive" are reported; a separate evaluator on Opus reads the keys; the list of judged scans with its ceiling: the baseline, a repeat of three samples for the noise, one small scan for each change of track 2 that moves records, and none for track 1; `input_helper_unresolved` joins the gap kinds of the census; the pass rule in two parts. 2026-12-28 |
 | N-8 and N-9 · The order, and the trial | "do cheap items first but we will do all, we have a couple of days and this will run over night". The six requests of the trial are approved. Track 1 does not wait for the launch. 2026-12-28 |
-| Contract 07 | "adopt the fresh 07 and include it before launch", and on its four open questions "spec 07 - I agree with your recommendations". 2026-12-28. Its first review found three faults, so the acceptance of the four questions is asked again with the corrected contract |
+| Contract 07 | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review. The review was not clean, so [the contract is held](#contract-07-is-held) and the questions are asked anew when it reopens |
 | The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28 |
 
 ### Needed now
 
 Nothing is open today. The owner answered N-1 to N-9 on 2026-12-28. The next questions come
-with a contract: the open questions of contract 20, the four questions of contract 07 again
-after its correction, and each [decision that waits for track 2](#waiting-for-track-2).
+with a contract: the open questions of contract 20, the confirmation that
+[contract 07 is held](#contract-07-is-held), and each [decision that waits for track 2](#waiting-for-track-2).
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
 the spelling of a name said and one flag for the second list, so that all 28 names leave. No
@@ -870,7 +902,7 @@ Each is asked when its item starts, with the count that the baseline gives.
 - Must a crediting row of a package always have an exact version in a checked range? T2-1 assumes
   yes for its own rows.
 - Does a row of the language itself apply at any version of the language? T2-2 and T2-6.
-- The decisions of 08 on named and unpacked arguments.
+- How a row is found for a call with named or unpacked arguments, with T2-6.
 - The wording of the two rewritten sentences, with the first checked crediting row.
 - The first tag for a framework name, with T1-8, and the tags for entries, access rules and data
   models, with T1-10.
@@ -885,10 +917,10 @@ Each is asked when its item starts, with the count that the baseline gives.
 | 20 | T1-1 · The table, the lookup, the ratchet and the command calls of Python | To write first |
 | 21 | T1-2 · The module operations of JavaScript, and the key of two parts | To write |
 | 22 | T1-3 · The output libraries and template engines of JavaScript | To write |
-| 03 | The saved reference on a record and the line of the report: what a Protected rests on | To rewrite as a slim contract. Before the first checked crediting row |
+| 24 | The saved reference on a record and the line of the report: what a Protected rests on | To write as a new, slim contract. Before the first checked crediting row |
 | 23 | T2-1 · The DOMPurify demonstration, the rewritten sentences and the download rule | To write, after its trial |
-| 07 | T2-5 | Written and adopted. Being corrected after its first review |
-| 08 | T2-6 | Being redesigned by another writer |
+| 07 | T2-5 | Held. Reopened after the launch with a changed approach |
+| — | T2-6, the PHP rows | To write anew from this plan when it starts |
 | — | T1-4 to T1-11, T2-2 to T2-4, T2-7, T2-8 | Outlines. Each needs the count at its base before it is a contract |
 
 Numbers 10 to 19 are not used: the first plan gave them to outlines, and contract 09 and the
@@ -906,11 +938,12 @@ this will run over night".
 
 1. **The two cheap items, now:** the trial of T2-1 and the fixture that reproduces T2-3.
 2. **Contract 20, the first slice:** written, reviewed, then built.
-3. **Contract 07:** built once its corrected prototype passes a fresh review.
+3. **Contract 07 is not in this order.** It is [held](#contract-07-is-held) until after the
+   launch.
 4. **The next moves of track 1** in the order of [the roadmap](#track-1--the-roadmap): one
    reviewed pull request at a time, each with its proof that the output is byte-identical.
-5. **Items of track 2** as their trials justify them. The slimmed 03 comes before the first one
-   that credits.
+5. **Items of track 2** as their trials justify them. The slim contract for what a Protected
+   rests on comes before the first one that credits.
 
 Contract 09 gives the baseline. No move of track 1 waits for its judged part, because track 1
 needs no judged scan. Each move needs the counter of names, which contract 20 builds, and the
@@ -919,20 +952,18 @@ comparison of two offline runs, which `TestCompareApplications` gives today.
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
 | 20 · T1-1 | `scan-declared-facts-20-python-command-calls` | `scan-declared-facts-plan` | 13 | Its contract, reviewed | `TestPythonCommandCallShapes` unchanged. Equal output on the eight samples. `TestReaderNames` | 28 names are rows. No behavior differs |
-| 07 · T2-5 | `scan-declared-facts-07-php-builtin-proof` | `scan-declared-facts-plan` | As 07 states | A fresh review of the corrected prototype | As 07 states | A project function is no builtin |
 | 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As 09 states | Its three amendments | Its counts are the same twice | The baseline exists. No behavior differs |
 | 21 · T1-2 | `scan-declared-facts-21-js-module-operations` | The branch of 20 | 8 | 20, reviewed | Its test on the base. Equal output | 30 more |
 | 22 · T1-3 | `scan-declared-facts-22-js-output-libraries` | The branch of 21 | 10 | 21, reviewed | The same | About 30 more |
-| 03, slimmed | `scan-declared-facts-03-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it | A record can name its row. No status differs |
-| 23 · T2-1 | `scan-declared-facts-23-dompurify` | The branch of 03 | 14 | Its trial, 20, 03 | The two records of vuln-nextjs, and no other record moved | The first `checked` rows, and the report says what the Protected rests on |
+| 24 · What a Protected rests on | `scan-declared-facts-24-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it | A record can name its row. No status differs |
+| 23 · T2-1 | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | Its trial, 20, 24 | The two records of vuln-nextjs, and no other record moved | The first `checked` rows, and the report says what the Protected rests on |
 
 - **Review before stacking.** A branch is the base of the next one only after its review passes
   are done and their findings resolved
   ([review before stacking](../../../standards/pr-process.md#review-before-stacking)).
 - **20 owns the shared types.** Later slices add tables and at most one method, and never change
   the meaning of `Get`.
-- **07 and 20 share no file.** They are siblings on the plan branch and are built one after the
-  other.
+- **Contract 07 has no branch in this stack** while it is held.
 - **Backing out** a slice of track 1 is a revert of one pull request: the reader's own table
   comes back, and no saved output ever differed.
 
@@ -950,7 +981,7 @@ scope, acceptance or review shape.
 - **The first checked crediting row is the first change that a user sees.** The report then says
   [what a Protected rests on](#what-a-protected-rests-on), and
   [interpreting results](../../../../docs/scan/interpreting-results.md) explains that line. The
-  slimmed 03 owns both.
+  Contract 24 owns both.
 - **T2-1 changes the texts of its two packages.** The repair forms for the two packages in the
   XSS catalog say today that the scanner does not read the version of `dompurify`. T2-1 updates
   those texts and the matching [analysis guide](../../../../docs/scan/analysis/README.md), and a
@@ -1000,16 +1031,8 @@ holds: when a third review finds one more form of the same problem, the approach
   row name was run for the first slice only.
 - **#350 and #429 were read by their titles only.**
 - **Why the 14 records of vuln-symfony moved** was not bisected. #788 is the likely cause.
-- **Anchors of the first plan that the other files cite and that no longer resolve.** In the
-  contracts: `#the-core-to-build-now`, `#what-the-core-is`, `#what-the-core-changes-in-the-contracts`,
-  `#the-state-after-the-pivot`, `#s1--the-types` to `#s11--existing-tests` except S12,
-  `#08-is-two-pull-requests`, the seven headings of the form `#0n--…`, `#the-combined-check`,
-  `#what-is-measured-before-and-after`, `#phase-4--the-first-libraries-in-three-language-groups`,
-  `#the-rows-by-package`, `#what-cannot-be-specified-before-a-measurement` and
-  `#what-the-owner-gets-and-when`. In the two proposals: `#the-core-to-build-now`,
-  `#the-state-after-the-pivot`, `#what-moved-since-the-proposal`,
-  `#what-the-core-changes-in-the-contracts`, `#s1--the-types`, `#s9--the-standards-wording` and
-  `#the-baseline-the-checkpoints-and-the-pass-rule`. The lead has those files updated or noted.
+- **The broken links of the first draft are repaired.** No tracked file of the initiative or of
+  the two proposals points at a removed contract or at a heading of the first plan.
 
 ## The five questions
 
@@ -1058,12 +1081,12 @@ holds: when a third review finds one more form of the same problem, the approach
 | **A row is `checked` on a weak check** | The record of the check names how, and the check script is committed | The reviewer of track 2 |
 | **A wrong Protected from a checked row** | Rule A2 of 09: no known weakness becomes Protected | The evaluator |
 | **A row proves wrong after it shipped** | Every record that rests on it names it in the saved JSON and in the report, so all of them can be found. No crediting row ships without that | A person who reads a report, and whoever corrects the row |
-| **Track 1 is done and no finding improved** | It is the stated expectation. The two cheap items come first, and contract 07 runs beside the first slice | The owner, at the first judged checkpoint |
+| **Track 1 is done and no finding improved** | It is the stated expectation. The two cheap items come first | The owner, at the first judged checkpoint |
 | **The count of names falls because names moved somewhere the counter does not read** | The counter reads every Go file of the reader packages and the files that they embed | The reviewer |
 
 ## Scope and next decisions
 
-**Excluded.** A change of behavior in track 1. Lock-file readers. The parts of 03 that no row
+**Excluded.** A change of behavior in track 1. Lock-file readers. Saved fields that no row
 needs yet. A list of known exceptions as a page. The Twig path. A fact file of a scanned project.
 The records that were never sent to the model, which
 [#350](https://github.com/zazzcode/zazzles/issues/350) and
@@ -1089,10 +1112,10 @@ The first plan numbered 45 decisions. Their text is in git at `e5306342e`.
 | 2, 3, 39 | Waiting for track 2: versions and proofs |
 | 12, 14, 26 | Waiting for track 2: the wording, with T2-1 |
 | 13, 15, 16, 21, 25 | No longer needed: there is no list of known exceptions, the count is a generated file, and the review shape is this plan's |
-| 6, 17 | Asked again with the slimmed 03 |
+| 6, 17 | Asked again with contract 24 |
 | 22, 45 | No longer needed: T1-4 moves the saved word as data, with equal output |
-| 23, 44 | Waiting for track 2, with 08 |
-| 24, 36, 37 | Replaced by the four open questions of the rewritten 07, which the owner answered |
+| 23, 44 | Waiting for track 2, with T2-6 |
+| 24, 36, 37 | Replaced by the open questions of the rewritten 07, which are asked anew when it reopens |
 | 38 | Waiting for track 2: the meaning of the check of an encoding row |
 | 5, 7, 8, 9, 20 | Deferred with the Twig path |
 | 11 | Later, as before |

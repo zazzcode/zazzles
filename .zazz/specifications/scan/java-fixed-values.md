@@ -495,9 +495,9 @@ a branch that runs and is dropped.
 2026-12-27: build the rule and make no record behind a branch that cannot run ("Yes, build it"); Java first. Still the
 owner's to decide after this step is measured: methods of a fixed string (Decision 7), and the order of steps B and C.
 
-**For the owner to confirm:** the owner approved "a name has a fixed value when every way to that place gave it the
-same value". Decision 2 is narrower since review pass 2: a name that is assigned again is never fixed. It settles less
-and never more, and costs nothing on the three samples.
+2026-12-28: the owner confirmed the narrower rule of Decision 2. The first approval was "a name has a fixed value when
+every way to that place gave it the same value". Since review pass 2 a name that is assigned again is never fixed. It
+settles less and never more, and costs nothing on the three samples.
 
 2026-12-28: the owner approved, after review pass 3, "the test of a loop is never settled; a fixed string has a length
 bound", and a fourth review pass.
@@ -548,7 +548,7 @@ assigns it. The account of assignment sites, its clauses for `finally` and lambd
 (Decision 6) and the conversions of assignments are gone. A `switch` with a label is read like any `switch` (Decision 4).
 The join after `assert` stays, for the reason in Decision 4. The results file has declarations in place of assignments. The
 owner approved "every way to that place gave the same value"; this narrower rule settles less and never more, and its cost
-on the samples is none; **for the owner to confirm**.
+on the samples is none. The owner confirmed it on 2026-12-28.
 
 2026-12-28. After review pass 3 (two rocks, one pebble), with the owner's approval. Decision 6: the test of a loop is never
 settled, because the walk goes through a loop once and its two states stand for every round; a `do` that is always true had
@@ -560,3 +560,6 @@ they were before this work, and `flow_test.go` is not changed. Acceptance steps 
 treated like a Unicode escape, because Java ends a line there and the grammar does not. Question 5, Decision 4, acceptance
 steps 0, 1 and 3 and the stated limits say that a record can go with a branch that cannot run when its value arrives only by
 a way that the walk does not follow. The rule for a settled test is unchanged.
+
+2026-12-28. The owner confirmed the narrower rule of Decision 2 and the loop rule of Decision 6. The marks "for the owner
+to confirm" are gone. Nothing else changes.

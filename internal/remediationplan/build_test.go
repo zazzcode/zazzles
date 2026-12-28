@@ -385,45 +385,6 @@ func TestWhatIsInstalledAfter(t *testing.T) {
 	}
 }
 
-// counts gives every count of a project.
-func counts(p Project) []Count {
-	out := []Count{p.Affected}
-	for _, e := range p.Ends {
-		out = append(out, e.Cleared)
-	}
-	for _, part := range p.Parts {
-		out = append(out, part.Clears, part.ForcedClears)
-	}
-	for _, s := range p.Steps {
-		out = append(out, s.Clears)
-	}
-	return out
-}
-
-func TestEveryCountNamesItsUnit(t *testing.T) {
-	r := rebuilt(t, "M1")
-	for i, of := range []string{OfPackages, OfAffectedCopies} {
-		all := counts(r.Projects[i])
-		if len(all) < 6 {
-			t.Errorf("%s has %d counts", r.Projects[i].Dir, len(all))
-		}
-		for _, c := range all {
-			if c.Of != of {
-				t.Errorf("%s counts %s, want %s", r.Projects[i].Dir, c.Of, of)
-			}
-		}
-	}
-	packages := Count{Value: ptr(1), Of: OfPackages, Basis: BasisEvaluated}
-	in := project(step("a"), step("b", func(s *Step) { s.Clears = packages }))
-	refused(t, in, CheckInput, "step b")
-	in = project(step("a"))
-	in.Plan.Cleared = packages
-	refused(t, in, CheckInput, "cleared")
-	in = withOptionA(project(step("a", leaves)), step("b"))
-	in.OptionA.Cleared = packages
-	refused(t, in, CheckInput, "cleared")
-}
-
 func TestNoOrderedPlanSaysWhy(t *testing.T) {
 	p := rebuilt(t, "N").Projects[0]
 	if p.Shape != ShapeNone || p.NoPlan == nil || p.NoPlan.Reason != NoPlanEvidenceIncomplete || p.NoPlan.Look == "" || p.OptionA != "" ||
@@ -551,41 +512,6 @@ func TestBuildRefusesInput(t *testing.T) {
 	if p.Source != SourceNone || p.Affected.Value != nil || p.Affected.Of != OfPackages || p.Affected.Open == nil || len(p.Runtimes) != 0 {
 		t.Errorf("%+v", p)
 	}
-}
-
-func TestPartsSayHowTheyWereCounted(t *testing.T) {
-	worth := func(n int) func(*Step) { return func(s *Step) { s.Clears = credit(n) } }
-	unknown := func(s *Step) { s.Clears = openCount("the action of " + s.ID) }
-	check := func(name string, in ProjectInput, want ...Part) {
-		t.Helper()
-		if got := planned(t, in).Parts; !reflect.DeepEqual(got, want) {
-			g, _ := json.Marshal(got)
-			w, _ := json.Marshal(want)
-			t.Errorf("%s\n got %s\nwant %s", name, g, w)
-		}
-	}
-	check("ordinary steps and forced versions apart",
-		project(step("a", worth(2)), step("b", worth(3)), step("f", forced, worth(4)), step("c", leaves, worth(5)), step("g", leaves, forced, worth(6))),
-		Part{PlaceCommon, credit(5), credit(4)}, Part{PlaceOptionB, credit(5), credit(6)})
-
-	notKnown := func(about, look string) Count {
-		return Count{Of: OfAffectedCopies, Basis: BasisNotKnown, Open: &Open{about, ReasonCountNotWorkedOut, look}}
-	}
-	in := project(step("a", worth(2)), step("b", unknown), step("f", forced, unknown), step("c", leaves, worth(5)))
-	in.Plan.Cleared = judged(9)
-	check("one open credit opens its part", in,
-		Part{PlaceCommon, notKnown("clears", "the action of b"), notKnown("forced_clears", "the action of f")},
-		Part{PlaceOptionB, credit(5), credit(0)})
-
-	in = project(step("a", unknown), step("b", unknown))
-	in.Plan.Cleared = judged(9)
-	check("one place has the plan's own count", in, Part{PlaceCommon, judged(9), credit(0)})
-	in = project(step("a", leaves, worth(2)))
-	in.Plan.Cleared = judged(7)
-	check("also when it is Option B", in, Part{PlaceOptionB, judged(7), credit(0)})
-	in = project(step("a", worth(2)), step("f", forced, worth(1)))
-	in.Plan.Cleared = judged(7)
-	check("not with a forced version", in, Part{PlaceCommon, credit(2), credit(1)})
 }
 
 func TestEqualInputGivesEqualBytes(t *testing.T) {

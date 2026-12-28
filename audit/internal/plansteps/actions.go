@@ -1,0 +1,169 @@
+package plansteps
+
+import (
+	"fmt"
+	"path"
+	"slices"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
+)
+
+const planActions = "plan.actions["
+
+// action is one action of the consolidated plan. held says that a row, a member or a step has it.
+type action struct {
+	facts.PlanAction
+	source string
+	held   bool
+}
+
+// step is the ID of the step that is made from the action alone.
+func (a action) step() string { return a.Action + ":" + a.Location }
+
+// nextStep is a step that Audit names for a copy that the plan leaves open.
+type nextStep struct {
+	facts.RecommendationStep
+	entry facts.RecommendationCopy
+}
+
+func newPlanner(s Source) *planner {
+	p := &planner{Source: s, of: remediationplan.OfPackages}
+	if s.CopiesComputed {
+		p.of = remediationplan.OfAffectedCopies
+	}
+	if s.Candidates == nil || s.Candidates.Plan == nil {
+		return p
+	}
+	for i, a := range s.Candidates.Plan.Actions {
+		p.actions = append(p.actions, action{PlanAction: a, source: fmt.Sprintf("%s%d]", planActions, i)})
+		p.raises = p.raises || a.Action == actionRuntime
+	}
+	for _, entry := range s.Candidates.Plan.Remaining {
+		for _, step := range entry.NextSteps {
+			p.next = append(p.next, nextStep{step, entry})
+		}
+	}
+	return p
+}
+
+// declares says whether an edge is a declaration in a manifest of the project.
+func declares(e facts.Edge) bool { return e.From == "" && e.Manifest != "" }
+
+// manifest is the path of a declaration's file from the root of the target. An edge has it from the
+// project's folder.
+func (p *planner) manifest(e facts.Edge) string { return path.Join(p.Dir, e.Manifest) }
+
+// movesDeclared says whether an action moves a declared dependency's own copy.
+func movesDeclared(a facts.PlanAction) bool {
+	return a.Target != "" && (a.Declaration != "" || slices.ContainsFunc(a.Selectors, declares))
+}
+
+// need says what the plan saved about the runtime of an action's release.
+func (p *planner) need(a facts.PlanAction) need {
+	switch {
+	case !p.raises || a.Prerequisite == "":
+		return need{state: remediationplan.RuntimeMet}
+	case a.PrerequisiteReason == "":
+		return need{state: remediationplan.RuntimeNeeded}
+	case a.PrerequisiteReason == "current_runtime_unknown":
+		return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeNotStated}
+	}
+	return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeRequirementUnknown}
+}
+
+// fromActions makes the steps of a project whose installed copies are not known. The plan judged
+// them together, so it has a count and no single action has one.
+func (p *planner) fromActions() (remediationplan.Count, string) {
+	// Only the dependency that a recommendation is about has its declared text in its action.
+	declared := map[string][]string{}
+	for _, a := range p.actions {
+		if a.Declaration != "" && a.Target != "" {
+			for _, id := range a.Recommendations {
+				declared[id] = append(declared[id], a.step())
+			}
+		}
+	}
+	for i := range p.actions {
+		a := &p.actions[i]
+		switch {
+		case a.Action == actionRuntime:
+			a.held = true
+			p.raise(a.source, a.Target)
+		case a.Target != "":
+			a.held = true
+			s := p.actionStep(*a)
+			if a.Declaration == "" {
+				s.Needs = following(a.Recommendations, declared)
+			}
+			p.steps = append(p.steps, s)
+		}
+	}
+	unbalanced := p.carryRest(nil)
+	covered := 0
+	if p.Candidates.Plan != nil {
+		covered = len(p.Candidates.Plan.Covered)
+	}
+	return p.count(covered, remediationplan.BasisEvaluated), unbalanced
+}
+
+func (p *planner) actionStep(a action) made {
+	kind := remediationplan.KindRefresh
+	if a.ManifestEdit {
+		kind = remediationplan.KindChange
+	}
+	s := p.newStep(a.step(), a.source, kind, a.Package)
+	s.recommendations = a.Recommendations
+	line := p.line(a.ChangeSize, a.Current)
+	if movesDeclared(a.PlanAction) {
+		s.Line = line
+	}
+	s.move(a.Package, a.Current, a.Target, line)
+	for _, e := range a.ManifestEdits {
+		s.Edits = append(s.Edits, remediationplan.Edit{File: p.manifest(e), Value: e.Name, Before: e.Range, Target: a.Target})
+	}
+	switch {
+	case len(s.Edits) > 0:
+	case a.ManifestEdit:
+		s.Edits = []remediationplan.Edit{{File: p.Manifest, Value: a.Package, Before: a.Declaration, Target: a.Target}}
+	default:
+		s.Edits = []remediationplan.Edit{{File: p.Lockfile, Value: a.Package, Before: a.Current, Target: a.Target}}
+	}
+	p.waits(&s, p.need(a.PlanAction), "", a.Package+" "+a.Target)
+	s.Clears = p.openCount(inPlan + a.source)
+	return s
+}
+
+// carryRest gives each action that no step holds to the first step that shares its recommendation:
+// a step that changes a declaration, else another. Where a removal took the place of that change,
+// the action is not applied. An action that edits a manifest is never a side effect of another
+// step. It returns the first action that is left.
+func (p *planner) carryRest(replaced []string) string {
+	for i := range p.actions {
+		a := &p.actions[i]
+		if a.held {
+			continue
+		}
+		shares := func(s made) bool { return !a.ManifestEdit && common(s.recommendations, a.Recommendations) }
+		at := slices.IndexFunc(p.steps, func(s made) bool {
+			return shares(s) && s.Kind == remediationplan.KindChange && s.Forced == remediationplan.ForcedNo
+		})
+		if at < 0 && common(replaced, a.Recommendations) {
+			continue
+		}
+		if at < 0 {
+			at = slices.IndexFunc(p.steps, shares)
+		}
+		if at < 0 {
+			return fmt.Sprintf("%s%s: no step has the %s of %s", inPlan, a.source, a.Action, a.Package)
+		}
+		s := &p.steps[at]
+		s.move(a.Package, a.Current, a.Target, p.line(a.ChangeSize, a.Current))
+		p.waits(s, p.need(a.PlanAction), "", a.Package+" "+a.Target)
+	}
+	return ""
+}
+
+func common(a, b []string) bool {
+	return slices.ContainsFunc(a, func(id string) bool { return slices.Contains(b, id) })
+}

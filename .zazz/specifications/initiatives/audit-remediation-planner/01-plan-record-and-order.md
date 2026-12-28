@@ -9,7 +9,7 @@ code that makes Audit's rows and plan actions into steps
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one deliverable, one branch, one pull request
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
-**Drafted:** 2026-12-28 (model: Opus)
+**Drafted:** 2026-12-28 (model: Opus) · **State:** in build since 2026-12-28; draft pull request to come
 **Run log:** `.zazz/ephemeral/audit-remediation-planner-run-log.md`, section "01" · **Tracking:** the run log only
 **Implementation:** one lead; [section 5](#5-agent-implementation-rules) says what it may delegate
 
@@ -914,3 +914,26 @@ the reviewer nor an earlier fixer). Before approval and before any build. The nu
 |---|---|---|---|
 | 4 | R6, R8, OQ-3 | R6 alone says on what a forced version stands, and a unit does not ask for itself or what stands on it. OQ-3 names the usual case | R8 said the place in its own words, and they did not fit when a common step waits |
 | 6 | "If the owner decides otherwise" | A row for R | OQ-1 points to the table for every row that blocks 01 |
+
+**2026-12-28, the build** (two builders, model: Opus). No rule R1 to R14, no field and no word of a closed set changed.
+What the page left open, or what the code and the fresh evidence showed, was read as follows.
+
+| Section | Reading | Reason |
+|---|---|---|
+| R2, R3 | An ordinary step of Option B that needs a common forced version is refused with `needs` | It is the third limit of "The shape and the places agree". A run over random plans showed that it was placed |
+| D-4, from rows | The declaration that a plan action moves is found by its manifest and name, and the manifest path is joined with the project's folder | *Code:* an action names it from the project's folder, a row from the root. juice-shop's `frontend` showed it: without the join `ws` did not follow `ethers` |
+| D-4, from rows | An action that edits a manifest and has no row is a failed balance, never a move of another step. One that shares its recommendation only with a forced version is a move of that | The first would hide a lost upgrade. The second has no other step |
+| D-4, a member is split | Between versions, never within one | The ID of a part is made of its versions, and the saved credits lead to a version |
+| D-4, from plan actions | A "declared step" is one whose action has a declared text. An action without a target is a move, as in the rows | A child that a manifest also declares is not what the recommendation is about. Two such actions can have one location, so an ID made from it would not be unique |
+| D-4, `judged_with_whole_plan` | Said when a step **of the plan** leaves its line or may leave it. Next steps do not count | Audit judged a next step with the plan in place, and not with the other next steps. In capital only next steps leave their line, so no step says it |
+| D-4, "`runtime`" | A step whose move waits for the runtime waits too | The need would be lost with the action |
+| D-1, runtime | `line` has the form of the suggested line: 22.x beside 26.x, 3.9.x beside 3.15.x | The saved value is a version, such as the floor 22.0.0 |
+| D-2 | `digest_unbalanced` is asked only of a project whose copies were computed. `no_step_found` needs an evaluation without a saved reason; with one it is `evidence_incomplete` | The limit is one for the run, and a PHP project beside it has no rows. An evaluation that lacked evidence cannot say that nothing is there |
+| D-4, balance | Beside the sums, a credit must be equal to the number of copy IDs that the row names and cut | The credit of a declared row stands in no other sum |
+| Fixtures, vuln-symfony | The new run has 23 steps, covers 23 of 30 packages, and two steps have a requirement that is not known. Step 0 saw 22, 22 and one | The facts of the table hold |
+| 7, criterion 23 | The shared test reads the saved plans of the samples | The table is held in one place |
+
+**Halt condition 5, open for the owner.** The build needs one added line in an existing test, which section 3 does not name.
+`TestNoForbiddenImports` (`audit/cli/safety_test.go`) lists the shared packages that `./audit/...` may import, and
+`internal/remediationplan` is not in the list. Until it is, criterion 19 does not hold: `go test ./...` fails in this one test.
+The test was not changed. *Recommendation:* add the package to the list; the assertion stays exact, as for `internal/mavenlayout`.

@@ -1,0 +1,2 @@
+{"dir":".","ecosystem":"npm","manifest":"package.json","lockfile":"package-lock.json","audited":true,"copies_computed":true,"affected":58}
+{"dir":"frontend","ecosystem":"npm","manifest":"frontend/package.json","lockfile":"frontend/package-lock.json","audited":true,"copies_computed":true,"affected":11}

@@ -59,6 +59,9 @@ type Ecosystem struct {
 	ReaderFix bool
 	// Versions reads and orders versions.
 	Versions *VersionScheme
+	// VersionLine is set when a version states its line: by the rules of the ecosystem, a release with
+	// the same major number, or below 1.0 the same minor number, stays compatible.
+	VersionLine bool
 }
 
 // VersionScheme is how the versions of an ecosystem are read and ordered.
@@ -78,16 +81,16 @@ const javaInventory = "--java-inventory"
 // ecosystems is the one table of ecosystems. The rows without tools are recognized and not audited.
 var ecosystems = []Ecosystem{
 	{Name: EcosystemNPM, OSV: "npm", PackageURL: "npm", Lockfile: "package-lock.json", Tools: []string{"npm"}, AuditCommand: "npm audit",
-		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions, VersionLine: true},
 	{Name: EcosystemPNPM, OSV: "npm", PackageURL: "npm", Lockfile: "pnpm-lock.yaml", Tools: []string{"pnpm"}, AuditCommand: "pnpm audit",
-		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions, VersionLine: true},
 	{Name: "python", OSV: "PyPI", PackageURL: "pypi", Tools: []string{"pip-audit", "osv-scanner"},
 		Manifest: "requirements.txt", Feed: "pip", Registry: "PyPI", KeepsFailed: true, Versions: semanticVersions},
 	// Yarn is never run: OSV-Scanner reads its lockfile.
 	{Name: EcosystemYarn, OSV: "npm", PackageURL: "npm", Lockfile: "yarn.lock", Tools: []string{"osv-scanner"},
-		Manifest: "package.json", Feed: "npm", Registry: "npm registry", KeepsFailed: true, Versions: semanticVersions},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
 	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
-		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions},
+		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
 	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},
 		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
 	{Name: EcosystemGradle, Display: "Gradle", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},

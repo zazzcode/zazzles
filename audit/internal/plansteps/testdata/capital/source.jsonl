@@ -1,0 +1,2 @@
+{"dir":".","ecosystem":"python","manifest":"requirements.txt","lockfile":"requirements.txt","audited":true,"copies_computed":false,"affected":3}
+{"dir":"frontend","ecosystem":"yarn","manifest":"frontend/package.json","lockfile":"frontend/yarn.lock","audited":true,"copies_computed":true,"affected":94}

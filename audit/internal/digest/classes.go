@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // classify decides each row's class by the ladder, and builds the set rows.
@@ -191,7 +193,7 @@ func (b *projectBuilder) codeChange(r *row, u *Usage) *CodeChange {
 	}
 	cc := &CodeChange{}
 	switch {
-	case b.eco() == "python":
+	case !model.EcosystemOf(b.eco()).VersionLine:
 		cc.Hint, cc.Reasons = hintUnknown, []string{"versioning_not_semantic"}
 	case r.own.change == "" || r.own.change == changeUnknown:
 		cc.Hint, cc.Reasons = hintUnknown, []string{"change_size_unknown"}

@@ -177,6 +177,11 @@ func refactorChange(size, current string) bool {
 	return major == "0"
 }
 
+// LeavesLine reports whether a change of the given size, from the current version, leaves its
+// line. It is asked only where an ecosystem's versions state one. A size that is not known gives
+// no answer, so a caller asks for that first.
+func LeavesLine(size, current string) bool { return refactorChange(size, current) }
+
 // annotateChanges sets each action's and step's change size, and marks the changes that need
 // a refactor specification: a change of an application declaration, an override or a parent
 // upgrade that crosses a major (or a 0.x minor). A child moved inside its parent's own range

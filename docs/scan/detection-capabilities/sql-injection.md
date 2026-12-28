@@ -30,9 +30,13 @@ code was skipped.
 
 A local variable counts only when its declaration gives it such a value and nothing in the method assigns it again,
 not even the same value. Method parameters, fields, results of calls such as `"ABC".charAt(1)`, `null`, floating
-point, `var` and every file with a Unicode escape are not worked out. In all these cases both branches are followed.
+point, `var` and every file with a Unicode escape or a carriage return without a line feed are not worked out. In all these cases both branches are followed.
 The test of a loop is never worked out: the body of `while (false)` is followed, and so is the code behind `while (true)`.
 A string longer than 4,000 bytes is not worked out either.
+
+A record can go together with a branch that cannot run, although the value reaches the call: when it arrives only by a
+way that the reader does not follow, such as a later round of a loop, a field, a collection or `StringBuilder.append`.
+The gap `java_branch_not_walked` marks the test, so check the code around it.
 
 A value that leaves the method through another class, a superclass,
 a field or a collection is not followed, and neither is `StringBuilder.append`. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,

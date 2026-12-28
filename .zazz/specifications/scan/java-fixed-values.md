@@ -102,10 +102,15 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
    for a method, one place where a test ends a branch. No order of statements, no test of a loop, no types beyond the declared
    type of a local; no fixed fields, results of calls, `null`, floating point, arrays or objects. Lost: tests that
    depend on those, and on a name that is assigned again.
-5. **How it fails.** *Not settled when it could be:* both branches are walked, a record stays, as today.
+5. **How it fails**, in three ways. *Not settled when it could be:* both branches are walked, a record stays, as today.
    *Settled wrongly:* a branch that runs is dropped and a weakness can lose its record. That is the worst
    error, so it has its own check: the generated test runs every program for real and fails when a call that
    runs has no record (acceptance step 0). A person sees it too: each settled test leaves a note in the report (Decision 11).
+   *Settled rightly, and a record goes all the same:* the branch that cannot run was the only reason why the parent
+   build had a record for a value that does arrive, by a way that the walk does not follow: a later round of a loop, a
+   field, a collection, `StringBuilder.append`. The same code without that branch has no record in the parent build
+   either. This is accepted ([stated limits](#stated-limits)): a record kept alive through a branch that cannot run is
+   the kind of false record that this step removes.
 
 ## Decisions
 
@@ -131,8 +136,16 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
      at scopes, because this can only leave a value open.
    - **The text must be what the compiler reads.** Java turns a Unicode escape into its character before it reads
      anything else, also inside a comment: `// \u000a n = 5;` is an assignment. The walk does not do that
-     translation. So in a file that has a backslash followed by `u` anywhere, no name is ever fixed and no test
-     is settled. BenchmarkJava-test has no such file; WebGoat-test and VulnerableApp-test have two together.
+     translation. Java also ends a line at a carriage return without a line feed (JLS 3.4), and the grammar reads
+     on to the line feed: `// note<CR> n = 9;` is an assignment too. So in a file that has a backslash followed by `u`,
+     or a carriage return without a line feed, anywhere, no name is ever fixed and no test is settled. Line ends of
+     both characters (CRLF) change nothing. BenchmarkJava-test has no such file; WebGoat-test and VulnerableApp-test
+     have two with an escape together, and none with a lone carriage return.
+     - *Checked for more of the same,* on the control characters and on space and format characters, with the grammar
+       and with Java 25: none of the others ends a `//` comment for Java, also not form feed, Ctrl-Z, `U+0085`, `U+2028`
+       or `U+2029`. Java ignores some characters inside a name,
+       such as `U+200D`; the grammar does not read a file with one, so nothing is settled there.
+     - *Gives up:* every fixed value in such a file, wherever the character stands.
    - The declared type is one of the eight above, written as the keyword, `String` or `java.lang.String`. `var`,
      `Object`, `Integer`, `CharSequence` and an array give none. The declaration converts as Java does
      (`byte b = (byte) 200` is -56).
@@ -172,8 +185,11 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
    test, when `constant` gives `true`, the false state is ended, and the reverse. `if`, `?:`, `&&`, `||` and `!`
    follow without a line of their own. The test of a loop is left out (Decision 6). One repair comes with it: a conditional
    expression joins only the arms that can run.
-   - *No way may be lost.* A settled test drops code, so the walk must know every other way to that code. Two
-     statements hid one. A `switch` with a label was skipped whole; now the statement behind a label is walked like any
+   - *No way may be lost.* A settled test drops code, so the walk must know every other way to that code. This is a
+     promise about code that runs: a call that runs is walked, and a value that arrives there by a way that the walk
+     follows is in its record. It is no promise that each record of the parent build stays. When a value arrives only
+     by a way that the walk does not follow, a record that stood on the dropped branch goes ([question 5](#the-five-questions)).
+     Two statements hid a way. A `switch` with a label was skipped whole; now the statement behind a label is walked like any
      statement, so the walk sees its `break`, `continue`, `return` and `yield`, and the calls and inputs in it. An
      `assert` was walked as if it always ran; what follows it is now the join of not running, a true test, and a
      false test with its message. Both keep the gap `java_statement_unread`.
@@ -310,6 +326,10 @@ collections; the other languages; the questions to the decision model; any saved
      allowed in a record and not required. (3) The test of a loop can have either answer in every round, also when the
      source fixes it. What arrives in one round with either answer must be in the record, because the one walk
      stands for every round. The interpreter runs up to three rounds.
+   - **What it excuses:** a record with the gap `java_loop_unresolved` may lack an input that arrives only in a later
+     round, as before this step. So the test does not see an input that the parent build recorded through a branch that
+     cannot run ([stated limits](#stated-limits)). A call without any input in its record cannot occur here, because
+     of the witness.
    - **It also generates:** `assert` with an assignment, run with assertions on and off; loops, blocks and `switch`
      statements with a label, and jumps to them from inside, also from a `switch` with a label; a marked call behind a
      test on numbers in the update of a `for`; a method that calls itself with a number that counts.
@@ -329,7 +349,8 @@ collections; the other languages; the questions to the decision model; any saved
      `++` or a compound assignment, also to the same value; a local declared without a value; `2147483647 + 1 > 0`;
      division by zero; `a == b` on two strings; `(byte) 200 > 0`; a `switch` that falls from the equal label into the
      group with the input; a `switch` without default and without an equal label; two boxed `Integer`; a field in the
-     test; a Unicode escape in a comment, a string or a character of the file; a guarded pattern above the equal label
+     test; a Unicode escape in a comment, a string or a character of the file; a carriage return without a line feed
+     anywhere in the file; a guarded pattern above the equal label
      of a `switch`; the input in the arm of `?:` that runs.
    - *Record stays, the forms of review passes 1 and 2:* a fixed argument of an entered method, also in a recursion with
      a counter, past the depth limit, through `C.this`, a static name, `new C()`, an anonymous or local class and a
@@ -347,6 +368,9 @@ collections; the other languages; the questions to the decision model; any saved
    - *No record:* the same sum as `long`; a computed `char`; a default arm that is not selected;
      `i > 5 && (bar = param) != null` with `i = 1`; `1 << 33 == 2`; a lambda that reads a fixed name; the arm of `?:`
      that cannot run; a test in the update of a `for` on a number that nothing assigns.
+   - *No record, a stated limit held as it is:* a value of a later round of a loop, and a value in a field, beside a
+     branch that cannot run and passes the same input on. Each has the note, and each stands beside the same code
+     without that branch, which has no record either.
    - *No record and no note:* an escape inside a name, as in `s\u0069ze = 9;`. The grammar does not read it, the
      file gets `java_syntax_error` and is not walked, as before this work (`TestJavaFixedValuesEscapedName`).
    - Each row also with other names and, where it applies, as `if`, `?:` and `switch`. As the test of a loop each row keeps its record.
@@ -364,7 +388,10 @@ collections; the other languages; the questions to the decision model; any saved
    - A row that the grammar does not read is named in the test, and the test fails when that list changes. Today
      it is one row, `0_17`: the grammar takes no underscore directly after the leading zero. A file with such a
      literal is not walked at all, so `constant` is never asked.
-3. **Nothing lost.** Every existing test passes unchanged, except the five files of the generator. A report is
+3. **What is checked as not lost.** No sink of a weak case of a sample loses its record (step 4). No probe of review
+   passes 1 to 3 has a record in the parent build and none here. The exception is the one in
+   [stated limits](#stated-limits): a record that the parent build had only through a branch that cannot run.
+   Every existing test passes unchanged, except the five files of the generator. A report is
    compared with the report of the parent build on the same sample commit. VulnerableApp-test: byte-identical.
    WebGoat-test: identical once the entries of kind `java_branch_not_walked` are taken out of `gaps`; report
    their number and places (prototype: one settled test, `challenge1/Assignment1.java:37`).
@@ -405,6 +432,28 @@ review pass 2 changed no byte of the three reports.
 
 ## Stated limits
 
+- **A record can go with a branch that cannot run, although the value arrives.** The walk does not follow a value into a
+  later round of a loop, a field, a collection or `StringBuilder.append`. Where the parent build has a record for such a
+  call, it can be only because the branch that cannot run passes the same input on. That record goes:
+
+  ```java
+  String where = "id = 0"; boolean raw = false; int n = 0;
+  while (n++ < 2) {
+    if (raw) { where = a; }                                 // cannot run
+    stmt.executeQuery("SELECT * FROM t WHERE " + where);    // round 2 gets a
+    where = a;
+  }
+  ```
+
+  ```java
+  boolean direct = false; this.held = a;
+  stmt.executeQuery("SELECT * FROM t WHERE " + (direct ? a : this.held));
+  ```
+
+  Without the dead branch neither has a record in the parent build. Review pass 4 found it in 15 hand-written probes, 6
+  with a loop and 9 with a builder, list, map, array or field, and confirmed four forms on Java 25. In 150,000 generated
+  programs 44 call arguments lack an input that the parent build records and that arrives. In the loop forms
+  `java_loop_unresolved` goes with the record, so only `java_branch_not_walked` is left, at the test.
 - A name that is assigned again is never fixed, also when every way gives it the same value, and also when the
   assignment is to another variable of that name in a lambda or a local class.
 - A settled test drops code, so it rests on the walk knowing every way to that code (Decision 4). Every kind of
@@ -453,9 +502,13 @@ and never more, and costs nothing on the three samples.
 2026-12-28: the owner approved, after review pass 3, "the test of a loop is never settled; a fixed string has a length
 bound", and a fourth review pass.
 
+2026-12-28: after review pass 4, "Fix and run pass 5": both findings are fixed, the first one by stating the limit and
+not by changing the rule. The fifth review pass exceeds the limit of four by the owner's word.
+
 ## Review
 
-Review tier: Standard, by the owner, because a wrong fixed value hides a finding. At least two passes, at most four. A pass asks: can a branch that runs be dropped (a name that something assigns, a way that the walk does not know,
+Review tier: Standard, by the owner, because a wrong fixed value hides a finding. At least two passes, at most four; a fifth is allowed by the owner
+(2026-12-28). A pass asks: can a branch that runs be dropped (a name that something assigns, a way that the walk does not know,
 overflow, conversion, `switch` with falling groups); is each fixed result what Java gives; does everything
 outside the stated types stay not fixed; does the generated test fail for each broken rule; are the other
 samples unchanged.
@@ -502,3 +555,8 @@ settled, because the walk goes through a loop once and its two states stand for 
 lost the value that a later round carries out. Decision 3: a fixed string has the length bound of the walk; before, each
 line could double it. Decision 11: no note at the test of a loop, so the five rows of `TestJavaValueWalk` are again what
 they were before this work, and `flow_test.go` is not changed. Acceptance steps 0, 1 and 3 and the stated limits follow.
+
+2026-12-28. After review pass 4 (two pebbles), by the owner's decision. Decision 2: a carriage return without a line feed is
+treated like a Unicode escape, because Java ends a line there and the grammar does not. Question 5, Decision 4, acceptance
+steps 0, 1 and 3 and the stated limits say that a record can go with a branch that cannot run when its value arrives only by
+a way that the walk does not follow. The rule for a settled test is unchanged.

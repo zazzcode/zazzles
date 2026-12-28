@@ -48,7 +48,7 @@ The same lookup later serves `htmlspecialchars` in PHP, `escape-html` in JavaScr
 | A person who reads a report | A credit from library code names its row, its package and its version. A missing credit says why: no lock file, a version outside the range, two packages |
 | The owner | Fewer wrong credits: a project function with the name of a builtin no longer gets the builtin's protection ([#809](https://github.com/zazzcode/zazzles/issues/809)), and a wrong fact is found by the check of its row before it ships. Fewer safe records in Review, where a checked row gives a field its place back |
 | A person who adds support for a library | A few lines of data and a check, in place of reader code. A generated page lists every row for a person who does not read Go |
-| A reviewer | One list of every place that credits today without a proof. No place may be added to it |
+| A reviewer | One list of every place that credits today without a proof. Its first part is closed. Its second part, for what no kind of the table can hold, grows only with a justified specification |
 
 ## Limits
 

@@ -223,9 +223,8 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
     each on a loaded machine; the report shrinks from 61 MB to 54 MB.
 
 11. **A settled test leaves a note.** For each test that the walk settles, the report gets one gap `java_branch_not_walked`
-    at the test, once for a place: "On a way to this Java test its answer is fixed in the source. The branch that cannot
-    run on that way is not walked." With Decision 2 the answer is the same on every way; the wording is the careful one of
-    review pass 1.
+    at the test, once for a place: "Java test has a fixed answer in the source. The branch that cannot run is not walked."
+    With Decision 2 the answer is the same on every way to the test, so the plain wording is true.
     For a `switch` it stands at the selector. It is a gap in the plain sense: code that was not walked. It goes into the
     report's list `gaps`, as `java_call_unread` does for a call that is not entered, and adds no field and no reader rule.
     It is not among the limits of any record: the record of the dropped branch does not exist, and a record of the

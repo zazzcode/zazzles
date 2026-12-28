@@ -393,7 +393,7 @@ func (f *flow) settle(test *sitter.Node, yes, no *flow) {
 // noteSettled leaves a note where code is not walked because it cannot run. It is no
 // limit of a record: the code that runs is read as before.
 func (f *flow) noteSettled(test *sitter.Node) {
-	f.gap("java_branch_not_walked", test, "On a way to this Java test its answer is fixed in the source. The branch that cannot run on that way is not walked.")
+	f.gap("java_branch_not_walked", test, "Java test has a fixed answer in the source. The branch that cannot run is not walked.")
 }
 
 // entries says which groups the selector of a switch can enter directly, and

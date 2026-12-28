@@ -33,7 +33,7 @@ func checkFixed(t *testing.T, body string, records int, notes []string) {
 		for _, g := range r.Gaps {
 			if g.Kind == fixedNote {
 				at = append(at, src[g.At.StartByte:g.At.EndByte])
-				if !strings.HasPrefix(g.Detail, "On a way to this Java test its answer is fixed") {
+				if !strings.HasPrefix(g.Detail, "Java test has a fixed answer in the source") {
 					t.Error(g.Detail)
 				}
 			}

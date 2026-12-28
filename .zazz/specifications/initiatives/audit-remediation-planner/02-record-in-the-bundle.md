@@ -37,8 +37,9 @@ the Agent (04) need one file that both can read, and a way to see that a copy of
 
 `audit run`, `ingest`, `enrich` and `report` write `remediation-plan.json` at the top level of the run folder: one file
 for a repository, with a part for each project. `audit query validate` builds it again from the saved files. It refuses
-one that differs from what the same build writes, and says so when another build wrote it. The schema `zazzles.audit.remediation-plan/v1` is published. An old folder without the file reads as
-before. This is [checkpoint 1](implementation-plan.md#the-checkpoints).
+one that differs from what the same build writes, and says so when another build wrote a record that differs. The schema
+`zazzles.audit.remediation-plan/v1` is published. An old folder without the file reads as before. This is
+[checkpoint 1](implementation-plan.md#the-checkpoints).
 
 ## 1. Required reading
 
@@ -97,11 +98,11 @@ slice of its own. It would publish a contract that no command writes.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks | `stage` after its merge |
 |---|---|---|---:|---|---|---|
-| 02 | `planner-02-bundle-record` | `stage` after 01 | 36 | 01 merged with [the rows that it took over](#where-the-sources-and-the-code-disagree); [OQ-1](#10-open-questions) approved; decisions C, G and L of the plan | Criteria 1 to 23 | Checkpoint 1: every run writes the record; report, digest and Agent unchanged |
+| 02 | `planner-02-bundle-record` | `stage` after 01 | 37 | 01 merged with [the rows that it took over](#where-the-sources-and-the-code-disagree); the decisions that [block 02](implementation-plan.md#answer-before) | Criteria 1 to 23 | Checkpoint 1: every run writes the record; report, digest and Agent unchanged |
 
 **The number is from a sketch, not from the build.** `tools/prsize` counted a throwaway repository with the files below:
-35 counted, 27 fixtures, 1 mirror. Review pass 1 added one guide and four fixtures, which were added by hand: **36 counted,
-31 fixtures, 1 mirror.**
+35 counted, 27 fixtures, 1 mirror. Added by hand since: review pass 1, one guide and four fixtures; review pass 2, one guide
+and the 11 files of a copied folder. **37 counted, 42 fixtures, 1 mirror.**
 
 | Path | | Reason |
 |---|---|---|
@@ -117,8 +118,9 @@ slice of its own. It would publish a contract that no command writes.
 | `audit/internal/schema/schema_test.go` | **Modified, existing test** | One name in one list ([OQ-1](#10-open-questions)) |
 | `audit/schema/zazzles.audit.remediation-plan.v1.schema.json`, and its copy in `docs/audit/schema/` | New | The published schema |
 | `audit/testdata/remediation-plan/ThreatByte/`, `DVWA/`, `README.md` | New | Two small real folders, and how they were made ([no path of a person](#rows-4-7-and-8-on-real-folders)) |
+| `audit/testdata/remediation-plan/node-ordering/` | New | A copy of the folder of `agent-intake`, which [no test writes](#what-guards-the-number) |
 | `audit/testdata/remediation-plan/expected/1/` | New | The record's bytes for three folders under algorithm 1 |
-| Nine guides | Modified | [User guides](#user-guides) |
+| Ten guides | Modified | [User guides](#user-guides) |
 | `.zazz/architecture/README.md`, `sca-design.md` | Modified | The package map; the list of files of a run folder |
 | This page, [`index.md`](index.md), [the root index](../../index.md) | Modified | State |
 
@@ -234,7 +236,8 @@ same constant. It guards a reader against a wrong file. The largest input of 01'
 
 ### D-4 — How `validate` proves it
 
-**Decision.** `validatePlan` follows `validateEvidence` and runs after it. The first step that fails ends it:
+**Decision.** `validatePlan` follows `validateEvidence` and runs after it. **It compares first, and asks for the build only
+when the bytes differ.** This list is the one place that states the order. The first step that decides ends it:
 
 1. No file: no line.
 2. Read a regular file inside the folder and within the limit, as JSON.
@@ -243,29 +246,42 @@ same constant. It guards a reader against a wrong file. The largest input of 01'
    later algorithm may have a new word.
 5. The published schema in current mode, also in a legacy folder, since only today's code writes the file. A file that
    fails step 2 or this one: invalid, `plan_invalid`.
-6. `identity.build` against the build that runs. Different: valid, with the notice `plan_other_build`.
-7. `identity.inputs` and `identity.facts_sha256` against the folder. Different: valid, with the notice `plan_stale`.
-8. Build the record again and compare the bytes. Equal: **no line**. Different: invalid, `plan_mismatch`.
+6. Build the record again, with the saved record's own `identity.build` in place of the build that runs, and compare the
+   bytes. Equal: **no line**, whichever build wrote it. When the building gives an error: invalid, `plan_not_rebuilt`.
+7. Different, and a digest in `identity.inputs` is not the folder's: valid, with the notice `plan_stale`.
+8. Different, and `identity.build` is not the build that runs: valid, with the notice `plan_other_build`.
+9. Different, and `identity.facts_sha256` differs: valid, with the notice `plan_stale`.
+10. Else: invalid, `plan_mismatch`.
+
+*Why this order.* The digests of files do not depend on code, so they are asked before the build. The facts do, so they are
+asked after it. *Why the build is not asked first:* no release number is set today, so two builds are the same only at the
+same commit. Each stored folder would say "not proven" after a change of documents, a stale record would not be called
+stale, and a changed target would have the notice that every honest record has.
 
 An invalid record exits 3 and the report goes to standard error, as for any invalid file. The three notices each carry
 `fix`: "audit report writes it again". `plan_other_build` also carries `written_by`, the version and revision that the
 record names. The schema gives the revision its form, and the version passes `model.CleanText`.
 
 **What a difference means.** `plan_mismatch` is said only when the same build, the same `algorithm` and the same named
-evidence give other bytes. Its text is "remediation-plan.json differs from what this build writes from the same evidence".
-It never says that somebody changed the file. *Why:* the record's bytes rest on shared code that nobody thinks of as the
-plan. This has happened to the replay check of today: commit `18f2d1de3` changed one regular expression in
-`audit/internal/model/clean.go`, one advisory title came out otherwise, and since then the bundle of vuln-symfony is refused
+evidence give other bytes. A changed target in a record of another build gives `plan_other_build`: the record differs,
+and nobody can say from the bytes whether the code or a person did it. The text of `plan_mismatch` is
+"remediation-plan.json differs from what this build writes from the same evidence". It never says that somebody changed
+the file. *Why:* the record's bytes rest on shared code that nobody thinks of as the plan. This has happened to the
+replay check of today: commit `18f2d1de3` changed one regular expression in `audit/internal/model/clean.go`, one
+advisory title came out otherwise, and since then the bundle of vuln-symfony is refused
 ([traced](../../../evaluation/audit-remediation-planner-step-0.md#the-three-refused-bundles)). Nobody had touched it.
 
 #### What guards the number
 
 The rule "`algorithm` goes up whenever the same saved evidence gives other bytes" needs a test that fails when it is
-forgotten. **`TestPlanBytesChangeOnlyWithAlgorithm`** makes the record of three committed folders (`ThreatByte`, `DVWA`, and
-`node-ordering` of `agent-intake`, which has rows), with a fixed build, and compares the bytes with
-`expected/<algorithm>/<folder>.json`. When they differ, or when there is no file for the number, it fails with "the bytes
-changed: raise `algorithm`".
+forgotten. **`TestPlanBytesChangeOnlyWithAlgorithm`** makes the record of three committed folders under
+`audit/testdata/remediation-plan/` (`ThreatByte`, `DVWA` and `node-ordering`, which has rows), with a fixed build, and
+compares the bytes with `expected/<algorithm>/<folder>.json`. When they differ, or when there is no file for the number,
+it fails with "the bytes changed: raise `algorithm`".
 
+- **The input of this test never changes.** `node-ordering` is a **copy** of the folder of `agent-intake`, and no other test
+  writes it. The original would not do: `TestAgentIntakeBundlesCurrent` makes it again whenever the evaluator changes. The
+  record holds the evaluator and two digests, so its bytes would then change though no rule of the plan did.
 - `-update` writes files for a **new** number and refuses to write over an existing one. So a later slice adds a folder,
   such as `expected/2/`, and changes no saved output.
 - The files of an older number stay. The case `another algorithm` reads one.
@@ -308,7 +324,7 @@ Decision G of the plan. **It holds, and one existing test changes all the same.*
 | `agentEvidence` (`maven_agent_fixture_test.go`), `TestAgentIntakeBundlesCurrent`, `manifestFiles` | Select files by name or by the manifest. No effect |
 | The walks for secrets (`release_age_policy_test.go`, `publisher_advisories_test.go`), `bundleSize`, `treeDigest` | Include the new file. They pass |
 | `TestReplaceClearsRaw`, `TestDeterministic`, `TestReportCommand` | Named files. No effect |
-| `TestGoldensValidate`, `TestLifecycleLegacyBundles`, `TestPublisherLockedEntries` | Walk `audit/testdata`; the last one reads the new `composer.lock`. They take up the two new folders by themselves and pass |
+| `TestGoldensValidate`, `TestLifecycleLegacyBundles`, `TestPublisherLockedEntries` | Walk `audit/testdata`; the last one reads the new `composer.lock`. They take up the three new folders by themselves and pass, because each of them [replays](#rows-4-7-and-8-on-real-folders) |
 | `TestPublishedSchemasMatchEmbedded` | Compares the two schema folders. It passes when both have the file |
 
 **Rejected:** a digest in `run.json`. It changes the run schema and saved manifests, and is the weaker proof.
@@ -343,10 +359,11 @@ an equal copy in `docs/audit/schema/`. `TestPublishedSchemasMatchEmbedded` keeps
 | Damaged JSON, or over the limit, or a link | `invalid`, `plan_invalid`, "is not one JSON document", "exceeds its … limit", "is not a regular file …" | 3 | Writes it new. A link is refused, as for every managed file | `damaged`, `too large`, `link` |
 | JSON that fails the schema, such as an unknown field | `invalid`, `plan_invalid`, the pointer and the rule, such as `/projects/0/shape: …` | 3 | Writes it new | `breaks the schema` |
 | Same build, algorithm and evidence, other bytes | `invalid`, `plan_mismatch`, "remediation-plan.json differs from what this build writes from the same evidence" | 3 | Writes it new | `changed` |
-| Written by another build of the same algorithm, whether its bytes would differ or not | `valid`, notice `plan_other_build`, with `written_by` and `fix` | 0 | Writes it new | `another build` |
+| Written by another build of the same algorithm, and equal but for the build that it names | No line | 0 | Writes it with its own build | `another build, equal bytes` |
+| Written by another build of the same algorithm, other bytes, also with a changed target | `valid`, notice `plan_other_build`, with `written_by` and `fix` | 0 | Writes it new | `another build, other bytes` |
 | Future version | `invalid`, `plan_version_unsupported`, "remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1" | 3 | Writes it new, as `v1` | `future version` |
 | Another algorithm | `valid`, notice `plan_algorithm_differs` | 0 | Writes it new | `another algorithm` |
-| Made from other evidence: another digest in `inputs`, or other facts with equal `inputs` | `valid`, notice `plan_stale` | 0 | Writes it new | `stale`, `stale facts` |
+| Made from other evidence: another digest in `inputs`, whichever build wrote it, or other facts with equal `inputs` and the same build | `valid`, notice `plan_stale` | 0 | Writes it new | `stale`, `stale, another build`, `stale facts` |
 | Rebuilding gives an error | `invalid`, `plan_not_rebuilt`, the error | 3 | Takes it away, says why, and ends with 3 | `cannot be rebuilt` |
 | One project cannot be placed | No line. The record says `plan_not_placed` for it | 0 | Equal bytes | `TestOnePlanMissingIsSaid` |
 | No `raw/` | The error `missing` for `raw/run.json`, as today | 3 | Leaves it: "not checked against the evidence" | `TestPlanWithoutRawIsNotChecked` |
@@ -369,10 +386,10 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 4 | 01, D-4: facts "of its header" | The adapter takes `CopiesComputed` and the affected count from the digest's header | *Code:* both are missing after an unbalanced digest, and the count is 0 for ThreatByte | 02 fills them as in D-2. The fields of `plansteps.Source` stay, and 01 defines them; `Affected` means packages when copies were not computed |
 | 5 | 01, D-1 | `revision` and `evaluator` are required values | Folders without them exist: every `agent-intake` folder has no revision, `inventory-bundle` no evaluator | They can be `null`, in 01 too |
 | 6 | 01, D-2 | `recommendations_not_computed` for a run without the option | *Code, trial:* a Maven project has no evaluation even **with** the option (`candidates: "unsupported"` in `findings.json`). The advice "run with `--remediation-facts`" would be wrong there | 01 has the reason `evaluation_unsupported`, read from the saved status, and 03 has its sentence |
-| 7 | Plan, trace | A record changed by hand fails | Only when nothing in its `identity` and `algorithm` was changed. One whose build, `algorithm` or `inputs` were changed too gets a notice | D-4: a reader that plans uses the record that it built itself. The plan's trace has the rows |
-| 8 | Plan, user guides | Four pages | `manifest.md`, `commands.md`, `rules/evidence.md` and `troubleshooting.md` also speak of the files or of what the commands write | Eight pages; review pass 1 added `guides/ci.md` for the exit code |
+| 7 | Plan, trace | A record changed by hand fails | Only when nothing in its `identity` and `algorithm` was changed. One whose build, `algorithm`, `inputs` or facts were changed too gets a notice | D-4: a reader that plans uses the record that it built itself. The plan's trace has the rows |
+| 8 | Plan, user guides | Four pages | `manifest.md`, `commands.md`, `rules/evidence.md` and `troubleshooting.md` also speak of the files or of what the commands write | Eight pages; for the exit code review pass 1 added `guides/ci.md`, and review pass 2 `docs/automation.md` |
 | 9 | Draft of 03, D-2 | The record gets `run.generated_at` | It changes at each replay, like row 2 | 03 has `run.assessed_at` from `candidate_assessed_at` in `run.json`. *Trial:* equal in four of four replays |
-| 10 | Plan | About 25 counted files | 35 in the sketch, 36 after review pass 1 | The slice table, here and in the plan |
+| 10 | Plan | About 25 counted files | 35 in the sketch, 36 after review pass 1, 37 after review pass 2 | The slice table, here and in the plan |
 
 ### The five questions
 
@@ -400,7 +417,8 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 
 **Halt, and tell the owner, when:**
 
-1. OQ-1 is not approved, or 01 merged without rows 3 and 5 of the table of differences.
+1. A decision that [blocks 02](implementation-plan.md#answer-before) has no answer, or 01 merged without rows 3 and 5 of
+   the table of differences.
 2. Any other existing test or saved output changes, or a file outside section 3 is needed.
 3. A replay of unchanged evidence gives other bytes, or a condition on an ecosystem seems necessary.
 4. A real folder gives an error of `Build` or `plan_not_placed`. Report the folder; do not add a case for it.
@@ -415,7 +433,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 3 | The bytes follow D-3: compact, no HTML escape, one line feed, `[]` for an empty list. `--pretty` changes nothing. `Decode` of `Encode` gives the same record | `TestSavedForm` (shared package); case in `TestPlanRecordReplays` |
 | 4 | Each state of [the table](#the-states-of-a-bundle) has the result, reason or notice, text and exit code that stand there | `TestPlanStates` and the tests named there |
 | 5 | An old folder prints the same `validate` output as before; `report` then gives it a record with the evaluator that it names (10 for `legacy10`, 11 for `pre-target`) and the build that runs, and changes no byte of `dependencies.jsonl` | `TestOldBundlesGetARecord` |
-| 6 | **Two consumers disagree.** One target is changed in the saved record: `validate` refuses it. One target is changed in a row, with its digest in `run.json` corrected and the old record kept: it is `plan_stale`. With the digest in `inputs` corrected too: `plan_mismatch`. `report` repairs each | `TestPlanReadersDisagree` |
+| 6 | **Two consumers disagree.** One target is changed in the saved record: `validate` refuses it. One target is changed in a row, with its digest in `run.json` corrected and the old record kept: it is `plan_stale`. With the digest in `inputs` corrected too: `plan_mismatch`. The stale case holds also when another build wrote the record. `report` repairs each | `TestPlanReadersDisagree` |
 | 7 | When `Build` returns an error, no record is there, an older one is gone, standard error has one line `plan: not written: …`, the command ends with 3, and all other files are those of the same run without the failure. In a run whose threshold is met it is 3 too | `TestPlanNotWrittenIsSaid` |
 | 8 | With `digest_unbalanced` in a repository with an npm and a PHP project, npm has the reason and no steps, also when it is not the project that failed. PHP keeps its plan | `TestUnwrittenDigestShowsNoSmallerPlan` |
 | 9 | `AffectedCopies` equals the header's flag and count for each project whose digest was written, in every folder under `audit/testdata` that has one | `TestAffectedCopiesEqualTheHeader` |
@@ -432,7 +450,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 20 | `go test ./... -count=1`, `go test -race ./audit/cli ./internal/remediationplan`, vet, format, `docguard` and `mdlint` are clean | Commands |
 | 21 | **One of two projects cannot be placed.** The record is written, that project says `plan_not_placed`, the other has the plan that it has alone, standard error names the project, and the exit code is that of the run without the failure | `TestOnePlanMissingIsSaid` |
 | 22 | The bytes of three committed folders equal `expected/<algorithm>/`. With one byte changed and the same number the test fails with "the bytes changed: raise `algorithm`", and `-update` writes over no file | `TestPlanBytesChangeOnlyWithAlgorithm` |
-| 23 | No file under `audit/testdata/remediation-plan/` holds `/Users/`, `/home/`, a Windows user folder or the home folder of who runs the test | `TestPlanFixturesNameNobody` |
+| 23 | No file under `audit/testdata/remediation-plan/` holds `/Users/`, `/home/`, a Windows user folder or the home folder of who runs the test. **Each of the three folders there replays** with `ingest --raw` | `TestPlanFixturesNameNobody`; `TestLifecycleLegacyBundles` (exists), whose output names the three folders |
 
 ## 7. Test strategy
 
@@ -449,7 +467,9 @@ the report's summary line belongs to 04, and grows in 05 and 07.
 |---|---|
 | The comparison with the rebuilt bytes | `TestPlanStates`, `TestPlanReadersDisagree` |
 | The comparison of `inputs` · of `facts_sha256` | `TestPlanStates` (`stale`, `stale facts`), and the existing `TestQuerySchemaAndValidate` |
-| The comparison of the build | `TestPlanStates` (`another build`) |
+| The comparison of the build | `TestPlanStates` (`another build, other bytes`) |
+| The record is built with the saved build, not with the one that runs | `TestPlanStates` (`another build, equal bytes`) |
+| The digests of `inputs` are asked before the build | `TestPlanStates` (`stale, another build`) |
 | The algorithm is read before the closed schema | `TestPlanStates` (`another algorithm`, which also has an unknown word) |
 | The version check | `TestPlanStates` (`future version`) |
 | The digest of `findings.json` stays out of `inputs` | `TestPlanRecordReplays` |
@@ -462,7 +482,8 @@ the report's summary line belongs to 04, and grows in 05 and 07.
 
 **In Git:** two real run folders, re-evaluated with evaluator 14 from the saved runs of the published samples, without
 their reports: `ThreatByte` (Python, flat requirements) and `DVWA` (PHP). Together 27 files and about 400 KB. The
-reader is `TestPlanOnRealBundles`. Larger ones are not committed; capital's `raw/` alone has 5 MB. The committed folders
+reader is `TestPlanOnRealBundles`. A third folder, the copy of `node-ordering` (11 files, about 80 KB, made up), serves
+[the guard](#what-guards-the-number). Larger ones are not committed; capital's `raw/` alone has 5 MB. The committed folders
 hold no record: the tests write one, and `expected/` holds the bytes.
 
 **No path of a person.** The saved output of ThreatByte's audit tool (`raw/projects/1/python/1/stdout.json`) quotes a
@@ -471,11 +492,16 @@ it. So the folder is made in one of two ways, and its `README.md` says which:
 
 1. from a flat Python project whose saved text has no such path; or
 2. from ThreatByte. After the replay, each such path is replaced by `[local path]`, the text of Audit's own cleaning
-   (`filePathToken` in `audit/internal/model/clean.go`), and `run.json` gets the new digest of that one file.
+   (`filePathToken` in `audit/internal/model/clean.go`). Then **every digest that depends on the file is corrected:** in
+   `findings.json`, in `raw/comparison-context.json`, and in `raw/run.json` for all three. An `evidence.json`, which the
+   fixture does not have, would hold one too.
 
-*Tried on 2026-12-28* (fixer of review pass 1): with way 2, `validate` accepts the folder and `report` writes it. A replay
-with `ingest --raw` **refuses** it, because the enrichment evidence no longer matches. No test of this slice replays that
-folder. Criterion 23 checks both folders.
+*Tried on 2026-12-28* (reviewer of pass 2, and again by its fixer): `validate` accepts the folder, `ingest --raw` replays it
+with an equal `remediation.json`, and the tests of `audit`, `agent` and `internal` pass with the folders added. With only the
+digest of the changed file corrected in `run.json`, `ingest --raw` refuses the folder. The existing
+`TestLifecycleLegacyBundles` replays every folder under `audit/testdata`, so a folder that cannot be replayed is no fixture.
+Criterion 23 checks all three folders. The script is `clean_fixture.py` in
+`<container>/_test-findings/audit-lane-reviews/planner-plan/pass2/scripts-specs/`.
 
 **Outside Git:** `TestPlanOnSavedBundles` reads the folders that `AUDIT_PLAN_BUNDLES` names, the variable of 01, and is
 skipped without it, as `TestSavedBundleDigests` is.
@@ -505,6 +531,7 @@ skipped without it, as `TestSavedBundleDigests` is.
 | `docs/audit/reference/rules/evidence.md` | The name in the list that `--replace` owns |
 | `docs/audit/guides/troubleshooting.md` | One row: the plan file is missing, stale, from another build or refused |
 | `docs/audit/guides/ci.md` | Exit 3 also when the plan's file could not be written, with the other files published |
+| `docs/automation.md` | "When the job is red", the row of exit 3: also when the plan's file could not be written; the log then has the line `plan: not written`. A project that cannot be placed keeps exit 0, or 1 at the threshold |
 
 `guides/results.md` stays: it does not list the files of a folder, and 03 changes it with the page. Every page says that
 the plan is still in `report.html` and `digest.md`.
@@ -541,8 +568,9 @@ the texts of the table. The build does not start from the sketch.
 2. **The one function and the writer.** Why: everything else compares with it. `AffectedCopies` first, then
    `plan_output.go`, then the calls in `publishWith`, `enrich.go` and `report.go`.
 3. **The check.** Why: a file that nobody can prove is no contract. `query_plan.go` and the table of states.
-4. **Real folders.** Cut the two fixtures, without a path of a person; write `expected/1/`, and read the three files; run
-   `TestPlanOnSavedBundles` on the full ones.
+4. **Real folders.** Cut the two fixtures, without a path of a person and with every digest corrected; copy
+   `node-ordering`; run `go test ./audit/cli -run TestLifecycleLegacyBundles -v -count=1`, which must name and pass the
+   three folders; write `expected/1/`, and read the three files; run `TestPlanOnSavedBundles` on the full ones.
 5. **Guides,** their check, the mutation checks, the architecture pages, the indexes, the full test run, the count.
 
 ```go
@@ -590,17 +618,17 @@ gives to `publish` in this case; `publish` takes away every listed name that is 
 ## 9. Definition of done
 
 - [ ] The reading of section 1 is done, and the standards were looked up again for the final file list.
-- [ ] OQ-1 is approved, and the answers to 01's questions are in the run log.
+- [ ] Every decision that [blocks 02](implementation-plan.md#answer-before) is answered, and the answers are in the run log.
 - [ ] Criteria 1 to 23 hold, each with its evidence in the pull request.
 - [ ] Every mutation check of section 7 was made and is listed.
-- [ ] The diff has the files of section 3 only. The count of `tools/prsize` stands in the pull request beside 36.
+- [ ] The diff has the files of section 3 only. The count of `tools/prsize` stands in the pull request beside 37.
 - [ ] A verifier that did not write the code checked every criterion. No finding is open.
 - [ ] Both indexes name the state. The pull request is a draft, links this page and begins with the test change alert.
 
 ## 10. Open questions
 
-The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once. OQ-1 is its row
-L and OQ-2 its row G.
+The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once, and its column
+"Blocks" says [what must be answered before 02](implementation-plan.md#answer-before). OQ-1 is its row L and OQ-2 its row G.
 
 **OQ-1, for the owner: approve one changed line in an existing test.** `TestSchemaKeywordSubset` lists every published
 schema. The new schema must be added to that list, and nothing else in the test changes. Decision O7 asks for this
@@ -608,7 +636,7 @@ approval. *Recommendation:* approve. Without it the schema cannot be published, 
 
 **OQ-2, for the owner: decision G of the plan.** The record is not named in `run.json`. Checked here (D-5).
 *Recommendation:* confirm. Row R of the list says what a difference means and what guards the number. If the owner wants a
-digest there, D-4 loses step 7, and the run schema, both snapshot
+digest there, D-4 loses steps 7 and 9, and the run schema, both snapshot
 readers of the Agent and saved manifests change. That is a new specification of this slice.
 
 **Inherited from [01](01-plan-record-and-order.md#10-open-questions).** None of them changes a file of 02:
@@ -642,7 +670,7 @@ git status, first.
 Contract: .zazz/specifications/initiatives/audit-remediation-planner/02-record-in-the-bundle.md. Read it end to end,
 then sections "01" and "02" of .zazz/ephemeral/audit-remediation-planner-run-log.md, then what section 1 names.
 
-1. Stop if OQ-1 is not approved, or if 01 merged without rows 3 and 5 of the table of differences. Log the answers.
+1. Stop if a row of the plan's list whose column "Blocks" names 02 has no answer, or if 01 merged without rows 3 and 5 of the table of differences. Log the answers.
 2. Look the file list of section 3 up in .zazz/standards/index.yaml.
 3. Work through section 8 in order, test first. Tracking is the run log only.
 4. You may give the guides to one agent (model: Sonnet) after the code is green. Put the model in brackets at the start
@@ -684,3 +712,14 @@ reviewer nor author). Before approval and before any build.
 | 02-C | D-4 | As plan rock 3 | The same gap |
 | 02-D | D-5, disagreement 7 | One more test that walks the folders; the row names the build and `algorithm` too | Complete |
 | — | 3, user guides | 36 counted, 31 fixtures; `guides/ci.md` | Follows from the rows above |
+
+**2026-12-28, review pass 2** (two fresh independent reviewers, model: Opus; repaired by a fixer, model: Opus, that is no
+reviewer and not the fixer of pass 1). Before approval and before any build.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| Plan 1 | D-4, the states, criterion 6, mutation checks | The record is built again first, with the build that it names. The build is asked only when the bytes differ, and after the digests of `inputs` | Every other build gave "not proven", also for equal bytes. That hid a stale record and a changed one |
+| 02-E | D-5, real folders, criterion 23, sequence | Every digest that depends on the cleaned file is corrected, and each folder replays | The folder of pass 1 made the existing `TestLifecycleLegacyBundles` fail |
+| Plan 7 | 3, "What guards the number", 42 fixtures | The third folder is a copy that no test writes | Each new evaluator would have raised `algorithm` for a wrong reason |
+| Plan 4 | 3, user guides, 37 counted | `docs/automation.md` | It explains exit 3 to who runs a job |
+| Plan 3 | 3, 5, 9, 10, 12 | What blocks 02 stands in the plan's list only | It stood in several places, and they differed |

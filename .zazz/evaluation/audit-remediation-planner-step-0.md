@@ -18,9 +18,13 @@ the two differ, and what a page could state. No product code was written.
     each with today's code and with Option A. The scratch change was read.
   - **Not checked again:** "clears the most" and "A strict"; the replays of capital, both vuln-yarn, vuln-symfony and
     NodeGoat; the refused trials of Q5; the table of Q6.
-  - What the review found was corrected on the same day by a fixer (model: Opus). Where the text of the measuring agent was wrong
-    or incomplete, the correction is marked "**Corrected in review pass 1**" or stands in the
-    [added part](#added-when-this-page-was-written).
+  - **Review pass 2** (2026-12-28; a fresh reviewer, model: Opus) counted the forks again from the saved rows and found the
+    same 0, 3 and 5 of 7 projects, and a [fourth count, 2 of 7](#forks-on-the-rows-with-nodegoat), that this page lacked. It
+    ran `validate`, `report` and the replay on copies of the bundles of vuln-symfony and vuln-yarn-berry, and
+    [corrected the consequence](#the-three-refused-bundles). It made no replay with Option A or "clears the most" again.
+  - What review pass 1 found was corrected on the same day by a fixer (model: Opus). Where the text of the measuring
+    agent was wrong or incomplete, the correction is marked "**Corrected in review pass 1**" or stands in the [added
+    part](#added-when-this-page-was-written).
 - **Marks.** *Read* is a field of a published sample. *Evaluated* comes from a replay with a changed copy of Audit.
   An assumption is named as one.
 - **"I" is the agent that measured.** The sections from [In short](#in-short) to
@@ -495,6 +499,19 @@ fork: vuln-nextjs, juice-shop `frontend` and NodeGoat. **In all three, every ste
 version.** With "clears the most" it is five: juice-shop `.` and capital `frontend` too. From `shape.txt` and
 `shape-extra.txt`. When forced versions do not count, no project is a fork while Option B is today's plan.
 
+**Added in review pass 2.** With "clears the most" two projects are a fork also when forced versions do not count:
+vuln-nextjs (`next` 15.0.4 to 15.5.31 in A, to 16.4.6 in B) and capital `frontend` (in A the four refreshes of `tmp`,
+`cookiejar`, `form-data` and `qs`; in B `cypress` 16.6.0, `superagent` 10.4.2 and `start-server-and-test` 2.0.3). Only the
+first writes two versions into one value.
+
+| Option B | Forks, forced versions counted | Forks, ordinary steps only |
+|---|---:|---:|
+| Today's plan | 3 of 7 | 0 of 7 |
+| "Clears the most" | 5 of 7 | 2 of 7 |
+
+`forks.py` in `<container>/_test-findings/audit-lane-reviews/planner-plan/pass2/scripts-plan/` prints this table's numbers
+and the steps from the saved `out/today`, `out/Ad` and `out/Bmost`.
+
 ### How much of the rows is a forced version
 
 The override set holds versions that Audit forces over what the parents ask for. Copies credited to today's rows:
@@ -528,7 +545,9 @@ made, so today's reading of the same raw file differs in one text from the saved
 | vuln-symfony | One advisory title. Saved: "`join`[local path]…"; today: "`join`/`replace` …" | Commit `18f2d1de3` changed one regular expression, `filePathToken` in `audit/internal/model/clean.go`. The bundle was made by build `255e5e5`, before it. **Proven:** with that one line put back and the check active, the bundle replays |
 | vuln-yarn-berry, vuln-yarn-classic | The saved advisory of `path-to-regexp` (GHSA-37ch-88jc-xwx2) has no `url`; today's reading gives one | **Not traced to a commit.** The line above does not repair them |
 
-So a new run is enough for a fixture. An old bundle of a user stays refused.
+So a new run is enough for a fixture. An old bundle of a user stays refused by a replay; `audit report` still reads it.
+(**Corrected in review pass 2:** `audit query validate` and `audit report` accept the bundles of vuln-symfony and
+vuln-yarn-berry with exit 0. Only `ingest --raw --reevaluate` refuses them, with exit 3.)
 
 ### What is saved, and what is not
 

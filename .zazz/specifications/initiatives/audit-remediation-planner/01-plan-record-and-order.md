@@ -112,7 +112,7 @@ that was written for it.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks | `stage` after its merge |
 |---|---|---|---:|---|---|---|
-| 01 | `planner-01-record-order` | `stage` | 19 | This page and the plan merged; [OQ-1](#10-open-questions) answered; [fresh evidence](#fresh-evidence) | Criteria 1 to 24 | A function that nothing calls |
+| 01 | `planner-01-record-order` | `stage` | 19 | This page and the plan merged; the decisions that [block 01](implementation-plan.md#answer-before); [fresh evidence](#fresh-evidence) | Criteria 1 to 24 | A function that nothing calls |
 
 The number is from a sketch: `tools/prsize` counted a throwaway repository with the files below, 19 counted and 34
 fixtures.
@@ -202,13 +202,20 @@ tables give every field. "Req." means that the key is always written. A list is 
 | `clears` | Yes | A count |
 | `open` | Yes | What is open for this step |
 
+**IDs.** A step from a row or a member has the ID of that record; from a plan action it is the action's word, a colon and its
+location. A unit is `tests`, `removals`, `runtime:` and the runtime's ID, the place (`common`, `option_a`, `option_b`), the
+place with `-on-runtime`, or `forced:`, the place, a colon and the step's ID. A runtime's ID is its name. *Why here:* they are
+bytes of the record, and a position such as `plan.actions[n]` would never be equal in two plans, whose IDs R3 compares.
+
 **Runtime:** `id`, `name`, `change` (`raise` the line, or `build`: change who publishes it and keep the line), `line`,
 `line_status`, `target_line`, `publisher`, `publisher_status`, `target_publisher`, `source`, `open`. The two statuses
 use the words of Audit's runtime rows: `supported`, `ending`, `eol`, `unknown`.
 
 **Unit:** `id`, `kind` (`tests`, `removals`, `runtime`, `steps`, `forced`), `place`, `parent` (absent for the first),
 `steps`, `runtime`, `needs_word` (none or more of `runtime`, `forced_version`, `migration`). A unit is one planned pull
-request. The Agent may split a unit that is too large, by its own rules, and never joins two.
+request. The Agent may split a unit that is too large, by its own rules. It joins units in two cases only: the same runtime of
+two projects that is set in one file (row W of the [plan's list](implementation-plan.md#the-list)), and the forced versions of
+one part, if the owner decides so (row J).
 
 **Count:** `value` (a number, or `null`), `of` (`affected_copies` or `packages`), `basis` and, without a value, `open`.
 
@@ -305,10 +312,10 @@ otherwise take the plan from the other 29. Its rules, each with its test:
 | R3 | **Place.** A step is common when both plans hold its ID with the same edits, compared as a set, and every step that it needs is common. Any other step stands in the option whose plan holds it. **When Option B then has no ordinary step of its own, the options do not differ:** every step of its plan is common, also a forced version that leaves its line. Its `line` stays `leaves` | `TestCommonNeedsEveryEdit`, `TestShapeAgreesWithPlaces` |
 | R4 | **Shape,** from ordinary steps only. Some only in A and some only in B: `fork`. Some only in B, with common ones: `migration_on_top`. Without: `migration_alone`. Else `one_stack`. An Option A that the planner gave while Option B has no ordinary step of its own is refused, `input` ([why](#the-shape-and-the-places-agree)) | `TestShapeIgnoresForcedVersions`, `TestShapeAgreesWithPlaces` |
 | R5 | **Trunk.** Tests, then removals, then the ordinary common steps, then each option on the common ones. Tests are always named, with no step: Audit does not plan them. An empty unit is left out, and the next stands on what is below | `TestUnitsStandInOrder` |
-| R6 | **Runtime.** A step waits when its runtime is `needed`, or when it needs a step that waits. The runtime unit stands on the trunk of the part that has waiting steps, and those stand on it in a unit of their own. When more than one part has some, it stands on the common trunk, and the waiting steps of an option take along what they need of that option. **A step of that option that needs a step taken along goes with it,** until nothing changes | `TestRuntimeStandsBelowWhatNeedsIt` |
+| R6 | **Runtime.** A step waits when its runtime is `needed`, or when it needs a step that waits. The runtime unit stands on the trunk of the part that has waiting steps, and those stand on it in a unit of their own. When more than one part has some, it stands on the common trunk, and the waiting steps of an option take along what they need of that option. **A step of that option that needs a step taken along goes with it,** until nothing changes. **What a unit stands on,** for every unit: the highest of its floor, the units that its steps need, and the units that the forced versions above it need. The floor is the runtime for waiting steps and the trunk of its part for the others. So the waiting steps of an option stand on the common waiting steps when one of them needs one of those, and else directly on the runtime | `TestRuntimeStandsBelowWhatNeedsIt` |
 | R7 | **A runtime that no step is known to need** stands on the removals, or on the tests, and nothing stands on it. `not_verified` puts no runtime below a step | `TestUnneededRuntimeStandsBeside` |
 | R8 | **Forced version.** Each step whose `forced` is `yes` or `not_known` is a unit of its own on the trunk of its part, above the runtime or the step that it needs. Nothing stands on it but another forced version that needs it | `TestForcedVersionsStandApart` |
-| R9 | **Mark.** A runtime unit, a forced unit and the units of Option B need the owner's word. A unit also has every mark of the one below it | `TestMarksAreInherited` |
+| R9 | **Mark.** A runtime unit has `runtime`, a forced unit has `forced_version`, and a unit of ordinary steps of Option B has `migration`. A unit also has every mark of the one below it. So a forced version of Option B has `migration` only when it stands on a unit of Option B | `TestMarksAreInherited` |
 | R10 | **Order in a unit.** The planner's order, but a step comes after the steps that it needs. Steps that need each other keep the planner's order | `TestStepFollowsWhatItNeeds` |
 | R11 | **Counts.** A part has the sum of its credits, ordinary and forced apart; `not_known` when one credit is. When all steps have one place and none is forced, the part has the plan's own count | `TestPartsSayHowTheyWereCounted` |
 | R12 | **Balance.** Every step stands in exactly one unit. **Every step that a step needs stands before it in the same unit, or in a unit below it;** steps that need each other stand in one unit. When every credit is known and the plan's count is a sum of credits, the two are equal. Else refused: `needs` for the second sentence, `balance` for the others | `TestUnbalancedPlanIsRefused`, `TestNeedsAreBelow` |
@@ -335,9 +342,11 @@ A reader may rely on this table. `TestShapeAgreesWithPlaces` holds it for every 
 - **A forced version alone makes no migration.** When only forced versions leave their line, they stand on the common
   trunk with the mark `forced_version`, and `line: leaves` gives the warning. `vuln-yarn-berry` is one major version of
   `path-to-regexp` away from this.
-- **When an Option A holds all of Option B and more,** there is nothing to choose, so it is no second option. 07, the
-  first planner that can give one, then gives that plan as the only one. *Rejected:* one more word for the shape. Nothing
-  can give such a plan before 07.
+- **When Option B has no ordinary step of its own,** the planner gives one plan and no Option A. This covers an A that
+  equals B, one that holds all of B and more, and one that differs from B in forced versions only or solves by an ordinary
+  step what B forces. Which of the two plans it gives in the last two cases is for specification 07, which owns that
+  question; no planner can give an Option A before it. `Build` refuses the input, because a planner that gives both has not
+  decided it. *Rejected:* one more word for the shape.
 - **A forced version only in Option A** (07: `mongodb` in vuln-nextjs) belongs to the first place to stop and not to the
   stack above it. The page says so ([03, S14](03-page-stage-1.md#d-5--the-states)).
 
@@ -350,6 +359,11 @@ the rule for it comes with the first planner that can give one. A branch can sta
 sketch. Of 100,000 random plans of one to six steps, every refused one had one of these limits. Without the new sentence
 of R6, plans without any of them were refused too. The seven saved plans give the same units as before. The script is in
 `<container>/_test-findings/audit-lane-reviews/planner-plan/fix-pass1/scripts/`.
+
+*Tried again on 2026-12-28* (reviewer of pass 2, repeated by its fixer; both model: Opus), with "what a unit stands on" in the
+same copy. 200,000 random seeds, half of them with an evaluated Option A, in which no step needs a forced version: only the
+refusal of R4 is left. Without the rule 1,536 plans were refused as "two units", although each has a place. The seven saved
+plans keep their units, byte for byte. The scripts are in `pass2/scripts-specs/` beside the folder above.
 
 **Why these rules.** They follow from one sentence of
 [D-2 of the owner's decisions](../../agent/owner-decisions.md#the-order-of-the-three-ways-d-2): nothing stands on a
@@ -448,7 +462,7 @@ its action, because the row also compares every line of the schedule.
 **A forced version** is a member of the override set. *Code:* `clearingSteps` offers an override when the range of at
 least one library does not accept the target **or could not be read**: `checkSelector` in `facts/candidate_routes.go` then
 answers `unknown`, and `excluding` keeps the library in both cases. So the adapter asks again. The saved step has the
-ranges in `selectors`:
+ranges in `selectors`. An alias (`npm:name@range`) is read as the range behind the last `@`, as Audit does:
 
 | The saved ranges, read with the matcher of the `Source` | `forced` |
 |---|---|
@@ -491,13 +505,16 @@ stack, which is the careful answer.
 reach that branch, and Maven and Gradle have none. *Tried:* with the field and the one changed line in a scratch copy of
 `d8f699359`, all tests of `./audit/...` pass.
 
-**Justification that [design principle 2](../../../standards/design-principles.md#2-one-rule-for-every-programming-language)
-and [spec hygiene](../../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles) ask for.**
-Neither new package has a conditional on an ecosystem, or a lookup by its name. The one lookup by name is at the caller,
-in one function (`planFacts` in `audit/cli/plan_output.go`, slice 02; in 01 one helper of the tests). It chooses data and
-no behavior. The rule that the data changes is R2: without lines there is no Option A. A range or a version that cannot be
-read is open, in every ecosystem. For equal facts the result is equal, whatever the name; criterion 2 tests it for the
-adapter too. The branch in `classes.go` loses its name and keeps its result.
+**Justification that [design principle
+2](../../../standards/design-principles.md#2-one-rule-for-every-programming-language) and [spec
+hygiene](../../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles) ask for.** Neither
+new package has a conditional on an ecosystem, or a lookup by its name. The one lookup by name is at the caller, in one
+function (`planFacts` in `audit/cli/plan_output.go`, slice 02; in 01 one helper of the tests). It chooses data and no
+behavior. The rules that the data changes are R2 (without lines there is no Option A), the table "`line`" (`Versions`)
+and `forced` (`Ranges`), which R8 reads. `versionPolicy` is the existing choice of a matcher by ecosystem; it is used as
+it is. A range or a version that cannot be read is open, in every ecosystem. For equal facts the result is equal,
+whatever the name; criterion 2 tests it for the adapter too. The branch in `classes.go` loses its name and keeps its
+result.
 
 ### D-6 — What makes a new version
 
@@ -569,7 +586,8 @@ The full list, with the recommendations, is [in the plan](implementation-plan.md
 
 **Halt, and tell the owner, when:**
 
-1. OQ-1 has no answer, or the [fresh evidence](#fresh-evidence) for PHP or for both Yarn samples cannot be made.
+1. A decision that [blocks 01](implementation-plan.md#answer-before) has no answer, or the [fresh
+   evidence](#fresh-evidence) for PHP or for both Yarn samples cannot be made.
 2. A rule needs an ecosystem's name, or a row of the requirements needs a field that D-1 does not have.
 3. A saved sample gives `plan_not_placed`. Do not add a case for the sample.
 4. A third kind of link beside `needs` seems necessary.
@@ -615,7 +633,7 @@ Tests of `internal/remediationplan` are marked *shared*, those of `audit/interna
 | # | Criterion | Test |
 |---:|---|---|
 | 21 | Two projects, one of which cannot be placed: that one has no steps and `plan_not_placed`, with the check and the step; the other's part is equal, byte for byte, to the one that it has alone. One case for each word of `about`. The same project twice is an error and no record | `TestOneProjectCostsNoOther` (shared) |
-| 22 | A common step waits; `a` leaves its line; `r1` needs `a` and waits; `r2` needs `a` and does not. `a`, `r1` and `r2` stand in one unit on the raise. A unit list with `r2` beside it is refused with `needs` | `TestRuntimeStandsBelowWhatNeedsIt`, `TestNeedsAreBelow` (shared) |
+| 22 | A common step waits; `a` leaves its line; `r1` needs `a` and waits; `r2` needs `a` and does not. `a`, `r1` and `r2` stand in one unit on the raise. A unit list with `r2` beside it is refused with `needs`. **What a unit stands on:** a common step `c` waits, and `p`, which differs in the two options, needs `c`: each option's waiting unit stands on the common waiting unit. A forced version needs the waiting `c` and a waiting step `a` of Option B: `a` stands on the common waiting unit, and the forced version on `a`'s | `TestRuntimeStandsBelowWhatNeedsIt`, `TestNeedsAreBelow` (shared) |
 | 23 | The [table of shapes and places](#the-shape-and-the-places-agree) holds for each hand record, each sample and three more cases: only a forced version leaves its line; an Option A that holds all of B and one step more; an Option A with a forced version of its own | `TestShapeAgreesWithPlaces` (shared) |
 | 24 | An override whose saved ranges cannot be read is `not_known` with `range_not_read`, has a marked unit of its own and does not count for the shape. With one range more that excludes the target it is `yes` | `TestForcedIsReadOrOpen` (adapter), `TestForcedVersionsStandApart` (shared) |
 
@@ -634,7 +652,7 @@ lists them. *Trial:* the ten marked with * were done on the sketch, and each mad
 | A forced version has a unit of its own* · marks are inherited | `TestForcedVersionsStandApart`, `TestMarksAreInherited` |
 | A step follows what it needs* | `TestStepFollowsWhatItNeeds` |
 | The balance* | `TestUnbalancedPlanIsRefused` |
-| A step goes with what was taken along · what a step needs is below it | `TestRuntimeStandsBelowWhatNeedsIt`, `TestNeedsAreBelow` |
+| A step goes with what was taken along · a unit asks what the forced versions above it need · what a step needs is below it | `TestRuntimeStandsBelowWhatNeedsIt`, `TestNeedsAreBelow` |
 | Every step is common when Option B has no ordinary step of its own | `TestShapeAgreesWithPlaces` |
 | One project's refusal stays with that project | `TestOneProjectCostsNoOther` |
 | `not_known` is treated as forced · an unread range is not taken for one that excludes | `TestForcedVersionsStandApart`, `TestForcedIsReadOrOpen` |
@@ -768,7 +786,7 @@ func Project(s Source) remediationplan.ProjectInput
 ## 9. Definition of done
 
 - [ ] The reading of section 1 is done, and the standards were looked up again for the final file list.
-- [ ] Every question of section 10 is answered, and the answers are in the run log.
+- [ ] Every decision that [blocks 01](implementation-plan.md#answer-before) is answered, and the answers are in the run log.
 - [ ] Criteria 1 to 24 hold, each with its evidence in the pull request.
 - [ ] Every mutation check of section 7 was made and is listed.
 - [ ] `go test ./... -count=1`, `go vet ./...`, `gofmt -l audit agent scan cmd tools internal` and `go test -race` for
@@ -779,30 +797,34 @@ func Project(s Source) remediationplan.ProjectInput
 
 ## 10. Open questions
 
-The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once. OQ-2 is its row
-J and OQ-3 its row K. Its rows P (a failure costs one project), U (a range that nobody could read) and X (when there is a
-second option) are the lead's answers to review pass 1. They are built in here and to be confirmed.
+The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once, and its
+column "Blocks" says [what must be answered before 01](implementation-plan.md#answer-before). OQ-2 is its row J and OQ-3
+its row K. Its rows P (a failure costs one project), U (a range that nobody could read) and X (when there is a second
+option) are the lead's answers to review pass 1. They are built in here and to be confirmed.
 
-**OQ-1, for the owner: decisions A to F and I of the plan, and Q1.** They are the lead's and not confirmed. The
+**OQ-1, for the owner: every row of the plan's list whose column "Blocks" names 01.** None is confirmed. The
 [table above](#if-the-owner-decides-otherwise) says what each changes here. *Recommendation:* confirm them.
 
 **OQ-2, for the owner: how many marked drafts for forced versions?** The contract says "a marked draft of its own" for a
 forced version, and a merge is the owner's word for that draft alone. So R8 makes one unit for each. *Trial:* that is 2 in
-vuln-nextjs, 11 and 4 in juice-shop, 20 in capital's `frontend` and 36 in NodeGoat. *Recommendation:* keep it in the
-record. A reader can put single units together under one heading, and cannot take a joined one apart. If the owner wants
-one draft for each part, R8 and its test change, and the marks and places stay.
+vuln-nextjs, 11 and 4 in juice-shop, 20 in capital's `frontend` and 36 in NodeGoat. There are two ways: the Agent opens one
+draft for each, or one draft for the forced versions of a part. *Recommendation* (the lead's): keep one unit for each in the
+record, because it is the data; units can be put together later, and a joined one cannot be taken apart. Which way the Agent
+goes is decided with slice 04, which builds its side. The second way needs `owner-decisions.md`, D-1, changed with the
+owner's approval. R8 and its test stay in both.
 
 **OQ-3, for the owner: a forced version that crosses a line stands on Option B's trunk,** as part of that option. It then
 cannot be merged without the migration, even when it does not need it; whether it does is not saved. *Recommendation:*
 keep it until 07 judges the parts. The other way is a place on the common trunk, with the same mark. When Option B has no
-ordinary step, there is no such trunk, and the forced version stands on the common one (R3).
+ordinary step, there is no such trunk, and the forced version stands on the common one (R3). When all ordinary steps of
+Option B wait for the runtime, the forced version stands on the common steps, below the raise, and can be merged without the
+migration.
 
 OQ-2 and OQ-3 do not stop the build: this page has an answer that follows the merged contract.
 
 **Row M of the plan's list touches criterion 1.** Specification 03 raises `algorithm`, so the five hand records would
 change. The author of 03 recommends that `TestRecordsWrittenByHand` compares every field but `algorithm` with the file, and
-that one with the constant. *Open:* the owner decides before the build of 01. Without an answer, criterion 1 holds as
-written.
+that one with the constant. *Open:* the owner decides before the build of 01.
 
 ## 11. Run log
 
@@ -819,7 +841,7 @@ Worktree: audit-remediation-planner. Branch: planner-01-record-order, from stage
 Contract: .zazz/specifications/initiatives/audit-remediation-planner/01-plan-record-and-order.md. Read it end to end,
 then section "01" of .zazz/ephemeral/audit-remediation-planner-run-log.md, then what section 1 names.
 
-1. Stop if OQ-1 has no answer. Log the answers.
+1. Stop if a row of the plan's list whose column "Blocks" names 01 has no answer. Log the answers.
 2. Look the file list of section 3 up in .zazz/standards/index.yaml.
 3. Work through section 8 in order, test first. Tracking is the run log only.
 4. You may give the hand records and the cut fixtures to one agent (model: Sonnet). Put the model in brackets at the
@@ -868,3 +890,17 @@ reviewer nor author). Before approval and before any build. The number is that o
 | 01-K | D-4 | The plan action `runtime-upgrade` is no step | The page did not say it |
 | 02-A, plan rock 3 | D-1, D-6 | `identity` has `build` and `facts_sha256`. `algorithm` has a test | Decision R of the plan; [02](02-record-in-the-bundle.md#13-implementation-and-review-change-log) |
 | Plan pebble 3 | 7, fresh evidence | The cause of the refused bundles | It was traced |
+
+**2026-12-28, review pass 2** (two fresh independent reviewers, model: Opus; repaired by a fixer, model: Opus, that is no
+reviewer and not the fixer of pass 1). Before approval and before any build.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 01-L | R6, "Tried", criterion 22 | One sentence says what any unit stands on. A unit also asks what the forced versions above it need | It was told case by case, and a plan that has a place was refused |
+| 01-M | The shape and the places | The refusal is told by its condition, "Option B has no ordinary step of its own". 07 owns which plan is then given | The reason covered one of four cases |
+| 01-N | R9, OQ-3 | A forced version of Option B has `migration` only on a unit of Option B | Its marks had two readings |
+| 01-O | D-1 | How the IDs are made | They are bytes of a published record |
+| 01-P | D-5 | The justification names all three effects of the facts | It named one |
+| 01-Q | D-4 | An alias range is read | Its text said that the range could not be read |
+| Plan 9 | D-1, OQ-2 | When the Agent may join units; the two ways as the owner's choice | The plan said that forced versions are grouped, and this page said never |
+| Plan 3 | 3, 5, 9, 10, 12 | What blocks 01 stands in the plan's list only | It stood in several places, and they differed |

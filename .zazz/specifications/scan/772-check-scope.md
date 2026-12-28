@@ -4,6 +4,12 @@ This is the contract for the first part of [issue 772](https://github.com/zazzco
 a record carries a check that never saw its value. The owner approved the rule and the build
 on 2026-12-27. The issue keeps the discussion and the checkpoints. This page governs what is built.
 
+**Stopped, and no longer the governing contract (2026-12-27).** Three review passes each found a
+true check that this rule takes away, so the work stopped after the third attempt
+([history](#history)). The owner asked for a contract for another approach. It is
+`.zazz/specifications/scan/772-check-places.md` (unmerged, pull request 859), and it governs
+from now on. This page stays as the record of what was tried in pull request 853.
+
 [Problem](#problem) · [The rule](#the-rule) · [The five questions](#the-five-questions) ·
 [What each reader supplies](#what-each-reader-supplies) · [Scope](#scope) ·
 [What is lost and what stays wrong](#what-is-lost-and-what-stays-wrong) ·
@@ -298,3 +304,7 @@ is not repeated here.
   a local object with the same name in two functions. Acceptance 1 was narrowed to variables.
 - 2026-12-27: the owner accepted that limit for this part ("Accept the limit"). The repair of
   all four rows of "still wrong" is the second step of issue 772.
+- 2026-12-27, after review pass 3: two more true checks are lost, a JavaScript or TypeScript
+  helper that checks its own parameter and a check that two callers share. It was the third pass
+  with one more form of the same problem and the third attempt, so nothing more was repaired.
+  The owner chose a new contract ("Write the contract").

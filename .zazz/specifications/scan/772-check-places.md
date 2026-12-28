@@ -208,7 +208,8 @@ about a check:
 | The callables of a file | which function holds a place | built in pull request 853 for Python, JavaScript and TypeScript, PHP (`CallableIndex`); carried over |
 | The bindings of a name with their right sides, and its other writes | the declarations and assignments that give a plain name a value, and every other write to it | **Not supplied with this meaning today.** The trial used `GuardLang.Binding` and `GuardLang.Writes`, which `Derive` and the test for a reassignment use for Python and for JavaScript and TypeScript, and wrote such an adapter for PHP (about 30 lines). They list some forms only. Python: `Binding` reads an assignment to a plain name; `Writes` adds an augmented assignment, `for` and `:=`; `with … as`, `except … as`, `import` and a `case` capture are in neither. JavaScript and TypeScript: `Binding` reads a declarator with a plain name; `Writes` adds an assignment, without its right side; a destructuring declaration and `for (x of …)` are in neither. A write in another function is in neither. A rule that takes a check away needs a fact that fails toward "unknown" ([line 2 of the minimum](#no-corrected-rule-is-written-here)) |
 | The parameters of a callable | the names that a callable receives | a small function for each reader |
-| The places of a path | where the path binds, reads and enters, each with its span | the transfers of today; no new kind is planned |
+| The places of a path | where the path binds, reads and enters, each with its span | the transfers of today. The source does not have one meaning yet: Python records the container and the key as a later step, JavaScript and PHP record the keyed read ([point 4 of the minimum](#no-corrected-rule-is-written-here)) |
+| Whether two reads of an input can be the same value | for two expressions that read request input: they cannot hold the same value (two different constant keys of one container, for example), or that is not known | **Not supplied today.** [Point 3 of the minimum](#no-corrected-rule-is-written-here) needs it. Every false form of [acceptance 1](#acceptance) compares two request inputs, so without this fact a rule that holds the minimum repairs none of them |
 
 Java reads no condition ([issue 814](https://github.com/zazzcode/zazzles/issues/814)) and supplies
 nothing here.
@@ -233,21 +234,25 @@ it), which removes both conditionals, or the
    that the path does not enter through; a member of a local object) and fails seven controls.
    Controls: every form that a review of pull request 853 or of this text found lost.
 3. **Does it hold in every language? Which package owns it?** `scan/internal/parse` owns the
-   decision. Readers supply the facts of the table above, each with one meaning.
-4. **What is the simplest version, and what is lost with it?** Judging only locals with a visible
-   value would be simpler and would need no complete record. It would leave the first form of the
-   issue (`listed(w); run(z)`) unrepaired. Phase 0 did not measure this version; a new trial does.
+   decision. Readers supply the facts of the table above, each with one meaning. Two of them are
+   not supplied today, and the source has two meanings.
+4. **What is the simplest version, and what is lost with it?** Judging only locals whose whole
+   value is known. It needs no complete record and no parameter row. It leaves the first form of
+   the issue (`listed(w); run(z)`) unrepaired. It repairs the other false forms only with the fact
+   on two reads of an input, which no reader supplies today; without that fact it repairs none.
+   Phase 0 did not measure this version; a new trial does.
 5. **How does it fail, and does somebody see it?** The aim is to fail toward "as today": a variable
    that the scanner cannot place keeps today's answer. The rule as tried does not reach that aim:
-   it gives a wrong `raw` with right facts in the
-   [forms of the review](#what-the-review-of-this-text-found). Nobody sees such a failure in a
+   it gives a wrong `raw` in the
+   [forms of the review](#what-the-review-of-this-text-found), in some with right facts and in
+   some because a write is not supplied. Nobody sees such a failure in a
    report, because a missing control looks like code without a check. Only a program with a known
    answer shows it, which is why the fixed set grows with each form that a review finds.
 
 ## Invariants
 
-1. A check is taken from a path only by line 2 or line 3 of [the rule](#the-rule). No other code
-   path removes a control.
+1. A check is taken from a path only by the rule that was reviewed and tried, in one place in
+   `scan/internal/parse`. No other code path removes a control.
 2. Every program of the [fixed set](#tests) that a review of pull request 853 found lost stays
    `guarded`.
 3. A path may change from `raw` to `guarded` only where a true check was not shown before, and each
@@ -266,7 +271,7 @@ it), which removes both conditionals, or the
 | # | Decision | Proposed | Why this and not the alternative |
 |---|---|---|---|
 | 1 | Try the rule before building it | Yes: [phase 0](#order-of-the-work), with the gate below, and the owner's word after it | Three attempts failed on forms that nobody had listed. A trial on the programs of the reviews (399 then, 499 at the end of phase 0) costs a day and shows the fourth before a pull request does |
-| 2 | May this work show a true check that is not shown today (`raw` to `guarded`)? | Yes, each listed | The rule finds the parameter by its place, so the check in a JavaScript helper appears also when the caller uses another name. Forbidding it would need an extra rule to hide a right answer |
+| 2 | May this work show a true check that is not shown today (`raw` to `guarded`)? | Yes, each listed | The rule as tried finds the parameter by its place, so the check in a JavaScript helper appears also when the caller uses another name. Forbidding it would need an extra rule to hide a right answer. Whether a rule to build still shows it is not known |
 | 3 | Pull request 853 | Close it. Carry over the callable index and the tests of the false forms | Its rule is replaced. Its index, tests and programs are what the new rule is measured with |
 | 4 | Value-level forms (the same variable set again; a function entered twice; showing the check of a raising helper when the parameter names differ) | Out, a later contract | They need the value at the time of the check, which only a reader that follows the flow has. Mixing them in was the "second step" that never had a design |
 | 5 | A check of another field of the same object | Out, stays as today | It needs a decision on whether a check of the whole object covers its fields |
@@ -390,10 +395,11 @@ that is built repairs it. It fails on `stage` and on the head of pull request 85
 
 ## Order of the work
 
-**Phase 0, trial.** Outside the checkout (`go build -overlay`), build the rule as small as it can
-be, scan the programs of the fixed set and the samples, and compare each path with `stage`.
+**Phase 0, trial.** Done on 2026-12-27; the next trial uses the gate of step 3 below. The plan
+was: outside the checkout (`go build -overlay`), build the rule as small as it can be, scan the
+programs of the fixed set and the samples, and compare each path with `stage`.
 
-Gate, all four:
+Its gate, all four:
 
 1. no program that a review found lost is `raw`;
 2. every false form of acceptance 1 is `raw`;
@@ -408,8 +414,10 @@ before the owner's word.
 **Before slice 1,** in this order:
 
 1. Write the rule, starting with the simplest version, so that it holds
-   [the minimum of the review](#no-corrected-rule-is-written-here). Settle the conditional on the
-   file name. Have the text reviewed against the code before it is tried.
+   [the minimum of the review](#no-corrected-rule-is-written-here). Decide how a reader states
+   whether two reads of an input can be the same value; without that fact the simplest version
+   repairs nothing. Settle the conditional on the file name. Have the text reviewed against the
+   code before it is tried.
 2. Try it against the `stage` of that day, with the seven programs of the review in the set.
    The set, the trial code and the scripts of phase 0 are local files of the session that ran it.
    Without them, write the programs again from the classes under [Tests](#tests), the programs in
@@ -419,7 +427,9 @@ before the owner's word.
    repaired or not; every change from `raw` to `guarded` is a true check, listed; every other
    change is explained and none is a lost true check. Correct the file list of the slice.
 4. Post the result on issue 772. The owner decides whether what the rule repairs is enough, and
-   gives the word for the build.
+   gives the word for the build. If it is not enough, the alternative to a wider rule is a closed
+   question to the decision model about the check and the value
+   ([design principles](../../standards/design-principles.md#4-nothing-fragile), first row).
 
 **Slice 1:** tests first, failing; the code; the checks; a draft; review passes in series; ready.
 
@@ -502,6 +512,8 @@ The work is done when all of these hold. The state of the work is in the
    version of question 4 of [the five questions](#the-five-questions) reach the same?
 7. Does that rule give the same result on the `stage` of the day? The trial is measured
    against `2606ce8b9`, and the guard code of the Python reader has changed since.
+8. How does a reader state whether two reads of an input can be the same value, with one meaning
+   for every language, and which meaning does "the source of a path" get?
 
 ## Run log and prompt
 
@@ -538,3 +550,6 @@ The owner merges."
   forms, which the trial build also loses (seven programs in all). The contract now states no rule
   to build, only what is no evidence of another value and a minimum that is not known to be enough.
   Acceptance 1 and 5, the gate of the next trial and decision 6 no longer assume the rule as tried.
+- 2026-12-28, third review: invariant 1 no longer names lines of the rule as tried; the table of
+  facts has the fact on two reads of an input, which no reader supplies and without which the
+  simplest version repairs nothing; question 5 names both causes of a wrong `raw`.

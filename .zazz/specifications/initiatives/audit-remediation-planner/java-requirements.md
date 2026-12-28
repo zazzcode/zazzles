@@ -12,8 +12,9 @@ plan later. This page lists what that asks of the record, the page and the run. 
 
 Each row is one thing that the structure must be able to hold. It is written without a Java word, because the shared
 code must not name an ecosystem. The second column says where Java showed it. The third says whether a shipped
-ecosystem has the same need today. Where one has, the row is tested on real data. Where none has, it is tested on a
-record written by hand. The last column names the specification of the [outline](series-outline.md) that holds the row.
+ecosystem has the same need today. Where one has, the row is tested on real data. Where none has, it is tested on
+[records written by hand](#how-it-is-checked-now). The last column names the specification of the
+[outline](series-outline.md) that holds the row.
 
 "Shipped ecosystems" are npm, pnpm, Yarn, Python and PHP (Composer). The numbers of the Java column are those of the
 [page made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) and
@@ -23,8 +24,8 @@ were not run again.
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 1 | Two plans for one project that write different versions into the same value. A step's place is `common`, `option_a` or `option_b`, and the result can be two stacks from one base | verademo: 4 common steps, 5 only in A, 1 only in B | Not expected. Audit makes one plan, so A lies inside B. To be measured | 1 |
-| 2 | A step that is an edit of a value in a file, with no command: the file, the value, the text now and the text after | A property or a managed version in a `pom.xml` | pnpm, for which no command is printed; a range in a `package.json` | 1 |
+| 1 | Two plans for one project that write different versions into the same value. A step's place is `common`, `option_a` or `option_b`, and the result can be two stacks from one base | verademo: 4 common steps, 5 only in A, 1 only in B | Possible. Audit makes one plan and lists a later major that covers more as an alternative; saved pnpm and Yarn samples have such alternatives. To be measured | 1, 2 |
+| 2 | A step that is one or more edits of values in files, with no command. Each edit has the file, the value, the text now or "not there", and the text after. The edits of a step are applied together, and two steps are the same only when all their edits are | A property or a managed version in a `pom.xml`; a new property; a parent's version together with a property | pnpm, for which no command is printed; a range in a `package.json`; an override that is added | 1 |
 | 3 | A step that names one value and moves many packages. What it moves is stated when it was worked out, and "not known before the package manager runs" otherwise | "Its largest step moves 35 packages. None crosses a major line" | Audit forecasts the named package only | 1, 3 |
 | 4 | What must be installed after a step, in a form that its planner gives. A lockfile is one form | No lockfile: a digest of the packages that the project resolves to | The lockfile check | 1 |
 | 5 | A runtime with two facts: its line, and who publishes the build that runs. A runtime unit stands directly below the steps that need it. A unit can change the build and keep the line | Java 8 from the package of Ubuntu 20.04, past its maintenance while OpenJDK maintains line 8 | The line, for Node.js, Python and PHP. No row has a publisher: "the publisher of the build is not read" | 1, 3 |
@@ -36,7 +37,7 @@ were not run again.
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 9 | What each part clears: after the common steps, after A, after B | "13 of 33 cleared", "25 of 33 cleared" | In no record: one plan is judged with all its steps together. To be measured | 2 |
+| 9 | What each part clears: after the common steps, after A, after B | "13 of 33 cleared", "25 of 33 cleared" | In no record: one plan is judged with all its steps together, and an alternative carries its own count. To be measured | 2 |
 | 10 | The age of a release has three results: a young release is named, none is, or the age is not known. The page says which minimum was applied | The time on Maven Central is the upload time, so the age can be unknown | No minimum age is applied to Python and Composer | 3 |
 | 11 | Libraries that get another version than they ask for: one label, the ecosystem's own fact under it, no sum across ecosystems | A misfit: 5 libraries | An unmet peer in npm, a conflict in Composer | 3 |
 | 12 | Advisories that a step brings and the project does not have today | "It brings 8 advisories" | The candidate rules refuse such a release. Whether the saved record keeps them is not verified | 2, 3 |
@@ -49,23 +50,33 @@ were not run again.
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 17 | A forced version is shown in full, counted apart and decided by one entry of the owner's preferences. Each says whether it stays inside the line | "For 6 of the 8 packages that stay open a forced version would clear them" | An override is a row of today's plan, and the Agent applies it | 4 |
+| 17 | A forced version is shown in full, counted apart and decided by one entry of the owner's preferences. Each names the libraries that ask for the package, what each states that it accepts, and whether the version is outside it. Where a library names one version and no range, the major line of that version counts | "For 6 of the 8 packages that stay open a forced version would clear them" | An override is a row of today's plan, and the Agent applies it | 4 |
 | 18 | A decision that a merge cannot answer is prepared as a marked pull request, with only the dependent work on it | The raise of the Java line | The raise of Node.js or PHP | 4, 8 |
 | 19 | A migration above the default size, without an answer, is reported and not prepared | The move to a new major line of a framework | A step across a line with `refactor_required` | 4, 8 |
 | 20 | A target that failed its trial is an input of the next plan, for every planner | The search by trial | Not built for any engine | 7 |
 
 ## How it is checked now
 
-- **One record written by hand.** Specification 1 has a test fixture with the places of the mockup's plan: a fork
-  with common steps, steps only in A and a step only in B, edits of values in a file, and a runtime unit with a
-  publisher. The shared function must give its units and its order. The fixture names no build tool in a field that
-  the shared code reads.
+- **A small table of records written by hand, not one copy of the mockup.** Specification 1 has test fixtures with
+  other names and other shapes than verademo's, so that the check is not made for the one sample it came from. The
+  shared function must give the units and the order of each. No fixture names a build tool in a field that the shared
+  code reads.
+
+  | Record | Rows it covers |
+  |---|---|
+  | A fork with common steps. One step adds a value that is not there; one step has two edits; a runtime unit with a publisher stands below the option that needs it | 1, 2, 5, 6 |
+  | A fork without a common step. One step names one value and moves many packages; what must be installed is a digest, and no lockfile | 1, 3, 4 |
+  | A migration on top of common steps, in a repository with two projects whose counts have different units | 7 |
+  | A migration alone | 1 |
+  | No ordered plan, with its reason | 8 |
 - **Each specification names its rows.** Its acceptance criteria list the rows above that it holds, and a test for
   each. A row with real data in a shipped ecosystem is tested on that data, and not only by hand.
 - **No ecosystem name in a condition of the shared code.** A reviewer checks it on every pull request of the series.
   An exception needs the [justification in the contract](../../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
-- **No page is drawn for the fork** unless the measurement finds a fork in a shipped ecosystem. Until then the mockup
-  shows it. This keeps the series from building a picture that no shipped project gets.
+- **The page of a fork follows the measurement.** If the measurement finds a shipped project whose two plans differ,
+  the page draws the fork from that project's record, and the same code draws it for the fork written by hand. If it
+  finds none, no picture of a fork is built, the mockup shows it, and **the page's fork is then not checked until the
+  Java work resumes**. Rows 9, 12 and 13 in their form with two options share that state.
 
 ## How Java joins later
 
@@ -91,4 +102,5 @@ Where the Java work stands, and what is built, is on the
   it is. The review is kept with the session's notes and is not tracked; its rows are carried into the tables above.
 - The specification [`agent/owner-decisions.md`](../../agent/owner-decisions.md), for rows 17 to 19.
 - **Not verified:** rows 1, 9, 12 and 13 for the shipped ecosystems. The measurement before specification 1 settles
-  rows 1 and 9.
+  rows 1 and 9. The alternatives named in row 1 were read in the saved samples `vuln-nextjs` and `capital`; no plan
+  without the bound was worked out.

@@ -25,8 +25,15 @@ checks each state against `stage`, because it is a record of one day.
 | The Agent's `coverage` reads a Maven run and holds the planning | Built and merged ([#719](https://github.com/zazzcode/zazzles/pull/719)) | [38f](../../audit/38-java-remediation/38f-agent-reads-maven.md) |
 | The user guide for Java | Merged, one page | [`docs/audit/java.md`](../../../../docs/audit/java.md) |
 
-A check of 2026-12-27 on `stage` gave a complete report for three Java samples: 162 advisories in 33 package versions,
-48 in 15 and 38 in 3. Each report says that no step-by-step plan exists for Maven.
+A check of 2026-12-27 on `stage` gave a complete report for three Java samples. It has no tracked record. The numbers
+equal those of the [step 0 results](../../../evaluation/audit-java-step-0.md), which name each sample's commit. Each
+report says that no step-by-step plan exists for Maven.
+
+| Sample | Advisories | Vulnerable package versions |
+|---|---:|---:|
+| verademo | 162 | 33 |
+| BenchmarkJava | 48 | 15 |
+| WebGoat | 38 | 3 |
 
 ### What is not built
 
@@ -34,10 +41,11 @@ A check of 2026-12-27 on `stage` gave a complete report for three Java samples: 
 |---|---|---|
 | The vendor of a project's Java build, and the image's own record from its registry | Specified, not built | 37h, slices 2 and 3. The request to a registry is off by default, and only the option `--image-records` turns it on |
 | Upgrade steps for a Maven project: copies, trials, release facts, rows that change a value, the plan | Specified in part, not built | [Audit 38](../../audit/38-java-remediation/README.md), with the [draft plan of 2026-12-26](../../audit/38-java-remediation/planner-implementation-plan.md), whose first section says what holds |
+| The search for the upgrade steps of a Maven project | A prototype outside the repository, not tracked: `<container>/_test-findings/audit-38-prototype/38-proto/`. The plan of the verademo mockup and the measured rules come from it | The Java proposal, [what exists and what it has shown](../../../proposals/audit-java-remediation-plan.md#what-exists-and-what-it-has-shown). **It exists on one machine.** Whether to keep it on a branch is open with the owner |
 | The remediation plan and its page for a Java project | Not built, on purpose | The [planner series](../audit-remediation-planner/index.md) builds them for the other ecosystems. [What the plan must hold for Java](../audit-remediation-planner/java-requirements.md) says how a Java plan joins |
 | The Agent's texts for Java | [Drafts](../../audit/38-java-remediation/agent-java-texts-draft.md), not approved | They need the owner's approval before any of them is installed |
 | A Gradle project without an inventory from its build | Not specified | The [proposal](../../../proposals/audit-java.md) |
-| User pages for Java as a set: an entry page, a guide, the rules of Maven and of Gradle, a record of the decisions | A draft outside the repository, not checked against `stage` | Write them from the merged specifications when the work resumes |
+| User pages for Java as a set: an entry page, a guide, the rules of Maven and of Gradle, a record of the decisions | A draft outside the repository, not tracked and not checked against `stage`: `<container>/_test-findings/audit-java-paused-2026-12-28/java-entry-page/`, with the session's handoffs and run log beside it | Write them from the merged specifications when the work resumes. The draft is a help, not a source |
 
 ### Open issues and pull requests
 
@@ -54,7 +62,11 @@ A check of 2026-12-27 on `stage` gave a complete report for three Java samples: 
 - **What release 1.0.0 does with the Java code that is on `stage`.** Audit runs for a Maven project today, and the
   guides say so. The release can keep it and call it a preview, hide it, or leave it out. Not decided.
 - The default size above which a migration is reported and not prepared.
-- Whether a Gradle project meets criterion 5 of the [owner's decisions](../../agent/owner-decisions.md).
+- Criterion 5 of the [owner's decisions](../../agent/owner-decisions.md) asks for passes with Gradle, but Audit makes
+  no plan for Gradle, and a draft text of the Agent holds a Gradle project. Which gives way is open
+  ([open questions](../../audit/38-java-remediation/open-questions.md)). It decides when that specification can be
+  called complete, also for the other ecosystems.
+- Whether the prototype of the Maven search is kept on a branch.
 - Issue #830.
 
 ### Where to start again
@@ -62,7 +74,7 @@ A check of 2026-12-27 on `stage` gave a complete report for three Java samples: 
 1. Read this section, then [37h](../../audit/37-java/37h-java-runtime-support.md) and the first section of the
    [draft plan](../../audit/38-java-remediation/planner-implementation-plan.md).
 2. Run Audit on the three samples from the current `stage` and compare the totals above. A difference is the first
-   thing to explain.
+   thing to explain. Advisory data changes, so it can come from the sources and not from the code.
 3. Build slice 2 of 37h, then slice 3. Take issues #827 and #828 with them, because they change the same reader.
 4. Then the upgrade steps of a Maven project. By then the planner series has a record for a plan: write the Java
    search so that it gives rows of that record, and not a record of its own.

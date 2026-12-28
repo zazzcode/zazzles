@@ -48,7 +48,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-26 | Code Scan | [Python route methods supplied by a call](scan/python-route-methods.md) | — |
 | 2026-12-26 | Code Scan | [Python type names in enclosing functions](scan/python-type-bindings.md) | — |
 | 2026-12-25 | Audit | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | In work |
-| 2026-12-25 | Audit | **[Java dependency support](initiatives/java-dependency-audit/index.md)** · [Documents](#java-dependency-support) || Paused on 2026-12-28; not part of release 1.0.0 |
+| 2026-12-25 | Audit | **[Java dependency support](initiatives/java-dependency-audit/index.md)** · [Documents](#java-dependency-support) | Paused on 2026-12-28; not part of release 1.0.0 |
 | 2026-12-25 | Project | [Language support guidance](language-guidance.md) | In work |
 | 2026-12-25 | Code Scan | [Shared access check: the question and its measurement](scan/645-shared-access-check-question.md) | — |
 | 2026-12-25 | Code Scan | [One access question for a stored record that the request chooses](scan/645-shared-access-check.md) | — |
@@ -450,7 +450,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-25 · [Audit 37d — `audit run` audits a Maven project](audit/37-java/37d-maven-findings.md)
 - 2026-12-25 · [Audit 37e — Reports and guides say what Audit does for Maven, and what it does not yet](audit/37-java/37e-maven-presentation.md)
 - 2026-12-25 · [Audit 37f — Audit a JVM project from an inventory that its own build wrote](audit/37-java/37f-supplied-inventory.md)
-- 2026-12-25 · [Plan · Audit 37 · Dependency Audit for Java · Implementation plan](audit/37-java/README.md) · Specified. No package is built
+- 2026-12-25 · [Plan · Audit 37 · Dependency Audit for Java · Implementation plan](audit/37-java/README.md) · Slices 37a to 37g and slice 1 of 37h are merged. Paused on 2026-12-28
 - 2026-12-25 · [Audit 38a — A Maven project has copies, from its inventory](audit/38-java-remediation/38a-maven-copies.md)
 - 2026-12-25 · [Audit 38b — Where a version is written, and the project after a change](audit/38-java-remediation/38b-maven-trials.md)
 - 2026-12-25 · [Audit 38c — Facts about the releases of a Maven package](audit/38-java-remediation/38c-maven-release-facts.md)

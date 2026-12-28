@@ -29,8 +29,10 @@ record that holds these also holds the shipped ecosystems, which ask less. A rec
 today would have to change its shape when Java comes.
 
 **What "ready for Java" means here, and how it is checked.** No Maven or Gradle code is written in this series. Each
-row of the [requirements page](java-requirements.md) is stated without a Java word, names the specification that holds
-it, and is tested there with a record written by hand. Shared code gets no condition on an ecosystem's name
+row of the [requirements page](java-requirements.md) is stated without a Java word and names the specification that
+holds it. It is tested there on real data where a shipped ecosystem has the case, and on
+[records written by hand](java-requirements.md#how-it-is-checked-now) otherwise. Shared code gets no condition on an
+ecosystem's name
 ([one rule for every programming language](../../../standards/design-principles.md#2-one-rule-for-every-programming-language)).
 
 | Part | Owner |
@@ -43,19 +45,26 @@ it, and is tested there with a record written by hand. Shared code gets no condi
 ## What the owner gets
 
 1. **A plan made by Go code in Audit.** It is deterministic and replays without a network. No model plans.
-2. **Pull requests in one order:** tests that can fail, then the runtime where it must change, then the upgrades that
-   both options hold, then what the options add.
+2. **Pull requests in one order:** tests that can fail, then removals of unused packages, then the upgrades that
+   both options hold, then what the options add. A change of the runtime stands directly below the work that needs
+   it. Nothing else stands on it, unless the owner answered that the runtime is raised first
+   ([owner's decisions, D-1](../../agent/owner-decisions.md)).
 3. **Two options, A and B, where they differ in benefit or risk.** Option A writes no version outside the line of the
    version that it replaces. Option B has no such bound. The remediation Agent prepares both, also in a run that
    nobody attends, such as overnight. The owner looks at both afterward and merges. The Agent merges nothing.
 4. **One page** with the tree of pull requests, what each option clears and leaves open, and what the owner must
    decide. The page is made in two stages: from Audit's data, then with what the Agent found in the project.
 
-**What the two options look like in the shipped ecosystems.** For npm, pnpm, Yarn and PHP, Audit makes one plan today,
-and Option A is that plan without its steps across a line. Then A lies inside B: the owner gets one stack with two
-places to stop, and not two stacks side by side. Two stacks from one base are expected for Java alone. This is
-**not verified**. The [first step of the outline](series-outline.md#the-specifications-in-the-order-to-write-them)
-measures it on saved runs, and question 3 of the proposal asks the owner whether one stack is right in that case.
+**What the two options look like in the shipped ecosystems.** Both options are defined by the bound, and neither is
+read off today's plan. For npm, pnpm, Yarn and PHP, Audit makes one plan today, and that plan is neither option. It
+prefers a release inside the line that clears the declared package's own copy, and lists a later major that covers
+more as an alternative (`full_coverage`). Saved samples have such alternatives: in the pnpm sample `next` goes to a
+release of line 15 that covers 2 copies, while a release of line 16 covers 3. So two stacks side by side are possible
+in a shipped ecosystem, and not for Java alone. How often, and whether the two plans still differ after each is
+worked out whole, is **not verified**: the
+[first step of the outline](series-outline.md#the-specifications-in-the-order-to-write-them) measures it. Where
+Option A does lie inside Option B, the owner gets one stack with two places to stop, which is question 3 of the
+proposal. A Python version states no line, so a Python project gets one stack.
 
 ## Rules that hold for every specification here
 

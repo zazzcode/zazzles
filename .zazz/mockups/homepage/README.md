@@ -4,8 +4,8 @@ Open [Soft greens](soft-greens.html) in a browser to revisit the
 [homepage decision](https://github.com/zazzcode/zazzles/issues/882).
 Choose **Focused** and **A #77C981**. The [homepage](../../../docs/samples/index.html)
 uses the eyes beside the name, with black pupils in both themes. The darker
-light-theme accent is `#2D6F3A`. Only the lids move, once, unless the viewer
-prefers reduced motion.
+light-theme accent is `#2D6F3A`. The eyes slowly blink in place every eight seconds.
+They stay open when the viewer prefers reduced motion.
 
 These are interactive design records from December 28, 2026. Each file keeps
 its own copy of the page and controls so future maintainers can reproduce the

@@ -1,18 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 46" width="136" height="46">
   <title>Zazzles cat eyes</title>
   <style>
-    /* The lid clips the iris and pupil together. Blink once without moving the mark. */
+    /* The lid clips the iris and pupil together. Close for 480ms, rest for 240ms, then reopen over 720ms. */
     @media screen and (prefers-reduced-motion: no-preference) {
       @supports (d: path("M0 0Z")) {
-        #lid { animation: blink 240ms ease-in-out 2s; }
-        #brow { animation: lower 240ms ease-in-out 2s; }
+        #lid { animation: blink 8s ease-in-out 1.5s infinite; }
+        #brow { animation: lower 8s ease-in-out 1.5s infinite; }
       }
     }
     @keyframes blink {
-      40%, 50% { d: path("M4 10 C16 32.52 46 34.84 61 27 C46 34.84 16 32.52 4 10 Z"); }
+      6%, 9% { d: path("M4 10 C16 32.52 46 34.84 61 27 C46 34.84 16 32.52 4 10 Z"); }
+      18%, 100% { d: path("M4 10 C25 6 46 13 61 27 C46 41 16 40 4 10 Z"); }
     }
     @keyframes lower {
-      40%, 50% { d: path("M2.2 8.35 C16 29.77 46 32.84 62.9 27.4 L61 27 C46 34.84 16 32.52 4 10 Z"); }
+      6%, 9% { d: path("M2.2 8.35 C16 29.77 46 32.84 62.9 27.4 L61 27 C46 34.84 16 32.52 4 10 Z"); }
+      18%, 100% { d: path("M2.2 8.35 C25 3.25 46 11 62.9 27.4 L61 27 C46 13 25 6 4 10 Z"); }
     }
   </style>
   <defs>

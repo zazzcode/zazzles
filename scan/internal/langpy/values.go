@@ -318,12 +318,10 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		plain := true // each value so far is a constant
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			pair := n.NamedChild(i)
-			if pair.Kind() == "dictionary_splat" {
-				v, constants, plain = pyCombine(withEvidence(v, constants), f.readHere(pair.NamedChild(0))), nil, false
-				continue
-			}
 			key, ok := pyLiteral(m, pair.ChildByFieldName("key"))
-			if !ok {
+			if pair.Kind() == "dictionary_splat" {
+				f.readAside(pair.NamedChild(0))
+			} else if !ok {
 				f.readHere(pair.ChildByFieldName("key"))
 			}
 			value := f.eval(pair.ChildByFieldName("value"))

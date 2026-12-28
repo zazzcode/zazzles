@@ -267,9 +267,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 
 	if f.route.dispatch == nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
 		// What is called is an expression of its own: make(c)(), (lambda: c)().
-		if made := f.readHere(fn); len(made.deps) > 0 {
-			receiver = pyCombine(receiver, pythonValue{deps: made.deps, gaps: made.gaps})
-		}
+		f.readAside(fn)
 	}
 	v := pyCombine(receiver, all)
 	v.file = ""

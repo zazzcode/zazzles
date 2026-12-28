@@ -11,13 +11,14 @@ The existing `analysis.EntryPoint`, gaps and `analysis.CandidateUse` records go 
 2. **A header is read where it stands.** What a `def` or a `class` in a handler computes at that place is read there once, like any other expression: default values, decorators and base
    classes (`definition_headers.go`). A call of the function gets the default values from there.
 
-Two readers share this since [slice 5 of the reading repairs](python-reading-repairs.md#slice-5-calls-that-were-missing) (#771), which reads each call of a statement that nobody read:
+These readers share this since [slice 5 of the reading repairs](python-reading-repairs.md#slice-5-calls-that-were-missing) (#771), which reads each call of a statement that nobody read:
 
 | Reader | What it takes from a header |
 |---|---|
-| `readHere` | The names and the request sources, and the value where one is used. It gives no record of a call |
+| `readHere` | The names and the request sources. It gives no record of a call |
 | `readRest` of slice 5 | The calls, once each, with their records, limits and gaps |
-| `defaultValue` | A default that a call uses, with the names and the path of the `def`. So the record of `stage` for it stays, and it equals the one of `readRest` |
+| `defaultValue` | A default that a call uses, with the names, conditions and path of the `def`. So the record of `stage` for it stays, and it equals the one of `readRest`. The imports and the limit of nested calls are those of the call, as on `stage`. The conditions around the `def` say nothing about the code below the call |
+| `readAside` | A value that goes on to a place that is not followed (`**x`, `make(c)()`). It leaves one gap `python_value_unresolved` on the route and is not joined to the result |
 
 The walk knows which places set a name. Every other place counts as a read, so a form that the walk does not know adds a gap and never hides one. The flow still adds its own gaps, and no
 record of `stage` depends on the walk.
@@ -43,7 +44,9 @@ The records of their calls come from `readRest`.
 3. The gap does not depend on the place. `TestNameReadPlaces` builds programs from one template for each place that reads a name, six meanings of the name, and a statement with and without
    request data. It fails when a kind of node of the grammar is in no template and has no reason to be left out. The list of kinds comes from the Tree-sitter grammar at test time.
 4. A name with a known value leaves no gap: a constant that a call hands over, a name of the file, a local of the handler, a function of the language.
-5. Every record of `stage` stays, except the one in the first limit below, and nothing counts as protected that did not before.
+5. Every operation record of `stage` stays, except the two that the first and third limits below name. No page goes from `raw` to `unknown`. No value counts as protected that did not
+   before, except for a command in a default whose `def` stands under a condition (third limit). `TestDefaultStateAtCall` holds the code after the call. An input validation record can fold into the operation record of its
+   field or stand at another reading of the same field.
 6. A name that the nested code binds itself leaves no gap (`TestNameReadScopes`).
 
 ## Design questions
@@ -58,8 +61,9 @@ The records of their calls come from `readRest`.
 
 - `def inner(a, b=a)`: the default is now the `a` outside, as in Python. `stage` took the parameter, so its record for `inner(request.args['q'])` with `b` in the page is gone.
 - A command in a lambda or a generator is recorded also when it never runs.
-- A default that a call uses has one record, on the path of the `def`. `stage` since #771 has two: that one, and one on the path of the call.
-- A value that goes through `**` in a dictionary or `make(c)()` now reaches the page. When a call that is not followed gets that value first, the page is `unknown`, as for `y = keep(c)`. It was `raw` where only another value of the page was read.
+- A default that a call uses has one record, on the path of the `def`. `stage` since #771 has two: that one, and one on the path of the call. With `if w in ('a', 'b'):` around the `def`, the one that stays is guarded, because the default is computed only there. The `raw` one of the call is gone. This also covers the body of `lambda w: os.system(w)`, whose parameter can get another value than the `w` that was checked. `stage` does the same for a lambda that is assigned under a condition.
+- The value of `{**w}` or `make(w)()` is not followed further. Its names, sources and calls are read and the route has a gap, but a page that shows only that value has no record, as on `stage`. Joining it would make a page `unknown` that is `raw` through another value.
+- A default is read at the nesting of the call. Below the limit of nested calls, a command that only the call shows, as with the parameter of a lambda, is missing, as on `stage`.
 - A name that is set again below a nested function gives a gap, and no record with the later value.
 - A name that the handler sets through `nonlocal` counts as not known everywhere in the handler.
 - The variable of a lambda or a comprehension that is spelled like an open name also has a gap, as on `stage`.
@@ -90,5 +94,5 @@ statement gets a gap. Which expressions a language evaluates at a definition sta
 ## Verification
 
 One PR against `stage`. The programs are synthetic: `TestDefinitionReadsIssue`, `TestNameReadPlaces`, `TestNameReadScopes`, `TestNameSetAgain`, `TestDefinitionHeader`,
-`TestDefaultThatRunsLater`, `TestDefinitionHeaderLimit` and `TestHeaderAndCallsReadAlone`. Run them on the code of `stage` first, then the Python package under the race detector, the Scan suites, vet and the documentation checks.
+`TestDefaultThatRunsLater`, `TestDefaultStateAtCall`, `TestDefinitionHeaderLimit` and `TestHeaderAndCallsReadAlone`. Run them on the code of `stage` first, then the Python package under the race detector, the Scan suites, vet and the documentation checks.
 Follow the [testing rules](../../standards/testing.md) and the [rules for bug fixes](../../standards/bug-fixes.md).

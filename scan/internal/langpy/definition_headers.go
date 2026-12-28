@@ -1,6 +1,8 @@
 package langpy
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -33,19 +35,22 @@ func (f *pythonFlow) readHeader(n *sitter.Node) {
 
 // defaultValue returns the default value of a parameter in the call that h reads. That of a function
 // of the handler is read with the names and the path of the def, so its operations have the same
-// records as those that readRest finds there, however often the function is called.
+// records as those that readRest finds there, however often the function is called. The limit of
+// nested calls and the imports are those of the call.
 func (h *pythonFlow) defaultValue(callable *pythonBoundCallable, p *sitter.Node) pythonValue {
 	value := p.ChildByFieldName("value")
 	if callable.made == nil {
 		return h.eval(value)
 	}
 	def, at := callable.made.clone(), h.clone()
-	at.env, at.imports, at.context, at.guards = def.env, def.imports, def.context, def.guards
-	at.holds, at.path, at.depth, at.gaps = def.holds, def.path, def.depth, def.gaps
+	at.env, at.context, at.guards = def.env, def.context, def.guards
+	at.holds, at.path, at.gaps = def.holds, def.path, def.gaps // holds: a log record names the conditions of the def
 	v := at.eval(value)
 	h.mergeGuards(at)
-	h.context = pythonMergeEvidence(h.context, at.context)
-	h.gaps = pythonMergeGaps(h.gaps, at.gaps)
+	// The conditions around the def do not hold for what follows the call: only what the default adds does.
+	added := slices.DeleteFunc(slices.Clone(at.context), func(e analysis.Evidence) bool { return slices.Contains(def.context, e) })
+	h.context = pythonMergeEvidence(h.context, added)
+	h.gaps = pythonMergeGaps(h.gaps, at.gaps) // of a call in the default that is not followed
 	return v
 }
 
@@ -67,6 +72,15 @@ func (f *pythonFlow) readTarget(n *sitter.Node) {
 	}
 }
 
+// readAside reads an expression whose value goes on to a place that is not followed. The value is
+// not joined to the result there, where its limits would hide what is known of the other values:
+// a gap of the entry names the place.
+func (f *pythonFlow) readAside(n *sitter.Node) {
+	if len(f.readHere(n).deps) > 0 {
+		f.keepGaps([]analysis.Gap{f.gap("python_value_unresolved", "The value of an unpacked mapping or a called expression is not followed", n)})
+	}
+}
+
 // readHere reads an expression for its value, its sources and its names. The records of the calls
 // in it come from readRest, once and with its limits, so here the calls count as not read. What
 // this enters has a limit of its own and takes none from the statements around it.
@@ -79,9 +93,8 @@ func (f *pythonFlow) readHere(n *sitter.Node) pythonValue {
 	if f.report != nil {
 		quiet.report.InvocationContexts = f.report.InvocationContexts // a source is an input of the entry
 	}
-	quiet.repeats, quiet.read, quiet.configuredLogs = true, nil, &parse.ConfiguredLogging{}
+	quiet.repeats, quiet.read = true, nil
+	quiet.configuredLogs = &parse.ConfiguredLogging{} // the log records of the entry come from readRest
 	quiet.work, quiet.lateWork = f.headerWork, f.headerWork
-	v := quiet.eval(n)
-	v.gaps = pythonMergeGaps(v.gaps, quiet.guardGaps(v)) // of a call that gets the value first
-	return v
+	return quiet.eval(n)
 }

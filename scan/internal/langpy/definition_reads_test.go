@@ -63,6 +63,8 @@ func TestNameReadScopes(t *testing.T) {
 		{"a type parameter", "def inner[thing]():\n    return thing", 0},
 		{"global inside", "def inner():\n    global thing\n    thing.go()", 0},
 		{"nonlocal inside", "def inner():\n    nonlocal thing\n    thing.go()", 1},
+		// The flow notes the name in the statement nonlocal too, as before.
+		{"nonlocal in the handler, set on one way", "nonlocal thing\nif kept:\n    thing = 1\nthing.x = request.args['c']", 2},
 		{"a name of a class, in its method", "class A:\n    thing = 1\n    def go(self):\n        return thing", 1},
 		{"a name of a class, in the class", "class A:\n    thing = 1\n    b = thing", 0},
 		{"labels", "x.thing = app.go(thing=1).thing", 0},
@@ -159,7 +161,10 @@ func TestDefaultThatRunsLater(t *testing.T) {
 			}
 		}
 	}
-	checkEntries(t, readsHead+"    return '<b>' + (lambda: request.args['c'])()\n", "GET /v0 xss=unknown")
+	r := checkEntries(t, readsHead+"    return '<b>' + (lambda: request.args['c'])()\n", "GET /v0")
+	if got := asideGaps(r); got != 1 {
+		t.Errorf("%d gaps for the value of the called expression, want 1", got)
+	}
 }
 
 // TestDefinitionHeaderLimit holds that the calls in a header take none from the limit of helper
@@ -189,7 +194,6 @@ func TestHeaderAndCallsReadAlone(t *testing.T) {
 		// go hands its value to a call that is not followed first, so nothing is credited.
 		{"a default through a helper", "def h(a=go(int(w))):\n    return a\nreturn '<b>' + str(h())", "unknown"},
 		{"a default used in both branches", "def h(a=go(int(w))):\n    return a\nif w:\n    y = h()\nelse:\n    y = h()\nreturn '<b>' + str(y)", "unknown"},
-		{"a mapping through a helper", "y = {**go(int(w))}\nreturn '<b>' + str(y)", "unknown"},
 		{"a default that is not used", "def h(a=go(w)):\n    return a\nreturn '<b>' + w", "raw"},
 		{"a mark", "@other(go(w))\ndef h():\n    pass\nreturn '<b>' + w", "raw"},
 		{"a value that a default was given first", "def h(a=go(w)):\n    return a\nh()\nreturn '<b>' + w", "unknown"},
@@ -214,7 +218,6 @@ func TestHeaderAndCallsReadAlone(t *testing.T) {
 
 	// Only the reading by the call has the values of a lambda, so readRest hides nothing here.
 	for _, tt := range []struct{ name, lines, gap string }{
-		{"called deep down", "def h(a=lambda w: (each(w), 1)):\n    return a\ndef one():\n    def two():\n        return h()\n    return two()\none()", "python_loop_unresolved"},
 		{"an import of the handler", "import os as o\ndef h(a=lambda w: o.system(w)):\n    return a\nh()", ""},
 		{"a def in a loop", "for i in w:\n    def h(a=lambda w: go(w)):\n        return a\n    h()", "python_loop_unresolved"},
 		{"a def before a loop", "def h(a=lambda w: go(w)):\n    return a\nfor i in w:\n    h()", ""},
@@ -257,7 +260,7 @@ func TestHeaderAndCallsReadAlone(t *testing.T) {
 	pythonStatementHook = nil
 
 	// A request value in a header is an input of the route, wherever it stands.
-	for _, code := range []string{"def h(a=%s):\n    pass", "@(%s)\ndef h():\n    pass", "@other\ndef h(a=%s):\n    pass", "class A(%s):\n    pass", "class A(x, m=%s):\n    pass", "@(%s)\nclass A:\n    pass", "kept[%s] = 1"} {
+	for _, code := range []string{"def h(a=%s):\n    pass", "@(%s)\ndef h():\n    pass", "@other\ndef h(a=%s):\n    pass", "class A(%s):\n    pass", "class A(x, m=%s):\n    pass", "@(%s)\nclass A:\n    pass", "kept[%s] = 1", "(a, kept[%s]) = 1, 2"} {
 		read := 0
 		for _, u := range report(fmt.Sprintf(code, "request.args['r']") + "\nreturn 'x'").Uses {
 			if u.Kind == "input_validation_candidate" {
@@ -281,6 +284,75 @@ func TestHeaderAndCallsReadAlone(t *testing.T) {
 		r := report(strings.Repeat("def h(a=go(w)):\n    pass\n", calls) + "return 'x'")
 		if got, cut := len(commandRoutes(r)["/v0"]), gapKind(r.Gaps, "work_limit"); got != methodCalls || cut != (calls > methodCalls) {
 			t.Errorf("%d headers: %d commands, limit %t", calls, got, cut)
+		}
+	}
+}
+
+// asideGaps counts the gaps of the route for a value that readAside leaves out.
+func asideGaps(r *analysis.AnalysisReport) (gaps int) {
+	for _, e := range r.Entries {
+		for _, g := range e.Gaps {
+			if e.HTTP != nil && strings.HasPrefix(g.Detail, "The value of an unpacked mapping") {
+				gaps++
+			}
+		}
+	}
+	return gaps
+}
+
+// TestDefaultStateAtCall holds which state a default that a call uses has: names, conditions and
+// gaps of the def, imports and nested calls of the call. Nothing of the def says more about a value
+// below the call than the code there does, and a record keeps the gaps that are its own.
+func TestDefaultStateAtCall(t *testing.T) {
+	const top = "def shell(v):\n    os.system(v)\n    return v\ndef clean(v):\n    if not v.isalnum():\n        raise ValueError(v)\n    return v\ndef each(v):\n    for a in [v]:\n        os.system(a)\n"
+	const handler = "@app.get('/v0')\ndef v0():\n    w = request.args['w']\n    z = request.args['z']\n"
+	const label = "if w in ('a', 'b'):\n    def label(kind='x'):\n        return kind\n"
+	const deep = "def one():\n    def two():\n        return h()\n    return two()\none()\n"
+	report := func(lines string) *analysis.AnalysisReport {
+		return pythonReport(t, map[string]string{"app.py": aroundFlask + top + handler + indent(lines, "    ") + "    return 'x'\n"})
+	}
+
+	for _, tt := range []struct{ name, lines string }{
+		{"the condition around the def", label + "else:\n    def label(kind='none'):\n        return kind\ny = label()\nos.system(w)"},
+		{"a def under one condition", label + "y = label()\nos.system(w)"},
+		{"a check in a default that is too deep", "def h(a=clean(w)):\n    return a\n" + deep + "shell(z)"},
+		{"a module imported below the def", "def h(cb=lambda: o.system(w)):\n    return cb()\nimport os as o\nh()"},
+		{"a function imported below the def", "def h(cb=lambda: system(w)):\n    return cb()\nfrom os import system\nh()"},
+	} {
+		found := commandRoutes(report(tt.lines))["/v0"]
+		if len(found) != 1 || commandProtection(found[0]) != "raw" {
+			t.Errorf("%s: %d commands, want one that is raw", tt.name, len(found))
+		}
+	}
+
+	if got := len(commandRoutes(report("def h(a=lambda w: (each(w), 1)):\n    return a\n" + deep))["/v0"]); got != 0 {
+		t.Errorf("%d commands of a default below the limit of nested calls, want none", got)
+	}
+
+	// The value of ** and of a called expression leaves a gap, and the page keeps its other values.
+	for _, tt := range []struct {
+		value string
+		gaps  int
+	}{{"{**shell(w)}", 1}, {"shell(w)()", 1}, {"{'k': 'v', **{}}", 0}, {"other()()", 0}} {
+		r := report("y = " + tt.value + "\nreturn '<b>' + str(y) + z")
+		if pages := usesOf(r, "xss_candidate", ""); len(pages) != 1 || pages[0].XSS.Protection != "raw" {
+			t.Errorf("%s: %d pages, want one that is raw", tt.value, len(pages))
+		}
+		if got := asideGaps(r); got != tt.gaps {
+			t.Errorf("%s: %d gaps, want %d", tt.value, got, tt.gaps)
+		}
+		if got := asideGaps(report("y = " + tt.value + "\nreturn '<b>' + str(y)")); got != tt.gaps {
+			t.Errorf("%s, alone in the page: %d gaps, want %d", tt.value, got, tt.gaps)
+		}
+	}
+
+	// What gets the value after the def, and a second call, say nothing about the default.
+	for name, found := range map[string][]analysis.CandidateUse{
+		"a call after the def": usesOf(report("def h(a=open(w)):\n    return a\nopaque(w)\nh()"), "path_traversal_candidate", ""),
+		"a second call":        commandRoutes(report("def h(a=[*shell(w)]):\n    return a\nh()\ny = h()"))["/v0"],
+	} {
+		if len(found) != 1 || gapKind(found[0].Gaps, "input_helper_unresolved") {
+			t.Errorf("%s: %d records, want one without a gap of another call", name, len(found))
 		}
 	}
 }

@@ -2,7 +2,7 @@
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-07-php-builtin-proof`
 **Initiative:** [Declared facts](index.md), deliverable 07 of the
-[implementation plan](implementation-plan.md#07--the-builtin-proof-for-php)
+[implementation plan](implementation-plan.md#07--the-builtin-proof-for-php), second in [the core](implementation-plan.md#the-core-to-build-now)
 **Deliverable:** one function in the PHP reader that proves that a called name is PHP's own function,
 used by every place of `callValues` and `guards.go` that credits a builtin
 **Project Owner / Deliverable Owner:** the project owner
@@ -60,9 +60,9 @@ changes is in one of the [listed classes](#d-6--the-changes-that-the-owner-accep
 
 - [Design principles](../../../standards/design-principles.md): the four principles and the five questions.
   They bind this change and its review.
-- The plan: [07](implementation-plan.md#07--the-builtin-proof-for-php), [S3](implementation-plan.md#s3--the-safety-rule),
+- The plan: [the core](implementation-plan.md#the-core-to-build-now) with its checkpoints and its pass rule,
+  [07](implementation-plan.md#07--the-builtin-proof-for-php), [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures), [S3](implementation-plan.md#s3--the-safety-rule),
   [S7](implementation-plan.md#s7--binding-in-a-reader), [S11](implementation-plan.md#s11--existing-tests),
-  [decision 19 and the other order](implementation-plan.md#pull-requests),
   [what is measured](implementation-plan.md#what-is-measured-before-and-after).
 - The design: [rules for the builder](../../../proposals/unread-code-facts-implementation.md#rules-for-the-builder)
   1, 2, 3, 7, 8 and 10; [PHP in "what each reader has today"](../../../proposals/unread-code-facts-implementation.md#what-each-reader-has-today);
@@ -97,10 +97,9 @@ only if a criterion below is unclear.
 1. **A spelling never credits.** After this change no arm in scope gives a protection, drops a dependency or
    keeps a protection through a call unless the proof holds for that call.
 2. **Every record is kept.** A call that loses its credit keeps its record.
-3. **A record changes only in a class of [D-6](#d-6--the-changes-that-the-owner-accepts).** The proof accepts
-   no spelling and no file that the arms refuse today, so no arm gives a new credit.
-4. **A call of the real builtin keeps its result**, in every form that the proof accepts. The forms that the
-   proof refuses although PHP would run the builtin are listed in D-6.
+3. **A record changes only in a class of [D-6](#d-6--the-changes-that-the-owner-accepts).**
+4. **No right credit is lost.** A call that PHP resolves to its own function keeps its result. The one case in
+   which the scanner cannot know what PHP resolves, a global declaration, is the owner's decision in D-6.
 5. **No existing test, fixture or expectation is edited** ([S11](implementation-plan.md#s11--existing-tests)).
 6. **One function.** No place in scope keeps a check of its own beside the proof.
 
@@ -110,7 +109,7 @@ only if a criterion below is unclear.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 07 | `scan-declared-facts-07-php-builtin-proof` | The top of the stack then. With [decision 19](implementation-plan.md#decisions-for-the-owner): `scan-declared-facts-plan` | 10 | None | The six cases of #809 | A project function is no longer taken for a builtin |
+| 07 | `scan-declared-facts-07-php-builtin-proof` | `scan-declared-facts-09-findings-baseline` | 10 | 09 reviewed. Decisions 13, 24 and 31, and the owner's answer on C-2 | The six cases of #809 | A project function is no longer taken for a builtin |
 
 | Path | | Reason |
 | --- | --- | --- |
@@ -118,7 +117,7 @@ only if a criterion below is unclear.
 | `scan/internal/langphp/builtin_origin_test.go` | New | The table of binding forms, the six cases, the exemption, the controls |
 | `scan/internal/langphp/calls.go` | Modified | The arms of the [table below](#d-3--which-arms-ask) ask the proof |
 | `scan/internal/langphp/guards.go` | Modified | The three guards ask the proof |
-| `.zazz/standards/declared-facts-known-exceptions.md` (new in 02) | Modified, only if 02 is below this branch | The notes of the entries for `callValues` and `guards.go`, which read "origin proven by `builtinFunction`", the wording of 02. No entry is removed |
+| `scan/testdata/declared-fact-samples/` (new in 09), the PHP case | Modified only if a record of it moves | `expected.json`: its diff is the list of records that moved ([criterion 14](#6-acceptance-criteria)) |
 | `docs/scan/detection-capabilities/` page for PHP, if one states the behavior | Modified | One sentence. The builder looks it up; if none states it, nothing changes |
 | `.zazz/evaluation/` page of the initiative's measurements | New or modified | The records that differ, by class ([criterion 12](#6-acceptance-criteria)) |
 | This page, [`index.md`](index.md), [the root index](../../index.md) | Modified | State |
@@ -127,7 +126,8 @@ The diff touches these paths and nothing else. The estimate of 10 is the plan's.
 
 **Out of scope**
 
-- Any row, any table, any saved field, any change of a standard's rule.
+- Any row, any table, any saved field, any change of a standard. 02 lands after 07 and writes the notes of the
+  entries that 07 bound, as "origin proven by `builtinFunction`".
 - The arms of `callValues` that record an operation ([D-3](#d-3--which-arms-ask)). They add records. Four of
   them also return a value without the dependencies of the argument: `fopen`, `readfile`, `file` and `unlink`.
   With a function of the project of that name, the output of its result has no record today. That is a credit
@@ -157,16 +157,18 @@ The proof holds for a call when all of these are true.
 3. No scanned file declares a function of that name in the global namespace.
 4. No `use function` binds that name as its alias in the namespace scope of the call.
 5. The name is in `php_builtins.txt` (`phpBuiltinFunction`).
-6. The same file declares no top-level function of that name, in any namespace. This is `builtin` of today.
-
 Names are compared without case, as PHP does and as `phpFunctionKey` does.
 
-**Conditions 3 and 6 refuse more than PHP does.** A global function with the name of a builtin is a fatal
-error in PHP, so in a real project it is a polyfill behind `function_exists`, and the builtin runs.
-`\name(…)` in a file that declares `App\name` is the builtin too. Both are refused on purpose. Condition 3 is
-the plan's. Condition 6 keeps every refusal of today, so that no arm gives a credit that it does not give
-today: without it, `echo \htmlspecialchars($q)` in a file that declares `App\htmlspecialchars` would move from
-`raw` to `encoded`. That is right by PHP and is not this deliverable's to change.
+**Conditions 1, 2, 4 and 5 are PHP's own rule** for an unqualified and for a fully qualified function name.
+Where they hold and no global declaration exists, the call is the builtin, and it keeps its credit.
+
+**Condition 3 is the one place where the scanner cannot know what PHP runs.** A global function with the name
+of a builtin is a fatal error where the builtin exists. So such a declaration runs only where PHP lacks the
+builtin, as a polyfill behind `function_exists` does. Which of the two runs depends on the PHP that serves the
+project, which the scanner does not read. The safety rule decides: a definition of the project wins, and the
+reader reads that function ([S3](implementation-plan.md#s3--the-safety-rule)). The record then gets what the
+body gives. Telling a polyfill from another function by its form would be a list of forms. This is class C-2,
+and the owner decides it ([open question 3](#10-open-questions)).
 
 **Why.** These are the forms of binding that the reader reads: `functionBindings` holds each declaration with
 its namespace and each `use function` alias with its scope. Every other way to hide a name is not listed and
@@ -184,12 +186,11 @@ The plan asks for each condition of `phpBuiltinEffectName` and of `nativeCall`, 
 | | No `use function` **at all** in this file | Narrowed to condition 4 | `use function App\u;` does not bind `intval`. The wide form would withdraw the credit of every real builtin in such a file. That is no repair, and [invariant 4](#2-invariants) forbids it |
 | `nativeCall` | The callee text is exactly the name | No | See the leading `\` above |
 | | The file has no `namespace` and no `use` of any kind | No | A namespace or a class import does not bind a function name. Nearly every file of a framework project has both. `nativeCall` keeps the condition for its own claim, which states a fact as literally true |
-| `builtin` | No top-level function of that name in the same file, whatever its namespace and whatever the form of the call | Yes, as condition 6 | It ignores namespaces and the leading `\`. Conditions 2 and 3 alone would accept two forms that are `raw` today |
-| `phpDeserializationBuiltin` | No declaration in the namespace of the call, no import in its scope | Yes, and two more | It is the base of the proof. The proof adds conditions 3, 5 and 6 |
+| `builtin` | No top-level function of that name in the same file, whatever its namespace and whatever the form of the call | Narrowed to conditions 2 and 3 | It ignores the namespace and the leading `\`. So it refuses two forms in which PHP runs the builtin, and the arms that ask nothing credit them today. One rule for all arms is PHP's rule. The two forms are class G-1 |
+| `phpDeserializationBuiltin` | No declaration in the namespace of the call, no import in its scope | Yes, and two more | It is the base of the proof. The proof adds conditions 3 and 5 |
 
-**The plan says that `phpBuiltinEffectName` is the base.** This contract takes `functionBindings` as the base,
-because it is the only index of today that has the namespace of a declaration and the alias of an import, which
-the plan's own conditions need. `phpBuiltinEffectName` has neither. This is reported to the lead as a difference.
+**The base is `functionBindings`,** as the plan says. It is the only index of today that has the namespace of a
+declaration and the alias of an import.
 
 **Rejected:** changing `phpBuiltinEffectName` in place. `summary_witness.go`, `twig_given.go` and the fallback
 of `callValues` call it, and each would change.
@@ -228,7 +229,7 @@ its namespace. So the route is fixed by the answer, for every call of a plain na
 | --- | --- |
 | PHP's own (the proof holds) | The arm. If no arm returns, straight to the part after the two helper lookups: the content effect, then `unknown` with the gap `php_call_unresolved`. **Never `helperFunction` or `uniqueFunction`** |
 | Refused by an import (condition 4) | No arm, and no helper lookup: the reader does not follow a function import. `unknown` with the gap `php_call_unresolved` |
-| Refused by a declaration (conditions 2, 3 or 6) | No arm. `helperFunction` and `uniqueFunction` as today, which read the declaring function when it is the only one of that name |
+| Refused by a declaration (conditions 2 or 3) | No arm. `helperFunction` and `uniqueFunction` as today, which read the declaring function when it is the only one of that name |
 | Not a plain name, or not in `php_builtins.txt` | As today |
 
 No new gap kind is added.
@@ -255,14 +256,16 @@ class. A record that differs and is in none stops the work.
 | # | What changes | Direction | A repair by PHP's rules? | Test |
 | ---: | --- | --- | --- | --- |
 | C-1 | A call whose name a function of the namespace or a `use function` alias hides loses the builtin's credit | Away from Protected | Yes. It is #809 | `TestPHPBuiltinProofIssue809` |
-| C-2 | A call of a builtin in a project that declares a global function of that name (a polyfill) loses the credit, in every file | Away from Protected | **No.** PHP runs the builtin. Condition 3 is the careful side | `TestPHPBuiltinProofGlobalDeclaration` |
-| C-3 | A call of an arm that asks nothing today, such as `md5`, in a file that declares a function of that name in another namespace, or written with a leading `\`, loses the credit | Away from Protected | **No**, in those two forms. Condition 6 | `TestPHPBuiltinProofSameFile` |
+| C-2 | A call of a builtin in a project that declares a global function of that name loses the builtin's credit, in every file. The declaring function is read, and the record gets what its body gives | Away from Protected, unless the body gives the same | **Not known.** PHP runs the builtin where it has one, and the declaration elsewhere | `TestPHPBuiltinProofGlobalDeclaration` |
+| G-1 | A call that PHP resolves to the builtin, in a file that declares a function of that name in **another** namespace, or written with a leading `\` in a file that declares `App\name`, gets the builtin's credit from the arms that ask `builtin` today. The arms that ask nothing credit these forms today and keep doing so | Toward Protected | Yes. It is the builtin | `TestPHPBuiltinProofSameFile` |
 | C-4 | A call that is proven PHP's own no longer takes the body of an unrelated function of the same name in another file. Where that gave no record, a record appears with `unknown`. Where that body gave a credit, the credit goes. Where that body made the value worse, the builtin's result comes back | A record appears; or away from Protected; or, in the last case, toward Protected | Yes | `TestPHPBuiltinProofNeverReadsUnrelated` |
 | C-5 | A call whose name an import hides no longer takes the body of an unrelated function of that name. A record appears with `unknown`, or a credit from that body goes | A record appears, or away from Protected | Yes | The same test |
 | C-6 | `strip_whitespace(…)` is read as a function of any other name | Away from Protected | Yes. PHP has no such function | `TestPHPBuiltinProofNotInList` |
 
-C-2 and C-3 withdraw a right credit. How many records they touch was not counted: the comparison of
-[criterion 12](#6-acceptance-criteria) counts them.
+**No class withdraws a credit that is known to be right.** C-2 is the only one that can, and only where the
+PHP of the project has the builtin. How many records each class touches was not counted: the comparison of
+[criterion 12](#6-acceptance-criteria) counts them, and each record goes into the checkpoint table "after 07"
+of [09](implementation-plan.md#the-checkpoints) with its class.
 
 ### The five questions
 
@@ -298,6 +301,7 @@ issue for it before the pull request is ready.
   gets its own draft with the [test change alert](../../../standards/pr-process.md#test-change-alert);
 - a record disappears;
 - a record differs from the base and is in no class of [D-6](#d-6--the-changes-that-the-owner-accepts);
+- a record of class C-2 is found on a sample, before the owner has answered open question 3;
 - a second review pass finds one more binding form. Do not add a rule for it
   ([stop rule](../../../standards/design-principles.md#4-nothing-fragile));
 - the diff needs a path outside section 3.
@@ -337,21 +341,26 @@ operand of each path, the guard kinds, and the kinds of the gaps. Tests write th
     file with two namespace blocks. `TestPHPBuiltinFunction`.
 12. **Every fixture.** `go test ./scan/... -count=1` passes with no edited expectation. A comparison of the
     saved reports of every PHP fixture and one PHP sample, base against head, lists each record that differs,
-    with its class of D-6 and the declaration or the import that causes it. None is lost. The numbers for each
-    class are in the pull request and in the evaluation page.
-13. **Each condition is needed.** Conditions 1 to 6 of D-1, the call in each changed arm group and in the
+    with its class of D-6 and the declaration or the import that causes it. None is lost. The same comparison
+    runs on the eight samples of 09, without a model. Each record goes into the checkpoint table "after 07" of
+    the evaluation page of 09: the sample, the place, the family, the protection before and after, the class.
+13. **Each condition is needed.** Conditions 1 to 5 of D-1, the call in each changed arm group and in the
     guards, and each row of the route table of D-3 are taken out once each. A named test fails for that
     reason. The list is in the pull request.
-14. **The list of known exceptions,** if 02 is below: the entries for `callValues` and `guards.go` carry the
-    note "origin proven by `builtinFunction`", and their number is unchanged. `go run ./tools/mdlint` and `go test ./tools/docguard` pass.
+14. **The sample case.** `TestDeclaredFactSamples` passes. If a record of the PHP case of 09 moves, the
+    change of its `expected.json` is in this pull request and is stated in its body, and each changed record
+    is in a class of D-6. If none moves, the file is unchanged. 07 adds a case of its own only if a sample of
+    [decision 31](implementation-plan.md#decisions-for-the-owner) declares a function with the name of a
+    builtin; the builder searches the samples for one and states the result.
 15. **The issue.** The pull request says "Closes #809" when criteria 1 to 7 pass. If the guards are left out by
     a later decision, it says "Part of #809".
-16. **The two refused forms stay as they are.** `echo \htmlspecialchars($q)` in a file that declares
-    `App\htmlspecialchars`, and an unbraced `namespace Other;` with the declaration followed by
-    `namespace App; echo htmlspecialchars($q)`, are `raw` as at the base. `TestPHPBuiltinProofSameFile`, which
-    also holds C-3.
+16. **The two forms of G-1.** `echo \htmlspecialchars($q)` in a file that declares `App\htmlspecialchars`, and
+    an unbraced `namespace Other;` with the declaration followed by `namespace App; echo htmlspecialchars($q)`,
+    are `encoded`. They are `raw` at the base. The same two forms with `md5` are credited at the base and after.
+    `TestPHPBuiltinProofSameFile`.
 17. **A global declaration.** With `if (!function_exists('trim')) { function trim($x) {…} }` in one file, a call
-    of `trim` in another file is read as a function of the project. `TestPHPBuiltinProofGlobalDeclaration`.
+    of `trim` in another file is read as that function: the record has what its body gives, and a body that
+    returns its argument keeps the protection of the argument. `TestPHPBuiltinProofGlobalDeclaration`.
 18. **The routes.** With `Other\base64_decode`, and with `Other\strrpos` that returns `htmlspecialchars($x)`, in
     another file, a call in `App` gives a record with `unknown` and takes nothing from that body. With
     `use function Lib\conv as foo;` and an unrelated `Other\foo`, the call of `foo` gives a record with
@@ -387,7 +396,7 @@ go run ./tools/mdlint -all .zazz/specifications/initiatives/scan-declared-facts 
 4. **The arms,** group by group as in D-3, then the guards. After each group, run the package tests.
 5. **The routes** of D-3, **the exemption and the kept builtins** (criteria 8 to 10 and 16 to 18).
 6. **Compare** every fixture and the sample (criterion 12). Stop on any halt condition.
-7. **Mutations** (criterion 13), the list entries (criterion 14), the evaluation page, the draft.
+7. **Mutations** (criterion 13), the sample case (criterion 14), the checkpoint table, the draft.
 
 ## 9. Definition of done
 
@@ -397,18 +406,26 @@ go run ./tools/mdlint -all .zazz/specifications/initiatives/scan-declared-facts 
 - [ ] The mutation list is in the pull request.
 - [ ] The issue for the stated limit and the issue for the two places out of scope are filed.
 - [ ] The draft has had at least two review passes by an agent that did not write it.
+- [ ] The checkpoint table "after 07" is filled.
 - [ ] The run log, this page's change log and both index pages are current.
 
 ## 10. Open questions
 
-1. **For the owner: [decision 24](implementation-plan.md#decisions-for-the-owner),** the limit of a function in
-   an unread file.
-2. **For the owner: decision 19.** Built first, 07 has no list to update, and 02 writes the notes.
-3. **For the owner: the classes of [D-6](#d-6--the-changes-that-the-owner-accepts).** C-2 and C-3 withdraw a
-   credit that is right by PHP's rules, and C-4 can move a record toward Protected. The plan says that 07 "only
-   withdraws wrong credits" and that "none moves toward Protected". Both sentences need these classes named.
-4. **For the lead:** the four older checks stay for the operations. One issue for uniting them is proposed, not
-   a part of this stack.
+All are for the owner.
+
+1. **[Decision 24](implementation-plan.md#decisions-for-the-owner):** a function in an unread file is not seen.
+2. **G-1: two forms move toward Protected.** They are the builtin by PHP's rule, and the arms that ask nothing
+   credit them today. Recommended: accept. The other way keeps the same-file check of today as a sixth
+   condition. It then withdraws the credit that `md5` and the other arms without a check give these forms today,
+   which is a right credit lost.
+3. **C-2: a global declaration with the name of a builtin.** Recommended: the definition of the project wins
+   and is read, as the safety rule says. It can withdraw a right credit in a project with a polyfill whose body
+   the reader cannot follow. The other way credits the builtin whenever the name is in `php_builtins.txt`, and
+   then a project that runs on a PHP without that function is credited for code that never ran. The checkpoint
+   after 07 states how many records of the samples are in this class.
+
+The four older checks (`builtin`, `phpBuiltinEffectName`, `nativeCall`, `phpDeserializationBuiltin`) stay for
+the operations. The builder files one issue for uniting them. It is no part of the core.
 
 ## 11. Run log
 
@@ -422,7 +439,7 @@ You implement deliverable 07 of the initiative "Declared facts" in Zazzles (Code
 You are an Opus agent. You have not read the proposal, and you do not need it in full.
 
 Checkout: the worktree scan-app-iteration. Branch: scan-declared-facts-07-php-builtin-proof, created by the
-lead from the base that the lead names. Verify with pwd, git branch --show-current and git status before any
+lead from scan-declared-facts-09-findings-baseline. Verify with pwd, git branch --show-current and git status before any
 edit. Use no other worktree.
 
 Read first, in this order:
@@ -435,7 +452,8 @@ Read first, in this order:
 Do: build the one function of D-1 and D-5, let the arms of D-3 and the three guards ask it, route every call
 after the switch by its answer as the table of D-3 says, keep isset and empty exempt, and prove criteria 1 to 18. Follow section 8 in order: run the tests at the base first.
 
-Do not: add a row, a table, a saved field or a list of hiding forms; change builtin, phpBuiltinEffectName,
+Do not: add a row, a table, a saved field or a list of hiding forms; edit a standard; open an answer key
+of a sample (only the evaluator reads a key); change builtin, phpBuiltinEffectName,
 nativeCall or phpDeserializationBuiltin; change an operation arm; edit any existing test, fixture or
 expectation; make a paid model call or a download.
 

@@ -8,7 +8,8 @@
 sentences of two standards and the short additions to eight more documents
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** a stacked review lane in one worktree. This deliverable is one branch and one pull request
-**PR base:** `scan-declared-facts-01-table` · **Integration branch:** `stage` · **Merge policy:** human review
+**PR base:** `scan-declared-facts-01-table`, with 09 and 07 below it
+([the core](implementation-plan.md#the-core-to-build-now)) · **Integration branch:** `stage` · **Merge policy:** human review
 **Drafted:** 2026-12-28 (model: Fable). Not reviewed and not approved. Nothing here is built
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "02" · **Tracking:** the run log only
 **Implementer:** Opus · **Reviewer:** Fable, as the [plan](implementation-plan.md#specifications-to-write) gives them
@@ -29,8 +30,9 @@ yet is marked **new**.
 ### Why we need this
 
 Two standards say that code which was not read never leads to Protected. The scanner does it at many
-places: `callValues` credits `htmlspecialchars` by its spelling, and nobody recorded a check. After
-deliverable 01 a checked table exists, and the standards still forbid its use. A reviewer has no list of
+places: `callValues` credits `intval` and forty more names of PHP, and nobody recorded a check. After
+deliverable 01 a checked table exists, with six rows for builtins of PHP, and the standards still forbid
+its use. A reviewer has no list of
 the places that credit today, so a new name in a reader looks like every old one.
 
 ### What changes
@@ -120,11 +122,12 @@ change log. Both figures are far below `warn_files_per_pr`. No exception and no 
 
 ### Out of scope
 
-- The blocks that [S9](implementation-plan.md#s9--the-standards-wording) gives to other deliverables: the
-  paragraph of `analyzers.md` in "What Protected needs" (04), `saved-results.md` and `decisions.md` (03),
-  the clause of `code-structure.md` on the saved reference to a row (03), the user pages (03 and 04),
-  the name `factstest/` in the purpose of the index entry (04), and step 3 of "When something is not
-  detected" (the first row of `operation`).
+- The blocks that land with other deliverables. With 03: `saved-results.md`, `decisions.md`, the clause of
+  `code-structure.md` on the saved reference to a row, and the user pages for the fields. With 08, which
+  is the first writer in [the core](implementation-plan.md#what-the-core-changes-in-the-contracts): the
+  paragraph of `analyzers.md` in "What Protected needs", the name `factstest/` in the purpose of the
+  index entry, and the link to the generated page from `docs/scan/README.md`. With the deferred 04: the
+  Twig page. With the first row of `operation`: step 3 of "When something is not detected".
 - Any change to a reader, to the table of 01, to a test or to a tool.
 - Checking a listed place against its library, and repairing #860, #861 or #862.
 - A test in `tools/docguard` that each entry names a file and a declaration that exist. The lead files a
@@ -148,8 +151,10 @@ request, moves the owner's decision into a review of a diff.
 
 ### D-2 — The kinds table says which kinds are built
 
-The standard names all ten kinds and marks which the table has. On the day 02 lands that is `writes`
-only. **Why:** "every sentence must be true on the day it lands". A list of ten kinds without the mark
+The standard names all ten kinds and marks which the table has. On the day 02 lands that is `encodes`
+only, with rows of one language's own library and the proof `language`. The standard states the rules for
+a row of a package, for a version and for a lock file as rules, and says in one paragraph that none of
+that is built. **Why:** "every sentence must be true on the day it lands". A list of ten kinds without the mark
 would say that the scanner knows facts that it cannot yet hold. The deliverable that builds a kind changes
 its mark in the same pull request ([handoff](#what-later-deliverables-keep)).
 
@@ -215,8 +220,8 @@ is ([which part](#which-part)). **Why:** two builders must make the same list.
 1. **Which pattern is this?** A rule of the project says "never", and the product does it at known places.
    The rule is rewritten to say what is allowed, and every existing case is listed.
 2. **Which rule finds it, and which three cases show that?** A credit from unread code is lawful as a
-   checked row or at a listed place. Three cases: the filter `length` of `twig/twig` (a row of 01); the arm
-   of `callValues` for `htmlspecialchars` (part 1, to become rows); `isRoleGuard` in
+   checked row or at a listed place. Three cases: `htmlspecialchars` of PHP (a row of 01); the arm
+   of `callValues` for `intval` (part 1, to become a row in 08); `isRoleGuard` in
    `scan/internal/langphp/authorization_guards.go` (part 2, an access rule of a framework).
 3. **Does it hold in every supported language?** Yes. The standard and the list rules name no language.
    The list is sorted by package only so that a reader finds a file. No rule differs by language. No
@@ -240,15 +245,34 @@ whose justification is in the contract of deliverable 01
 | Contract | Who relies on it |
 | --- | --- |
 | The anchor `declared-facts.md#known-exceptions-not-yet-proven` | Six other standards link it |
-| The headings of the standard as [section 5](#the-new-standard) gives them | 03, 04 and 08 add to named sections |
-| One entry of the list is one table row, found by package, file, declaration and what it credits | 05, 06b and 08 remove or shorten entries. 07 changes only the note |
-| The note of a bound entry reads "origin proven by" and the name of the function in backticks | 07 writes it. No other wording is used for it |
-| `twigMarkupFunctions` in `scan/internal/langphp/twig_write.go` is an entry of its own in part 1, with the two Encore names | 06b removes it |
-| The column "In the table" of the kinds table | The deliverable that builds a kind sets it. 08 sets `encodes`, `independent` and `carries`, so the standard is in its file list |
+| The headings of the standard as [section 5](#the-new-standard) gives them | 03 and 08 add to named sections |
+| One entry of the list is one table row, found by package, file, declaration and what it credits | 08 removes or shortens entries |
+| The note of a bound entry reads "origin proven by" and the name of the function in backticks | 02 writes it for the entries that 07 bound. No other wording is used for it |
+| The column "In the table" of the kinds table, and the paragraph "What is built" under it | The deliverable that builds a kind, a proof or the package step changes both. 08 sets `independent` and `carries`, so the standard is in its file list |
 | The sentence on what a row names has no module | The first deliverable that builds `Module` adds it there |
 | The reading commit is updated only when the whole list is read again | Every later review compares against it |
 
 A later deliverable that needs one of these changed stops and asks for an update of this contract.
+
+### Which deliverable removes which entry
+
+An entry leaves the list only with the change that ends its credit by spelling.
+
+| Deliverable | State | Entries |
+| --- | --- | --- |
+| 07 · The builtin proof for PHP | Core, below 02 | None removed. Its entries of `callValues` and `guards.go` carry the note "origin proven by" |
+| 08 · The builtins of PHP as rows | Core | The names of `callValues` that become rows: 6 of `encodes`, 23 of `independent`, 4 of `carries`. An arm that still answers for a call whose arguments the reader cannot map keeps an entry, with a note. The names that stay keep theirs. The same for `phpPlainCalls`, `operandValue`, `phpWitnessBuiltin` and `PHPBuiltinContentEffect`, name by name |
+| 04 · The lock-file proof for Twig | Deferred | None |
+| 05 · The Twig names leave the reader | Deferred | The seven names in `callWrite`. The same seven in `apply` of `twig_functions.go` stay unless 05 takes them |
+| 06b · The Encore rows | Deferred | `twigMarkupFunctions` |
+| 10 and 11 · The origin function and the first rows of JavaScript | Deferred | `nativeCall` in `js_summary_witness.go`, `verifiedOutputProtection`, `constantPathValue` and `coreModuleReference`, for the names that pass their check |
+| 12 and 13 · Trusted markup and render calls | Deferred | None. They are adding kinds, and the list holds crediting places |
+| 14 and 15 · The roots of Flask and of `sendFile` | Deferred | `pathCall` in `langpy/path.go`, `attachImplicitGuards` with `sendRootOption`, and the names of `pythonExitCalls`, `verifiedSanitizers` and `pyConstantPath` that fit a kind |
+| 16 · The receiver of a path transformation | Deferred | `pathTransformKinds`, `pathOperationNames` and `pathReceivers` in `parse/path_claims.go`, or a note that the receiver is bound |
+| 17 · The rows that the census ranks | Deferred | Not known before the census |
+
+The column "What is planned" of the list says "Deferred" with a link for an entry of a deferred
+deliverable. Every entry stays listed until then.
 
 ## 5. The wording
 
@@ -269,6 +293,7 @@ written as 01 merged it, and the run log records each such difference.
 | The second bullet of the list section, and "Part 2 is for good" | Follow the two parts | Decision 15, as S9 says |
 | The opening of the list section, the classes of its third bullet, and its fourth bullet on a place with names that stay | They say what the list holds, which classes part 2 has, what a mixed place is, and that the list is not proven complete | [Open question 1](#12-open-questions), with decision 26 |
 | `scan-design.md`, the new paragraph | It allows a listed place, and a name of the language that has no line | [Open question 2](#12-open-questions) |
+| `general-detection.md`, step 4, and the item of `testing.md` | A row of the language needs no version range and has no package | [Open question 3](#12-open-questions) |
 
 ### The new standard
 
@@ -309,14 +334,18 @@ proof of where the name at that place comes from (owner decision, <date and link
 | `render` | The call renders a template: one argument is the template, one is the data | Adds | Not yet |
 | `trusted_markup` | An escaping output of the named engine writes a value of this origin as it is | Adds | Not yet |
 | `carries` | The result holds the content of the named arguments and of nothing else. Any protection that the value had becomes unknown | Credits | Not yet |
-| `encodes` | The result is the content of one argument, encoded or sanitized so that it cannot leave the named places of use | Credits | Not yet |
+| `encodes` | The result is the content of one argument, encoded or sanitized so that it cannot leave the named places of use | Credits | Yes |
 | `independent` | The result holds no text of its arguments beyond one class, such as a number or a digest | Credits | Not yet |
-| `writes` | What a call in a template writes to the page | Credits | Yes |
+| `writes` | What a call in a template writes to the page | Credits | Not yet |
 | `contains` | The call refuses an operand that leaves the directory in another argument | Credits | Not yet |
 | `settled` | The value is decided before a request arrives | Credits | Not yet |
 | `stops` | The call does not return to the statement after it | Credits | Not yet |
 
-A change that builds a kind sets its mark here. The rows themselves are on the generated page
+**What is built.** The table has rows of a language's own library, and the lookup applies them with the
+proof `language`. Nothing is built for a row of a package: no proof `import` or `locked`, no version, no
+range, no reading of a lock file. This standard still states the rules for them, so that the first such
+row has its rules. A change that builds a kind, a proof or the package step changes the table above and
+this paragraph. The rows themselves are on the generated page
 [`docs/scan/declared-facts.md`](../../docs/scan/declared-facts.md).
 
 ## When a row is allowed
@@ -335,9 +364,9 @@ A change that builds a kind sets its mark here. The rows themselves are on the g
 
 ## What a row holds, and may not hold
 
-A row names its ecosystem, its package as the manifest writes it, the namespace of the thing, the symbol,
-the kind and the fields of that kind. A crediting row also names its checked versions, its source and its
-check.
+A row names its ecosystem, the namespace of the thing, the symbol, the kind and the fields of that kind.
+A crediting row also names its source and its check. A row of a package MUST also name the package as the
+manifest writes it and the versions that its check covered.
 
 **A row holds data, never logic.** It MUST NOT hold:
 
@@ -349,31 +378,36 @@ check.
 6. A verdict or a status.
 7. A field of another kind.
 
-The compiler or `TestDeclaredFactsValid` in `scan/internal/analysispacks` refuses each of these. When no
-kind can express what a library does, stop: that is a question for a new kind.
+The compiler or `TestDeclaredFactsValid` in `scan/internal/analysispacks` refuses each of these that the
+row type of today can express. When no kind can express what a library does, stop: that is a question for
+a new kind.
 
 ## Binding: by where a name comes from, never by its spelling
 
 A name gets a fact only where the reader proved, at that place, where the name comes from.
 
-| Proof | The reader shows |
-| --- | --- |
-| `language` | Nothing at this place binds the name: no declaration of the project, no import, no local name. So it can only be the language's own |
-| `import` | An import that the reader resolved binds the name to a module outside the project, and nothing binds it again before this place |
-| `locked` | The language has no import for this name. The reader read every place where the project can define such a name, and none defines it |
+| Proof | The reader shows | Built |
+| --- | --- | --- |
+| `language` | Nothing at this place binds the name: no declaration of the project, no import, no local name. So it can only be the language's own | Yes |
+| `import` | An import that the reader resolved binds the name to a module outside the project, and nothing binds it again before this place | Not yet |
+| `locked` | The language has no import for this name. The reader read every place where the project can define such a name, and none defines it | Not yet |
 
-- **The reader names no package.** It hands in the name, its proof and one function that answers for the
-  packages of the owning project. The lookup finds the row and asks about the row's package. A reader
-  that looks into the table to build its question binds by spelling again.
 - **One function in each reader** says what the reader has for a name at a place. Every use of a declared
   fact in that reader calls it.
 - **Only the binding forms that the reader reads give a proof.** Every other form gives none. Do not write
   a list of the ways in which a name can be hidden.
-- **The lock file and the manifest are those of the project that owns the file.** When two projects can
-  own it, there is no proof. A range in a manifest is no version.
 - **Precedence.** A definition of the project wins, and the reader reads it. A nearer binding wins. No
-  proof, no fact. Two packages of the project with a row for one name: no fact.
+  proof, no fact.
 - **A spelling may deny a credit. It MUST NOT give one.**
+
+**For a row of a package,** when one is built:
+
+- The reader MUST NOT name a package. It hands in the name, its proof and one function that answers for
+  the packages of the owning project. The lookup finds the row and asks about the row's package. A reader
+  that looks into the table to build its question binds by spelling again.
+- The lock file and the manifest are those of the project that owns the file. When two projects can own
+  it, there is no proof. A range in a manifest is no version.
+- Two packages of the project with a row for one name: no fact.
 
 ## The safety rule
 
@@ -381,24 +415,27 @@ A declared fact only adds precision.
 
 | The row | The proof | What the row needs |
 | --- | --- | --- |
-| Adding | Any of the three. With `locked`, the project locks or requires the package | The generated programs of [evidence](#evidence) |
-| Crediting, of the language itself | `language`, or `import` of a module of the language's own library | The same, and a run against the language |
-| Crediting, of a package | `import` or `locked`, and a locked or exact version inside the checked range | The same, a source, and a check against the real library at both ends of the range |
+| Crediting, of the language itself | `language`, or `import` of a module of the language's own library | The generated programs of [evidence](#evidence), a source, and a run against the language |
+| Crediting, of a package | `import` or `locked`, and a locked or exact version inside the checked range | The same, with a check against the real library at both ends of the range |
+| Adding | Any of the three. With `locked`, the project locks or requires the package | The generated programs |
+
+Only the first line has rows today.
 
 - **No declared fact comes from a model answer at scan time, or from a file of the scanned project.**
 - **A crediting row of a kind that is about arguments names the arguments that its check covered.** A
   call with another argument gets no fact.
-- **A fact can rest on a second package.** The row names it with its own range. A project that has that
-  package must lock it inside the range. The row says whether a project without it still gets the fact.
+- **A fact of a package can rest on a second package.** The row MUST then name it with its own range. A
+  project that has that package must lock it inside the range. The row says whether a project without it
+  still gets the fact.
 - **A crediting row moves records toward Protected.** The change that adds it lists each such record with
   the row off and on, and the owner accepts the list
   ([following more code](tracing.md#following-more-code-only-adds-records)).
 - **A miss is never silent.** When a row exists for a name and does not bind, the lookup gives the reason,
-  and a reader that asks the table MUST show it: in the gap of the record where the miss costs a credit,
-  and in a count for the run.
-- **Stated limits.** A package without a row can provide the same name as a package with a row where the
-  language has no import for the name. One version was read at each end of a range, and the versions
-  between them were not.
+  and a reader that asks the table MUST show it in the gap of the record where the miss costs a credit.
+  A count of the misses of a run comes with the first row of a package.
+- **Stated limits of a row of a package.** A package without a row can provide the same name as a package
+  with a row where the language has no import for the name. A check reads one version at each end of a
+  range, and not the versions between them.
 
 ## Moving a name out of a reader
 
@@ -425,8 +462,8 @@ name:
 - **The binding.** For each row and each reader that can bind it, three generated programs: the name
   bound, the name defined by the project, and the same spelling from another origin. Only the first gets
   the fact ([testing](testing.md#evidence-for-readers-and-shared-decisions)).
-- **The check of a crediting row** against the real library or language is made with a script under
-  `tools/factcheck/` and recorded in the row. A script never installs a package.
+- **The check of a crediting row** against the real language or library is made with a script under
+  `tools/factcheck/` and recorded in the row. A script MUST NOT install a package.
 - **Each condition, taken out once.** For each condition of the lookup and of a reader's function, remove
   it, see a named test fail for that reason, and put it back. The pull request lists them.
 - **A generated comparison** hashes each case and states the number of different ones.
@@ -455,7 +492,12 @@ name:
 - The four test names and `tools/factcheck/` are **new** in 01 (*plan*). The builder checks each with a
   search at the base. A name that 01 did not build is not written: the sentence is reported, not adapted.
 - The page names no saved field, no helper `factstest/` and no function of a reader. Those land with 03
-  and 04. The rule that a miss is shown binds a reader from the day it asks the table, which is 04.
+  and 08. The rule that a miss is shown binds a reader from the day it asks the table, which is 08.
+- **What 01 builds in the core** decides what the page may state as a fact: the kind `encodes`, six rows
+  of PHP, steps 1 and 2 of the lookup with the reasons `no_row` and `no_proof`, and the proof `language`
+  ([the core](implementation-plan.md#what-the-core-changes-in-the-contracts)). A rule for a row of a
+  package may stand as a rule. A sentence that says what the scanner does with a package, a version or a
+  lock file may not. The reviewer reads every sentence of the page against that line.
 - The page names no module of a row: 01 builds none
   ([S1](implementation-plan.md#s1--the-types)).
 
@@ -471,8 +513,8 @@ examples are illustrations. They add no rule.
 | Section | Desired | Not desired |
 | --- | --- | --- |
 | What a row holds | One row of 01, as merged, from its row file | "A crediting row without a source and a check" |
-| Binding | The reference without a package, from the lookup test of 01 | "A reader that names the package", or "a credit from a spelling" |
-| The safety rule | A row whose check names its versions and date | "An argument that the check did not cover" (`md5` with raw output) |
+| Binding | The reference with the proof `language`, from the lookup test of 01 | "A credit from a spelling": a function of the project with the name of a builtin, [#809](https://github.com/zazzcode/zazzles/issues/809) |
+| The safety rule | A row whose check names the version of the language and its date | "An argument that the check did not cover" (`md5` with raw output) |
 | Moving a name | None exists yet. Leave it out and say so in the pull request | "A table of today, moved as a whole" (`jsIndependentResults`) |
 | When a row is allowed | SQL found from the statement text, with the path the design principles cite | "A row for one sample application" |
 
@@ -692,11 +734,12 @@ then says unknown, unless the place is a listed known exception.
 
 This differs from the proposed paragraph in two points, and is [open question 2](#12-open-questions).
 The proposed text says "the lines that prove where the name comes from, which are an import, an entry of
-a lock file, or both": that is false from 08, where the proof `language` has no line. It also says
+a lock file, or both": in the core every row is of the language, and the proof `language` has no such
+line. It also says
 "without that proof … the record says unknown": that contradicts the sentence above it, because
 `callValues` records `encoded` for `htmlspecialchars` at a listed place without any proof.
 
-"The record names that row" is true while no record has a declared fact, which is until 04. The reviewer
+"The record names that row" is true while no record has a declared fact, which is until 08. The reviewer
 checks this reading and no stronger one.
 
 ### `general-detection.md`
@@ -726,11 +769,16 @@ says "steps 1 to 4". The rest of the old step, from "Accepted reasons", stays.
 4. **A declared fact about one symbol.** A row says what one function, class or filter of a
    package or of the language does, in one of the closed kinds that the
    [declared-fact table](declared-facts.md) has. Use it for what MUST NOT come from a model
-   answer: a fact that credits a protection. Such a row needs a proven origin, a checked
-   version range and a check against the real library.
+   answer: a fact that credits a protection. Such a row needs a proven origin and a recorded check
+   against the real language or library. A row of a package also needs a checked version range.
 5. **Specific code for one framework, library or database.** The specification MUST say why
    steps 1 to 4 do not do it.
 ```
+
+The last two sentences of step 4 differ from the proposed "Such a row needs a proven origin, a checked
+version range and a check against the real library." A row of the language has no version range, in the
+core and in the whole design ([S2](implementation-plan.md#s2--the-lookup), step 2). This is
+[open question 3](#12-open-questions).
 
 Step 3 keeps "A package costs one table line and no list of its methods." No other page names this step
 by its number (*checked*: a search of `.zazz/standards`, `.zazz/architecture`, `.zazz/docs`, `docs`,
@@ -809,11 +857,15 @@ the record stays, with `unknown` and a gap that names the callee.
 
 ```markdown
 - **Declared facts.** For each row and each reader that can bind it, run three generated
-  programs: the name bound to the package, the name defined by the project, and the same
+  programs: the name bound to its origin, the name defined by the project, and the same
   spelling from another origin. Only the first gets the fact. A row that credits also needs a
-  check against the real library, recorded in the row. A generated comparison states how many
-  of its cases are different.
+  check against the real language or library, recorded in the row. A generated comparison states
+  how many of its cases are different.
 ```
+
+Two phrases differ from the proposed item: "bound to its origin" for "bound to the package", and "the
+real language or library" for "the real library". The rows of the core have no package. This is a part
+of [open question 3](#12-open-questions).
 
 ### `spec-hygiene.md`
 
@@ -919,6 +971,16 @@ guard, a fact for the model. A place has one or more credit sites. The search ac
   `digit_pattern_value` for a `preg_match`. They are the control of the search: see step 7.
 - `twigMarkupFunctions` in `scan/internal/langphp/twig_write.go` has no row of its own in the inventory.
   It is named inside the row of `callWrite`.
+- **Three more places from the reviews of the other contracts** (*checked* that each declaration exists):
+  `apply` in `scan/internal/langphp/twig_functions.go`, which is on the inventory as giving the value of a
+  Twig call, and where the seven Twig names also credit the field's own value by their spelling; the arm
+  for `fopen`, `readfile`, `file`, `file_put_contents` and `unlink` in `callValues`, which returns a value
+  without the sources of its arguments; and `accountCall` in
+  `scan/internal/langphp/recovery_delivery.go`, which takes `random_bytes`, `random_int` and
+  `openssl_random_pseudo_bytes` for a strong secret by their names. What each credits was not read
+  further for this contract.
+- **The base has 09, 07 and 01 below it.** 07 changes `callValues` and `guards.go`, so step 2 reads them
+  again. 01 adds the table. 09 adds tests and fixtures only (*plan*).
 
 These numbers are an expectation. The builder makes them again at the reading commit.
 
@@ -988,7 +1050,10 @@ record. No model is asked. Nothing is downloaded.
    ([S9](implementation-plan.md#s9--the-standards-wording)). Each of these files has rows in the inventory.
    The builder reads each file whole and confirms that every such arm is an entry. The reading of the
    flags of `htmlspecialchars` for an attribute in the PHP reader is an entry of its own in part 1.
-   `twigMarkupFunctions` is an entry of its own in part 1.
+   `twigMarkupFunctions` is an entry of its own in part 1. The three places from the reviews are read:
+   `apply` in `twig_functions.go` gets a note that seven of its names credit the field's own value; the
+   file arm of `callValues` and `accountCall` each get an entry for what the reading shows that they
+   credit. If the reading shows no credit, the record says what was read.
 7. **The control, then sort and write.** Before any entry is written by hand, check that steps 1 to 4
    found the two known misses on their own: an entry that holds `get_param_as_bool`, and one for
    `digitGuard` with `phpDigitPatterns`. If a step that should have found one did not, the step is
@@ -1019,10 +1084,16 @@ inventory's last column.
   are about. The builder reads each issue with `gh issue view` and names the entry from the issue, not
   from this contract. [#809](https://github.com/zazzcode/zazzles/issues/809) stands in the note of the
   entries of `callValues` that credit a function, while it is open.
-- **If 07 was built first** ([decision 19](implementation-plan.md#decisions-for-the-owner)): the branch
-  `scan-declared-facts-07-php-builtin-proof` is then an ancestor of the base. The entries whose arms ask
-  the proof of 07 get the note "origin proven by" with the name of that function, as 07 merged it. The
-  builder finds those entries from the diff of 07. No entry is removed for that reason.
+- **07 is below this branch.** The entries whose arms ask the proof of 07 get the note "origin proven by"
+  with the name of that function in backticks, as 07 merged it. The builder finds those entries from the
+  diff of 07, not from this contract, and checks that
+  `scan-declared-facts-07-php-builtin-proof` is an ancestor of the base. No entry is removed for that
+  reason: a real builtin keeps its credit without a row until 08. The other PHP places that credit a
+  builtin by name, in the five files of step 6, get no such note unless the diff of 07 shows the proof
+  there.
+- **The six names that are rows since 01** (`htmlspecialchars`, `htmlentities`, `urlencode`,
+  `rawurlencode`, `escapeshellarg`, `strip_tags`) stay in their entry of `callValues`. No reader asks the
+  table before 08, so the arm still credits them by its own code. The note says "a row exists".
 
 ### The search record
 
@@ -1103,16 +1174,17 @@ Stop the affected work and tell the lead when:
 | 3 | Each block of section 5 is in its document, word for word, at the named place. The text around it is unchanged | C-2 and the reviewer's word-by-word comparison |
 | 4 | The old point 4 of `tracing.md` and the old sentence "code the scanner could not follow is shown to the model and bars Protected" of `scan-design.md` no longer stand in a standard | C-3 |
 | 5 | Every identifier, path and test name that the new text writes as code exists at the reading commit | C-4 |
+| 5a | No sentence of the standard or of a wording block says that the scanner reads a lock file, knows a version, applies a row of a package or has a kind other than `encodes`. Each such thing stands as a rule for a later row or is marked "not yet" | The reviewer reads each sentence against [what 01 builds in the core](implementation-plan.md#what-the-core-changes-in-the-contracts) and against the code at the base |
 | 6 | Every one of the 462 rows of the inventory has an outcome in the search record, and the outcomes sum to 462 | The search record, step 1 |
 | 7 | Every entry of the list page names a file that exists and a declaration that is found in it at the reading commit | C-5 |
 | 8 | Every entry of part 1 has its names, and each name stands in the place at the reading commit | C-5 and the reviewer's sample of 15 entries |
 | 9 | Every file of step 2 has a line in the search record. The seed list names the source of each seed. Every credit site of step 4 has a result: a place with its entry, or one line that says why it is no place | The search record, and the reviewer's sample of 20 credit sites, read in the code |
-| 10 | Every recognizer of the protection catalog is an entry. Every crediting arm of the five PHP files of step 6 is an entry. `twigMarkupFunctions` is an entry of its own | The search record, steps 5 and 6 |
+| 10 | Every recognizer of the protection catalog is an entry. Every crediting arm of the five PHP files of step 6 is an entry. `twigMarkupFunctions` is an entry of its own. The three places from the reviews each have an entry, a note, or a line in the record that says why not | The search record, steps 5 and 6 |
 | 10a | The list has an entry that holds `get_param_as_bool` and one for `digitGuard` with `phpDigitPatterns`, and the record says which step found each without help | The search record, step 7 |
 | 10b | No word is sorted two ways: every place whose only names are `die` or `exit` is in the same part | Reading the list |
 | 10c | The last run against `origin/stage` is recorded with the commit of `stage`, and each place it found has an entry or is reported | The search record |
 | 11 | Each new place that the steps found is in the list, and the pull request names them | The pull request body against the search record |
-| 12 | The notes name #860, #861 and #862 at the entries that the issues are about. If 07 is below, its entries say "origin proven by" with the function | The reviewer reads the three issues and the diff of 07 |
+| 12 | The notes name #860, #861 and #862 at the entries that the issues are about. The entries that 07 bound say "origin proven by" with the function, and no other entry does | The reviewer reads the three issues and the diff of 07 |
 | 13 | The list page states the reading commit, says that no place is checked, says that the list is not proven complete, and says what the search does not make sure | Reading |
 | 14 | The standard has fewer than 300 lines. The list page has at most 600, or carries a `length_exception` whose fields the lead supplied | `wc -l`, and the lead's record |
 | 15 | The catalog and the index both name every standard, the two new ones included | C-6 |
@@ -1180,7 +1252,7 @@ stays open, and the list page repeats it.
       says.
 - [ ] Each limit that the pull request names and does not fix has an issue
       ([a known gap](../../../standards/project-preferences.md#specifications-and-review)).
-- [ ] The lead told the writers of 03, 04, 05, 06b, 07 and 08 what
+- [ ] The lead told the writers of 03 and 08, and of each deferred contract, what
       [later deliverables keep](#what-later-deliverables-keep).
 
 ## 12. Open questions
@@ -1188,17 +1260,18 @@ stays open, and the list page repeats it.
 The owner was not present when this contract was drafted. Four earlier questions are now decisions of the
 plan: a missed place of the list is [decision 21](implementation-plan.md#decisions-for-the-owner), the
 text of the standard is decision 26, the fields of a `length_exception` are part of decision 16, and the
-edits that follow from the two parts are covered by decision 15. Two questions are new, from the review
-of this contract. Each changes wording that the owner approves.
+edits that follow from the two parts are covered by decision 15. Three questions are open: two from the
+review of this contract, and one from the core. Each changes wording that the owner approves.
 
 | # | Question | Recommendation | If the answer is no |
 | ---: | --- | --- | --- |
 | 1 | The list section of the standard says more than the proposal and S9 give. May it say that a listed place uses a name "so that a record can move toward Protected", that the places for frameworks are listed whole although most only add, that part 2 also holds a word of the language and a meaning that no kind states, that a place of part 1 can keep names that do not fit, and that the list is not proven complete? | Yes. The proposal's opening says that every listed place "credits a protection today". That is false for most of the 293 places for frameworks, by the inventory's own words. Its classes of part 2 do not cover `jsIndependentResults` or `die` | The proposal's opening and its bullet on "Stays" land. The builder then lists only the places of the third table that credit, which means sorting all 293 one by one, and the places without a class go to part 1 |
-| 2 | May the new paragraph of `scan-design.md` differ from the proposed one, as [section 5](#scan-designmd) gives it? | Yes. The proposed paragraph says that the record says unknown without a proof, which is false at every listed place, and that the proof is always a line, which is false for a builtin from 08 | The proposed paragraph lands in 02, and 08 must change it in the same pull request that builds the first row of the language itself |
+| 2 | May the new paragraph of `scan-design.md` differ from the proposed one, as [section 5](#scan-designmd) gives it? | Yes. The proposed paragraph says that the record says unknown without a proof, which is false at every listed place, and that the proof is always a line, which is false for every row of the core | The proposed paragraph lands, and it is false of the first record that names a row, in 08 |
+| 3 | May step 4 of `general-detection.md` say that only a row of a package needs a checked version range, and may the item of `testing.md` say "bound to its origin" and "the real language or library"? | Yes. Every row of the core is a row of the language, with no package and no range. The proposed sentences are false of all six | The proposed sentences land, and the standards ask of each row of the core what it cannot have |
 
-**For the lead.** Decision 26 should name both questions, because the owner approves the text of section
-5 as a whole. If the plan takes them in, S9 gets one more amended block (`scan-design.md`) and the sort
-counts 106 and 356.
+**For the lead.** Decision 26 should name the three questions, because the owner approves the text of section
+5 as a whole. If the plan takes them in, S9 gets three more amended blocks: `scan-design.md`, step 4 of
+`general-detection.md` and the item of `testing.md`.
 
 ## 13. Run log
 
@@ -1242,6 +1315,9 @@ Rules that are not yours to bend:
 - Account for every credit site, not for every function. Read a listed function whole.
 - Do not add the two known misses by hand. Step 7 says what to do when a step did not find them.
 - Never say that the list is complete. Say what the search did and what it cannot show.
+- Deliverables 09, 07 and 01 are below your branch. The table has the kind encodes, six rows of
+  PHP and the proof language, and nothing for a package, a version or a lock file. State
+  nothing as built that is not. Write the note "origin proven by" for the entries that 07 bound.
 - Look up a place by its declaration, not by a word in a file.
 - Touch only the paths of the scope table in section 3.
 - Follow the halt conditions of section 7. Follow the order of section 10.

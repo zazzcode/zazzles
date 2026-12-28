@@ -2,8 +2,11 @@
 
 [Specification history](../../index.md#declared-facts) · Code Scan · Started 2026-12-28
 
-**State:** planned and specified on 2026-12-28. The [implementation plan](implementation-plan.md)
-and [eight contracts](#specifications) are written. Nothing is approved and nothing is built.
+**State:** planned and specified on 2026-12-28, and re-planned on the same day. The owner approved
+a smaller [core](implementation-plan.md#the-core-to-build-now): the baseline, the proof for a PHP
+builtin, the table with its lookup, the standard, the saved fields, and the builtins of PHP as the
+first rows. The rest is [deferred](implementation-plan.md#deferred) until a measurement justifies
+it. The contracts of the core are being corrected. Nothing is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull request
 to `stage`. The implementation follows as a [stack on that branch](implementation-plan.md#pull-requests),
@@ -23,23 +26,24 @@ does not read. It applies only together with a proof of where the name comes fro
 
 ## An example
 
-A Twig page of a Symfony project:
+Three lines of PHP, as the core reads them:
 
-```twig
-<p>{{ items|length }} results for {{ q }}</p>
+```php
+echo htmlspecialchars($_GET['q']);
+echo strip_tags($_GET['q'], '<a>');
+echo md5($_GET['q'], true);
 ```
-
-`q` is a request value, and Twig escapes it. The escaping protects only if the scanner knows where
-`q` stands on the page. That depends on what the filter `length` writes before it.
 
 | | What the scanner does |
 | --- | --- |
-| Today | The PHP reader has the string `"filter length"` in a `switch`. Any filter of that spelling counts, in any project, at any version. Nobody recorded a check against Twig |
-| After deliverable 04 | The reader says: a filter `length`, no import, and the project defines no such filter. The table has one row for that name, of the package `twig/twig`, checked at two versions. The project's `composer.lock` has the package at `v3.21.1`, inside the checked range. The record of `q` names the row, the version and the line of the lock file. The status is the same as before |
-| After deliverable 05 | In a project without a lock file the row does not bind. `q` is `unknown`, with a gap that names the filter and the reason |
+| Today | The PHP reader has the three names in a `switch`. Each call is credited, whatever its arguments are, and also when the project declares a function of that name in another file. Nobody recorded a check against PHP |
+| After 07 | The reader proves first that the name is the builtin: no scanned file declares it in that namespace, and no `use function` binds it. A function of the project is read as project code |
+| After 08 | The reader asks the table. `htmlspecialchars` has a row that was checked by a run on PHP 8.6.0, and the record names that row. `strip_tags` has a row for its first argument only, so the call with `'<a>'` gets no fact: it is `unknown`, with a gap. `md5` with `true` returns raw bytes and gets no fact either |
 
-The same lookup later serves `htmlspecialchars` in PHP, `escape-html` in JavaScript and
-`send_from_directory` in Python.
+The same lookup can later serve a Twig filter of a package that a project locks, `Number` in
+JavaScript and `send_from_directory` in Python. Those are [deferred](implementation-plan.md#deferred).
+The first plan's example, a Twig page with a `composer.lock`, is in
+[the combined check](implementation-plan.md#the-combined-check) of the plan.
 
 ## Who benefits
 
@@ -49,6 +53,19 @@ The same lookup later serves `htmlspecialchars` in PHP, `escape-html` in JavaScr
 | The owner | Fewer wrong credits: a project function with the name of a builtin no longer gets the builtin's protection ([#809](https://github.com/zazzcode/zazzles/issues/809)), and a wrong fact is found by the check of its row before it ships. Fewer safe records in Review, where a checked row gives a field its place back |
 | A person who adds support for a library | A few lines of data and a check, in place of reader code. A generated page lists every row for a person who does not read Go |
 | A reviewer | One list of every place that credits today without a proof. Its first part is closed. Its second part, for what no kind of the table can hold, grows only with a justified specification |
+
+## What the core delivers, and what it does not
+
+- **It delivers** the prevention of wrong credits by spelling: a new name that credits is a
+  checked row, a function of a project is no longer taken for a PHP builtin, and two known wrong
+  credits are withdrawn. It delivers one checked place for the next library name. And it delivers
+  a baseline, offline and judged, that measures any later row.
+- **It does not deliver** a large change of the metrics on the samples. Measured on saved reports
+  and verified independently: of 985 records in Review on seven samples, the rows of the whole
+  initiative could move 33 to 61, and about 24 of 155 Protected records rest on a name. The core
+  is expected to move a handful of records.
+- **Judged scans are approved** for this initiative with `gemini-decision-1`, for the baseline and
+  each checkpoint (owner, 2026-12-28).
 
 ## Where it will improve findings
 
@@ -131,7 +148,7 @@ each of its numbers uses.
 The plan states these plainly, because the owner's goal is more true positives and fewer false
 positives ([what the owner gets](implementation-plan.md#what-the-owner-gets-and-when)).
 
-- **Deliverables 01 to 04 change no status.** They build the table and prove the binding.
+- **In the core, 01, 02 and 03 change no status.** 07 and 08 withdraw wrong credits only.
 - **Deliverables 05 and 06 move records away from Protected.** It is the price of the rule on
   locked versions: a project without a locked, checked version loses the credit of these names.
   The owner decides 05 with a count, and 06 with decision 8.
@@ -165,27 +182,30 @@ positives ([what the owner gets](implementation-plan.md#what-the-owner-gets-and-
 
 ## Specifications
 
-The plan has the [table of the specifications](implementation-plan.md#specifications-to-write), with
-the branch, what each depends on, and the models.
+The plan has [the core](implementation-plan.md#what-the-core-is) in its order, and
+[what each contract needs rewritten](implementation-plan.md#what-each-contract-needs-rewritten).
 
 | # | Specification | State |
 | ---: | --- | --- |
-| 01 | [The table and the lookup](01-table-and-lookup.md) | Written, not approved, not built |
-| 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Written, not approved, not built |
-| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Written, not approved, not built |
-| 04 | [The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) | Written, not approved, not built |
-| 05 | [The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) | Written, with a start gate: the count of 04 and decision 7 |
-| 06 | [The two Encore rows](06-encore-rows.md) | Written, with a start gate: decisions 8 and 9 |
-| 07 | [The builtin proof for PHP](07-php-builtin-proof.md) | Written, not approved, not built |
-| 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Written, not approved, not built |
-| 09 to 17 | [The first libraries in three language groups](implementation-plan.md#phase-4--the-first-libraries-in-three-language-groups): the baseline and the census, the origin functions of JavaScript and Python, their first rows, trusted markup, render calls, the framework roots, the path receiver, and the rows that the census ranks | Planned. No contract is written |
-| — | Arm M of the trial, a paid probe | Held. It needs the owner's word |
+| 09 | The baseline, the census and the sample fixtures: `09-findings-baseline.md` | Core, first. The contract is being written |
+| 07 | [The builtin proof for PHP](07-php-builtin-proof.md) | Core, second. Written, not approved, not built |
+| 01 | [The table and the lookup](01-table-and-lookup.md) | Core, third. Written for Twig rows. To correct for six rows of PHP |
+| 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Core, fourth. Written, small corrections |
+| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Core, fifth. Written, to correct |
+| 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Core, last. Written. To correct: it is the first consumer now |
+| 04 | [The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) | Deferred. Written |
+| 05 | [The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) | Deferred. Written |
+| 06 | [The two Encore rows](06-encore-rows.md) | Deferred. Written |
+| 10 to 17 | [The first libraries in three language groups](implementation-plan.md#phase-4--the-first-libraries-in-three-language-groups) | Deferred. No contract is written |
+| — | Arm M of the trial, a paid probe | Deferred with 04. Its requests are approved |
 
 ## Open decisions
 
 The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
 the twelve of the proposal, each with the answer that the plan assumes, seven that the planning
-added, seven that the contracts added, and nine that the owner's direction of 2026-12-28 added. No deliverable starts before the owner has answered the ones that block it.
+added, seven that the contracts added, and nine that the owner's direction of 2026-12-28 added. [The state after the pivot](implementation-plan.md#the-state-after-the-pivot) says which are
+answered, which the core needs now, and which wait with a deferred deliverable. No deliverable
+starts before the owner has answered the ones that block it.
 
 ## The combined check
 

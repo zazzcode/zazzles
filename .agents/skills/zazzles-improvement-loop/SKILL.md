@@ -11,8 +11,9 @@ Coordinate a local Zazzles improvement cycle. The lead records evidence,
 gets owner decisions and tracks accepted changes through PR review.
 Sample applications supply evidence only. For work inside an application
 use its installed [remediate skill](../../../agent/assets/remediate/SKILL.md).
-Never install this skill in a target application or have its agents read
-it. The installer ships only the skills under `agent/assets/`.
+Never copy or install this skill in a target application, even as reference
+material. Agents working on the application MUST NOT read it. Keep this
+skill out of `agent/assets/`. Only that directory supplies installed skills.
 The lead coordinates the agents and speaks with the owner.
 
 ## What the owner decides

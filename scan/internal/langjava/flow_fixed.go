@@ -1,0 +1,439 @@
+package langjava
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+)
+
+// A fixed value is what a name holds on every run, worked out with the rules of
+// the Java language alone. Without a kind nothing is known.
+type fixed struct {
+	kind fixedKind
+	n    int64 // Of every kind but a string. True is 1.
+	s    string
+}
+
+// The numbers stand in the order in which Java widens them.
+type fixedKind uint8
+
+const (
+	notFixed fixedKind = iota
+	fixedBoolean
+	fixedByte
+	fixedShort
+	fixedChar
+	fixedInt
+	fixedLong
+	fixedString
+)
+
+var fixedKinds = map[string]fixedKind{
+	"boolean": fixedBoolean, "byte": fixedByte, "short": fixedShort, "char": fixedChar, "int": fixedInt, "long": fixedLong,
+	"String": fixedString, "java.lang.String": fixedString,
+}
+
+// fixedAt gives the value that a declaration fixes for its name: that of a constant,
+// when nothing else in the method assigns the name. It then holds in every place that can
+// read the name, in whatever order the code runs. Java has no other way to change a
+// local variable: it has no address, and a lambda or an inner class cannot assign it.
+func (f *flow) fixedAt(declared *sitter.Node) fixed {
+	value := declared.ChildByFieldName("value")
+	if value == nil || declared.ChildByFieldName("dimensions") != nil || f.method.assignments(f.src.text(declared.ChildByFieldName("name"))) != 1 {
+		return fixed{}
+	}
+	return f.constant(value).as(fixedKinds[f.src.text(declared.Parent().ChildByFieldName("type"))])
+}
+
+// assignments counts the places in the text of the method that give a name a value. A
+// declaration with a value is one. In another scope, a lambda or a class inside the method
+// the name can be another one. That is not looked at, because it can only leave a value open.
+func (m *method) assignments(name string) int {
+	if m.assigned == nil {
+		m.assigned = map[string]int{}
+		src := m.class.src
+		for _, t := range src.javaReading().assigned {
+			if t.start >= int(m.body.StartByte()) && t.end <= int(m.body.EndByte()) {
+				m.assigned[string(src.raw[t.start:t.end])]++
+			}
+		}
+	}
+	return m.assigned[name]
+}
+
+func (c fixed) known() bool    { return c.kind != notFixed }
+func (c fixed) integral() bool { return c.kind >= fixedByte && c.kind <= fixedLong }
+
+// as is Java's conversion to a declared type or by a cast.
+func (c fixed) as(kind fixedKind) fixed {
+	switch {
+	case c.kind == kind:
+		return c
+	case c.integral() && kind >= fixedByte && kind <= fixedLong:
+		return integer(kind, c.n)
+	}
+	return fixed{}
+}
+
+// integer keeps the bits that the type has room for.
+func integer(kind fixedKind, n int64) fixed {
+	switch kind {
+	case fixedByte:
+		n = int64(int8(n))
+	case fixedShort:
+		n = int64(int16(n))
+	case fixedChar:
+		n = int64(uint16(n))
+	case fixedInt:
+		n = int64(int32(n))
+	}
+	return fixed{kind: kind, n: n}
+}
+
+// fixedText joins the parts of a string, up to the bound on the text of any value.
+// Each name can double the one before it, so the lengths are asked first.
+func fixedText(parts ...string) fixed {
+	size := 0
+	for _, part := range parts {
+		size += len(part)
+	}
+	if size > maxTextBytes {
+		return fixed{}
+	}
+	return fixed{kind: fixedString, s: strings.Join(parts, "")}
+}
+
+func truth(b bool) fixed {
+	c := fixed{kind: fixedBoolean}
+	if b {
+		c.n = 1
+	}
+	return c
+}
+
+func (c fixed) isTrue() bool  { return c == truth(true) }
+func (c fixed) isFalse() bool { return c == truth(false) }
+
+// constant gives the value of an expression that the language fixes: literals,
+// names that hold a fixed value, and the operators of a constant expression on
+// them. It changes nothing, so it can be asked anywhere. An expression with an
+// effect, a call or a field has no fixed value.
+func (f *flow) constant(n *sitter.Node) fixed {
+	if n == nil || f.unlike || !f.spend(1) {
+		return fixed{}
+	}
+	switch n.Kind() {
+	case "identifier":
+		if held := f.env[f.src.text(n)]; held != nil {
+			return held.fixed
+		}
+	case "true", "false":
+		return truth(n.Kind() == "true")
+	case "decimal_integer_literal", "hex_integer_literal", "octal_integer_literal", "binary_integer_literal":
+		return integerLiteral(f.src.text(n))
+	case "character_literal":
+		if text, ok := literalText(f.src.text(n)); ok && utf8.RuneCountInString(text) == 1 {
+			unit, _ := utf8.DecodeRuneInString(text)
+			return integer(fixedChar, int64(unit))
+		}
+	case "string_literal":
+		if text, ok := literalText(f.src.text(n)); ok {
+			return fixedText(text)
+		}
+	case "parenthesized_expression":
+		return f.constant(codeChildren(n)[0])
+	case "cast_expression":
+		return f.constant(n.ChildByFieldName("value")).as(fixedKinds[f.src.text(n.ChildByFieldName("type"))])
+	case "unary_expression":
+		return unary(f.src.text(n.ChildByFieldName("operator")), f.constant(n.ChildByFieldName("operand")))
+	case "binary_expression":
+		operator, left := f.src.text(n.ChildByFieldName("operator")), f.constant(n.ChildByFieldName("left"))
+		// The right side does not run when the left one decides.
+		if !left.known() || operator == "&&" && left.isFalse() || operator == "||" && left.isTrue() {
+			return left
+		}
+		return binary(operator, left, f.constant(n.ChildByFieldName("right")))
+	case "ternary_expression":
+		test := f.constant(n.ChildByFieldName("condition"))
+		if !test.known() {
+			return test
+		}
+		chosen, other := f.constant(n.ChildByFieldName("consequence")), f.constant(n.ChildByFieldName("alternative"))
+		if test.isFalse() {
+			chosen, other = other, chosen
+		}
+		return conditional(chosen, other)
+	}
+	return fixed{}
+}
+
+// integerLiteral reads an int, or a long with its suffix. Only a decimal literal
+// after a minus sign can be one too large, and it wraps to the number that is meant.
+func integerLiteral(text string) fixed {
+	kind, bits := fixedInt, 32
+	if digits := strings.TrimRight(text, "lL"); digits != text {
+		kind, bits, text = fixedLong, 64, digits
+	}
+	v, err := strconv.ParseUint(strings.ReplaceAll(text, "_", ""), 0, bits)
+	if err != nil {
+		return fixed{}
+	}
+	return integer(kind, int64(v))
+}
+
+var literalEscapes = map[byte]byte{'b': '\b', 't': '\t', 'n': '\n', 'f': '\f', 'r': '\r', 's': ' ', '"': '"', '\'': '\'', '\\': '\\'}
+
+// literalText gives the characters of a string or character literal. It does not
+// read a text block or a character that takes two units of 16 bits.
+func literalText(raw string) (string, bool) {
+	if strings.HasPrefix(raw, `"""`) {
+		return "", false
+	}
+	raw = raw[1 : len(raw)-1]
+	var text strings.Builder
+	for i := 0; i < len(raw); {
+		if raw[i] != '\\' {
+			r, size := utf8.DecodeRuneInString(raw[i:])
+			if r > 0xFFFF {
+				return "", false
+			}
+			text.WriteRune(r)
+			i += size
+			continue
+		}
+		i++
+		// An octal escape has up to three digits and ends at \377.
+		digits := 0
+		for digits < 3 && i+digits < len(raw) && raw[i+digits] >= '0' && raw[i+digits] <= '7' && (digits < 2 || raw[i] <= '3') {
+			digits++
+		}
+		if digits > 0 {
+			v, _ := strconv.ParseUint(raw[i:i+digits], 8, 8)
+			text.WriteRune(rune(v))
+			i += digits
+			continue
+		}
+		if i == len(raw) || literalEscapes[raw[i]] == 0 {
+			return "", false
+		}
+		text.WriteByte(literalEscapes[raw[i]])
+		i++
+	}
+	return text.String(), true
+}
+
+// conditional gives the arm that runs in the type that both arms have together, so
+// it needs the other one too: a long there makes the result a long. A character
+// beside a smaller number than long can stay one or become an int, and its text
+// tells the two apart.
+func conditional(chosen, other fixed) fixed {
+	switch {
+	case !chosen.known() || !other.known():
+		return fixed{}
+	case chosen.kind == other.kind:
+		return chosen
+	case !chosen.integral() || !other.integral():
+		return fixed{}
+	}
+	kind := max(chosen.kind, other.kind)
+	if kind != fixedLong && (chosen.kind == fixedChar || other.kind == fixedChar) {
+		return fixed{}
+	}
+	return chosen.as(kind)
+}
+
+func unary(operator string, v fixed) fixed {
+	if operator == "!" && v.known() && v.kind == fixedBoolean {
+		return truth(!v.isTrue())
+	}
+	if !v.integral() {
+		return fixed{}
+	}
+	kind := max(v.kind, fixedInt)
+	switch operator {
+	case "+":
+		return integer(kind, v.n)
+	case "-":
+		return integer(kind, -v.n)
+	case "~":
+		return integer(kind, ^v.n)
+	}
+	return fixed{}
+}
+
+func binary(operator string, a, b fixed) fixed {
+	switch {
+	case !a.known() || !b.known():
+		return fixed{}
+	case a.kind == fixedString || b.kind == fixedString:
+		// A comparison asks whether two strings are one object, which no value tells.
+		left, leftRead := a.text()
+		right, rightRead := b.text()
+		if operator == "+" && leftRead && rightRead {
+			return fixedText(left, right)
+		}
+		return fixed{}
+	case a.kind == fixedBoolean && b.kind == fixedBoolean:
+		return logical(operator, a.isTrue(), b.isTrue())
+	case a.kind == fixedBoolean || b.kind == fixedBoolean:
+		return fixed{}
+	}
+	return arithmetic(operator, a, b)
+}
+
+func logical(operator string, a, b bool) fixed {
+	switch operator {
+	case "&", "&&":
+		return truth(a && b)
+	case "|", "||":
+		return truth(a || b)
+	case "^", "!=":
+		return truth(a != b)
+	case "==":
+		return truth(a == b)
+	}
+	return fixed{}
+}
+
+// arithmetic works with int, or with long when an operand is one. A result wraps.
+func arithmetic(operator string, a, b fixed) fixed {
+	kind := max(a.kind, b.kind, fixedInt)
+	x, y := a.n, b.n
+	switch operator {
+	case "+":
+		return integer(kind, x+y)
+	case "-":
+		return integer(kind, x-y)
+	case "*":
+		return integer(kind, x*y)
+	case "/", "%":
+		if y == 0 {
+			return fixed{}
+		}
+		if operator == "/" {
+			return integer(kind, x/y)
+		}
+		return integer(kind, x%y)
+	case "&":
+		return integer(kind, x&y)
+	case "|":
+		return integer(kind, x|y)
+	case "^":
+		return integer(kind, x^y)
+	case "<<", ">>", ">>>":
+		return shift(operator, a, y)
+	case "<":
+		return truth(x < y)
+	case ">":
+		return truth(x > y)
+	case "<=":
+		return truth(x <= y)
+	case ">=":
+		return truth(x >= y)
+	case "==":
+		return truth(x == y)
+	case "!=":
+		return truth(x != y)
+	}
+	return fixed{}
+}
+
+// The left operand alone gives the type of a shift, and the type says how many
+// bits of the count are used.
+func shift(operator string, a fixed, count int64) fixed {
+	kind := max(a.kind, fixedInt)
+	width := int64(32)
+	if kind == fixedLong {
+		width = 64
+	}
+	count &= width - 1
+	switch {
+	case operator == "<<":
+		return integer(kind, a.n<<count)
+	case operator == ">>":
+		return integer(kind, a.n>>count)
+	case kind == fixedLong:
+		return integer(kind, int64(uint64(a.n)>>count))
+	}
+	return integer(kind, int64(uint32(a.n)>>count))
+}
+
+// text is Java's string conversion. Half of a surrogate pair is no text here.
+func (c fixed) text() (string, bool) {
+	switch c.kind {
+	case fixedString:
+		return c.s, true
+	case fixedBoolean:
+		return strconv.FormatBool(c.isTrue()), true
+	case fixedChar:
+		return string(rune(c.n)), utf8.ValidRune(rune(c.n))
+	}
+	return strconv.FormatInt(c.n, 10), true
+}
+
+// settle ends the state of the answer that a test cannot give.
+func (f *flow) settle(test *sitter.Node, yes, no *flow) {
+	if f.ended {
+		return
+	}
+	switch answer := f.constant(test); {
+	case answer.isTrue():
+		no.ended = true
+	case answer.isFalse():
+		yes.ended = true
+	default:
+		return
+	}
+	f.noteSettled(test)
+}
+
+// noteSettled leaves a note where code is not walked because it cannot run. It is no
+// limit of a record: the code that runs is read as before.
+func (f *flow) noteSettled(test *sitter.Node) {
+	f.gap("java_branch_not_walked", test, "Java test has a fixed answer in the source. The branch that cannot run is not walked.")
+}
+
+// entries says which groups the selector of a switch can enter directly, and
+// whether a way leads past all of them. A label whose value is not known stays open,
+// also beside an equal one: a pattern with a guard can stand above it and take the
+// value first. An equal label closes the default arm and the way past.
+func (f *flow) entries(selector *sitter.Node, groups []*sitter.Node) (direct []bool, past bool) {
+	direct = make([]bool, len(groups))
+	chosen := f.constant(selector)
+	found, fallback := false, -1
+	for i, group := range groups {
+		for _, label := range codeChildren(group) {
+			if label.Kind() != "switch_label" {
+				continue
+			}
+			if f.defaultLabel(label) {
+				fallback = i
+				continue
+			}
+			for _, part := range codeChildren(label) {
+				value := f.constant(part)
+				equal := chosen.known() && value.known() && chosen.equals(value)
+				found = found || equal
+				direct[i] = direct[i] || equal || !chosen.known() || !value.known()
+			}
+		}
+	}
+	if fallback >= 0 && !found {
+		direct[fallback] = true
+	}
+	if found && fallback < 0 || slices.Contains(direct, false) {
+		for selector.Kind() == "parenthesized_expression" {
+			selector = codeChildren(selector)[0]
+		}
+		f.noteSettled(selector)
+	}
+	return direct, fallback < 0 && !found
+}
+
+// equals compares a selector with a label, which can be of a narrower type.
+func (c fixed) equals(label fixed) bool {
+	return c.n == label.n && c.s == label.s && (c.kind == label.kind || c.integral() && label.integral())
+}

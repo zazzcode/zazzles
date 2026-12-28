@@ -5,10 +5,16 @@ description: "Create, draft, refine, or update a pull request title and body fro
 
 # PR Builder Skill
 
+## Purpose and scope
+
+Prepare or refresh a draft's title, body and reviewer checks from the
+actual diff and evidence. Report missing facts. Leave independent review,
+repairs and the Ready decision to the other PR skills.
+
 ## Startup Sequence
 
 Before drafting or updating PR content:
-1. Use `AGENTS.md` as the source of truth for repo-specific settings such as tracking system, project-code conventions, docs root, and review workflow rules. Read it if that context is not already available, then inspect any PR templates or repo-specific review conventions.
+1. Read the project's instructions and PR standard when available. Identify local title, size, evidence, issue, test change and review requirements. Use the repository template when present.
 2. Use repo guidance to determine where the project tracks its work: a specification in the repository, GitHub issues, or
    another system that `AGENTS.md` names.
 3. Gather the authoritative links or paths that govern the PR:
@@ -114,7 +120,7 @@ several, a validation step or a field of the repo template:
    - `.github/pull_request_template/*.md`
    - `.github/PULL_REQUEST_TEMPLATE/*.md`
    - other PR templates or contributing docs
-   - `.agents/skills/pr-builder/PR-TEMPLATE.md` as the default fallback template for this skill
+   - [PR template](PR-TEMPLATE.md) as the default fallback template for this skill
 2. Resolve the project's tracking system from repo guidance and capture the link block that should appear near the top of the PR.
 3. If the authoritative work item or governing specification is missing, follow [Missing Context](#missing-context).
 4. Read the diff and identify the real user-facing or system-facing behavior change.
@@ -136,158 +142,17 @@ several, a validation step or a field of the repo template:
    - risks, rollout notes, or review blockers inside the current PR scope
 7. Produce a concise PR title and body that match the repo's template if one exists.
 
-## Template Precedence
+## Draft or refresh
 
-Use the first applicable source below:
+Before writing a title or body, apply the [content rules](references/content.md).
+Use them for template precedence, evidence, reviewer notes and the final quality check.
 
-1. Repo PR template under `.github/`
-2. This skill's fallback template at `.agents/skills/pr-builder/PR-TEMPLATE.md`
+## Hand off the draft
 
-If a repo PR template exists, it is the primary structure.
-Do not ignore or replace it with the skill template.
+Check the final body against the actual diff and project requirements.
+Retain required test alerts, authorization details, evidence and holds on
+every refresh. Keep secrets, local paths and private notes out of PR text.
 
-Instead:
-
-1. Preserve the repo template's headings, order, tone, and required prompts.
-2. Fill the template accurately from repository state.
-3. Incorporate the PR Builder skill's added value inside that structure whenever possible:
-   - governing context links
-   - clearer `Why`
-   - functional summary instead of file inventory
-   - reviewer validation steps tied to acceptance criteria and sourced from the specification when available
-   - explicit automated-test confirmation plus manual or domain-specific checks where relevant
-   - scope, risk, and code-quality review focus
-4. Add a short extra section only if the repo template has no good place for critical reviewer context.
-5. Keep any add-on concise so the PR still feels native to the repo.
-
-## PR Content Rules
-
-- Put any required first-line test alert first. Follow it with the authoritative deliverable, ticket or specification links when the repo has them.
-- Prefer one primary work item plus only the supporting links a reviewer actually needs.
-- Describe shipped behavior and review scope, not coding play-by-play.
-- Summarize functional areas, not a file-by-file inventory.
-- Call out specific code hotspots only when they matter to review or risk.
-- Keep the PR scoped to the change under review. Do not expand it into future features, backlog ideas, or unrelated follow-up work.
-- Keep the PR intelligent and context-aware: omit sections that do not apply to the current change instead of filling them with boilerplate.
-- Do not add a generic follow-up-work section by default.
-- Mention an open item only when it directly affects how the current PR should be reviewed, merged, or treated as draft.
-- Include only tests that were actually run.
-- State whether the relevant automated test suite passed, failed, or remains incomplete.
-- If verification is incomplete, say so plainly.
-- Make it clear which acceptance criteria are already covered by automated tests and which still need manual confirmation.
-- Do not require reviewers to manually re-prove every acceptance criterion when reliable automated coverage already demonstrates it.
-- Call out schema changes, migrations, feature flags, or operational risk explicitly.
-- Keep reviewer focus high: what changed, why it matters, where to pay attention, and how to validate.
-- Reviewer instructions should include:
-  - a checklist-style reviewer notes section rather than loose prose when the template allows it
-  - what the human reviewer should inspect, test, or confirm
-  - how to validate the acceptance criteria using specification guidance when available
-  - which automated tests were run and what they cover
-  - whether the relevant automated tests passed
-  - which standards, guidelines, or repo-specific review rules were already checked by agents or automation
-  - what still needs manual, functional, or UAT confirmation
-  - additional verification guidance only when the change introduces review-relevant concerns beyond the baseline acceptance and UAT checks
-  - what scope boundary the reviewer should confirm
-  - a reminder to do a cursory code-quality inspection in the touched areas
-- When a repo PR template exists, strongly incorporate it rather than generating a competing structure.
-- Do not imply that agent-generated PR content replaces Deliverable Owner approval or human merge authority.
-- For draft PRs, include a compact author-side review checklist before the formal reviewer notes.
-- For stacked PRs, include a compact stack map and clarify whether the PR is lower, middle, or upper in the stack.
-- When the standards index lists `pr-slices.md`, count the draft as [Only in zazzles](#only-in-zazzles) says.
-
-## Preferred Structure
-
-When the repo does not provide a stronger template, use:
-
-1. Context
-2. Why
-3. Functional overview
-4. Draft status and author-side review checklist
-5. Stack map when relevant
-6. Reviewer notes
-7. Verification
-8. Risks or rollout notes when relevant
-9. Demo when relevant
-
-`What changed` is optional. Include it only when the functional overview is not self-evident.
-
-## Reviewer Notes Requirements
-
-The reviewer notes must be specific enough that a human can validate the acceptance criteria without reverse-engineering the diff.
-It should use the governing specification or tracker record as the source of truth for acceptance checks.
-When the template allows it, prefer checklist-style bullets that a reviewer can work through quickly.
-
-Include:
-
-1. Acceptance-criteria groupings or scenario checklist sourced from the specification when available
-2. Setup or preconditions
-3. Step-by-step validation actions
-4. Expected results tied to acceptance criteria or core scenarios
-5. Any commands, feature flags, test data, or environment notes required
-6. Automated tests that were run and the coverage they provide
-7. Whether the relevant automated tests passed, failed, or remain incomplete
-8. A prompt for the reviewer to validate test quality: whether the tests prove the right
-   behavior, cover realistic edge cases, and avoid low-value coverage padding
-9. Standards, guidelines, or repo-specific review rules already checked by agents or automation
-10. Manual validation still expected from the reviewer, especially for user-facing behavior, regressions, or high-risk flows
-11. Some level of user acceptance testing when the change affects user-facing behavior or requires human confirmation beyond automated coverage
-12. Additional domain-specific verification only when it materially helps review for this PR, such as API checks, data inspection, or operational validation
-13. A short review-focus checklist that asks the reviewer to confirm:
-   - the implementation satisfies the linked deliverable, specification, or ticket
-   - the tests meaningfully prove the behavior rather than only passing
-   - the code stays within the intended scope
-   - the touched areas look reasonable from a code-quality and maintainability standpoint
-
-If the validation was already performed by an agent or by a human QA process, reuse that evidence and compress it into reviewer-friendly instructions.
-It is acceptable to group acceptance criteria into meaningful scenarios rather than restating every criterion verbatim, especially when automated tests already provide reliable coverage.
-Keep the fallback structure generic. Use repo templates and `AGENTS.md` to enforce more specific team workflows when present.
-Omit optional subsections entirely when they do not apply to the current PR.
-
-## Title Guidance
-
-Prefer a title that states the outcome, not the implementation mechanism.
-
-If the repo convention requires a ticket prefix, include it. If not, do not force one.
-Use [Draft PR Handling](#draft-pr-handling) for title markers. Omit them during final preparation.
-
-Good patterns:
-
-- `Add role management UI for RBAC milestone 2`
-- `Fix deliverable status transitions for blocked execution tasks`
-- `Refactor standards loading to use docs-root index discovery`
-
-Avoid vague titles like:
-
-- `Updates`
-- `Fix stuff`
-- `Changes from review`
-
-## Quality Bar
-
-A PR package is complete when a human reviewer can quickly answer:
-
-1. What governing work item or specification does this PR belong to?
-2. Why was it needed?
-3. What changed functionally?
-4. How should I validate the acceptance criteria?
-5. What must happen before a draft PR is ready for formal review?
-6. If stacked, where does this PR sit and what does it depend on?
-7. What should I review most carefully for scope and code quality?
-8. Are there any review-relevant risks or rollout concerns inside this PR?
-
-## Only in zazzles
-
-- **Title:** a scope label first, as the [PR process](../../../.zazz/standards/pr-process.md#pr-titles--bracketed-scope-labels) says.
-- Follow the [bug checkpoints](../../../.zazz/standards/bug-fixes.md) and
-  [test change alert](../../../.zazz/standards/pr-process.md#test-change-alert).
-  Link the governing contract, which can be a sufficient issue. Verify the issue updates due so far.
-  For tracing bugs include the [reader comparison](../../../.zazz/standards/bug-fixes.md#compare-tracing-defects-across-readers).
-  Compare test coverage with the base, put the applicable warning and decision details above
-  the usual links, and preserve the warning when refreshing the body. Identify additions separately.
-- **Size:** run `go run ./tools/prsize` against the PR's pinned base before opening or updating the draft. Give its summary line
-  beside the slice's planned estimate, and put declared generated output or a planned exception in one fenced `pr-size` block.
-  If the count is at the cap and the specification planned no exception, stop and split the work before opening the draft
-  ([PR slices](../../../.zazz/standards/pr-slices.md)).
-- **Public text:** the repository is public. Write no local paths, secrets or private notes.
-- **After the draft is open:** the agent that opened it starts [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) or returns
-  the draft to its lead. If a person asked only for a title and body, give the text and stop.
+If asked only for a title and body, return the text. After opening a draft
+start [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) or return the PR
+to the assigned lead. Only the authorized loop lead may promote it.

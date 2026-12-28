@@ -92,21 +92,26 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			f.imports[k] = v
 		}
 	case "function_definition":
+		f.readHeader(n)
+		made := f.clone()
 		closure := map[string]pythonValue{}
 		for k, v := range f.env {
 			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
 		}
-		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure}}
+		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, made: made}}
 		f.readRest(since, nil, n)
 		return false
 	case "decorated_definition":
-		if fn := n.ChildByFieldName("definition"); fn != nil && fn.Kind() == "function_definition" {
+		fn := n.ChildByFieldName("definition")
+		f.readHeader(fn)
+		if fn != nil && fn.Kind() == "function_definition" {
 			gap := f.gap("python_callback_unresolved", "Decorated local callback requires its wrapper contract", n)
 			f.env[pyText(f.module, fn.ChildByFieldName("name"))] = pythonValue{unknown: true, gaps: []analysis.Gap{gap}}
 			f.gaps = append(f.gaps, gap)
 		}
 		f.readRest(since, nil, n)
 	case "class_definition":
+		f.readHeader(n)
 		f.readRest(since, nil, n)
 	default:
 		f.evalChildren(n)

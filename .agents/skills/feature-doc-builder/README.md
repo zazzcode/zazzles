@@ -1,6 +1,12 @@
 # Feature Doc Builder Skill — User Guide
 
-How to use the Feature Doc Builder skill to create or update a long-lived feature document.
+Use this optional skill for product direction across releases. A project
+can go from a proposal or issue directly to its implementation contract.
+
+- [Discuss a capability with its owner](references/dialogue.md)
+- [Write the document and choose its location](references/writing.md)
+- [Revise it after a release](references/revision.md)
+- [Split an unusually long record](references/split.md)
 
 ## What It Does
 
@@ -73,7 +79,7 @@ Please infer the feature intent, current state, roadmap increments, related proj
 
 ## Notes
 
-- Use `proposal-builder` first if the team is still deciding whether or how to proceed.
-- Use `spec-builder` later when you are ready to define one bounded deliverable from the feature.
+- Use a proposal for an unresolved choice. Use `proposal-builder` if available.
+- Follow the local issue, specification or initiative route for delivery.
 - Use project milestone language for project-scoped timeline commitments; a project milestone can contain deliverables from multiple features.
 - This skill is especially useful for durable product context that should outlive any single implementation increment.

@@ -59,6 +59,26 @@ func (f *flow) leaveScope(mark int) (declared, patterns []binding) {
 	return declared, patterns
 }
 
+// unset gives the names that a group of a switch leaves to the groups below when its
+// end is not reached: in scope, and without a value. No way has to reach their
+// declarations.
+func (f *flow) unset(declared []binding, statements []*sitter.Node) []binding {
+	for i := range declared {
+		declared[i].value = &value{}
+	}
+	for _, s := range statements {
+		if s.Kind() != "local_variable_declaration" {
+			continue
+		}
+		for _, child := range codeChildren(s) {
+			if child.Kind() == "variable_declarator" {
+				declared = append(declared, binding{f.src.text(child.ChildByFieldName("name")), &value{}})
+			}
+		}
+	}
+	return declared
+}
+
 // matched reports that a test bound a pattern variable in one of its states.
 func (f *flow) matched(state *flow) bool { return len(state.locals) > len(f.locals) }
 

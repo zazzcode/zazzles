@@ -10,7 +10,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-func (f *pythonFlow) call(n *sitter.Node) pythonValue {
+func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	m := f.module
 	if plain := m.withoutStar(n); plain != n && f.secondOnly() {
 		n = plain
@@ -18,12 +18,20 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	fn := f.called(n)
 	name := pyText(m, fn)
 	q := f.qualified(name)
+	var given []pythonValue
+	own := len(f.report.Uses)
+	if f.rebound(fn) {
+		defer func() { out = f.underOpenName(fn, out, given, own) }()
+	}
 	if q == "flask.render_template" {
 		f.followedCall(n)
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}
 		locals := f.renderTemplate(n)
 		handed := f.localValues(locals, nil)
+		for _, h := range handed {
+			given = append(given, h.Value)
+		}
 		f.templateUsed = nil
 		f.pageRest(n, f.pageTexts(n.ChildByFieldName("arguments"))[0], handed, before)
 		return pythonValue{rendered: true}
@@ -49,6 +57,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if givenValues(values) && givenValues(kwValues) {
 		f.followedCall(n)
 	}
+	given, own = slices.Concat(values, kwValues), len(f.report.Uses)
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
 	defer f.pageCall(n, fn, nodes, values, kwNodes, kwValues, uses)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
@@ -77,6 +86,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	var receiver pythonValue
 	if object != nil {
 		receiver = f.eval(object)
+		own = len(f.report.Uses)
 	}
 	f.clientCall(n, fn, q, method, object, nodes, values, kwNodes, kwValues)
 	f.networkClient(n, fn, q, values, kwNodes, kwValues)
@@ -265,6 +275,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return pyTransfer(all, m.evidence("trusted_html_wrapper", n))
 	}
 
+	if f.route.dispatch == nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
+		// What is called is an expression of its own: make(c)(), (lambda: c)().
+		f.readAside(fn)
+	}
 	v := pyCombine(receiver, all)
 	v.file = ""
 	if v.binding == wsgiItemBinding {
@@ -395,6 +409,8 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	}
 	h.imports = map[string]pythonImport{}
 	h.openEnclosingNames(fn)
+	h.limitOpenNames(fn)
+	h.noteReads(fn)
 	h.context = append(h.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	h.path = append(slices.Clip(f.path), f.module.evidence("call_binding", call))
 	if f.route.module == m && sameNode(fn, f.route.fn) {
@@ -444,7 +460,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyTransfer(f.keywordValue(call, keyword, named), m.evidence("argument_to_parameter", p))
 			settled = f.settledPath(f.module, keyword, 0, f.settled)
 		} else {
-			v = h.eval(p.ChildByFieldName("value"))
+			v = h.defaultValue(callable, p)
 			settled = h.settledPath(m, p.ChildByFieldName("value"), 0, nil)
 			if otherDefaults {
 				v.known = "" // code that is not read can give another

@@ -83,6 +83,17 @@ No case of another category has an SQL record. A record is no vulnerability, so 
 [specification](../specifications/scan/java-servlet-entries.md#stated-limits) gives the causes of the cases without a record.
 Path variables and request bodies of step 4 are open.
 
+**After fixed values** ([a test whose answer the source fixes](../specifications/scan/java-fixed-values.md), offline):
+
+| BenchmarkJava-test, `sqli` | With a record before | With a record after |
+|---|---:|---:|
+| Weak (272) | 196 | 196 |
+| Safe (232) | 97 | 57 |
+
+SQL records go from 1,064 to 916, and 419 tests leave the gap `java_branch_not_walked`. WebGoat-test gets one such gap
+and no other change; VulnerableApp-test is unchanged. Of the 57 safe cases that keep a record, 41 have their code in a
+nested class that the walk does not enter, and 16 turn on a method of a fixed string.
+
 **Order of work.**
 
 1. Finish [#722](https://github.com/zazzcode/zazzles/pull/722) as groundwork for the client binding.

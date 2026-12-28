@@ -261,8 +261,8 @@ prerequisite for a Python record. A name-based inference retains its existing un
 The [Language Adapters proposal](language-adapters.md) covers syntax supplied to shared functions during
 a scan. This comparison starts after the source facts are available. It needs no second project index,
 language registry or replacement for the [symbol lookup](shared-symbol-index.md). The
-[hybrid architecture experiment](language-module-hybrid-architecture/README.md) owns broader migration
-and comparisons across applications. This trial gives no authority to start that work.
+[hybrid architecture proposal](language-module-hybrid-architecture/README.md#outcome) once owned broader
+migration and comparisons across applications. The owner declined it on 2026-12-28.
 
 ### Derive positions before comparing them
 

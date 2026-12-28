@@ -25,7 +25,7 @@
 > run log or external record declared below.
 
 **Worktree / lane:** `{{ lane-worktree }}`
-**Feature:** {{ feature-name-or-N/A }}
+**Product or initiative context:** {{ relevant record or N/A }}
 **Milestone:** {{ milestone-name-or-N/A }}
 **Deliverable(s):** {{ deliverable-name-list }}
 **Project Owner:** {{ name-or-role }}
@@ -35,7 +35,7 @@
 **Execution record sharing:** {{ local ignored file | Zazz Board centralized record | external tracker record }}
 **Execution tracking:** {{ local run log only | Zazz Board project/deliverable/task IDs | Jira issue key/URL | other tracker reference }}
 **Implementation coordination:** {{ Lead Agent working alone | Lead Agent coordinating Contributor Agents by branch/phase/task }}
-**Companion skills for implementation:** `gh-stack`; {{ `zazz-board` | `jira` | repo-specific tracker skill/guidance | no tracker skill }}
+**Companion skills for implementation:** {{ `gh-stack` | explicit PR bases }} and {{ `zazz-board` | `jira` | repo-specific tracker skill/guidance | no tracker skill }}
 **Integration branch:** `{{ integration-branch }}` (confirmed with Deliverable Owner)
 **Merge policy:** PR review required for every PR in the stack
 **Approved review shape:** bounded stacked review lane
@@ -71,29 +71,36 @@ workflow needs to navigate every branch from this shared lane.
 | `{{ lower-branch }}` | {{ lower branch purpose }} | Base branch for the next PR |
 | `{{ upper-branch }}` | {{ upper branch purpose }} | Depends on `{{ lower-branch }}` |
 
-### Rebase Rule
+### Local checks
 
-Upper branches rebase upstack from lower branches until the lower PR lands on the
-integration branch through human review. After a lower PR lands, dependent upper branches
-rebase on `origin/{{ integration-branch }}` and verify that lower-branch commits drop out
-of the upper PR diff.
+{{ For each layer specify local working directories, required test and
+formatting commands, expected results and evidence for each changed area.
+Block completion if a required check cannot be verified. }}
 
-All `gh stack` commands in this specification must be non-interactive:
+### Branch Updates
 
-- pass branch names to `init`, `add`, and `checkout`
-- use `gh stack view --json`
-- use `gh stack submit --auto`; current gh-stack creates drafts by default, while older
-  extensions may require `--draft` (check `gh stack submit --help`)
-- use `--remote origin` when multiple remotes are configured, or preconfigure
-  `git config remote.pushDefault origin`
-- configure `git config rerere.enabled true` before stack setup
+Finish parent review before starting the child. Use {{ approved stack tool
+or explicit draft bases }}. The bottom targets `{{ integration-branch }}`.
+Each dependent draft targets its immediate parent. Verify both pins, the
+staged diff and branch ownership. Inspect the remote before retrying a push
+or draft after an uncertain result.
+
+Use named branches and the verified remote. With stack tooling use
+`gh stack view --json` and check `gh stack submit --help` for the noninteractive
+draft form of `gh stack submit --auto`. Verify all affected branches first.
+Without it, specify `--draft --base <parent> --head <child>` on creation.
+
+Merge lower changes into published children. Rebase only unpublished work
+if permitted. No force push or sync that rewrites shared history. After a
+parent lands through human review, verify the direct child's new base and
+remaining diff. Rerun affected checks after each update.
 
 ---
 
 ## 1. Required Reading
 
 - `{{ AGENTS.md or repo orientation }}` — {{ sections }}
-- `{{ feature document or N/A }}` — {{ sections }}
+- `{{ project decision, initiative plan, maintained capability document or N/A }}` — {{ sections }}
 - `{{ architecture document or N/A }}` — {{ sections }}
 - `{{ standards index and standards }}` — {{ sections }}
 - `{{ prior specification or N/A }}` — {{ sections }}
@@ -184,8 +191,8 @@ change-log entry.
 
 - **AC1** — {{ testable criterion }}. Verified by: {{ test/command/evidence }}.
 - **AC2** — No drift across lower-branch-owned scope. Verified by:
-  `git diff origin/{{ lower-branch }}...HEAD -- {{ lower owned paths }}` while stacked,
-  and `git diff origin/{{ integration-branch }}...HEAD -- {{ lower owned paths }}` after
+  `git diff {{ verified-remote }}/{{ lower-branch }}...HEAD -- {{ lower owned paths }}` while stacked,
+  and `git diff {{ verified-remote }}/{{ integration-branch }}...HEAD -- {{ lower owned paths }}` after
   the lower PR lands.
 
 ### Test Strategy
@@ -305,12 +312,12 @@ Implementation coordination:
 {{ Lead Agent working alone | Lead Agent coordinating Contributor Agents }}
 
 Companion skills to load:
-`gh-stack`; {{ `zazz-board` | `jira` | repo-specific tracker guidance | no tracker skill }}
+{{ `gh-stack` | explicit PR bases }} and {{ `zazz-board` | `jira` | repo-specific tracker guidance | no tracker skill }}
 
 Before writing code, confirm the stack still matches the approved review shape in §0.
 If it does not, stop and ask for Deliverable Owner sign-off and a specification update.
 
-Use gh-stack. Keep all stack commands non-interactive. Open draft PRs first.
+Use the approach in §0. Keep all stack commands non-interactive. Open draft PRs first.
 Use the repository review process for each draft. In zazzles, use `pr-review-fix-loop`
 through its Ready step.
 
@@ -328,7 +335,7 @@ TRACKING SYSTEM
 LEAD AGENT / CONTRIBUTOR AGENT OPERATING MODEL
 - Work in the single lane worktree named by the specification.
 - The Lead Agent is a designated Contributor Agent. It coordinates the approved stack
-  shape, branch checkouts, rebase/upstack propagation, and execution against the
+  shape, branch checkouts, branch updates, and execution against the
   specification. It is responsible for file-conflict serialization, integration,
   evidence quality, run-log/tracker updates, and final PR-ready output.
 - If this specification allows Contributor Agents, delegate only the branch/phase/task slices
@@ -375,6 +382,6 @@ No changes recorded. Delete this line when adding the first change-log entry.
 
 **Summary.** {{ Short summary of the in-place spec edits. }}
 
-**Verification Impact.** {{ Stack rebase, no-drift check, tests, manual checks, evidence, or re-verification now required. }}
+**Verification Impact.** {{ Stack update, no-drift check, tests, manual checks, evidence, or re-verification now required. }}
 
 *End of stacked deliverable specification.*

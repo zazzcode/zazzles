@@ -61,19 +61,20 @@ open.
 
 **What the agent does.** Every pull request goes through a loop of review and fixes:
 
-1. Another agent, which did not write the change, reviews the exact change and its evidence.
-2. If the review finds problems, they are fixed and the checks run again. Either the reviewer or the first
-   agent makes the fixes.
-3. The new version is reviewed again. Nobody reviews their own fixes, so if the reviewer made them, another
-   agent does the next review.
-4. The loop ends when a review of the final version passes. The pull request then waits for your approval.
+1. A fresh, independent agent reviews the exact change and its evidence. Reviewers report
+   problems and never make fixes on that pull request, even in a later round.
+2. The author or a new agent fixes any problems and reruns the affected checks.
+3. A fresh agent reviews the fixes and the whole change. This agent must be independent of
+   everyone who wrote, fixed or reviewed an earlier version.
+4. When the final version passes review, the pull request waits for your approval.
 
-After four rounds that still find problems, the agent stops work on that pull request and lists them.
+If problems remain after four rounds, the agent stops work on that pull request and lists them.
 
-**Why.** The author of a change easily misses its mistakes.
+**Why.** The author can miss a mistake. Keeping review separate also lets the author check
+the finding and choose a different solution.
 
-**Example.** The reviewer finds a route without a test. The reviewer adds the test and runs the checks
-again. Another agent then reviews the new version.
+**Example.** The reviewer reports a route without a test. The author adds the test and reruns
+the checks. A new reviewer checks the test and the rest of the change.
 
 **In the pull request.** A new pull request can still be waiting for its review. Open checks and problems are
 listed. If no other agent could review it, the draft says so. The review reports are kept with the agent's private records of the run, so ask for them if you want

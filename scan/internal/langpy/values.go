@@ -237,6 +237,8 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if n.Kind() == "augmented_assignment" {
 			v = pyCombine(f.eval(left), v)
 			v.built = true
+		} else {
+			f.readTarget(left)
 		}
 		v = pyTransfer(v, m.evidence("assignment", n))
 		f.pageField(n, left, v)
@@ -317,6 +319,11 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			pair := n.NamedChild(i)
 			key, ok := pyLiteral(m, pair.ChildByFieldName("key"))
+			if pair.Kind() == "dictionary_splat" {
+				f.readAside(pair.NamedChild(0))
+			} else if !ok {
+				f.readHere(pair.ChildByFieldName("key"))
+			}
 			value := f.eval(pair.ChildByFieldName("value"))
 			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
 				// In a long table one more constant only adds the place where it stands.

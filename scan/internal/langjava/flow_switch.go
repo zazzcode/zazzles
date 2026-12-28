@@ -20,9 +20,10 @@ func (f *flow) choose(n *sitter.Node, kind exitKind, discard bool) value {
 	var ends []*flow
 	var above *flow
 	var declared []binding // By the groups above, for the groups below.
-	complete := false
-	for _, group := range groups {
+	direct, past := f.entries(n.ChildByFieldName("condition"), groups)
+	for i, group := range groups {
 		b := f.clone()
+		b.ended = b.ended || !direct[i]
 		b.exits = append(slices.Clip(f.exits), leave)
 		if above != nil {
 			start := *b
@@ -40,7 +41,6 @@ func (f *flow) choose(n *sitter.Node, kind exitKind, discard bool) value {
 		for _, child := range codeChildren(group) {
 			switch {
 			case child.Kind() == "switch_label":
-				complete = complete || f.defaultLabel(child)
 			case rule && !discard && child.Kind() == "expression_statement":
 				for _, given := range codeChildren(child) {
 					leave.yields = append(leave.yields, yielded{b.eval(given), b})
@@ -60,15 +60,13 @@ func (f *flow) choose(n *sitter.Node, kind exitKind, discard bool) value {
 		}
 		declared = append(declared, own...)
 		if b.ended {
-			for i := range declared {
-				declared[i].value = &value{} // In scope below, and not set.
-			}
+			declared = f.unset(declared, statements)
 		}
 	}
 	if above != nil {
 		ends = append(ends, above)
 	}
-	if !complete {
+	if past {
 		before := *f
 		ends = append(ends, &before)
 	}

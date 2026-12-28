@@ -10,12 +10,10 @@ The orchestrator will tell you which spec availability tier applies to this revi
 methodology repos typically store deliverable specifications in `<DOCS_ROOT>/specifications/`. Your behavior varies by
 tier.
 
-For a Zazzles bug, read the linked issue and comments. Check the
-[bug contract and checkpoints](../../../.zazz/standards/bug-fixes.md) due at this
-pass. Map the reproduction, expected behavior and controls to the evidence. Flag missing
-required evidence as `[rock]`, including when the description alone would otherwise receive a
-lower tier. A separate test proposal asks for a decision. Assess its rationale and risks
-without requiring the pending edit as proof.
+For a bug, check the issue, comments and any required checkpoints even for
+a lightweight contract. Compare the reproduction, expected result and
+controls with the evidence. Check proposal-only requests against the
+decision sought. Do not demand an edit that still needs authorization.
 
 ## Tier 1 — Full Spec
 

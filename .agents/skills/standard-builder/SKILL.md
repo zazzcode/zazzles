@@ -5,8 +5,11 @@ description: "Help a user create, draft, refine, or update engineering standards
 
 # Standards Builder
 
-Use this skill to turn existing codebase practice into reviewable standards for the Zazz methodology. The output is a
-draft standard or a small set of decomposed standards that a human team can review, correct, and adopt.
+## Purpose and scope
+
+Turn observed repository practice into one or more proposed standards.
+Show the supporting evidence and open decisions. The team decides what to
+adopt. Drafting a standard grants no authority to change the product.
 
 ## Core Rule
 

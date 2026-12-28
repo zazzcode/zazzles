@@ -1,6 +1,6 @@
 # What the earlier work established
 
-The [Hybrid Architecture proposal](README.md) draws on two different experiments. One changed where code lived. The other changed what evidence survived. Keep the conclusions separate.
+The [Hybrid Architecture proposal](README.md#outcome), declined on 2026-12-28, drew on two different experiments. One changed where code lived. The other changed what evidence survived. Keep the conclusions separate.
 
 ## Layout and behavior
 

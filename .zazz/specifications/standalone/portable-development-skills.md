@@ -23,6 +23,29 @@ the skill and the choice of local checks in the receiving repository.
   PR skills, local improvement pilot, installed assets and other projects untouched.
   No tool installation, new framework runtime or product changes.
 
+### Authorized files
+
+Limit the diff to these files, relative to the repository root.
+
+| Directory | Change | Files | Purpose |
+| --- | --- | --- | --- |
+| `.` | Modify | `AGENTS.md` | Route intake and skill discovery |
+| `.zazz/docs` | Modify | `zazz-methodology.md`, `zazzles-agent-orientation.md` | Explain the flow and route reusable groups |
+| `.zazz/specifications` | Modify | `index.md` | Register this contract |
+| `.zazz/specifications/standalone` | Add | `portable-development-skills.md` | Define scope and checks |
+| `.zazz/standards` | Modify | `spec-hygiene.md` | Clarify issue and proposal intake |
+| `.agents/skills/feature-doc-builder` | Modify | `SKILL.md`, `README.md` | Identify the optional product workflow |
+| `.agents/skills/feature-doc-builder/references` | Add | `dialogue.md`, `revision.md`, `split.md`, `writing.md` | Supply owner discussion, release updates, layout and writing guidance |
+| `.agents/skills/implementation-planner` | Modify | `SKILL.md` | Keep capability records optional |
+| `.agents/skills/spec-builder` | Modify | `SKILL.md`, `regular-specification-template.md`, `stacked-branch-workflow.md`, `stacked-specification-template.md` | Select the contract, local tools and correct PR base |
+| `.agents/skills/spec-builder/references` | Modify | `spec-driven-development-methodology.md` | Allow local records and explicit PR bases |
+| `.agents/skills/spec-builder/references` | Add | `contract.md`, `intake.md`, `quality.md`, `stack.md`, `writing.md` | Load contract, intake, handoff, stack and drafting instructions by task |
+| `.agents/skills/spec-driven` | Modify | `SKILL.md` | Keep delivery, PR roles and history consistent |
+| `.agents/skills/spec-driven/references` | Add | `changes.md`, `coordination.md` | Separate contract changes and team coordination |
+| `.agents/skills/gh-stack` | Modify | `SKILL.md` | Bundle explicit bases and recovery |
+| `.agents/skills/worktree` | Modify | `SKILL.md`, `README.md` | Preserve branches and remove dependencies on source guides |
+| `.agents/skills/worktree/references` | Add | `examples.md`, `modes.md` | Provide optional requests and setup modes |
+
 ## Acceptance and evidence
 
 | Check | Expected result |
@@ -74,3 +97,10 @@ interactive mode for refining intent and scope. The [first review](https://githu
 found assumptions about local commands, comparison bases and branch removal.
 Check a portal and service using their own tools, compare a published child
 to its parent and preserve the branch during worktree-only cleanup.
+
+
+### 2026-12-28 09:19 EST — Identify the changed files
+
+The second review verified the flow and found the scope too broad to check
+by path. The table now distinguishes additions from edits. Compare it with
+`git diff --name-status 9f71bf11b...HEAD` before handoff.

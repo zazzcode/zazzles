@@ -21,6 +21,7 @@ It builds on [servlets as entries](java-servlet-entries.md) (unmerged, PR 824).
 - [Every language](#every-language)
 - [Scope and files](#scope-and-files)
 - [Acceptance](#acceptance)
+- [Result](#result)
 - [Stated limits](#stated-limits)
 - [What must not be claimed](#what-must-not-be-claimed)
 - [Halt conditions](#halt-conditions)
@@ -72,7 +73,7 @@ No sink of a weak case is lost in A, counted per call and not per file. No case 
 category gets an SQL record. WebGoat-test and VulnerableApp-test give byte-identical reports in A and in A
 with C; the prototype did not write the note of Decision 11. The rule does fire in real code: WebGoat-test has one settled test
 (`boolean ipAddressKnown = true; … if (passwordCorrect && ipAddressKnown)`, `challenge1/Assignment1.java:37`),
-which changes no record. BenchmarkJava-test has 923 settled tests over all its categories.
+which changes no record. BenchmarkJava-test has 419 places with a settled test over all its categories.
 
 ## Required reading
 
@@ -218,7 +219,7 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
       the loop through its test is not walked.
     - *Why:* without it a wrongly dropped branch is visible only to tests. With it a person who misses a finding can
       see that the scanner skipped code at that line, and why.
-    - *Cost:* BenchmarkJava-test has 923 settled tests in the prototype; WebGoat-test one; VulnerableApp-test none.
+    - *Cost:* BenchmarkJava-test gets 419 notes, one for each place; WebGoat-test one; VulnerableApp-test none.
 
 ## Every language
 
@@ -257,10 +258,11 @@ about 80 changed lines in six. The diff stays inside `scan/internal/langjava/`, 
 
 | Action | Files | What |
 |---|---|---|
-| Add | `scan/internal/langjava/flow_fixed.go`, `flow_fixed_test.go` | Decisions 1, 3, 6 and 11; the tables of acceptance steps 1 and 2 |
+| Add | `scan/internal/langjava/flow_fixed.go`, `flow_fixed_test.go`, `constant_results_test.go` | Decisions 1, 3, 6 and 11; the tables of acceptance steps 1 and 2 |
 | Add | `scan/internal/langjava/testdata/constant-results/ConstantResults.java`, `results.tsv` | The program of acceptance step 2 and what it printed |
 | Edit | `values.go`, `flow.go`, `flow_expressions.go`, `flow_calls.go`, `flow_loops.go`, `flow_switch.go`, `flow_scopes.go` | The field; the join; declarations, assignments and parameters; the leaf of a test; the loop; the groups |
 | Edit | `flow_generator_test.go`, `flow_generator_statements_test.go`, `flow_writer_test.go`, `flow_interpreter_test.go`, `flow_generated_test.go` | Acceptance step 0 |
+| Edit | `flow_test.go` | The five rows of acceptance step 3 |
 | Edit | `docs/scan/detection-capabilities/sql-injection.md`, `docs/scan/analysis/database-injection.md`, `.zazz/specifications/spec-index.md`, `.zazz/project/scan-language-foundation.md`, `.zazz/specifications/scan/java-servlet-entries.md` (its limits table) | What is settled and what is not; the new gap; the score |
 
 Out of scope: steps B and C; methods of a fixed string; fields and `static final` constants; results of calls;
@@ -299,11 +301,13 @@ collections; the other languages; the questions to the decision model; any saved
    - *Record stays:* `"x".equals("x")` and `"ABC".charAt(2)` as a test or selector (Decision 7); a name set in a `try` before a call that can throw; `2147483647 + 1 > 0`; division by
      zero; `a == b` on two strings; `(byte) 200 > 0`; a `switch` that falls from the equal label into the group
      with the input; a `switch` without default and without an equal label; a number changed in a loop; two
-     boxed `Integer`; a field in the test; a name set again from a call; a Unicode escape anywhere in the file, also in a comment; a guarded pattern above the
+     boxed `Integer`; a field in the test; a name set again from a call; a Unicode escape in a comment, a string or a character of the file; a guarded pattern above the
      equal label of a `switch`; the input in the arm of `?:` that runs.
    - *No record:* the same sum as `long`; `c += 1` on a `char`; a default arm that is not
      selected; `i > 5 && (bar = param) != null` with `i = 1`; `1 << 33 == 2`; a fixed argument of an entered
      private method; a lambda that reads a fixed name; the arm of `?:` that cannot run.
+   - *No record and no note:* an escape inside a name, as in `s\u0069ze = 9;`. The grammar does not read it, the
+     file gets `java_syntax_error` and is not walked, as before this work (`TestJavaFixedValuesEscapedName`).
    - Each row also with other names and, where it applies, as `if`, `?:`, `while` and `switch`.
    - Each row that is settled has exactly one `java_branch_not_walked` at its test; each row that is not has none.
      No record of any row has that kind among its limits.
@@ -316,6 +320,9 @@ collections; the other languages; the questions to the decision model; any saved
      that is already on the owner's machine (Temurin OpenJDK 25.0.2), run with `--network none` and only a scratch folder
      mounted. No image is pulled and nothing is installed. The language defines these operators alike in every version.
    - The rows are chosen by the program from fixed lists of edge values and all pairs of them, not by the code under test.
+   - A row that the grammar does not read is named in the test, and the test fails when that list changes. Today
+     it is one row, `0_17`: the grammar takes no underscore directly after the leading zero. A file with such a
+     literal is not walked at all, so `constant` is never asked.
 3. **Nothing lost.** Every existing test passes unchanged, except the five files of the generator and five rows
    of `TestJavaValueWalk` in `flow_test.go`. Those rows compare the whole list of gaps and hold a settled test,
    so each gets its note of Decision 11 added and nothing else changes: `break` (`true`), `change in the update`
@@ -335,6 +342,28 @@ collections; the other languages; the questions to the decision model; any saved
    `go test ./tools/docguard`; `go run ./tools/mdlint -base <parent>`; `go run ./tools/prsize -base <parent>`.
 
 Stay offline. No live call is part of this step.
+
+## Result
+
+Measured offline on the build of this contract against the build of its parent, same sample commits:
+
+| BenchmarkJava-test | Parent | This step |
+|---|---:|---:|
+| Weak `sqli` cases with a record (272) | 196 | 196 |
+| Safe `sqli` cases with a record (232) | 97 | 57 |
+| SQL records | 1,064 | 916 |
+| Entries | 5,486 | 5,486 |
+| `java_branch_not_walked` | 0 | 419 |
+| `java_call_unread` | 15,534 | 15,183 |
+| `java_loop_unresolved` | 108 | 91 |
+| `work_limit` | 26 | 25 |
+
+No sink of a weak case is lost; safe cases lose 79 sinks; no case of another category has an SQL record. 60 records
+of weak cases lose the limit `java_sql_text_unread` and change in nothing else. The 57 safe cases that keep a record:
+in a nested class 15 arithmetic, 6 `switch`, 11 list and 9 map cases; in the handler 16 `switch` cases on a method
+of a fixed string (Decision 7). WebGoat-test: one note, at `challenge1/Assignment1.java:37`, and nothing else
+changes. VulnerableApp-test: byte-identical. The generated test passes 200,000 programs with 176,052 tests that
+the walk has to settle. All 18,337 rows of the results file that the grammar reads agree with Java.
 
 ## Stated limits
 
@@ -395,3 +424,7 @@ value in a file with a Unicode escape, because an escape in a comment can hide a
 for an escape in a literal. Decision 3: a stored comparison gets no note. Acceptance step 3: five existing rows of
 `TestJavaValueWalk` get their note, because Decision 11 has no exception; the step said "unchanged" before the note
 existed. Acceptance step 4: a kept record can lose `java_sql_text_unread`.
+
+2026-12-27. After the fix round. The count of settled tests is 419 places, not 923: the prototype's 923 had methods of a
+fixed string and nested classes switched on. An escape inside a name is not read by the grammar at all. One row of the
+results file, `0_17`, is not read by the grammar and is named in the test. Added the measured result.

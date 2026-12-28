@@ -20,7 +20,15 @@ know, such as `value.trim()` or a method of another class, keeps the value and l
 after a loop that changes a value which the call uses leaves `java_loop_unresolved`. The record lists these under its
 coverage, so it cannot be reported as protected. The statement text itself is different: after an unread
 call on it, such as `query.trim()` or `String.format(…)`, the text is not known any more, and the call
-that takes the result has no record, only the gap. A value that leaves the method through another class, a superclass,
+that takes the result has no record, only the gap.
+
+A test whose answer the source fixes has one branch. When every value in the test of an `if`, `?:`, loop or
+`switch` is a `boolean`, a whole number or a `String` that the method itself sets from literals, the reader
+works the test out with the rules of the Java language and follows only the branch that runs. A request value
+that only the other branch would pass on gets no record. The report has a gap `java_branch_not_walked` at each
+such test, so a reader sees where code was skipped. Fields, results of calls such as `"ABC".charAt(1)`,
+`null`, floating point, `var`, a name that a loop assigns, and every file with a Unicode escape are not worked out:
+both branches are followed. A value that leaves the method through another class, a superclass,
 a field or a collection is not followed, and neither is `StringBuilder.append`. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,
 the reader records `id` separately. In a statement built with `+`, the value is part of the text.
 The same value can occupy both positions.

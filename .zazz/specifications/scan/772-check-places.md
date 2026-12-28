@@ -61,25 +61,33 @@ follow for this contract:
 
 ## The rule
 
-A condition reads variables. For each one, the scanner looks at how it got its value **in the
-function that holds the check**, and decides by the first line that applies:
+The wording below is the rule as phase 0 tried it. It keeps the idea of the first draft and is
+more exact about names ([history](#history)).
 
-| The checked variable is | The check counts for the path when | It is taken from the path when |
-|---|---|---|
-| **A local with a visible value:** each binding of it that the check can see is a declaration or an assignment in that function, with its right side | a right side is a place of the path, or is computed from one (as `clean = cmd.strip()` is today) | no right side is |
-| **A parameter of that function** | the path enters the function through this parameter | the path's record shows it entering through another parameter, or shows that it never enters the function, and the record is [complete](#a-complete-record) |
-| **Anything else:** a name from outside (a global, an import, the receiver), a form the scanner does not read, or a parameter when the record is not complete | the text comparison of today says so | never |
+The text of a condition is compared with the names of the path, as today. What changes is which
+names count:
 
-Three more lines complete it:
+1. **A name that the path has where the check stands counts.** That is a variable or an expression
+   that the path binds or reads in the function that holds the check, or in a function around it,
+   and a name that is computed from one of them there (as `clean = cmd.strip()` is today). A
+   parameter that the path enters through is such a name, also in JavaScript and TypeScript.
+2. **A name that the path has only in another function counts as today, unless the scanner can see
+   that it stands for another value in the function of the check:**
 
-- **A member or element** (`row["prog"]`, `o.tool`, `self.tool`, `req.query.x`) follows its root.
-  When the root is a local with a visible value, the member is judged with the root: `row = request.form`
-  makes `row["prog"]` another value than a path from `request.args`. When the root is a parameter that
-  the path enters through, the member counts. In every other case the expression is compared as today.
-- **A check that several callers share** is judged for each path with the copy of the check that
-  stands at the call site of that path, not with the copy of the first caller.
-- **A check that counts for no path** stays in the context and in the evidence `guard`, and is no
-  control of the record (as in the first approach).
+   | In the function of the check, the name is | It is another value when |
+   |---|---|
+   | A local with a visible value: each binding that the check can see is a declaration or an assignment there, with its right side | no right side reads something of the path: not a name of line 1, not an expression of the path, not the source of the path again, and apart from that only names from outside, other such locals, and parameters of the next row |
+   | A parameter | the record says how the path came to be in that function without it (the source is read there, or the path enters there through another parameter), or the record is [complete](#a-complete-record) and the path never passes that function |
+   | Anything else: a name from outside, the receiver, a variable with a write that the scanner does not read | never: it counts as today |
+
+3. **A member or element** (`row["prog"]`, `o.tool`, `self.tool`, `req.query.x`) follows its root
+   only when the root is a local with a visible value: `row = request.form` makes `row["prog"]`
+   another value than a path from `request.args`. A member of a parameter, of the receiver or of a
+   name from outside is compared as today.
+4. **A check that several callers share** is kept once for each caller, so that a path is judged
+   with the copy at its own call site.
+5. **A check that counts for no path** stays in the context and in the evidence `guard`, and is no
+   control of the record (as in the first approach).
 
 "As today" means the comparison of `stage` at `2606ce8b9`: the text of the condition against the
 names of the path from every function.
@@ -90,16 +98,17 @@ Whether a path "never enters a function" can only be read from a record that lis
 the value passed. The scanner tests that on the record itself, the same way for every language:
 each entry of the path into a function is a recorded binding of a parameter, and directly before
 it the path has a recorded read in the calling function. A path that fails this test is not
-complete, and the parameter line falls back to "anything else". Today the Python and PHP readers
+complete, and the second half of the parameter row does not apply to it. Today the Python and PHP readers
 record a read before each entry; the JavaScript reader records the entry without it, and nothing
 for the parameter of a callback. So JavaScript and TypeScript paths start as not complete. That
 costs nothing against today, and it is a property of the record, not of the language name.
 
 ### What this does to the known forms
 
-Expected, to be measured in phase 0. "Lost before" names the review pass of pull request 853.
+Measured in [phase 0](#phase-0-result), in every reader that the row names. "Lost before" names the
+review pass of pull request 853.
 
-| Form | Today | Expected |
+| Form | Today | Phase 0 |
 |---|---|---|
 | `cmd = w; if cmd not in ALLOWED: return; run(z)`, and `run` has a parameter or local `cmd` (Python, JavaScript, TypeScript, PHP) | `guarded`, false | `raw` |
 | The same with a derived name in another function | `guarded`, false | `raw` |
@@ -112,6 +121,7 @@ Expected, to be measured in phase 0. "Lost before" names the review pass of pull
 | The same with another name in the caller ([issue 851](https://github.com/zazzcode/zazzles/issues/851)) | `raw`, a true check is not shown | `guarded` |
 | Two callers that each make the same check (lost in pass 3) | `guarded` | `guarded` |
 | A helper that raises, with the operation in another function: `check(w); run(w)` (Python) | `guarded` only with equal parameter names | `raw`: the cost the owner approved on 2026-12-27 |
+| The handler checks a variable from `const { tool } = req.query`, and the helper reads `req.query.tool` again into `tool` | `guarded` | `guarded`: the scanner does not read a destructuring, so the name counts as today |
 | The same variable gets another input after the check; a function entered with and without its check (Python) | `guarded`, false | `guarded`, false: needs the value, not the variable ([out of scope](#scope-and-slices)) |
 | A check of another field of the same object (`self.other` for a path of `self.tool`) | `guarded`, false | `guarded`, false: compared as today |
 
@@ -123,9 +133,8 @@ about a check:
 | Fact | Meaning, the same for every language | State |
 |---|---|---|
 | The callables of a file | which function holds a place | built in pull request 853 for Python, JavaScript and TypeScript, PHP (`CallableIndex`); carried over |
-| The bindings of a name | the places in a file where a name gets a value, and which of them a place can see | `parse.Bindings` exists for Python and for JavaScript and TypeScript; PHP has none and gets one |
-| The parameters of a callable | which bindings are parameters | part of `BindingForms` (`Inner`); to be checked in phase 0 |
-| The right side of a binding | the expression that a declaration or assignment gives the name | `GuardLang.Binding`, used by `Derive` today |
+| The bindings of a name with their right sides, and its other writes | the declarations and assignments that give a plain name a value, and every other write to it | `GuardLang.Binding` and `GuardLang.Writes`, which `Derive` and the test for a reassignment use today for Python and for JavaScript and TypeScript. PHP has no such adapter and gets one (about 30 lines in the trial). The trial did not need `parse.Bindings` |
+| The parameters of a callable | the names that a callable receives | a small function for each reader |
 | The places of a path | where the path binds, reads and enters, each with its span | the transfers of today; no new kind is planned |
 
 Java reads no condition ([issue 814](https://github.com/zazzcode/zazzles/issues/814)) and supplies
@@ -270,6 +279,37 @@ word.
 **Slice 1, then slice 2,** each: tests first, failing; the code; the checks; a draft; review passes
 in series; ready. Slice 2 starts when the passes of slice 1 have ended.
 
+### Phase 0 result
+
+Tried on 2026-12-27 outside the checkout: `stage` at `2606ce8b9` with the code of pull request 853
+and the rule above (about 300 lines in `scan/internal/parse`, and a small function in each of the
+three readers). The base for every comparison is a build of `stage`.
+
+| Gate | Result |
+|---|---|
+| 1. No program that a review found lost is `raw` | Met. The builds of the three review passes changed 98, 53 and 45 of the 499 program folders. In the 73 folders that hold a true check or the destructuring form, the trial gives the result of `stage` |
+| 2. Every false form of acceptance 1 is `raw` | Met, 21 folders: a parameter or local of the checked name in another function (Python, JavaScript, TypeScript, PHP), a derived name in another function (Python, JavaScript, PHP), a check in a call that returned (Python), a member or element of a local object (Python, JavaScript, TypeScript, PHP). Not in the set: the derived name in TypeScript |
+| 3. Every `raw` to `guarded` change is a true check | Met, 4 folders, all JavaScript: a helper that checks its own parameter, or a member of it, when the caller uses another name ([issue 851](https://github.com/zazzcode/zazzles/issues/851)) |
+| 4. Every other change is explained | Met, 4 folders: the raising helper, the approved cost |
+
+- **In numbers:** 499 folders, 470 as on `stage` (59 of them give no record in either build), 29
+  changed, none of them a lost true check. Eighteen more programs, written after the first run to
+  break the rule (an alias of a parameter, a callback with a derived local, a shadowed name, the
+  same value passed twice, a destructured parameter, a value returned by a helper, a keyword
+  argument, a method parameter, two assignments, PHP function locals), all give the result of `stage`.
+- **Existing tests:** `go test` for `parse`, `langpy`, `langjs`, `langphp`, `pipeline`, `cli` and
+  `judge` passes in the trial copy, apart from the unit test of pull request 853 for its own rule,
+  which the new rule replaces, and `TestManyFunctions`, which failed once under machine load and
+  takes 5.8 s alone (6.5 s on `stage`).
+- **Samples:** fourteen applications compared record by record: 2,077 records, none lost, none
+  added, 2 changed. Both are the `spawn.py` records of Python's own library copy that pull request
+  853 also changed: 4 listed controls become 2, the path is `unknown` before and after. CPU time of
+  the fourteen scans: 122.2 s on `stage`, 120.9 s in the trial. NodeGoat and VCX-nestjs were still
+  being scanned; their result goes to issue 772.
+- **What the trial is not:** it is not reviewed, its code is not written to the project's standards,
+  and the classes of the fixed set are not yet tracked tests. It shows that the rule passes the set
+  that defeated the first approach. It does not show that no fourth form exists.
+
 ## Stop conditions
 
 - A program of invariant 2 is `raw`: stop. Do not add a case; find which line of the rule or which
@@ -294,10 +334,14 @@ in series; ready. Slice 2 starts when the passes of slice 1 have ended.
 ## Open questions
 
 1. Decisions 1 to 3: answered, see [decisions](#decisions).
-2. Can `parse.Bindings` say, for a name at a place, which of its bindings are parameters and which
-   have a right side, in Python, JavaScript and TypeScript, without a new reader? Phase 0 answers.
-3. Does the PHP reader record a read before each entry, as the test for a complete record needs?
-   Seen in single programs; phase 0 counts it over the set.
+2. Which fact gives the bindings of a name? Answered by phase 0: the adapter of the guard engine
+   was enough, and `parse.Bindings` was not needed.
+3. Does each reader record a read before each entry? Counted over the paths of the set that
+   enter a function: Python 61 of 87 complete, PHP 27 of 50, JavaScript and TypeScript 0 of 118. A
+   path that is not complete has the argument written at the call (`go(request.args['x'])`) or
+   comes from the JavaScript reader. For those, the second half of the parameter row does not
+   apply, and the result is as today.
+4. Open after phase 0: the two samples that were still being scanned when the result was written.
 
 ## Run log and prompt
 
@@ -313,3 +357,12 @@ an explicit model to every agent and show it. No paid model call. The owner merg
 
 - 2026-12-27: written after pull request 853 was stopped.
 - 2026-12-27: the owner agreed to decisions 1 to 3 and to the start of phase 0.
+- 2026-12-27, phase 0: the first draft of the rule judged each checked variable by its kind. The
+  trial showed two things it had left open, and "The rule" now says them. First, the names that the
+  path has at the check have to count before anything is judged, expressions included; otherwise a
+  field that the path writes in the same function is lost. Second, "a right side that is no place of
+  the path" needs a meaning for what the right side reads: an outside name is no carrier, a
+  parameter is one unless the record explains the path without it, and the source read again is the
+  path. Without the second, the trial lost one true check of the set (a JSON body parsed in the
+  handler and again in the helper). The contract's idea is unchanged: a check is taken from a path
+  only on what the scanner can see.

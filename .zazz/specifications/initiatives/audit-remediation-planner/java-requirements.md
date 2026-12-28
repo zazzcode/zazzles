@@ -80,8 +80,9 @@ were not run again.
 - **No ecosystem name in a condition of the shared code.** A reviewer checks it on every pull request of the series.
   An exception needs the [justification in the contract](../../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
 - **The page of a fork is drawn from a record written by hand.** The
-  [measurement](../../../evaluation/audit-remediation-planner-step-0.md) found no fork in a shipped project while
-  Option B is today's plan. So specification 03 draws the fork from record F1, and the same code will draw it for a
+  [measurement](../../../evaluation/audit-remediation-planner-step-0.md) found no fork made of ordinary steps in a shipped
+  project while Option B is today's plan. Three of seven projects have forced versions that only Option A holds, and these
+  do not count ([decision F](implementation-plan.md#what-a-e-and-f-do-together)). So specification 03 draws the fork from record F1, and the same code will draw it for a
   real project once Option A is evaluated (specification 07). Rows 9, 12 and 13 in their form with two options say
   "not known" until then.
 

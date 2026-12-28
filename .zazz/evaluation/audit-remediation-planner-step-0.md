@@ -9,15 +9,26 @@ This record holds what step 0 of the
 saved audit bundles: whether Option A and Option B of a remediation plan can be made from what a run saves, how often
 the two differ, and what a page could state. No product code was written.
 
-- **Not reviewed.** One agent (model: Opus) measured. No independent reviewer has read the result yet.
+- **Reviewed in part.** One agent (model: Opus) measured. In review pass 1 of pull request #879 (2026-12-28) one
+  independent reviewer (model: Opus), who had not measured, read the page.
+  - **Derived again, and equal:** the *read* numbers of all seven plans (actions, covered, remaining, steps that leave
+    their line, `refactor_required`, Option A read off) and the alternatives of `next`, with a script of its own; the
+    derived against the evaluated Option A on the rows, from the saved outputs; the costs that the plan quotes.
+  - **Replayed again, and equal byte for byte** (`remediation.json`, `dependencies.jsonl`): vuln-nextjs and juice-shop,
+    each with today's code and with Option A. The scratch change was read.
+  - **Not checked again:** "clears the most" and "A strict"; the replays of capital, both vuln-yarn, vuln-symfony and
+    NodeGoat; the refused trials of Q5; the table of Q6.
+  - What the review found was corrected on the same day by a fixer (model: Opus). Where the text of the measuring agent was wrong
+    or incomplete, the correction is marked "**Corrected in review pass 1**" or stands in the
+    [added part](#added-when-this-page-was-written).
 - **Marks.** *Read* is a field of a published sample. *Evaluated* comes from a replay with a changed copy of Audit.
   An assumption is named as one.
 - **"I" is the agent that measured.** The sections from [In short](#in-short) to
   [How it was measured](#how-it-was-measured) are its text. Only paths, links and line breaks were changed.
   [Added when this page was written](#added-when-this-page-was-written) is by the planner of the series (model: Opus).
 - **The scratch change of Audit is not tracked.** [What it changed](#the-scratch-change-of-audit) is below. The raw
-  outputs, the scripts and the changed copy are in `<container>/_test-findings/audit-remediation-planner/step-0/`,
-  beside the worktrees and outside Git.
+  outputs, the scripts and the built program are in `<container>/_test-findings/audit-remediation-planner/step-0/`,
+  beside the worktrees and outside Git. The changed source is not kept; `scripts/build.sh` makes it again.
 
 [In short](#in-short) · [What was measured](#what-was-measured) · [The projects](#the-projects) ·
 [The second layer](#the-second-layer-audits-digest) ·
@@ -35,8 +46,9 @@ the two differ, and what a page could state. No product code was written.
   "clears the most" cannot be read off it.
   From a **full bundle** (with `raw/`): yes in part, offline. But it takes a **new evaluation**: today's code never
   makes a second plan.
-- **Offline is not complete.** The new evaluation asked for one package that the bundle lacks in juice-shop and one in
-  vuln-nextjs.
+- **Offline is not complete.** Today's own replay already lacks 16 packages in juice-shop and 23 in capital, and marks what
+  depends on them as unknown. Option A asks for none more. "Clears the most" asks for one more in juice-shop and one in
+  vuln-nextjs. (**Corrected in review pass 1:** the first sentence was missing.)
 - **Forks: 1 of 7 projects** (`vuln-nextjs`) writes two versions into one value, and only if Option B "clears the
   most". With "the nearest line" it is **0 of 7**.
   By the proposal's table (something only in A, something only in B) `capital/frontend` is a second one. The two tests
@@ -164,7 +176,8 @@ a line. The published samples do not hold this file or `digest.md`; the saved ne
 - **The shapes change on this layer.** capital `frontend` gets a migration on top even with B nearest: `cypress`
   13.0.0 and `start-server-and-test` 2.0.3 are rows, not plan actions.
   By the table's test, 2 of 6 projects are a fork with B nearest and 4 of 6 with B most. By the same value written
-  differently: 1 and 2.
+  differently: 1 and 2. (**Corrected in review pass 1:** NodeGoat is left out here. With it, it is 3 of 7 and 5 of 7,
+  [below](#forks-on-the-rows-with-nodegoat).)
 - One of those is trivial: `ws` 8.18.0 is forced to 8.23.4 in A and refreshed to 8.23.1 in B (juice-shop `frontend`).
 - A holds forced versions that B does not need. In vuln-nextjs, A forces `postcss` and `mongodb`, which B moves
   through their parents.
@@ -202,7 +215,7 @@ It is a new search over saved data. The product has no option for a bound or a p
 - `nanoid` may be why `zod` is unknown in vuln-nextjs. **I could not tell.**
 - "A strict" asked for 16 more in capital.
 - Three bundles (vuln-symfony, both vuln-yarn) are **refused** by today's unchanged code: "enrichment replay evidence
-  does not match". The difference is one advisory title or link.
+  does not match". The difference is one advisory title or link ([traced below](#the-three-refused-bundles)).
   I switched that check off in the scratch copy for them.
 
 ## Q2. Which field says that a step leaves its line?
@@ -406,6 +419,7 @@ Yes: evaluator 13, today's is 14.
 | `cmp.py`, `fields.py` | `fields.txt` | Q8 |
 | `missing.py` | `missing.txt` | Packages that the saved inputs lack |
 | `bundles.py` | `bundles.txt` | The full bundles on this machine |
+| `places.py`, and its first form `derive.py` | Printed only | The tables [read off the rows](#option-a-read-off-the-digests-rows) and [forced versions](#how-much-of-the-rows-is-a-forced-version) |
 
 `Ad` is A, `As` is A strict, `today` is B nearest. The two extra bundles were replayed by hand from
 the scratch folder of another worktree, which is not kept as evidence; `build.sh` does not repeat them. Their outputs
@@ -427,7 +441,8 @@ It is a probe. The series does not start from it.
 
 ## Added when this page was written
 
-**By the planner of the series, 2026-12-28 (model: Opus). Also not reviewed.** Nothing above was changed because of it.
+**By the planner of the series, 2026-12-28 (model: Opus).** Nothing above was changed because of it. Review pass 1 derived
+the first two tables of this part again and found them equal; the corrections that it asked for are marked.
 
 ### The read numbers, derived again
 
@@ -473,6 +488,13 @@ does not have. In vuln-nextjs it forces `mongodb` 7.10.1, where today's plan rai
 line. In juice-shop `frontend` it forces `ws` 8.23.4, where today's plan gets `ws` 8.23.1 through `ethers`. An equal
 count does not show equal steps; only the counts were compared here.
 
+### Forks on the rows, with NodeGoat
+
+**Corrected in review pass 1.** Seven projects have rows. By the table's test, with Option B as today's plan, three are a
+fork: vuln-nextjs, juice-shop `frontend` and NodeGoat. **In all three, every step that only Option A has is a forced
+version.** With "clears the most" it is five: juice-shop `.` and capital `frontend` too. From `shape.txt` and
+`shape-extra.txt`. When forced versions do not count, no project is a fork while Option B is today's plan.
+
 ### How much of the rows is a forced version
 
 The override set holds versions that Audit forces over what the parents ask for. Copies credited to today's rows:
@@ -495,7 +517,25 @@ holds in Audit's own order of the rows only. It is not what a part clears when i
 The unchanged code at `5a26543a7` was run once more on the six full bundles, with `ingest --raw … --reevaluate` and
 the network blocked. It replayed juice-shop, vuln-nextjs and capital, and refused vuln-symfony, vuln-yarn-berry and
 vuln-yarn-classic with "enrichment replay evidence does not match the tool evidence" (exit 3). **The refusal is
-confirmed. Its cause was not checked again:** that one advisory's title or link differs is the statement of step 0.
+confirmed.**
 
-These two scripts and the replays were made in a session's temporary folder and are not saved with step 0. The rules in
-the text are enough to write them again.
+**The cause, traced in review pass 1.** No file was damaged. Each time a reader of Audit was repaired after the bundle was
+made, so today's reading of the same raw file differs in one text from the saved one. Compared:
+`out/skip/*.want.json` (today's reading) with `*.got.json` (saved).
+
+| Bundle | The one difference | Cause |
+|---|---|---|
+| vuln-symfony | One advisory title. Saved: "`join`[local path]…"; today: "`join`/`replace` …" | Commit `18f2d1de3` changed one regular expression, `filePathToken` in `audit/internal/model/clean.go`. The bundle was made by build `255e5e5`, before it. **Proven:** with that one line put back and the check active, the bundle replays |
+| vuln-yarn-berry, vuln-yarn-classic | The saved advisory of `path-to-regexp` (GHSA-37ch-88jc-xwx2) has no `url`; today's reading gives one | **Not traced to a commit.** The line above does not repair them |
+
+So a new run is enough for a fixture. An old bundle of a user stays refused.
+
+### What is saved, and what is not
+
+**Corrected in review pass 1;** this page said that the two scripts were not saved.
+
+- The tables "Option A read off the digest's rows" and "How much of the rows is a forced version" come from
+  `scripts/places.py`, a second form of `scripts/derive.py`.
+- The script of "The read numbers, derived again" is **not saved**. The reviewer wrote its own, `rederive.py`, in
+  `<container>/_test-findings/audit-lane-reviews/planner-plan/pass1/scripts-plan/`, beside `rows.py` and `replay.sh`.
+- The replays of "The three refused bundles" at `5a26543a7` are not saved. The refusal can be seen again with the command above.

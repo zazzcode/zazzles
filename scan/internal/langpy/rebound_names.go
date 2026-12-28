@@ -70,10 +70,6 @@ func (m *pythonModule) boundUnread(name string) bool {
 	})
 }
 
-func isImport(n *sitter.Node) bool {
-	return n.Kind() == "import_statement" || n.Kind() == "import_from_statement"
-}
-
 // openPlace is a name, or a dotted name, that a function of a file has. fn can also be wholeFile or
 // anyScope.
 type openPlace struct {

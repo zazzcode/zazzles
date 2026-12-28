@@ -2,8 +2,8 @@
 
 [Specification history](../../index.md#declared-facts) · Code Scan · Started 2026-12-28
 
-**State:** planned on 2026-12-28. The [implementation plan](implementation-plan.md) is written. No
-specification is written yet, nothing is approved and nothing is built.
+**State:** planned and specified on 2026-12-28. The [implementation plan](implementation-plan.md)
+and [eight contracts](#specifications) are written. Nothing is approved and nothing is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull request
 to `stage`. The implementation follows as a [stack on that branch](implementation-plan.md#pull-requests),
@@ -89,27 +89,27 @@ positives ([what the owner gets](implementation-plan.md#what-the-owner-gets-and-
 
 ## Specifications
 
-None is written yet. The plan has the [table of the specifications to write](implementation-plan.md#specifications-to-write),
-with the file name, the branch, what each depends on and whether its design is settled.
+The plan has the [table of the specifications](implementation-plan.md#specifications-to-write), with
+the branch, what each depends on, and the models.
 
-| # | Deliverable | Contract or outline |
+| # | Specification | State |
 | ---: | --- | --- |
-| 01 | The table and the lookup | To write: a contract |
-| 02 | The standard and the list of known exceptions | To write: a contract |
-| 03 | The saved fields, both readers and the report | To write: a contract |
-| 04 | The lock-file proof in the Twig reader, and the trial | To write: a contract |
-| 05 | The seven Twig names leave the reader | To write: a contract with a start gate |
-| 06 | The two Encore rows | To write: a contract with a start gate |
-| 07 | The builtin proof for PHP | To write: a contract |
-| 08 | The builtins of PHP that credit, as rows | To write: a contract |
+| 01 | [The table and the lookup](01-table-and-lookup.md) | Written, not approved, not built |
+| 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Written, not approved, not built |
+| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Written, not approved, not built |
+| 04 | [The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) | Written, not approved, not built |
+| 05 | [The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) | Written, with a start gate: the count of 04 and decision 7 |
+| 06 | [The two Encore rows](06-encore-rows.md) | Written, with a start gate: decisions 8 and 9 |
+| 07 | [The builtin proof for PHP](07-php-builtin-proof.md) | Written, not approved, not built |
+| 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Written, not approved, not built |
 | — | The trusted names of JavaScript; the roots that a framework enforces; the shared table of path transformations | An outline in the plan |
 | — | Arm M of the trial, a paid probe | Held. It needs the owner's word |
 
 ## Open decisions
 
 The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
-the twelve of the proposal, each with the answer that the plan assumes, and seven that the planning
-added. No deliverable starts before the owner has answered the ones that block it.
+the twelve of the proposal, each with the answer that the plan assumes, seven that the planning
+added, and seven that the contracts added. No deliverable starts before the owner has answered the ones that block it.
 
 ## The combined check
 
@@ -121,4 +121,12 @@ and what is compared before and after on which samples.
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; not reviewed, not approved) |
+| 2026-12-28 | [01 — The table and the lookup](01-table-and-lookup.md) (a contract; not approved, not built) |
+| 2026-12-28 | [02 — The standard and the list of known exceptions](02-standard-and-known-exceptions.md) (a contract; not approved, not built) |
+| 2026-12-28 | [03 — The saved fields, both readers and the report](03-saved-fields-and-readers.md) (a contract; not approved, not built) |
+| 2026-12-28 | [04 — The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) (a contract; not approved, not built) |
+| 2026-12-28 | [05 — The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) (a contract; not approved, not built) |
+| 2026-12-28 | [06 — The two Encore rows](06-encore-rows.md) (a contract; not approved, not built) |
+| 2026-12-28 | [07 — The builtin proof for PHP](07-php-builtin-proof.md) (a contract; not approved, not built) |
+| 2026-12-28 | [08 — The builtins of PHP that credit, as rows](08-php-builtin-rows.md) (a contract; not approved, not built) |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; review passes 1 and 2 taken in, not approved) |

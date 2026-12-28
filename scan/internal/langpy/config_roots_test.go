@@ -91,6 +91,7 @@ func TestPythonConfigRoots(t *testing.T) {
 		{"argument that is missing", file + "def serve(root):\n    " + send("root") + route + "return serve()\n", "raw"},
 		{"method of a text", file + route + send("''.join(['/srv'])"), "raw"},
 		{"argument of a thread", file + "import threading\ndef serve(root):\n    " + send("root") + route + "threading.Thread(target=serve, args=(g.x,)).start()\n", "raw"},
+		{"parameter passed on by its name", file + "def serve(root):\n    " + send("root") + "def two(w):\n    return serve(root=w)\n" + route + "return two('/srv')\n", "guarded"},
 		{"named argument with an open value", file + "def serve(root):\n    " + send("root") + route + "return serve(root=g.x)\n", "raw"},
 		{"name of the file under a name around with two values", file + route + "ROOT = g.x\n    ROOT = g.y\n    def inner():\n        " + send("ROOT") + "    return inner()\n", "raw"},
 		{"value of the pass before in a while loop", file + route + "root = '/srv'\n    while g.more:\n        page = " + strings.TrimPrefix(send("root"), "return ") + "        root = g.x\n    return page\n", "raw"},

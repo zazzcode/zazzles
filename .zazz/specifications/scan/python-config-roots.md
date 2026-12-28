@@ -96,7 +96,8 @@ that is not a path. They also read a called name in brackets, such as `(os.path.
    refuses, in either pass or walk, in any order. A function that also reaches the operation through a call that the reader does not
    resolve or does not read is a limit. A function with parameters by name only keeps the root. Tests: `TestPythonConfigRootNames`, `TestPythonConfigRootUses`,
    `TestPythonConfigRootPaths`, `TestPythonConfigRootFailure`, `TestPythonConfigRootFunction`, `TestPythonConfigRootWalks`. The record without the root is the same in every field,
-   whichever pass finds the call: `TestPythonConfigRootRecords`.
+   whichever pass finds the call: `TestPythonConfigRootRecords`. A call with a spread enters no function with parameters by name only,
+   also in a key: `TestPythonConfigRootSpread`.
 8. Of the generated programs, none has the framework root that `stage` does not have. One form outside them has it: a called name in
    brackets, `(join)('/srv', 'x')` or `(os.path.join)('/srv', 'x')`, which `stage` did not read. The files decide that directory, and
    each part of it still has to count. Test: the cases `called … in brackets` of `TestPythonConfigRootUses`.
@@ -150,7 +151,8 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
 - A method of a path in the handler, such as `Path(__file__).resolve().parent / 'x'`. The same expression at the top of the file
   counts. Reading the method would need one more form in the reader that prefix checks share.
 - A local name that gets its value in the branches of an `if` or in a `try`, or that is replaced under `if not base:`, and a
-  choice between two texts (`a if x else b`).
+  choice between two texts (`a if x else b`). Also a local name from `d = e = '/a'` or `d, e = '/a', '/b'`, one that `d += '/x'` changes, and one
+  that is set inside `with` and read after it. These last four have no case.
 
 **Directories that a request can choose and that still get the protection,** as on `stage`. Each is pinned by a case "limit: …".
 
@@ -174,6 +176,9 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
     handed over, such as `g.pool.submit(z, g.x)`, `T = {'a': z}` or `partial(z, g.x)`.
   - Not read: a decorator of the project around the handler whose wrapper calls it, and a function inside the handler that is returned or
     handed over.
+  - A method call behind a star that is not resolved, `[*Shop().give(g.x)]`, keeps the root of `serve('/srv')` beside it.
+  - A failure while the handler itself is read does not count for the entry, only that of a method does. The entry has the gap
+    `python_analysis_failed`.
 
   The question whether a function is taken covers the functions that
   the reader followed to the operation. Asking it for each other caller needs to know which argument comes from its parameter, or else

@@ -344,6 +344,26 @@ func TestPythonConfigRootFailure(t *testing.T) {
 	}
 }
 
+// TestPythonConfigRootSpread holds that a function with parameters by name only is not entered from a
+// call with a spread, also when that call is read alone: the spread can fill any parameter.
+func TestPythonConfigRootSpread(t *testing.T) {
+	for arguments, want := range map[string]int{"c=request.args['c']": 1, "c=request.args['c'], **g.x": 0} {
+		r := pythonReport(t, map[string]string{"app.py": "import os\nfrom flask import Flask, g, request\napp = Flask(__name__)\ndef run(*, c, d=1):\n    os.system(c)\n@app.get('/f')\ndef f():\n    g.t[run(" + arguments + ")] = 1\n    return 'f'\n"})
+		routes, records := map[string]bool{}, 0
+		for _, e := range r.Entries {
+			routes[e.ID] = e.HTTP != nil
+		}
+		for _, u := range r.Uses {
+			if u.Kind == "command_execution_candidate" && routes[u.EntryID] {
+				records++
+			}
+		}
+		if records != want {
+			t.Errorf("run(%s): %d records of the route, want %d", arguments, records, want)
+		}
+	}
+}
+
 // TestPythonConfigRootFunction holds the rule for a function that the project does not call, whose
 // calls are read only once.
 func TestPythonConfigRootFunction(t *testing.T) {
@@ -387,6 +407,7 @@ func TestPythonConfigRootWalks(t *testing.T) {
 		{"refused call in a key", file + route + "g.t[z(g.x)] = 1\n    return serve('/srv')\n", 1, false},
 		{"refused call in the else of a loop", file + route + "for i in g.t:\n        pass\n    else:\n        z(g.x)\n    return serve('/srv')\n", 1, false},
 		{"call of the language with a spread in a key", file + route + "g.t[print(*g.x)] = 1\n    return serve('/srv')\n", 1, true},
+		{"function by name only, called with a spread in a key", file + "def ask(*, w):\n    return serve(w)\n" + route + "g.t[ask(**g.x)] = 1\n    return serve('/srv')\n", 1, false},
 		{"more calls in keys than are read", file + route + "page = serve('/srv')\n" + strings.Repeat("    g.t[str(1)] = 1\n", 256) + "    g.t[serve(g.x)] = 1\n    return page\n", 1, false},
 		{"many calls in keys", file + route + "page = serve('/srv')\n" + strings.Repeat("    g.t[str(1)] = 1\n", 256) + "    return page\n", 1, true},
 		{"function with more calls in keys than are read", function + strings.Repeat("    g.t[str(1)] = 1\n", 256) + "    g.t[serve(g.x, name)] = 1\n    return page\n", 1, false},

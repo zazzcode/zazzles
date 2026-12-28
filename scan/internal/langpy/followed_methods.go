@@ -101,13 +101,14 @@ func (f *pythonFlow) noteMethod(call *sitter.Node, values, named []pythonValue, 
 
 // bindsKeywordOnly reports whether the parameters after a bare * are bound by their names. The
 // earlier reading stops at such a function, so there the call is noted and its value stays
-// unknown. Only the noted call itself goes on. A function with *args or **kwargs is not followed.
+// unknown. Only the noted call itself goes on. With *args or **kwargs, among the parameters or in
+// the call, the function is not followed.
 func (f *pythonFlow) bindsKeywordOnly(call *sitter.Node, callable *pythonBoundCallable, values, named []pythonValue) bool {
 	params := callable.fn.ChildByFieldName("parameters")
 	if params == nil || !strings.Contains(pyText(callable.module, params), "*") {
 		return false
 	}
-	if hasSplat(params) {
+	if hasSplat(params) || hasSplat(call.ChildByFieldName("arguments")) {
 		f.set.leavesCall(f.invocation)
 		return false
 	}

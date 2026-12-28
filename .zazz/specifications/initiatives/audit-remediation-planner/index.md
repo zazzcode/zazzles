@@ -1,0 +1,105 @@
+# Audit remediation planner
+
+[Specification history](../../index.md#audit-remediation-planner) · Audit and Remediation · Started 2026-12-27
+
+**State:** started on 2026-12-27, scope changed on 2026-12-28. Nothing is specified or built yet. The
+[proposals](#where-the-design-is-today) are the source until the first specification is written here.
+**Branch:** `audit-remediation-planner`, from `stage`. **Owner:** the project owner. No implementation plan exists
+yet; the [proposed outline](series-outline.md) is not approved.
+
+## What it is
+
+After an audit, Zazzles plans the repair of a project's dependencies as pull requests and shows the whole plan to the
+owner on one page. This series specifies how that plan is generated.
+
+## Scope
+
+**Changed by the owner on 2026-12-28.** Release 1.0.0 does not ship Java support. The series builds and ships the plan
+for the ecosystems whose repairs Zazzles supports today. Java stays a requirement on the structure, and is not built.
+
+| | What this series does |
+|---|---|
+| npm, pnpm, Yarn, Python, PHP (Composer) | A real plan and a real page, generated from the run's saved data |
+| Java (Maven, Gradle) | Not generated. The [page made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) stays as a mockup of what a Java plan will show |
+| The record of a plan, the order of its pull requests, the page | Must be able to hold a Java plan without a change of its structure: [what the plan must hold for Java](java-requirements.md) |
+
+**Why Java still counts.** The plan was first worked out for Java, and Java asks for things that no shipped ecosystem
+shows today: a step that is a value in a file and not a command, a runtime with a publisher, no lockfile. A record
+made only for what npm needs today would have to change its shape when Java comes. The shipped ecosystems have needs
+of their own, such as commands, several copies of one package and packages that must move together. Specification 1
+takes those from the saved plans.
+
+**What "ready for Java" means here, and how it is checked.** No Maven or Gradle code is written in this series. Each
+row of the [requirements page](java-requirements.md) is stated without a Java word and names the specification that
+holds it. It is tested there on real data where a shipped ecosystem has the case, and on
+[records written by hand](java-requirements.md#how-it-is-checked-now) otherwise. Shared code gets no condition on an
+ecosystem's name
+([one rule for every programming language](../../../standards/design-principles.md#2-one-rule-for-every-programming-language)).
+
+| Part | Owner |
+|---|---|
+| The plan for the shipped ecosystems: its record, the pull requests, the options, the page, the unattended run | This series |
+| How the upgrade steps of the shipped ecosystems are found | The [Audit series](../../audit/README.md), as built |
+| How the owner answers a decision that a merge cannot answer | The specification [`agent/owner-decisions.md`](../../agent/owner-decisions.md), merged and not built |
+| How the upgrade steps of a Maven project are found | [Java recommendations](../../audit/38-java-remediation/README.md). Paused on 2026-12-28; not part of release 1.0.0 |
+
+## What the owner gets
+
+1. **A plan made by Go code in Audit.** It is deterministic and replays without a network. No model plans.
+2. **Pull requests in one order:** tests that can fail, then removals of unused packages, then the upgrades that
+   both options hold, then what the options add. A change of the runtime stands directly below the work that needs
+   it. Nothing else stands on it, unless the owner answered that the runtime is raised first
+   ([owner's decisions, D-1](../../agent/owner-decisions.md)).
+3. **Two options, A and B, where they differ in benefit or risk.** Option A writes no version outside the line of the
+   version that it replaces. Option B has no such bound. The remediation Agent prepares both, also in a run that
+   nobody attends, such as overnight. The owner looks at both afterward and merges. The Agent merges nothing.
+4. **One page** with the tree of pull requests, what each option clears and leaves open, and what the owner must
+   decide. The page is made in two stages: from Audit's data, then with what the Agent found in the project.
+
+**What the two options are in the shipped ecosystems.** Option A is defined by its bound. Option B has no bound, and
+**what it prefers where several releases clear is not decided**: the nearest line that clears, or the release that
+clears the most. This page does not retell how Audit chooses a release today; the guide has it
+([how a route is chosen](../../../../docs/audit/how-it-works.md#how-a-route-is-chosen),
+[evidenced routes first](../../../../docs/audit/reference/rules/candidates.md#evidenced-routes-first)). What matters
+here is read from saved samples: a plan can hold a step for which a later line is saved as an alternative that covers
+more copies. In the pnpm sample, the step for `next` covers 2 copies, and a release of the next line covers 3. So
+two stacks side by side are possible in a shipped ecosystem. Open, and not verified:
+
+- **What Option B prefers.** The owner decides. The measurement works out each project in both ways first, and says
+  for each project whether today's plan equals one of them.
+- **How often the two plans differ** after each is worked out whole. The
+  [first step of the outline](series-outline.md#the-specifications-in-the-order-to-write-them) measures it.
+
+Where Option A lies inside Option B, the owner gets one stack with two places to stop, which is question 3 of the
+proposal. A Python version states no line, so a Python project gets one stack.
+
+## Rules that hold for every specification here
+
+- One rule for every ecosystem. A part that reads one ecosystem's files is small and separate, and it never judges
+  ([design principles](../../../standards/design-principles.md)).
+- A statement is made only when what was read decides it. Otherwise the plan says what is open and where.
+- Every statement about support, age or a fix links its source.
+- A specification names the rows of the [requirements page](java-requirements.md) that it holds, and tests each.
+
+## Where the design is today
+
+| Page | What it has |
+|---|---|
+| [The remediation plan as a page for the owner](../../../proposals/remediation-plan-for-the-owner.md) | The page for every ecosystem, and its questions. Written before the change of scope; a note at its top says what holds |
+| [The first page, made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) | The reference for content and styling that the owner accepted on 2026-12-26, and the mockup of a Java plan. A generated page for a shipped ecosystem follows its sections, order, labels and colors |
+| [What the plan must hold for Java](java-requirements.md) | The requirements that Java puts on the structure, each without a Java word |
+| [Java remediation plans](../../../proposals/audit-java-remediation-plan.md) | The search for Maven, the workflow, the tests and the decisions of 2026-12-26. Its parts that hold for every ecosystem move here |
+| [How the remediation framework's documents are organized](../../../proposals/remediation-framework-documents.md) | Where a rule such as "two options, two pull requests" is stated once |
+
+## Specifications
+
+None yet. The [proposed outline](series-outline.md) lists nine specifications in the order to write them, with a
+measurement on saved bundles before the first. The owner has not approved it, and has not said which of them release
+1.0.0 needs.
+
+## Documents by date
+
+| First recorded | Document |
+| --- | --- |
+| 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |
+| 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; not approved) |

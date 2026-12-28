@@ -22,6 +22,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |
 | 2026-12-28 | Code Scan | [One shared analyzer for internal state and error text in a response](standalone/shared-data-exposure.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [State the purpose and scope of each skill](standalone/skill-purpose-and-scope.md) | In work |
+| 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Started; nothing specified. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
 | 2026-12-27 | Code Scan | [772 · A check counts for a value when it reads a place that holds the value](scan/772-check-places.md) | Paused 2026-12-28. Tried, not built: its reviews found forms that the rule gets wrong, and no rule to build is settled ([issue 772](https://github.com/zazzcode/zazzles/issues/772)) |
 | 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | Merged (PR #786) |
@@ -56,7 +57,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-26 | Code Scan | [Python route methods supplied by a call](scan/python-route-methods.md) | — |
 | 2026-12-26 | Code Scan | [Python type names in enclosing functions](scan/python-type-bindings.md) | — |
 | 2026-12-25 | Audit | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | In work |
-| 2026-12-25 | Audit | **[Java dependency support](initiatives/java-dependency-audit/index.md)** · [Documents](#java-dependency-support) | — |
+| 2026-12-25 | Audit | **[Java dependency support](initiatives/java-dependency-audit/index.md)** · [Documents](#java-dependency-support) | Paused on 2026-12-28; not part of release 1.0.0 |
 | 2026-12-25 | Project | [Language support guidance](language-guidance.md) | In work |
 | 2026-12-25 | Code Scan | [Shared access check: the question and its measurement](scan/645-shared-access-check-question.md) | — |
 | 2026-12-25 | Code Scan | [One access question for a stored record that the request chooses](scan/645-shared-access-check.md) | — |
@@ -310,6 +311,11 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-05 · [Dependency Audit 08B installed copy evidence](audit/08b-installed-copies.md)
 - 2026-12-05 · [Dependency Audit 08C candidate and coverage evidence](audit/08c-candidate-evidence.md)
 
+### Audit remediation planner
+
+- 2026-12-28 · [What the plan must hold for Java](initiatives/audit-remediation-planner/java-requirements.md) · Requirements; no contract
+- 2026-12-27 · [Proposed outline of the series](initiatives/audit-remediation-planner/series-outline.md) · An outline; not approved
+
 ### Audit review evidence
 
 - 2026-12-12 · [Plan · Audit 18 — Reviewer evidence plan](audit/18-reviewer-evidence.md)
@@ -453,14 +459,14 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-25 · [Audit 37d — `audit run` audits a Maven project](audit/37-java/37d-maven-findings.md)
 - 2026-12-25 · [Audit 37e — Reports and guides say what Audit does for Maven, and what it does not yet](audit/37-java/37e-maven-presentation.md)
 - 2026-12-25 · [Audit 37f — Audit a JVM project from an inventory that its own build wrote](audit/37-java/37f-supplied-inventory.md)
-- 2026-12-25 · [Plan · Audit 37 · Dependency Audit for Java · Implementation plan](audit/37-java/README.md) · Specified. No package is built
+- 2026-12-25 · [Plan · Audit 37 · Dependency Audit for Java · Implementation plan](audit/37-java/README.md) · Slices 37a to 37g and slice 1 of 37h are merged. Paused on 2026-12-28
 - 2026-12-25 · [Audit 38a — A Maven project has copies, from its inventory](audit/38-java-remediation/38a-maven-copies.md)
 - 2026-12-25 · [Audit 38b — Where a version is written, and the project after a change](audit/38-java-remediation/38b-maven-trials.md)
 - 2026-12-25 · [Audit 38c — Facts about the releases of a Maven package](audit/38-java-remediation/38c-maven-release-facts.md)
 - 2026-12-25 · [Audit 38d — A plan row can be a change of a value in a manifest](audit/38-java-remediation/38d-manifest-change-rows.md)
 - 2026-12-25 · [Audit 38e — `audit run --remediation-facts` plans the changes of a Maven project](audit/38-java-remediation/38e-maven-plan.md)
 - 2026-12-25 · [Audit 38f — The Agent's `coverage` reads a Maven run](audit/38-java-remediation/38f-agent-reads-maven.md)
-- 2026-12-25 · [Plan · Audit 38 · Dependency Audit for Java · Recommendations and the way to parity · Implementation plan](audit/38-java-remediation/README.md) · Specified. No package is built
+- 2026-12-25 · [Plan · Audit 38 · Dependency Audit for Java · Recommendations and the way to parity · Implementation plan](audit/38-java-remediation/README.md) · Slice 38f is merged, and parts of 38b with 37b. The rest is not built. Paused on 2026-12-28
 
 ### Juice Shop review
 

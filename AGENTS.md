@@ -45,7 +45,7 @@ For Go navigation, follow the [LSP and fallback rules](.zazz/standards/agent-exe
 | Find the code that decides a status, confidence, answer meaning or repair strategy | [How a status is decided](.zazz/architecture/decisions.md) |
 | Change a saved field, a report reader, the run manifest, HTML or SARIF | [Saved results](.zazz/architecture/saved-results.md) |
 | Graph structure or outbound service paths | [Repository graph design](.zazz/architecture/repository-graph.md), then relevant architecture sections |
-| Choose an implementation contract or find prior work | [Issue, standalone specification or initiative](.zazz/standards/spec-hygiene.md#where-the-contract-lives) and [dated history](.zazz/specifications/index.md) |
+| Start from a proposal or issue, choose a contract or find prior work | [Issue, standalone specification or initiative](.zazz/standards/spec-hygiene.md#where-the-contract-lives) and [dated history](.zazz/specifications/index.md) |
 | Organize an initiative and its work bundle | [Implementation planning](.zazz/standards/implementation-planning.md) and `initiative-builder` |
 | Sequence deliverables or revise an initiative plan | [Implementation planning](.zazz/standards/implementation-planning.md) and `implementation-planner` |
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |

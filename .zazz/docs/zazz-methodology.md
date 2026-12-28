@@ -49,6 +49,11 @@ the outcome, limits and proof of a change. Begin with the smallest record that l
 person verify the result. The [contract standard](../standards/spec-hygiene.md#where-the-contract-lives)
 defines when each form applies.
 
+Start with a **proposal** when a decision is open, or an **issue** when
+the request is concrete. A feature, enhancement or bug can start as an issue.
+After deciding the approach, choose the smallest sufficient contract. Keep
+the original discussion linked. A separate feature document is optional.
+
 Imagine three requests about the same export.
 
 | Request | Contract | What a reviewer can check |

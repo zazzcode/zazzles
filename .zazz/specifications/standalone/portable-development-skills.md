@@ -16,10 +16,10 @@ the skill and the choice of local checks in the receiving repository.
   with groups, prerequisites and migration guidance. Route startup through
   `AGENTS.md` and `zazzles-agent-orientation.md`.
 - In `.agents/skills/` organize `feature-doc-builder`, `spec-builder`, `spec-driven`
-  and `worktree` by task. Route optional capability documents in `implementation-planner`. Keep templates, startup checks, authorization and existing
+  and `worktree` by task. Clarify proposal and issue intake in [spec hygiene](../../standards/spec-hygiene.md#where-the-contract-lives). Route optional capability documents in `implementation-planner`. Keep templates, startup checks, authorization and existing
   entry points. Make `gh-stack` usable without source guides. Align stack guidance
   across the contract, template and execution skills.
-- Include this contract and its index entry. Estimate 21 files. The split into task-specific references and optional routing bring this to 29. Leave the four
+- Include this contract and its index entry. Estimate 21 files. The split into task-specific references and optional routing bring this to 30. Leave the four
   PR skills, local improvement pilot, installed assets and other projects untouched.
   No tool installation, new framework runtime or product changes.
 
@@ -28,11 +28,11 @@ the skill and the choice of local checks in the receiving repository.
 | Check | Expected result |
 | --- | --- |
 | Copy the documented reusable directories under an empty skills root. Run the [header check](../../standards/zazz-framework-skill-authoring.md#validation) there. Resolve relative links and anchors. | All 14 skills parse. The 13 without the optional feature workflow still work. Links stay inside each skill or its declared group. No source guide is required. Entry points stay below 200 lines. |
-| Walk one feature revision, an issue, a standalone contract, a planned slice and a changed contract. Compare the moved sections with the parent. | Each route points to the needed instructions. A small issue skips templates. A spec and an initiative need no feature file. The correct template, evidence, authorization, review boundaries and contract history remain reachable when applicable. |
+| Walk a proposal, one feature revision, an issue, a standalone contract, a planned slice and a changed contract. Compare the moved sections with the parent. | Each route points to the needed instructions. A proposal records a decision. A sufficient small issue of any type skips templates. A spec and an initiative need no feature file. The correct template, evidence, authorization, review boundaries and contract history remain reachable when applicable. |
 | Use a receiving project with an older fixer name and a conflicting role rule. Then compare service and UI changes. | The guide identifies what to reconcile before switching and how to select local evidence. No copy into a live project. |
 | Trace a stack targeting a branch other than `stage`, with and without the stack tool. Change its lower branch after publication. | Each draft targets its direct parent. Preserve published history, verify each diff and recover uncertain publication by inspecting the remote first. No force push. |
 | Inspect an assigned checkout with and without Worktrunk. | Separate inspection, creation and cleanup. No assumed ignored-file transfer, branch deletion or layout change. Report missing tools. |
-| Check changed paths, links, Markdown, documentation guards and size with and without the PR body. | Only scoped development skills, this contract, index, startup routing and methodology change. All checks pass. Report any untested tool paths. |
+| Check changed paths, links, Markdown, documentation guards and size with and without the PR body. | Only scoped development skills, spec hygiene, this contract, index, startup routing and methodology change. All checks pass. Report any untested tool paths. |
 
 ## Delivery
 
@@ -55,3 +55,11 @@ project. The local project already holds that context. The planning route
 and templates now accept existing decisions without a separate feature file.
 Projects maintaining capability records retain the optional authoring skill.
 Check the portable set both with and without that folder.
+
+
+### 2026-12-28 09:08 EST — Start with a proposal or an issue
+
+The owner clarified that a feature, enhancement or defect is an issue type.
+Select by scope and evidence. A sufficient issue governs directly, one
+deliverable can use a spec and coordinated specs need an initiative and
+implementation plan. Keep the stricter local triggers for a specification.

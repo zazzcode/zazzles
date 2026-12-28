@@ -10,8 +10,14 @@ Operational guidance for the agent. User-facing onboarding lives in `README.md`.
 ## Choose the implementation contract
 
 Read the project’s contract standard first. In Zazzles apply the local spec hygiene
-rule on language-specific conditionals before choosing a contract. If an issue covers a narrow bug or small enhancement, keep it
-as the contract, complete missing evidence and skip the specification templates and index entry.
+rule on language-specific conditionals before choosing a contract.
+
+Start with the proposal or issue. If the approach is open, compare alternatives
+and record the owner's decision before specifying it. Feature, enhancement and
+bug or defect describe the request. Choose by scope. Where local rules permit,
+an issue with a bounded change, constraints, pass criteria and verification
+evidence is the contract. Complete missing details and stop here. Skip templates
+and catalog entries. Keep any prior decision linked. No feature file is required.
 
 For a single deliverable needing more detail, write a standalone specification.
 For coordinated deliverables, use `initiative-builder` for the initiative map and

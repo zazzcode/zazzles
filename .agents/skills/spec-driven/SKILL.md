@@ -11,8 +11,8 @@ and review steps to that issue. Skip specification-only steps and catalog update
 For specification work, keep the assigned spec current and update recorded state
 in the project's index at handoff and merge.
 
-For an issue, keep proof on that issue. Apply only relevant implementation,
-change and review steps. Preserve any locally required execution record.
+A proposal records a decision. Confirm which issue or specification governs
+implementation. Preserve required local records.
 
 For initial authoring use `spec-builder`. Coordinate with contributors and use the
 project's dedicated skills such as `pr-builder`, `pr-review`, `pr-fix-findings`, `pr-review-fix-loop` and

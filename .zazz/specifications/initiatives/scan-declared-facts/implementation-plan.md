@@ -15,11 +15,12 @@ than the cost of implementing the wrong functionality."
 
 **How this plan stands to the launch of version 1.0.0.** The owner, 2026-12-28: "we are trying to
 get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve
-more over time". Track 1 changes no finding by design, so it is planned as work after the launch
-unless the owner says otherwise. Of track 2, the owner adopted the rewritten
-[contract 07](07-php-builtin-proof.md) for before the launch: "adopt the fresh 07 and include it
-before launch". [Two more small steps](#before-the-launch) are candidates before it. The larger lever for the launch, the records that were never sent to the model, runs
-beside this plan in its own worktree, `scan-issues-350-429`.
+more over time", and on the order: "do cheap items first but we will do all, we have a couple of
+days and this will run over night". So nothing in this plan waits for the launch. Track 1 is
+worked on over the next days, overnight runs included, although it changes no finding by design.
+[The order of work](#the-order-of-work) is in "Pull requests". The larger lever for the launch,
+the records that were never sent to the model, runs beside this plan in its own worktree,
+`scan-issues-350-429`.
 
 Every existing file, function, table and test that this plan names was read in this checkout on
 2026-12-28, on the branch `scan-declared-facts-plan`. Every name that the plan proposes is marked
@@ -122,7 +123,7 @@ each new library adds reader code. The Review pile stays where one row could dec
 | Behavior | **None changes.** Scan output is byte-identical | One small change, chosen by the baseline |
 | Acceptance | Mechanical: the output is equal, and the count of names in reader code falls | A table of the records that moved, under the [pass rule of contract 09](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) |
 | Paid scans | None. An equal offline output cannot change a request | Judged scans of the samples on which a record moved |
-| Owner decisions it needs | A few, on the form ([needed now](#needed-now)) | The decisions on crediting, versions and wording, each when its item starts |
+| Owner decisions it needs | Those on the form, which are [answered](#answered) | The rule on crediting is answered. Versions and wording are asked when an item starts |
 
 **Why this is the simpler order.** In track 1 a reviewer checks one thing: nothing moved. A row
 needs only what the reader already holds, so no lock-file reader, no saved field and no rewritten
@@ -167,7 +168,7 @@ type Tag string
 
 type Table[T any] struct {
 	Language string            // analysis.Group…
-	Tag      Tag               // what the reader uses these names for
+	Tag      Tag               // the category: a weakness family of the scanner, such as Command
 	Rows     map[string]T      // the name as the reader matches it → what the reader held beside it
 	Checked  map[string]string // name → where its check is recorded; a name that is absent is unverified
 }
@@ -188,7 +189,7 @@ var tables []tableInfo
 func declare[T any](t Table[T]) *Table[T] // appends a tableInfo, returns &t
 
 // declared_facts_python.go (new): every table of Python
-var PythonCommandCalls = declare(Table[CommandCall]{Language: analysis.GroupPython, Tag: Operation,
+var PythonCommandCalls = declare(Table[CommandCall]{Language: analysis.GroupPython, Tag: Command,
 	Rows: map[string]CommandCall{
 		"os.system": {Contract: PythonOSContract, Shell: true, Param: "command"},
 		// …
@@ -213,21 +214,30 @@ var PythonCommandCalls = declare(Table[CommandCall]{Language: analysis.GroupPyth
   map read. It is built with the first table that needs it, not before
   ([elegant before complex](../../../standards/design-principles.md#3-elegant-before-complex)).
 
-### The tags
+### The tags: one table for each category
 
-A tag says in one sentence what a reader uses the names of a table for.
+The owner asked on 2026-12-28 whether the rows are "grouped by function or category", with the
+example "`systemaccess`: `subprocess.run`, `os.system`, `os.popen`". The answer, which the owner
+accepted: **yes, by category. Each language file has one table for each category, and a category
+is named after a weakness family that the scanner already has:** `command`, `sql`, `path`,
+`ssrf` and so on. No new word is made where a family has one.
 
-- **The rule for a new tag.** It has one sentence of meaning in `declared_facts.go`. It is shared
-  across languages where the meaning is the same. The pull request that adds it shows the
-  sentence to the owner. A test fails for a table whose tag is not in the list.
-- **Tags and the proposal's ten kinds.** A tag whose meaning is exactly a
-  [kind](../../../proposals/unread-code-facts-implementation.md#the-ten-kinds) uses the kind's
-  name. A name is never forced into a kind that it does not mean. `jsIndependentResults` means
-  "this call reads no request source of its own", which no kind means, so it gets a tag of its
-  own.
-- **The first slice has one tag,** `operation`: a call of this name runs an operation of a
-  family, and the scanner makes a record of that family for it.
-- **Framework names need new tags:** an entry, an input, an access rule, a data model, a
+The example of the first slice: `declared_facts_python.go` holds the table `PythonCommandCalls`
+of the category `command`, with `subprocess.run`, `os.system`, `os.popen` and 25 more. A person
+who asks "which process calls of Python does the scanner know?" reads that one table.
+
+- **The tag of a table is its category.** A test fails for a table whose tag is not in the list
+  of `declared_facts.go`, and that list uses the names of the families.
+- **What a row states** follows from the row type of its table: `CommandCall` states an
+  operation of the family. Where a family later has names of a second sort, such as what
+  protects against it, they are a second table of the same category with its own row type. The
+  proposal's [ten kinds](../../../proposals/unread-code-facts-implementation.md#the-ten-kinds)
+  name those sorts, and a table says which kind its rows are when the meaning is exactly that
+  kind's.
+- **A name that belongs to no family** gets a category of its own, with one sentence of meaning,
+  shared across languages where the meaning is the same. The pull request that adds it shows the
+  sentence to the owner. `jsIndependentResults`, "this call reads no request source of its own",
+  is such a case. So are framework names: an entry, an input, an access rule, a data model, a
   setting. Each is decided when its first table moves.
 
 ### The lookup and its cost
@@ -287,10 +297,10 @@ distinct row name for each table. A row that is new and was nowhere before must 
 **The generated file only shrinks.** A move regenerates it, and its diff is the list of
 occurrences that left. It is made by the test, so it is no page that a person maintains.
 
-**Its relation to the names script of 09.** Contract 09 defines the same count with a Python
-script. Two counters with two definitions would disagree. The plan recommends one: the Go
-collector of this test, which 09's page and its `compare` step read
-([decision N-1](#needed-now)).
+**It is the single counter of names.** The owner decided it on 2026-12-28: "yes automatic test
+option A". `TestReaderNames` is a gate of the test suite, and the names page of contract 09 and
+its `compare` step are produced from the output of this test. 09 does not count a second time
+with a script of its own.
 
 **One search with every contract.** A table is often not the only place that quotes its names.
 Every contract of track 1 attaches the search for each row name in its package, and lists every
@@ -319,7 +329,7 @@ rest are arms and comparisons, which move one function at a time.
 
 **Why we need this.** It proves the whole of track 1 on the smallest real case: the type, the
 lookup, the rows file, a reader that asks, the ratchet and the proof that nothing moved. A row of
-the tag `operation` only makes a record, so no row of this slice can wrongly mark anything
+this table only makes a record of the family `command`, so no row of this slice can wrongly mark anything
 Protected.
 
 **Verified in the code,** with a search for each of the 28 names in `scan/internal/langpy`.
@@ -344,7 +354,7 @@ So the 28 names stand as 48 literals: 28 keys, 4 at the spelling reads and 16 in
 | Part | Content |
 | --- | --- |
 | A test that is green on the base first | `TestPythonCommandCallShapes` (**new**), as the first commit, on the unchanged reader. For each of the 28 names it pins the operand slots, the argv shape, the shell mode and the gaps, in each form that the reader tells apart: the arguments one by one, a list, no list, a mode first, an environment last, and the options of `Popen` by position and by keyword |
-| `declared_facts.go` | `Tag`, `Table`, `Get`, `Names`, `declare`, `tableInfo`, the list of tags with `operation` |
+| `declared_facts.go` | `Tag`, `Table`, `Get`, `Names`, `declare`, `tableInfo`, the list of categories with `command` |
 | `declared_facts_python.go` | `PythonCommandCalls`: the 28 rows of the type `CommandCall`: the contract, the shell flag, the parameter name; what the spelling said: how the arguments are laid out, whether a mode comes first, whether an environment comes last, and the positions of the two options that `Popen` takes by position; and one flag for whether `nativeCall` takes the name as a native call, true for the 16 |
 | The Python reader | The three places ask the table. The four places and `nativeCall` read the row in place of the spelling. `pythonCommandOps` is deleted |
 | The tests | The allocation test and the benchmark. `TestReaderNames` with its generated file. `TestDeclaredFactsCount` |
@@ -444,18 +454,18 @@ records. That was wrong, and the review of the plan corrected it.
 | Where | What the row adds | Open question |
 | --- | --- | --- |
 | The request | In place of two gaps that say the effect of the call is unknown, one statement: this call is `sanitize` of `isomorphic-dompurify`, bound by the import, checked at these versions, and it returns markup that is safe as HTML text | Does the model then answer "protected"? |
-| The policy | For a checked row, bound and inside its versions, in the context that it was checked for, the protection may rest on the row | [Decision N-3](#needed-now) |
+| The policy | For a checked row, bound and inside its versions, in the context that it was checked for, the protection may rest on the row | Answered: [the rule on crediting](#the-rule-on-crediting) |
 
-**The first step is a cheap trial, before anything is built.** The two requests of the fresh run
-are taken as they were sent. Each is changed by hand as the first row of the table says, and
-sent again, beside the request of one page of the sample that is known to be weak, as a control
-against a model that says "protected" to everything. That is six requests
-([decision N-9](#needed-now)).
+**The first step is a cheap trial, before anything is built. It starts now.** The two requests
+of the fresh run are taken as they were sent. Each is changed by hand as the first row of the
+table says, and sent again, beside the request of one page of the sample that is known to be
+weak, as a control against a model that says "protected" to everything. That is six requests to
+`gemini-decision-1`, which the owner approved.
 
 - If the answers change to "protected" on the two and stay on the control, the rest of T2-1 is
   built: the rows, the check, and the request text.
-- If they do not, T2-1 is a question about the request or about the policy, and it is decided
-  with N-3 before any row is checked.
+- If they do not, T2-1 is a question about the request or about the policy. The rule on crediting
+  allows the policy to rest on the row, and the contract then says which of the two it builds.
 
 | The build needs | State |
 | --- | --- |
@@ -463,13 +473,53 @@ against a model that says "protected" to everything. That is six requests
 | The proof of the import | It exists: `verifiedOutputProtection` reads the import table, `shadowed` and `bindingReassigned` |
 | The version | `packageVersion` and `exactVersion` in `xss_versions.go` already read the version that a file resolves to. No new lock-file reader is built |
 | The check against the real package | A script runs `sanitize` of both packages in Node on a small set of payloads. The source of the wrapper is read to show that its `sanitize` is DOMPurify's, with a window from `jsdom`. So the check needs the source of both packages, at the versions that vuln-nextjs locks |
-| The downloads | `dompurify` and `isomorphic-dompurify` are approved ([answered](#answered)). Running the wrapper installs `jsdom` and what it needs: [decision N-4](#needed-now) |
+| The downloads | `dompurify`, `isomorphic-dompurify` and `jsdom` with what it needs are approved ([answered](#answered)), into the scratch folder |
+| The report | [What a Protected rests on](#what-a-protected-rests-on): the slimmed contract 03 lands with or before the first checked crediting row |
 
 **What is expected to move.** Not known before the trial. At most the two records.
 
 **How the judged checkpoint shows it.** Both records have a changed request, so both are in the
 table of contract 09. The evaluator checks each against the safe controls of the key, and
 [no known weakness becomes Protected](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed).
+
+### The rule on crediting
+
+Decided by the owner on 2026-12-28: "yes, a checked row with a proven origin may credit". A row
+may credit a protection from code that the scanner did not read only when all of these hold:
+
+1. **The origin is proven,** never the spelling: the reader shows where the name comes from.
+2. **The row is checked** against the real library or language at stated versions, and the check
+   is recorded and can be repeated ([the download rule](#the-download-rule)).
+3. **For a package, the version that the project locks is inside the checked range.**
+4. **Never from a model answer at scan time, and never from a file of the scanned project.**
+
+Today's credits that do not meet these are the known exceptions. They are counted, not hidden:
+an unverified row of a table that can credit, and before its move an occurrence in the generated
+file of `TestReaderNames`. Nothing is added to them: the ratchet refuses a new name, and a new
+row must arrive `checked`. The two sentences of
+[tracing](../../../standards/tracing.md) and [scan design](../../../standards/scan-design.md)
+that say otherwise are rewritten when the first checked crediting row lands.
+
+### What a Protected rests on
+
+The owner asked on 2026-12-28: "for the case of a library like sanitize... should we call that
+out in the scan report why marked protected?", and then: "yes add that requirement".
+
+**No row that can credit a protection ships before the report says what the Protected rests on:**
+
+- the library call that gave the protection;
+- that the row was checked, and against which versions;
+- how the project's use of that library is proven: the import, and the locked version;
+- the limit that the row states.
+
+It is in the HTML report, the text report and the saved JSON. So every record that rests on a
+row can be found if the row proves wrong.
+
+**So a slimmed contract 03 returns from "deferred".** It holds the saved reference on the record
+and the line of the report, and nothing that a first crediting row does not need: no summary of
+misses, no field for a proof that no row uses yet. It lands with or before the first checked
+crediting row, T2-1 or whichever comes first. A row that only adds a record, as in the first
+slice, does not need it.
 
 ### The download rule
 
@@ -482,8 +532,8 @@ these are downloaded for testing and validation", and "yes, add the download rul
 - What is committed is ours: the row with its package, symbol, checked range of versions and a
   public link to the tagged source; the record of the check with how, which versions and the
   date; and the check script. Anyone who downloads the same versions can repeat the check.
-- Each download of a package source needs the owner's approval. Approved so far: `dompurify` and
-  `isomorphic-dompurify`.
+- Each download of a package source needs the owner's approval. Approved so far: `dompurify`,
+  `isomorphic-dompurify`, and `jsdom` with what it needs to run the wrapper.
 - This is apart from [test fixtures cut from sample applications](#s12--sample-excerpts-as-regression-fixtures),
   which are committed and so depend on the licence of each sample.
 
@@ -495,11 +545,11 @@ column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
 | --- | --- | --- | --- | --- | --- |
-| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify) | 0 to 2, vuln-nextjs | The records are measured. **The mechanism is not shown:** the trial comes first | N-9 for the trial; then 20, N-3, N-4 | New |
-| **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Not known. 29 Review records of vuln-nextjs and 11 of Juice Shop **name** such a call. That is no count of records that it blocks: by the reviewer's count, of 30 NoSQL records with such a gap 19 stopped at "Protection would rest on code the scanner did not follow itself" and 11 at a weak answer. A row removes neither by itself. The first needs N-3 | The naming is measured on saved reports. What a row would do to a record was not tried | The trial of T2-1, N-3, and the proof that a name is the builtin | New |
+| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify) | 0 to 2, vuln-nextjs | The records are measured. **The mechanism is not shown:** the trial comes first | The trial, which is approved; then 20 and the slimmed 03 | New |
+| **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Not known. 29 Review records of vuln-nextjs and 11 of Juice Shop **name** such a call. That is no count of records that it blocks: by the reviewer's count, of 30 NoSQL records with such a gap 19 stopped at "Protection would rest on code the scanner did not follow itself" and 11 at a weak answer. A row removes neither by itself. The first is what the rule on crediting now allows for a checked row | The naming is measured on saved reports. What a row would do to a record was not tried | The trial of T2-1, the slimmed 03, and the proof that a name is the builtin | New |
 | **T2-3** | The control helpers: `nodeControlHelperGaps` skips a gap for `JSON.parse`, `includes` and `indexOf`, which can lead to Protected for a Mongoose `findById` | Unknown. If it is real, it is a wrong Protected, which is worse than a Review | Read in code by a reviewer. **Not reproduced by a scan.** The first step is a fixture that reproduces it | T1-7 for the names | New |
 | **T2-4** | Hidden names in JavaScript ([#808](https://github.com/zazzcode/zazzles/issues/808)): six forms of a name that is bound again and still trusted | None known on a sample. It repairs wrong credits | Stated by the issue. No sample is known to have a case | T2-2 uses its proof | New |
-| **T2-5** | The origin proof for a PHP function name ([#809](https://github.com/zazzcode/zazzles/issues/809)): is this name PHP's own at this call? **Adopted by the owner for before the launch** | It withdraws wrong credits. No Review record | The cases of the issue and of two reviews | Nothing from track 1, and not 09 | [07](07-php-builtin-proof.md), rewritten and adopted on 2026-12-28. A review of it is running |
+| **T2-5** | The origin proof for a PHP function name ([#809](https://github.com/zazzcode/zazzles/issues/809)): is this name PHP's own at this call? **Adopted by the owner** | It withdraws wrong credits. No Review record | The cases of the issue and of two reviews | Nothing from track 1, and not 09 | [07](07-php-builtin-proof.md), rewritten and adopted on 2026-12-28. Its first review found three faults, and the corrected prototype is being proven |
 | **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4, T2-5 | [08](08-php-builtin-rows.md), being redesigned |
 | **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [04 to 06](#deferred), after rework |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
@@ -512,18 +562,19 @@ vuln-symfony, DVWA and ThreatByte. [The census says](#the-gap-census) why this i
 and not a count of blocked records. So the accuracy pattern is to be looked for in JavaScript
 first and in Django second. In PHP the gain is correctness, and the 14 records of T2-9.
 
-### Before the launch
+### The cheap items first
 
-| Item | State | It needs | How sure |
-| --- | --- | --- | --- |
-| **T2-5, contract 07** | **Decided:** the owner adopted it for before the launch, and answered its four open questions on 2026-12-28: "spec 07 - I agree with your recommendations" | Its review, then the build on `scan-declared-facts-07-php-builtin-proof` | It is a contract. It withdraws wrong credits and moves no Review record |
-| The trial of T2-1 | A candidate | N-9: six requests. No code | It costs little and says whether T2-1 is worth building |
-| T2-3, only the fixture that reproduces it | A candidate | One fixture and one offline scan | Not reproduced yet. If it is real, it is a wrong Protected |
+The owner: "do cheap items first but we will do all". The two cheap items start now. Neither
+changes the scanner.
 
-**Not candidates.** The build of T2-1 waits for its trial. T2-2 needs N-3 and the proof that a
-name is the builtin. The 14 records of vuln-symfony are the largest known loss, and their repair
-is [#864](https://github.com/zazzcode/zazzles/issues/864), outside this initiative: the owner
-may want it before the launch more than anything else in this plan.
+| Item | It needs | What it settles |
+| --- | --- | --- |
+| The trial of T2-1 | Six requests, approved. No code | Whether a checked row changes the model's answer for the two records |
+| T2-3, the fixture that reproduces it | One fixture and one offline scan | Whether `nodeControlHelperGaps` gives a wrong Protected. If it does, the repair is decided by itself |
+
+Everything else follows in [the order of work](#the-order-of-work). The 14 records of
+vuln-symfony are the largest known loss, and their repair is
+[#864](https://github.com/zazzcode/zazzles/issues/864), outside this initiative.
 
 ### The trial
 
@@ -541,12 +592,12 @@ note at the top of each file.
 
 | Contract | State now | What the lead does |
 | --- | --- | --- |
-| [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | **Stays, and is first.** Its pass rule D-5 is the only pass rule | Three amendments: [N-1](#needed-now) on the names counter, [N-2](#needed-now) on the decided share and the missing gain, and its links to this plan ([broken anchors](#not-verified)) |
+| [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | **Stays.** Its pass rule D-5 is the only pass rule, and the owner approved its two parts | Three amendments, all decided: the names page is produced from `TestReaderNames`; the decided share is reported first and a fourth gain is added; and its links to this plan ([broken anchors](#not-verified)) |
 | [01 · The table and the lookup](01-table-and-lookup.md) | **Superseded** by the first slice. Its kinds, proofs and check script are a reference for the first `checked` rows | Status note. A new contract is written for the first slice |
-| [02 · The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | **Superseded.** The list of 462 places is not built: the unverified rows and the ratchet replace it. The rewritten sentences move to T2-1 | Status note |
-| [03 · The saved fields, both readers and the report](03-saved-fields-and-readers.md) | **Deferred until a user exists:** a reader of a report who needs the row named in the record | Status note |
+| [02 · The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | **Superseded.** The list of 462 places is not built: the unverified rows and the ratchet replace it. The rewritten sentences land with the first checked crediting row | Status note |
+| [03 · The saved fields, both readers and the report](03-saved-fields-and-readers.md) | **Returns, slimmed,** by the owner's requirement of 2026-12-28: [what a Protected rests on](#what-a-protected-rests-on). Only the saved reference on the record and the line of the report. It is tied to the first checked crediting row | Rewritten as a slim contract before T2-1 is built |
 | [04](04-twig-lock-proof.md), [05](05-twig-names-leave-the-reader.md), [06](06-encore-rows.md) · The Twig path | **Deferred,** as before. They rest on the design of 01 and need rework before they reopen | Status note |
-| [07 · The origin proof for a PHP function name](07-php-builtin-proof.md) | **Active, and before the launch.** Written new on 2026-12-28 and adopted by the owner: "adopt the fresh 07 and include it before launch". It is T2-5. It uses no table, waits for neither track 1 nor 09, and its base is `scan-declared-facts-plan`. Its four open questions are answered. An independent review is running | Nothing by this plan |
+| [07 · The origin proof for a PHP function name](07-php-builtin-proof.md) | **Active.** Written new on 2026-12-28 and adopted by the owner: "adopt the fresh 07 and include it before launch". It is T2-5. It uses no table, waits for neither track 1 nor 09, and its base is `scan-declared-facts-plan`. Its first review found three faults: an import of PHP's own function is refused, records disappear, and a mock of a test changes results of production code. The fix is being proven on a prototype. It is built once the corrected prototype passes a fresh review, and the owner's acceptance of its four questions is asked again then | Nothing by this plan |
 | [08 · The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | **A track 2 contract** after the redesign in progress: T2-6. T1-4 moves the 33 names first with no change of behavior, so 08 only checks rows and repairs the two issues | The redesign takes T1-4 as its base |
 
 ## Deferred
@@ -554,7 +605,7 @@ note at the top of each file.
 | What | Why | What reopens it |
 | --- | --- | --- |
 | The Twig path, 04 to 06 | It changes no status, or only withdraws credits | The baseline shows Twig pages on which a checked row would give a field its place, or [#864](https://github.com/zazzcode/zazzles/issues/864) is built |
-| The saved fields, 03 | No reader of a report needs them yet | The owner wants a record to name its row, for example in the report of T2-1 |
+| The parts of 03 beyond the reference on the record and the line of the report | No row needs them yet | A row that needs one of them |
 | Lock-file proofs beyond the version reading that exists | T2-1 does not need one | A crediting row for a name that no import binds |
 | A fact file of a scanned project | Later, as in the proposal | The owner asks for it |
 | The first plan's outlines 10 to 17 | Their content is in the roadmap and the ordered list above | — |
@@ -570,12 +621,14 @@ answered before code names a library:
 > MUST NOT quote such a name. `TestReaderNames` enforces it. A row is the known answer for a
 > name. It MUST NOT be needed to find a weakness.
 
-**Track 1 does not need** the decision on crediting from code that was not read, the rule on
+**Track 1 does not use** the rule on crediting, the rule on
 versions, the wording of the first plan, a list of known exceptions, or a standard of its own.
 It changes no behavior, so every sentence of the standards is as true after it as before.
 
-**Track 2 brings the rest, with T2-1.** The two sentences that say code which was not read never
-leads to Protected are rewritten when the first `checked` crediting row exists
+**Track 2 brings the rest, with the first checked crediting row.** The owner decided
+[the rule on crediting](#the-rule-on-crediting). The two sentences of `tracing.md` and
+`scan-design.md` that say code which was not read never leads to Protected are rewritten when
+that row lands, not before
 ([the proposal's decision 1](../../../proposals/unread-code-facts.md#decision-1-in-full-a-credit-from-code-that-was-not-read)).
 The download rule and what a check must record land in the same pull request, in a standard of
 their own if they need more than a section.
@@ -628,8 +681,8 @@ blocks them; and one observation that supports its rule on noise: on every recor
 unchanged request the answer was the same as in the saved report. 09 still takes its own baseline
 at its own base.
 
-**What contract 09 must add,** so that this number agrees with its pass rule
-([decision N-2](#needed-now)):
+**What contract 09 adds,** so that this number agrees with its pass rule. The owner: "yes to
+both additions", 2026-12-28.
 
 1. The share itself, for each sample and group, as the first line of each judged page: once over
    all records, marked as holding the noise of the model, and once as the net of records with a
@@ -674,7 +727,8 @@ The eight samples of [contract 09](09-findings-baseline.md#d-2--the-sample-set),
 A saved report names the unread callee in the detail of a gap, so the census is a script over
 `findings.json` and needs no change of the scanner. It was measured on 2026-12-28 **on the saved
 reports of the scanner at `676776b3d`, not on the fresh run,** and verified independently. Every
-number of this table and every count by callee in this plan is from those reports. Contract 09 [makes it again](09-findings-baseline.md#d-6--the-census) at its base.
+number of this table and every count by callee in this plan is from those reports. By the
+owner's decision `input_helper_unresolved` joins the gap kinds when 09 makes the census again. Contract 09 [makes it again](09-findings-baseline.md#d-6--the-census) at its base.
 
 | Sample | Records | In Review | Movable by a callee fact | Of those, naming a library or builtin | Of those, in the blocking evidence |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -700,16 +754,18 @@ shows as a gap. oss-oopssec-store was not in the census.
 
 | When | What is reported | Paid |
 | --- | --- | --- |
-| The baseline, by 09 | The offline metrics, one judged scan of each sample, the census, the decided share, and the count of names | Yes. Approved |
+| The baseline, by 09 | The offline metrics, one judged scan of each sample and a repeat of three samples for the noise, the census, the decided share, and the count of names | Yes. Approved |
 | Each pull request of track 1 | The names that moved, the count for each reader before and after, the equal output, and the scan time. **No judged scan:** an equal output sends equal requests | No |
-| Each item of track 2 | The table of records that moved, by 09's procedure. A judged scan of each sample on which a record moved, with the decided share first | Yes. Approved for `gemini-decision-1` |
+| Each item of track 2 | The table of records that moved, by 09's procedure. One small judged scan for each change that moves records, with the decided share first | Yes. Approved for `gemini-decision-1`, with the ceiling of 09's list |
 | The end of each language's first track 2 item | "Improved", "no harm, not improved" or "harmed" for that group, by part B | Yes |
 
 ### Who reads a key
 
 As [contract 09 rules](09-findings-baseline.md#d-8--who-reads-a-key): the agents that write rows,
 readers and fixtures never open an answer key. One evaluator, who writes no row, scores the
-judged runs and reads the moved records.
+judged runs and reads the moved records. The owner approved it on 2026-12-28: a separate
+evaluator agent on Opus, used for nothing else, reads the keys and the labels and reports totals
+only.
 
 ## Centralization
 
@@ -735,15 +791,23 @@ integration-regression tests". [Contract 09 owns](09-findings-baseline.md#d-9--t
 the layout and the test `TestDeclaredFactSamples`. This plan changes two things for the new
 approach.
 
-- **Track 1 adds no case.** Its proof is the equal output on the whole samples.
-- **Each item of track 2 adds or updates one small case** cut from a real sample of its language,
-  and the diff of its `expected.json` is the list of records that moved. T2-1 cuts the two pages
-  of vuln-nextjs. The generated programs and the tests with other names and other shapes still
-  prove that the rule is general. Neither replaces the other.
+- **Our own tests and fixtures are the main coverage.** The owner, 2026-12-28: "we can make our
+  own tests and fixtures to cover expected behaviour.. the sample apps is just a starting point".
+  Each change is proven by tests and fixtures written for the behavior that is expected, with
+  other names and other shapes. An excerpt of a sample is a starting point beside them.
+- **Track 1 adds no case.** Its proof is the test that was green on the base and the equal
+  output on the whole samples.
+- **An item of track 2 may add or update one small case** cut from a real sample of its
+  language. The diff of its `expected.json` is then the list of records that moved. T2-1 cuts the
+  two pages of vuln-nextjs.
+- **The exception in the standard** is one sentence in
+  [general detection](../../../standards/general-detection.md#general-patterns-not-sample-fixes),
+  which the owner approved with the four samples below.
 
 ### The licences of the samples
 
-A case is committed, so the licence of its sample decides ([decision N-5](#needed-now)). This is
+A case is committed, so the licence of its sample decides. The owner approved the four samples
+marked "Yes" on 2026-12-28. This is
 apart from [the download rule](#the-download-rule), under which nothing is committed.
 
 | Sample | Licence | May a case be cut from it? |
@@ -775,28 +839,29 @@ sample is scanned and counted, and never cut.
 | The download of `dompurify` | "approve the download of the dompurify package source". 2026-12-28 |
 | The download of `isomorphic-dompurify` | "approve the isomorphic-dompurify download too". 2026-12-28 |
 | [The download rule](#the-download-rule) | Downloaded for testing and validation, never committed. 2026-12-28 |
-| Sample excerpts in tests | Allowed. 2026-12-28. Which samples: N-5 |
+| N-1 · The one counter of names | "yes automatic test option A": `TestReaderNames` is the single counter and a gate of the test suite, and 09's names page is produced from its output. 2026-12-28 |
+| The grouping of rows | The owner asked whether rows are "grouped by function or category". Accepted: [one table for each category](#the-tags-one-table-for-each-category) in each language file, named after the scanner's weakness families. 2026-12-28 |
+| N-2 · The additions to 09 | "yes to both additions": the decided share first, and a fourth gain for a weak record that leaves Review for a finding. 2026-12-28 |
+| N-3 · Crediting | "yes, a checked row with a proven origin may credit", under [the four conditions](#the-rule-on-crediting). 2026-12-28 |
+| The report | "yes add that requirement": [no crediting row ships before the report says what the Protected rests on](#what-a-protected-rests-on). 2026-12-28 |
+| N-4 · The download of `jsdom` | "approve the jsdom download", into the scratch folder, under the download rule. 2026-12-28 |
+| N-5 · Sample excerpts in tests | "yes, approve those four with the exception and we can make our own tests and fixtures to cover expected behaviour.. the sample apps is just a starting point": Juice Shop, ThreatByte, vuln-nextjs and DVWA, with the one-sentence exception in `general-detection.md`. 2026-12-28 |
 | N-6 · The records that were never sent to the model | Yes: they are an effort of their own beside this one: the owner created the worktree `scan-issues-350-429`. 2026-12-28 |
-| Contract 07 | "adopt the fresh 07 and include it before launch", and on its four open questions "spec 07 - I agree with your recommendations". 2026-12-28 |
-| The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28. Whether track 1 waits: N-8 |
+| N-7 · The decisions of contract 09 | "yes, agree to all of these": both meanings of "false positive" are reported; a separate evaluator on Opus reads the keys; the list of judged scans with its ceiling: the baseline, a repeat of three samples for the noise, one small scan for each change of track 2 that moves records, and none for track 1; `input_helper_unresolved` joins the gap kinds of the census; the pass rule in two parts. 2026-12-28 |
+| N-8 and N-9 · The order, and the trial | "do cheap items first but we will do all, we have a couple of days and this will run over night". The six requests of the trial are approved. Track 1 does not wait for the launch. 2026-12-28 |
+| Contract 07 | "adopt the fresh 07 and include it before launch", and on its four open questions "spec 07 - I agree with your recommendations". 2026-12-28. Its first review found three faults, so the acceptance of the four questions is asked again with the corrected contract |
+| The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28 |
 
 ### Needed now
 
-| # | Question | Recommendation | Blocks |
-| ---: | --- | --- | --- |
-| N-1 | Which is the one counter of names: the Go collector of `TestReaderNames`, which 09's page then reads, or the Python script of 09 as written, with a second definition in the test? | The Go collector. The gate must run with `go test`, and a parser sees a literal exactly. 09 keeps its list of words and its page | The ratchet of the first slice, and D-12 of 09 |
-| N-2 | Shall 09 report the decided share first, and get a fourth gain for a weak record that leaves Review for a finding? | Yes | The final text of 09 |
-| N-3 | May a checked row, bound by a proven origin, credit a protection from code that the scanner did not read? This is the proposal's decision 1. The owner's words on the DOMPurify example point to yes, and the plan does not take them as the answer. It is also what the reason "Protection would rest on code the scanner did not follow itself" waits for | Yes | The build of T2-1, T2-2, and every crediting row after them. Nothing in track 1 |
-| N-4 | Running the check of `isomorphic-dompurify` installs its dependencies, `jsdom` and what it needs, into the scratch folder. Approve that download? | Yes. Reading the source of the two approved packages needs no more, but a check that only reads is weaker than one that runs | The run in the check of T2-1 |
-| N-5 | From which samples may a test case be cut? | [The table of licences](#the-licences-of-the-samples): Juice Shop, ThreatByte, vuln-nextjs and DVWA | The cases of 09 and of track 2 |
-| N-7 | The decisions of contract 09 that it lists itself: the list of judged scans, the evaluator, the gap kinds of the census and the two meanings of "false positive" | As 09 recommends | 09 |
-| N-8 | Does track 1 wait until after the launch? And of the two candidates beside contract 07, which are done [before it](#before-the-launch)? | Track 1 waits. The trial of T2-1 and the fixture of T2-3 are done now: both are cheap and neither changes the scanner | The order of the next days |
-| N-9 | May the trial of T2-1 send six requests to `gemini-decision-1`: the two requests of the DOMPurify records, changed by hand, and one control? It is a probe, not a judged scan, so the standing approval does not cover it | Yes | T2-1 |
+Nothing is open today. The owner answered N-1 to N-9 on 2026-12-28. The next questions come
+with a contract: the open questions of contract 20, the four questions of contract 07 again
+after its correction, and each [decision that waits for track 2](#waiting-for-track-2).
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
-the spelling of a name said and one flag for the second list, so that all 28 names leave. No page under `docs/` is generated
-before the first `checked` row. New contracts are numbered from 20. The build of T2-1
-comes directly after contract 20, if its trial passes.
+the spelling of a name said and one flag for the second list, so that all 28 names leave. No
+page under `docs/` is generated before the first `checked` row. New contracts are numbered from
+20. The build of T2-1 comes directly after contract 20, if its trial passes.
 
 ### Waiting for track 2
 
@@ -806,12 +871,12 @@ Each is asked when its item starts, with the count that the baseline gives.
   yes for its own rows.
 - Does a row of the language itself apply at any version of the language? T2-2 and T2-6.
 - The decisions of 08 on named and unpacked arguments.
-- The wording of the two rewritten sentences, with T2-1.
+- The wording of the two rewritten sentences, with the first checked crediting row.
 - The first tag for a framework name, with T1-8, and the tags for entries, access rules and data
   models, with T1-10.
 - Whether framework calls of Python get rows, with T2-7.
 - How the shared tables of `parse` are split by language, with T1-11.
-- The saved fields, and the Twig path, when either reopens.
+- The Twig path, when it reopens.
 
 ## Specifications to write
 
@@ -820,8 +885,9 @@ Each is asked when its item starts, with the count that the baseline gives.
 | 20 | T1-1 · The table, the lookup, the ratchet and the command calls of Python | To write first |
 | 21 | T1-2 · The module operations of JavaScript, and the key of two parts | To write |
 | 22 | T1-3 · The output libraries and template engines of JavaScript | To write |
-| 23 | T2-1 · The DOMPurify demonstration, the rule on crediting and the download rule | To write, after its trial and N-3 |
-| 07 | T2-5 | Written and adopted. In review |
+| 03 | The saved reference on a record and the line of the report: what a Protected rests on | To rewrite as a slim contract. Before the first checked crediting row |
+| 23 | T2-1 · The DOMPurify demonstration, the rewritten sentences and the download rule | To write, after its trial |
+| 07 | T2-5 | Written and adopted. Being corrected after its first review |
 | 08 | T2-6 | Being redesigned by another writer |
 | — | T1-4 to T1-11, T2-2 to T2-4, T2-7, T2-8 | Outlines. Each needs the count at its base before it is a contract |
 
@@ -830,30 +896,62 @@ history cite them.
 
 ## Pull requests
 
-One worktree, one active branch at a time, as a stack on `scan-declared-facts-plan`. The plan and
-the contracts are one documentation pull request to `stage`.
+One worktree, one active branch at a time. The plan and the contracts are one documentation pull
+request to `stage`, on `scan-declared-facts-plan`.
+
+### The order of work
+
+The owner, 2026-12-28: "do cheap items first but we will do all, we have a couple of days and
+this will run over night".
+
+1. **The two cheap items, now:** the trial of T2-1 and the fixture that reproduces T2-3.
+2. **Contract 20, the first slice:** written, reviewed, then built.
+3. **Contract 07:** built once its corrected prototype passes a fresh review.
+4. **The next moves of track 1** in the order of [the roadmap](#track-1--the-roadmap): one
+   reviewed pull request at a time, each with its proof that the output is byte-identical.
+5. **Items of track 2** as their trials justify them. The slimmed 03 comes before the first one
+   that credits.
+
+Contract 09 gives the baseline. No move of track 1 waits for its judged part, because track 1
+needs no judged scan. Each move needs the counter of names, which contract 20 builds, and the
+comparison of two offline runs, which `TestCompareApplications` gives today.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As 09 states | N-1, N-2, N-5, N-7 | Its scripts give the same counts twice | The baseline exists. No behavior differs |
-| 07 · T2-5 | `scan-declared-facts-07-php-builtin-proof` | `scan-declared-facts-plan` | As 07 states | Its review. Before the launch | As 07 states | A project function is no builtin |
-| 20 · T1-1 | `scan-declared-facts-20-python-command-calls` | The branch of 09 | 13 | 09 | `TestPythonCommandCallShapes` unchanged. Equal output on the eight samples. `TestReaderNames` | 28 names are rows. No behavior differs |
-| 21 · T1-2 | `scan-declared-facts-21-js-module-operations` | The branch of 20 | 8 | 20 | The same | 30 more |
-| 22 · T1-3 | `scan-declared-facts-22-js-output-libraries` | The branch of 21 | 10 | 21 | The same | About 30 more |
-| 23 · T2-1 | `scan-declared-facts-23-dompurify` | The branch of 20 | 14 | Its trial, 20, N-3, N-4 | The two records of vuln-nextjs, and no other record moved | The first `checked` rows |
+| 20 · T1-1 | `scan-declared-facts-20-python-command-calls` | `scan-declared-facts-plan` | 13 | Its contract, reviewed | `TestPythonCommandCallShapes` unchanged. Equal output on the eight samples. `TestReaderNames` | 28 names are rows. No behavior differs |
+| 07 · T2-5 | `scan-declared-facts-07-php-builtin-proof` | `scan-declared-facts-plan` | As 07 states | A fresh review of the corrected prototype | As 07 states | A project function is no builtin |
+| 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As 09 states | Its three amendments | Its counts are the same twice | The baseline exists. No behavior differs |
+| 21 · T1-2 | `scan-declared-facts-21-js-module-operations` | The branch of 20 | 8 | 20, reviewed | Its test on the base. Equal output | 30 more |
+| 22 · T1-3 | `scan-declared-facts-22-js-output-libraries` | The branch of 21 | 10 | 21, reviewed | The same | About 30 more |
+| 03, slimmed | `scan-declared-facts-03-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it | A record can name its row. No status differs |
+| 23 · T2-1 | `scan-declared-facts-23-dompurify` | The branch of 03 | 14 | Its trial, 20, 03 | The two records of vuln-nextjs, and no other record moved | The first `checked` rows, and the report says what the Protected rests on |
 
+- **Review before stacking.** A branch is the base of the next one only after its review passes
+  are done and their findings resolved
+  ([review before stacking](../../../standards/pr-process.md#review-before-stacking)).
 - **20 owns the shared types.** Later slices add tables and at most one method, and never change
   the meaning of `Get`.
-- **07 comes first.** It depends on neither 09 nor track 1, its base is the plan branch, and the
-  owner wants it before the launch. The stack of 09 and 20 follows when the worktree is free.
-- **23 does not wait for 21 and 22.** It is a sibling of 21 above 20.
+- **07 and 20 share no file.** They are siblings on the plan branch and are built one after the
+  other.
 - **Backing out** a slice of track 1 is a revert of one pull request: the reader's own table
   comes back, and no saved output ever differed.
+
+**What can run unattended,** overnight included: writing a contract for review, building a slice
+whose contract is reviewed and has no open question, its review passes and the fixes of their
+findings, the offline comparison, and a judged scan of the approved list.
+
+**What needs the owner:** every merge; the answers to the open questions of a contract; a
+download that is not yet approved; a paid call outside the approved list; and a change of
+scope, acceptance or review shape.
 
 ## User documentation
 
 - **Track 1 changes nothing that a user sees.** No guide is updated.
-- **T2-1 is the first change that a user sees.** The repair forms for the two packages in the
+- **The first checked crediting row is the first change that a user sees.** The report then says
+  [what a Protected rests on](#what-a-protected-rests-on), and
+  [interpreting results](../../../../docs/scan/interpreting-results.md) explains that line. The
+  slimmed 03 owns both.
+- **T2-1 changes the texts of its two packages.** The repair forms for the two packages in the
   XSS catalog say today that the scanner does not read the version of `dompurify`. T2-1 updates
   those texts and the matching [analysis guide](../../../../docs/scan/analysis/README.md), and a
   walkthrough on the cut case follows the guide against the real output.
@@ -953,29 +1051,29 @@ holds: when a third review finds one more form of the same problem, the approach
 | **Fragility:** a name stays behind in the spelling logic, as in the first slice | The generated file of `TestReaderNames` still lists it | The reviewer, in the diff of that file |
 | **A new quoted name** | `TestReaderNames` fails | The author, in CI |
 | **Indirection grows:** a second lookup method, then a third | Each new method is in the diff of `declared_facts.go`, which contract 20 owns | The reviewer and the owner |
-| **Tags multiply,** one for each table | The list of tags with one sentence each. A tag that repeats another's sentence is refused | The owner, in each pull request that adds a tag |
-| **The matching forms of the readers drift apart,** so that one row means two things | A table has one type and one tag. A name with two meanings is two rows in two tables | The reviewer |
+| **Categories multiply** beyond the scanner's families | The list in `declared_facts.go`. A category that is no family needs one sentence, and one that repeats another's is refused | The owner, in each pull request that adds a tag |
+| **The matching forms of the readers drift apart,** so that one row means two things | A table has one row type and one category. A name with two meanings is two rows in two tables | The reviewer |
+| **Unattended work builds on a branch that was not reviewed, or past an open question** | The order of work: a branch is a base only after its review, and an open question stops the slice | The lead, each morning |
 | **The scan gets slower** | The allocation test, and the scan time in each pull request | The builder and the owner |
 | **A row is `checked` on a weak check** | The record of the check names how, and the check script is committed | The reviewer of track 2 |
 | **A wrong Protected from a checked row** | Rule A2 of 09: no known weakness becomes Protected | The evaluator |
-| **Track 1 is done and no finding improved** | It is the stated expectation. Contract 07 and the trial of T2-1 come before it, so that the first measured gain comes early | The owner, at the first judged checkpoint |
+| **A row proves wrong after it shipped** | Every record that rests on it names it in the saved JSON and in the report, so all of them can be found. No crediting row ships without that | A person who reads a report, and whoever corrects the row |
+| **Track 1 is done and no finding improved** | It is the stated expectation. The two cheap items come first, and contract 07 runs beside the first slice | The owner, at the first judged checkpoint |
 | **The count of names falls because names moved somewhere the counter does not read** | The counter reads every Go file of the reader packages and the files that they embed | The reviewer |
 
 ## Scope and next decisions
 
-**Excluded.** A change of behavior in track 1. Lock-file readers. The saved fields. A list of
-known exceptions. The Twig path. A fact file of a scanned project. The records that were never
-sent to the model, which
+**Excluded.** A change of behavior in track 1. Lock-file readers. The parts of 03 that no row
+needs yet. A list of known exceptions as a page. The Twig path. A fact file of a scanned project.
+The records that were never sent to the model, which
 [#350](https://github.com/zazzcode/zazzles/issues/350) and
 [#429](https://github.com/zazzcode/zazzles/issues/429) own, in the worktree `scan-issues-350-429`.
 
-**What the owner decides now:** [N-1 to N-5 and N-7 to N-9](#needed-now). N-1, N-2, N-5 and N-7
-block the baseline. N-9 blocks the trial of T2-1, and N-3 and N-4 its build. N-8 sets the order
-around the launch.
+**What the owner decides now:** nothing is open. [N-1 to N-9 are answered](#answered).
 
-**The next authorized step** is contract 07, which the owner adopted. After the approval of this
-plan follow contract 20, written with `spec-builder`, and the amendments of contract 09. Nothing is implemented before the owner approves the plan and the
-contract.
+**The next authorized steps** are the two cheap items, contract 20 written with `spec-builder`,
+and the amendments of contract 09. No slice is built before its contract is reviewed and its
+open questions are answered, and the owner merges.
 
 ## Appendix: the decisions of the first plan
 
@@ -985,13 +1083,13 @@ The first plan numbered 45 decisions. Their text is in git at `e5306342e`.
 | --- | --- |
 | 4, 19, 32 | Answered: the approach, the first slice and the order of this plan |
 | 10, 18, 27, 40 | Answered: judged scans are approved. The list is 09's, in N-7 |
-| 1, 31 | Asked again as N-3, for track 2 only, and as N-5 |
-| 35, 42, 43 | In N-7, with contract 09 |
-| 41 | Replaced by N-2 |
+| 1, 31 | Answered on 2026-12-28, as N-3 and N-5 |
+| 35, 42, 43 | Answered on 2026-12-28, as N-7 |
+| 41 | Replaced by N-2, which is answered |
 | 2, 3, 39 | Waiting for track 2: versions and proofs |
 | 12, 14, 26 | Waiting for track 2: the wording, with T2-1 |
 | 13, 15, 16, 21, 25 | No longer needed: there is no list of known exceptions, the count is a generated file, and the review shape is this plan's |
-| 6, 17 | Deferred with the saved fields, 03 |
+| 6, 17 | Asked again with the slimmed 03 |
 | 22, 45 | No longer needed: T1-4 moves the saved word as data, with equal output |
 | 23, 44 | Waiting for track 2, with 08 |
 | 24, 36, 37 | Replaced by the four open questions of the rewritten 07, which the owner answered |

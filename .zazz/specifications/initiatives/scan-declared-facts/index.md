@@ -11,9 +11,10 @@ vulnerable or protected".
 **State:** planned a second time on 2026-12-28. The owner agreed to a simpler approach:
 [centralize first, tighten second](implementation-plan.md#the-approach-centralize-first-tighten-second).
 The first plan is in git at commit `e5306342e`. The new plan is written and not approved.
-Contract 09 is written. Contract 07 was written new, and the owner adopted it for before the
-launch of version 1.0.0. Contract 08 is being redesigned. The contract of the first slice is not
-written yet. Nothing is built.
+The owner answered every open decision of the plan on 2026-12-28, and wants all of it worked on
+over the next days: "do cheap items first but we will do all". Contract 09 is written. Contract
+07 was written new and adopted, and is being corrected after its first review. Contract 08 is
+being redesigned. The contract of the first slice is not written yet. Nothing is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull
 request to `stage`. The implementation follows as a
@@ -27,7 +28,9 @@ names, which say "unread code facts". Both mean the same thing.
 Code Scan meets names of code that it does not read: a function of a package, a class of a
 framework, a builtin of the language. Today each reader holds such names as quoted strings in its
 own Go code, at 983 places. This initiative puts them into one typed table, with one rows file
-for each language, and the reader asks the table where it compared strings.
+for each language, and the reader asks the table where it compared strings. Each language file
+has one table for each category, and a category is named after a weakness family of the scanner:
+`command`, `sql`, `path`, `ssrf` and so on.
 
 A **row** is a name as the reader matches it, a tag for what the reader uses it for, the data
 that the reader held beside it, and a status: `unverified`, moved as it was, or `checked` against
@@ -78,9 +81,13 @@ cheap trial of the changed request.
   [#429](https://github.com/zazzcode/zazzles/issues/429) own them, and that work runs beside this
   one in its own worktree, `scan-issues-350-429`, as the initiative
   `scan-review-finding-reduction`.
-- **The launch of version 1.0.0.** Track 1 is planned as work after the launch unless the owner
-  says otherwise. Contract 07 is built before it, by the owner's decision.
-  [Two cheap steps](implementation-plan.md#before-the-launch) are candidates beside it.
+- **The launch of version 1.0.0.** Nothing waits for it.
+  [The order of work](implementation-plan.md#the-order-of-work): two cheap items first, then the
+  first slice, contract 07 once its correction passes a fresh review, then the next moves of
+  track 1 and the items of track 2 as their trials justify them.
+- **A checked row with a proven origin may credit a protection**
+  ([the rule](implementation-plan.md#the-rule-on-crediting); owner, 2026-12-28). No such row
+  ships before the report says [what the Protected rests on](implementation-plan.md#what-a-protected-rests-on).
 - **The general rule stays first.** A row is the known answer for a name. It is never needed to
   find a weakness.
 - **Judged scans are approved** for this initiative with `gemini-decision-1`, for the baseline
@@ -152,11 +159,11 @@ checked as right.
 | 20 | The table, the lookup, the ratchet and the command calls of Python | Track 1, the first slice. An [outline in the plan](implementation-plan.md#the-first-slice-the-command-calls-of-python). No contract is written |
 | 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). No contract is written |
 | 23 | The DOMPurify demonstration | Track 2. A trial comes first. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
-| 07 | [The origin proof for a PHP function name](07-php-builtin-proof.md) | Track 2, **before the launch.** Written new and adopted by the owner on 2026-12-28. Its open questions are answered. In review, not built |
+| 07 | [The origin proof for a PHP function name](07-php-builtin-proof.md) | Track 2. Written new and adopted by the owner on 2026-12-28. Its first review found three faults. Built once the corrected prototype passes a fresh review |
 | 08 | [The builtins of PHP that credit, as rows](08-php-builtin-rows.md) | Track 2. Written for the first plan. A redesign is in progress |
 | 01 | [The table and the lookup](01-table-and-lookup.md) | Superseded by the first slice. A reference for the first checked rows |
 | 02 | [The standard and the list of known exceptions](02-standard-and-known-exceptions.md) | Superseded. The list is not built |
-| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Deferred until a user exists |
+| 03 | [The saved fields, both readers and the report](03-saved-fields-and-readers.md) | Returns in a slim form, by the owner's requirement: the saved reference on a record and the line of the report. To rewrite before the first checked crediting row |
 | 04 | [The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) | Deferred |
 | 05 | [The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) | Deferred |
 | 06 | [The two Encore rows](06-encore-rows.md) | Deferred |
@@ -167,12 +174,12 @@ Contracts 01 to 08 were written for the first plan and still cite its sections. 
 
 ## Open decisions
 
-The plan lists [what the owner has answered](implementation-plan.md#answered), the
-[decisions that it needs now](implementation-plan.md#needed-now) and
+None today. The owner [answered N-1 to N-9](implementation-plan.md#answered) on 2026-12-28. The
+next questions come with a contract, and the plan lists
 [what waits for track 2](implementation-plan.md#waiting-for-track-2). An
-[appendix](implementation-plan.md#appendix-the-decisions-of-the-first-plan) maps the 45 numbers of
-the first plan to their state. No deliverable starts before the owner has answered the decisions
-that block it.
+[appendix](implementation-plan.md#appendix-the-decisions-of-the-first-plan) maps the 45 numbers
+of the first plan to their state. No slice is built before its contract is reviewed and its open
+questions are answered.
 
 ## The combined check
 
@@ -187,11 +194,11 @@ equal output, and `DOMPurify.sanitize` from a row of a catalog for which the mod
 | --- | --- |
 | 2026-12-28 | [01 — The table and the lookup](01-table-and-lookup.md) (a contract; superseded, not built) |
 | 2026-12-28 | [02 — The standard and the list of known exceptions](02-standard-and-known-exceptions.md) (a contract; superseded, not built) |
-| 2026-12-28 | [03 — The saved fields, both readers and the report](03-saved-fields-and-readers.md) (a contract; deferred, not built) |
+| 2026-12-28 | [03 — The saved fields, both readers and the report](03-saved-fields-and-readers.md) (a contract; to rewrite in a slim form, not built) |
 | 2026-12-28 | [04 — The lock-file proof in the Twig reader, and the trial](04-twig-lock-proof.md) (a contract; deferred, not built) |
 | 2026-12-28 | [05 — The seven Twig names leave the reader](05-twig-names-leave-the-reader.md) (a contract; deferred, not built) |
 | 2026-12-28 | [06 — The two Encore rows](06-encore-rows.md) (a contract; deferred, not built) |
-| 2026-12-28 | [07 — The origin proof for a PHP function name](07-php-builtin-proof.md) (a contract; written new and adopted on the same day, in review, not built) |
+| 2026-12-28 | [07 — The origin proof for a PHP function name](07-php-builtin-proof.md) (a contract; written new and adopted on the same day, being corrected after its first review, not built) |
 | 2026-12-28 | [08 — The builtins of PHP that credit, as rows](08-php-builtin-rows.md) (a contract; being redesigned, not approved, not built) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; the second plan of the day, not approved) |

@@ -26,6 +26,9 @@ type valueWalk struct {
 	unread []analysis.Gap
 	// The reads from the request object, by position.
 	reads map[uint]*analysis.Evidence
+	// Java can read another text than the grammar. What stands in the syntax tree does not
+	// have to run then, so no value is fixed.
+	unlike bool
 }
 
 // written keeps one record for a call and one gap of a kind for a place, also
@@ -106,11 +109,12 @@ func (s *source) followValues(out *analysis.AnalysisReport, handlers []valueHand
 	for _, g := range gaps {
 		before.gaps[gapPlace{g.Kind, g.At}] = true
 	}
+	unlike := !s.javaReading().alike
 	for _, h := range handlers {
 		if s.remaining < 0 {
 			return
 		}
-		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before, reads: map[uint]*analysis.Evidence{}})
+		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before, reads: map[uint]*analysis.Evidence{}, unlike: unlike})
 	}
 }
 
@@ -250,8 +254,9 @@ func (f *flow) statement(n *sitter.Node) {
 	case "local_variable_declaration":
 		for _, child := range codeChildren(n) {
 			if child.Kind() == "variable_declarator" {
-				v := f.eval(child.ChildByFieldName("value"))
-				f.declare(child.ChildByFieldName("name"), f.step(v, "assignment", child))
+				v := f.step(f.eval(child.ChildByFieldName("value")), "assignment", child)
+				v.fixed = f.fixedAt(child)
+				f.declare(child.ChildByFieldName("name"), v)
 			}
 		}
 	case "return_statement":
@@ -304,14 +309,28 @@ func (f *flow) unreadStatement(n *sitter.Node) {
 	if strings.HasSuffix(n.Kind(), "_declaration") {
 		return // The members of a local class do not run here.
 	}
+	children := codeChildren(n)
+	if n.Kind() == "assert_statement" {
+		// It runs only when the program is started so. A false test evaluates the message.
+		off := *f
+		yes, no := f.clone().answers(children[0], storedAnswer)
+		for _, message := range children[1:] {
+			no.discard(message)
+		}
+		f.merge(n, &off, yes, no)
+		return
+	}
 	leave := &exit{kind: labelExit}
 	inner := f.clone()
 	inner.exits = append(slices.Clip(f.exits), leave)
-	for _, child := range codeChildren(n) {
-		switch {
-		case child.Kind() == "block" || strings.HasSuffix(child.Kind(), "_statement"):
+	if n.Kind() == "labeled_statement" {
+		inner.scope(children[1:]...)
+		children = nil
+	}
+	for _, child := range children {
+		if child.Kind() == "block" {
 			inner.scope(child)
-		case n.Kind() != "labeled_statement":
+		} else {
 			inner.eval(child)
 		}
 	}

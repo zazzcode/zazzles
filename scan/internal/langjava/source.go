@@ -29,6 +29,8 @@ type source struct {
 	// Direct calls that the walk of their handler has decided, by position.
 	walked map[uint]bool
 
+	reading *javaText // Made when the value walk first needs it.
+
 	wildcardImport bool
 	unicodeEscape  bool
 }
@@ -58,6 +60,7 @@ type method struct {
 	class                 *class
 	node, body            *sitter.Node
 	callable              analysis.Callable
+	assigned              map[string]int // Made when the value walk first needs it.
 }
 
 func (s *source) text(n *sitter.Node) string {

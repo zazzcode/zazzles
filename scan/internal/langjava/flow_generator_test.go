@@ -14,11 +14,23 @@ type genNode struct {
 	parts []*genNode
 	id    int // Of a call.
 	flag  bool
+	sign  string // In front of the ++ or -- of a change.
+	label string // Of a loop, a switch statement or a block, and of a jump to one.
+	// The number that a switch selects by. Without one it asks the port.
+	selector *genNode
+	// The source fixes the answer of this test, so the walk has to know it.
+	settled bool
+	// It decides alone or with others whether a loop goes on. The walk settles no such
+	// test, also when the source fixes its answer.
+	loop, fixed bool
+	// The number that a call gives to a method that calls itself.
+	count *genNode
 }
 
 type genMethod struct {
 	name        string
 	overridable bool
+	recursive   bool // It has a number more, and calls itself with the next one.
 	body        *genNode
 }
 
@@ -41,7 +53,14 @@ type gen struct {
 	loops   int
 	breaks  int
 	yields  int
+	labels  []genLabel // That a jump can name here.
+	labeled int
 	helper  bool
+}
+
+type genLabel struct {
+	name string
+	loop bool
 }
 
 var genNames = []string{"p", "q", "r", "s", "t", "u"}
@@ -116,7 +135,11 @@ func (g *gen) invoke(depth int) *genNode {
 	m := g.methods[g.r.IntN(len(g.methods))]
 	g.calls++
 	id := g.calls
-	return &genNode{kind: "invoke", name: m.name, id: id, parts: []*genNode{g.expression(depth - 1), g.expression(depth - 1)}}
+	n := &genNode{kind: "invoke", name: m.name, id: id, parts: []*genNode{g.expression(depth - 1), g.expression(depth - 1)}}
+	if m.recursive {
+		n.count = &genNode{kind: "integer", name: g.pick([]string{"0", "1", "2"})}
+	}
+	return n
 }
 
 func (g *gen) conditional(depth int) *genNode {
@@ -174,10 +197,150 @@ func (g *gen) condition(depth int) (n *genNode, yes, no []genName) {
 			v.pattern = true
 			return &genNode{kind: "instanceof", name: v.name, slot: v.slot, parts: []*genNode{g.variable()}}, []genName{v}, nil
 		}
-	case pick < 75:
+	case pick < 72:
 		return &genNode{kind: "= null", parts: []*genNode{g.variable(), g.expression(0)}}, nil, nil
+	case pick < 90:
+		return g.compare(), nil, nil
 	}
 	return &genNode{kind: "test"}, nil, nil
+}
+
+// Every method has two numbers of its own, and one that calls itself a counter. They stand beside its variables, which
+// hold inputs.
+var (
+	genNumbers   = []string{"i", "j", "k"}
+	genIntegers  = []string{"0", "1", "2", "7", "42", "86", "106", "196", "200", "500", "2147483647", "0x7f", "'A'"}
+	genComputes  = []string{"+", "-", "*", "&", "|", "^", "<<", ">>", ">>>"}
+	genCompares  = []string{"<", ">", "<=", ">=", "==", "!="}
+	genChanges   = []string{"=", "+=", "-=", "*=", "++", "--"}
+	genDivisions = []string{"/", "%"}
+	genSigns     = []string{"", "-", "(byte) ", "", "~", "+", "(int) -"}
+)
+
+// The place of the counter of a method that calls itself.
+const genCounter = 2
+
+// recurse puts a call behind a test on the counter, which a run reaches only when it
+// counted that far, and a call of the method itself with the next number.
+func (g *gen) recurse(m *genMethod) {
+	counter := &genNode{kind: "number", slot: genCounter}
+	last := g.r.IntN(6)
+	when := func(operator string, then *genNode) *genNode {
+		limit := &genNode{kind: "integer", name: fmt.Sprint(last)}
+		return &genNode{kind: "if", parts: []*genNode{{kind: "compare", name: operator, parts: []*genNode{counter, limit}}, {kind: "block", parts: []*genNode{then}}, nil}}
+	}
+	mark := when("==", g.mark(&genNode{kind: "name", name: "x", slot: 1}))
+	g.calls++
+	again := &genNode{kind: "invoke", name: m.name, id: g.calls, parts: []*genNode{{kind: "name", name: "x", slot: 1}, {kind: "name", name: "y", slot: 2}}}
+	again.count = &genNode{kind: "compute", name: "+", parts: []*genNode{counter, {kind: "integer", name: "1"}}}
+	m.body.parts = append([]*genNode{mark, when("<", &genNode{kind: "drop value", parts: []*genNode{again}})}, m.body.parts...)
+}
+
+func (g *gen) pick(names []string) string { return names[g.r.IntN(len(names))] }
+
+func (g *gen) integer() *genNode { return &genNode{kind: "integer", name: g.pick(genIntegers)} }
+
+func (g *gen) held() *genNode { return &genNode{kind: "number", slot: g.r.IntN(genCounter)} }
+
+func (g *gen) number(depth int) *genNode {
+	pick := g.r.IntN(100)
+	switch {
+	case depth > 0 && pick < 35:
+		return &genNode{kind: "compute", name: g.pick(genComputes), parts: []*genNode{g.number(depth - 1), g.number(depth - 1)}}
+	case depth > 0 && pick < 43:
+		by := &genNode{kind: "integer", name: g.pick([]string{"2", "7", "42"})}
+		return &genNode{kind: "compute", name: g.pick(genDivisions), parts: []*genNode{g.number(depth - 1), by}}
+	case pick < 70:
+		return g.held()
+	case pick < 74:
+		return &genNode{kind: "unknown number"}
+	}
+	return g.integer()
+}
+
+// compare has a variable on one side. Java refuses the code behind a test that has
+// only literals when it cannot run.
+func (g *gen) compare() *genNode {
+	parts := []*genNode{g.held(), g.number(2)}
+	if g.chance(50) {
+		slices.Reverse(parts)
+	}
+	return &genNode{kind: "compare", name: g.pick(genCompares), parts: parts}
+}
+
+func (g *gen) change() *genNode {
+	n := &genNode{kind: "change", name: g.pick(genChanges), slot: g.r.IntN(genCounter)}
+	if n.name != "++" && n.name != "--" {
+		n.parts = []*genNode{g.number(1)}
+	} else {
+		// Java applies the ++ first, whatever stands in front of the name.
+		n.sign = genSigns[(g.calls+g.slots)%len(genSigns)]
+	}
+	return n
+}
+
+// declareNumbers puts the numbers of a method in front of its body and finds the
+// tests that the walk has to settle: those on literals and on numbers that have such
+// a value and are never assigned.
+func (g *gen) declareNumbers(body *genNode) {
+	first := &genNode{kind: "declare number", slot: 0, parts: []*genNode{g.integer()}}
+	second := &genNode{kind: "declare number", slot: 1, parts: []*genNode{g.integer()}}
+	switch g.r.IntN(6) {
+	case 0:
+		first.parts[0] = &genNode{kind: "unknown number"}
+	case 1:
+		second.parts[0] = &genNode{kind: "compute", name: g.pick([]string{"+", "-", "*"}), parts: []*genNode{{kind: "number", slot: 0}, g.integer()}}
+	}
+	var assigned [2]bool
+	genVisit(body, func(n *genNode) {
+		if n.kind == "change" || n.kind == "set compare" {
+			assigned[n.slot] = true
+		}
+	})
+	var known [3]bool // Never the counter.
+	settled := func(n *genNode) bool {
+		open := false
+		genVisit(n, func(p *genNode) {
+			open = open || p.kind == "unknown number" || p.kind == "number" && !known[p.slot]
+		})
+		return !open
+	}
+	for i, declared := range []*genNode{first, second} {
+		known[i] = !assigned[i] && settled(declared.parts[0])
+	}
+	genVisit(body, func(n *genNode) {
+		if n.kind == "while" || n.kind == "do" || n.kind == "for" {
+			genLoopTest(n.parts[1])
+		}
+	})
+	genVisit(body, func(n *genNode) {
+		n.fixed = n.kind == "compare" && settled(n) || n.selector != nil && settled(n.selector)
+		n.settled = n.fixed && !n.loop
+	})
+	body.parts = append([]*genNode{first, second}, body.parts...)
+}
+
+// genLoopTest marks the comparisons that a loop test consists of.
+func genLoopTest(n *genNode) {
+	switch n.kind {
+	case "compare":
+		n.loop = true
+	case "&&", "||", "!":
+		for _, p := range n.parts {
+			genLoopTest(p)
+		}
+	}
+}
+
+func genVisit(n *genNode, see func(*genNode)) {
+	if n == nil {
+		return
+	}
+	see(n)
+	genVisit(n.selector, see)
+	for _, p := range n.parts {
+		genVisit(p, see)
+	}
 }
 
 func newGenProgram(seed uint64) []*genMethod {
@@ -190,8 +353,14 @@ func newGenProgram(seed uint64) []*genMethod {
 		if !genEnds(m.body) {
 			m.body.parts = append(m.body.parts, &genNode{kind: "return", parts: []*genNode{{kind: "name", name: "x", slot: 1}}})
 		}
+		if m.recursive = r.IntN(5) == 0; m.recursive {
+			g.recurse(m)
+		}
+		g.declareNumbers(m.body)
 		methods = append(methods, m)
 	}
 	g := &gen{r: r, scope: []genName{{name: "a", slot: 1}, {name: "b", slot: 2}}, slots: 2, methods: methods, budget: 7}
-	return append(methods, &genMethod{body: g.block(5)})
+	body := g.block(5)
+	g.declareNumbers(body)
+	return append(methods, &genMethod{body: body})
 }

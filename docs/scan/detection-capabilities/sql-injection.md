@@ -20,7 +20,27 @@ know, such as `value.trim()` or a method of another class, keeps the value and l
 after a loop that changes a value which the call uses leaves `java_loop_unresolved`. The record lists these under its
 coverage, so it cannot be reported as protected. The statement text itself is different: after an unread
 call on it, such as `query.trim()` or `String.format(…)`, the text is not known any more, and the call
-that takes the result has no record, only the gap. A value that leaves the method through another class, a superclass,
+that takes the result has no record, only the gap.
+
+A test can have an answer that the source fixes. When every value in the test of an `if`, `?:` or
+`switch` is a `boolean`, a whole number or a `String` that comes from literals, the reader works the test out with
+the rules of the Java language. It does not follow the branch that cannot run. A request value that only that branch
+would pass on gets no record. The report has a gap `java_branch_not_walked` at each such test, so a reader sees where
+code was skipped.
+
+A local variable counts only when its declaration gives it such a value and nothing in the method assigns it again,
+not even the same value. The name counts, so a second declaration or a field of the same name can keep the test open. Method parameters, fields, results of calls such as `"ABC".charAt(1)`, `null`, floating
+point and `var` are not worked out. Nothing is worked out in a file with a Unicode escape, or in one whose comments and
+strings the reader does not find at the same places as Java does. In all these cases both branches are followed.
+The test of a loop is never worked out: the body of `while (false)` is followed, and so is the code behind `while (true)`.
+A string longer than 4,000 bytes is not worked out either.
+
+A record can go together with a branch that cannot run, although the value reaches the call: when it arrives only by a
+way that the reader does not follow. Examples are a later round of a loop, a field, a collection, `StringBuilder.append`
+or the message of a caught exception; there are more.
+The gap `java_branch_not_walked` marks the test, so check the code around it.
+
+A value that leaves the method through another class, a superclass,
 a field or a collection is not followed, and neither is `StringBuilder.append`. For example, in `records.show("SELECT name FROM items WHERE id = ?", id)`,
 the reader records `id` separately. In a statement built with `+`, the value is part of the text.
 The same value can occupy both positions.

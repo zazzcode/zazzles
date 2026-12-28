@@ -273,7 +273,7 @@ The 211 `sqli` cases without a record, by cause, from the prototype and a text s
 
 So a safe case without a record is no proof of precision: only 20 of the 135 are right for the right reason. Of the 97 safe
 cases with a record, about 47 are safe through a condition or a `switch` whose result is always the same. The walk does not
-evaluate it and leaves it to the decision model.
+evaluate it and leaves it to the decision model. [Fixed values](java-fixed-values.md) is the step that evaluates it.
 
 **What a judged check would add.** The table then has three columns for a record: confirmed, Review and not applicable or
 protected. A confirmed safe case is a false alarm; a protected weak case is the worst error. The prototype gives 1,064

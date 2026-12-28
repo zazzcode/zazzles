@@ -18,7 +18,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
-| 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | In review (PR #786) |
+| 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | Merged (PR #786) |
 | 2026-12-27 | Code Scan | [Emitted HTML in Twig](scan/php-emitted-twig-markup.md) | In review (PR #788) |
 | 2026-12-27 | Project | [Separate Zazz framework and Remediation skill authoring](skill-authoring.md) | In work |
 | 2026-12-27 | Project | [Shared decisions and language-specific readers](standalone/shared-decisions.md) | In work |

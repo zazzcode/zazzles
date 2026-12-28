@@ -45,7 +45,8 @@ For Go navigation, follow the [LSP and fallback rules](.zazz/standards/agent-exe
 | Find the code that decides a status, confidence, answer meaning or repair strategy | [How a status is decided](.zazz/architecture/decisions.md) |
 | Change a saved field, a report reader, the run manifest, HTML or SARIF | [Saved results](.zazz/architecture/saved-results.md) |
 | Graph structure or outbound service paths | [Repository graph design](.zazz/architecture/repository-graph.md), then relevant architecture sections |
-| Choose an implementation contract or find prior work | [Issue, standalone specification or initiative](.zazz/standards/spec-hygiene.md#where-the-contract-lives) and [dated history](.zazz/specifications/index.md) |
+| Compare approaches, revise a proposal or record an owner decision | `proposal-builder` and the [proposal index](.zazz/proposals/proposals.imdex.md). Keep proposals in the [proposal directory](.zazz/proposals/) and update that index for saved work. |
+| Start from a proposal or issue, choose a contract or find prior work | [Issue, standalone specification or initiative](.zazz/standards/spec-hygiene.md#where-the-contract-lives) and [dated history](.zazz/specifications/index.md) |
 | Organize an initiative and its work bundle | [Implementation planning](.zazz/standards/implementation-planning.md) and `initiative-builder` |
 | Sequence deliverables or revise an initiative plan | [Implementation planning](.zazz/standards/implementation-planning.md) and `implementation-planner` |
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |
@@ -56,11 +57,12 @@ For Go navigation, follow the [LSP and fallback rules](.zazz/standards/agent-exe
 | Set up or troubleshoot Go navigation in Claude Code, Codex or Antigravity | [gopls setup](.zazz/docs/gopls-setup.md) |
 | Use a coding tool that can create its own worktrees, branches, sessions or subagents | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine the delivery process or ownership | [Zazz methodology](.zazz/docs/zazz-methodology.md#section-guide) and the standard that owns the decision |
+| Maintain or copy development skills | [Authoring](.zazz/standards/zazz-framework-skill-authoring.md) and [skill groups](.zazz/docs/zazz-methodology.md#choose-skills-by-task) |
 | Edit documentation or standards | Matched [standards](.zazz/standards/index.yaml) and `doc-check` |
-| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md), [sizing](.zazz/standards/pr-slices.md) and matching `pr-builder`/`pr-review`/`pr-fix-findings` skill, or `pr-review-fix-loop` to take a draft through all passes; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
+| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) including [local checks](.zazz/standards/pr-process.md#zazzles-checks-for-the-pr-skills), [sizing](.zazz/standards/pr-slices.md) and [role models](.zazz/standards/project-preferences.md#models-for-each-role). Use `pr-builder`, `pr-review` or `pr-fix-findings` for one task. Start [pr-review-fix-loop](.agents/skills/pr-review-fix-loop/SKILL.md) on every draft. |
 
-Skills live in `.agents/skills/`; agents MUST load only the matching skill. Procedures belong in their
-owning guides so this entry point stays small and stable.
+Load only the matching `.agents/skills/` entry point and the companions it calls for at this step.
+Use local standards and the assigned contract for project rules and evidence.
 
 ## Authorization and delivery
 

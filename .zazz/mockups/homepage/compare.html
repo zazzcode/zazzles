@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zazzles: find and fix security problems in your application</title>
+<meta name="description" content="Zazzles audits your dependencies, scans your code, and guides your coding agent through the fixes. Free and open source.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#182d38;--muted:#4d626d;--line:#d5dee2;--link:#165f52;--panel:#f4f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#10191e;--fg:#e2eaed;--muted:#a3b4bc;--line:#2c3b43;--link:#6fd0bc;--panel:#18242a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 12px}
+h3{font-size:1.08rem;margin:28px 0 8px}
+h2{font-size:1.3rem;line-height:1.3;margin:44px 0 10px}
+p{max-width:72ch;margin:0 0 14px}
+a{color:var(--link)}
+.note{color:var(--muted);font-size:.92rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{background:var(--panel)}
+tbody tr:last-child>*{border-bottom:0}
+tbody th{font-weight:600}
+ul,ol{max-width:72ch;margin:0 0 14px;padding-left:1.4rem}
+li{margin:0 0 6px}
+.date,td.n{white-space:nowrap}
+.wide{min-width:14rem}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:minmax(9rem,max-content) 1fr;gap:8px 20px;margin:14px 0}
+dt{font-weight:600}
+dd{margin:0}
+@media (max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}}
+.app{display:grid;grid-template-columns:1.35fr 1.4fr 1fr 1fr;gap:1rem;align-items:start;padding:1rem 1.2rem;margin:.7rem 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.app h3{font-size:1.05rem;line-height:1.3;margin:0 0 .2rem;overflow-wrap:anywhere}
+.app small{display:block;color:var(--muted);font-size:.88rem}
+.app b{display:block;font-size:.92rem;margin-bottom:.15rem}
+.app a{display:inline-block;margin-right:.45rem}
+a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (max-width:900px){.app{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.app{grid-template-columns:1fr;gap:.7rem}}
+.top{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 40px;font-size:.95rem}
+.top strong{margin-right:auto}
+.lead{font-size:1.15rem}
+.button{display:inline-block;margin:6px 8px 6px 0;padding:10px 18px;border:1px solid var(--link);border-radius:8px;font-weight:600;text-decoration:none}
+.button.main{background:var(--link);color:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:14px 0}
+.card{padding:1.1rem 1.2rem;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.card h3{margin:0 0 8px}
+.card p:last-child{margin:0}
+pre{max-width:100%;overflow-x:auto;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:.9rem;line-height:1.5}
+@media (max-width:800px){.cards{grid-template-columns:1fr}}
+.flow{display:block;width:100%;height:auto;margin:18px 0 22px;font:600 16px system-ui,sans-serif;text-anchor:middle;fill:var(--fg)}
+.flow rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.flow .you rect{stroke:var(--link);stroke-width:2.5}
+.flow .loop{fill:none;stroke:var(--link);stroke-dasharray:3 5}
+.flow .who,.flow .label{font-size:13px;font-weight:400;fill:var(--muted)}
+.flow .go{fill:none;stroke:var(--link);stroke-width:2.5;stroke-dasharray:7 5;animation:flow 1.2s linear infinite}
+.flow marker path{fill:var(--link)}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion:reduce){.flow .go{animation:none;stroke-dasharray:none}}
+.flow:hover .go{animation-play-state:paused}
+@media (max-width:900px){.flow{display:none}}
+:root[data-mode=dark]{--bg:#10191e;--fg:#e2eaed;--muted:#a3b4bc;--line:#2c3b43;--link:#6fd0bc;--panel:#18242a;color-scheme:dark}
+:root[data-mode=light]{color-scheme:light dark;--bg:#fff;--fg:#182d38;--muted:#4d626d;--line:#d5dee2;--link:#165f52;--panel:#f4f7f8;color-scheme:light}
+html{scroll-padding-top:128px}
+.studio{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar,.choices,.modes,.values,.bar button{display:flex;align-items:center}
+.bar{max-width:1000px;margin:auto;padding:12px 20px;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.choices,.modes{gap:3px}
+.values{gap:14px}.blend{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted)}#blend{width:116px;margin:0;height:6px;appearance:none;border-radius:8px;cursor:pointer}#blend::-webkit-slider-thumb{appearance:none;border:2px solid var(--fg);width:16px;height:16px;border-radius:50%;background:var(--link);box-shadow:0 0 0 1px #10191e}#blend:focus-visible{outline:2px solid var(--link);outline-offset:8px}
+.bar button{font:500 13px system-ui,sans-serif;cursor:pointer;color:var(--muted);padding:8px 12px;gap:7px;background:none;border:1px solid transparent;border-radius:6px}
+.bar button[aria-pressed=true],.bar button:hover{color:var(--fg);background:var(--bg);border-color:var(--line)}
+.bar button:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.sw{background:var(--sw);width:12px;height:12px;border-radius:50%}
+#hex{font:600 14px ui-monospace,monospace;color:var(--link)}
+@media(max-width:932px){.values,.choices{width:100%;justify-content:space-between}.bar{padding:8px 12px;gap:5px}.bar button{font-size:12px;padding:7px 5px;gap:4px}.bar .sw{width:9px;height:9px}.choices{flex-wrap:wrap}.blend{font-size:0;gap:0}#blend{width:100px}.values{gap:6px}.bar .choices button{font-size:11px;padding:6px 3px}.bar .sw{width:8px;height:8px}}</style>
+</head>
+<body id="top">
+<div class="studio" role="region" aria-label="Preview controls">
+<div class="bar">
+<div class="choices" role="group" aria-label="Green">
+<button type="button" data-choice="0" style="--sw:#6fd0bc" aria-pressed="false"><span class="sw"></span>Live</button>
+<button type="button" data-choice="1" style="--sw:#69d572" aria-pressed="false"><span class="sw"></span>Softer</button>
+<button type="button" data-choice="2" style="--sw:#59da64" aria-pressed="true"><span class="sw"></span>Balanced</button>
+<button type="button" data-choice="3" style="--sw:#49de55" aria-pressed="false"><span class="sw"></span>Suggested</button>
+<button type="button" data-choice="4" style="--sw:#2beb38" aria-pressed="false"><span class="sw"></span>Brighter</button></div>
+<div class="values"><label class="blend">Adjust <input type="range" aria-label="Adjust green between shades" min="0" max="100" step="1" value="50" id="blend"></label><output id="hex" aria-live="polite">#59DA64</output>
+<div class="modes" role="group" aria-label="Theme"><button type="button" aria-pressed="true" data-theme="dark">Dark</button><button type="button" aria-pressed="false" data-theme="light">Light</button></div>
+</div>
+</div></div>
+<script>
+const palettes=[["Live","6fd0bc","165f52"],["Softer","69d572","247535"],["Balanced","59da64","1a742e"],["Suggested","49de55","107226"],["Brighter","2beb38","087719"]];
+let choice=2, theme='dark';
+const slider=document.querySelector('#blend');
+slider.oninput=()=>{choice=Number(slider.value)/25;set()};
+const set=()=>{
+ const slot=theme==='dark'?1:2, start=Math.floor(choice), end=Math.ceil(choice);
+ const rgb=i=>palettes[i][slot].match(/../g).map(s=>parseInt(s,16));
+ const a=rgb(start),b=rgb(end);
+ const hex='#'+a.map((n,i)=>Math.round(n+(b[i]-n)*(choice-start)).toString(16).padStart(2,'0')).join('').toUpperCase();
+ slider.value=String(choice*25);
+ slider.setAttribute('aria-valuetext',hex);
+ slider.style.background='linear-gradient(to right,'+palettes.map(p=>'#'+p[slot]).join(',')+')';
+ document.documentElement.dataset.mode=theme;
+ document.documentElement.style.setProperty('--link',hex);
+ document.querySelectorAll('[data-choice]').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===choice)); b.style.setProperty('--sw','#'+palettes[i][slot]);});
+ document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===theme)));
+ document.querySelector('#hex').textContent=hex;
+};
+document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{choice=Number(b.dataset.choice);set()});
+document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{theme=b.dataset.theme;set()});
+set();
+</script>
+<main>
+<nav class="top" aria-label="Main"><strong>Zazzles</strong><a href="#top" aria-current="page">Home</a> <a href="https://zazzcode.github.io/zazzles/samples.html">Sample reports</a> <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/README.md">Documentation</a> <a href="https://github.com/zazzcode/zazzles">GitHub</a></nav>
+<h1>Find and fix security problems in your application</h1>
+<p class="lead">Zazzles audits your dependencies, scans your code, and guides your coding agent through the fixes. It’s free and open source.</p>
+<p><a class="button main" href="#get-started">Get started</a><a class="button" href="https://zazzcode.github.io/zazzles/samples.html">See sample reports</a></p>
+
+<h2>Why Zazzles</h2>
+<p>If you ask a coding agent to “fix the security of this repository”, it decides by itself what to look at and when it is done. A second try can come to another result, or miss a place that calls the same code.</p>
+<p>Zazzles gives you and your agent evidence to work from: what was checked, what was found, what already protects the code, and what is still open. After a fix, you check again in the same way.</p>
+
+<h2>Three parts</h2>
+<p>Use them together, or run Dependency Audit and Code Scan on their own.</p>
+<div class="cards">
+<section class="card"><h3>Dependency Audit</h3>
+<p>Finds packages with known vulnerabilities, and versions of Node.js, Python and PHP that get no more security fixes. It can also propose what to upgrade.</p>
+<p>For npm, pnpm, Yarn, Python and Composer.</p>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/README.md">Dependency Audit guide</a></p></section>
+<section class="card"><h3>Code Scan</h3>
+<p>Finds weaknesses in your own code, such as SQL injection and cross-site scripting. It also finds security code smells and poor practices, such as a database query built by joining text. It reads the code and never runs it.</p>
+<p>For JavaScript, TypeScript, Python and PHP. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/detection-capabilities.md">What it detects</a> differs by language.</p>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/README.md">Code Scan guide</a></p></section>
+<section class="card"><h3>Remediation Framework</h3>
+<p>Turns a list of findings into reviewed fixes. It guides your own coding agent from a finding of Dependency Audit or Code Scan to a tested pull request, which another agent reviews and you approve.</p>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/README.md">How the agent works</a></p></section>
+</div>
+
+<h2>How Dependency Audit plans upgrades</h2>
+<ol>
+<li><strong>Which packages are vulnerable?</strong> Zazzles starts with your ecosystem’s audit tools, such as <code>npm audit</code> for Node.js, <code>pip-audit</code> for Python and <code>composer audit</code> for PHP.</li>
+<li><strong>What should you upgrade?</strong> Dependency Audit checks version constraints and runtime requirements. It can show when a lockfile refresh is enough, which packages to upgrade together and what blocks a fix.</li>
+<li><strong>Will your code need to change?</strong> Audit flags upgrades that may require refactoring. If a new version removes a function, the Remediation Framework helps your coding agent find the affected calls and plan how to update and test them.</li>
+</ol>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/guides/recommendations.md#read-the-proposed-change">How to review an upgrade plan</a></p>
+
+<h2>How Code Scan decides</h2>
+<ol>
+<li><strong>The scanner collects facts.</strong> It follows input from outside to a dangerous operation, such as a database query, and records the checks on the way and what it could not follow.</li>
+<li><strong>An inexpensive Decision Model answers questions about them,</strong> each with a fixed set of answers. For example: does this check stop an attack here? <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/decision-models.md">What a Decision Model is</a></li>
+<li><strong>The scanner sets the result.</strong> A question that stays open becomes “Review”. It never counts as safe.</li>
+</ol>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a result</a></p>
+
+<h2>From a finding to a fix</h2>
+<p><strong>Work through your security backlog instead of only adding to it.</strong> The Remediation Framework goes from a list of findings to pull requests that wait for your approval:</p>
+<svg class="flow" viewBox="0 0 960 270" role="img" aria-labelledby="flow-title">
+<title id="flow-title">Find, fix and test, open a pull request, review, your approval. Between review and approval is a loop: when the review finds problems, they are fixed and the new version is reviewed again.</title>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="loop" x="588" y="8" width="196" height="254" rx="14"/>
+<text class="label" x="686" y="27">Review and fix loop</text>
+<g><rect x="2" y="40" width="140" height="66" rx="8"/><text x="72" y="69">Find</text><text class="who" x="72" y="90">Audit and Code Scan</text></g>
+<path class="go" d="M146 73H190" marker-end="url(#tip)"/>
+<g><rect x="196" y="40" width="152" height="66" rx="8"/><text x="272" y="69">Fix and test</text><text class="who" x="272" y="90">your coding agent</text></g>
+<path class="go" d="M352 73H396" marker-end="url(#tip)"/>
+<g><rect x="402" y="40" width="136" height="66" rx="8"/><text x="470" y="69">Pull request</text><text class="who" x="470" y="90">one for each part</text></g>
+<path class="go" d="M542 73H598" marker-end="url(#tip)"/>
+<g><rect x="604" y="40" width="164" height="66" rx="8"/><text x="686" y="69">Review</text><text class="who" x="686" y="90">another agent</text></g>
+<path class="go" d="M772 73H816" marker-end="url(#tip)"/>
+<g class="you"><rect x="822" y="40" width="136" height="66" rx="8"/><text x="890" y="69">You approve</text><text class="who" x="890" y="90">and merge</text></g>
+<path class="go" d="M730 110V180" marker-end="url(#tip)"/>
+<path class="go" d="M642 184V114" marker-end="url(#tip)"/>
+<text class="label" x="686" y="142">problems?</text><text class="label" x="686" y="160">next round</text>
+<g><rect x="604" y="186" width="164" height="66" rx="8"/><text x="686" y="215">Fix the problems</text><text class="who" x="686" y="236">reviewer or first agent</text></g>
+</svg>
+<ol>
+<li><strong>Find.</strong> Dependency Audit and Code Scan list the findings.</li>
+<li><strong>Fix and test.</strong> Your coding agent fixes them and adds the tests that are missing.</li>
+<li><strong>Open a pull request.</strong> The agent opens a small one for each part of the work. It stays marked as a draft until you mark it ready.</li>
+<li><strong>Review and fix, in a loop.</strong> Another agent reviews the change. The reviewer or the first agent fixes the problems. Then an agent that did not make those fixes reviews the new version, for at most four rounds.</li>
+<li><strong>Approve.</strong> Once the review passes, the pull request waits for you. You decide what to merge.</li>
+</ol>
+<p>Each pull request says what is fixed, what is still open and why. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/shared/pull-requests.md#have-every-change-reviewed">How the review loop works</a></p>
+<p>Both kinds of findings follow these steps, and each has rules of its own:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Found by</th><th scope="col">What the agent does</th><th scope="col">How the fix is checked</th></tr></thead>
+<tbody>
+<tr><th scope="row">Dependency Audit</th><td>Upgrades old versions of Node.js, Python or PHP first, then packages. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/audit/README.md">Rules for packages</a></td><td>The application’s tests run before and after, and Audit runs again</td></tr>
+<tr><th scope="row">Code Scan</th><td>Repairs the weak code and checks every place that calls it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/scan/README.md">Rules for your own code</a></td><td>A test that fails on the old code and passes on the new code, and a new scan</td></tr>
+</tbody></table></div>
+<p>The framework fixes packages in npm, pnpm, Yarn 1 and 4, Python and PHP projects, and code in JavaScript, TypeScript, Python and PHP. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/README.md#when-these-rules-do-not-apply-in-full">Limits</a></p>
+
+<h2 id="get-started">Get started</h2>
+<p>You need macOS or Linux, Git and Go 1.27.2 or newer. Start with an audit of your packages.</p>
+<h3>1. Build Dependency Audit</h3>
+<pre><code>git clone https://github.com/zazzcode/zazzles.git
+cd zazzles
+CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
+./bin/audit tools</code></pre>
+<p>The last command shows which package tools Audit can find. You only need the ones for your project. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/install-tools.md">Install the tools</a></p>
+<h3>2. Audit your application</h3>
+<p>Save the results in a new folder outside your application, and use another new folder for each audit.</p>
+<pre><code>TARGET=/path/to/application
+./bin/audit run --target "$TARGET" --out "$HOME/zazzles-evidence/my-app/audit" \
+  --no-input --remediation-facts</code></pre>
+<p>Then open <code>report.html</code> in the results folder. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/README.md#first-steps">Your first audit</a></p>
+<h3>3. Scan your code</h3>
+<p>Code Scan also needs a C compiler. It can ask a Decision Model to judge what it found. That sends parts of your source to the provider, and the provider charges for it. Without a model nothing is sent, and more results stay open for you to review.</p>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/getting-started.md">Set up Code Scan</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/decision-models.md">Choose a model</a></p>
+<h3>4. Fix what was found</h3>
+<p>Install the Remediation Framework in your application’s repository, and let your coding agent follow it. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/agent/installing.md">Install it step by step</a></p>
+
+<h2>See what it finds</h2>
+<p>We ran Zazzles on applications that are vulnerable on purpose. You can open every report, and compare Code Scan with four other scanners.</p>
+<p><a href="https://zazzcode.github.io/zazzles/samples.html">Sample reports</a> · <a href="https://zazzcode.github.io/zazzles/samples.html#comparison">Comparison with other scanners</a></p>
+
+<h2>Where we are going</h2>
+<ul>
+<li>Extend Dependency Audit and the Remediation Framework to generate pull requests that remediate newly disclosed zero-day vulnerabilities before a patch is available.</li>
+<li>Make poorly maintained applications and services more secure.</li>
+<li>Report more true positives and fewer false positives than traditional SAST tools.</li>
+<li>Detect more types of vulnerabilities, including missing or ineffective authorization checks.</li>
+<li>Flag more code smells and poor coding practices, including those unrelated to security.</li>
+<li>Support more programming languages.</li>
+<li>Extend our analysis to new frameworks and databases without adding custom code or rule packs.</li>
+</ul>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/.zazz/project/implementation-plan.md">Plan and status</a></p>
+
+<h2>Learn more</h2>
+<ul>
+<li><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/README.md">All documentation</a></li>
+<li><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/philosophy.md">How we think about fixing code</a></li>
+<li><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/automation.md">Run Zazzles in CI or on a schedule</a></li>
+<li><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/contributing.md">Contribute</a></li>
+</ul>
+<p class="note">Zazzles is licensed under the <a href="https://github.com/zazzcode/zazzles/blob/stage/LICENSE">GNU General Public License v3.0</a>.</p>
+</main>
+</body>
+</html>

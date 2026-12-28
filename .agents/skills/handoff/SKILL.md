@@ -5,7 +5,12 @@ description: "Create or update platform-neutral handoff documents for agents and
 
 # Handoff
 
-Use this skill when a user asks for a handoff document, continuation note, stale-session summary, issue catalog for another agent, next-session brief, or any artifact meant to help another agent or developer resume work.
+## Purpose and scope
+
+Help a person or agent resume work from a private handoff, continuation
+note or issue catalog. Record the current state, unresolved decisions and
+next steps. Link durable records. Never commit the handoff or treat it as
+authorization to act.
 
 ## Core Rules
 

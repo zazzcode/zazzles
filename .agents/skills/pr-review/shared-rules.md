@@ -15,19 +15,15 @@ pre-existing siblings also break), state clearly which part is in-scope (the new
 pre-existing pattern). Do not ask the PR author to fix code they did not touch — that belongs in a separate cleanup
 task.
 
-The integration branch is always green. Every PR targets the integration branch that `AGENTS.md` names, or its parent in a
-stack, and CI blocks merge unless all tests pass — so the integration branch cannot carry a pre-existing test failure. If a test fails on the PR
-branch, this branch introduced it: either in the failing test directly, or via a change to a shared dependency
-(fixture, import, config, sproc) the test exercises. Do not dismiss a failure as "pre-existing" or "unrelated" without
-proving this branch did not cause it. (Branches that only receive release
-promotion are not feature-PR targets and never enter a PR's review scope.)
+Use the PR's actual base, including a parent in a stack. Treat a failure as
+introduced by this change until a comparison proves otherwise. Check shared
+dependencies even if the failing file is untouched. Report any baseline failure.
 
 ## Review Priorities — Finding Sizing
 
 Lead with actionable findings, not a summary. Tag **every** finding with the team's geological sizing analogy. The tag
 encodes the finding's **severity, importance, impact, and blast radius**, and draws a sharp line: a finding either
-**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). The project is young, so it
-takes on no review debt: everything but sand is fixed in the same pull request (owner, 2026-12-17). Largest → smallest:
+**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). For a disputed finding, preserve the block until the owner accepts an evidence-backed rejection.
 
 - **`[boulder]`** — critical: data loss, security vulnerability, production outage, or a broken core flow; large blast
   radius. **Must be fixed to gain approval.**
@@ -48,11 +44,9 @@ When in doubt between pebble and sand, name the cost; if there is none, it is sa
 
 **Not a finding: an extension.** When a reviewer sees an obvious extension or enhancement that goes beyond the PR's scope
 (a new form, framework or capability the change was not meant to cover), it is not sized. List it apart from the findings
-as a proposed GitHub issue: type Feature, label `enhancement` plus the area label, with the case, a small checked example,
-what happens today, what should happen, and a proposed general approach. A defect of the change itself is never moved to
-an issue. The reviewer does not create the issue: the author's lead creates it before the pull request is called ready and
-links it on the pull request. It is written to be picked up after the release by someone who has not read this pull
-request.
+as a proposed issue with the case, checked example, current and expected behavior
+and a general approach. The lead follows the project's tracker rules. Never
+move a defect of this PR to an extension.
 
 **Sizing spans axes — escalate when one finding hits more than one.** The tags above name a finding's worst *single*
 dimension, but a defect often lives on several at once: a standards violation that is *also* a performance regression
@@ -62,7 +56,8 @@ dimensions pull in the same direction — the finding is rarely a `[pebble]`, an
 signals the implementation *strategy* is wrong, not just a line. Findings like that need a rethink of the approach
 rather than a local patch; say so explicitly and raise them early, before the structure is settled.
 
-Only include findings with a concrete remediation path. Avoid vague comments such as "consider refactoring" unless the
+For blockers, specify the observable result that would resolve the problem.
+A reviewer can suggest an approach. The fixer chooses the implementation. Avoid vague comments such as "consider refactoring" unless the
 current code creates a real review or maintenance problem. Prefer silence over a low-confidence `[sand]`.
 
 ## Security, Data, And Operations
@@ -88,32 +83,30 @@ Use the standard code-review shape:
 1. Verification performed or not performed.
 1. Proposed extensions, after the findings, never sized.
 
-**Emit every finding as its own copy-paste-able code block** so a reviewer can drop it straight into a PR comment
-unedited. **Each block MUST start with the size-importance tag** (`[boulder]` / `[rock]` / `[pebble]` / `[sand]`),
-followed by the `file:line` and a one-line problem statement, then the why (cite the standard when the finding is
-policy-based) and a concrete fix:
+Use one self-contained code block per finding. Put size first and assign a stable
+ID within the PR using pass, axis and sequence. Keep the same ID when citing
+that finding later. A new related finding gets its own ID and refers back.
+For an advisory review use a distinct review label in place of the pass.
 
 ```text
-[rock] backend/src/foo/bar.py:42 — <one-line problem statement>
-Why: <impact + which standard it violates; cite the index.yaml entry / standard filename>
-Fix: <concrete suggested change>
+[rock] P1-Spec-1 exports.go:42 — a comma in a name splits a column
+Why: the two-column contract breaks for "Lee, Pat".
+Check: read it back and expect two fields with the name intact.
+Suggestion: quote every field.
 ```
 
-Rules for the blocks:
-
-- The size tag is always the first token of the block — no prose before it.
-- Keep each block self-contained (no cross-references like "same as above") so it survives being pasted in isolation.
-- One finding per block; do not bundle multiple issues under one tag.
-
-Each finding must include: the leading size tag, a concise title, a file/line reference when available, why it matters,
-and a suggested remediation.
+Name the evidence, impact, location when available and applicable rule.
+Describe a failing example or missing proof and how to check the result.
+The suggestion is optional. Separate preferences as `[sand]` and proposed
+extensions as unsized ideas. An alternative that meets the requirement
+does not reopen a finding just because it differs from the suggestion.
 
 If there are no findings, say so clearly and mention residual risk or tests not run.
 
 ## Boundaries
 
 - Do not approve or merge.
-- Do not rewrite the PR unless the user asks for fixes.
+- Stay read-only for this PR. Return fix requests to the lead for a non-reviewer.
 - Do not block on missing context if the diff can still be reviewed honestly; state the assumption.
 - Do not pad the review with style nits. Prefer silence over low-confidence criticism.
 - Do not require more tests by default. Require better evidence where the current evidence does not prove the behavior.

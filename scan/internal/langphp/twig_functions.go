@@ -17,7 +17,8 @@ import (
 // Symfony bridge functions and app: https://symfony.com/doc/6.4/reference/twig_reference.html
 // Extension parameters and safe markup: https://twig.symfony.com/doc/3.x/advanced.html
 // Template compilation: https://twig.symfony.com/doc/3.x/functions/template_from_string.html
-func (t *twigScope) apply(kind, name string, args []phpValue, at analysis.Evidence) twigResult {
+func (t *twigScope) apply(node *twigNode, args []phpValue, at analysis.Evidence) twigResult {
+	kind, name, nodes := node.kind, node.text, node.args
 	if extension, ok := t.flow.twigExtensions()[kind+":"+name]; ok {
 		return t.extensionCall(extension, args, at)
 	}
@@ -66,10 +67,18 @@ func (t *twigScope) apply(kind, name string, args []phpValue, at analysis.Eviden
 		case "include", "source":
 			if name == "include" && len(args) > 0 {
 				vars := t.vars
+				var added map[string]phpValue
 				if len(args) > 1 {
-					vars = phpJoinProps(vars, args[1].fields)
+					added = args[1].fields
+					vars = phpJoinProps(vars, added)
 				}
-				t.include(args[0], vars, at)
+				whole := len(nodes) < 2
+				if !whole {
+					_, whole = twigMapNames(nodes[1])
+				}
+				t.includes++
+				t.included = t.include(args[0], vars, added, whole, at)
+				t.forget(slices.Collect(maps.Keys(t.included.assigned))) // the child shares the names
 			} else {
 				t.templateGap(at, "Twig source or template name is unresolved")
 			}
@@ -258,6 +267,51 @@ func (f *phpFlow) twigExtensions() map[string]twigExtension {
 				})
 			}
 		}
+	}
+	return out
+}
+
+// twigDeclared returns the functions and the filters that the classes of the
+// project declare, as "function:name". One without a readable name can be any,
+// and so can one of a class that the project derives from the class of Twig.
+func (s *phpSet) twigDeclared() map[string]bool {
+	if s.twig.declared != nil {
+		return s.twig.declared
+	}
+	out, index := map[string]bool{}, s.classIndex()
+	s.twig.declared = out
+	for _, file := range s.files {
+		m := s.modules[file]
+		if m == nil {
+			continue
+		}
+		phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
+			var name *sitter.Node
+			switch n.Kind() {
+			case "base_clause":
+			case "attribute":
+				if args := phpField(n, "parameters"); args != nil {
+					name = firstNamedChild(firstNamedChild(args))
+				}
+			case "object_creation_expression":
+				if args := phpNewArguments(n); len(args) > 0 {
+					name = args[0]
+				}
+			default:
+				return
+			}
+			class := firstNamedChild(n)
+			if class == nil {
+				return
+			}
+			text, _ := phpStringLiteral(m, name)
+			switch strings.ToLower(index.qualify(m, phpText(m, class), class.StartByte())) {
+			case `twig\twigfunction`, `twig\attribute\astwigfunction`, "twig_simplefunction", "twig_function":
+				out["function:"+text] = true
+			case `twig\twigfilter`, `twig\attribute\astwigfilter`, "twig_simplefilter", "twig_filter":
+				out["filter:"+text] = true
+			}
+		})
 	}
 	return out
 }

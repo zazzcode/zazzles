@@ -5,11 +5,12 @@ description: "Write or revise an initiative’s implementation plan. Sequence sl
 
 # Implementation planner
 
-## Why we need this
+## Purpose and scope
 
-A set of detailed specifications can still leave a reader wondering why the work matters,
-which change comes first or whether the system works between merges. Give the owner one
-entry point for those decisions and each implementer a bounded contract.
+Turn an agreed outcome into an ordered plan of deliverables, dependencies
+and combined checks. An accepted proposal can lead directly to a plan.
+Use the initiative index for navigation and each spec for its acceptance
+criteria. A plan alone grants no implementation or publication authority.
 
 ## Choose the right scope
 
@@ -22,7 +23,11 @@ A phase can group slices. Link the specification for each deliverable and name a
 contracts if the repository allows several to share a review. Link any milestone
 assignments from the roadmap. A shared target date determines no review boundary.
 
-- For long-lived product direction use `feature-doc-builder` when available.
+- Start from the existing project direction or accepted proposal. Only use
+  `feature-doc-builder` for an explicitly requested or maintained capability
+  document. An initiative and its specs need no separate feature document.
+  If intent is unclear, discuss the user, desired outcome and boundaries
+  with the owner before sequencing. Link any unresolved design choice to a proposal.
 - For one bounded specification use `spec-builder` directly. For a requested set, use
   `spec-builder` for **each** full specification and keep shared decisions here.
 - Planning alone MUST NOT start implementation, change product files or authorize publication.

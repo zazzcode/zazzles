@@ -74,13 +74,16 @@ Please create the review worktree for me and tell me exactly what to run next.
 
 ## Human Command Examples
 
+Choose one operation. Set `BASE` to the approved ref for creation. Run a removal
+only with branch preservation for requested cleanup after the [safety checks](SKILL.md#safety-checks).
+
 From the repo container:
 
 ```bash
 wt -C .bare list
-wt -C .bare switch --create feature-rbac
+wt -C .bare switch --create feature-rbac --base "${BASE:?confirm the base}"
 wt -C .bare switch proposal-role-management-options
-wt -C .bare remove feature-rbac
+wt -C .bare remove --no-delete-branch feature-rbac
 ```
 
 From inside a sibling worktree:
@@ -88,7 +91,7 @@ From inside a sibling worktree:
 ```bash
 wt -C ../.bare list
 wt -C ../.bare switch pr:123
-wt -C ../.bare remove feature-rbac
+wt -C ../.bare remove --no-delete-branch feature-rbac
 ```
 
 For PR review from the repo container:
@@ -96,7 +99,7 @@ For PR review from the repo container:
 ```bash
 wt -C .bare switch pr:193
 # run repo-specific validation
-wt -C .bare remove <branch-name>
+wt -C .bare remove --no-delete-branch <branch-name>
 ```
 
 ## Output
@@ -111,6 +114,5 @@ The skill should produce:
 
 - The methodology requires worktrees even when a repo does not use Zazz Board.
 - The methodology does not require Worktrunk, but this skill does.
-- In the Worktrunk-based workflow used by this skill, ignored local files needed to run the program in the worktree are carried over as part of the worktree setup flow.
-- For day-to-day Worktrunk commands, see [docs/terminal-cheat-sheet.md](../../../.zazz/docs/terminal-cheat-sheet.md#worktrees-with-worktrunk).
-- For the full worktree operating model, see [docs/worktree-setup.md](../../../.zazz/docs/worktree-setup.md).
+- Verify required local files and hooks in the new checkout. Ignored files may be absent.
+- See the bundled [commands](SKILL.md#command-guidance) and [operation guide](references/modes.md).

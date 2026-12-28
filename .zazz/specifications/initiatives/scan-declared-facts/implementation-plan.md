@@ -26,6 +26,7 @@ has the differences. Every name that the plan **proposes** is marked as new.
 - [Phase 4 · The first libraries in three language groups](#phase-4--the-first-libraries-in-three-language-groups)
 - [Outlines](#outlines)
 - [Findings metrics](#findings-metrics)
+- [Centralization](#centralization)
 - [The trial](#the-trial)
 - [Specifications to write](#specifications-to-write)
 - [Pull requests](#pull-requests)
@@ -37,8 +38,19 @@ has the differences. Every name that the plan **proposes** is marked as new.
 
 ## Why we need this
 
-The owner's words, 2026-12-28: "We want to implement this new piece of our scan solution to
-increase true positive findings and reduce false positives."
+**The purpose, in the owner's words, 2026-12-28:** "I also do not want any library or function
+names hard coded — this is what we built this [for]", and "the idea was to centralize 'names' for
+functions and libraries in the Go data structure instead of scattered through the code." And on
+the layout: "we would have a file (Go data structure) for each language."
+
+So the initiative has two measures, in this order:
+
+1. **Centralization.** The names of libraries, frameworks and builtins leave the code of the
+   readers and stand in one table, bound by where a name comes from.
+   [The centralization metric](#centralization) counts it.
+2. **The findings.** They must hold or improve. The owner's first words: "We want to implement
+   this new piece of our scan solution to increase true positive findings and reduce false
+   positives." [The findings metrics](#findings-metrics) count them.
 
 Code Scan meets names of code that it does not read: a function of a package, a filter of a
 template engine, a builtin of the language. A result depends on what that code does. Today each
@@ -203,8 +215,103 @@ fewer records in Review is not a rule of the core: the core is not built to move
 
 ## Deferred
 
-Nothing here is built until the baseline of 09, or a later measurement, shows that it is worth
-its work. Each keeps its number, its file and its branch name.
+Nothing here is built until the owner starts it. Each deferred contract keeps its number, its
+file and its branch name. The first plan ordered them by what they move in the findings. The
+purpose is centralization, so this section orders them first as a migration.
+
+### The migration roadmap
+
+Ordered by names that leave the readers for each pull request, and by risk. The counts are the
+occurrences of the inventory, so they are upper bounds: no table moves as a whole, and each name
+is classified again.
+
+| Step | What moves | Names, as occurrences | Risk | Contract |
+| --- | --- | ---: | --- | --- |
+| Core | 33 PHP builtins that credit: 6 rows in 01, 27 in 08b | 33 names. They leave the reader only with decision 45 and R1 | Low | 01, 08 |
+| R1 | The same 33 names at the other places of the PHP reader, and the slot by name, so that the fallback arms go | 105 occurrences in 12 files today | Low. No new credit | New, 18 |
+| R2 | **The kind `operation`, for one reader and one family:** the command calls of Python. [The reasons](#the-first-step-after-the-core-the-kind-operation) are below | 28 names of one table. All 28 leave the reader | Low. An adding row cannot credit, and it needs no version. The check is that no record differs | New, 19 |
+| R2b | The other operations of Python, and those of PHP | About 218 and 295 | Low, for the same reason. PHP uses the proof of 07 | New, 20 |
+| R3 | The operations of JavaScript and TypeScript | 437 | Low for a function of a module. Higher for a method name, which is bound by where its receiver comes from. It needs the origin function of 10 | 10, then new, 21 |
+| R4 | The operations of Java | 28 | Low | New, 22 |
+| R5 | The crediting names of JavaScript | 289: `independent` 116, `carries` 73, checks and exits 69, `encodes` 17, `settled` 14 | Medium. A wrong row credits. 56 of the 116 are `jsIndependentResults`, which no kind means | 11, 15, 16 |
+| R6 | The crediting names of Python | 166: `carries` 99, checks and exits 36, `settled` 16, `independent` 10, `encodes` 5 | Medium | 14 |
+| R7 | The Twig names | 67 | Medium. It needs the lock-file proof, the package step and the version step | 04, 05, 06 |
+| R8 | Render calls and trusted markup, in three readers | 85 and 27 | Medium. They change findings: new records, and `raw` in place of a wrong credit | 12, 13 |
+| R9 | The shared table of path transformations | 28 | Medium. Shared code of every path record | 16 |
+| R10 | The other crediting names of PHP: `stops`, `settled`, the rest of `carries` | About 95 | Medium | New |
+
+- **`operation` is the largest group: 1,008 of the 1,849 occurrences.** The proposal moved it
+  "last or never", because it moves no finding. Under the owner's purpose it comes first after
+  the core, one family at a time.
+- **The rule of 02 holds from the core on.** The roadmap only removes what is there.
+- **Each step reports C1, C2 and C3** of [the centralization metric](#centralization), and its
+  findings checkpoint.
+
+### The first step after the core: the kind `operation`
+
+The owner describes the long-term value as "language specific library and function detection so
+these items will be identified and as needed sent to the judge". That is what the adding kinds
+do: a row makes a call of a library a record of a family, and the record is then judged. They
+are the larger group: 1,120 of the 1,849 occurrences only add a record, and `operation` alone has
+1,008. The proposal said that operations "move last or never", because moving them changes no
+finding. Measured against the owner's purpose that order is wrong.
+
+**The recommendation: the first deliverable after the core is the kind `operation`, for the
+command calls of Python.** It is R2 of the roadmap.
+
+| For | The evidence |
+| --- | --- |
+| The names are a table already | `pythonCommandOps` in `scan/internal/langpy/command.go` maps 28 qualified names, such as `subprocess.run` and `os.system`, to a contract constant of `analysispacks`, a parameter name and one flag. That is the shape of a row: a symbol, a contract as a constant, an operand slot |
+| The whole table can leave the reader | Three places read it: two in `command.go` and one in `dangerous_calls.go`. When they ask the lookup, no name of a command call stands in the Python reader. C2 is 0 for all 28 |
+| The binding exists | The Python reader resolves a name through its imports (`qualifiedRaw`), and `nameAt` checks the scope since #781. The proof is `import`, and for a module of the standard library the row is a row of the language |
+| A wrong row cannot hide a weakness | An adding row needs no version, no source and no check against the library. It gives a record, and the model judges it |
+| It shows the owner's value end to end | One new row for one more process call gives a record that is sent to the judge, with no code in a reader |
+| The contracts stay | The 91 operation contracts in `analysispacks` do not move. A row names one as a constant, so a rename breaks the build |
+
+**What it needs.** The kind `operation` with its fields for the family, the contract and the
+operand. The slot by parameter name. One fact that the table has today and a row has no field
+for: whether the operand is a command string for a shell or a list of arguments. That is a field
+of the kind, the same for PHP and JavaScript. The origin function of Python for a call, which is
+the first part of 14. The field `Module` in the reference and in the key. The rows file
+`declared_facts_python.go`. And the proof that no record differs: `TestCompareApplications` with
+its equal mode, on the Python samples.
+
+**What speaks against it, and how the plan answers.**
+
+| Against | Answer |
+| --- | --- |
+| The names of operations stand at 207 places, and each reader reads the arguments in its own way | So the step is one reader and one family, where the names are one table. It is not "all operations". Each later family is a step of its own |
+| Many names of JavaScript are method names, such as `findOne` and `readFile`, that are recognized on a receiver and not by an import | They need the proof of where the receiver comes from. For a package the proposal's answer is one row for the whole package, with the model's answer for the method. That is R3, and it is not first |
+| It moves no finding | True, and it is the acceptance check: no record differs. The gain is the first measure, and the next library call costs one row |
+| A list of the forms of a driver found 0 of 30 on other code | A row names one symbol with its origin. It never describes a form of code. The package row and the closed question cover what no symbol row names |
+
+**The general rule stays first.** SQL is found by its statement text and needs no row. A package
+that the scanner does not know still gets the closed question to the model
+(`named_operation.go`), and the calls that were not followed still get theirs
+(`unread_calls.go`). A row is the known answer for a name. It is never a condition for finding a
+weakness: without a row the record or the gap is still there. `storePackages` in
+`scan/internal/langjs/package_origin.go` is the model: one entry for a package, and the model
+says what the call does.
+
+### How far this design can go
+
+"No hard-coded names" has a limit with the ten kinds. The inventory counted 3,492 occurrences of
+names in the readers and the shared code.
+
+| Names | Occurrences | Can they be rows? | What would move them |
+| --- | ---: | --- | --- |
+| The nine kinds, where a name means what its kind means | About 1,600 of 1,849 | Yes | The roadmap above |
+| Names inside the nine kinds that mean something else: what a check accepts (41 of 51 places of that group), `jsIndependentResults` (56 names), `conversionCallees` (6), `phpTextFunctions` (41), a function that changes its argument, and the 10 PHP names that stay | About 250 | No. No kind states what they mean | A new kind for each meaning, decided once for every language. Or the model: what a check accepts is a question for the decision model today |
+| Inputs, entries, access rules and data models of frameworks | 957 | No. The proposal leaves them as code: each kind of entry brings its input in its own way | New kinds for an entry, an input, an access rule and a model. That is a design of its own, and the largest open part of the purpose |
+| Words of a language itself and of public standards | 686 | They are no library names: a header name, a method of the language | They stay with the readers |
+
+So this design can centralize about 1,600 of 3,492 occurrences, a little under half. The 957
+names of frameworks need a further design. For names that no row holds, the general method is
+the decision model: it answers today for an operation that is known by its name only, and arm M
+of [the trial](#the-trial) would measure whether a model that reads the source of the called
+function can replace rows. That works only where the source of the package is there to read.
+
+### The deferred contracts, and what reopens each
 
 | Deliverable | Why it is deferred | The measurement that reopens it |
 | --- | --- | --- |
@@ -220,6 +327,26 @@ its work. Each keeps its number, its file and its branch name.
 | Arm M of the trial | It is a trial of the Twig rows | 04 is built. The owner has approved its requests |
 
 ## What the owner gets, and when
+
+**Both measures, for each deliverable of the core.** The names are the 33 PHP builtins. Measured
+at `fb85dfe7b`: each of the 33 stands as a quoted string in the PHP reader, 105 times in 12
+files, and 4 of them also in the shared `php_effects.go`.
+
+| After | Names in the table | Names that left the code of a reader | Findings |
+| --- | --- | --- | --- |
+| 09 | 0 | 0. It makes the count | The baseline |
+| 07 | 0 | 0. It adds the proof of where a name comes from | Records move as the classes of the contract say |
+| 01 | 6 rows of `encodes`, in `declared_facts_php.go` | 0. No reader asks the table yet | None |
+| 02 | 6 | 0. From this day no new name may be added to a reader: a new name that credits is a row | None |
+| 03 | 6 | 0 | None |
+| 08a | 6 | **0 of 6.** The reader asks the table for the credit, but each name still stands in the `switch` of `callValues`, to select the saved word and to answer a call with a named argument | The two repairs of `strip_tags` |
+| 08b | 33 rows | **0 of 33 leave the PHP reader.** 4 names leave the shared `php_effects.go`. The credit of all 33 comes from the table | The repair of the hashes |
+
+**This is the honest state of the core against the purpose.** After 08b the table is the one
+place that decides whether one of the 33 names credits, and every row has a recorded check. But
+no name has left the reader's code, and a new PHP encoder would still need an arm in the reader.
+[What it takes for the names to leave](#what-it-takes-for-a-name-to-leave-a-reader) is below, and
+[decision 45](#decisions-for-the-owner) asks whether the core shall do it.
 
 **What the core delivers.**
 
@@ -334,6 +461,7 @@ checked them again at `fb85dfe7b`, with scoped `rg` on declarations.
 | The proposal says | In this checkout | What the plan does |
 | --- | --- | --- |
 | The initiative directory is `initiatives/declared-facts/`, and the plan is moved into it | The owner named the directory `initiatives/scan-declared-facts/` | This directory. A specification writes this path, never the proposal's |
+| One rows file for each package family: `declared_facts_php_builtins.go`, `declared_facts_php_twig.go`, `declared_facts_js_express.go` | The owner decided on 2026-12-28: one rows file for each language | `declared_facts_php.go`, `declared_facts_js.go`, `declared_facts_python.go`, `declared_facts_java.go` ([S1](#s1--the-types)) |
 | The contract of slice 1 is `01-table-and-lock-proof.md` | Slice 1 is four deliverables here | [The names](#specifications-to-write) are those of this plan |
 | `twigMarkupFunctions`, `callWrite`, `twigCombined`, `twigWrite` in `twig_write.go`; `twigRender`, `twigField` and `settle` in `twig.go`; `twigLayout` with `output`, `loop`, `block`, `other`; `twigFrame.end`; `twigDeclared`; `symfonyProject.requires`; `phpTextFunctions` | All exist on `stage`, with the meaning that the proposal gives. `callWrite` reads `t.flow.symfony.requires`. `twigDeclared` is a method of `phpSet` | No change |
 | "`Foundation` in `internal/sensitivefields/load.go`" builds its list once with `sync.OnceValue` | True. `Foundation` is a variable that holds the function, not a declared function | A specification cites the variable |
@@ -366,6 +494,8 @@ needs now. The tables after it are unchanged, so that every number keeps its que
 | Decision | Answer |
 | --- | --- |
 | The format | Typed rows in Go. The owner, 2026-12-27 |
+| The purpose and the first measure | Centralization: no library or function name hard coded in a reader. The owner, 2026-12-28 |
+| One rows file for each language | The owner, 2026-12-28: "we would have a file (Go data structure) for each language". [S1](#s1--the-types) has the layout |
 | The core in place of the first plan | The owner, 2026-12-28: "I'm good with your recommendations". This answers 4 and 19: the proposal's slice 1 is not the first thing to build, and 07 comes before 01, after 09 |
 | 10, 18, 27 · Paid measurement | Yes, for `gemini-decision-1` within this initiative. The owner, 2026-12-28: "we can loosen this to determine the possible benefit", and "the cost for paid scan with the decision model is very cheap if we are more accurate and identify more vulnerabilities". Another provider or model still needs approval. Arm M of decision 10 waits for 04 |
 
@@ -390,6 +520,7 @@ needs now. The tables after it are unchanged, so that every number keeps its que
 | 37 | Does a project's global function with the name of a builtin win and get read? | Yes | 07 |
 | 38 | Is the table of context words of contract 01 the meaning of the check? | Yes | 01 |
 | 39 | Is "a row of the language applies at any PHP version" an accepted limit? | Yes, with an issue | 01, 08 |
+| 45 | Shall the names leave the PHP reader in the core, which means that the row says what the reader saves, in place of 29 selectors in the `switch`? | Yes. It is the purpose. It reverses the recommendation on 22 | 08 |
 | 44 | May a hash with a named `binary: true` keep today's wrong credit, and the 33 entries stay listed with a note? | Yes, with an issue | 08 |
 | 31 | May a marked case cut from a sample be a test fixture, and from which samples? | Yes: the MIT and Apache samples and DVWA. No: vuln-symfony and vuln-django-play-plus ([the licences](#the-licences-of-the-samples)) | The cases of 09, 07 and 08 |
 | 40 | Is the list of judged scans of contract 09 confirmed? | Yes | 09 |
@@ -398,7 +529,7 @@ needs now. The tables after it are unchanged, so that every number keeps its que
 | 35 | Which meaning of "fewer false positives" is the goal? | Both, reported apart. The second needs about 82 hand labels by the evaluator, once, at the baseline | The second meaning in the reports of 09. Nothing else |
 | 41 | Shall rule 3 ask for a record of the class "a credit with proof" in each group? | Not for the core | Nothing in the core |
 
-That is 24 decisions. 20 of them block a deliverable of the core.
+That is 25 decisions. 21 of them block a deliverable of the core. A yes to 45 is a no to 22.
 
 **Not needed in the core.** Each waits with its deferred deliverable: 2, 3 and 5 with 04, because
 the core has no row of a package and its first kind is `encodes`. 7, 8, 9 and 20 with 04 to 06.
@@ -475,6 +606,7 @@ allowed excerpts of the samples in the tests.
 | 41 | Rule 3 of the pass rule can pass when gaps fall and no record moved toward Protected. Shall it also ask for one record of the class "a credit with proof" in each language group? | No, for the core: it is not built to move that number. Decide it again when a deferred deliverable is reopened | Nothing in the core | The core cannot pass rule 3 outside PHP |
 | 42 | Shall `input_helper_unresolved` join the four gap kinds of the census? | Yes. It names a call that receives the value before its use | 09 | It is counted apart, in no rule |
 | 43 | Who is the evaluator that reads the keys? | A separate Opus agent that the lead starts for each judged checkpoint, with no access to the builders' drafts | 09 | The lead names another |
+| 45 | With the selectors of decision 22, no name leaves the PHP reader in the core. Shall the row say what the reader saves, so that the 29 arms go? For `encodes` that is one field: the function encodes, or it removes. For `independent` the saved word follows the class, and then `crc32` is saved as `numeric` and not as `non_content` | Yes. The owner's purpose is that no function name is hard coded, and the field is a fact about the function that holds in every language. The records whose saved word changes are listed, and the owner accepts the list | 08 | The 29 names stay in the `switch` as selectors. The centralization metric of the core then reads 0 of 33 |
 | 44 | A hash with `binary: true` written by name keeps the wrong credit of today after 08, and the entries of the 33 names stay on the list with a note, until a slot by name is built. Accept? | Yes, with an issue. Both follow from the rule that no right credit is lost | 08 | 08 builds the reading of a named argument first |
 
 **Why decision 15 is asked.** The proposed text of the list says: "No place is added, and no name
@@ -523,6 +655,25 @@ saved types. A deliverable builds only the part that its rows use
 | `DescribeDeclaredFact(entry)`, which gives what the row states, what was checked, and whether this build has the row | `scan/internal/analysispacks` | 03 | The words of the report line |
 | `FactIndependent`, `FactCarries`, `ResultClass` with four classes, the field `Class` | `scan/internal/analysispacks` | 08 | The two other kinds of the PHP builtins |
 | The constant of the summary's `version` | `scan/internal/analysispacks` | 08 | 08 is the first writer |
+
+**The files. Decided by the owner on 2026-12-28:** "we would have a file (Go data structure) for
+each language."
+
+| File in `scan/internal/analysispacks` | Content |
+| --- | --- |
+| `declared_facts.go` | The shared types, the kinds and the lookup |
+| `declared_facts_php.go` | Every row of PHP. Built in 01 |
+| `declared_facts_js.go` | Every row of JavaScript and TypeScript: they use the same packages |
+| `declared_facts_python.go` | Every row of Python |
+| `declared_facts_java.go` | Every row of Java |
+
+- Inside a language file the rows stand under comment headings: the language's own library
+  first, then one heading for each package.
+- A language file is split by package family only when it passes 750 lines, the end of the
+  review range for a Go file ([file size thresholds](../../../standards/code-structure.md#2-file-size-thresholds)),
+  and only with the owner's approval.
+- The proposal's file names by package family, such as `declared_facts_php_builtins.go` and
+  `declared_facts_php_twig.go`, are superseded.
 
 **Not built in the core:** `ProofImport`, `ProofLocked`, `Credits`, `CheckSource`, every name of
 the deferred design below, and `ClassRandom`.
@@ -779,6 +930,12 @@ by its name outside `callValues` and `guards.go`: in `authorization_guards.go`,
 each, and 07 does not bind them: 07 files an issue for them. The reader's own reading of the
 flags of `htmlspecialchars` for an attribute stays an entry after 08, because the row is for
 `html_text` only.
+
+**The rule of 02 is what stops new names.** From the day 02 lands, no new name of a library, a
+framework or a builtin may be written into a reader, where the table has a kind for it, and no
+new name that credits in any case but a place of part 2. A review of any later pull request
+holds a new string of that sort against this rule. So 02 freezes the count of
+[the centralization metric](#centralization): after 02 it can only fall.
 
 **Who marks a kind as built.** The standard has a table of the kinds. In the core 02 marks
 `encodes` and the proof `language`, because 01 is below it. 08 marks `independent` and `carries`,
@@ -1422,6 +1579,89 @@ owner's word. The list is in contract 09 and is confirmed once at sign-off
 - One evaluator, who writes no row, scores the judged runs and checks rule 2 and rule 4. It reports
   counts and the records of rule 4, not the rows of a key.
 - The census and `TestCompareApplications` need no key, so the builders may run both.
+
+## Centralization
+
+### Why we need this
+
+It is the first measure of the initiative. The owner: "the idea was to centralize 'names' for
+functions and libraries in the Go data structure instead of scattered through the code." A plan
+that only says "33 rows" does not say whether a name has left the code. This section defines the
+count. It is a required output of the baseline of 09 and of every checkpoint.
+
+### What exists
+
+The [inventory](../../../evaluation/unread-code-facts-inventory.md) counted the names once, at
+`f726a044b`. Its script is **not tracked** in this repository: only the page is. So the count
+cannot be made again at another commit today. 09 adds a tracked script.
+
+| Reader | Places | Occurrences of names of the nine kinds | Of those, `operation` | The crediting kinds |
+| --- | ---: | ---: | ---: | ---: |
+| JavaScript and TypeScript, `langjs` | 197 | 791 | 437 | 289 |
+| PHP, `langphp` | 93 | 548 | 295 | 243 |
+| Python, `langpy` | 82 | 447 | 246 | 166 |
+| Java, `langjava` | 12 | 30 | 28 | 0 |
+| Shared, `parse` | 6 | 33 | 2 | 31 |
+| **All** | **390** | **1,849** | **1,008** | **729** |
+
+Beside the nine kinds the inventory counted 957 occurrences for inputs, entries, access rules and
+data models of frameworks, and 686 words of a language itself and of public standards.
+
+### The metric
+
+Three numbers, for each reader, at the base and after each deliverable.
+
+| Number | What it counts | How | Exact? |
+| --- | --- | --- | --- |
+| **C1 · Rows** | The rows of the table, by language file and by kind | `TestDeclaredFactsCount` | Exact |
+| **C2 · Row names still in a reader** | For each row: the occurrences of its symbol as a quoted string, or as a word of a quoted list, in a Go file of `scan/internal/lang*` or `scan/internal/parse` that is no test. The goal for a row is 0 | A script that reads the export of the table and the source | Exact. A name that is also a word of a grammar is counted too, and the script lists it apart |
+| **C3 · Hard-coded names** | The count of the inventory, made again: places and occurrences by reader and kind | The inventory's four steps, as a tracked script | Approximate, as the inventory says. It is for the trend |
+
+**What "left the reader" means.** A name has left when C2 is 0 for its row: no code of a language
+package and no shared code names it. Three things do **not** count as leaving:
+
+- **A selector.** An arm of a `switch` that only picks the saved word still names the function.
+  A new function of that sort would still need a new arm, which is what the purpose forbids.
+- **A fallback arm,** which answers a call as today when the row does not bind.
+- **A name in another place of the same reader,** such as a table for the witnesses of a helper.
+
+So C2 is the strict number, and C1 alone is not the measure: a row whose name still stands in a
+reader centralizes the decision, not the name.
+
+### What the core moves, said plainly
+
+Measured at `fb85dfe7b` for the 33 PHP builtins of the core: all 33 stand in `langphp`, 105
+times, in 12 files. `calls.go` has 30 of them, `summary_witness.go` 16, `log_content.go` 9,
+`deserialization_guards.go` 8, `password_hash.go` 6, `recovery_delivery.go` 5, `sql_facts.go` 4,
+`guards.go` 3.
+
+| After | C1 | C2 for the 33 names | Why |
+| --- | ---: | --- | --- |
+| The base | 0 | 33 names, 105 occurrences | |
+| 01 | 6 | The same | No reader asks |
+| 08a | 6 | The same | The six arms stay, as selectors and as the fallback |
+| 08b, as contracted | 33 | **33 names still in the reader.** Fewer occurrences: `operandValue` and the two other consumers read through the lookup, and 4 names leave the shared `php_effects.go` | The 29 selectors of decision 22, and the fallback for a named or an unpacked argument |
+
+### What it takes for a name to leave a reader
+
+| What keeps the name in the reader | What removes it | Cost |
+| --- | --- | --- |
+| The selector of the saved word, for 29 names | The row says what the reader saves: for `encodes`, whether the function encodes or removes; for `independent`, the word follows the class. [Decision 45](#decisions-for-the-owner) | One field. The saved word of `crc32` changes, and its records are listed |
+| The fallback for a named or an unpacked argument, for 33 names | The slot by name, and the reading of an unpacked argument ([decision 23](#decisions-for-the-owner)) | Reader code for two forms of a call |
+| A hash with its second argument written as `false` | The loss of that right credit is accepted, or a row gets a way to name a switch argument | An owner decision. A row holds no condition today |
+| The same names at other places of the reader: guards, logging, password storage, account recovery, witnesses | Each place asks the lookup, where it means what the kind means. A place that means something else, such as what a check accepts, keeps its names | A deliverable of its own: [R1 of the roadmap](#deferred) |
+
+With decision 45 answered yes, 08b removes the 29 arms, and C2 falls for those names at
+`calls.go`. All 33 leave the PHP reader only after R1.
+
+### What 09 must add
+
+- A tracked script under `.zazz/evaluation/` that gives C2 from the export of the table and the
+  source, and C3 by the inventory's steps, at any commit.
+- The baseline of C1, C2 and C3 at the base of 09, in its evaluation page. C3 is made again
+  there, because three reader changes merged since `f726a044b`.
+- The same three numbers at every checkpoint, beside the findings.
+- One pass rule: C3 never rises after 02, and C2 never rises for a row that exists.
 
 ## The trial
 

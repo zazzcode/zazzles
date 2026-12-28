@@ -2,6 +2,13 @@
 
 [Specification history](../../index.md#declared-facts) · Code Scan · Started 2026-12-28
 
+**Purpose, in the owner's words, 2026-12-28:** "I also do not want any library or function names
+hard coded — this is what we built this [for]", and "the idea was to centralize 'names' for
+functions and libraries in the Go data structure instead of scattered through the code." The rows
+stand in one Go file for each language. The first measure is
+[centralization](implementation-plan.md#centralization): names that leave the code of the readers.
+The second is the findings, which must hold or improve.
+
 **State:** planned and specified on 2026-12-28, and re-planned on the same day. The owner approved
 a smaller [core](implementation-plan.md#the-core-to-build-now): the baseline, the proof for a PHP
 builtin, the table with its lookup, the standard, the saved fields, and the builtins of PHP as the
@@ -55,6 +62,22 @@ The first plan's example, a Twig page with a `composer.lock`, is in
 | A reviewer | One list of every place that credits today without a proof. Its first part is closed. Its second part, for what no kind of the table can hold, grows only with a justified specification |
 
 ## What the core delivers, and what it does not
+
+- **Against the purpose, said plainly.** The core puts 33 PHP builtins into the table, in 6 and
+  27 rows, and the table then decides whether each credits. But as contracted no name leaves the
+  code of the PHP reader: 29 stay in a `switch` to select a saved word, and all 33 stay for a
+  fallback. [Decision 45](implementation-plan.md#decisions-for-the-owner) asks whether the core
+  shall remove them. The [migration roadmap](implementation-plan.md#the-migration-roadmap) orders
+  the rest: the inventory counted 1,849 occurrences of such names, and this design can hold about
+  1,600 of 3,492 names of every sort.
+- **The long-term value,** in the owner's words: "language specific library and function
+  detection so these items will be identified and as needed sent to the judge". That is the job
+  of the adding kinds, above all `operation`. The plan recommends it as
+  [the first step after the core](implementation-plan.md#the-first-step-after-the-core-the-kind-operation),
+  for one reader and one family. The general rule stays first: a row is the known answer for a
+  name, never a condition for finding a weakness.
+- **The standard of 02 stops new names** from the day it lands: a new name of a library, a
+  framework or a builtin is a row, not a string in a reader.
 
 - **It delivers** the prevention of wrong credits by spelling: a new name that credits is a
   checked row, a function of a project is no longer taken for a PHP builtin, and two known wrong
@@ -203,7 +226,7 @@ The plan has [the core](implementation-plan.md#what-the-core-is) in its order, a
 
 The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
 the twelve of the proposal and 32 that the planning, the contracts and the owner's direction of
-2026-12-28 added. The core needs 24 of them now. [The state after the pivot](implementation-plan.md#the-state-after-the-pivot) says which are
+2026-12-28 added. The core needs 25 of them now. [The state after the pivot](implementation-plan.md#the-state-after-the-pivot) says which are
 answered, which the core needs now, and which wait with a deferred deliverable. No deliverable
 starts before the owner has answered the ones that block it.
 

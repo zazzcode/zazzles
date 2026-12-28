@@ -19,6 +19,9 @@ type genNode struct {
 	selector *genNode
 	// The source fixes the answer of this test, so the walk has to know it.
 	settled bool
+	// It decides alone or with others whether a loop goes on. The walk settles no such
+	// test, also when the source fixes its answer.
+	loop, fixed bool
 	// The number that a call gives to a method that calls itself.
 	count *genNode
 }
@@ -301,9 +304,27 @@ func (g *gen) declareNumbers(body *genNode) {
 		known[i] = !assigned[i] && settled(declared.parts[0])
 	}
 	genVisit(body, func(n *genNode) {
-		n.settled = n.kind == "compare" && settled(n) || n.selector != nil && settled(n.selector)
+		if n.kind == "while" || n.kind == "do" || n.kind == "for" {
+			genLoopTest(n.parts[1])
+		}
+	})
+	genVisit(body, func(n *genNode) {
+		n.fixed = n.kind == "compare" && settled(n) || n.selector != nil && settled(n.selector)
+		n.settled = n.fixed && !n.loop
 	})
 	body.parts = append([]*genNode{first, second}, body.parts...)
+}
+
+// genLoopTest marks the comparisons that a loop test consists of.
+func genLoopTest(n *genNode) {
+	switch n.kind {
+	case "compare":
+		n.loop = true
+	case "&&", "||", "!":
+		for _, p := range n.parts {
+			genLoopTest(p)
+		}
+	}
 }
 
 func genVisit(n *genNode, see func(*genNode)) {

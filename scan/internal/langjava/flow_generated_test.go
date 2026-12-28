@@ -81,10 +81,10 @@ func genProblem(arrived map[string]genArrival, complete bool, records map[string
 			}
 			continue
 		}
-		any, once := arrived[key].any, arrived[key].once
+		any, once := arrived[key].any, arrived[key].once|arrived[key].walked
 		r, found := records[key]
 		switch {
-		case any&genInputC&^r.inputs != 0 && !cut[genCall(key)]:
+		case (any|once)&genInputC&^r.inputs != 0 && !cut[genCall(key)]:
 			return fmt.Sprintf("%s: the call runs, and no record has the witness", key)
 		case !found && once != 0 && !cut[genCall(key)]:
 			return fmt.Sprintf("%s: no record, and %b arrives in one round", key, once)
@@ -126,6 +126,7 @@ type genTally struct {
 	settled                           int // Tests that the walk has to settle.
 	asserts, labeled, recursive       int
 	updates                           int // Calls behind a test on numbers in the update of a for.
+	fixedLoops, laterRounds           int // Programs that run a loop whose test the source fixes, and its second round.
 	shortest                          string
 }
 
@@ -134,6 +135,7 @@ func (c *genTally) add(o genTally) {
 	c.reached, c.loops, c.settled = c.reached+o.reached, c.loops+o.loops, c.settled+o.settled
 	c.asserts, c.labeled, c.recursive = c.asserts+o.asserts, c.labeled+o.labeled, c.recursive+o.recursive
 	c.updates += o.updates
+	c.fixedLoops, c.laterRounds = c.fixedLoops+o.fixedLoops, c.laterRounds+o.laterRounds
 	c.fail(o.shortest)
 }
 
@@ -152,7 +154,13 @@ func (c *genTally) check(parser *sitter.Parser, seed uint64) {
 	if _, err := s.readCallables(parser, out, "C.java", nil); err != nil || len(out.InvocationContexts) != 1 {
 		problem = fmt.Sprint("the program is not read: ", err, out.Gaps)
 	}
-	arrived, complete := genArrivals(methods, seed)
+	arrived, complete, fixedLoop := genArrivals(methods, seed)
+	if fixedLoop > 0 {
+		c.fixedLoops++
+	}
+	if fixedLoop > 1 {
+		c.laterRounds++
+	}
 	if problem == "" {
 		problem = genProblem(arrived, complete, genRecords(out.Uses, starts), out.Gaps, starts)
 	}
@@ -233,8 +241,8 @@ func TestJavaValueWalkGenerated(t *testing.T) {
 	if all.failures > 0 {
 		t.Errorf("%d programs fail. The shortest is %s", all.failures, all.shortest)
 	}
-	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle; %d assertions, %d labeled switches, %d methods that call themselves, %d calls in an update",
-		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled, all.asserts, all.labeled, all.recursive, all.updates)
+	t.Logf("%d programs from seed %d: %d run in every way, %d have a record, %d have a call in or after a loop; %d records, %d with a limit; %d tests that the walk has to settle; %d assertions, %d labeled switches, %d methods that call themselves, %d calls in an update; %d programs run a loop with a fixed test, %d its second round",
+		programs, first, all.whole, all.reached, all.loops, all.records, all.limited, all.settled, all.asserts, all.labeled, all.recursive, all.updates, all.fixedLoops, all.laterRounds)
 	if programs >= 20000 && (all.settled < 10000 || all.records < 40000 || all.whole < 8000 || all.limited*3 > all.records*2) {
 		t.Error("the programs test too little")
 	}

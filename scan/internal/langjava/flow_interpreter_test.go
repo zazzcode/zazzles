@@ -28,15 +28,20 @@ type genRun struct {
 	later   bool // A second round of some loop has begun.
 	// The run took a way that Java does not take, and that the walk need not know to
 	// be closed.
-	unreal  bool
-	asserts int // Whether assertions run: not chosen yet, off or on.
-	path    []int
-	arrived map[string]genArrival // Per path and argument.
+	unreal bool
+	// The run gave a loop test the answer that it does not have. The walk must go this
+	// way too, because its one round stands for every round.
+	otherAnswer bool
+	fixedLoop   int // The rounds of a loop that a real run began behind a test that the source fixes.
+	asserts     int // Whether assertions run: not chosen yet, off or on.
+	path        []int
+	arrived     map[string]genArrival // Per path and argument.
 }
 
-// genArrival holds inputs. A record must have those that arrive. It can also have
+// genArrival holds inputs. A record must have those that arrive, and those that are
+// walked: they arrive in one round when a loop test can have either answer. It can also have
 // those that only arrive on a way that the walk need not know to be closed.
-type genArrival struct{ any, once, allowed int }
+type genArrival struct{ any, once, walked, allowed int }
 
 // genStop ends a run that is too long to finish.
 type genStop struct{}
@@ -75,10 +80,16 @@ func (f *genFrame) eval(n *genNode) (value int, how string) {
 	case "test":
 		return f.choose(2), ""
 	case "compare":
+		real := 0
 		if f.compare(n) {
-			return f.answer(n.settled, 1, 2), ""
+			real = 1
 		}
-		return f.answer(n.settled, 0, 2), ""
+		if n.loop {
+			given := (real + f.choose(2)) % 2
+			f.otherAnswer = f.otherAnswer || given != real
+			return given, ""
+		}
+		return f.answer(n.settled, real, 2), ""
 	case "set compare":
 		f.nums[n.slot] = f.number(n.parts[0])
 		return f.answer(false, map[bool]int{true: 1}[genCompare(n.name, f.nums[n.slot], f.number(n.parts[1]))], 2), ""
@@ -242,7 +253,10 @@ func (f *genFrame) effect(n *genNode) string {
 			key := genKey(append(slices.Clone(f.path), n.id), i)
 			seen := f.arrived[key]
 			seen.allowed |= v
-			if !f.unreal {
+			if !f.unreal && !f.later {
+				seen.walked |= v
+			}
+			if !f.unreal && !f.otherAnswer {
 				seen.any |= v
 				if !f.later {
 					seen.once |= v
@@ -354,8 +368,15 @@ func (f *genFrame) loop(n *genNode) string {
 			return how
 		}
 	}
+	fixed := false
+	if test != nil {
+		genVisit(test, func(p *genNode) { fixed = fixed || p.loop && p.fixed })
+	}
 	for round := range 3 {
 		f.later = f.later || round > 0
+		if fixed && !f.unreal && !f.otherAnswer {
+			f.fixedLoop = max(f.fixedLoop, round+1)
+		}
 		if n.kind == "each" {
 			if round == 2 {
 				return ""
@@ -365,11 +386,6 @@ func (f *genFrame) loop(n *genNode) string {
 			}
 			f.env[n.slot] = items[f.choose(2)] // Nor does it know the order.
 		} else if n.kind != "do" {
-			// The walk lets a loop end after a round, whatever its test says.
-			if round > 0 && genHas(test, "compare") && f.choose(2) == 1 {
-				f.unreal = true
-				return ""
-			}
 			if v, how := f.eval(test); how != "" || v == 0 {
 				return how
 			}
@@ -398,8 +414,9 @@ func (f *genFrame) loop(n *genNode) string {
 func genKey(path []int, argument int) string { return fmt.Sprint(path, argument) }
 
 // genArrivals runs a program with every choice, or with many random ones when
-// there are too many. The second result says that it saw every run.
-func genArrivals(methods []*genMethod, seed uint64) (map[string]genArrival, bool) {
+// there are too many. The second result says that it saw every run, and the third how
+// many rounds of a loop with a fixed test it began.
+func genArrivals(methods []*genMethod, seed uint64) (arrived map[string]genArrival, all bool, fixedLoop int) {
 	const limit = 120
 	r := &genRun{methods: methods, arrived: map[string]genArrival{}}
 	complete := true
@@ -412,7 +429,7 @@ func genArrivals(methods []*genMethod, seed uint64) (map[string]genArrival, bool
 				complete = false
 			}
 		}()
-		r.next, r.work, r.later, r.unreal, r.asserts, r.path = 0, 0, false, false, 0, nil
+		r.next, r.work, r.later, r.unreal, r.otherAnswer, r.asserts, r.path = 0, 0, false, false, false, 0, nil
 		f := &genFrame{genRun: r, env: map[int]int{genWitness: genInputC, 1: genInputA, 2: genInputB}}
 		f.run(methods[len(methods)-1].body)
 	}
@@ -424,7 +441,7 @@ func genArrivals(methods []*genMethod, seed uint64) (map[string]genArrival, bool
 			last--
 		}
 		if last < 0 {
-			return r.arrived, complete
+			return r.arrived, complete, r.fixedLoop
 		}
 		r.choices, r.widths = r.choices[:last+1], r.widths[:last+1]
 		r.choices[last]++
@@ -434,7 +451,7 @@ func genArrivals(methods []*genMethod, seed uint64) (map[string]genArrival, bool
 		r.choices, r.widths = nil, nil
 		once()
 	}
-	return r.arrived, false
+	return r.arrived, false, r.fixedLoop
 }
 
 // answer is what a test on numbers gives. When the walk need not know the numbers,
@@ -532,8 +549,4 @@ func (f *genFrame) change(n *genNode) {
 	default:
 		*held = genCompute(n.name[:1], *held, f.number(n.parts[0]))
 	}
-}
-
-func genHas(n *genNode, kind string) bool {
-	return n != nil && (n.kind == kind || slices.ContainsFunc(n.parts, func(p *genNode) bool { return genHas(p, kind) }))
 }

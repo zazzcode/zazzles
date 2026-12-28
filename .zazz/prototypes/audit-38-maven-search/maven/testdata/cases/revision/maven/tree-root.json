@@ -1,0 +1,9 @@
+{
+  "groupId": "t.cases.revision",
+  "artifactId": "root",
+  "version": "1.2.3",
+  "type": "pom",
+  "scope": "",
+  "classifier": "",
+  "optional": "false"
+}

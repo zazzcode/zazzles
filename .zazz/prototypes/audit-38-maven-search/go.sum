@@ -1,0 +1,6 @@
+deps.dev/util/maven v0.0.0-20260928000106-0e158e8db197 h1:rtUqRyhX/4PBA14cYm13S6Tjp2xNMOhOM0eOSOSTAOc=
+deps.dev/util/maven v0.0.0-20260928000106-0e158e8db197/go.mod h1:eGrXziwI7scSGrwIj+5EBHtTeSxAZD/yi8Hb3nFXesA=
+deps.dev/util/semver v0.0.0-20260727054525-2946ae4a6141 h1:ZQY7wh3yBPpxAYfi5M4qq1a4ZJ5Z85KbJCL+awX7snA=
+deps.dev/util/semver v0.0.0-20260727054525-2946ae4a6141/go.mod h1:jjJweVqtuMQ7Q4zlTQ/kCHpboojkRvpMYlhy/c93DVU=
+github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
+github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=

@@ -1,0 +1,639 @@
+{
+  "bomFormat" : "CycloneDX",
+  "specVersion" : "1.6",
+  "serialNumber" : "urn:uuid:46dac816-68c3-3815-ae42-8bcfc7b8ff87",
+  "version" : 1,
+  "metadata" : {
+    "timestamp" : "2026-12-26T01:58:35Z",
+    "lifecycles" : [
+      {
+        "phase" : "build"
+      }
+    ],
+    "tools" : {
+      "components" : [
+        {
+          "type" : "library",
+          "author" : "OWASP Foundation",
+          "group" : "org.cyclonedx",
+          "name" : "cyclonedx-maven-plugin",
+          "version" : "2.9.3",
+          "description" : "CycloneDX Maven plugin",
+          "hashes" : [
+            {
+              "alg" : "MD5",
+              "content" : "e7c87ab327b65b23c681fc9dc8bb620b"
+            },
+            {
+              "alg" : "SHA-1",
+              "content" : "fa3f0f04f4d5077b5e085d4d09aa2e68aeba5260"
+            },
+            {
+              "alg" : "SHA-256",
+              "content" : "c452d5eebe28bc86bef2e7c72d129f04f60877bef843eac8120f01fb655be293"
+            },
+            {
+              "alg" : "SHA-512",
+              "content" : "ec0344ed2ffe62d565aaf936a37140d04c7fffa8669a666be0366cd44eec3195232d79841cdec47030b79068216ac7e1a8c805255758e3d418dae32a4b9b9beb"
+            },
+            {
+              "alg" : "SHA-384",
+              "content" : "3df26b2a00d87fe090851975ebcc30217f98634e7c47d07128e148f325ebfe3bc0790b2f52ad4591734b7b0de738f003"
+            },
+            {
+              "alg" : "SHA3-384",
+              "content" : "470c1b4962379b5b6494c75bd1475da3519bbe2543999c95f26b4021164d3d05419b0c3f704443162fe5433a204250e9"
+            },
+            {
+              "alg" : "SHA3-256",
+              "content" : "900e9c4edb18940ed3c4a4ba6946957fa613ef0d4b0c380551638f229206373c"
+            },
+            {
+              "alg" : "SHA3-512",
+              "content" : "5e36433e18ae24f7460902da27818874df5d1d73df1a97e49e7369335f7cc61ca595466a2d37789fba7eaa7f7f251b29216c3d7a78910b2ec38e2ed68ea84876"
+            }
+          ]
+        }
+      ]
+    },
+    "component" : {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/t.cases.placeholder/app@1.0.0?type=jar",
+      "group" : "t.cases.placeholder",
+      "name" : "app",
+      "version" : "1.0.0",
+      "purl" : "pkg:maven/t.cases.placeholder/app@1.0.0?type=jar"
+    },
+    "properties" : [
+      {
+        "name" : "maven.goal",
+        "value" : "makeBom"
+      },
+      {
+        "name" : "maven.scopes",
+        "value" : "compile,provided,runtime,system,test"
+      }
+    ]
+  },
+  "components" : [
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.netty/netty-transport-native-epoll@4.1.100.Final?classifier=%24%7Bos.detected.classifier%7D&type=jar",
+      "publisher" : "The Netty Project",
+      "group" : "io.netty",
+      "name" : "netty-transport-native-epoll",
+      "version" : "4.1.100.Final",
+      "description" : "Netty is an asynchronous event-driven network application framework for rapid development of maintainable high performance protocol servers and clients.",
+      "scope" : "required",
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/io.netty/netty-transport-native-epoll@4.1.100.Final?classifier=%24%7Bos.detected.classifier%7D&type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://netty.io/netty-transport-native-epoll/"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/netty/netty/netty-transport-native-epoll"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar",
+      "publisher" : "The Netty Project",
+      "group" : "io.netty",
+      "name" : "netty-common",
+      "version" : "4.1.100.Final",
+      "description" : "Netty is an asynchronous event-driven network application framework for rapid development of maintainable high performance protocol servers and clients.",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "cf117aec3d80cca994b4818fb029b020"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "847f942381145de23f21c836d05b0677474271d3"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "d2908301f1ac6f2910900742473c15d701765d3d4467acdb1eebb9df3aa82885"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "5bf58c87bdba2d0715b6d60280217651e5243982abbe5b3858501d6d99b4365df3f42faae1d8680ee39e27de60bacc4e299eff8320c7a04634b4a686545c35ae"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "1683331e8ad6443e65c98bd374931fa9b40bc87dad7adb173cb0fdbd1202635095ef714edb6be3aeb44343a9b9e943a1"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "2597d4845ac7d4bf846fcd50cd97ebc027f52065e51b2747e7a99d74dd7542d43cefc3d51b1eaa52301a5b76964d29a7"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "c0086526a097ca4ed2d755c94494341826249755a0e9d454bd72d929c8548b40"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "5cf81c7eb3d768b835f9ce40375fe1e9dd1160a8f2a38a0a8947fe28448883379c5c06a965be17e819d1b58fe086fa563a739ad0f7ae31b0eefd301e6fa5529b"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://netty.io/netty-common/"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/netty/netty/netty-common"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.netty/netty-buffer@4.1.100.Final?type=jar",
+      "publisher" : "The Netty Project",
+      "group" : "io.netty",
+      "name" : "netty-buffer",
+      "version" : "4.1.100.Final",
+      "description" : "Netty is an asynchronous event-driven network application framework for rapid development of maintainable high performance protocol servers and clients.",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "df124be7a8094ff5b6f3b4c056ef0515"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "39b05d2d4027971bf99111a9be1d7035a116bb55"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "462874b44ee782fbefec64078cda6eb8e7bf9f0e0af71a928ef4c1f2d564f7ee"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "9f0247da21f7607da1183e642583b72c03d863c528d80bd9f5e47a1a0fec222880a7fee99a54f455a84a7d0f9758dffd7d59d0825a3695f3da4a020743316716"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "7976e0aa676803e0e59b258648283e487e965aa0d454cdd54116d7535f8f6e3294786a034371c4a32d0eb1959e1efe01"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "2735abe7a765a41279e726d703bc7868f84322a0fbeb61610ccb65ff08aa16d37f581b8f92cf50a046123d12d3e32567"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "7358b82b84028a31145244e823e25db3191a08ce917d59f10ba97cac4d0c488c"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "6dc905576da9ff3b9fda4d0a19ca8c43b32f9771a37ca4a952a8511107a4c4cde80675ce122de04bfaa1009902ad0dea2ee3e4eba05d13338322d59b559e60a3"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/io.netty/netty-buffer@4.1.100.Final?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://netty.io/netty-buffer/"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/netty/netty/netty-buffer"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.netty/netty-transport@4.1.100.Final?type=jar",
+      "publisher" : "The Netty Project",
+      "group" : "io.netty",
+      "name" : "netty-transport",
+      "version" : "4.1.100.Final",
+      "description" : "Netty is an asynchronous event-driven network application framework for rapid development of maintainable high performance protocol servers and clients.",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "5c5833972c90aca30023ca7118d1c6d7"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "6620fbfb47667a5eb6050e35c7b4c88000bcd77f"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "b1deeceedab3734cdb959c55f4be5ab4a667a8aed59121ff93763f49470f5470"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "61dd55ac6b87ee442b3db0d172ef9bb74543d6dfda7ea15da004a84a1a16baabf5ecd967f152973f14a579ec15df48a92e8146825b153165b826feac5d4c5e93"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "5c10cb72e028a143e7e856715b35f7b58db72bbed4536d9cb4329f6997abe95a541e6cd16162a9cd07db4a0c55a7af88"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "8b6d4ae07394f92add50dcd33f4bebd35206238287338441bc3caa2808275845b41562d5fe9cdc70affe9eb2433fe8fa"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "89941a6f28fd007c8f0592cae74b56f199853a822633a4401f09e5221068e5d9"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "54942221097d3d33383dba3c577e44d0c03cf5cc73c1c89e40228626afc5d569b53fba73fa4698c2b88baf72e5df78089dd6aa35dc081f2b1acdafe31d2941f9"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/io.netty/netty-transport@4.1.100.Final?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://netty.io/netty-transport/"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/netty/netty/netty-transport"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.netty/netty-resolver@4.1.100.Final?type=jar",
+      "publisher" : "The Netty Project",
+      "group" : "io.netty",
+      "name" : "netty-resolver",
+      "version" : "4.1.100.Final",
+      "description" : "Netty is an asynchronous event-driven network application framework for rapid development of maintainable high performance protocol servers and clients.",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "ad29e0c4cab6b9b1d83d2dab9a260d3d"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "fe62f9ccd41b8660d07639dbbab8ae1edd6f2720"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "c42c481c776e9d367a45cc3a67a06f65897d280334eb30b2362b8c55b7523f4f"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "5cb91a055b933893a37175ba052527de70d7311a0385658ae913f8b4a67f4945a3e0547def8a9751230986250ebc7876bdbd14fb5c8989aa885f4aae4cc47be5"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "333fa2b49cc522664493dfd6e7f92304317f27c5887e33d87e6b3bc2f3d5cabe6ef88e6ebc0aa476ec23a48a982814fd"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "712fed0f1cc5ebc0e4efdc559b565f2ddc0cf161186834c3a1f6e75123ed7f1fe558e2f8410584ccd54056665bb40957"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "6b05ee599b5f915e17d8c11816a4fcac27d86dfd0d4bb750bc4905978ef8e5bd"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "a6ab5c3f414ef7aa13da7e30f662117b56d1a8eb5f1302b3434ccc07f9c07cc497c39c10379a781d3656269067fcadffde4884599f059ee86be40b4fd0ceb5c4"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/io.netty/netty-resolver@4.1.100.Final?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://netty.io/netty-resolver/"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/netty/netty/netty-resolver"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.netty/netty-transport-native-unix-common@4.1.100.Final?type=jar",
+      "publisher" : "The Netty Project",
+      "group" : "io.netty",
+      "name" : "netty-transport-native-unix-common",
+      "version" : "4.1.100.Final",
+      "description" : "Static library which contains common unix utilities.",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "f9e7c0c25233359ce26bcd4827159ed8"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "648ff5571022dbfa6789122e3872477bbf67fa7b"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "5d888230a04c4a3e647c64e933cefb64fd49056f969bfb734c8a3fcedf0bea8a"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "91a89e3c59840f816671dcfc89edaa3af66caef5423398997517afe4fc40a94658079e16bdf4772896e6537bd30397aa2651f38bdffd399f677d838073acf78a"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "e34b37280c22d90287cd14f49e144f3c539d06ee35ad7b1ca5e2cc436e1f071fe02602d6facadb738c39fc34be1b4071"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "f900919bfb2f600d5b252b4917c2cf317a75f2a948c71d6a8f13875b8538417d5952287593ea982329f13d10d65730a3"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "ab5ddf4992929e79ec37f480372d22ae2cc3342e1ab2b13b192a3d85d1b3e278"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "108bd772384757a70ecf23b68367f6accf8e370552bfdf8950076eea5b5ff3ab18a02e4e3e8463a4cbad28f1ff754834ce758f5be08ec3973ffed228c0a2ebc0"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/io.netty/netty-transport-native-unix-common@4.1.100.Final?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://netty.io/netty-transport-native-unix-common/"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/netty/netty/netty-transport-native-unix-common"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.netty/netty-transport-classes-epoll@4.1.100.Final?type=jar",
+      "publisher" : "The Netty Project",
+      "group" : "io.netty",
+      "name" : "netty-transport-classes-epoll",
+      "version" : "4.1.100.Final",
+      "description" : "Netty is an asynchronous event-driven network application framework for rapid development of maintainable high performance protocol servers and clients.",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "330b88f30039a09ea3cf96e4f27fcd95"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "78489936ca1d91483e34a31d04a3b0812386eb39"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "9abc4b17b1212b33666eae4e8013d0bb78a9a2bcd0a9a621b9bd06a7e5fc0050"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "38aab4eb66341393e77f0684432d31e9af8242729290b17621e7e762ae59049bd11f35b612bf47b689392264fa40dd30c1e1a2ece43c9596c2625e3889abeb41"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "fadabd9e9b461c11ee60cb25cddbab645640ea101fc3b4bfb44a219c5f3351ae8d6c08ffe46f6c6d4f9671884bd3ceeb"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "07b24c51bf49193f04a842c3f1fe63758ac4c9ebf9cdbacf5b9ca41034d9c45c90cddc8352ba0bfbcbb0becf1ef73cdf"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "a0d430d84a085ad57b0e2f5ec47fa87e95fb060eea67b3e9fa6971de664b0d96"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "f675aab53a41a2abf8a8e8f0218e61d66885b4534ec2ca83534ec462a08863e415b0a65bd6ab07b9ae8c2316b1e06b06529c088b28ca74999fa5432c2fb551d0"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/io.netty/netty-transport-classes-epoll@4.1.100.Final?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://netty.io/netty-transport-classes-epoll/"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/netty/netty/netty-transport-classes-epoll"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/org.slf4j/slf4j-api@2.0.9?type=jar",
+      "publisher" : "QOS.ch",
+      "group" : "org.slf4j",
+      "name" : "slf4j-api",
+      "version" : "2.0.9",
+      "description" : "The slf4j API",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "45630e54b0f0ac2b3c80462515ad8fda"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "7cf2726fdcfbc8610f9a71fb3ed639871f315340"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "0818930dc8d7debb403204611691da58e49d42c50b6ffcfdce02dadb7c3c2b6c"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "069e6ddce79617e37d61758120c7e68348ee62f255781948937f7bec3058e46244026d7f6a11e90fbc15cd4288c4bb1acee4f242af521c721a9e68a05e64d526"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "fd6f7ad85d02ac63cd1a586c8bb158c1fc000495f512f097731ea9f749b5da2637615b821294962805ba312c738f40aa"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "17cd61f59a162250b52a89c7c56eb60da253b776210500313c7b82744483ff84717946f969251fb4d76f9bb12a2458fe"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "9dcb04582c64c79e788f9191195834ec75bb3457133d22a176a0ccb069b97103"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "990faffa454598a3fa82affe30f1323db769d2e1fff20d9c7163ef6fd95ac7a0874c06a634207a2eaed9e5afbdee68b225138fc75018717ba97efe3ffe92c88a"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "MIT",
+            "url" : "https://opensource.org/license/mit/"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/org.slf4j/slf4j-api@2.0.9?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "http://www.slf4j.org"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/qos-ch/slf4j/slf4j-parent/slf4j-api"
+        }
+      ]
+    }
+  ],
+  "dependencies" : [
+    {
+      "ref" : "pkg:maven/t.cases.placeholder/app@1.0.0?type=jar",
+      "dependsOn" : [
+        "pkg:maven/io.netty/netty-transport-native-epoll@4.1.100.Final?classifier=%24%7Bos.detected.classifier%7D&type=jar",
+        "pkg:maven/org.slf4j/slf4j-api@2.0.9?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.netty/netty-transport-native-epoll@4.1.100.Final?classifier=%24%7Bos.detected.classifier%7D&type=jar",
+      "dependsOn" : [
+        "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-buffer@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-transport@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-transport-native-unix-common@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-transport-classes-epoll@4.1.100.Final?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar",
+      "dependsOn" : [ ]
+    },
+    {
+      "ref" : "pkg:maven/io.netty/netty-buffer@4.1.100.Final?type=jar",
+      "dependsOn" : [
+        "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.netty/netty-transport@4.1.100.Final?type=jar",
+      "dependsOn" : [
+        "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-buffer@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-resolver@4.1.100.Final?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.netty/netty-resolver@4.1.100.Final?type=jar",
+      "dependsOn" : [
+        "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.netty/netty-transport-native-unix-common@4.1.100.Final?type=jar",
+      "dependsOn" : [
+        "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-buffer@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-transport@4.1.100.Final?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.netty/netty-transport-classes-epoll@4.1.100.Final?type=jar",
+      "dependsOn" : [
+        "pkg:maven/io.netty/netty-common@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-buffer@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-transport@4.1.100.Final?type=jar",
+        "pkg:maven/io.netty/netty-transport-native-unix-common@4.1.100.Final?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/org.slf4j/slf4j-api@2.0.9?type=jar",
+      "dependsOn" : [ ]
+    }
+  ]
+}

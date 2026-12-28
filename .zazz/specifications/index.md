@@ -23,6 +23,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-28 | Code Scan | [One shared analyzer for internal state and error text in a response](standalone/shared-data-exposure.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [State the purpose and scope of each skill](standalone/skill-purpose-and-scope.md) | In work |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
+| 2026-12-27 | Code Scan | [772 · A check counts for a value when it reads a place that holds the value](scan/772-check-places.md) | Paused 2026-12-28. Tried, not built: its reviews found forms that the rule gets wrong, and no rule to build is settled ([issue 772](https://github.com/zazzcode/zazzles/issues/772)) |
 | 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | Merged (PR #786) |
 | 2026-12-27 | Code Scan | [Emitted HTML in Twig](scan/php-emitted-twig-markup.md) | In review (PR #788) |
 | 2026-12-27 | Project | [Separate Zazz framework and Remediation skill authoring](skill-authoring.md) | In work |

@@ -33,7 +33,7 @@ func TestInstallCooldown(t *testing.T) {
 			"you do not merge it",
 			"take the first row that fits", "was asked for by the team", "closes a weakness that the older one leaves open", "two drafts from the same parent", "closes no other weakness", "stack nothing on either draft", "`✅ option a, default (merge only one):`",
 			"`🚨 option b, under 24 hours old (merge only one):`", "close the other", "there is no option b", "you close neither")
-		assertPhrases(t, "stack.md", read("stack.md"), "stack no other work on an option either", "leave out each draft with a [young release]")
+		assertPhrases(t, "stack.md", read("stack.md"), "stack no other work on an option:", "only slices of the same option stand on it", "is a stack of its own", "merge only one stack", "leave out each draft with a [young release]")
 		assertPhrases(t, "SKILL.md", read("../SKILL.md"), "(references/cooldown.md)")
 	})
 }

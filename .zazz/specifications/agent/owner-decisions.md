@@ -48,8 +48,9 @@ Java, and the same decisions exist for Node.js, Python and PHP.
   `project-settings.md`, `runtimes.md`, `strategy.md`, `stack.md`, `dependencies.md`, `cooldown.md`, `behavior.md`,
   `migration.md`. Also
   `agent/assets/remediate/SKILL.md`.
-- The proposal for the owner's plan page, `.zazz/proposals/remediation-plan-for-the-owner.md`, on the branch of draft
-  pull request #734 and not merged. This specification answers its question 1 ("is the page a gate") and a part of
+- The proposal for the owner's plan page,
+  [the remediation plan as a page for the owner](../../proposals/remediation-plan-for-the-owner.md).
+  This specification answers its question 1 ("is the page a gate") and a part of
   question 2 ("where does it live"): on a pull request of its own. Whether it is also a tracked file stays open (D-3).
 
 ## 2. The five questions
@@ -258,7 +259,7 @@ today decide these points alone; the user guides; the tests that pin the sentenc
 
 The diff may touch `agent/`, `docs/agent/`, `docs/remediation/` and `.zazz/specifications/`, and nothing else.
 
-**Out of scope:** the page that draws the plan (the proposal on draft #734 and its later specification); Audit's
+**Out of scope:** the page that draws the plan (the proposal and its later specification); Audit's
 runtime rows for Java ([37h](../audit/37-java/37h-java-runtime-support.md)); who may answer in a team with several
 owners; any answer by a model.
 

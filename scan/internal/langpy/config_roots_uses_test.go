@@ -1,11 +1,13 @@
 package langpy
 
 import (
+	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
 	"testing"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -25,6 +27,14 @@ func TestPythonConfigRootUses(t *testing.T) {
 	}
 	const move = "    def move(self, to):\n        self.root_path = to\n"
 	root := route + send("current_app.root_path")
+	methods := func(all ...string) string {
+		return "class K:\n    " + strings.Join(all, "\n    ") + "\nk = K()\n"
+	}
+	later := func(other string) string {
+		return route + "if g.a:\n        return " + other + "\n    return serve('/srv')\n"
+	}
+	service := "class Files:\n    def serve(self, root):\n        " + send("root") + "    def pick(self, *parts):\n        return self.serve(*parts)\nfiles = Files()\n"
+	byName := "def serve(root, *, download=False):\n    " + send("root")
 	type files map[string]string
 	for _, tc := range []struct {
 		name, body, want string
@@ -171,6 +181,34 @@ func TestPythonConfigRootUses(t *testing.T) {
 		{"variadic function in another entry", serve + "def z(*v):\n    return serve(*v)\n" + route + "return serve('/srv')\n@app.get('/g')\ndef k():\n    return z(g.x)\n", "guarded", nil},
 		{"variadic function, directory of the file", serve + "def z(*v):\n    return v\n" + route + "z(g.x)\n    " + send("ROOT"), "guarded", nil},
 		{"variadic function that has nothing to do with it", serve + "def log(*v):\n    print(*v)\n" + route + "log('a')\n    return serve('/srv')\n", "raw", nil},
+		// A call that the reader follows later, in a report of its own: a method of a class of the project, a
+		// function with parameters by name only, and a function that only a star gives.
+		{"method that calls a variadic function", serve + "def join_all(*parts):\n    return serve(os.path.join(*parts))\nclass Files:\n    def find(self, area):\n        return join_all('/srv', area)\nfiles = Files()\n" + route + "if g.area:\n        return files.find(request.args['area'])\n    return serve('/srv')\n", "raw", nil},
+		{"variadic method", serve + methods("def go(self, *v):\n        return serve(*v)") + later("k.go(g.x)"), "raw", nil},
+		{"method called with a spread", serve + methods("def go(self, v):\n        return serve(v)") + later("k.go(*g.x)"), "raw", nil},
+		{"methods deeper than the reader goes", serve + methods("def a(self, v):\n        return self.b(v)", "def b(self, v):\n        return self.c(v)", "def c(self, v):\n        return self.d(v)", "def d(self, v):\n        return serve(v)") + later("k.a(g.x)"), "raw", nil},
+		{"more methods than the reader follows", serve + methods("def n(self):\n        pass", "def go(self, v):\n        return serve(v)") + route + "page = serve('/srv')\n" + strings.Repeat("    k.n()\n", 24) + "    k.go(g.x)\n    return page\n", "raw", nil},
+		{"methods that use all calls", serve + "def one():\n    pass\n" + methods("def n(self):\n        one()", "def go(self, v):\n        return serve(v)") + route + "page = serve('/srv')\n" + strings.Repeat("    k.n()\n", 12) + "    k.go(g.x)\n    return page\n", "raw", nil},
+		{"method that is followed", serve + methods("def go(self, v):\n        return v") + later("k.go(g.x)"), "guarded", nil},
+		{"variadic method, directory of the file", methods("def go(self, *v):\n        return v") + route + "k.go(g.x)\n    " + send("ROOT"), "guarded", nil},
+		{"variadic method in another entry", serve + methods("def go(self, *v):\n        return serve(*v)") + route + "return serve('/srv')\n@app.get('/g')\ndef k2():\n    return k.go(g.x)\n", "guarded", nil},
+		{"two methods, variadic one first", service + route + "if g.a:\n        return files.pick(g.x)\n    return files.serve('/srv')\n", "raw", nil},
+		{"two methods, variadic one last", service + route + "if g.a:\n        return files.serve('/srv')\n    return files.pick(g.x)\n", "raw", nil},
+		{"star of a function that calls a variadic one", "from u import serve\nfrom u import *\n" + later("go(g.x)"), "raw", files{"u.py": "from flask import request, send_from_directory\n" + serve + "def z(*v):\n    return serve(*v)\ndef go(v):\n    return z(v)\n"}},
+		{"star of a function called with a spread", "from u import serve\nfrom u import *\n" + later("go(*g.x)"), "raw", files{"u.py": "from flask import request, send_from_directory\n" + serve + "def go(v):\n    return serve(v)\n"}},
+		{"by name only", byName + route + "return serve(app.config['DIR'], download=True)\n", "guarded", nil},
+		{"by name only, constant of the file", byName + route + "return serve(ROOT)\n", "guarded", nil},
+		{"by name only, open argument", byName + route + "return serve(g.x)\n", "raw", nil},
+		{"by name only, called with a spread", serve + "def z(v, *, k=1):\n    return serve(v)\n" + later("z(*g.x)"), "raw", nil},
+		{"by name only, calls itself", serve + "def z(v, *, k=1):\n    if k:\n        return z(v, k=0)\n    return serve(v)\n" + later("z(g.x)"), "raw", nil},
+		{"by name only, calls a variadic function", serve + "def z(*v):\n    return serve(*v)\ndef go(v, *, k=1):\n    return z(v)\n" + later("go(g.x)"), "raw", nil},
+		{"by name only, beside the function", serve + "def log(m, *, k=1):\n    print(m)\n" + route + "log('a')\n    log('b', k=2)\n    return serve('/srv')\n", "guarded", nil},
+		{"by name only, in the path", "def clean(n, *, strict=False):\n    return n.strip()\ndef serve(root):\n    return send_from_directory(root, clean(request.args['n'], strict=True))\n" + route + "return serve('/srv')\n", "guarded", nil},
+		{"star in the text of a default", "def serve(root, pat='*.txt', n=2*3):\n    " + send("root") + route + "return serve(ROOT)\n", "guarded", nil},
+		{"star in the text of a default, open argument", "def serve(root, pat='*.txt', n=2*3):\n    " + send("root") + route + "return serve(g.x)\n", "raw", nil},
+		{"variadic function with a type", serve + "def z(*v: str):\n    return serve(*v)\n" + later("z(g.x)"), "raw", nil},
+		{"limit: constructor that calls the function", serve + "class K:\n    def __init__(self, v):\n        self.page = serve(v)\n" + later("K(g.x).page"), "guarded", nil},
+		{"limit: mark of the handler that calls the function", serve + "def z(v):\n    return serve(v)\ndef mark(fn):\n    def w():\n        if g.a:\n            return z(g.x)\n        return fn()\n    return w\n@app.get('/f')\n@mark\ndef f():\n    return serve('/srv')\n", "guarded", nil},
 		{"star of the function that is handed over", "from util import *\n" + route + "if g.a:\n        return load(serve)(g.x)\n    return serve('/srv')\n", "raw", files{"util.py": "from flask import request, send_from_directory\n" + serve}},
 		{"star of the function in a dictionary", serve + route + "return serve('/srv')\n", "raw", files{"o.py": "from app import *\nT = {'a': serve}\n"}},
 		{"star of the function in partial", "from util import *\nfrom functools import partial\n" + either("return partial(serve, g.x)()")[len(serve):], "raw", files{"util.py": "from flask import request, send_from_directory\n" + serve}},
@@ -201,19 +239,127 @@ func TestPythonConfigRootUses(t *testing.T) {
 				"settings.py": "import os\nfrom pathlib import Path\nfrom accounts import load\nAREA = os.environ['AREA']\nOTHER = AREA\nBASE = Path('/srv/a')\nOBJECT = load()\n",
 				"main.py":     "from flask import Flask, g\nserver = Flask(__name__)\nchanged = Flask(__name__)\nFOLDER = '/s'\nsite = Flask(__name__, static_folder=FOLDER)\ntenant = Flask('x', static_folder=g.x)\ndef move(to):\n    global changed\n    changed = to\n"}
 			maps.Copy(all, tc.other)
-			u := pathUses(pythonReport(t, all))["/f"]
-			if u.Path == nil || len(u.Path.Paths) == 0 {
-				t.Fatal("no path flow")
-			}
-			for _, p := range u.Path.Paths {
-				if p.Protection != tc.want {
-					t.Errorf("path = %s, want %s, guards %v", p.Protection, tc.want, guardKinds(u))
+			r := pythonReport(t, all)
+			var entry string
+			for _, e := range r.Entries {
+				if e.HTTPRoute().PathPattern == "/f" {
+					entry = e.ID
 				}
 			}
-			unread := slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return strings.HasPrefix(g.Detail, "Directory of send_from") })
-			if unread != (tc.want == "raw") {
-				t.Errorf("gap at the directory: %t", unread)
+			records := 0
+			for _, u := range r.Uses {
+				if u.Kind != "path_traversal_candidate" || u.EntryID != entry {
+					continue
+				}
+				records++
+				for _, p := range u.Path.Paths {
+					if p.Protection != tc.want {
+						t.Errorf("path = %s, want %s, guards %v", p.Protection, tc.want, guardKinds(u))
+					}
+				}
+				unread := slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return strings.HasPrefix(g.Detail, "Directory of send_from") })
+				if unread != (tc.want == "raw") {
+					t.Errorf("gap at the directory: %t", unread)
+				}
+			}
+			if records == 0 {
+				t.Error("no path record")
 			}
 		})
+	}
+}
+
+// leftRecords returns the path records of a handler that serves a settled directory through a
+// parameter and then calls files.note(1), as text. The files of the project differ only in o.
+func leftRecords(t *testing.T, o map[string]string) []string {
+	t.Helper()
+	all := map[string]string{"app.py": "from flask import Flask, request, send_from_directory\nfrom o import files\napp = Flask(__name__)\ndef serve(root):\n    return send_from_directory(root, request.args['n'])\n@app.get('/f')\ndef f():\n    page = serve('/srv')\n    files.note(1)\n    return page\n"}
+	maps.Copy(all, o)
+	r, err := Analyze(pythonFixture(t, all), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, u := range r.Uses {
+		if u.Kind == "path_traversal_candidate" {
+			text, err := json.MarshalIndent(u, "", " ")
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, string(text))
+		}
+	}
+	return out
+}
+
+// TestPythonConfigRootRecords holds that the record of a directory without its root is the same in
+// every field, whether the reader stops at a call while it reads the handler or while it reads the
+// methods that the handler calls.
+func TestPythonConfigRootRecords(t *testing.T) {
+	const object = "class Files:\n    def note(self, a):\n        return a\nfiles = Files()\n"
+	kept := leftRecords(t, map[string]string{"o.py": object})
+	first := leftRecords(t, map[string]string{"o/__init__.py": "", "o/files.py": "def note(*a):\n    return a\n"})
+	later := leftRecords(t, map[string]string{"o.py": strings.Replace(object, "self, a", "self, *a", 1)})
+	if len(first) != 1 || !slices.Equal(first, later) {
+		t.Errorf("records differ: %s\n%s", first, later)
+	}
+	if !strings.Contains(first[0], "input_facts") || strings.Contains(first[0], analysis.PathGuardFrameworkRoot) || !strings.Contains(first[0], "Directory of send_from") {
+		t.Errorf("record without a root = %s", first[0])
+	}
+	if len(kept) != 1 || !strings.Contains(kept[0], analysis.PathGuardFrameworkRoot) {
+		t.Errorf("record of a call that is followed = %s", kept)
+	}
+}
+
+// TestPythonConfigRootPaths holds that each record keeps its own path when the handler and a method
+// that it calls reach one operation, in an entry with a call that is not followed.
+func TestPythonConfigRootPaths(t *testing.T) {
+	r := pythonReport(t, map[string]string{"app.py": "from flask import Flask, request, send_from_directory\napp = Flask(__name__)\ndef serve(root):\n    return send_from_directory(root, request.args['n'])\nclass Files:\n    def go(self, v):\n        return serve(v)\n    def note(self, *v):\n        pass\nfiles = Files()\n@app.get('/f')\ndef f():\n    page = serve('/srv')\n    files.go('/b')\n    files.note(1)\n    return page\n"})
+	var paths []string
+	route := pathUses(r)["/f"].EntryID
+	for _, u := range r.Uses {
+		if u.Kind == "path_traversal_candidate" && u.EntryID == route {
+			paths = append(paths, analysis.CallPathKey(u.CallPath))
+			if len(guardKinds(u)) > 0 {
+				t.Errorf("guards = %v", guardKinds(u))
+			}
+		}
+	}
+	if len(paths) != 2 || paths[0] == paths[1] {
+		t.Errorf("paths = %q", paths)
+	}
+}
+
+// TestPythonConfigRootFailure holds that a method whose reading fails counts as not followed.
+func TestPythonConfigRootFailure(t *testing.T) {
+	pythonStatementHook = func(_ *pythonModule, n *sitter.Node) {
+		if n.Kind() == "pass_statement" {
+			panic("stop")
+		}
+	}
+	defer func() { pythonStatementHook = nil }()
+	records := leftRecords(t, map[string]string{"o.py": "class Files:\n    def note(self, a):\n        pass\nfiles = Files()\n"})
+	if len(records) != 1 || strings.Contains(records[0], analysis.PathGuardFrameworkRoot) {
+		t.Errorf("records = %s", records)
+	}
+}
+
+// TestPythonConfigRootFunction holds the rule for a function that the project does not call, whose
+// calls are read only once.
+func TestPythonConfigRootFunction(t *testing.T) {
+	for parameters, want := range map[string]bool{"v, n": true, "v, n, *, k=1": false, "v, *n": false} {
+		r := pythonReport(t, map[string]string{"a.py": "from flask import g, send_from_directory\ndef serve(root, n):\n    return send_from_directory(root, n)\ndef z(" + parameters + "):\n    return v\ndef lib(name):\n    z(g.x, name)\n    return serve('/srv', name)\n"})
+		records := 0
+		for _, u := range r.Uses {
+			if u.Kind == "path_traversal_candidate" {
+				records++
+				if got := slices.Contains(guardKinds(u), analysis.PathGuardFrameworkRoot); got != want {
+					t.Errorf("z(%s): framework root %t, want %t", parameters, got, want)
+				}
+			}
+		}
+		if records != 1 {
+			t.Errorf("z(%s): %d records", parameters, records)
+		}
 	}
 }

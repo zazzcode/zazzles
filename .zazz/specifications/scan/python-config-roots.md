@@ -19,7 +19,7 @@ The framework root counts only for a directory that the files decide before a re
 | A name of the file | no function of the project assigns to it. Code at the top of a file runs before any request |
 | `settings.DIR` | it is a variable of an imported file of the project, and no function of the project assigns to it |
 | A name of the function, or of a function around it | one plain assignment gives it its value where it is read, and that value counts |
-| A parameter | nothing rebinds it, the argument counts in every call that reaches this operation, no place takes the function as a value, and the entry has no call at which the reader stops (its limits of depth and number, a function that calls itself) or that it refuses (`*v`, `**v`) |
+| A parameter | nothing rebinds it, the argument counts in every call that reaches this operation, no place takes the function as a value, and the entry has no call at which the reader stops (its limits of depth and number, a function that calls itself) or that it refuses (`*v`, `**v`). [Which calls these are](#calls-that-are-not-followed) |
 | `app.config[key]` | the receiver is the Flask application and the key counts |
 | `app.root_path`, `app.static_folder`, `app.instance_path` | the receiver is the Flask application, each argument of its `Flask(...)` counts, and no function of the project assigns to an attribute with this name, for `static_folder` also not to `root_path`, from which Flask joins it at each read |
 | `parent`, `name`, `stem`, `suffix` of an object | the object is a path that the reader read: `Path(...)`, a path made from it, or a name with one assignment to one, also in another file of the project |
@@ -37,10 +37,22 @@ A function is taken as a value when `onlyCalled` finds a place that stores it, h
 another function with it, a mark that can replace it, or a call through an import inside a function. A plain name with its spelling
 counts as such a place when no binding of the name is found, as after an `import *`.
 
-**The calls that are not followed belong to the entry, not to a function.** When the reader stops at any call in an entry (a function
-that calls itself, more than 3 deep, more than 24 calls) or refuses one because the function has `*` in its parameters, no directory of
+### Calls that are not followed
+
+**They belong to the entry, not to a function.** When the reader stops at any call in an entry or refuses one, no directory of
 that entry that comes through a parameter counts. The call could reach any function. Three reviews found one more way in which a record per
 function was wrong, so the [stop rule](../../standards/design-principles.md#4-nothing-fragile) applied and that record is gone.
+
+- **It stops** at a function that calls itself, more than 3 deep, after 24 calls, and where the reading of a method fails.
+- **It refuses** a function with a parameter `*v` or `**v`. A bare `*` before parameters that are given by name only, or a `*` in the text of
+  a default (`n=2*3`, `pat='*.txt'`), is no such parameter: the reader follows these functions, and they keep the root.
+- **The second pass counts too.** `followMethods` reads the methods of the project's classes, the functions with a bare `*` and those that only an
+  `import *` gives, after everything else and each into a report of its own. It leaves a call out at its limits and when the call itself has
+  `*args` or `**kwargs`.
+
+`leavesCall` only notes the entry. `dropRoots` takes the root away once, when both passes are done, so the order of the calls cannot matter. Each
+record with a framework root has a twin without it that was made at the same place, and the twin gets the same later facts (`input_facts`).
+A function that the project does not call has no second pass. Its records are never Protected, so a method that it calls changes nothing there.
 
 Files of tests do not count. The name of the file decides that, as everywhere in the reader, also when the application imports it.
 
@@ -74,7 +86,10 @@ that is not a path. They also read a called name in brackets, such as `(os.path.
    `open argument …` of `TestPythonConfigRoots`.
 7. An open argument of `Flask(...)` and a function that assigns a folder or a name remove the framework root. For a directory that comes
    through a parameter, so do a function on the way that is taken as a value, and any call of the entry that the reader stops at or
-   refuses. A function that is not on the way that the reader followed is a limit. Tests: `TestPythonConfigRootNames`, `TestPythonConfigRootUses`.
+   refuses, in the first pass or the second, in any order. A function that also reaches the operation through a call that the reader does not
+   resolve or does not read is a limit. A function with parameters by name only keeps the root. Tests: `TestPythonConfigRootNames`, `TestPythonConfigRootUses`,
+   `TestPythonConfigRootPaths`, `TestPythonConfigRootFailure`, `TestPythonConfigRootFunction`. The record without the root is the same in every field,
+   whichever pass finds the call: `TestPythonConfigRootRecords`.
 8. Of the generated programs, none has the framework root that `stage` does not have. One form outside them has it: a called name in
    brackets, `(join)('/srv', 'x')` or `(os.path.join)('/srv', 'x')`, which `stage` did not read. The files decide that directory, and
    each part of it still has to count. Test: the cases `called … in brackets` of `TestPythonConfigRootUses`.
@@ -87,8 +102,8 @@ that is not a path. They also read a called name in brackets, such as `(os.path.
 - `TestPythonConfigRoots` has the programs of the issue, the other forms of the table above, and the limits below.
   `TestPythonConfigRootUses` has what the rest of the project can do to a directory. A case whose name starts with "limit:" pins a
   protection that is still wrong.
-- 204 changes of one condition each were run against these tests. 203 make a test fail. The other one is an early return in
-  `leavesCall` that only saves time.
+- 220 changes of one condition each were run against these tests. 218 make a test fail. The other two remove one of the two limits at which
+  `note` leaves a call out. The next limit, of depth in `boundHelper` or of work in `followMethods`, then notes the entry instead.
 - Run them under the race detector, then the packages, vet and the documentation checks, by the
   [testing rules](../../standards/testing.md).
 
@@ -116,7 +131,8 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
 - A folder of an application with an argument that is not in the table, such as `Flask(__name__.split('.')[0])` or a parameter of the
   factory, and a folder that a factory sets itself.
 - A parameter of a function that has a mark of a package or the project (`@login_required`), or that is also used as a value.
-- A parameter in an entry with any call that the reader stops at or refuses, such as a call of `def log(*args)` before or after it.
+- A parameter in an entry with any call that the reader stops at or refuses, such as a call of `def log(*args)`, also as a
+  method, before or after it.
 - A folder when a class with a base class of a package, such as a `MethodView`, sets `self.root_path` or `self.static_folder`.
 - A field of a class (`Config.DIR`, `self.root`), a dictionary or a list of the file (`DIRS['up']`), the folder of a blueprint
   (`bp.root_path`), `os.environ['DIR']` in the handler, and the result of a function.
@@ -136,11 +152,19 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
 - A function of a package that the project replaces (`os.path.join = …`), or that an `import *` of a package after its import replaces.
 - More generally, a write that is neither an assignment to the attribute nor a call of `setattr` by its name: `builtins.setattr`,
   `__setattr__`, `exec`, `sys.modules[…]`, `app._static_folder`, `vars(app)[…]`, or `app.config = …` as a whole. Two of them have a case.
+  `setattr` by its name is missed too when the name of the attribute is computed and the object is a parameter or `self`.
 - A folder that is set on `self` in a class whose own base classes are not Flask, when an application's class extends that class too.
+  When the name of a base class has two bindings, the class of the project wins, and a class with a decorator counts as a plain one.
 - A parameter of a function that is also called by its name as text (`globals()['serve']`, `getattr`), under a name that two imports
   rename one after the other, or of a method that is also called through an object that the reader does not know.
-- A parameter of a function that is also called by another function which is itself handed over: `g.pool.submit(z, g.x)`,
-  `T = {'a': z}` or `partial(z, g.x)`, where `z(v)` calls `serve(v)`. The question whether a function is taken covers the functions that
+- A parameter of a function that also reaches the operation through a call that the reader does not resolve or does not read. In the examples
+  `z(v)` calls `serve(v)`.
+  - Not resolved: a constructor whose `__init__` calls it, `super()`, a function under another name, a lambda, `__call__`, and a caller that is
+    handed over, such as `g.pool.submit(z, g.x)`, `T = {'a': z}` or `partial(z, g.x)`.
+  - Not read: a decorator of the project around the handler whose wrapper calls it, a function inside the handler that is returned or handed
+    over, and a place in the handler that the reader skips, such as the `else` of a loop.
+
+  The question whether a function is taken covers the functions that
   the reader followed to the operation. Asking it for each other caller needs to know which argument comes from its parameter, or else
   each view with a URL parameter that calls a helper would lose the protection.
 - A name of the file, or an import from a package that was not read, that stands for an object with a value per request, such as

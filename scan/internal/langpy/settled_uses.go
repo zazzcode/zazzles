@@ -135,17 +135,20 @@ type unrootedPath struct {
 
 // leavesCall notes that this entry has a call that the reader does not follow. It can reach any
 // function with any argument, so no directory that a parameter decides counts in the entry.
-func (f *pythonFlow) leavesCall() {
-	if f.set.left[f.invocation.ID] {
-		return
+func (s *pythonSet) leavesCall(entry analysis.InvocationContext) {
+	if s.left == nil {
+		s.left = map[string]bool{}
 	}
-	if f.set.left == nil {
-		f.set.left = map[string]bool{}
-	}
-	f.set.left[f.invocation.ID] = true
-	for i, u := range f.report.Uses {
-		if unrooted := f.set.unrooted[u.ID]; unrooted.parameter && u.InvocationContextID == f.invocation.ID {
-			f.report.Uses[i] = unrooted.use
+	s.left[entry.ID] = true
+}
+
+// dropRoots takes the framework root from the records of a report whose directory a parameter
+// decides, in each entry with a call that is not followed. All calls of the entry are read by then,
+// so their order does not matter.
+func (s *pythonSet) dropRoots(out *analysis.AnalysisReport) {
+	for i, u := range out.Uses {
+		if unrooted := s.unrooted[out][u.ID]; unrooted.parameter && s.left[u.InvocationContextID] {
+			out.Uses[i] = unrooted.use
 		}
 	}
 }

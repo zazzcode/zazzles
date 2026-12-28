@@ -85,8 +85,9 @@ type pythonSet struct {
 	packageVersions map[string]pythonDirVersion
 	// tampered caches command-API shadowing and monkey-patch facts.
 	tampered map[string]bool
-	// unrooted holds, by its ID, each path record that has a framework root as it is without one.
-	unrooted map[string]unrootedPath
+	// unrooted holds, by its report and its ID, each path record that has a framework root as it is
+	// without one.
+	unrooted map[*analysis.AnalysisReport]map[string]unrootedPath
 	// written, taken and left are filled by settled_uses.go.
 	written map[string]bool
 	taken   map[string][]pythonDefinition

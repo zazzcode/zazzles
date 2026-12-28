@@ -310,7 +310,7 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		if existing.ID == id {
 			// Several syntactic paths reach one call in one invocation; one record. The framework
 			// root holds only when the directory is settled on each of them.
-			if unrooted, ok := f.set.unrooted[id]; ok && root == nil {
+			if unrooted, ok := f.set.unrooted[f.report][id]; ok && root == nil {
 				f.report.Uses[i] = unrooted.use
 			}
 			return
@@ -320,9 +320,12 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		f.pathCall(call, fn, receiver, object, method, true)
 		last := len(f.report.Uses) - 1
 		if f.set.unrooted == nil {
-			f.set.unrooted = map[string]unrootedPath{}
+			f.set.unrooted = map[*analysis.AnalysisReport]map[string]unrootedPath{}
 		}
-		f.set.unrooted[id], f.report.Uses = unrootedPath{f.report.Uses[last], !f.settledPath(m, root, 0, nil)}, f.report.Uses[:last]
+		if f.set.unrooted[f.report] == nil {
+			f.set.unrooted[f.report] = map[string]unrootedPath{}
+		}
+		f.set.unrooted[f.report][id], f.report.Uses = unrootedPath{f.report.Uses[last], !f.settledPath(m, root, 0, nil)}, f.report.Uses[:last]
 	}
 	var all pythonValue
 	for _, d := range b.deps {
@@ -403,9 +406,7 @@ func (f *pythonFlow) sendRoot(call *sitter.Node, b *pyPathBuilder, open bool) *s
 	case directory == nil || len(f.quiet(directory).deps) > 0:
 		return nil
 	case !open && f.settledPath(f.module, directory, 0, f.settled):
-		if !f.set.left[f.invocation.ID] || f.settledPath(f.module, directory, 0, nil) {
-			return directory
-		}
+		return directory
 	}
 	b.gaps = append(b.gaps, f.gap("python_value_unresolved", "Directory of send_from_directory is not resolved", directory))
 	return nil

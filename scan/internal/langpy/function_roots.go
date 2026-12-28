@@ -573,6 +573,7 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 	}
 	tmp := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
 	s.analyzeEntry(tmp, r)
+	s.dropRoots(tmp)
 	for key, w := range s.writes {
 		s.writes[key] = w[:writes[key]]
 	}

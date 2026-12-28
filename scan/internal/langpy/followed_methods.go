@@ -69,7 +69,7 @@ type methodTarget struct {
 // unread: the earlier reading did not read its arguments.
 func (f *pythonFlow) noteMethod(call *sitter.Node, values, named []pythonValue, unread bool) {
 	fn := unwrapped(pyField(call, "function"))
-	if !f.notes(call) || fn == nil {
+	if !f.notes() || fn == nil {
 		return
 	}
 	if t := f.starredFunction(call, fn); t != nil {
@@ -90,20 +90,26 @@ func (f *pythonFlow) noteMethod(call *sitter.Node, values, named []pythonValue, 
 
 // bindsKeywordOnly reports whether the parameters after a bare * are bound by their names. The
 // earlier reading stops at such a function, so there the call is noted and its value stays
-// unknown. Only the noted call itself goes on.
+// unknown. Only the noted call itself goes on. A function with *args or **kwargs is not followed.
 func (f *pythonFlow) bindsKeywordOnly(call *sitter.Node, callable *pythonBoundCallable, values, named []pythonValue) bool {
 	params := callable.fn.ChildByFieldName("parameters")
-	if params == nil || !strings.Contains(pyText(callable.module, params), "*") || hasSplat(params) || hasSplat(call.ChildByFieldName("arguments")) {
+	if params == nil || !strings.Contains(pyText(callable.module, params), "*") {
+		return false
+	}
+	if hasSplat(params) {
+		f.set.leavesCall(f.invocation)
 		return false
 	}
 	if f.entered == call.Id() {
 		return true
 	}
-	if f.notes(call) {
+	if f.notes() {
 		inside := pythonDefinition{callable.module, callable.fn}.key()
 		delete(f.stack, inside) // the flow is in the function already, and the noted call is not
 		f.note(notedCall{call: call, target: methodTarget{callable: callable}, values: values, named: named})
 		f.stack[inside] = true
+	} else if !f.repeats { // the first reading noted it
+		f.set.leavesCall(f.invocation)
 	}
 	return false
 }
@@ -140,11 +146,16 @@ func hasSplat(list *sitter.Node) bool {
 
 // notes reports a flow whose calls are noted: that of an entry with a route. A function that is
 // read on its own already has the records of what it calls, with their parameters from outside.
-func (f *pythonFlow) notes(call *sitter.Node) bool {
-	return !followMethodsOff && !f.repeats && f.report != nil && f.route.function == nil && f.invocation.ID != "" && !hasSplat(call.ChildByFieldName("arguments"))
+func (f *pythonFlow) notes() bool {
+	return !followMethodsOff && !f.repeats && f.report != nil && f.route.function == nil && f.invocation.ID != ""
 }
 
+// note keeps a call for followMethods. A call with *args or **kwargs is not followed.
 func (f *pythonFlow) note(c notedCall) {
+	if hasSplat(c.call.ChildByFieldName("arguments")) {
+		f.set.leavesCall(f.invocation)
+		return
+	}
 	m := &f.set.methods
 	if m.budgets == nil {
 		m.budgets = map[budgetOf]*methodBudget{}
@@ -157,6 +168,7 @@ func (f *pythonFlow) note(c notedCall) {
 	}
 	if b.noted >= methodCalls || f.depth >= 3 {
 		b.leaveOut(f.module, c.call)
+		f.set.leavesCall(f.invocation)
 		return
 	}
 	b.noted++
@@ -232,6 +244,18 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 		}
 	}
 	writes := maps.Clone(s.writes)
+	// The records without a framework root get the facts that the others have by now.
+	bare := &analysis.AnalysisReport{Entries: out.Entries}
+	for _, unrooted := range s.unrooted[out] {
+		if unrooted.parameter {
+			bare.Uses = append(bare.Uses, unrooted.use)
+		}
+	}
+	s.assemblePythonInputs(bare)
+	for _, u := range bare.Uses {
+		s.unrooted[out][u.ID] = unrootedPath{u, true}
+	}
+	var reports []*analysis.AnalysisReport
 	added, same := &analysis.AnalysisReport{Entries: out.Entries, InvocationContexts: out.InvocationContexts}, map[string]bool{}
 	for i := 0; ; i++ {
 		if i == len(s.methods.noted) {
@@ -247,9 +271,14 @@ func (s *pythonSet) followMethods(out *analysis.AnalysisReport) {
 		}
 		if c.flow.budget.work >= methodCalls {
 			c.flow.budget.leaveOut(c.flow.module, c.call)
+			s.leavesCall(c.flow.invocation)
 			continue
 		}
-		found := s.runNoted(c, out.Entries)
+		reports = append(reports, s.runNoted(c, out.Entries))
+	}
+	s.dropRoots(out)
+	for _, found := range reports {
+		s.dropRoots(found)
 		for _, u := range found.Uses {
 			text, err := json.Marshal(u)
 			if known[pathOf(u)] || err != nil || same[string(text)] {
@@ -293,6 +322,7 @@ func (s *pythonSet) runNoted(c notedCall, entries []analysis.EntryPoint) (out *a
 		if cause := recover(); cause != nil {
 			out.Uses = out.Uses[:min(s.completeUses, len(out.Uses))]
 			out.Gaps = append(out.Gaps, s.failed("following a method", cause, parse.Span(c.flow.module.file, c.call)))
+			s.leavesCall(c.flow.invocation)
 		}
 		for _, g := range *c.flow.entryGaps {
 			if i := slices.IndexFunc(entries, func(e analysis.EntryPoint) bool { return e.ID == c.flow.invocation.EntryID }); i >= 0 && uncertainImport(g) {

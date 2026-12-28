@@ -38,7 +38,7 @@ B is not a slice here because it asks another question on other evidence, and th
 
 - [Design principles](../../standards/design-principles.md), [general detection](../../standards/general-detection.md#when-something-is-not-detected), [analyzers](../../standards/analyzers.md#bind-another-language), [requests](../../standards/decision-model-requests.md), [scan design](../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite).
 - [Information exposure](../../../docs/scan/analysis/information-exposure.md): the questions, outcomes and bounds of today.
-- [Language Adapters](../../proposals/language-adapters.md#the-interface) and [tried and dropped](../../learnings/tried-and-dropped.md).
+- [Language Adapters](https://github.com/zazzcode/zazzles/blob/a292a47c108e4fc79b502e5bfb785fc3c92c836f/.zazz/proposals/language-adapters.md#the-interface) and [tried and dropped](../../learnings/tried-and-dropped.md).
 - Code: `scan/internal/analysis/exposure.go`, `scan/internal/analysispacks/exposure.go`, `scan/internal/judge/exposure.go`. The pattern to copy is `ConfigurationPaths` in `scan/internal/parse/configured_logging.go`: one shared type for a marked value, which each language carries in its own values.
 
 ## The five questions

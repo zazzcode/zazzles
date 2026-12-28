@@ -198,9 +198,6 @@ func (s *source) readCallables(parser *sitter.Parser, out *analysis.AnalysisRepo
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: "Java syntax exceeds the node or nesting limit.", At: file.Span})
 		return nil, nil
 	}
-	if len(out.Callables) == start {
-		return nil, nil
-	}
 	first := len(out.Uses)
 	s.discover(root, out, out.Callables[start:], routes)
 	rows, _, err := s.enclosingMethods(root, out.Uses[first:])

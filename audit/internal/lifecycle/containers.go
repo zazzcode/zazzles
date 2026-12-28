@@ -241,8 +241,12 @@ func (c *collector) setupSteps(p model.Project, runtime string) {
 			continue
 		}
 		location := sourceLine{step.File, step.Line}
-		s := site{project: p, runtime: runtime, source: "setup_" + runtime, file: step.File, line: step.Line, occurrence: occurrences[location],
-			field: "with." + step.Input, environment: "ci", context: step.File + "#" + step.Job, binding: "indirect"}
+		source, field := "setup_"+runtime, "with."+step.Input
+		if step.AzureTask {
+			source, field = "azure_task", "inputs."+step.Input
+		}
+		s := site{project: p, runtime: runtime, source: source, file: step.File, line: step.Line, occurrence: occurrences[location],
+			field: field, environment: "ci", context: step.File + "#" + step.Job, binding: "indirect"}
 		occurrences[location]++
 		c.add(s, step.Value, func(text string) norm {
 			switch {

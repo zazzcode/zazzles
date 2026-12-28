@@ -317,6 +317,17 @@ records. Count each early return of the reader, so that the largest reason is th
 unknown thing beside a known one is ignored when it cannot change the answer and is a gap when it can; it is
 never a reason to drop what is known.
 
+### Follow values with a walk, not with a list of statements
+
+The first Java walk followed one statement form: a bare call on a handler parameter. A prototype showed that
+adding declarations, assignments and `if` to it reached no SQL execution in a real application; `try` and
+methods of any visibility were needed as well. The three older readers each have a value walk: names in order,
+one function for every expression, branches copied and joined, and unread code that keeps the value and leaves
+a gap. The same for Java, in about 1,000 lines, gave the first 20 records.
+
+For Go, start with the value walk. Decide first what unread code does: it never ends the walk, it marks the
+value and leaves a gap that the record carries.
+
 ### Check who triggers the walk
 
 A Java handler with no request fields appeared in the route list, but the reader

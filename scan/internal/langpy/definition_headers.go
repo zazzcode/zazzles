@@ -1,13 +1,17 @@
 package langpy
 
-import sitter "github.com/tree-sitter/go-tree-sitter"
+import (
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
 
 // readHeader reads what a def or a class in a handler computes where it stands, whether it is
 // used later or not: its decorators, base classes and default values, each like any other
-// expression at that place. A call of the function gets the default values from here.
-func (f *pythonFlow) readHeader(n *sitter.Node) map[uintptr]pythonValue {
+// expression at that place.
+func (f *pythonFlow) readHeader(n *sitter.Node) {
 	if n == nil {
-		return nil
+		return
 	}
 	for _, mark := range decorators(n) {
 		f.readHere(mark)
@@ -21,15 +25,28 @@ func (f *pythonFlow) readHeader(n *sitter.Node) map[uintptr]pythonValue {
 			f.readHere(base)
 		}
 	}
-	defaults := map[uintptr]pythonValue{}
 	parameters := n.ChildByFieldName("parameters")
 	for i := uint(0); parameters != nil && i < parameters.NamedChildCount(); i++ {
-		p := parameters.NamedChild(i)
-		if value := p.ChildByFieldName("value"); value != nil {
-			defaults[p.Id()] = f.readHere(value)
-		}
+		f.readHere(parameters.NamedChild(i).ChildByFieldName("value"))
 	}
-	return defaults
+}
+
+// defaultValue returns the default value of a parameter in the call that h reads. That of a function
+// of the handler is read with the names and the path of the def, so its operations have the same
+// records as those that readRest finds there, however often the function is called.
+func (h *pythonFlow) defaultValue(callable *pythonBoundCallable, p *sitter.Node) pythonValue {
+	value := p.ChildByFieldName("value")
+	if callable.made == nil {
+		return h.eval(value)
+	}
+	def, at := callable.made.clone(), h.clone()
+	at.env, at.imports, at.context, at.guards = def.env, def.imports, def.context, def.guards
+	at.holds, at.path, at.depth, at.gaps = def.holds, def.path, def.depth, def.gaps
+	v := at.eval(value)
+	h.mergeGuards(at)
+	h.context = pythonMergeEvidence(h.context, at.context)
+	h.gaps = pythonMergeGaps(h.gaps, at.gaps)
+	return v
 }
 
 // readTarget reads what an assignment computes to find the place that it sets: thing and key in
@@ -50,11 +67,21 @@ func (f *pythonFlow) readTarget(n *sitter.Node) {
 	}
 }
 
-// readHere reads an expression with a limit of its own for the helper calls in it, so that it
-// takes none from the statements around it.
+// readHere reads an expression for its value, its sources and its names. The records of the calls
+// in it come from readRest, once and with its limits, so here the calls count as not read. What
+// this enters has a limit of its own and takes none from the statements around it.
 func (f *pythonFlow) readHere(n *sitter.Node) pythonValue {
-	work, late := f.work, f.lateWork
-	defer func() { f.work, f.lateWork = work, late }()
-	f.work, f.lateWork = f.headerWork, f.headerWork
-	return f.eval(n)
+	followed, uses := f.set.followed, f.set.completeUses
+	defer func() { f.set.followed, f.set.completeUses = followed, uses }()
+	f.set.followed = nil
+	quiet := f.clone()
+	quiet.report = &analysis.AnalysisReport{}
+	if f.report != nil {
+		quiet.report.InvocationContexts = f.report.InvocationContexts // a source is an input of the entry
+	}
+	quiet.repeats, quiet.read, quiet.configuredLogs = true, nil, &parse.ConfiguredLogging{}
+	quiet.work, quiet.lateWork = f.headerWork, f.headerWork
+	v := quiet.eval(n)
+	v.gaps = pythonMergeGaps(v.gaps, quiet.guardGaps(v)) // of a call that gets the value first
+	return v
 }

@@ -2,16 +2,18 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 const readsHead = aroundFlask + "@app.get('/v0')\ndef v0():\n"
 
-// commandsOf counts the command records of the route.
-func commandsOf(t *testing.T, source string) int {
+// commandCount counts the command records of the route.
+func commandCount(t *testing.T, source string) int {
 	t.Helper()
 	return len(commandRoutes(pythonReport(t, map[string]string{"app.py": source}))["/v0"])
 }
@@ -64,6 +66,7 @@ func TestNameReadScopes(t *testing.T) {
 		{"a name of a class, in its method", "class A:\n    thing = 1\n    def go(self):\n        return thing", 1},
 		{"a name of a class, in the class", "class A:\n    thing = 1\n    b = thing", 0},
 		{"labels", "x.thing = app.go(thing=1).thing", 0},
+		{"the label of a class", "class A(app.b, thing=1):\n    pass", 0},
 		{"only set", "[thing.x for a in 'ab']\ndef other():\n    with app as thing:\n        pass", 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -127,12 +130,12 @@ func TestDefinitionHeader(t *testing.T) {
 			"a keyword of a class":     "class A(other, a=%s):\n    pass",
 			"a key that is set":        "x[%s], b = 1, 2",
 		} {
-			if got := commandsOf(t, readsHead+indent(fmt.Sprintf(code, expr), "    ")+"    return 'x'\n"); got != 1 {
+			if got := commandCount(t, readsHead+indent(fmt.Sprintf(code, expr), "    ")+"    return 'x'\n"); got != 1 {
 				t.Errorf("%s, %s: %d commands, want 1", form, expr, got)
 			}
 		}
 	}
-	if got := commandsOf(t, readsHead+"    def later():\n        "+run+"\n    return 'ok'\n"); got != 0 {
+	if got := commandCount(t, readsHead+"    def later():\n        "+run+"\n    return 'ok'\n"); got != 0 {
 		t.Errorf("%d commands of a function that is not called, want none", got)
 	}
 }
@@ -172,4 +175,112 @@ func TestDefinitionHeaderLimit(t *testing.T) {
 		}
 	}
 	t.Error("the command below the header is lost")
+}
+
+// TestHeaderAndCallsReadAlone holds who reads what in a header: readHere its value and sources,
+// readRest the calls, and a call that uses a default the default.
+func TestHeaderAndCallsReadAlone(t *testing.T) {
+	const top = "def go(v):\n    os.system(v)\n    return v\nclass Runner:\n    def run(self, v):\n        os.system(v)\ndef each(v):\n    for a in [v]:\n        os.system(a)\n"
+	const handler = "@app.get('/v0')\ndef v0():\n    w = request.args['w']\n"
+	report := func(lines string) *analysis.AnalysisReport {
+		return pythonReport(t, map[string]string{"app.py": aroundFlask + top + handler + indent(lines, "    ")})
+	}
+	for _, tt := range []struct{ name, lines, want string }{
+		// go hands its value to a call that is not followed first, so nothing is credited.
+		{"a default through a helper", "def h(a=go(int(w))):\n    return a\nreturn '<b>' + str(h())", "unknown"},
+		{"a default used in both branches", "def h(a=go(int(w))):\n    return a\nif w:\n    y = h()\nelse:\n    y = h()\nreturn '<b>' + str(y)", "unknown"},
+		{"a mapping through a helper", "y = {**go(int(w))}\nreturn '<b>' + str(y)", "unknown"},
+		{"a default that is not used", "def h(a=go(w)):\n    return a\nreturn '<b>' + w", "raw"},
+		{"a mark", "@other(go(w))\ndef h():\n    pass\nreturn '<b>' + w", "raw"},
+		{"a value that a default was given first", "def h(a=go(w)):\n    return a\nh()\nreturn '<b>' + w", "unknown"},
+	} {
+		pages := usesOf(report(tt.lines), "xss_candidate", "")
+		if len(pages) != 1 || pages[0].XSS.Protection != tt.want {
+			t.Errorf("%s: %d pages, want one that is %s", tt.name, len(pages), tt.want)
+		} else if tt.name == "a default through a helper" && !slices.ContainsFunc(pages[0].Context, func(e analysis.Evidence) bool {
+			return e.Kind == "helper_definition" && strings.HasPrefix(e.Text, "def go")
+		}) {
+			t.Errorf("%s: the page does not name go", tt.name)
+		}
+	}
+
+	// A call reads a default as before, with its record, and at the place of the def.
+	for _, lines := range []string{"def h(a=lambda w: go(w)):\n    return a\nh()", "def h(a=go(w)):\n    return a\nw = 'a'\nh()", "def h(a=go(w)):\n    return a\ndef one():\n    def two():\n        return h()\n    return two()\none()"} {
+		found := commandRoutes(report(lines))["/v0"]
+		if len(found) != 1 || len(found[0].Dependencies) != 1 || len(found[0].CallPath) != 1 {
+			t.Errorf("%s\n%d commands, want one with the request value, on the path of the def", lines, len(found))
+		}
+	}
+
+	// Only the reading by the call has the values of a lambda, so readRest hides nothing here.
+	for _, tt := range []struct{ name, lines, gap string }{
+		{"called deep down", "def h(a=lambda w: (each(w), 1)):\n    return a\ndef one():\n    def two():\n        return h()\n    return two()\none()", "python_loop_unresolved"},
+		{"an import of the handler", "import os as o\ndef h(a=lambda w: o.system(w)):\n    return a\nh()", ""},
+		{"a def in a loop", "for i in w:\n    def h(a=lambda w: go(w)):\n        return a\n    h()", "python_loop_unresolved"},
+		{"a def before a loop", "def h(a=lambda w: go(w)):\n    return a\nfor i in w:\n    h()", ""},
+	} {
+		found := commandRoutes(report(tt.lines + "\nreturn 'x'"))["/v0"]
+		if len(found) != 1 || len(found[0].Dependencies) != 1 {
+			t.Errorf("%s: %d commands, want one with the request value", tt.name, len(found))
+		} else if got := gapKind(found[0].Gaps, "python_loop_unresolved"); got != (tt.gap != "") {
+			t.Errorf("%s: a gap of the loop: %t", tt.name, got)
+		}
+	}
+
+	// readHere leaves nothing behind but the inputs: go keeps its own entry, a method that it meets
+	// is not noted, and a failure in it takes no record that was finished.
+	r := report("print('x')\ny = {**go(w)}\nreturn 'x'")
+	if got := strings.Join(functionCommands(r), " "); !strings.Contains(got, "function go ") {
+		t.Errorf("commands of %q, want go", got)
+	}
+	r = report("def h(a=request.form['r']):\n    pass\nreturn 'x'")
+	if !slices.ContainsFunc(r.InvocationContexts, func(c analysis.InvocationContext) bool { return len(c.Inputs) == 2 }) {
+		t.Error("the request value in a header is no input of the route")
+	}
+	r = report(strings.Repeat("def h(a=Runner().run(w)):\n    pass\n", methodCalls-4) + strings.Repeat("Runner().run(w)\n", 5) + "return 'x'")
+	if gapKind(r.Gaps, "work_limit") {
+		t.Error("a method in a header takes from the limit of the statements")
+	}
+	pythonStatementHook = func(m *pythonModule, n *sitter.Node) {
+		if pyText(m, n) == "BOOM" {
+			panic("boom")
+		}
+	}
+	defer func() { pythonStatementHook = nil }()
+	r, err := Analyze(pythonFixture(t, map[string]string{"app.py": aroundFlask + handler + "    def fails():\n        BOOM\n    os.system(w)\n    def h(a=fails()):\n        pass\n"}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(commandRoutes(r)["/v0"]); got != 1 {
+		t.Errorf("%d commands after a failure in a header, want 1", got)
+	}
+	pythonStatementHook = nil
+
+	// A request value in a header is an input of the route, wherever it stands.
+	for _, code := range []string{"def h(a=%s):\n    pass", "@(%s)\ndef h():\n    pass", "@other\ndef h(a=%s):\n    pass", "class A(%s):\n    pass", "class A(x, m=%s):\n    pass", "@(%s)\nclass A:\n    pass", "kept[%s] = 1"} {
+		read := 0
+		for _, u := range report(fmt.Sprintf(code, "request.args['r']") + "\nreturn 'x'").Uses {
+			if u.Kind == "input_validation_candidate" {
+				read++
+			}
+		}
+		if read != 2 { // w is the other one
+			t.Errorf("%s: %d inputs, want 2", code, read)
+		}
+	}
+
+	// A header that nobody uses leaves the entry of the function that it calls, and has the limit
+	// of the calls that are read alone.
+	job := func(lines string) *analysis.AnalysisReport {
+		return pythonReport(t, map[string]string{"job.py": "import os\n" + top + "def job(w):\n" + indent(lines, "    ")})
+	}
+	if got := strings.Join(functionCommands(job("def h(a=go(w)):\n    pass")), " "); !strings.Contains(got, "function go ") {
+		t.Errorf("commands of %q, want go", got)
+	}
+	for _, calls := range []int{methodCalls, methodCalls + 1} {
+		r := report(strings.Repeat("def h(a=go(w)):\n    pass\n", calls) + "return 'x'")
+		if got, cut := len(commandRoutes(r)["/v0"]), gapKind(r.Gaps, "work_limit"); got != methodCalls || cut != (calls > methodCalls) {
+			t.Errorf("%d headers: %d commands, limit %t", calls, got, cut)
+		}
+	}
 }

@@ -1,5 +1,7 @@
 # {{Outcome}} · Implementation plan
 
+{{For a long plan add a linked table of contents here. Keep only the headings in use.}}
+
 ## Why we need this
 
 {{Who encounters the problem? Show what happens today, why it matters and what a
@@ -11,17 +13,21 @@ successful outcome looks like. Lead with one concrete before-and-after example.}
 
 ## Work bundle
 
-{{Name the outcome, owner and approval state. Link the wider initiative only if one
-exists. Identify the requested deliverable and what remains outside it.}}
+{{Link the initiative index. Name the outcome, owner and source of approval. Identify
+the requested deliverable and exclusions. Link the roadmap or tracker for any milestone
+assignments. Show which slices fall due at each checkpoint. Use the plan for dependencies
+and delivery order.}}
 
 | Review question | Where to look |
 | --- | --- |
 | What do we know today? | {{Research, revision, evidence and limits}} |
 | Where do the responsibilities and data move? | {{Architecture, design, contracts and flow diagrams}} |
-| What will a person see and do? | {{User journeys, approved mock-ups, UI states and accessibility checks}} |
+| What will a person see and do? | {{User journeys, HTML mockups, UI states and accessibility checks}} |
+| What example can a reviewer try? | {{Sample data, source or synthetic label, expected output and the slice that verifies it}} |
 | How do we know the overall change works? | {{Acceptance examples, measurement protocol and review record}} |
 
-Use real section links in the completed plan. Omit irrelevant rows. Distinguish included
+Link each supporting file to its decision or check. Distinguish selected behavior from
+illustrations and open options. Use real section links in the completed plan. Omit irrelevant rows. Distinguish included
 materials from existing references, private inputs and pending evidence.
 
 ## Phase {{number}} · {{outcome}}
@@ -70,8 +76,9 @@ from future implementation PRs. Use the repository's counting rules and pinned b
 | --- | --- | --- | ---: | --- | --- | --- |
 | {{ID}} | {{Proposed branch}} | {{Integration or parent branch}} | {{Count}} | {{Dependency}} | {{Observable pass condition}} | {{Useful behavior and limits}} |
 
-{{Say how shared edits are reconciled, how a later slice is rebased or updated under
-repository policy and how to back out a change without breaking its consumers.}}
+{{Identify the assigned worktree for each group and any independent work. Say who owns
+shared edits, when dependent slices can start, how branches are updated under repository
+policy and how to back out a change without breaking consumers.}}
 
 ## Verification and review
 

@@ -1,6 +1,7 @@
 package digest
 
 import (
+	"cmp"
 	"path"
 	"slices"
 	"strconv"
@@ -67,9 +68,10 @@ type ProjectHeader struct {
 	Way string
 	// state is what the run saved about a project that needs an inventory.
 	state InventoryState
-	// Provided is InventorySource.Provided, and limitNames its Path. Releases is its Releases.
+	// Provided is InventorySource.Provided, and limitNames its Path. Releases and AgeState are its own.
 	Provided      map[string]string
 	Releases      map[string][]string
+	AgeState      func(name, version string) string
 	limitNames    string
 	State         int
 	Reason        string
@@ -159,7 +161,10 @@ func newHeader(in Input) Header {
 		if i < len(in.Projects) && in.Projects[i].Inventory != nil {
 			source := *in.Projects[i].Inventory
 			ph.Source, ph.Provided, ph.limitNames = sourceText(p.Ecosystem, source, p.Status == "failed"), source.Provided, source.Path
-			ph.Releases = source.Releases
+			ph.Releases, ph.AgeState = source.Releases, source.AgeState
+			if source.MinReleaseAge > 0 {
+				ph.ReleaseAge = model.FloorCondition(source.MinReleaseAge, digestCode)
+			}
 		}
 		if ph.state = StateOf(p, nil); i < len(in.Projects) && in.Projects[i].State != nil {
 			ph.state = *in.Projects[i].State
@@ -359,7 +364,41 @@ func lifecycleCondition(r *model.Runtimes, p model.Project) string {
 			line += " until " + span(project.FallbackEnd)
 		}
 	}
-	return line + "; no runtime baseline."
+	return line + javaCondition(rows) + "; no runtime baseline."
+}
+
+// javaCondition names the lines of a Java project, a level beside them that is not known, that their
+// vendor was not read, and the pages that their status rests on. It is empty for rows without such
+// pages.
+func javaCondition(rows []model.RuntimeRow) string {
+	var lines, pages []string
+	open := false
+	for _, row := range rows {
+		open = open || row.OpenLevel()
+		for _, l := range row.Lines {
+			lines = append(lines, l.Line)
+		}
+		for _, page := range row.Sources {
+			pages = append(pages, page.URL+" (read "+page.Retrieved+")")
+		}
+	}
+	if len(pages) == 0 {
+		return ""
+	}
+	slices.SortFunc(lines, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+	line := ", vendor not read"
+	for i, l := range slices.Compact(lines) {
+		label := ", "
+		if i == 0 {
+			label = ", lines "
+		}
+		line += label + span(l)
+	}
+	if open {
+		line += ", and a level that is not known (" + span("unresolved") + ")"
+	}
+	slices.Sort(pages)
+	return line + ", status from " + strings.Join(slices.Compact(pages), ", ")
 }
 
 // maxRuntimeImages bounds the image references named in the runtime condition.

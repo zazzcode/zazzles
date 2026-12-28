@@ -30,9 +30,58 @@ no analyzer got an input to follow. Every Java analyzer on `stage` recorded noth
 | BenchmarkJava-test | 0 → 3 | 0 → 0 | 0 → 0 | 0 → 8 |
 | VulnerableApp-test | 0 → 10 | 0 → 3 | 0 → 0 | 0 → 5 |
 
-There is still no Java record: the walk of a handler body stops at the first statement that it does not follow.
-In WebGoat-test 108 walks stop at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
-statements. BenchmarkJava-test needs servlets.
+There was still no Java record: the walk of a handler body stopped at the first statement that it did not follow.
+In WebGoat-test 108 walks stopped at a local variable declaration, 59 at an `if`, 8 at a `try` and 15 at other
+statements.
+
+**After step 3, first part** ([the value walk](../specifications/scan/java-value-walk.md), SQL text only):
+
+| Application | Java SQL records | `java_call_unread` gaps | `java_method_overridable` gaps |
+|---|---|---|---|
+| WebGoat-test | 0 → 20 | 0 → 472 | 0 → 17 |
+| BenchmarkJava-test | 0 → 0 | 0 → 0 | 0 → 0 |
+| VulnerableApp-test | 0 → 0 | 0 → 2 | 0 → 0 |
+
+Of the 20 records in WebGoat-test, 9 are at a call that executes or prepares a statement, 1 passes the statement
+to a method of another class, and 10 write the statement as text. The gaps are the places where a request
+value goes into code that is not read and the result is used; they are the measure for the next parts: the other analyzers on the new
+walk, and methods of other classes and superclasses. BenchmarkJava-test needs servlets.
+
+**First live check**, 2026-12-26, by the owner's word: one judged scan of WebGoat-test, SQL family only, with
+`gemini-decision-1`, built from `c89365d3a`. 20 requests, all completed, 17 seconds.
+
+| Result | Records |
+|---|---:|
+| Confirmed | 8 |
+| Not applicable: the call writes the statement as text, or passes it to another class | 11 |
+| Review | 1 |
+| Protected | 0 |
+
+The eight confirmed records are calls that execute or prepare a statement built from the request. The ten
+calls that write the statement as text were all judged to be no database operation. One execution,
+`SqlInjectionLesson8.java:142`, was held in Review; its statement is built by concatenation in the source.
+One call hands the statement to a method of another class that executes it, which the walk does not enter
+yet. This is one application whose lessons are weak on purpose: it shows that real weaknesses are found and
+confirmed, and says little about safe code.
+
+**After step 4, servlets** ([servlets as entries](../specifications/scan/java-servlet-entries.md), SQL text only):
+
+| Application | Java HTTP entries | Java inputs | Java SQL records | `java_call_unread` gaps |
+|---|---|---|---|---|
+| BenchmarkJava-test | 3 → 5,483 | 0 → 5,480 | 0 → 1,064 | 0 → 15,534 |
+| WebGoat-test | 259 → 259 | 191 → 191 | 20 → 20 | 472 → 472 |
+| VulnerableApp-test | 10 → 10 | 3 → 3 | 0 → 0 | 2 → 2 |
+
+BenchmarkJava has an expected result for each test case. Of its category `sqli`, offline and without a decision model:
+
+| Test cases | With a record | Without a record |
+|---|---:|---:|
+| Weak (272) | 196 | 76 |
+| Safe (232) | 97 | 135 |
+
+No case of another category has an SQL record. A record is no vulnerability, so this is no detection rate. The
+[specification](../specifications/scan/java-servlet-entries.md#stated-limits) gives the causes of the cases without a record.
+Path variables and request bodies of step 4 are open.
 
 **Order of work.**
 

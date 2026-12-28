@@ -452,7 +452,7 @@
           "type": "boolean"
         },
         "min_release_age": {
-          "description": "Audit's own minimum release age floor, recorded with remediation facts.",
+          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run with a Maven or Gradle project, also one that failed.",
           "type": "string"
         }
       },
@@ -781,6 +781,20 @@
           "items": {
             "$ref": "#/$defs/LastAffected"
           }
+        },
+        "age_reason": {
+          "description": "release_age_unknown when Audit could not tell whether the target, or without one a release that this depends on, has the minimum release age.",
+          "type": "string",
+          "enum": [
+            "release_age_unknown"
+          ]
+        },
+        "too_new": {
+          "description": "The releases that were left out because they are younger than the minimum release age; each clears an advisory that none before it clears.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TooNew"
+          }
         }
       },
       "required": [
@@ -788,6 +802,43 @@
         "change",
         "source",
         "unresolved"
+      ],
+      "additionalProperties": false
+    },
+    "TooNew": {
+      "description": "TooNew is a release that clears advisories and is younger than the minimum release age.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "The release.",
+          "type": "string"
+        },
+        "change": {
+          "description": "Size of the change from the installed version to the release.",
+          "type": "string"
+        },
+        "published": {
+          "description": "A time at or after the publication of the release, in RFC 3339.",
+          "type": "string"
+        },
+        "installable_at": {
+          "description": "When the release has the minimum release age, in RFC 3339.",
+          "type": "string"
+        },
+        "clears": {
+          "description": "First identifier of each advisory that the release clears.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "target",
+        "change",
+        "published",
+        "installable_at",
+        "clears"
       ],
       "additionalProperties": false
     },
@@ -2675,7 +2726,7 @@
           "type": "boolean"
         },
         "min_release_age": {
-          "description": "Audit's own minimum release age floor, recorded with remediation facts.",
+          "description": "Audit's own minimum release age floor, recorded with remediation facts and by a run with a Maven or Gradle project, also one that failed.",
           "type": "string"
         },
         "package_freshness": {
@@ -3113,23 +3164,27 @@
           "type": "string"
         },
         "ecosystem": {
-          "description": "The project's ecosystem: npm, pnpm, yarn, python or php.",
+          "description": "The project's ecosystem: npm, pnpm, yarn, python, php, maven, gradle, or jvm for a Gradle project without an inventory.",
           "type": "string",
           "enum": [
             "npm",
             "pnpm",
             "yarn",
             "python",
-            "php"
+            "php",
+            "maven",
+            "gradle",
+            "jvm"
           ]
         },
         "runtime": {
-          "description": "The runtime: node, python or php.",
+          "description": "The runtime: node, python, php or java.",
           "type": "string",
           "enum": [
             "node",
             "python",
-            "php"
+            "php",
+            "java"
           ]
         },
         "environment": {
@@ -3209,6 +3264,20 @@
           "description": "The fallback line's end of support.",
           "type": "string"
         },
+        "vendor": {
+          "description": "Java only: the publisher of the build. not_read says that Audit did not look for it, so the status is that of OpenJDK.",
+          "type": "string",
+          "enum": [
+            "not_read"
+          ]
+        },
+        "sources": {
+          "description": "Java only: the pages that the status of the row rests on.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeSource"
+          }
+        },
         "declarations": {
           "description": "Ids of the row's declarations.",
           "type": "array",
@@ -3218,7 +3287,7 @@
           }
         },
         "limits": {
-          "description": "Row limits: the declarations' limits and deployment_unobserved.",
+          "description": "Row limits: the declarations' limits and deployment_unobserved, and image_java_not_read for Java.",
           "type": "array",
           "items": {
             "description": "A limit.",
@@ -3240,6 +3309,26 @@
         "conflict",
         "declarations",
         "limits"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeSource": {
+      "description": "A page that a status rests on and the day it was read.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The page's URL.",
+          "type": "string"
+        },
+        "retrieved": {
+          "description": "The day the schedule snapshot read the page.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "url",
+        "retrieved"
       ],
       "additionalProperties": false
     },
@@ -3329,12 +3418,13 @@
           "type": "string"
         },
         "runtime": {
-          "description": "The runtime: node, python or php.",
+          "description": "The runtime: node, python, php or java.",
           "type": "string",
           "enum": [
             "node",
             "python",
-            "php"
+            "php",
+            "java"
           ]
         },
         "source": {
@@ -3358,6 +3448,14 @@
             "setup_node",
             "setup_python",
             "setup_php",
+            "maven_compiler",
+            "gradle_toolchain",
+            "gradle_compatibility",
+            "java_version_file",
+            "sdkmanrc",
+            "tool_versions",
+            "setup_java",
+            "azure_task",
             "container_stage"
           ]
         },

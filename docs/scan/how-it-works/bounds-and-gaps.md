@@ -59,7 +59,8 @@ nothing was found, not that the application is safe ([coverage boundaries](../de
   it fits, else its first line, and a `work_limit` gap names what is cut or not shown. 2,100 handlers in one `try` of one function gave
   563 MB of findings and 3.6 GB of memory when each record carried the `try` whole, and give 57 MB and 0.5 GB.
 
-**Python.** Helper calls are followed to depth 3 and 24 calls per route, and [methods](following-values.md#python-methods) to depth 3 and 24 more calls. A source file can have 2 MiB, a value
+**Python.** Helper calls are followed to depth 3 and 24 calls per route, and [methods](following-values.md#python-methods) to depth 3 and 24 more calls. An entry with code that the first reading leaves out,
+as a branch on a value of a table, is read a second time with the same limits again. A source file can have 2 MiB, a value
 64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
 members, 8 factory levels and 10,000 steps per module.
 

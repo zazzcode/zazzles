@@ -95,7 +95,7 @@ upgrade plans are not computed for Maven yet.
 
 With `--java-inventory`, Audit reads the packages from the CycloneDX file that the build of a Gradle or
 Maven project wrote, and does not work them out. The rest is the same.
-[Maven setup](install-tools.md#maven) · [Supply an inventory](guides/running.md#java-inventory-from-the-build) · [Maven rules](reference/rules/ecosystems.md#maven)
+[Audit for Java](java.md) · [Maven setup](install-tools.md#maven) · [Supply an inventory](guides/running.md#java-inventory-from-the-build) · [Maven rules](reference/rules/ecosystems.md#maven)
 
 ## PHP audits
 
@@ -124,7 +124,7 @@ Packagist range with an explicit fixed event can supply a fix for the affected r
 During a live audit, npm and pnpm can send dependency information to their configured registry.
 pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions, for Python
 lockfiles, Yarn, Maven and Gradle projects. For a Maven project, Audit also asks Maven Central for the
-documents of each package, by its name and version, for the list of versions of a package that a file names with a range, and for the releases of each vulnerable package; no other repository is contacted. A module of the project that another module needs is among the packages that OSV-Scanner sends. With a supplied inventory, it asks only for the releases. Advisory enrichment sends validated identifiers to public advisory sources.
+documents of each package, by its name and version, for the list of versions of a package that a file names with a range, for the releases of each vulnerable package, and for when a release was published if their list changed within the [minimum release age](reference/rules/ecosystems.md#age-of-a-fix-target) or has no time; no other repository is contacted. A module of the project that another module needs is among the packages that OSV-Scanner sends. With a supplied inventory, it asks only for the releases and their times. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
 With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public
@@ -268,16 +268,18 @@ production already uses a newer line. Check the measured versions in development
 production before using the plan. **Verification required** means the evidence cannot
 establish support. Review the declaration separately if the deployed version meets the target.
 
-Every run also reads each recognized project's Node, Python and PHP declarations, without
+Every run also reads each recognized project's Node, Python, PHP and Java declarations, without
 executing anything: `engines.node`, `.nvmrc`, `.node-version`, `requires-python`, Python
 lockfile metadata, `.python-version`, `require.php`, `config.platform.php`, `.php-version`,
 GitHub Actions setup steps and the `node`, `python` and `php` images the platform inventory
 finds. `findings.runtimes` states the support status of every line in use, one row per
 project, environment and deployable, on the schedule snapshot saved in the bundle. A floating
-alias or an unresolved variable stays `unknown`. Lifecycle evidence changes no count, exit code
+alias or an unresolved variable stays `unknown`. For Java, Audit reads the compiler level, version
+files and pipelines, and states [what OpenJDK does with the line](reference/rules/lifecycle.md#the-java-line).
+Lifecycle evidence changes no count, exit code
 or `--fail-on`.
 
-Each row suggests a target and fallback from the saved schedule and its governing line.
+Each Node.js, Python and PHP row suggests a target and fallback from the saved schedule and its governing line.
 With recommendations, the companion adds the project's target and reason after checking locked
 Node.js or PHP constraints or running the bounded Python projection. The target starts at the
 newest maintained Node.js LTS, Python stable line or PHP supported branch. Audit records why it
@@ -352,7 +354,7 @@ counted from the snapshot's retrieval date. An assessment more than 90 days afte
 limit `schedule_stale:<runtime>`, and the block says the schedule is stale.
 
 `audit query runtime` prints the same rows as JSON lines in summary order. Filter with
-`--project`, `--runtime node|python|php` and `--environment`; add `--declarations` to expand
+`--project`, `--runtime node|python|php|java` and `--environment`; add `--declarations` to expand
 each row's declarations. [Query a saved audit](query.md#runtime)
 
 ### Saved capture

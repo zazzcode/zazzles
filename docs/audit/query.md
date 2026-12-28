@@ -62,7 +62,7 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--limit <n>` | `deps`, `dep`, `why`, `residual`, `advisories`, `release` | At most n lines, default 200; a last line `{"more":n}` counts the rest |
 | `--section <name>` | `evidence` | Only one section: `exposure`, `locations`, `sources`, `disagreements`, `graph` or `evidence_needs` |
 | `--link <dir>` | `evidence` | A separately audited member's run folder; repeatable |
-| `--runtime node\|python\|php` | `runtime` | Only one runtime |
+| `--runtime node\|python\|php\|java` | `runtime` | Only one runtime |
 | `--environment <name>` | `runtime` | Only one environment, such as `ci` or `observed:production` |
 | `--declarations` | `runtime` | Expand each row's declaration IDs into the declarations |
 

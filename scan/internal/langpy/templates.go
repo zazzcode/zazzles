@@ -165,15 +165,7 @@ func (f *pythonFlow) templateLocals(n *sitter.Node) map[string]pythonValue {
 	}
 	return locals
 }
-func (f *pythonFlow) renderInline(n *sitter.Node, text string) {
-	args := pyArgs(n)
-	if len(args) == 0 {
-		return
-	}
-	file := f.module.evidence("inline_template", args[0])
-	file.Text = text
-	f.templateOutputs(n, file, f.templateLocals(n), true)
-}
+
 func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, locals map[string]pythonValue, auto bool) {
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)
 	configUnknown := f.rendererUnknown()
@@ -188,16 +180,13 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 			continue
 		}
 		keys := strings.Split(field, ".")
-		v, ok := locals[keys[0]]
+		v, ok, open, entry := f.unpackedOutput(call, locals, keys)
 		if ok && f.templateUsed != nil {
 			f.templateUsed[keys[0]] = true
 		}
 		if !ok {
 			f.report.Gaps = append(f.report.Gaps, analysis.Gap{Kind: "template_binding_unresolved", Detail: "No supported render-local/loop/global binding for " + keys[0], At: parse.TextRange(file, match[0], match[1], "template_output").Span})
 			continue
-		}
-		for _, key := range keys[1:] {
-			v = f.projectValue(v, key, call)
 		}
 		if len(v.deps) == 0 {
 			continue
@@ -263,6 +252,7 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 				}
 			}
 		}
+		v.unknown = v.unknown || open && !(entry && escaped)
 		if unsupported || configUnknown {
 			v = pyProtect(v, "unknown")
 			v.gaps = append(v.gaps, f.gap("render_configuration_unresolved", "custom Jinja settings, tags or filters require review", call))
@@ -271,9 +261,11 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		sourceContext := file
 		sink := parse.TextRange(file, match[0], match[1], "template_output")
 		if file.Kind == "inline_template" {
-			sink = f.module.evidence("template_output", pyArgs(call)[0])
-			markup = f.module.evidence("render_markup_context", pyArgs(call)[0])
-			sourceContext = f.module.evidence("inline_template", pyArgs(call)[0])
+			// The expression can be named or unpacked. Its original span
+			// remains the evidence even when the text was read elsewhere.
+			sourceContext.Text = string(f.module.src[file.Span.StartByte:file.Span.EndByte])
+			sink, markup = sourceContext, sourceContext
+			sink.Kind, markup.Kind = "template_output", "render_markup_context"
 		}
 		f.outputEscapes = escaped && !unsupported && !configUnknown
 		f.recordXSS(sink, v, context, []analysis.Evidence{f.module.evidence("render_binding", call), markup, sourceContext})

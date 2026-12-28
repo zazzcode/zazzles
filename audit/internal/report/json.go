@@ -201,7 +201,10 @@ func validRuntimeRow(row model.RuntimeRow, declarations map[string]model.Runtime
 		!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
 		row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
 		slices.ContainsFunc([]string{row.Environment, row.Context, row.Suggested, row.SuggestedEnd, row.SuggestedReason,
-			row.Fallback, row.FallbackEnd}, unsafeText) ||
+			row.Fallback, row.FallbackEnd}, unsafeText) || !slices.Contains([]string{"", "not_read"}, row.Vendor) ||
+		slices.ContainsFunc(row.Sources, func(page model.RuntimeSource) bool {
+			return !strings.HasPrefix(page.URL, "https://") || unsafeText(page.URL) || unsafeText(page.Retrieved)
+		}) ||
 		slices.ContainsFunc(row.Limits, unsafeText) || slices.ContainsFunc(row.Reasons, unsafeText) {
 		return false
 	}
@@ -334,7 +337,10 @@ func safeLibrary(l model.Library) bool {
 		return false
 	}
 	if slices.ContainsFunc([]string{l.Name, l.Version, l.Fix.Package, l.Fix.Target, l.Fix.Change, l.Fix.Source}, model.HasFilePath) ||
-		slices.ContainsFunc(l.Fix.Unresolved, model.HasFilePath) ||
+		slices.ContainsFunc(l.Fix.Unresolved, model.HasFilePath) || model.HasFilePath(l.Fix.AgeReason) ||
+		slices.ContainsFunc(l.Fix.TooNew, func(t model.TooNew) bool {
+			return slices.ContainsFunc(append([]string{t.Target, t.Change, t.Published, t.InstallableAt}, t.Clears...), model.HasFilePath)
+		}) ||
 		slices.ContainsFunc(l.Fix.AboveLastAffected, func(a model.LastAffected) bool {
 			return model.HasFilePath(a.ID) || model.HasFilePath(a.Version)
 		}) {

@@ -27,15 +27,21 @@ type pythonImport struct {
 	before       *pythonImport // the import of the same name before this one
 }
 type pythonModule struct {
+	// calls are those of a part of the code (callsIn).
+	calls                 map[uintptr][]*sitter.Node
+	plain                 map[nameIn]bool            // boundPlainly
 	scoped                map[string]*scopedBindings // by name; see bindingsIn
 	witnessBindingsUnsafe *bool
-	client                *bool // importsClient
+	client                *bool                     // importsClient
+	identifiers           map[string][]*sitter.Node // by text; see usesIn
 	commentsReady         bool
 	comments              []parse.SourceComment
 	file                  string
 	src                   []byte
 	hash                  string
 	tree                  *sitter.Tree
+	plainTree             *sitter.Tree          // the file without the stars of starred, or nil
+	starred               map[uint]*sitter.Node // by the end of the call; see called_names.go
 	imports               map[string]pythonImport
 	stars                 []pythonImport // each import *, without a name
 	starFiles             []starFile     // the files of stars, by starsOf
@@ -110,6 +116,12 @@ type pythonSet struct {
 	pageSetups   map[bool]*pageSetup
 	// methods are the calls that only followed_methods.go resolves; see there.
 	methods followedMethods
+	// differs: the first walk met code that only the second one reads; see second_walk.go.
+	differs bool
+	// again are the routes that the second walk reads, added are the records that it gives, and
+	// unlinked is a copy of the other records from before they were linked.
+	again           []laterWalk
+	added, unlinked []analysis.CandidateUse
 	// hasStars reports an import * in the project. starredNames keeps what starredAt found.
 	hasStars     bool
 	waysOf       map[pythonPlace]pythonWays // by ways
@@ -166,6 +178,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 			continue
 		}
 		m.declarations(tree.RootNode(), true)
+		m.readStarred(p)
 		s.hasStars = s.hasStars || len(m.stars) > 0
 	}
 	s.indexStaticMutations()
@@ -173,7 +186,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 }
 func (s *pythonSet) close() {
 	for _, m := range s.modules {
-		m.tree.Close()
+		m.close()
 	}
 	s.parser.Close()
 }
@@ -506,7 +519,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
 			continue
 		}
-		s.analyzeEntry(out, r)
+		s.analyzeRoute(out, r)
 	}
 	general := s.generalEntries(out, routes, entry)
 	// A limit or a failure that the steps above noted belongs in the report too. Other notes
@@ -519,9 +532,13 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	if err := s.browserTemplates(out, nil); err != nil {
 		return nil, err
 	}
+	s.unlinked = copyUses(out.Uses)
 	s.linkStorage(out)
 	parse.AssembleXSSClaims(out)
 	if err := s.starRoutes(out, general); err != nil {
+		return nil, err
+	}
+	if err := s.secondWalks(out); err != nil {
 		return nil, err
 	}
 	if len(checks) > 0 {

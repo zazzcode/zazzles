@@ -3,9 +3,9 @@
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-09-findings-baseline`
 **Initiative:** [Declared facts](index.md), deliverable 09 of the
 [implementation plan](implementation-plan.md#phase-4--the-first-libraries-in-three-language-groups)
-**Deliverable:** the measurement of the initiative: the frozen protocol, the baseline of eight samples without a
-model and with one, the gap census script, the checkpoint procedure, and the test `TestDeclaredFactSamples` with its
-first cases
+**Deliverable:** the measurement of the initiative: the one pass rule, the frozen protocol, the baseline of eight
+samples without a model and with one, the count of hard-coded names in the readers, the gap census script, the
+checkpoint procedure, and the test `TestDeclaredFactSamples` with its first cases
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** a stacked review lane in one worktree; this deliverable is one branch and one pull request
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
@@ -16,7 +16,8 @@ first cases
 
 [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope-and-review-shape) · [4 Decisions](#4-decisions) · [Judged scans](#d-3--offline-and-judged) ·
-[Checkpoint](#d-10--the-checkpoint-procedure) · [Five questions](#the-five-questions) ·
+[Pass rule](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) ·
+[Checkpoint](#d-10--the-checkpoint-procedure) · [Names](#d-12--the-centralization-metric) · [Five questions](#the-five-questions) ·
 [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) · [7 Tests](#7-test-strategy) ·
 [8 Sequence](#8-execution-sequence) · [9 Done](#9-definition-of-done) · [10 Open questions](#10-open-questions) ·
 [11 Run log](#11-run-log) · [12 Prompt](#12-agent-implementation-prompt) ·
@@ -58,19 +59,23 @@ in the bucket `mixed`, and outside the upper bound of what rows can reach.
 
 The index records [where the initiative is expected to improve findings](index.md#where-it-will-improve-findings).
 Each claim gets one number at the baseline and at every checkpoint. All three are defined in
-[D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed).
+[D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed), as B1 to B3. The owner's first purpose,
+that no name of a library or a function is hard coded in a reader, has its own count in
+[D-12](#d-12--the-centralization-metric).
 
 | The claim | The number | Needs |
 | --- | --- | --- |
 | Wrongly Protected weaknesses are found | Known weaknesses whose record is Protected, and the records with the class "a repair" | A key; the judged scan for the status |
 | Missed records are created, the model is asked about them, and it confirms the real ones | New records; of those, the ones that were sent to the model; of those, Confirmed; of those, at a known weakness | The judged scan and a key |
-| Safe records leave Review | Review records that the evaluator labelled safe at the baseline and that are Protected now | The judged scan and the labels |
+| Safe records leave Review | The records labelled safe that left Review for Protected, less the records labelled safe that entered Review | The judged scan and the labels |
 
 ### What changes
 
 | Part | What it is |
 | --- | --- |
-| The protocol | The sample set, the metrics, the baseline revision, the list of judged scans and the pass rule, fixed here and held by one digest that a test pins |
+| The pass rule | One rule for the whole initiative, in two parts: "no harm", which every deliverable must show, and "improved", which is claimed for a language group ([D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed)). It is text of this contract |
+| The protocol | The sample set, the metrics, the identity of a record, the baseline revision and the list of judged scans, fixed here. One digest that a test pins holds them |
+| The names | A script that counts the hard-coded names of libraries, frameworks and builtins in each reader package, at the base and at every checkpoint ([D-12](#d-12--the-centralization-metric)) |
 | The baseline | One scan without a model and one judged scan of each of the eight samples at the base of this branch, with the counts in a tracked file |
 | The census | A script that counts, for each unread callee that a gap names, the records in each status, whether the callee blocks the record, and the class of the callee |
 | The complementary count | Protected records whose recorded flow names a function that this initiative will move into a row |
@@ -87,7 +92,9 @@ fixture tree ([what the owner gets](implementation-plan.md#what-the-owner-gets-a
 - The plan: [findings metrics](implementation-plan.md#findings-metrics), all its parts, with the two meanings of
   "false positive"; [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures);
   [S11](implementation-plan.md#s11--existing-tests);
-  [decisions 25, 27, 31, 34 and 35](implementation-plan.md#decisions-for-the-owner);
+  [decisions 25, 31, 35 and 40 to 43](implementation-plan.md#decisions-for-the-owner);
+  [the checkpoints](implementation-plan.md#the-checkpoints); [centralization](implementation-plan.md#centralization);
+  [the licences of the samples](implementation-plan.md#the-licences-of-the-samples);
   [what the owner gets](implementation-plan.md#what-the-owner-gets-and-when);
   [what cannot be specified before a measurement](implementation-plan.md#what-cannot-be-specified-before-a-measurement).
   The plan is being ordered again around a small core. This contract cites its sections by name and depends on no
@@ -118,7 +125,9 @@ again.
 | A scan that saves a report, without a model and with one | `scan/cli/main.go`: `scan --analyze --json <path>`, and the flags `--judge` and `--judge-model` |
 | One line for each record of an application, without a model, with the digest of its request | `applicationLines` and `TestCompareApplications` in `scan/cli/compare_applications_test.go` |
 | Which trees the golden file reads | `architectureFixtures` in `scan/cli/architecture_baseline_test.go` |
-| The gaps that name a callee | `scan/internal/langjs/flow_calls.go` (`unknown_transfer`, `unknown_call_result`), `scan/internal/langphp/calls.go` and `call_methods.go` (`php_call_unresolved`), `scan/internal/langpy/calls.go` (`python_call_unresolved`) |
+| The gaps that name a callee | `scan/internal/langjs/flow_calls.go` (`unknown_transfer`, `unknown_call_result`, `input_helper_unresolved`), `helper_resolution.go` and `function_claims.go` (`input_helper_unresolved`), `scan/internal/langphp/calls.go` and `call_methods.go` (`php_call_unresolved`), `scan/internal/langpy/calls.go` (`python_call_unresolved`) |
+| A gap of such a kind that names no callee | `scan/internal/langjs/xss_cross_tier.go`, `scan/internal/langpy/guards.go` |
+| The count of names that exists | [The inventory](../../../evaluation/unread-code-facts-inventory.md), "How it was counted". Its script is not tracked |
 | The gaps that block a finding | The member `blocking_evidence` of a finding in a saved report |
 | The form of a script of the evaluation and of its test | `.zazz/evaluation/score-code-scan.py`, `.zazz/evaluation/test_score_code_scan.py`. CI runs `python3 -B -m unittest discover -p 'test_*.py'` in that folder |
 
@@ -142,6 +151,9 @@ again.
    and another shape.
 8. **No product code, no existing test, fixture or expectation is edited**
    ([S11](implementation-plan.md#s11--existing-tests)).
+9. **One pass rule.** The plan and every later contract cite
+   [D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed). None states a rule of its own.
+10. **No deliverable adds a hard-coded name to a reader,** from the baseline on.
 
 ## 3. Scope and review shape
 
@@ -149,7 +161,7 @@ again.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | 11, and the fixtures | The plan is approved. [Decision 31](implementation-plan.md#decisions-for-the-owner) for the cases. The owner has confirmed the list of [D-3](#d-3--offline-and-judged) | The script gives the same bytes twice, and `TestDeclaredFactSamples` passes on the base | The baseline, the census and the first cases exist. No scan output changes |
+| 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | 15, and the fixtures | The plan is approved. [Decision 31](implementation-plan.md#decisions-for-the-owner) for the cases. The owner has confirmed the list of [D-3](#d-3--offline-and-judged) | The script gives the same bytes twice, and `TestDeclaredFactSamples` passes on the base | The baseline, the census and the first cases exist. No scan output changes |
 
 | Path | | Reason |
 | --- | --- | --- |
@@ -157,6 +169,10 @@ again.
 | `.zazz/evaluation/test_declared_facts_census.py` | New | Its tests, with hand-made reports written in the test. CI runs it |
 | `.zazz/evaluation/declared-facts/credit-names.json` | New | The names of [D-7](#d-7--the-complementary-count), each with the row of the plan or the contract that it comes from |
 | `.zazz/evaluation/declared-facts/callee-classes.json` | New | The class of each callee at the top of the census, with its evidence ([D-6](#d-6--the-census)) |
+| `.zazz/evaluation/declared-facts-names.py` | New | The count of hard-coded names, `count` and `compare` ([D-12](#d-12--the-centralization-metric)) |
+| `.zazz/evaluation/test_declared_facts_names.py` | New | Its tests, on Go files that the test writes |
+| `.zazz/evaluation/declared-facts/not-names.json`, `name-sites.json` | New | The two hand-made lists of D-12 |
+| `.zazz/evaluation/declared-facts/names-baseline.json` | New | C1, C2 and C3 at the base |
 | `.zazz/evaluation/declared-facts/baseline.json` | New | The counts of the baseline. Counts and digests only, no source text |
 | `.zazz/evaluation/declared-facts-results.md` | New | The tracked page: the protocol in short, the baseline, the census, each later checkpoint |
 | `scan/cli/declared_fact_samples_test.go` | New | `TestDeclaredFactSamples`, `TestDeclaredFactSampleTwins`, `TestDeclaredFactSampleCases` |
@@ -165,8 +181,8 @@ again.
 | `docs/contributing.md` | Modified | Two lines: the checkpoint command, beside the comparison of two builds |
 | This page, [`index.md`](index.md), [the root index](../../index.md) | Modified | State |
 
-The diff touches these paths and nothing else. The plan estimates 8 counted files. This contract counts 11, because
-the two data files and the standard are named. The fixtures are counted apart.
+The diff touches these paths and nothing else. The plan estimates 8 counted files. This contract counts 15, because
+the data files and the standard are named and the count of names was added. The fixtures are counted apart.
 
 **Out of scope**
 
@@ -191,8 +207,13 @@ digest** (**new**). Every output file carries it. `compare` refuses two files wi
 or the identity edits an existing test, and that needs the owner's decision and the test change alert, by the rule
 that the repository has already ([S11](implementation-plan.md#s11--existing-tests)).
 
-The pass rule is text in this contract and on the results page. It is not code, because two of its rules need a
-person.
+The pass rule is text in this contract and on the results page. It is not in the digest and not in code, because
+most of its rules need a person. It changes only by an edit of this contract that the owner approves, and the plan
+cites it and does not repeat it.
+
+**Settled before the freeze.** [Decision 42](implementation-plan.md#decisions-for-the-owner) decides whether
+`input_helper_unresolved` is a callee gap. This contract is written on the plan's recommendation, yes. With a no,
+the kind is taken out of the table before the baseline is made, and not after.
 
 **Rejected:** a new rule in a standard. The pinned literal uses a rule that exists.
 
@@ -203,22 +224,29 @@ and needs the reviewer's reading of its evidence.
 ### D-2 — The sample set
 
 The eight samples of [the plan](implementation-plan.md#the-samples), at the pins of
-[answer keys](../../../evaluation/answer-keys.md). The licences were read under `docs/samples/` for this contract.
+[answer keys](../../../evaluation/answer-keys.md). The licences were read under `docs/samples/` for this contract, and the plan has
+[the same table with its recommendation](implementation-plan.md#the-licences-of-the-samples).
 
 | Group | Sample | Pin | Role | Licence of the source | A case may be cut? |
 | --- | --- | --- | --- | --- | --- |
 | JavaScript and TypeScript | Juice Shop | `f189f52` | Development | MIT (`docs/samples/juice-shop/UPSTREAM-LICENSE.txt`) | Yes, with decision 31 |
 | | vuln-nextjs | `aeae20a` | Development | MIT, the owner's own | Yes, with decision 31 |
 | | oss-oopssec-store | `2d530ef` | **Held out** | MIT | No. It is held out |
-| PHP | DVWA | `a1978a2` | Development | GPL, version 3 | No, by decision 31. [Open question 2](#10-open-questions) |
-| | vuln-symfony | `086f81f` | Development | **CC BY-NC-SA 4.0** of Secureaks (`docs/samples/vuln-symfony/metadata.json`) | **Not until the owner answers** [open question 2](#10-open-questions) |
+| PHP | DVWA | `a1978a2` | Development | GPL, version 3, as this repository | Yes, with decision 31, as the plan now recommends |
+| | vuln-symfony | `086f81f` | Development | **CC BY-NC-SA 4.0** of Secureaks (`docs/samples/vuln-symfony/metadata.json`) | No, as the plan recommends |
 | Python | ThreatByte | `ede28f2` | Development | MIT (`docs/samples/ThreatByte/SOURCE-LICENSE.txt`) | Yes, with decision 31 |
-| | vuln-django-play-plus | `70ea299` | Development | No licence file. It extends `vuln_django_play`, which has none | **Not until the owner answers** [open question 2](#10-open-questions) |
+| | vuln-django-play-plus | `70ea299` | Development | No licence file. It extends `vuln_django_play`, which has none | No, as the plan recommends |
 | | vulnapp-python | `700c477` | **Held out** | Apache 2.0 | No. It is held out |
 
-- **A held-out sample** is scanned and counted. Its per-callee list is not tracked and is not given to an agent that
-  writes rows: the tracked files hold its totals and its buckets only. So a row cannot be chosen to fit it. PHP has
-  no held-out sample, and the results page says so.
+- **What "held out" means here, and what it does not.** A held-out sample is scanned and counted by the same
+  scripts. What is kept from every builder is its detail: the per-callee list, the classes of its callees, and its
+  moved records one by one. The tracked files and every pull request hold its totals, its buckets and its numbers of
+  the pass rule only. The evaluator, who writes no row, classifies its callees and gives its moved records their
+  class and reason ([D-8](#d-8--who-reads-a-key)). It is a rule of conduct, like the rule on keys: the files exist on
+  the computer, and a builder does not open them.
+- **It is not blind.** The plan already names a few callees of vulnapp-python from the first census. Those names are
+  known and are listed on the page as known before the freeze. No row may be justified by them.
+- PHP has no held-out sample, and the results page says so.
 - **The scanned folder.** The lead prepares one folder, `<SAMPLES>`, with one folder for each sample at its pin, in a
   clean state, and without the key files that live inside two of the checkouts ([D-8](#d-8--who-reads-a-key)). For
   vuln-django-play-plus the earlier runs scanned an export of the source (`SCANNED_SOURCE` in
@@ -247,7 +275,7 @@ the possible benefit", and said: "the cost for paid scan with the decision model
 accurate and identify more vulnerabilities". The lead recorded it: judged scans of the sample set with
 `gemini-decision-1` are approved for the baseline and for each checkpoint, and another provider or model still needs
 approval. The owner confirms the list below once, at sign-off, before the first scan
-([open question 3](#10-open-questions)). So the judged baseline is a required part of this deliverable, and
+([decision 40](implementation-plan.md#decisions-for-the-owner)). So the judged baseline is a required part of this deliverable, and
 [decision 27](implementation-plan.md#decisions-for-the-owner) is answered by this list.
 
 **The list of judged scans.** The expected requests are the counts of the last full runs at `676776b3d`, from
@@ -258,10 +286,18 @@ every record that needs it.
 | --- | --- | ---: |
 | **The baseline,** at the base of this branch | All eight: Juice Shop 96, vuln-nextjs 168, oss-oopssec-store 30, DVWA 380, vuln-symfony 84, ThreatByte 62, vuln-django-play-plus 115, vulnapp-python 45 | 980 |
 | **The control,** a second scan at the same revision | One sample of each group: vuln-nextjs 168, vuln-symfony 84, ThreatByte 62 | 314 |
-| **A checkpoint of a later deliverable** | Only the samples on which the offline table of that checkpoint has a moved record. A deliverable with an empty table runs none | At most 980 |
-| **The last checkpoint** | All eight | About 980 |
+| **After 07** | Only the samples on which the offline table has a moved record. Expected: the two PHP samples, 464 | At most 980 |
+| **After 08a** | The same rule. Expected: the two PHP samples, 464 | At most 980 |
+| **After 08b,** the last checkpoint of the core | All eight | About 980 |
+| **After 01, 02 and 03** | None: their offline table must be empty | 0 |
+| **A deliverable after the core** | The rule of 07, and all eight at the end of what is built then | Asked for again with that plan |
 
-So this deliverable sends about 1,294 requests. The page states the real number of each scan from its run manifest,
+**The total for the core.** This deliverable sends about 1,294 requests. The ceiling for the whole core is about
+**4,234**: 1,294, and three checkpoints of at most 980. The expected number is about **3,202**, because 07 and 08a
+change the PHP reader only. [Decision 40](implementation-plan.md#decisions-for-the-owner) confirms this list with
+both numbers. A scan beyond the ceiling needs the owner again.
+
+The page states the real number of each scan from its run manifest,
 beside the expected one, and says why when the two differ by more than a tenth.
 
 **The rules of a judged scan,** all from [agent execution](../../../standards/agent-execution.md#credentials-and-live-model-calls):
@@ -280,12 +316,15 @@ beside the expected one, and says why when the two differ by more than a tenth.
 **The control, and what counts as a change.** A status can differ between two judged scans although nothing changed.
 So:
 
-- The control states, for three samples, how many records have another status in the second scan of the same build.
-  That number is the noise, and the page prints it beside every judged result.
-- At a checkpoint, a changed status counts for the deliverable **only on a record whose request changed or that is
-  new**. The line files of `TestCompareApplications` hold the digest of each request without a model. A changed
-  status on a record with the same request digest is counted apart, as noise, and is in no number of the pass rule.
-- A result on a sample that is not larger than the noise of its group is written as "no result".
+- At a checkpoint, a judged result counts for the deliverable **only on a record whose request changed or that is
+  new**. The line files of `TestCompareApplications` hold the digest of each request without a model. This holds
+  for every judged number of the pass rule: a status, a weakness that is found, a wrong finding.
+- A changed status on a record with the same request digest is counted apart, as noise. It is in no number of the
+  pass rule, for or against.
+- The control states the noise for three samples in three units: records with another status, known rows with
+  another detection, and Confirmed safe places that differ
+  ([D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed)). The page prints it beside every total. It
+  excuses nothing: the rule does not use totals.
 
 **The saved judged reports** under `docs/samples/` are of the scanner at `676776b3d`. The census is also run on
 them, free, as a **reference**, to compare with the plan's numbers. They are not the baseline.
@@ -294,10 +333,22 @@ them, free, as a **reference**, to compare with the plan's numbers. They are not
 
 A **record** is one item of `uses` of a report, with the status of the item of `findings` that has its `use_id`.
 
-**The identity of a record** between two builds is these five values: the sample; the kind of the record; the file,
-start line and start byte of its operation; the kind, method and path or name of its entry; and the sorted kinds and
-texts of its sources. They are the fields that a line of `applicationLines` starts with. Two records with the same
-identity are compared as a count: when two become one, one is lost.
+**The identity of a record** between two builds is four values: the sample; the kind of the record; the file, start
+line and start byte of its operation; and the kind, method and path or name of its entry. A line of
+`applicationLines` holds them.
+
+- **The sources are no part of it.** A record that gains or loses a source is the same record, and the sources are
+  reported as a change of it. With the sources in the identity, a record whose value newly depends on a second
+  request field would count as lost.
+- **It is not unique.** In the saved reports many records share these four values: the reviewer counted 126 of 435
+  in DVWA. So records with one identity form a **group**, and the pairing inside a group is fixed:
+  1. A record at the head that equals a record before in every compared member is paired with it, and is unchanged.
+  2. The rest are sorted on both sides by their sorted sources, then by their protection words, then by their
+     status, and are paired in that order.
+  3. What is left over on the side before is lost. What is left over at the head is new.
+- A moved record from a group of more than one is marked "one of n", and the table lists all moved records of the
+  group together, so that a reader sees when the pairing could be read another way.
+- A loss and a gain in one group do not cancel out silently: the table shows the changed pair.
 
 **The status groups.** **Protected** is `protected_for_claim`. **Review** is `needs_review` and `needs_evidence`,
 which the [guide](../../../../docs/scan/interpreting-results.md) both shows as Review. **Confirmed** is
@@ -323,56 +374,101 @@ Where a path of a family is saved, the builder finds by reading `scan/internal/a
 places into one table of the script, and tests each. A family whose record has no path is counted in the first two
 rows only, and the output lists such families.
 
-`compare` adds what needs two builds: **lost records**, **new records** and **moved records**, by the identity.
+`compare` adds what needs two builds: **lost records**, **new records** and **moved records**, by the identity, and
+`changed-requests.json`, the places of the records whose request changed or that are new.
 
 ### D-5 — The pass rule, the three gains, and how each is computed
 
-The rule is [the plan's](implementation-plan.md#the-baseline-the-checkpoints-and-the-pass-rule). This contract does
-not change it. It says how each part is counted, so that the last checkpoint needs no new choice.
+**This is the one pass rule of the initiative.** It is fixed here, before the baseline, and the plan cites it. It
+has two parts, because two different things are claimed. **Part A, no harm,** is what every deliverable must show at
+its own checkpoint, whatever it builds. **Part B, improved,** is what the initiative claims for a language group. A
+deliverable can pass part A and improve nothing: the table, the standard and the saved fields are meant to. A group
+can end as "not improved", and the page then says so.
 
-| Rule of the plan | How it is counted | Who | Needs |
+Every judged number of this rule is taken **only from records whose request changed or that are new** at that
+checkpoint ([D-3](#d-3--offline-and-judged)). A changed status on the same request is the model's noise. It is
+counted and shown, and it is in no rule, for or against.
+
+**Part A · No harm.** At every checkpoint, against the checkpoint before, and at the last one also against the
+baseline. All of A1 to A6 hold on each of the eight samples, or the deliverable stops.
+
+| Rule | How it is counted | Who | Needs |
 | --- | --- | --- | --- |
-| 1. No record is lost on any sample | `compare`, the last checkpoint against the baseline, on the offline reports: zero lost records by the identity, on each of the eight samples | The builder | Offline |
-| 2. No known weakness is Protected that was not Protected before | `score-code-scan.py` on the judged reports of both ends: the known rows whose nearest record is Protected, from `missed_rows` and their `recorded_at`. The set at the end holds no row that the set at the baseline lacks. The same on the offline reports | The evaluator | A key |
-| 3. In each group at least one sample has fewer records with a gap that names an unread callee, or fewer records whose protection is `unknown` | For each sample, two numbers from the offline reports: `records_with_named_callee` of [D-6](#d-6--the-census), and the records with at least one path `unknown`. A group passes when one of its samples has one of the two strictly lower than at the baseline | The builder | Offline |
-| 4. Every record that left Protected is listed with its reason, and the evaluator finds it right | The lines of every checkpoint table with the direction "away from Protected" ([D-10](#d-10--the-checkpoint-procedure)), each read against the source of the sample | The evaluator | The source |
-| 5. On each judged sample the false positives are not more and the found weaknesses are not fewer, and one of the two is better on one sample | `score-code-scan.py` for each sample at both ends: `detected`, and the false positives in both meanings below. A difference inside the noise of the control is "not more" and "not fewer", and is not "better" | The evaluator | Judged |
+| **A1.** No record is lost | `compare` on the offline reports: zero lost records by the identity of [D-4](#d-4--the-metrics-defined). A loss that the contract of the deliverable lists as a class, and that the owner accepted with that contract, is shown and does not stop it | The builder | Offline |
+| **A2.** No known weakness becomes Protected | Among the records whose request changed or that are new: none that is Protected now, offline or judged, lies at a known row of the key, unless it was Protected at that row before | The evaluator | A key |
+| **A3.** Every moved record is explained and right | Every line of the table of [D-10](#d-10--the-checkpoint-procedure) has a class other than "not explained", the class is one that the contract of the deliverable lists, and the evaluator finds each line "away from Protected" and each line "toward Protected" right against the source | The builder, then the evaluator | The source |
+| **A4.** No found weakness is lost and no wrong finding is added | Among the records whose request changed or that are new: no known row that such a record detected before is undetected now, and no such record is Confirmed at a safe place that was not Confirmed there before. Each exception is listed by its record and read by the evaluator | The evaluator | Judged, a key |
+| **A5.** No safe record is pushed into Review without being counted | The evaluator labels every record that **entered** Review at this checkpoint: a record whose request changed or that is new, and whose judged status is in the group Review now and was not before. The page shows entered, left and net, by label | The evaluator | Judged |
+| **A6.** No name is added to a reader | [D-12](#d-12--the-centralization-metric): for each reader package and each name, the occurrences do not rise, and no row name gains an occurrence. An added name that the contract of the deliverable lists with its reason is shown to the owner and does not stop it | The builder | Offline |
 
-**The two meanings of "false positive".** The plan names both, and [decision 35](implementation-plan.md#decisions-for-the-owner)
-asks which one the goal uses. Both are reported, apart, at every judged checkpoint.
+A5 is no gate on a number. It makes the cost visible: a withdrawal that is right by the rules can still send a safe
+record to a person, and the owner sees how many.
+
+**Part B · Improved.** Stated for each language group at the last checkpoint of the plan that is being built, and
+again whenever a later deliverable ends. A group is **improved** when part A held at every checkpoint and at least
+one of B1 to B3 is above zero on one of its samples.
+
+| Gain | The number, on records whose request changed or that are new | Above zero when |
+| --- | --- | --- |
+| **B1.** A wrongly Protected weakness is found | Records with the class "a repair" that left Protected and that the evaluator finds right. Of those, the ones at a known row of a key, and the ones that the model Confirmed | At least one such record that is right |
+| **B2.** A missed record is created and confirmed | New records; of those, sent to the model; of those, Confirmed; of those, at a known row. A new record that is Confirmed at a safe place counts against A4 | At least one new record Confirmed at a known row or found real by the evaluator |
+| **B3.** Safe records leave Review | **Net:** the records labelled safe that left Review for Protected, less the records labelled safe that entered Review (A5) | The net is above zero |
+
+- **The result for a group is one of three words:** "improved", "no harm, not improved", or "harmed", with the
+  numbers of B1 to B3 beside it. **The honest expectation for the core:** it changes the PHP reader only. JavaScript
+  and TypeScript, and Python, can then only be "no harm, not improved", and the page says that this is what the core
+  was built to show there.
+- **Centralization is stated beside it and is no part of "improved":** the names that left a reader, by
+  [D-12](#d-12--the-centralization-metric). A deliverable can centralize names and improve no finding.
+- **What was rule 3 of the plan** (fewer records that name an unread callee, or fewer with a protection `unknown`) is
+  a reported number and no gate. It can fall although no finding got better, for example when a reader stops
+  recording a gap. The page prints it with the funnel of [D-6](#d-6--the-census).
+- **A held-out sample counts like any other.** The page marks it, because a gain there was not fitted.
+
+**The two meanings of "false positive".** The plan names both
+([decision 35](implementation-plan.md#decisions-for-the-owner)). Both are reported, apart.
 
 | Meaning | How it is counted here |
 | --- | --- |
-| **A wrong finding:** a Confirmed record at a safe place | `false_positives` of `score-code-scan.py`, by the rules of the [scanner comparison](../../../../docs/scan/scanner-comparison.md). A crediting row can hardly move it, because a record that goes from Review to Protected was not Confirmed |
-| **A safe record that a person must still read:** a Review record at a safe place | The **safe Review set**, made once at the baseline by the evaluator: every Review record of a judged baseline report whose nearest row of the key is a safe one, and every Review record inside `upper_bound_for_rows` of [D-6](#d-6--the-census) that the evaluator reads in the source and labels safe, weak or unclear. The number at a checkpoint is how many records of the set are still in Review |
+| **A wrong finding:** a Confirmed record at a safe place | `false_positives` of `score-code-scan.py`, by the rules of the [scanner comparison](../../../../docs/scan/scanner-comparison.md). The total is shown for reference. The rule A4 uses only the places of records whose request changed or that are new |
+| **A safe record that a person must still read:** a Review record at a safe place | The **safe Review set**. At the baseline the evaluator makes it: every Review record of a judged baseline report whose nearest row of the key is a safe one, and every Review record inside `upper_bound_for_rows` of [D-6](#d-6--the-census), read in the source and labelled safe, weak or unclear. At each checkpoint the evaluator adds the records that entered Review (A5), with the same labels. The page shows, for the label safe: entered, left and net |
 
-- The hand labels are bounded by the upper bound, because only those records can be moved by a row. The plan's
-  verifier counted about 82 such records in Review on seven samples. That is an estimate for the size of the work.
+- The hand labels at the baseline are bounded by the upper bound, because only those records can be moved by a row.
+  The plan's verifier counted about 82 such records in Review on seven samples. That is an estimate of the work.
 - The labels are the evaluator's. They stay outside the repository. A builder sees the counts.
-- A record of the set that the evaluator labelled **weak** and that becomes Protected breaks rule 2.
+- A record of the set that is labelled **weak** and that becomes Protected breaks A2.
 
-**The three gains,** each as a line of the results page for each sample and each group:
+**The scorer's inputs.** `score-code-scan.py` takes a folder of runs, a folder of sources, a places file and an
+output file, and it reads `<application>/**/findings.json`.
 
-| Gain | Number at a checkpoint, against the baseline |
-| --- | --- |
-| Wrongly Protected weaknesses | The size of the set of rule 2, and the moved records with the class "a repair" that the evaluator found right |
-| Missed records | The new records; of those, sent to the model; of those, Confirmed; of those, at a known row of the key. A new record that is Confirmed at a safe place is a false positive of the first meaning, and is shown in the same line |
-| Safe records out of Review | The records of the safe Review set that are Protected now, and the ones that are Confirmed now, which would be a loss |
+- **Runs:** `$RUN/judged`, which holds `<sample>/findings.json` for each judged report
+  ([D-10](#d-10--the-checkpoint-procedure)). For the offline part of A2, `$RUN/offline`.
+- **Sources:** a second folder that the lead prepares for the evaluator alone, with the eight samples at their pins
+  **and with** the two key files that `<SAMPLES>` lacks. No builder gets its path.
+- **The places file:** the scorer stops on a Confirmed place that has no verdict. The evaluator reads each such place
+  in the source and adds its verdict to a places file of its own, in the form of
+  `.zazz/evaluation/code-scan-place-review-20261224.json`. It stays in the evaluator's folder.
+- **The applications:** the scorer's default list has six. The evaluator names all eight.
+- **Which places count:** `compare` writes `changed-requests.json`, the places of the records whose request changed
+  or that are new. The evaluator takes the detected rows, the missed rows and the Confirmed places of the scorer's
+  output at both ends, and keeps for A2, A4 and B1 to B3 only those at a listed place. It reports the totals too,
+  marked "for reference, with noise".
 
-- **A held-out sample counts like any other.** The page marks it, because a gain there was not fitted.
-- **If rule 3 fails for a group,** the page says so in its first table.
-- **A stated weakness of rule 3.** Its numbers can fall although no finding got better, for example when a reader
-  stops recording a gap. So the page shows, beside rule 3, how many of the records that count for it are moved
-  records with the class "a credit with proof". A fall without such records is written as "fewer gaps, no moved
-  record". [Open question 4](#10-open-questions).
+**The noise, in the unit that it is shown in.** From the two baseline scans of each control sample the evaluator
+states three numbers: records with another status, known rows with another detection, and Confirmed safe places
+that differ. They stand beside every total. They excuse nothing in part A and prove nothing in part B, because both
+parts count only records whose request changed. Five samples have no control, and for the same reason they need
+none.
 
 ### D-6 — The census
 
 `declared-facts-census.py count` (**new**) reads report files that it is given by path, plain or gzip. It opens no
 other file but the two data files of this deliverable. It needs no source of a sample, no key and no network.
 
-**Which gaps name an unread callee.** The four kinds of [the plan](implementation-plan.md#the-gap-census), each with
-the start of the detail that the reader writes before the name. The table is data of the script and a part of the
+**Which gaps name an unread callee.** The four kinds of [the plan](implementation-plan.md#the-gap-census) and, with
+[decision 42](implementation-plan.md#decisions-for-the-owner), `input_helper_unresolved`: a call that receives the
+value before its use and that the reader did not follow. Each has the start of the detail that the reader writes
+before the name. The table is data of the script and a part of the
 protocol.
 
 | Gap kind | The detail starts with | Written in |
@@ -381,20 +477,28 @@ protocol.
 | `unknown_transfer` | `call may transform or discard its arguments: ` | `scan/internal/langjs/flow_calls.go` |
 | `php_call_unresolved` | `unmodeled return/content effect: ` and `unmodeled method effect: ` | `scan/internal/langphp/calls.go`, `call_methods.go` |
 | `python_call_unresolved` | `unmodeled return/content effect: ` | `scan/internal/langpy/calls.go` |
+| `input_helper_unresolved` | `Unresolved call receives a `, then the origin, then ` value before this operation: `; and `call receiving checked input lacks a definition: ` | `scan/internal/langjs/flow_calls.go`, `helper_resolution.go`, `function_claims.go` |
+
+**One detail has the start and names no callee.** `scan/internal/langjs/xss_cross_tier.go` writes `unknown_transfer`
+with `call may transform or discard its arguments: own API response field …`. The table holds this text as an
+exception: such a gap is `(no callee)`. The Python reader writes `input_helper_unresolved` with a detail that names
+nothing, and that is `(no callee)` too.
 
 - **The callee** is the rest of the detail, with runs of white space made one space. Nothing else is changed: no
   lower case, no cut at a dot or a bracket. `path.normalize(req.path).replace` is one callee.
-- **A gap of one of the four kinds with another detail** names no callee, such as "response object is not modeled".
+- **For `input_helper_unresolved` the callee is the text of the call as the reader wrote it,** which can hold its
+  arguments. It is counted as it is, and an entry of the class file is for that text.
+- **A gap of one of the five kinds with another detail** names no callee, such as "response object is not modeled".
   It is counted under `(no callee)` for its kind, so that nothing is dropped without a number.
 - **The builder completes the table at the base** by one recorded search: every place under `scan/internal/lang*`
-  that builds the detail of one of the four kinds. A place that the table lacks is added before the baseline is
+  that builds the detail of one of the five kinds. A place that the table lacks is added before the baseline is
   made, and the search is in the pull request. After the baseline the table is frozen.
 - **Other gaps that name a call** are counted in a second section and never in a number of the pass rule:
-  `input_helper_unresolved`, `operation_from_name`, `log_transform_unresolved`, `path_unrelated_helper_limit`,
-  `helper_call_limit` and `recursive_helper`. [Open question 5](#10-open-questions).
+  `operation_from_name`, `log_transform_unresolved`, `path_unrelated_helper_limit`, `helper_call_limit` and
+  `recursive_helper`. They say that a call was known by its name only, or was not followed because of a limit.
 
 **Where the gaps of a record are.** In the list `gaps` of the record. Two gaps with the same kind, detail and place
-are one. The script also searches the rest of the record for a gap of the four kinds, and stops if it finds one
+are one. The script also searches the rest of the record for a gap of the five kinds, and stops if it finds one
 that the list lacks: the definition would then be wrong, and nobody should count around it.
 
 **A callee blocks a record** when a gap that names it is in `blocking_evidence` of the finding. The scanner lists
@@ -451,8 +555,8 @@ classifies by this rule, in this order, at the place of the gap in the source of
 - **Every callee with three or more records in a development sample, the ten with the most records of each
   development sample, and every callee with a `rank` above zero must have an entry.** `count --strict` fails and
   lists the ones that lack one. Every other callee is `unclassified`.
-- For a held-out sample the builder classifies the same way. Its entries go to the folder outside the repository
-  ([D-11](#d-11--where-the-results-live)).
+- For a held-out sample the evaluator classifies, by the same rule. Its entries go to the evaluator's folder
+  ([D-11](#d-11--where-the-results-live)), and the builder runs `count` with that file only to get the totals.
 - The reviewer reads each entry against its evidence. The number of entries by class is in the pull request.
 
 **The same output twice.** Callees are sorted by sample, then by `rank`, then by `records`, both from high to low,
@@ -519,9 +623,9 @@ reads it ([project preferences](../../../standards/project-preferences.md#evalua
 
 | Role | Model | Writes | May open |
 | --- | --- | --- | --- |
-| The builder of 09 | Opus | The script, its test, the data files, the cases, the twins, the page | The source of the development samples in `<SAMPLES>`, every report, the census |
-| A builder of a later deliverable | Opus | Rows, origin functions, its own case | The same, and for a held-out sample only its totals |
-| The evaluator | Opus, an agent of its own that writes no row, no fixture and no script | The counts of rules 2 and 5, the safe Review set, a verdict for each record of rule 4 | The keys, the guides, the scored results, every report |
+| The builder of 09 | Opus | The scripts, their tests, the data files, the cases, the twins, the page | The source and the reports of the development samples, and the census. Of a held-out sample only the totals |
+| A builder of a later deliverable | Opus | Rows, origin functions, its own case | The same |
+| The evaluator | Opus, an agent of its own that writes no row, no fixture and no script. The lead starts a clean one for each judged checkpoint ([decision 43](implementation-plan.md#decisions-for-the-owner)) | The numbers of A2, A4, A5 and B1 to B3, the labels, a verdict for each record of A3, and for a held-out sample the classes of its callees and of its moved records | The keys, the guides, the scored results, every report, the source of all eight samples |
 | The lead | — | The folder `<SAMPLES>`, the word for each judged scan | Everything. It passes no key content on |
 
 A judged report is the scanner's output. It is no key, and a builder may read it. A scored result, a label and the
@@ -536,10 +640,13 @@ links as a guide or a key, and:
   and the member `answer_key` of a `metadata.json`;
 - in a sample: `tests/expected-scanner-findings.json` of vuln-nextjs and of vuln-django-play-plus. The lead removes
   both from `<SAMPLES>` and records that nothing else differs from the pin;
-- outside: the folder of withheld keys under `_test-findings/`, and the evaluator's folder.
+- outside: the folder of withheld keys under `_test-findings/`, the evaluator's folder, the evaluator's folder of
+  sources, and for a held-out sample its reports, its line files and its part of `checkpoint.md`. The script writes
+  the held-out detail into a folder of its own, `$RUN/held-out/`, so that the rule is easy to keep.
 
-**What the evaluator gives back.** For each sample the numbers of rules 2 and 5 and of the three gains. For each
-record of rule 4, "right" or "not right" with one sentence from the source. It gives no row of a key, no identifier
+**What the evaluator gives back.** For each sample the numbers of A2, A4, A5 and B1 to B3. For each record of A3,
+"right" or "not right" with one sentence from the source. For a held-out sample, the counts of its moved records by
+class. It gives no row of a key, no identifier
 of a row, no label of a single record and no place of a weakness that a builder did not already list.
 
 **An agent that opened a key by mistake** says so, stops, and is replaced by a clean agent
@@ -585,15 +692,17 @@ golden file of `TestArchitectureBaseline` gets no new fixture, and a test of thi
 ([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)). The choice is by a rule, so that it does
 not rest on anybody's first numbers:
 
-1. Take the census of the baseline for the development samples of the group from which
-   [D-2](#d-2--the-sample-set) allows a case.
+1. Take the census of the **judged** baseline for the development samples of the group from which
+   [D-2](#d-2--the-sample-set) allows a case. A callee blocks a record only after the model has answered, so the
+   rank is that of the judged report. The cases are therefore cut after the judged baseline.
 2. Take the callee with the highest `rank` whose class is `builtin_or_stdlib`, `library` or `framework_or_orm`. If
    no callee of the group has a rank above zero, take the name of `credit-names.json` with the most name-credit
-   candidates. On a tie, the first by the bytes of the name.
+   candidates. On a tie, the first by the bytes of the name. On the saved reports of `676776b3d` no callee of DVWA,
+   vuln-symfony or ThreatByte has a rank, so this second rule probably decides for PHP and for Python.
 3. Cut the route with the most of its records.
 
-For PHP no sample is allowed until the owner answers [open question 2](#10-open-questions). If the answer is not
-there when the cases are cut, 09 lands with two cases, and the first PHP deliverable that follows adds the third.
+For PHP the one sample that may be copied is DVWA, and only with the owner's yes to that part of decision 31. If
+the answer is not there when the cases are cut, 09 lands with two cases, and 07 adds the PHP case.
 
 **What is cut, and how large.** As S12 says: the file or the route in which the name occurs, the files that the
 reader needs to follow it, and the manifest and the lock file cut down to the packages that `credit-names.json`
@@ -660,6 +769,9 @@ ZAZZLES_COMPARE_APPS="$SAMPLES" ZAZZLES_COMPARE_OUT="$RUN/lines.txt" ZAZZLES_COM
 go test ./scan/cli -run 'TestDeclaredFactSample' -count=1
 python3 .zazz/evaluation/declared-facts-census.py checkpoint --judged \
   --scan "$RUN/scan" --samples "$SAMPLES" --out "$RUN" --before "$BEFORE" --name <deliverable>
+python3 .zazz/evaluation/declared-facts-names.py count --out .zazz/evaluation/declared-facts/names-<deliverable>.json
+python3 .zazz/evaluation/declared-facts-names.py compare \
+  .zazz/evaluation/declared-facts/names-<the checkpoint before>.json .zazz/evaluation/declared-facts/names-<deliverable>.json
 ```
 
 - `$RUN` is a new folder under `<container>/_test-findings/declared-facts/<deliverable>/`. `$BEFORE` is the folder of
@@ -676,14 +788,20 @@ python3 .zazz/evaluation/declared-facts-census.py checkpoint --judged \
   the samples and the expected requests before it starts. It then runs `count` and `compare` on the judged reports,
   and splits every changed status by "request changed or new" and "same request".
 
-**The output.** In `$RUN`: for each sample `findings.json` and, when judged, `findings.judged.json` with its run
-manifest; `counts.json`; `lines.txt`; and `checkpoint.md`. The builder copies `counts.json` to
+- **The two commands on names** need no sample and no scan. `compare` fails when a name was added to a reader
+  ([D-12](#d-12--the-centralization-metric)).
+
+**The output.** In `$RUN`: `offline/<sample>/findings.json`; when judged, `judged/<sample>/findings.json` with its
+run manifest beside it; `counts.json`; `lines.txt`; `changed-requests.json`; `checkpoint.md`; and `held-out/`, with
+the same files for the held-out samples, which no builder opens. The two report folders have the layout that
+`score-code-scan.py` reads, so the evaluator points it at `judged/` and cannot take the offline file by mistake. The builder copies `counts.json` to
 `.zazz/evaluation/declared-facts/<deliverable>.json` and the tables of `checkpoint.md` into the results page and
 into the pull request. For a held-out sample the tracked copy has totals only.
 
-**The table for the pull request.** One line for each record that moved, on any sample and in any case. A record
-moved when its offline status, a protection, a context, a guard kind, a named callee, a blocker or an entry of
-`declared_facts` differs, when its judged status differs and its request changed, or when it is new or lost.
+**The table for the pull request.** One line for each record that moved, on any development sample and in any case.
+For a held-out sample the pull request has one line of totals by direction and, from the evaluator, by class. A
+record moved when its offline status, a protection, a context, a guard kind, a source, a named callee, a blocker or
+an entry of `declared_facts` differs, when its judged status differs and its request changed, or when it is new or lost.
 
 | Column | Filled by | Values |
 | --- | --- | --- |
@@ -696,17 +814,24 @@ moved when its offline status, a protection, a context, a guard kind, a named ca
 
 | Class | Means | Toward the goal? |
 | --- | --- | --- |
-| A credit with proof | A checked row gives a field its credit | **Yes,** a safe record can leave Review. The evaluator checks it against rule 2 and the safe Review set |
-| A repair | A credit was wrong and is withdrawn | **Yes,** a weakness is no longer hidden. The evaluator checks it under rule 4 |
+| A credit with proof | A checked row gives a field its credit | **Yes,** a safe record can leave Review. The evaluator checks it against A2 and the safe Review set |
+| A repair | A credit was wrong and is withdrawn | **Yes,** a weakness is no longer hidden. The evaluator checks it under A3 |
 | A new record | An operation that was missed is recorded, and the model is asked about it | **Yes,** if the model confirms it at a real weakness. The judged column and the evaluator say so |
 | The price of the rule | A credit that was right loses its proof: no lock file, a version outside the range, a polyfill | **No. A cost.** It is counted and shown to the owner |
 | No change of meaning | An entry of `declared_facts` appears, or a text differs, and no status or protection moves | Neither |
 | Not explained | The builder cannot say why | **The deliverable stops** |
 
-Below the table, for each sample: toward the goal, a cost, neither, and lost. Then the two numbers of rule 3 and the
+**The table of names,** below it: for each reader package, C1, C2 and C3 before and after; each name of C2 with
+its remaining occurrences and the word for each (`selector`, `fallback`, `other place`, `other meaning`); and the
+names that were added, which must be none or listed in the contract.
+
+**The lines of the pass rule,** last: A1 to A6, each with "holds" or the records that break it, and after the
+evaluator's work B1 to B3 for each group.
+
+Below the table of records, for each sample: toward the goal, a cost, neither, and lost. Then the two numbers that the plan's rule 3 used, and the
 funnel of [D-6](#d-6--the-census) against the baseline, the judged statuses by group against the baseline with the
-noise of the control, and the requests that were sent. A lost record stops the deliverable, whatever its contract
-says.
+noise of the control, and the requests that were sent. A lost record stops the deliverable, unless its contract
+lists that loss as a class that the owner accepted (A1).
 
 **Expected and found.** A contract that names the records that it moves compares its list with this table. A record
 in the table that the contract did not expect is a halt of that contract.
@@ -717,8 +842,10 @@ in the table that the contract did not expect is a halt of that contract.
 | --- | --- | --- |
 | The protocol in short, the baseline, the census, the candidates, the package lines, each checkpoint | `.zazz/evaluation/declared-facts-results.md` (**new**) | Yes |
 | The counts of the baseline and of each checkpoint | `.zazz/evaluation/declared-facts/baseline.json`, then `<deliverable>.json` | Yes. Counts, callee names of development samples, digests. No source text |
+| The names in the readers | `.zazz/evaluation/declared-facts/names-baseline.json`, then `names-<deliverable>.json` | Yes. They hold names and places of this repository's own code |
 | The reports with and without a model, the run manifests, the line files, `checkpoint.md`, the per-callee list and the classes of a held-out sample | `<container>/_test-findings/declared-facts/` | No ([run artifacts](../../../standards/run-artifacts.md)). The page names the folder and the SHA-256 of each report |
-| The evaluator's files: the scores, the labels, the safe Review set | `_test-findings/declared-facts/evaluator/` | No. A builder does not open it |
+| The evaluator's files: the scores, the places file, the labels, the safe Review set, the classes of held-out callees | `_test-findings/declared-facts/evaluator/<checkpoint>/` | No. A builder does not open it |
+| The evaluator's sources: the eight samples with their key files | A folder that the lead names to the evaluator alone | No |
 
 **The baseline revision** is the commit of the base of this branch. The page records it, and the last commit below
 it that changed a file under `scan/`. The diff of this branch under `scan/` is the test file and the fixture tree
@@ -728,11 +855,83 @@ only, and a criterion checks that. So the scanner of the baseline is the scanner
 running the checkpoint without `--before`. Its counts must equal `baseline.json` byte for byte. A judged report
 cannot be made again with the same answers, so the lead keeps that folder until the initiative ends.
 
-**The first table of the page** is for the owner: for each language group, the three gains, the two meanings of
-false positive, the two numbers of rule 3 and the costs so far, at the baseline and at the last checkpoint, each
-marked "offline" or "judged". One more table compares the baseline census with the plan's numbers and the
+**The first table of the page** is for the owner. Its first lines are the names: for each reader package, the rows,
+the row names still in the reader and the hard-coded names, at the baseline and at the last checkpoint. Then, for
+each language group: the word of part B with B1 to B3, part A with its exceptions, the two meanings of false
+positive with entered, left and net, the costs so far and the requests that were sent, each marked "offline" or
+"judged". One more table compares the baseline census with the plan's numbers and the
 verifier's. A difference is listed with its cause: another scanner revision, a judged report against an offline one,
 or another definition. None of the three is taken as right without the comparison.
+
+### D-12 — The centralization metric
+
+The owner's purpose, restated on 2026-12-28: "the idea was to centralize 'names' for functions and libraries in the
+Go data structure instead of scattered through the code", and "I also do not want any library or function names hard
+coded". So the baseline has a second required output beside the findings: how many names of libraries, frameworks
+and builtins stand in the code of the readers. The plan defines the three numbers
+([centralization](implementation-plan.md#centralization)). This contract builds the script.
+
+**What exists.** The [inventory](../../../evaluation/unread-code-facts-inventory.md) counted the names once, at
+`f726a044b`, in four steps. Its script is not tracked, so the count cannot be made again. Its kinds were given to
+983 sites by rules for the file and the function that are not written down, eight large functions were counted by
+reading, and one `switch` was added by hand. So the inventory's numbers by kind are a reading of that day, and no
+script of this contract claims to give them again.
+
+`declared-facts-names.py` (**new**) reads the Go files of `scan/internal/langjs`, `langpy`, `langphp`, `langjava`
+and `parse` that are no test and are not under `testdata`. It needs no build, no scan and no network.
+
+| Number | What the script does | Exact? |
+| --- | --- | --- |
+| **C1 · Rows** | It reads the export of the table that deliverable 01 adds, and counts rows by language file and by kind. Before 01 there is no export, and C1 is 0 | Exact |
+| **C2 · Row names still in a reader** | For each name of a row, and before a name is a row for each name of `credit-names.json` ([D-7](#d-7--the-complementary-count)): its occurrences as a whole quoted string, or as a whole word of a quoted list, with file, line and enclosing function. By reader package | Exact for what it defines. A name that is also a word of a grammar is counted and marked |
+| **C3 · Hard-coded names** | Every string literal that has the form of a name of outside code, less the words of [step 2 below](#d-12--the-centralization-metric). Places and occurrences by reader package, and by kind where a site has one | Approximate. It is for the trend |
+
+**What C2 counts as "still in a reader".** The plan's definition: a name has left when C2 is 0 for it. A selector
+arm that only picks the saved word, a fallback arm that answers when the row does not bind, and the same name at
+another place of the reader all count as still there. The script cannot tell these apart and does not try: it
+counts every occurrence. For each name the builder of a deliverable adds one word to its checkpoint table for each
+remaining occurrence: `selector`, `fallback`, `other place` or `other meaning`.
+
+**How C3 is counted, and what is by hand.**
+
+1. **By the script:** each string literal of the files, with its file, line and site. A **site** is the top-level
+   function or the top-level declaration that holds it. A literal has the form of a name when it is an identifier
+   or identifiers joined by `.`, `\`, `::`, `-`, `/` or one space. This is wider than the inventory's first step,
+   which took only literals in a comparison, a `case`, a table or a text test. The page says so.
+2. **By a tracked list, made by hand once:** `.zazz/evaluation/declared-facts/not-names.json` (**new**) holds the
+   words that are no names of outside code: the node kinds and field names of the grammars, and the scanner's own
+   kinds, gap codes, evidence kinds and protection words. The builder makes it at the base and records how: which
+   words came from which source. A word may be added later with the reviewer's reading. Nothing is removed.
+3. **By a tracked list, made by hand where it is needed:** `.zazz/evaluation/declared-facts/name-sites.json`
+   (**new**) gives a site one kind code of the inventory. A site needs an entry only when it holds a name of C2.
+   Every other site is `unassigned`. So C3 by kind is complete for the names that the initiative moves, and is a
+   total without kinds for the rest.
+4. **Not made again:** the inventory's kinds for all sites, and its check of a sample of 16 sites.
+
+The page shows C3 at the base beside the inventory's totals by reader, with the differences and their causes:
+another commit, the wider first step, another list of words.
+
+**The rule on names (A6 of the pass rule).** `declared-facts-names.py compare` takes the output of two commits.
+
+- For each reader package and each name of C3, the occurrences at the head are not more than before. A name that
+  the package did not hold before is an added name.
+- For each name of C2, the occurrences do not rise in any package.
+- A name that moves from one function to another in the same package is no addition: the count is by package.
+- It lists every added name with its place. A contract that must add one says so with its reason, as the plan's
+  rule for a new name in part 2 of the list of known exceptions asks. Anything else stops the deliverable.
+
+The rule holds from the baseline on, for every deliverable, also before the standard of 02 lands.
+
+**The output.** `count` writes `.zazz/evaluation/declared-facts/names-<checkpoint>.json`: C1, C2 and C3 by reader
+package and kind, each name of C2 with its places, the commit, and the SHA-256 of the two lists. It is sorted, has
+no time and no absolute path, and is the same bytes on a second run. Places are a file, a function and a line of
+that commit.
+
+**What it cannot say.** It counts spellings in Go source. It does not know whether a literal is used to recognize
+outside code or is a text for a person, whether two occurrences mean the same thing, or whether a name was replaced
+by a helper that builds it from parts. C3 can fall because a table was moved into a data file that the script does
+not read: the rule on names therefore also reads the `.txt` and `.json` files that a reader package embeds, and the
+page lists them.
 
 ### The five questions
 
@@ -744,7 +943,7 @@ or another definition. None of the three is taken as right without the compariso
    function of the project; a Protected record whose flow names a builtin and that has no gap at all.
 3. **Every language?** Yes. The script reads the saved report, which has one form for every language. The classes
    and their rule name no language. The cases live in one tree with one test.
-   **This deliverable adds no conditional on a language in shared code.** The table of callee gaps names four kinds,
+   **This deliverable adds no conditional on a language in shared code.** The table of callee gaps names five kinds,
    of which one belongs to the PHP reader and one to the Python reader. It is a registration of data with one rule,
    justified here once: each reader chose its own word for the same gap before this initiative, and renaming them is
    a change of a saved word that this deliverable must not make.
@@ -777,7 +976,9 @@ or another definition. None of the three is taken as right without the compariso
 
 - a sample of the protocol cannot be prepared at its pin, or its folder holds a key file;
 - two runs of the scan without a model, or of the script, differ on one build;
-- a judged scan stops, or sends more than twice its expected requests;
+- a judged scan stops, or sends more than twice its expected requests, or the total would pass the ceiling of
+  [D-3](#d-3--offline-and-judged);
+- the count of names differs between two runs on one commit;
 - the faithful cut of a case fails for the two callees with the highest rank of a group;
 - an existing test, fixture, golden file or expectation differs with the change;
 - the diff needs a path outside section 3, or a file under `scan/` other than the test and the fixture tree;
@@ -804,8 +1005,10 @@ neutral names. Tests in Go are in `scan/cli/declared_fact_samples_test.go`.
    both, `blocks` is 1, and `sole_blocker` is 1 only when no other gap blocks. `test_a_callee_blocks_only_when_listed`.
 6. **The rank.** A callee that blocks a Review record of the kind `input_validation_candidate` has `rank` 0. With a
    movable kind it has `rank` 1. `needs_evidence` counts as Review. `test_rank_counts_movable_review_blockers`.
-7. **Only the four kinds.** A gap without a callee of each of the four kinds is counted under `(no callee)`, and a
-   gap of another kind with the same detail is not counted. `test_only_the_four_kinds_name_a_callee`.
+7. **Only the five kinds.** A gap without a callee of each of the five kinds is counted under `(no callee)`, and a
+   gap of another kind with the same detail is not counted. The detail "own API response field …" of
+   `unknown_transfer` is `(no callee)`. Both starts of `input_helper_unresolved` give the text of the call.
+   `test_only_the_five_kinds_name_a_callee`.
 8. **A callee gap outside the list of the record** stops the script. `test_a_callee_gap_outside_the_list_stops`.
 9. **The same bytes twice.** `count` on the same inputs twice, and with the inputs in another order, gives the same
    bytes. The output has no time and no absolute path. A gzip report gives the same counts as the plain one.
@@ -818,23 +1021,27 @@ neutral names. Tests in Go are in `scan/cli/declared_fact_samples_test.go`.
     holds `rename(` or the bare word `name` is not. A text with `|name` is.
     `test_name_credit_candidates_match_a_whole_call`.
 13. **The identity.** Two reports whose one record differs only in a protection give one moved record, no lost and
-    no new one. Two records of one identity that become one give one lost record. `test_compare_pairs_by_identity`.
+    no new one. A record that gains a source is one moved record, not a lost and a new one. In a group of three
+    records of one identity, one unchanged, one with another status and one gone, the result is one unchanged, one
+    moved and marked "one of 3", and one lost; and it is the same with the records in another order in the file.
+    `test_compare_pairs_by_identity`, `test_compare_pairs_inside_a_group_in_a_fixed_order`.
 14. **The direction.** `unknown` to a credit is `toward Protected`; a credit to `unknown` is `away from Protected`; a
     changed evidence text alone is `other`. `test_compare_names_the_direction`.
 15. **The line files.** A gone line and a new line of one identity are paired, and the pair says whether the request
     digest changed. A line with another number of fields than `TestCompareApplications` writes stops the script.
     `test_compare_reads_line_files`.
 16. **Noise is counted apart.** A judged status that differs on a record with the same request digest is in the
-    count "same request" and in no line of the table. With another digest it is a line.
-    `test_a_judged_change_needs_a_changed_request`.
+    count "same request" and in no line of the table. With another digest it is a line, and its place is in
+    `changed-requests.json`, as is the place of a new record. `test_a_judged_change_needs_a_changed_request`.
 17. **The protocol digest.** The test holds the digest as a literal. `compare` refuses two files with different
     digests. `test_protocol_digest_is_pinned`.
 18. **The judge.** With a stub in place of the scanner: `checkpoint` passes no `--judge`. `checkpoint --judged`
     passes exactly `--judge gemini --judge-model gemini-decision-1`, refuses another provider or model, puts no key
     into an argument or an output, and at a checkpoint with `--before` scans only the samples with a moved record.
     `test_checkpoint_judges_only_as_listed`.
-19. **Held out.** The tracked output of a held-out sample has its totals, buckets and funnel and no callee name.
-    `test_held_out_sample_has_no_callee_list`.
+19. **Held out.** The tracked output and `checkpoint.md` have for a held-out sample its totals, buckets and funnel,
+    no callee name and no line of a single record. Its detail is written under `held-out/` only.
+    `test_held_out_sample_has_totals_only`.
 
 **The baseline and the census**
 
@@ -852,7 +1059,7 @@ neutral names. Tests in Go are in `scan/cli/declared_fact_samples_test.go`.
     pull request, with each place in the table or left out with a reason.
 24. **The record types.** For each of the three types that a callee fact cannot move, the pull request names the
     place in the code that decides its status.
-25. **The classes.** `count --strict` passes on the development samples, on the offline and on the judged reports.
+25. **The classes.** The builder classified no callee of a held-out sample. `count --strict` passes on the development samples, on the offline and on the judged reports.
     Each entry has its evidence. The pull request states the number of entries by class.
 26. **The ranking.** The page lists, for each development sample, the callees by `rank` on the judged baseline, with
     class, `blocks` and `sole_blocker`. It is the list that the later contracts choose from.
@@ -886,9 +1093,36 @@ neutral names. Tests in Go are in `scan/cli/declared_fact_samples_test.go`.
     `git diff --name-only <base>..HEAD -- scan` lists `scan/cli/declared_fact_samples_test.go` and paths under
     `scan/testdata/declared-fact-samples/` only.
 37. **The evaluator's baseline.** For each sample the page holds: the known weaknesses that are found and missed and
-    the false positives of the first meaning, from the judged baseline; the size of the set of rule 2, offline and
-    judged; and the size of the safe Review set with the number of hand labels by verdict. Nothing else of a key or
-    a label is on the page.
+    the false positives of the first meaning, from the judged baseline; the known weaknesses whose record is
+    Protected, offline and judged; the size of the safe Review set with the number of hand labels by verdict; and
+    the noise of the control in its three units. Nothing else of a key or a label is on the page. The scorer was
+    run on `judged/` with the evaluator's sources and its own places file.
+
+**The names**
+
+Tests are in `.zazz/evaluation/test_declared_facts_names.py` and write their Go files in the test.
+
+38. **C2 counts a whole name.** In a file with `case "trim", "rtrim":` and a list `"trim rtrim ltrim"`, the name
+    `trim` has two occurrences, each with its function and line. `"trimmed"` and a comment with `trim` are none. A
+    test file and a file under `testdata` are not read. `test_row_names_are_counted_as_whole_words`.
+39. **C3 counts names and not the scanner's own words.** A literal on the list of step 2 is not counted. A literal
+    that is a sentence is not counted. A site without an entry is `unassigned`.
+    `test_hard_coded_names_leave_out_listed_words`.
+40. **An added name fails `compare`.** A new name in a reader package fails, with its place. One more occurrence of
+    a name that the package holds fails. A name that moves to another function of the same package does not. A
+    name that leaves passes. `test_an_added_name_fails`.
+41. **The same bytes twice.** `count` twice on one tree gives the same bytes, with no time and no absolute path.
+    `test_names_output_is_stable`.
+42. **The baseline of the names.** `names-baseline.json` holds C1, C2 and C3 at the baseline revision. The page
+    shows them by reader package beside the inventory's totals, each difference with its cause, and says which
+    parts are by script and which by the two hand-made lists. The pull request says how `not-names.json` was made.
+43. **This deliverable adds no name.** `compare` of the baseline revision with the head of this branch passes.
+
+**The rule**
+
+44. **One rule, and it can be followed.** The page holds the pass rule as [D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed)
+    has it, with a line for each of A1 to A6 and B1 to B3. At the baseline every line that needs two builds says
+    "baseline", and the lines of the evaluator hold its first numbers.
 
 ## 7. Test strategy
 
@@ -904,12 +1138,15 @@ neutral names. Tests in Go are in `scan/cli/declared_fact_samples_test.go`.
   filter, the blocker test, the movable filter, the whole-word match and the request-digest filter. With each
   removed, a named test of criteria 1 to 16 fails. The list is in the pull request
   ([evidence for shared decisions](../../../standards/testing.md#evidence-for-readers-and-shared-decisions)).
-- **Not tested:** the class of a callee and a label of the evaluator. Both are reviewed data.
+- **The count of names is tested on Go files that the test writes.** No test of it reads the readers themselves, so
+  a change of a reader cannot break the test, only the count.
+- **Not tested:** the class of a callee, a label of the evaluator, the kind of a site and the list of words that are
+  no names. All are reviewed data.
 
 Commands:
 
 ```sh
-(cd .zazz/evaluation && python3 -B -m unittest discover -p 'test_declared_facts_census.py')
+(cd .zazz/evaluation && python3 -B -m unittest discover -p 'test_declared_facts_*.py')
 go test ./scan/cli -run 'TestDeclaredFactSample' -count=1
 go test ./scan/... -count=1
 gofmt -l scan && go vet ./scan/...
@@ -927,13 +1164,15 @@ go test ./tools/docguard
    `checkpoint`, with and without `--judged`, against the stub.
 5. **The recorded search** for the table of callee gaps, and the places for the three record types. Freeze the
    protocol and pin the digest.
+5a. **The names.** Write criteria 38 to 41 as tests, then the script. Make `not-names.json` and record how. Run
+   `count` twice at the baseline revision. Compare with the inventory.
 6. **The offline baseline.** Ask the lead for `<SAMPLES>`. Run the offline checkpoint twice without `--before`. Stop
    if the two runs differ.
 7. **The judged baseline.** Ask the lead whether the owner has confirmed the list. Then the eight scans and the
    three control scans, one after the other. Record the requests of each.
 8. **The classes and the names.** Write `credit-names.json` from the plan and the contracts. Classify by the rule.
    Run `count --strict` on both kinds of report. Make the package lines.
-9. **The cases.** Choose by the rule of [D-9](#d-9--the-sample-fixtures), cut, check that the cut is faithful, write
+9. **The cases,** after the judged baseline. Choose by the rule of [D-9](#d-9--the-sample-fixtures), cut, check that the cut is faithful, write
    the twins, write the expected files with the flag, run the mutation.
 10. **Hand over to the evaluator** the folder of the baseline reports and the list of records inside
     `upper_bound_for_rows`. Take its numbers for criterion 37 into the page.
@@ -941,50 +1180,41 @@ go test ./tools/docguard
 12. **The draft,** with the tables of the pull request: the counts, the requests, the entries by class, the search,
     the mutation lists, the commands and their results.
 
-Steps 2 to 6, 8 and 9 need no model. If the owner's confirmation is late, they are finished first, and the draft
-says that the judged baseline is open.
+Steps 2 to 6 and 8 need no model. If the owner's confirmation is late, they are finished first, and the draft says
+that the judged baseline and the cases are open.
 
 ## 9. Definition of done
 
-- [ ] Criteria 1 to 37 pass, each with its named test or evidence.
+- [ ] Criteria 1 to 44 pass, each with its named test or evidence.
 - [ ] No product code and no existing test, fixture or expectation is edited.
 - [ ] Every judged scan that was run is on the list, and its requests are on the page.
 - [ ] The builder states that it opened no key, and the evaluator's numbers are on the page.
 - [ ] Every sample is measured or listed as not measured with its reason.
-- [ ] The owner has answered decision 31 and open question 2, or the cases are limited as this contract says.
+- [ ] The owner has answered decisions 31, 40 and 42, and approved the pass rule, or the open part is named in the draft.
 - [ ] The draft has had at least two review passes by an agent that did not write it.
 - [ ] The run log, this page's change log and both index pages are current.
 
 ## 10. Open questions
 
-1. **For the owner: [decision 31](implementation-plan.md#decisions-for-the-owner),** the exception for a case cut
-   from a sample, with the sentence for the standard in [D-9](#d-9--the-sample-fixtures).
-2. **For the owner: three licences that decision 31 does not fit.** What was read for this contract:
-   - **vuln-symfony** is listed by decision 31 as allowed. Its source is VulnerableSymfony of Secureaks under
-     **CC BY-NC-SA 4.0** (`docs/samples/vuln-symfony/metadata.json` and its `README.md`). That is neither MIT nor
-     Apache, and it forbids commercial use. May a case be cut from it? This contract assumes no.
-   - **vuln-django-play-plus** has no licence file, and it extends `vuln_django_play`, which has none either
-     (`docs/samples/vuln-django-play-plus/README.md`). May a case be cut from the files that we wrote alone? This
-     contract assumes no until the owner says which files are ours.
-   - **DVWA** is excluded because it is under the GPL, version 3. The `LICENSE` of this repository is the GPL,
-     version 3, too. If the licence was the only reason, DVWA may be the one PHP sample that can be copied. This
-     contract keeps the plan's no.
+All are decisions of [the plan](implementation-plan.md#decisions-for-the-owner), which has the recommendation for
+each.
 
-   With three times no, PHP has no case from a sample, and its metric is measured from the checkouts only.
-3. **For the owner: the list of judged scans** in [D-3](#d-3--offline-and-judged), to confirm once at sign-off: all
-   eight samples at the baseline, three control scans, about 1,294 requests with `gemini-decision-1`; then at each
-   checkpoint only the samples with a moved record; and all eight at the end.
-4. **For the owner: rule 3.** It can pass when gaps fall and no record moved toward Protected. Shall the rule also
-   ask for at least one record of the class "a credit with proof" in the group? This contract shows the number and
-   leaves the rule as the plan has it.
-5. **For the owner or the lead: the second section of the census.** Six other gap kinds name a call
-   ([D-6](#d-6--the-census)). They are counted apart and are in no pass rule. Is that right, or shall
-   `input_helper_unresolved` join the four?
-6. **For the owner: [decision 35](implementation-plan.md#decisions-for-the-owner).** This contract reports both
-   meanings of "false positive". The second needs the evaluator's hand labels of the Review records that a row can
-   reach, once, at the baseline.
-7. **For the lead: PHP has no held-out sample.** A third PHP application would need a pin and a key.
-8. **For the lead: who the evaluator is,** and that it starts with no access to the builders' drafts of rows.
+1. **Decision 31,** for the owner: the exception for a case cut from a sample, with the sentence for the standard in
+   [D-9](#d-9--the-sample-fixtures), and from which samples. This contract follows the plan's recommendation: the
+   MIT and Apache samples and DVWA; not vuln-symfony and not vuln-django-play-plus.
+2. **Decision 40,** for the owner: the list of judged scans in [D-3](#d-3--offline-and-judged), with its ceiling of
+   about 4,234 requests for the core and its expected number of about 3,202.
+3. **Decision 35,** for the owner: both meanings of "false positive" are reported. The second needs the evaluator's
+   labels at the baseline and of the records that enter Review at each checkpoint.
+4. **Decision 42,** for the owner: `input_helper_unresolved` as a callee gap. It must be answered before the
+   baseline, because the table is frozen then.
+5. **Decision 43,** for the lead: who the evaluator is.
+6. **Decision 41 is no longer needed.** It asked whether rule 3 should demand a credit with proof. The one pass
+   rule of [D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) has no rule 3: the number is
+   reported, and "improved" is B1 to B3.
+7. **For the owner: the pass rule itself.** It is new in this form. The owner approves it with this contract: part
+   A for every deliverable, part B for each language group, with "no harm, not improved" as an honest result.
+8. **For the lead:** PHP has no held-out sample. A third PHP application would need a pin and a key.
 
 ## 11. Run log
 
@@ -1015,7 +1245,8 @@ Never open an answer key, a detection guide of a sample, a label or a scored res
 lists the files. If you open one by mistake, stop and tell the lead. Scan only the folder of samples that the lead
 gives you.
 
-Do: build the script with count, compare and checkpoint; its tests; the two data files; the offline baseline of the
+Do: build the script with count, compare and checkpoint; its tests; the two data files; the script that counts the
+hard-coded names in the readers, its tests, its two lists and its baseline; the offline baseline of the
 eight samples, run twice; the judged baseline and the control; the census with blockers and classes; the
 candidates; the first cases with their twins and the three Go tests; the results page. Follow section 8 in order:
 write the failing tests first.
@@ -1033,8 +1264,11 @@ Stop and report to the lead on any halt condition of section 5.
 If you start a subagent, give it an explicit model, start its description with the model in brackets, and list
 every subagent with its model in your report. Do not use Fable for a subagent.
 
+Do not open the detail of a held-out sample: its reports, its callee list, its moved records. The script writes them
+under held-out/, and the evaluator reads them.
+
 Deliver: commits on the branch, a draft pull request against scan-declared-facts-plan with the counts of the
-baseline, the requests of each judged scan, the number of class entries, the recorded search for the callee gaps,
+baseline, the counts of names by reader, the lines of the pass rule, the requests of each judged scan, the number of class entries, the recorded search for the callee gaps,
 the mutation lists, your statement that you opened no key, and the commands with their results. Do not merge.
 ```
 

@@ -457,7 +457,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-25 · [Audit 38d — A plan row can be a change of a value in a manifest](audit/38-java-remediation/38d-manifest-change-rows.md)
 - 2026-12-25 · [Audit 38e — `audit run --remediation-facts` plans the changes of a Maven project](audit/38-java-remediation/38e-maven-plan.md)
 - 2026-12-25 · [Audit 38f — The Agent's `coverage` reads a Maven run](audit/38-java-remediation/38f-agent-reads-maven.md)
-- 2026-12-25 · [Plan · Audit 38 · Dependency Audit for Java · Recommendations and the way to parity · Implementation plan](audit/38-java-remediation/README.md) · Specified. No package is built
+- 2026-12-25 · [Plan · Audit 38 · Dependency Audit for Java · Recommendations and the way to parity · Implementation plan](audit/38-java-remediation/README.md) · Slice 38f is merged, and parts of 38b with 37b. The rest is not built. Paused on 2026-12-28
 
 ### Juice Shop review
 

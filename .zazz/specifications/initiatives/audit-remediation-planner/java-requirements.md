@@ -24,7 +24,7 @@ were not run again.
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 1 | Two plans for one project that write different versions into the same value. A step's place is `common`, `option_a` or `option_b`, and the result can be two stacks from one base | verademo: 4 common steps, 5 only in A, 1 only in B | Possible. Audit makes one plan and lists a later major that covers more as an alternative; saved pnpm and Yarn samples have such alternatives. To be measured | 1, 2 |
+| 1 | Two plans for one project that write different versions into the same value. A step's place is `common`, `option_a` or `option_b`, and the result can be two stacks from one base | verademo: 4 common steps, 5 only in A, 1 only in B | Possible. Saved pnpm and Yarn samples hold a step for which a later line is saved as an alternative that covers more. To be measured | 1, 2 |
 | 2 | A step that is one or more edits of values in files, with no command. Each edit has the file, the value, the text now or "not there", and the text after. The edits of a step are applied together, and two steps are the same only when all their edits are | A property or a managed version in a `pom.xml`; a new property; a parent's version together with a property | pnpm, for which no command is printed; a range in a `package.json`; an override that is added | 1 |
 | 3 | A step that names one value and moves many packages. What it moves is stated when it was worked out, and "not known before the package manager runs" otherwise | "Its largest step moves 35 packages. None crosses a major line" | Audit forecasts the named package only | 1, 3 |
 | 4 | What must be installed after a step, in a form that its planner gives. A lockfile is one form | No lockfile: a digest of the packages that the project resolves to | The lockfile check | 1 |
@@ -50,25 +50,31 @@ were not run again.
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |
 |---:|---|---|---|---:|
-| 17 | A forced version is shown in full, counted apart and decided by one entry of the owner's preferences. Each names the libraries that ask for the package, what each states that it accepts, and whether the version is outside it. Where a library names one version and no range, the major line of that version counts | "For 6 of the 8 packages that stay open a forced version would clear them" | An override is a row of today's plan, and the Agent applies it | 4 |
+| 17 | A forced version is shown in full, counted apart and decided by one entry of the owner's preferences. Each names the libraries that ask for the package, what each states that it accepts, and whether the version is outside it. What counts as accepted follows [D-1](../../agent/owner-decisions.md#what-a-library-accepts): an exact version is a range of one where the package manager reads it so, and the major line counts only for a preferred version without a range | "For 6 of the 8 packages that stay open a forced version would clear them" | An override is a row of today's plan, and the Agent applies it | 4 |
 | 18 | A decision that a merge cannot answer is prepared as a marked pull request, with only the dependent work on it | The raise of the Java line | The raise of Node.js or PHP | 4, 8 |
 | 19 | A migration above the default size, without an answer, is reported and not prepared | The move to a new major line of a framework | A step across a line with `refactor_required` | 4, 8 |
 | 20 | A target that failed its trial is an input of the next plan, for every planner | The search by trial | Not built for any engine | 7 |
 
 ## How it is checked now
 
-- **A small table of records written by hand, not one copy of the mockup.** Specification 1 has test fixtures with
+- **A small set of records written by hand, not one copy of the mockup.** Specification 1 has test fixtures with
   other names and other shapes than verademo's, so that the check is not made for the one sample it came from. The
   shared function must give the units and the order of each. No fixture names a build tool in a field that the shared
-  code reads.
+  code reads. The table goes from each row to the case that shows it, so that a row without a case is seen.
 
-  | Record | Rows it covers |
-  |---|---|
-  | A fork with common steps. One step adds a value that is not there; one step has two edits; a runtime unit with a publisher stands below the option that needs it | 1, 2, 5, 6 |
-  | A fork without a common step. One step names one value and moves many packages; what must be installed is a digest, and no lockfile | 1, 3, 4 |
-  | A migration on top of common steps, in a repository with two projects whose counts have different units | 7 |
-  | A migration alone | 1 |
-  | No ordered plan, with its reason | 8 |
+  | Row | The case that shows it | In record |
+  |---:|---|---|
+  | 1 | Both options write another version into the same value, once with common steps beside it and once without | F1, F2 |
+  | 2 | One step adds a value that is not there. One step has two edits that are applied together | F1 |
+  | 3 | One step names one value and moves many packages, which are listed. For another step it is not known what it moves | F2 |
+  | 4 | What must be installed after a step is a digest, and no lockfile | F2 |
+  | 5 | A runtime unit that raises the line stands below the option that needs it. Another unit changes the publisher of the build and keeps the line | F1, M2 |
+  | 6 | The runtime that one step needs is measured. That of another step is "not verified" | F1 |
+  | 7 | A repository with two projects whose counts have different units | M1 |
+  | 8 | No ordered plan, with its reason | N |
+
+  The records: **F1**, a fork with common steps. **F2**, a fork without a common step. **M1**, a migration on top of
+  common steps. **M2**, a migration alone, which also shows the shape without Option A. **N**, no ordered plan.
 - **Each specification names its rows.** Its acceptance criteria list the rows above that it holds, and a test for
   each. A row with real data in a shipped ecosystem is tested on that data, and not only by hand.
 - **No ecosystem name in a condition of the shared code.** A reviewer checks it on every pull request of the series.

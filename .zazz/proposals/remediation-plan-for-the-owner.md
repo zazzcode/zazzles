@@ -21,11 +21,12 @@ Agent, every ecosystem.** Nothing here is approved or built. It records what the
 > [what the plan must hold for Java](../specifications/initiatives/audit-remediation-planner/java-requirements.md).
 > The Java numbers and examples below stay as the record of what Java asks.
 >
-> **One statement below is wrong** (review of 2026-12-28). "What each ecosystem has today" says that the saved plan of
-> npm, pnpm, Yarn and PHP has no bound and is plan B, and that plan A is that plan without its steps across a line.
-> Audit's plan is neither: it prefers a release inside the line that clears the declared package's own copy, and lists
-> a later major that covers more as the alternative `full_coverage`. Both options are defined by the bound, as "The
-> two options, defined once" says, and a fork is possible in a shipped ecosystem.
+> **One statement below is not settled** (reviews of 2026-12-28). "What each ecosystem has today" says that the saved
+> plan of npm, pnpm, Yarn and PHP is plan B, and that plan A is that plan without its steps across a line. The second
+> half is wrong: a plan inside the line can hold a smaller step that the saved plan passed over. The first half
+> depends on what Option B prefers where several releases clear, which is open: see the
+> [initiative](../specifications/initiatives/audit-remediation-planner/index.md#what-the-owner-gets). A fork is
+> possible in a shipped ecosystem.
 
 [What is asked](#what-is-asked) · [In short](#in-short) · [Words](#words) · [One plan](#one-plan-for-every-ecosystem) ·
 [Examples](#three-examples-and-one-project-without-a-plan) · [Stated or open](#what-a-plan-states-and-what-it-marks-as-open) ·

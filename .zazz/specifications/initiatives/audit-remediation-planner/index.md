@@ -23,10 +23,11 @@ for the ecosystems whose repairs Zazzles supports today. Java stays a requiremen
 | Java (Maven, Gradle) | Not generated. The [page made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) stays as a mockup of what a Java plan will show |
 | The record of a plan, the order of its pull requests, the page | Must be able to hold a Java plan without a change of its structure: [what the plan must hold for Java](java-requirements.md) |
 
-**Why Java still counts.** The plan was first worked out for Java, and Java asked the most of it: two plans that
-exclude each other, a step that is a value in a file and not a command, a runtime with a publisher, no lockfile. A
-record that holds these also holds the shipped ecosystems, which ask less. A record made only for what npm needs
-today would have to change its shape when Java comes.
+**Why Java still counts.** The plan was first worked out for Java, and Java asks for things that no shipped ecosystem
+shows today: a step that is a value in a file and not a command, a runtime with a publisher, no lockfile. A record
+made only for what npm needs today would have to change its shape when Java comes. The shipped ecosystems have needs
+of their own, such as commands, several copies of one package and packages that must move together. Specification 1
+takes those from the saved plans.
 
 **What "ready for Java" means here, and how it is checked.** No Maven or Gradle code is written in this series. Each
 row of the [requirements page](java-requirements.md) is stated without a Java word and names the specification that
@@ -55,15 +56,21 @@ ecosystem's name
 4. **One page** with the tree of pull requests, what each option clears and leaves open, and what the owner must
    decide. The page is made in two stages: from Audit's data, then with what the Agent found in the project.
 
-**What the two options look like in the shipped ecosystems.** Both options are defined by the bound, and neither is
-read off today's plan. For npm, pnpm, Yarn and PHP, Audit makes one plan today, and that plan is neither option. It
-prefers a release inside the line that clears the declared package's own copy, and lists a later major that covers
-more as an alternative (`full_coverage`). Saved samples have such alternatives: in the pnpm sample `next` goes to a
-release of line 15 that covers 2 copies, while a release of line 16 covers 3. So two stacks side by side are possible
-in a shipped ecosystem, and not for Java alone. How often, and whether the two plans still differ after each is
-worked out whole, is **not verified**: the
-[first step of the outline](series-outline.md#the-specifications-in-the-order-to-write-them) measures it. Where
-Option A does lie inside Option B, the owner gets one stack with two places to stop, which is question 3 of the
+**What the two options are in the shipped ecosystems.** Option A is defined by its bound. Option B has no bound, and
+**what it prefers where several releases clear is not decided**: the nearest line that clears, or the release that
+clears the most. This page does not retell how Audit chooses a release today; the guide has it
+([how a route is chosen](../../../../docs/audit/how-it-works.md#how-a-route-is-chosen),
+[evidenced routes first](../../../../docs/audit/reference/rules/candidates.md#evidenced-routes-first)). What matters
+here is read from saved samples: a plan can hold a step for which a later line is saved as an alternative that covers
+more copies. In the pnpm sample, the step for `next` covers 2 copies, and a release of the next line covers 3. So
+two stacks side by side are possible in a shipped ecosystem. Open, and not verified:
+
+- **What Option B prefers.** By "the nearest line that clears", today's plan is Option B. By "clears the most", it is
+  neither option. The owner decides. The measurement works out each project in both ways first.
+- **How often the two plans differ** after each is worked out whole. The
+  [first step of the outline](series-outline.md#the-specifications-in-the-order-to-write-them) measures it.
+
+Where Option A lies inside Option B, the owner gets one stack with two places to stop, which is question 3 of the
 proposal. A Python version states no line, so a Python project gets one stack.
 
 ## Rules that hold for every specification here

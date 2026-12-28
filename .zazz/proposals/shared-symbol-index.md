@@ -37,7 +37,7 @@ It says "not resolved, because …" when the source does not settle the answer. 
 
 ### Words
 
-As in [Language Adapters](language-adapters.md#one-meaning-for-each-word), a draft that this page [depends on](#is-an-adapter-needed):
+As in [Language Adapters](https://github.com/zazzcode/zazzles/blob/a292a47c108e4fc79b502e5bfb785fc3c92c836f/.zazz/proposals/language-adapters.md#one-meaning-for-each-word), a draft that this page [depends on](#is-an-adapter-needed):
 
 - The **index** is shared code in `parse`. It holds the algorithm: follow a name from step to step, count the definitions, stop at a limit.
 - Its **Language Adapter** is one table for each language, `SymbolForms`. It says how the language writes an import, a class or a type. The big readers (`pythonSet`, `moduleSet`) stay where they are.
@@ -93,7 +93,7 @@ their helpers).
 | 1d | 0 | 20 to 30 | 50 |
 | All | 450 to 550 | 160 to 230 | 890 |
 
-**For Python alone the index does not pay for itself.** It costs about 1.6 times the code for the same records, and two rules of ours are against it: an adapter needs [two languages that write the form differently](language-adapters.md#the-test-is-an-adapter-needed), and code that one language uses
+**For Python alone the index does not pay for itself.** It costs about 1.6 times the code for the same records, and two rules of ours are against it: an adapter needs [two languages that write the form differently](https://github.com/zazzcode/zazzles/blob/a292a47c108e4fc79b502e5bfb785fc3c92c836f/.zazz/proposals/language-adapters.md#the-test-is-an-adapter-needed), and code that one language uses
 [stays in that language's package](../standards/code-structure.md#1-package-layout). So the first pull request moves the strict lookup of **both** languages. It touches no JavaScript flow, so JavaScript and TypeScript reports and requests stay byte for byte.
 
 ### The smallest alternative: three direct repairs
@@ -181,7 +181,7 @@ The adapter says what is a definition, and the index counts. The limits are numb
 
 ### Is an adapter needed?
 
-Language Adapters asks [four questions](language-adapters.md#the-test-is-an-adapter-needed) before a new one:
+Language Adapters asks [four questions](https://github.com/zazzcode/zazzles/blob/a292a47c108e4fc79b502e5bfb785fc3c92c836f/.zazz/proposals/language-adapters.md#the-test-is-an-adapter-needed) before a new one:
 
 1. **One neutral definition and a shared function?** A definition is a file and a position; `Symbols` in `parse` finds it. It is no saved fact, so it has no type in `analysis`.
 2. **Would a closed question to the model settle it?** No. Go must first find the code that the model is shown, and with several candidates the model [would choose the class](../learnings/tried-and-dropped.md#giving-the-model-more).
@@ -534,7 +534,7 @@ The [design principles](../standards/design-principles.md#before-you-build-five-
 | 5 | 1d | May 1d take a gap away when a constant is sure? | Yes, with every changed status listed and a small paid check; no, leave 1d out | **Yes, as the last slice.** It has the smallest gain and can be dropped |
 | 6 | Nothing waits for it | Open a tracking issue? | Yes; no | **Yes, one,** linked from issue 645 |
 | 7 | The end of 0b | Include in step 0 a Python application that nobody used in development? | You name one; no | **Name one.** The forms were chosen from samples that we know |
-| 8 | 1a | May this one adapter come before steps 1 to 4 of [Language Adapters](language-adapters.md#how-to-get-there)? That proposal recommends them first and is not approved | Yes, this one only; no, those steps first | **Yes, this one only.** It replaces a lookup that is written twice and changes no result. If pull request 635 merges first, most of those steps are done and the question is gone |
+| 8 | 1a | May this one adapter come before steps 1 to 4 of [Language Adapters](https://github.com/zazzcode/zazzles/blob/a292a47c108e4fc79b502e5bfb785fc3c92c836f/.zazz/proposals/language-adapters.md#how-to-get-there)? That proposal recommends them first and is not approved | Yes, this one only; no, those steps first | **Yes, this one only.** It replaces a lookup that is written twice and changes no result. If pull request 635 merges first, most of those steps are done and the question is gone |
 | 9 | 1b | One operation in a function that is now followed, or that a route is now known to run: two records, or one? | Keep the record under the function and add one under the route; replace the first when every call of the function is resolved | **Two in step 1.** One record saves requests, but breaks the one rule. For it, `functionsNamedIn` would ask the index as well. Look at it again with the counted requests |
 | 10 | 0a | May step 0 start, with the comparison test and the throwaway trial, once this page is merged? | Yes; no | **Yes. Decided by the lead.** It changes no shipped behavior |
 

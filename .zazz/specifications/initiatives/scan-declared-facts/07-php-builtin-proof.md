@@ -551,6 +551,11 @@ of `./scan/...` as it is at the base (*prototype*).
 
 ## 10. Open questions
 
+**Answered by the owner on 2026-12-28:** "spec 07 - I agree with your recommendations". OQ-1 to OQ-4 are each
+accepted as recommended: a global declaration takes the credit, unscanned files are a stated limit with an
+issue, no new credit is given, and the operations get a deliverable of their own. The questions stay below as
+the record of what was asked.
+
 **OQ-1, for the owner: a global declaration, and the polyfill.** PHP refuses a second global function of a name that it has, so a project declares
 one only inside `if (!function_exists(…))`, or for a PHP that lacks the function. The scanner does not know which
 PHP runs the project. With this contract such a declaration in a scanned file takes the credit from every call of

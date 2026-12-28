@@ -58,7 +58,7 @@ type method struct {
 	class                 *class
 	node, body            *sitter.Node
 	callable              analysis.Callable
-	sites                 *assignmentSites // Made when the value walk first needs it.
+	assigned              map[string]bool // Made when the value walk first needs it.
 }
 
 func (s *source) text(n *sitter.Node) string {

@@ -10,13 +10,11 @@ import (
 )
 
 // A fixed value is what a name holds on every run, worked out with the rules of
-// the Java language alone. The kind is the declared type of the name. It stays
-// when the value is not known, because the next assignment converts to it.
+// the Java language alone. Without a kind nothing is known.
 type fixed struct {
-	kind  fixedKind
-	known bool
-	n     int64 // Of every kind but a string. True is 1.
-	s     string
+	kind fixedKind
+	n    int64 // Of every kind but a string. True is 1.
+	s    string
 }
 
 // The numbers stand in the order in which Java widens them.
@@ -38,49 +36,59 @@ var fixedKinds = map[string]fixedKind{
 	"String": fixedString, "java.lang.String": fixedString,
 }
 
-// kindOf reads the type of a declared variable or parameter. Any other type, var
-// and an array give none, and a name of such a type never has a fixed value.
-func (s *source) kindOf(declared *sitter.Node) fixedKind {
-	if declared.ChildByFieldName("dimensions") != nil {
-		return notFixed
+// fixedAt gives the value that a declaration fixes for its name: that of a constant,
+// when nothing in the method assigns the name. It then holds in every place that can
+// read the name, in whatever order the code runs. Java has no other way to change a
+// local variable: it has no address, and a lambda or an inner class cannot assign it.
+func (f *flow) fixedAt(declared *sitter.Node) fixed {
+	if declared.ChildByFieldName("dimensions") != nil || f.method.assigns(f.src.text(declared.ChildByFieldName("name"))) {
+		return fixed{}
 	}
-	typ := declared.ChildByFieldName("type")
-	if typ == nil {
-		typ = declared.Parent().ChildByFieldName("type")
-	}
-	return fixedKinds[s.text(typ)]
+	return f.constant(declared.ChildByFieldName("value")).as(fixedKinds[f.src.text(declared.Parent().ChildByFieldName("type"))])
 }
 
-func (c fixed) integral() bool { return c.known && c.kind >= fixedByte && c.kind <= fixedLong }
-
-// either is what is known when one of two ways was taken.
-func (c fixed) either(other fixed) fixed {
-	switch {
-	case c == other:
-		return c
-	case c.kind == other.kind:
-		return fixed{kind: c.kind}
+// assigns reports an assignment, ++ or -- on a plain name anywhere in the text of the
+// method. In a lambda or a class inside it the name can be another one. That is not
+// looked at, because it can only leave a value open.
+func (m *method) assigns(name string) bool {
+	if m.assigned == nil {
+		m.assigned = map[string]bool{}
+		m.collectAssigned(m.body)
 	}
-	return fixed{}
+	return m.assigned[name]
 }
+
+func (m *method) collectAssigned(n *sitter.Node) {
+	var target *sitter.Node
+	switch n.Kind() {
+	case "assignment_expression":
+		target = n.ChildByFieldName("left")
+	case "update_expression":
+		target = codeChildren(n)[0]
+	}
+	for target != nil && target.Kind() == "parenthesized_expression" {
+		target = codeChildren(target)[0]
+	}
+	if target != nil && target.Kind() == "identifier" {
+		m.assigned[m.class.src.text(target)] = true
+	}
+	for _, child := range codeChildren(n) {
+		m.collectAssigned(child)
+	}
+}
+
+func (c fixed) known() bool    { return c.kind != notFixed }
+func (c fixed) integral() bool { return c.kind >= fixedByte && c.kind <= fixedLong }
 
 // as is Java's conversion to a declared type or by a cast.
 func (c fixed) as(kind fixedKind) fixed {
-	unknown := fixed{kind: kind}
-	if !c.known || kind == notFixed {
-		return unknown
-	}
-	switch kind {
-	case fixedBoolean, fixedString:
-		if c.kind != kind {
-			return unknown
-		}
+	switch {
+	case c.kind == kind:
 		return c
+	case c.integral() && kind >= fixedByte && kind <= fixedLong:
+		return integer(kind, c.n)
 	}
-	if !c.integral() {
-		return unknown
-	}
-	return integer(kind, c.n)
+	return fixed{}
 }
 
 // integer keeps the bits that the type has room for.
@@ -95,11 +103,11 @@ func integer(kind fixedKind, n int64) fixed {
 	case fixedInt:
 		n = int64(int32(n))
 	}
-	return fixed{kind: kind, known: true, n: n}
+	return fixed{kind: kind, n: n}
 }
 
 func truth(b bool) fixed {
-	c := fixed{kind: fixedBoolean, known: true}
+	c := fixed{kind: fixedBoolean}
 	if b {
 		c.n = 1
 	}
@@ -119,8 +127,7 @@ func (f *flow) constant(n *sitter.Node) fixed {
 	}
 	switch n.Kind() {
 	case "identifier":
-		name := f.src.text(n)
-		if held := f.env[name]; held != nil && held.fixed.known && f.account.trusts(name, n.StartByte()) {
+		if held := f.env[f.src.text(n)]; held != nil {
 			return held.fixed
 		}
 	case "true", "false":
@@ -134,7 +141,7 @@ func (f *flow) constant(n *sitter.Node) fixed {
 		}
 	case "string_literal":
 		if text, ok := literalText(f.src.text(n)); ok {
-			return fixed{kind: fixedString, known: true, s: text}
+			return fixed{kind: fixedString, s: text}
 		}
 	case "parenthesized_expression":
 		return f.constant(codeChildren(n)[0])
@@ -145,13 +152,13 @@ func (f *flow) constant(n *sitter.Node) fixed {
 	case "binary_expression":
 		operator, left := f.src.text(n.ChildByFieldName("operator")), f.constant(n.ChildByFieldName("left"))
 		// The right side does not run when the left one decides.
-		if !left.known || operator == "&&" && left.isFalse() || operator == "||" && left.isTrue() {
+		if !left.known() || operator == "&&" && left.isFalse() || operator == "||" && left.isTrue() {
 			return left
 		}
 		return binary(operator, left, f.constant(n.ChildByFieldName("right")))
 	case "ternary_expression":
 		test := f.constant(n.ChildByFieldName("condition"))
-		if !test.known {
+		if !test.known() {
 			return test
 		}
 		chosen, other := f.constant(n.ChildByFieldName("consequence")), f.constant(n.ChildByFieldName("alternative"))
@@ -224,7 +231,7 @@ func literalText(raw string) (string, bool) {
 // tells the two apart.
 func conditional(chosen, other fixed) fixed {
 	switch {
-	case !chosen.known || !other.known:
+	case !chosen.known() || !other.known():
 		return fixed{}
 	case chosen.kind == other.kind:
 		return chosen
@@ -239,7 +246,7 @@ func conditional(chosen, other fixed) fixed {
 }
 
 func unary(operator string, v fixed) fixed {
-	if operator == "!" && v.known && v.kind == fixedBoolean {
+	if operator == "!" && v.known() && v.kind == fixedBoolean {
 		return truth(!v.isTrue())
 	}
 	if !v.integral() {
@@ -259,14 +266,14 @@ func unary(operator string, v fixed) fixed {
 
 func binary(operator string, a, b fixed) fixed {
 	switch {
-	case !a.known || !b.known:
+	case !a.known() || !b.known():
 		return fixed{}
 	case a.kind == fixedString || b.kind == fixedString:
 		// A comparison asks whether two strings are one object, which no value tells.
 		left, leftRead := a.text()
 		right, rightRead := b.text()
 		if operator == "+" && leftRead && rightRead {
-			return fixed{kind: fixedString, known: true, s: left + right}
+			return fixed{kind: fixedString, s: left + right}
 		}
 		return fixed{}
 	case a.kind == fixedBoolean && b.kind == fixedBoolean:
@@ -389,23 +396,6 @@ func (f *flow) noteSettled(test *sitter.Node) {
 	f.gap("java_branch_not_walked", test, "On a way to this Java test its answer is fixed in the source. The branch that cannot run on that way is not walked.")
 }
 
-// forget drops what is known of every name that a part of a loop assigns. The one
-// walk of the loop stands for all its rounds.
-func (f *flow) forget(part *sitter.Node) {
-	if part == nil {
-		return
-	}
-	first, last := f.account.in(part)
-	f.spend(last - first)
-	for _, s := range f.account.all[first:last] {
-		if held := f.env[s.name]; held != nil && held.fixed.known {
-			v := *held
-			v.fixed = fixed{kind: held.fixed.kind}
-			f.env[s.name] = &v
-		}
-	}
-}
-
 // entries says which groups the selector of a switch can enter directly, and
 // whether a way leads past all of them. A label whose value is not known stays open,
 // also beside an equal one: a pattern with a guard can stand above it and take the
@@ -425,9 +415,9 @@ func (f *flow) entries(selector *sitter.Node, groups []*sitter.Node) (direct []b
 			}
 			for _, part := range codeChildren(label) {
 				value := f.constant(part)
-				equal := chosen.known && value.known && chosen.equals(value)
+				equal := chosen.known() && value.known() && chosen.equals(value)
 				found = found || equal
-				direct[i] = direct[i] || equal || !chosen.known || !value.known
+				direct[i] = direct[i] || equal || !chosen.known() || !value.known()
 			}
 		}
 	}

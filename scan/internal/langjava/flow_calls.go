@@ -60,14 +60,13 @@ func (f *flow) enter(n *sitter.Node, target *method, nodes []*sitter.Node, args 
 	if len(formals) != len(args) || slices.ContainsFunc(formals, func(p *sitter.Node) bool { return p.Kind() != "formal_parameter" }) {
 		return value{}, false
 	}
-	inner := &flow{valueWalk: f.valueWalk, method: target, account: newAccount(target), limits: f.limits, env: make(map[string]*value, len(args)), returns: new([]value)}
+	inner := &flow{valueWalk: f.valueWalk, method: target, limits: f.limits, env: make(map[string]*value, len(args)), returns: new([]value)}
 	inner.path = append(slices.Clip(f.path), visit{n, target})
 	if target.overridable() {
 		inner.limits = append(slices.Clip(f.limits), f.gap("java_method_overridable", n, "A subclass can replace the Java method that this call enters."))
 	}
 	for i, p := range formals {
 		v := f.step(f.step(args[i], "argument", nodes[i]), "parameter", p)
-		v.fixed = fixed{kind: f.src.kindOf(p)} // Calls that are not entered give it other values.
 		inner.env[f.src.text(p.ChildByFieldName("name"))] = &v
 	}
 	inner.scope(target.body)

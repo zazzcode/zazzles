@@ -63,17 +63,16 @@ func (f *flow) leaveScope(mark int) (declared, patterns []binding) {
 // end is not reached: in scope, and without a value. No way has to reach their
 // declarations.
 func (f *flow) unset(declared []binding, statements []*sitter.Node) []binding {
-	for i, d := range declared {
-		declared[i].value = &value{fixed: fixed{kind: d.value.fixed.kind}}
+	for i := range declared {
+		declared[i].value = &value{}
 	}
 	for _, s := range statements {
 		if s.Kind() != "local_variable_declaration" {
 			continue
 		}
 		for _, child := range codeChildren(s) {
-			name := f.src.text(child.ChildByFieldName("name"))
-			if child.Kind() == "variable_declarator" && !slices.ContainsFunc(declared, func(d binding) bool { return d.name == name }) {
-				declared = append(declared, binding{name, &value{fixed: fixed{kind: f.src.kindOf(child)}}})
+			if child.Kind() == "variable_declarator" {
+				declared = append(declared, binding{f.src.text(child.ChildByFieldName("name")), &value{}})
 			}
 		}
 	}

@@ -48,17 +48,10 @@ func (f *flow) loop(n *sitter.Node) {
 		items = f.eval(n.ChildByFieldName("value"))
 		items.texts = nil
 	}
-	// Everything above runs once, and what follows runs in every round.
-	updates := n.ChildrenByFieldName("update", cursor)
-	f.forget(n.ChildByFieldName("condition"))
-	f.forget(n.ChildByFieldName("body"))
-	for i := range updates {
-		f.forget(&updates[i])
-	}
 	around, first := f.loops, len(f.out.Uses)
 	before := f.leaving()
 	f.loops = append(slices.Clip(around), open)
-	f.round(n, items, updates)
+	f.round(n, items, n.ChildrenByFieldName("update", cursor))
 	f.loops = around
 	// Without work left the rest of the round is not known.
 	if open.changed || f.src.remaining < 0 {
@@ -141,8 +134,10 @@ func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) {
 	body.scope(n.ChildByFieldName("body"))
 	again := *body
 	body.merge(n, append(leave.continues, &again)...)
-	for _, update := range updates {
-		body.discard(&update)
+	if !body.ended {
+		for _, update := range updates {
+			body.discard(&update)
+		}
 	}
 	if n.Kind() == "do_statement" {
 		// The body ran before the test, whatever the answer is.

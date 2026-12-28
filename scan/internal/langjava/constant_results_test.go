@@ -19,7 +19,7 @@ var constantResults string
 
 // shown writes a value as the results file does.
 func (c fixed) shown() (kind, text string) {
-	if !c.known {
+	if !c.known() {
 		return "none", ""
 	}
 	for name, k := range fixedKinds {
@@ -59,10 +59,9 @@ func TestJavaConstantResults(t *testing.T) {
 		if len(part) != 3 {
 			t.Fatalf("row %q", row)
 		}
-		// An expression is the first value of x, and statements are as they stand.
 		body := part[0]
-		statements := strings.HasSuffix(body, ";")
-		if !statements {
+		declared := strings.HasSuffix(body, ";")
+		if !declared {
 			body = "Object x = " + body + ";"
 		}
 		s := &source{raw: []byte("class C { void m() { " + body + " } }"), remaining: maxExpansion}
@@ -74,15 +73,13 @@ func TestJavaConstantResults(t *testing.T) {
 		}
 		m := codeChildren(codeChildren(tree.RootNode())[0].ChildByFieldName("body"))[0]
 		w := &valueWalk{src: s, out: &analysis.AnalysisReport{}, written: &written{uses: map[string]bool{}, gaps: map[gapPlace]bool{}}}
-		f := &flow{valueWalk: w, account: newAccount(&method{class: &class{src: s}, body: m.ChildByFieldName("body")}), env: map[string]*value{}}
+		f := &flow{valueWalk: w, method: &method{class: &class{src: s}, body: m.ChildByFieldName("body")}, env: map[string]*value{}}
 		var got fixed
-		if nodes := codeChildren(m.ChildByFieldName("body")); statements {
-			for _, n := range nodes {
-				f.statement(n)
-			}
+		if declaration := codeChildren(m.ChildByFieldName("body"))[0]; declared {
+			f.statement(declaration)
 			got = f.env["x"].fixed
 		} else {
-			got = f.constant(codeChildren(nodes[0])[1].ChildByFieldName("value"))
+			got = f.constant(codeChildren(declaration)[1].ChildByFieldName("value"))
 		}
 		tree.Close()
 		if kind, text := got.shown(); kind != part[1] || text != part[2] {

@@ -49,8 +49,6 @@ type flow struct {
 	*valueWalk
 	method *method
 	path   []visit
-	// Of this walk of the method. Every state of it shares one.
-	account *account
 	// Gaps of the calls on the path.
 	limits []analysis.Gap
 	// Every parameter and local in scope. Another name is a field or a type.
@@ -140,10 +138,10 @@ func (s *source) followHandler(w *valueWalk) {
 		}
 		w.write(analysis.Gap{Kind: "java_value_walk_failed", Detail: "Following a request value through a Java handler of this file stopped: " + kind, At: s.file.Span})
 	}()
-	f := &flow{valueWalk: w, method: w.handler, account: newAccount(w.handler), env: map[string]*value{}}
+	f := &flow{valueWalk: w, method: w.handler, env: map[string]*value{}}
 	for _, p := range codeChildren(w.handler.node.ChildByFieldName("parameters")) {
 		_, name := parameterParts(s, p)
-		f.env[name] = &value{fixed: fixed{kind: s.kindOf(p)}}
+		f.env[name] = &value{}
 	}
 	for i := range w.ctx.Inputs {
 		in := &w.ctx.Inputs[i]
@@ -151,7 +149,7 @@ func (s *source) followHandler(w *valueWalk) {
 			f.env[in.Parameter] = &value{request: true}
 			continue
 		}
-		f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}, fixed: f.env[in.Parameter].fixed}
+		f.env[in.Parameter] = &value{inputs: []heldInput{{source: &in.Origin.Evidence[0]}}}
 	}
 	f.scope(w.handler.body)
 }
@@ -216,17 +214,14 @@ func (w *valueWalk) either(at *sitter.Node, a, b *value) *value {
 		return nil
 	}
 	v := w.join(at, *a, *b)
-	v.fixed = a.fixed.either(b.fixed)
 	return &v
 }
 
 // A name that is not in scope is a field, which holds no input.
-func (f *flow) assign(at *sitter.Node, name string, v value, given fixed) {
-	f.account.evaluated(at)
+func (f *flow) assign(at *sitter.Node, name string, v value) {
 	if f.env[name] == nil {
 		return
 	}
-	v.fixed = given.as(f.env[name].fixed.kind)
 	f.env[name] = &v
 	for _, l := range f.loops {
 		l.assigned(name, v)
@@ -238,16 +233,8 @@ func (f *flow) assign(at *sitter.Node, name string, v value, given fixed) {
 	}
 }
 
-// leaveOut passes over code that no way reaches. What it assigns changes nothing.
-func (f *flow) leaveOut(n *sitter.Node) bool {
-	if f.ended {
-		f.account.cover(n)
-	}
-	return f.ended
-}
-
 func (f *flow) statement(n *sitter.Node) {
-	if n == nil || f.leaveOut(n) || !f.spend(1) {
+	if n == nil || f.ended || !f.spend(1) {
 		return
 	}
 	if valueStatementHook != nil {
@@ -268,10 +255,8 @@ func (f *flow) statement(n *sitter.Node) {
 	case "local_variable_declaration":
 		for _, child := range codeChildren(n) {
 			if child.Kind() == "variable_declarator" {
-				given := child.ChildByFieldName("value")
-				fixed := f.constant(given).as(f.src.kindOf(child))
-				v := f.step(f.eval(given), "assignment", child)
-				v.fixed = fixed
+				v := f.step(f.eval(child.ChildByFieldName("value")), "assignment", child)
+				v.fixed = f.fixedAt(child)
 				f.declare(child.ChildByFieldName("name"), v)
 			}
 		}
@@ -325,33 +310,32 @@ func (f *flow) unreadStatement(n *sitter.Node) {
 	if strings.HasSuffix(n.Kind(), "_declaration") {
 		return // The members of a local class do not run here.
 	}
+	children := codeChildren(n)
 	if n.Kind() == "assert_statement" {
-		f.assert(codeChildren(n))
+		// It runs only when the program is started so. A false test evaluates the message.
+		off := *f
+		yes, no := f.clone().answers(children[0], false)
+		for _, message := range children[1:] {
+			no.discard(message)
+		}
+		f.merge(n, &off, yes, no)
 		return
 	}
 	leave := &exit{kind: labelExit}
 	inner := f.clone()
 	inner.exits = append(slices.Clip(f.exits), leave)
-	for _, child := range codeChildren(n) {
-		switch {
-		case child.Kind() == "block" || strings.HasSuffix(child.Kind(), "_statement"):
+	if n.Kind() == "labeled_statement" {
+		inner.scope(children[1:]...)
+		children = nil
+	}
+	for _, child := range children {
+		if child.Kind() == "block" {
 			inner.scope(child)
-		case n.Kind() != "labeled_statement":
+		} else {
 			inner.eval(child)
 		}
 	}
 	f.merge(n, append(leave.breaks, inner)...)
-}
-
-// assert joins the state in which assertions are off, which is the default, with the
-// states of the test. The message is evaluated only when the test is false.
-func (f *flow) assert(parts []*sitter.Node) {
-	yes, no := f.clone().answers(parts[0], false)
-	for _, message := range parts[1:] {
-		no.discard(message)
-	}
-	off := *f
-	f.merge(parts[0], &off, yes, no)
 }
 
 // exit ends a way and hands its state to the statement that it leaves. With a
@@ -432,8 +416,7 @@ func (f *flow) try(n *sitter.Node) {
 	always.env = seen
 	f.merge(n, branches...)
 	for _, block := range codeChildren(final) {
-		walks := f.account.repeat(block)
-		walks.walk(func() { always.scope(block) })
+		always.scope(block)
 		if always.ended && f.returns != nil {
 			*f.returns = slices.Delete(*f.returns, before.returns, returned)
 		}
@@ -443,11 +426,10 @@ func (f *flow) try(n *sitter.Node) {
 			for name := range after.env {
 				after.env[name] = way.env[name]
 			}
-			walks.walk(func() { after.scope(block) })
+			after.scope(block)
 			way.env, way.ended = after.env, after.ended
 		}
-		walks.walk(func() { f.scope(block) })
-		walks.end()
+		f.scope(block)
 	}
 }
 

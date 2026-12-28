@@ -12,7 +12,7 @@ import (
 // discard evaluates an expression whose value goes nowhere, such as a statement
 // or a condition. A call that is not read then leaves no value to mark.
 func (f *flow) discard(n *sitter.Node) {
-	if n == nil || f.leaveOut(n) || !f.spend(1) {
+	if n == nil || f.ended || !f.spend(1) {
 		return
 	}
 	switch n.Kind() {
@@ -103,7 +103,7 @@ func (f *flow) arms(n *sitter.Node, walk func(*flow, *sitter.Node)) {
 // eval gives the value of any expression. One that it does not know holds what
 // its parts hold.
 func (f *flow) eval(n *sitter.Node) value {
-	if n == nil || f.leaveOut(n) || !f.spend(1) {
+	if n == nil || f.ended || !f.spend(1) {
 		return value{}
 	}
 	switch n.Kind() {
@@ -241,14 +241,9 @@ func (f *flow) match(pattern *sitter.Node, v value) {
 
 func (f *flow) update(n *sitter.Node) value {
 	child := codeChildren(n)[0]
-	operator, text := "+", f.src.text(n)
-	if strings.HasPrefix(text, "--") || strings.HasSuffix(text, "--") {
-		operator = "-"
-	}
-	given := binary(operator, f.constant(child), integer(fixedInt, 1))
 	v := f.number(n, f.eval(child))
-	if name := f.src.variable(child); name != "" {
-		f.assign(n, name, f.step(v, "assignment", n), given)
+	if child.Kind() == "identifier" {
+		f.assign(n, f.src.text(child), f.step(v, "assignment", n))
 	}
 	return v
 }
@@ -297,18 +292,16 @@ func (f *flow) binary(n *sitter.Node) value {
 
 func (f *flow) assignment(n *sitter.Node) value {
 	left := n.ChildByFieldName("left")
-	name := f.src.variable(left)
+	name := ""
 	var before value
-	if name == "" {
+	if left.Kind() == "identifier" {
+		name = f.src.text(left)
+	} else {
 		before = f.eval(left)
 	}
 	operator := f.src.text(n.ChildByFieldName("operator"))
 	if name != "" && operator != "=" {
 		before = f.eval(left)
-	}
-	given := f.constant(n.ChildByFieldName("right"))
-	if operator != "=" {
-		given = binary(strings.TrimSuffix(operator, "="), f.constant(left), given)
 	}
 	v := f.eval(n.ChildByFieldName("right"))
 	switch operator {
@@ -319,7 +312,7 @@ func (f *flow) assignment(n *sitter.Node) value {
 		v = f.number(n, before, v)
 	}
 	if name != "" {
-		f.assign(n, name, f.step(v, "assignment", n), given)
+		f.assign(n, name, f.step(v, "assignment", n))
 	}
 	return v
 }
@@ -343,13 +336,10 @@ func (f *flow) lambda(n *sitter.Node) value {
 			inner.declare(p, value{})
 		}
 	}
-	body := n.ChildByFieldName("body")
-	f.account.discarded(body, func() {
-		if body.Kind() == "block" {
-			inner.scope(body)
-		} else {
-			returns = append(returns, inner.eval(body))
-		}
-	})
+	if body := n.ChildByFieldName("body"); body.Kind() == "block" {
+		inner.scope(body)
+	} else {
+		returns = append(returns, inner.eval(body))
+	}
 	return f.unreadExpression(n, returns...)
 }

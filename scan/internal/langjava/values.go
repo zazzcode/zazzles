@@ -29,8 +29,8 @@ type value struct {
 	// of the string is known.
 	texts []heldText
 	gaps  []analysis.Gap
-	// What a name holds on every run. An expression that reads the name gives a
-	// value without it.
+	// What a name holds wherever it can be read. An expression that reads the name
+	// gives a value without it.
 	fixed fixed
 }
 

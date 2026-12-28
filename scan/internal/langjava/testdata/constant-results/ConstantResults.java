@@ -9,7 +9,7 @@
 //
 // A row has the Java text, the type that Java gives it and the result, or "none" when
 // Java throws. A character is its number. In a string, a unit that does not print is
-// written as an escape. A row of statements tells what the variable x holds after them.
+// written as an escape. A row that declares x tells what the variable holds.
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
@@ -105,15 +105,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { int x = a; x += b; row("int x = " + l + "; x += " + r + ";", x); }
-        { int x = a; x -= b; row("int x = " + l + "; x -= " + r + ";", x); }
-        { int x = a; x *= b; row("int x = " + l + "; x *= " + r + ";", x); }
-        { int x = a; x &= b; row("int x = " + l + "; x &= " + r + ";", x); }
-        { int x = a; x |= b; row("int x = " + l + "; x |= " + r + ";", x); }
-        { int x = a; x ^= b; row("int x = " + l + "; x ^= " + r + ";", x); }
-        { int x = a; x <<= b; row("int x = " + l + "; x <<= " + r + ";", x); }
-        { int x = a; x >>= b; row("int x = " + l + "; x >>= " + r + ";", x); }
-        { int x = a; x >>>= b; row("int x = " + l + "; x >>>= " + r + ";", x); }
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
         row("false ? " + l + " : " + r, TRUTHS[1] ? a : b);
         row("(true ? " + l + " : " + r + ") + 1", (TRUTHS[0] ? a : b) + 1);
@@ -138,15 +129,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { long x = a; x += b; row("long x = " + l + "; x += " + r + ";", x); }
-        { long x = a; x -= b; row("long x = " + l + "; x -= " + r + ";", x); }
-        { long x = a; x *= b; row("long x = " + l + "; x *= " + r + ";", x); }
-        { long x = a; x &= b; row("long x = " + l + "; x &= " + r + ";", x); }
-        { long x = a; x |= b; row("long x = " + l + "; x |= " + r + ";", x); }
-        { long x = a; x ^= b; row("long x = " + l + "; x ^= " + r + ";", x); }
-        { long x = a; x <<= b; row("long x = " + l + "; x <<= " + r + ";", x); }
-        { long x = a; x >>= b; row("long x = " + l + "; x >>= " + r + ";", x); }
-        { long x = a; x >>>= b; row("long x = " + l + "; x >>>= " + r + ";", x); }
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
         row("false ? " + l + " : " + r, TRUTHS[1] ? a : b);
         row("(true ? " + l + " : " + r + ") + 1", (TRUTHS[0] ? a : b) + 1);
@@ -171,15 +153,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { int x = a; x += b; row("int x = " + l + "; x += " + r + ";", x); }
-        { int x = a; x -= b; row("int x = " + l + "; x -= " + r + ";", x); }
-        { int x = a; x *= b; row("int x = " + l + "; x *= " + r + ";", x); }
-        { int x = a; x &= b; row("int x = " + l + "; x &= " + r + ";", x); }
-        { int x = a; x |= b; row("int x = " + l + "; x |= " + r + ";", x); }
-        { int x = a; x ^= b; row("int x = " + l + "; x ^= " + r + ";", x); }
-        { int x = a; x <<= b; row("int x = " + l + "; x <<= " + r + ";", x); }
-        { int x = a; x >>= b; row("int x = " + l + "; x >>= " + r + ";", x); }
-        { int x = a; x >>>= b; row("int x = " + l + "; x >>>= " + r + ";", x); }
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
         row("false ? " + l + " : " + r, TRUTHS[1] ? a : b);
         row("(true ? " + l + " : " + r + ") + 1", (TRUTHS[0] ? a : b) + 1);
@@ -204,15 +177,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { long x = a; x += b; row("long x = " + l + "; x += " + r + ";", x); }
-        { long x = a; x -= b; row("long x = " + l + "; x -= " + r + ";", x); }
-        { long x = a; x *= b; row("long x = " + l + "; x *= " + r + ";", x); }
-        { long x = a; x &= b; row("long x = " + l + "; x &= " + r + ";", x); }
-        { long x = a; x |= b; row("long x = " + l + "; x |= " + r + ";", x); }
-        { long x = a; x ^= b; row("long x = " + l + "; x ^= " + r + ";", x); }
-        { long x = a; x <<= b; row("long x = " + l + "; x <<= " + r + ";", x); }
-        { long x = a; x >>= b; row("long x = " + l + "; x >>= " + r + ";", x); }
-        { long x = a; x >>>= b; row("long x = " + l + "; x >>>= " + r + ";", x); }
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
         row("false ? " + l + " : " + r, TRUTHS[1] ? a : b);
         row("(true ? " + l + " : " + r + ") + 1", (TRUTHS[0] ? a : b) + 1);
@@ -237,15 +201,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { char x = a; x += b; row("char x = " + l + "; x += " + r + ";", x); }
-        { char x = a; x -= b; row("char x = " + l + "; x -= " + r + ";", x); }
-        { char x = a; x *= b; row("char x = " + l + "; x *= " + r + ";", x); }
-        { char x = a; x &= b; row("char x = " + l + "; x &= " + r + ";", x); }
-        { char x = a; x |= b; row("char x = " + l + "; x |= " + r + ";", x); }
-        { char x = a; x ^= b; row("char x = " + l + "; x ^= " + r + ";", x); }
-        { char x = a; x <<= b; row("char x = " + l + "; x <<= " + r + ";", x); }
-        { char x = a; x >>= b; row("char x = " + l + "; x >>= " + r + ";", x); }
-        { char x = a; x >>>= b; row("char x = " + l + "; x >>>= " + r + ";", x); }
     }
 
     static void pair(int a, char b) {
@@ -267,15 +222,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { int x = a; x += b; row("int x = " + l + "; x += " + r + ";", x); }
-        { int x = a; x -= b; row("int x = " + l + "; x -= " + r + ";", x); }
-        { int x = a; x *= b; row("int x = " + l + "; x *= " + r + ";", x); }
-        { int x = a; x &= b; row("int x = " + l + "; x &= " + r + ";", x); }
-        { int x = a; x |= b; row("int x = " + l + "; x |= " + r + ";", x); }
-        { int x = a; x ^= b; row("int x = " + l + "; x ^= " + r + ";", x); }
-        { int x = a; x <<= b; row("int x = " + l + "; x <<= " + r + ";", x); }
-        { int x = a; x >>= b; row("int x = " + l + "; x >>= " + r + ";", x); }
-        { int x = a; x >>>= b; row("int x = " + l + "; x >>>= " + r + ";", x); }
     }
 
     static void pair(char a, char b) {
@@ -297,15 +243,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { char x = a; x += b; row("char x = " + l + "; x += " + r + ";", x); }
-        { char x = a; x -= b; row("char x = " + l + "; x -= " + r + ";", x); }
-        { char x = a; x *= b; row("char x = " + l + "; x *= " + r + ";", x); }
-        { char x = a; x &= b; row("char x = " + l + "; x &= " + r + ";", x); }
-        { char x = a; x |= b; row("char x = " + l + "; x |= " + r + ";", x); }
-        { char x = a; x ^= b; row("char x = " + l + "; x ^= " + r + ";", x); }
-        { char x = a; x <<= b; row("char x = " + l + "; x <<= " + r + ";", x); }
-        { char x = a; x >>= b; row("char x = " + l + "; x >>= " + r + ";", x); }
-        { char x = a; x >>>= b; row("char x = " + l + "; x >>>= " + r + ";", x); }
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
         row("false ? " + l + " : " + r, TRUTHS[1] ? a : b);
         row("(true ? " + l + " : " + r + ") + 1", (TRUTHS[0] ? a : b) + 1);
@@ -330,15 +267,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { byte x = a; x += b; row("byte x = " + l + "; x += " + r + ";", x); }
-        { byte x = a; x -= b; row("byte x = " + l + "; x -= " + r + ";", x); }
-        { byte x = a; x *= b; row("byte x = " + l + "; x *= " + r + ";", x); }
-        { byte x = a; x &= b; row("byte x = " + l + "; x &= " + r + ";", x); }
-        { byte x = a; x |= b; row("byte x = " + l + "; x |= " + r + ";", x); }
-        { byte x = a; x ^= b; row("byte x = " + l + "; x ^= " + r + ";", x); }
-        { byte x = a; x <<= b; row("byte x = " + l + "; x <<= " + r + ";", x); }
-        { byte x = a; x >>= b; row("byte x = " + l + "; x >>= " + r + ";", x); }
-        { byte x = a; x >>>= b; row("byte x = " + l + "; x >>>= " + r + ";", x); }
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
         row("false ? " + l + " : " + r, TRUTHS[1] ? a : b);
         row("(true ? " + l + " : " + r + ") + 1", (TRUTHS[0] ? a : b) + 1);
@@ -363,15 +291,6 @@ public class ConstantResults {
         row(l + " != " + r, a != b);
         try { row(l + " / " + r, a / b); } catch (ArithmeticException e) { none(l + " / " + r); }
         try { row(l + " % " + r, a % b); } catch (ArithmeticException e) { none(l + " % " + r); }
-        { short x = a; x += b; row("short x = " + l + "; x += " + r + ";", x); }
-        { short x = a; x -= b; row("short x = " + l + "; x -= " + r + ";", x); }
-        { short x = a; x *= b; row("short x = " + l + "; x *= " + r + ";", x); }
-        { short x = a; x &= b; row("short x = " + l + "; x &= " + r + ";", x); }
-        { short x = a; x |= b; row("short x = " + l + "; x |= " + r + ";", x); }
-        { short x = a; x ^= b; row("short x = " + l + "; x ^= " + r + ";", x); }
-        { short x = a; x <<= b; row("short x = " + l + "; x <<= " + r + ";", x); }
-        { short x = a; x >>= b; row("short x = " + l + "; x >>= " + r + ";", x); }
-        { short x = a; x >>>= b; row("short x = " + l + "; x >>>= " + r + ";", x); }
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
         row("false ? " + l + " : " + r, TRUTHS[1] ? a : b);
         row("(true ? " + l + " : " + r + ") + 1", (TRUTHS[0] ? a : b) + 1);
@@ -388,8 +307,8 @@ public class ConstantResults {
         row("(char) " + t, (char) a);
         row("(int) " + t, (int) a);
         row("(long) " + t, (long) a);
-        { int x = a; x++; row("int x = " + t + "; x++;", x); }
-        { int x = a; x--; row("int x = " + t + "; x--;", x); }
+        { int x = a; row("int x = " + t + ";", x); }
+        { long x = a; row("long x = " + t + ";", x); }
     }
 
     static void single(long a) {
@@ -403,8 +322,7 @@ public class ConstantResults {
         row("(char) " + t, (char) a);
         row("(int) " + t, (int) a);
         row("(long) " + t, (long) a);
-        { long x = a; x++; row("long x = " + t + "; x++;", x); }
-        { long x = a; x--; row("long x = " + t + "; x--;", x); }
+        { long x = a; row("long x = " + t + ";", x); }
     }
 
     static void single(char a) {
@@ -418,8 +336,9 @@ public class ConstantResults {
         row("(char) " + t, (char) a);
         row("(int) " + t, (int) a);
         row("(long) " + t, (long) a);
-        { char x = a; x++; row("char x = " + t + "; x++;", x); }
-        { char x = a; x--; row("char x = " + t + "; x--;", x); }
+        { char x = a; row("char x = " + t + ";", x); }
+        { int x = a; row("int x = " + t + ";", x); }
+        { long x = a; row("long x = " + t + ";", x); }
     }
 
     static void single(byte a) {
@@ -433,8 +352,10 @@ public class ConstantResults {
         row("(char) " + t, (char) a);
         row("(int) " + t, (int) a);
         row("(long) " + t, (long) a);
-        { byte x = a; x++; row("byte x = " + t + "; x++;", x); }
-        { byte x = a; x--; row("byte x = " + t + "; x--;", x); }
+        { byte x = a; row("byte x = " + t + ";", x); }
+        { short x = a; row("short x = " + t + ";", x); }
+        { int x = a; row("int x = " + t + ";", x); }
+        { long x = a; row("long x = " + t + ";", x); }
     }
 
     static void single(short a) {
@@ -448,8 +369,9 @@ public class ConstantResults {
         row("(char) " + t, (char) a);
         row("(int) " + t, (int) a);
         row("(long) " + t, (long) a);
-        { short x = a; x++; row("short x = " + t + "; x++;", x); }
-        { short x = a; x--; row("short x = " + t + "; x--;", x); }
+        { short x = a; row("short x = " + t + ";", x); }
+        { int x = a; row("int x = " + t + ";", x); }
+        { long x = a; row("long x = " + t + ";", x); }
     }
 
     static void pair(boolean a, boolean b) {
@@ -461,9 +383,7 @@ public class ConstantResults {
         row(l + " ^ " + r, a ^ b);
         row(l + " == " + r, a == b);
         row(l + " != " + r, a != b);
-        { boolean x = a; x &= b; row("boolean x = " + l + "; x &= " + r + ";", x); }
-        { boolean x = a; x |= b; row("boolean x = " + l + "; x |= " + r + ";", x); }
-        { boolean x = a; x ^= b; row("boolean x = " + l + "; x ^= " + r + ";", x); }
+        { boolean x = a != b; row("boolean x = " + l + " != " + r + ";", x); }
         for (boolean c : TRUTHS) row(text(c) + " ? " + l + " : " + r, c ? a : b);
     }
 
@@ -471,7 +391,7 @@ public class ConstantResults {
         String l = text(a), r = text(b);
         row(l + " + " + r, a + b);
         row("true ? " + l + " : " + r, TRUTHS[0] ? a : b);
-        { String x = a; x += b; row("String x = " + l + "; x += " + r + ";", x); }
+        { String x = a + b; row("String x = " + l + " + " + r + ";", x); }
     }
 
     static void join(String a, int b) {
@@ -479,7 +399,7 @@ public class ConstantResults {
         row(l + " + " + r, a + b);
         row(r + " + " + l, b + a);
         row(l + " + " + r + " + " + r, a + b + b);
-        { String x = a; x += b; row("String x = " + l + "; x += " + r + ";", x); }
+        { String x = a + b; row("String x = " + l + " + " + r + ";", x); }
     }
 
     static void join(String a, long b) {
@@ -487,7 +407,7 @@ public class ConstantResults {
         row(l + " + " + r, a + b);
         row(r + " + " + l, b + a);
         row(l + " + " + r + " + " + r, a + b + b);
-        { String x = a; x += b; row("String x = " + l + "; x += " + r + ";", x); }
+        { String x = a + b; row("String x = " + l + " + " + r + ";", x); }
     }
 
     static void join(String a, char b) {
@@ -495,7 +415,7 @@ public class ConstantResults {
         row(l + " + " + r, a + b);
         row(r + " + " + l, b + a);
         row(l + " + " + r + " + " + r, a + b + b);
-        { String x = a; x += b; row("String x = " + l + "; x += " + r + ";", x); }
+        { String x = a + b; row("String x = " + l + " + " + r + ";", x); }
     }
 
     static void join(String a, byte b) {
@@ -503,7 +423,7 @@ public class ConstantResults {
         row(l + " + " + r, a + b);
         row(r + " + " + l, b + a);
         row(l + " + " + r + " + " + r, a + b + b);
-        { String x = a; x += b; row("String x = " + l + "; x += " + r + ";", x); }
+        { String x = a + b; row("String x = " + l + " + " + r + ";", x); }
     }
 
     static void join(String a, short b) {
@@ -511,7 +431,7 @@ public class ConstantResults {
         row(l + " + " + r, a + b);
         row(r + " + " + l, b + a);
         row(l + " + " + r + " + " + r, a + b + b);
-        { String x = a; x += b; row("String x = " + l + "; x += " + r + ";", x); }
+        { String x = a + b; row("String x = " + l + " + " + r + ";", x); }
     }
 
     static void join(String a, boolean b) {
@@ -519,7 +439,7 @@ public class ConstantResults {
         row(l + " + " + r, a + b);
         row(r + " + " + l, b + a);
         row(l + " + " + r + " + " + r, a + b + b);
-        { String x = a; x += b; row("String x = " + l + "; x += " + r + ";", x); }
+        { String x = a + b; row("String x = " + l + " + " + r + ";", x); }
     }
 
     static void literals() {
@@ -565,5 +485,12 @@ public class ConstantResults {
         row("(byte) 200 + (short) 70000 + (char) -1", (byte) 200 + (short) 70000 + (char) -1);
         row("(int) 4294967297L", (int) 4294967297L);
         row("-(-2147483648)", -(-2147483648));
+        { byte x = 127; row("byte x = 127;", x); }
+        { byte x = -128; row("byte x = -128;", x); }
+        { short x = 'A'; row("short x = 'A';", x); }
+        { char x = 65535; row("char x = 65535;", x); }
+        { byte x = 200 - 199; row("byte x = 200 - 199;", x); }
+        { char x = 'A' + 1; row("char x = 'A' + 1;", x); }
+        { short x = 1 << 14; row("short x = 1 << 14;", x); }
     }
 }

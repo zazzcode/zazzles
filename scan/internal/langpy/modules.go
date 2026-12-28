@@ -58,6 +58,11 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
+	// read has the definitions and assignments that declarations took a name of the file from.
+	// opened and openText keep the answers of rebound_names.go, the last one by function.
+	read     map[uintptr]bool
+	opened   map[string]bool
+	openText map[uintptr][]analysis.Gap
 	// source is what parse.AttachSQLTextSource reads of this file, built once.
 	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
@@ -133,6 +138,7 @@ type pythonSet struct {
 	hasStars     bool
 	waysOf       map[pythonPlace]pythonWays // by ways
 	starredNames map[pythonPlace]starred
+	leads        map[openPlace]bool // by openAt
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }
@@ -401,6 +407,7 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 		return
 	case "function_definition":
 		if top {
+			m.noteRead(n)
 			m.funcs[pyText(m, n.ChildByFieldName("name"))] = n
 		}
 		return
@@ -408,12 +415,14 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 		if top {
 			left := n.ChildByFieldName("left")
 			if left != nil && left.Kind() == "identifier" && !declaresOnly(n) {
+				m.noteRead(n)
 				m.vars[pyText(m, left)] = n.ChildByFieldName("right")
 			}
 		}
 		return
 	case "class_definition":
 		if top {
+			m.noteRead(n)
 			m.vars[pyText(m, n.ChildByFieldName("name"))] = n
 		}
 		return

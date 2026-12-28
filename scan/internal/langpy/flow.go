@@ -224,6 +224,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.imports = map[string]pythonImport{}
 	f.context = append(f.context, s.formPolicies(r)...)
 	f.openEnclosingNames(r.fn)
+	f.limitOpenNames(r.fn)
 	keys := []string{}
 	for k := range r.closures {
 		keys = append(keys, k)

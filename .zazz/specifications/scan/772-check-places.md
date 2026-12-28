@@ -5,7 +5,7 @@ carries a check that never saw its value. It replaces
 `.zazz/specifications/scan/772-check-scope.md` (unmerged, pull request 853), which was stopped after
 three attempts. The owner asked for this contract on 2026-12-27 and agreed to its decisions 1 to 3
 the same day. The rule was tried outside the repository and is not built. **It is not to be built
-as it is written here:** the first review of this text found four forms in which the rule as tried
+as it is written here:** two reviews of this text found seven forms in which the rule as tried
 takes a true check away ([what the review found](#what-the-review-of-this-text-found)).
 
 [Capability](#capability) · [Required reading](#required-reading) ·
@@ -64,10 +64,9 @@ follow for this contract:
 ## The rule
 
 The wording below is the rule as phase 0 tried it. It keeps the idea of the first draft and is
-more exact about names ([history](#history)). The rows for a local and for a parameter do not keep
-the promise "only on what the scanner can see":
-[what the review found](#what-the-review-of-this-text-found) says where, and what a corrected rule
-has to hold.
+more exact about names ([history](#history)). The rows for a local and for a parameter, and line 3
+on members, do not keep the promise "only on what the scanner can see":
+[what the review found](#what-the-review-of-this-text-found) says where.
 
 The text of a condition is compared with the names of the path, as today. What changes is which
 names count:
@@ -135,47 +134,69 @@ like name the review pass of pull request 853 that found the form.
 
 ## What the review of this text found
 
-The first review of this contract (2026-12-28, after phase 0) read the rule against the code and
-wrote forms that the 499 programs of the trial did not hold. Run on `stage` at `2606ce8b9` and on
-the trial build, four of them lose a true check:
+Two reviews of this contract (2026-12-28, after phase 0) read the rule against the code and wrote
+forms that the 499 programs of the trial did not hold. Run on `stage` at `2606ce8b9` and on the
+trial build, seven of them lose a true check:
 
-| Program (Python) | `stage` | Trial | Line of the rule that takes the check away |
+| Program | `stage` | Trial | What the rule as tried took for another value |
 |---|---|---|---|
-| The handler does `tool = current()`, checks `tool` and calls `launch()`. `launch` does `tool = current()` again and runs it. `current()` returns the request input | `guarded` | `raw` | The row for a local: a helper that is called is a name from outside |
-| `a = <input>; run(a, a)`, and `run(a, b)` checks `a` and runs `b` | `guarded` | `raw` | The row for a parameter: the path enters through another parameter |
-| `cmd = "ls"`, then `with Ctx() as cmd:` gives `cmd` the input, then the check; the called function reads the input again | `guarded` | `raw` | The row for a local: the adapter lists no write by `with` |
-| `cmd = "ls"`, then a called function sets the global `cmd` to the input, then the check | `guarded` | `raw` | The row for a local: a write in another function is not seen |
+| Python. The handler does `tool = current()`, checks `tool` and calls `launch()`. `launch` does `tool = current()` again and runs it. `current()` returns the request input | `guarded` | `raw` | A helper that is called: a name from outside |
+| Python. `a = <input>; run(a, a)`, and `run(a, b)` checks `a` and runs `b` | `guarded` | `raw` | A parameter that the path did not come through |
+| Python. `cmd = "ls"`, then `with Ctx() as cmd:` gives `cmd` the input, then the check; the called function reads the input again | `guarded` | `raw` | A local whose later write the adapter does not list |
+| Python. `cmd = "ls"`, then a called function sets the global `cmd` to the input, then the check | `guarded` | `raw` | A local whose later write is in another function |
+| JavaScript. `const o = {}; o.tool = req.query.tool;`, a check of `o.tool`, then a called function does the same and runs `o.tool` | `guarded` | `raw` | A container that is filled after its declaration: its visible value is `{}` |
+| Python. `row = {}; row.update(request.args)`, a check of `row["prog"]`, then a called function reads the input again | `guarded` | `raw` | The same, filled by a method call |
+| Python. The handler checks `tool = request.values["tool"]`, and the called function runs `request.args["tool"]` | `guarded` | `raw` | Another expression for the same input |
 
-Two more points come from the text and have no program that shows them:
+Two more points:
 
-- **A complete record.** The test looks only at recorded entries. A path with no recorded entry,
-  such as a JavaScript path that enters a function only through a callback, counts as complete.
-- **The raising helper** (`check(w); run(w)`). The parameter of `check` holds the same value, and
-  the rule takes the check away because the path never passes `check`. That is a true check lost,
-  at a cost that the owner approved ([decision 6](#decisions)). Here every fact of the reader is
-  right and the answer is wrong.
+- **A complete record** (from the text; no program shows it). The test looks only at recorded
+  entries. A path with no recorded entry, such as a JavaScript path that enters a function only
+  through a callback, counts as complete.
+- **The raising helper** (`check(w); run(w)`), shown by four folders of phase 0. The parameter of
+  `check` holds the same value, and the rule takes the check away because the path never passes
+  `check`. That is a true check lost, at a cost that the owner approved
+  ([decision 6](#decisions)). Here every fact of the reader is right and the answer is wrong.
 
-**One cause.** Each of these lines reads "nothing of the path is visible here" as "another value".
-That is the error of the first approach in a smaller place: a helper that was not followed, a write
-that the adapter does not list, and a parameter that the path did not come through are things the
-scanner has not seen.
+**One cause.** Each of these lines reads "it looks different" or "nothing of the path is visible
+here" as "it is another value". That is the error of the first approach in a smaller place.
 
-**What a corrected rule has to hold.** A check is taken from a path only when the scanner has read
-that the checked name holds another value:
+### No corrected rule is written here
 
-1. **Every write is read.** An occurrence of the name in the function of the check that is not
-   known to be a read makes the name unknown, and an unknown name counts as today. `parse.Bindings`
-   has this property for Python and for JavaScript and TypeScript, and has no forms for PHP.
-2. **Each right side is known.** It is a literal, a read of an input that is not the source of the
-   path, or a local of the same kind. A call that is not followed, a name from outside and a
-   parameter are not known, and the name counts as today.
-3. **A parameter** is another value only when the argument for it, at the call that leads to the
-   check, is read and is known to be another value in the sense of line 2.
+After the first review this section stated three lines for a corrected rule. The second review
+found two forms that those lines get wrong (the filled container and the two expressions for one
+input, above). So this contract states **no rule to build.** A rule is written, reviewed as text
+against the code, and tried, in that order, in the [steps before slice 1](#order-of-the-work).
 
-This is a requirement and not a tried rule. It takes fewer checks away than the trial did, so it
-repairs fewer false forms. Which of the 21 repaired folders stay repaired is not measured. With
-line 3 the raising helper and the same value passed twice keep their check, so the cost of
-decision 6 may not be needed.
+What the trial and the reviews have shown is this:
+
+| Not evidence that the checked name holds another value | Shown by |
+|---|---|
+| Its right side is a call that the scanner did not follow, or a name from outside the function | row 1 |
+| The path did not come into the function through this parameter | row 2, the raising helper |
+| It has a visible first value, and a later write in a form that the reader does not list, or in another function | rows 3 and 4 |
+| It is a container with a visible first value. A member write, a method call or a call that receives it can fill it | rows 5 and 6 |
+| Its right side reads an input through another expression than the path does | row 7 |
+
+A rule to build has to hold at least this, and this is not known to be enough:
+
+1. A check is taken from a path only when the **whole value** of the checked name is known and is
+   another value. Everything else counts as today.
+2. A name is known only when every occurrence of it in its function is a declaration or an
+   assignment whose right side is read, the condition itself, or a read that can neither change
+   the value nor pass it on. Any other occurrence makes it unknown, and so does a binding outside
+   the function (`global`, `nonlocal`, a name of the file). `parse.Bindings` fails toward
+   "unknown" for a name that is bound again. It does not do so for a change of the content: it
+   takes a name inside a member, an element or an argument as a plain read.
+3. Whether two reads of an input can be the same value is a fact that a reader has to state. Two
+   different expressions are no such fact.
+4. The readers record the source of a path in different ways: Python records the container
+   (`request.args`) and the key as a later step, JavaScript and PHP record the keyed read. A rule
+   that compares "the source" needs one meaning for all readers.
+
+The parameter row and the test for a complete record are parts of the rule as tried. Whether a
+rule to build has a parameter row at all is open. The simplest version, which judges only locals
+whose whole value is known, is tried first ([question 4](#the-five-questions)).
 
 ## What a reader supplies
 
@@ -185,7 +206,7 @@ about a check:
 | Fact | Meaning, the same for every language | State |
 |---|---|---|
 | The callables of a file | which function holds a place | built in pull request 853 for Python, JavaScript and TypeScript, PHP (`CallableIndex`); carried over |
-| The bindings of a name with their right sides, and its other writes | the declarations and assignments that give a plain name a value, and every other write to it | **Not supplied with this meaning today.** The trial used `GuardLang.Binding` and `GuardLang.Writes`, which `Derive` and the test for a reassignment use for Python and for JavaScript and TypeScript, and wrote such an adapter for PHP (about 30 lines). They list some forms only. Python: `Binding` reads an assignment to a plain name; `Writes` adds an augmented assignment, `for` and `:=`; `with … as`, `except … as`, `import` and a `case` capture are in neither. JavaScript and TypeScript: `Binding` reads a declarator with a plain name; `Writes` adds an assignment, without its right side; a destructuring and `for (x of …)` are in neither. A write in another function is in neither. [Line 1 of the corrected rule](#what-the-review-of-this-text-found) needs a fact with the property of `parse.Bindings` |
+| The bindings of a name with their right sides, and its other writes | the declarations and assignments that give a plain name a value, and every other write to it | **Not supplied with this meaning today.** The trial used `GuardLang.Binding` and `GuardLang.Writes`, which `Derive` and the test for a reassignment use for Python and for JavaScript and TypeScript, and wrote such an adapter for PHP (about 30 lines). They list some forms only. Python: `Binding` reads an assignment to a plain name; `Writes` adds an augmented assignment, `for` and `:=`; `with … as`, `except … as`, `import` and a `case` capture are in neither. JavaScript and TypeScript: `Binding` reads a declarator with a plain name; `Writes` adds an assignment, without its right side; a destructuring declaration and `for (x of …)` are in neither. A write in another function is in neither. A rule that takes a check away needs a fact that fails toward "unknown" ([line 2 of the minimum](#no-corrected-rule-is-written-here)) |
 | The parameters of a callable | the names that a callable receives | a small function for each reader |
 | The places of a path | where the path binds, reads and enters, each with its span | the transfers of today; no new kind is planned |
 
@@ -207,9 +228,10 @@ it), which removes both conditionals, or the
 
 1. **Which pattern is this?** A fact about one value (it passed a check) is attached to another,
    because the two are matched by a name without asking which place the name stands for.
-2. **Which rule finds it, and which cases show that?** [The rule](#the-rule). Cases: a local that
-   holds another input; a parameter that the path does not enter through; a member of a local
-   object. Controls: every form that a review of pull request 853 found lost.
+2. **Which rule finds it, and which cases show that?** No rule is settled.
+   [The rule as tried](#the-rule) finds the cases (a local that holds another input; a parameter
+   that the path does not enter through; a member of a local object) and fails seven controls.
+   Controls: every form that a review of pull request 853 or of this text found lost.
 3. **Does it hold in every language? Which package owns it?** `scan/internal/parse` owns the
    decision. Readers supply the facts of the table above, each with one meaning.
 4. **What is the simplest version, and what is lost with it?** Judging only locals with a visible
@@ -235,8 +257,9 @@ it), which removes both conditionals, or the
    of its own.
 6. The decision does not depend on the language name: equal facts give equal answers. This holds
    only when the [conditional on the file name](#what-a-reader-supplies) is settled.
-7. Every program of [the review of this text](#what-the-review-of-this-text-found) that is
-   `guarded` on `stage` stays `guarded`.
+7. Each of the seven programs in the table of
+   [the review of this text](#what-the-review-of-this-text-found) stays `guarded`. The raising
+   helper is governed by decision 6.
 
 ## Decisions
 
@@ -247,7 +270,7 @@ it), which removes both conditionals, or the
 | 3 | Pull request 853 | Close it. Carry over the callable index and the tests of the false forms | Its rule is replaced. Its index, tests and programs are what the new rule is measured with |
 | 4 | Value-level forms (the same variable set again; a function entered twice; showing the check of a raising helper when the parameter names differ) | Out, a later contract | They need the value at the time of the check, which only a reader that follows the flow has. Mixing them in was the "second step" that never had a design |
 | 5 | A check of another field of the same object | Out, stays as today | It needs a decision on whether a check of the whole object covers its fields |
-| 6 | A helper that raises, with the operation in another function (`check(w); run(w)`): the rule as tried changes it from `guarded` to `raw` when the parameter names are equal | Accepted as a cost by the owner on 2026-12-27 | It is a true check that is lost. To keep it, the scanner has to know that the argument of both calls is one value. Line 3 of the corrected rule may keep it; then this decision is not needed |
+| 6 | A helper that raises, with the operation in another function (`check(w); run(w)`): the rule as tried changes it from `guarded` to `raw` when the parameter names are equal | Accepted as a cost by the owner on 2026-12-27 | It is a true check that is lost. To keep it, the scanner has to know that the argument of both calls is one value. This decision belongs to the rule as tried. It applies to a rule to build only if that rule has a parameter row and the owner confirms the cost again |
 
 The owner agreed to decisions 1 to 3 on 2026-12-27 ("Agree, start the trial"). Pull request 853 was
 closed on 2026-12-28, when the work was paused. Its branch `fix-772-check-scope` stays for the
@@ -268,7 +291,7 @@ queries, page output); which conditions a reader collects
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check |
 |---|---|---|---:|---|---|
 | 0. Trial, no pull request | none: outside the checkout | `stage` | 0 | decisions 1 to 3 | the gate of [phase 0](#order-of-the-work), posted on issue 772. Done |
-| 1. The facts, the rule in `FinishOperandPaths` that reads them, tests, guide | `772-check-places` | `stage` | 30 | the [steps before slice 1](#order-of-the-work): the rule corrected, the trial repeated on the `stage` it branches from, the owner's word | Acceptance 1 to 8 |
+| 1. The facts, the rule in `FinishOperandPaths` that reads them, tests, guide | `772-check-places` | `stage` | 30 | the [steps before slice 1](#order-of-the-work): a rule written and reviewed, tried on the `stage` it branches from, the owner's word | Acceptance 1 to 8 |
 
 One pull request holds the facts and the rule. The first plan had the facts in a slice of their own
 with the decision unchanged. Nothing in that slice would have read the callable index, the adapter
@@ -301,13 +324,19 @@ that code first and corrects this list before it writes code.
 
 ## Acceptance
 
-1. **False controls are gone.** Each form of the first four rows of
-   [the table of forms](#what-this-does-to-the-known-forms) is `raw` in every reader that shows it
-   today, and the check is not among its controls. Verified by table tests in `langpy`, `langjs`
-   (as `.js` and `.ts`) and `langphp` that fail on `stage`.
-2. **True checks stay.** Each form that a review of pull request 853 or
-   [the review of this text](#what-the-review-of-this-text-found) found lost is `guarded`, in the
-   reader and layout in which it was found. Verified by table tests with those programs, which
+Lines 2 to 4 and 6 to 8 hold for any rule. Lines 1 and 5 depend on the rule, which is not
+settled; they say what the owner decides with the result of the repeated trial.
+
+1. **False controls.** For each form of the first four rows of
+   [the table of forms](#what-this-does-to-the-known-forms) and each reader that shows it today,
+   the repeated trial says whether the rule repairs it (`raw`, and the check is not among its
+   controls) or leaves it as today. The owner decides which of them the build has to repair.
+   Verified by table tests in `langpy`, `langjs` (as `.js` and `.ts`) and `langphp`: a repaired
+   form has a test that fails on `stage`, and a form that stays has a test that fixes today's
+   result.
+2. **True checks stay.** Each form that a review of pull request 853 found lost, and each of the
+   seven programs of [the review of this text](#what-the-review-of-this-text-found), is `guarded`,
+   in the reader and layout in which it was found. Verified by table tests with those programs, which
    pass on `stage` and on the head.
 3. **New true checks are listed.** Each path of the tracked tests and of the samples that changes
    from `raw` to `guarded` is listed with the check that it now shows. Verified by the tracked
@@ -317,9 +346,10 @@ that code first and corrects this list before it writes code.
 4. **One decision for every language.** The rule is in `scan/internal/parse`; a unit test runs each
    line of it with equal facts under the file names of five languages, and each line has a case
    that fails without it.
-5. **The approved cost and the open forms are as stated.** The rows "raising helper", "set again",
-   "entered twice" and "another field" behave as the table says. Verified by one test each, so that
-   a later change of them is seen.
+5. **The open forms are as stated.** The rows "set again", "entered twice" and "another field"
+   behave as the table says. The raising helper is `guarded` as on `stage`, or `raw` only if the
+   owner confirms decision 6 again. Verified by one test each, so that a later change of them is
+   seen.
 6. **Samples.** No record, entry or gap is lost, and each changed path is listed with its reason.
    Verified by a comparison of every record of every sample, and by `TestCompareApplications`
    over the samples that it gets through in its hour.
@@ -344,7 +374,8 @@ of 499 folders. They are local files. For this work they become tracked table ca
   check (`abort`, early return, enclosing `if`);
 - lost in the trial build, found by the review of this text: a local set from a helper that is
   called in both functions; the same value passed twice; a write by `with … as`; a global written
-  by a called function;
+  by a called function; a container filled by a member write and by a method call; two expressions
+  for one input;
 - kept in every pass: closures, lambdas, destructuring, typed and default parameters, tuple targets,
   values returned by a helper, a helper called twice, two files.
 
@@ -352,10 +383,10 @@ Omitted on purpose: forms for which neither `stage` nor the head gives a record 
 reviews); they say nothing about this rule.
 
 **The shared decision** gets a unit test with synthetic facts, one case for each line of the rule
-and of "a complete record", each under five file names.
+that is built, each under five file names.
 
-**First failing test:** the row `row = request.form … launch(request.args)` in Python. It fails on
-`stage` and on the head of pull request 853, so it shows that the new rule does more than the old.
+**First failing test:** the row `row = request.form … launch(request.args)` in Python, if the rule
+that is built repairs it. It fails on `stage` and on the head of pull request 853.
 
 ## Order of the work
 
@@ -376,12 +407,19 @@ before the owner's word.
 
 **Before slice 1,** in this order:
 
-1. Correct the rule so that it holds [what the review asks](#what-the-review-of-this-text-found),
-   and settle the conditional on the file name.
-2. Repeat the trial against the `stage` of that day, with the programs of the review added to the
-   set and the simpler version of question 4 measured beside it. The gate is the one above, with
-   line 4 read as "none is a lost true check". Correct the file list of the slice.
-3. Post the result on issue 772 and get the owner's word.
+1. Write the rule, starting with the simplest version, so that it holds
+   [the minimum of the review](#no-corrected-rule-is-written-here). Settle the conditional on the
+   file name. Have the text reviewed against the code before it is tried.
+2. Try it against the `stage` of that day, with the seven programs of the review in the set.
+   The set, the trial code and the scripts of phase 0 are local files of the session that ran it.
+   Without them, write the programs again from the classes under [Tests](#tests), the programs in
+   the reviews of pull requests 853 and 859, and the table of the review above; the counts then
+   differ from 499. Issue 772 has the checkpoint of the pause and its correction.
+3. The gate of this trial: no program of invariants 2 and 7 is `raw`; each false form is listed as
+   repaired or not; every change from `raw` to `guarded` is a true check, listed; every other
+   change is explained and none is a lost true check. Correct the file list of the slice.
+4. Post the result on issue 772. The owner decides whether what the rule repairs is enough, and
+   gives the word for the build.
 
 **Slice 1:** tests first, failing; the code; the checks; a draft; review passes in series; ready.
 
@@ -419,8 +457,8 @@ three readers). The base for every comparison is a build of `stage`.
 - **What the trial is not:** it is not reviewed, its code is not written to the project's standards,
   and the classes of the fixed set are not yet tracked tests. It shows that the rule passes the set
   that defeated the first approach. It does not show that no fourth form exists.
-- **After the trial:** a fourth form exists. The review of this text found
-  [four programs](#what-the-review-of-this-text-found) outside the set in which the trial build
+- **After the trial:** a fourth form exists. Two reviews of this text found
+  [seven programs](#what-the-review-of-this-text-found) outside the set in which the trial build
   loses a true check. Of the eighteen programs above, the one with the same value passed twice was
   JavaScript, where the parameter row does not apply; the same program in Python loses its check.
 
@@ -441,7 +479,8 @@ three readers). The base for every comparison is a build of `stage`.
 The work is done when all of these hold. The state of the work is in the
 [index](../index.md) and on issue 772.
 
-- The rule is corrected, and the repeated trial passes its gate with the programs of the review.
+- A rule is written and reviewed as text, and its trial passes the gate with the programs of the
+  reviews.
 - Slice 1 is merged, with acceptance 1 to 8 shown on its reviewed head.
 - Issue 772 says which of its parts are repaired and which are open, and issues 851 and 852 are
   updated with what this work changed for them.
@@ -451,16 +490,17 @@ The work is done when all of these hold. The state of the work is in the
 1. Decisions 1 to 3: answered, see [decisions](#decisions).
 2. Which fact gives the bindings and writes of a name? **Open again.** Phase 0 used the adapter of
    the guard engine. The review showed that a write which the adapter does not list makes the rule
-   take a true check away. The candidate is `parse.Bindings`, which has no forms for PHP.
+   take a true check away. `parse.Bindings` fails toward "unknown" for a name that is bound again,
+   has no forms for PHP, and does not see a change of the content of a container.
 3. Does each reader record a read before each entry? Counted in phase 0 over the paths of the set
    that enter a function: Python 61 of 87 complete, PHP 27 of 50, JavaScript and TypeScript 0 of
    118. A path that is not complete has the argument written at the call
    (`go(request.args['x'])`) or comes from the JavaScript reader.
 4. What is a path with no recorded entry? The test for a complete record says nothing about it.
 5. Is the conditional on the file name replaced by a fact of the reader, or justified?
-6. Which of the 21 repaired folders stay repaired under the corrected rule, and does the simpler
+6. Which of the 21 repaired folders stay repaired under the rule that is written, and does the simpler
    version of question 4 of [the five questions](#the-five-questions) reach the same?
-7. Does the corrected rule give the same result on the `stage` of the day? The trial is measured
+7. Does that rule give the same result on the `stage` of the day? The trial is measured
    against `2606ce8b9`, and the guard code of the Python reader has changed since.
 
 ## Run log and prompt
@@ -471,8 +511,8 @@ names; nothing from it is committed. Checkpoints go to issue 772.
 Prompt for the session that does the work: "Read `AGENTS.md`, the design principles and this
 contract. Work only in the assigned checkout. Do the steps before slice 1 first and post the result
 on issue 772; build nothing in the repository before the owner's word. Reviews are done by fresh
-agents, one pass at a time; pass
-an explicit model to every agent and show it. No paid model call. The owner merges."
+agents, one pass at a time; pass an explicit model to every agent and show it. No paid model call.
+The owner merges."
 
 ## History
 
@@ -494,3 +534,7 @@ an explicit model to every agent and show it. No paid model call. The owner merg
   trial build, by the rows for a local and for a parameter. The text now says so, states what a
   corrected rule has to hold, and puts the correction and a repeated trial before any build. The
   cost of the raising helper became decision 6, and the sentence "no true check lost" was corrected.
+- 2026-12-28, second review: the three lines for a corrected rule were themselves wrong in two
+  forms, which the trial build also loses (seven programs in all). The contract now states no rule
+  to build, only what is no evidence of another value and a minimum that is not known to be enough.
+  Acceptance 1 and 5, the gate of the next trial and decision 6 no longer assume the rule as tried.

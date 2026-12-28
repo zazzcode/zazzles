@@ -200,22 +200,29 @@ returns JSON and the other one HTML, there is no cross-site scripting record.
 
 **Python names that a file binds again.** The scan reads a name of a file from an import, a `def`, a `class` and an assignment to that one
 name. A file can also bind the name in another way, such as `escape, other = raw, 1`, a loop or `global escape` in a function that sets it.
-Then it is not known what the name stands for when a handler runs. The same holds for a function of the language, such as `int`.
+When such a name is also an import, a function of the file or a function of the language, such as `int`, it is not known what the name stands
+for when a handler runs.
 
 - **Records stay.** The scan still reads the name as the import or the function. A call of `os.system`, the request object and a function that
   is followed have the same records as before. One common form is `except ImportError: yaml = pickle = None`.
 - **Protection goes.** What a call of the name gives does not count as escaped or as a number, and data that the call gets can be in its
   result. A YAML loader does not count as a safe one.
 - **No Protected.** A route has two gaps for each such name in the text of its handler, and two for each in a function that is followed:
-  `python_value_unresolved` and `import_uncertain`. The text includes the decorators, the default values and the types of the parameters. As above,
-  none of the records of that route is Protected. A record can still say `encoded` or `guarded`, as with `q: int` in FastAPI, a path that
-  `secure_filename` gives, or a check that calls `abort`, but its status is Review.
-- The same holds for a name that comes from such a file, also when the function itself imports it, and for what a file assigns with such a name,
-  as in `env = Environment(autoescape=True, loader=FileSystemLoader('pages'))`.
-- A name that the function binds itself is not the one of the file, and has no gap. For a loop variable, a `with` target or one of several targets
-  the scan does not decide this, so it keeps the gap.
+  `python_value_unresolved` and `import_uncertain`. For a method of a class of the project only `import_uncertain` reaches the route. The text
+  includes the decorators, the default values and the types of the parameters. As above, none of the records of that route is Protected. A record
+  can still say `encoded` or `guarded`, as with `q: int` in FastAPI, a path that `secure_filename` gives, or a check that calls `abort`, but its
+  status is Review.
+- The same holds for a name that comes from such a file, also when the function itself imports it, and for what is assigned with such a name,
+  as in `env = Environment(autoescape=True, loader=FileSystemLoader('pages'))`. Each import of a name and each assignment to it alone counts, not only
+  the last one: in the file, in a function that says `global` or `nonlocal`, in the function around the handler and in the handler itself.
+- An import, a `def`, a `class`, a parameter and an assignment to one name make a name the function's own. It is not the one of the file. For any
+  other binding in the function, such as a loop variable, a `with` target or `except ... as name`, the scan does not decide this, and the name keeps the gap.
 - The order of the statements does not count, and `del` counts too.
 - A name that is set by its text, as in `globals()['escape'] = raw`, is not noticed.
+- **Not covered: a name that the file only assigns**, such as a text, an object or a class of the file. When the file binds it again in another way,
+  as in `PAGE, other = '<p>{{ q|safe }}</p>', 1`, the scan keeps the value that it read, without a gap. A record can then still be Protected.
+- **Not covered: an object that another function of the file makes under the same name**, as in `env = make()` where `make` assigns its own `env`.
+  The scan reads the settings of that `env`, but a name that is not known in `make` gives the route no gap. A record can then still be Protected.
 
 **Imports of everything.** `from a import *` counts as one more import of each name that `a` gives, and the rules above hold for it. `a` gives the names in
 its `__all__`. Without `__all__`, it gives each name that does not start with `_`, also those that it has from an `import *` itself. A package also gives

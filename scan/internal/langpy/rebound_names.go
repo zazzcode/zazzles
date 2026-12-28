@@ -74,63 +74,46 @@ func isImport(n *sitter.Node) bool {
 	return n.Kind() == "import_statement" || n.Kind() == "import_from_statement"
 }
 
-// leadsToOpen reports an open name on the way from a name of a file to what it stands for. The way
-// goes through the imports of the project and through what a file assigns: each name in
-// env = Environment(autoescape=True, loader=FileSystemLoader(folder)) says what env is.
-func (s *pythonSet) leadsToOpen(at pythonPlace, seen map[pythonPlace]bool) bool {
-	if seen[at] {
-		return false
-	}
-	seen[at] = true
-	m := at.module
-	root, rest, _ := strings.Cut(at.name, ".")
-	if m.nameOpen(root) {
-		return true
-	}
-	if to, ok := s.importedPlace(m, m.imports[root], rest); ok && s.leadsToOpen(to, seen) {
-		return true
-	}
-	open := false
-	if made := m.vars[root]; made != nil && made.Kind() != "class_definition" {
-		readNames(m, made, func(_ *sitter.Node, name string) { open = open || s.leadsToOpen(pythonPlace{m, name}, seen) })
-	}
-	return open
+// openPlace is a name, or a dotted name, that a function of a file has. fn can also be wholeFile or
+// anyScope.
+type openPlace struct {
+	pythonPlace
+	fn uintptr
 }
 
-// importsOpen asks the same of a statement in a function, when it imports the name.
-func (s *pythonSet) importsOpen(m *pythonModule, at *sitter.Node, name string) bool {
-	root, rest, _ := strings.Cut(name, ".")
-	imp, ok := m.importedBy([]*sitter.Node{at}, root)
-	if !ok {
-		return false
-	}
-	to, ok := s.importedPlace(m, imp, rest)
-	return ok && s.leadsToOpen(to, map[pythonPlace]bool{})
-}
+const (
+	wholeFile uintptr = 0           // the name of the file
+	anyScope          = ^uintptr(0) // the name wherever it is bound, without a look at the scopes
+)
 
-// canBeOpen reports a name that is open somewhere in the file. Nearly every name is not, and the
-// answer is kept, so openAt looks at the functions around a place for few names only.
-func (s *pythonSet) canBeOpen(m *pythonModule, name string) bool {
-	open, known := m.canOpen[name]
-	if !known {
-		open = s.leadsToOpen(pythonPlace{m, name}, map[pythonPlace]bool{})
-		root, _, _ := strings.Cut(name, ".")
-		for _, bound := range m.bindingsByScope(root).in {
-			open = open || slices.ContainsFunc(bound, func(at *sitter.Node) bool { return s.importsOpen(m, at, name) })
-		}
-		if m.canOpen == nil {
-			m.canOpen = map[string]bool{}
-		}
-		m.canOpen[name] = open
-	}
-	return open
-}
-
-// openAt reports a name, or a dotted name, that is open where the code reads it. Python decides by
-// the text whose name it is. A name of a function is not the one of the file, but an import in a
-// function leads to the file that it names.
+// openAt reports a name, or a dotted name, that is open where the code reads it, or that leads to
+// an open one.
 func (s *pythonSet) openAt(m *pythonModule, n *sitter.Node, name string) bool {
-	if !s.canBeOpen(m, name) {
+	return s.keep(func(seen map[openPlace]bool) bool { return s.readsOpen(m, n, name, seen) })
+}
+
+// keep answers one question. leads keeps the answer of each place on the way, so that a long way
+// is walked once. Only a search that found nothing knows that none of its places leads there.
+func (s *pythonSet) keep(search func(seen map[openPlace]bool) bool) bool {
+	if s.leads == nil {
+		s.leads = map[openPlace]bool{}
+	}
+	seen := map[openPlace]bool{}
+	if search(seen) {
+		return true
+	}
+	for at := range seen {
+		s.leads[at] = false
+	}
+	return false
+}
+
+// readsOpen finds whose name it is. Python decides that by the text: a name of a function is not
+// the one of the file. The search for the functions around a place is slow in a deep expression.
+// Nearly every name leads to no open one in any scope, and needs none.
+func (s *pythonSet) readsOpen(m *pythonModule, n *sitter.Node, name string, seen map[openPlace]bool) bool {
+	at := pythonPlace{m, name}
+	if !s.keep(func(seen map[openPlace]bool) bool { return s.leadsToOpen(openPlace{at, anyScope}, seen) }) {
 		return false
 	}
 	root, _, _ := strings.Cut(name, ".")
@@ -139,14 +122,78 @@ func (s *pythonSet) openAt(m *pythonModule, n *sitter.Node, name string) bool {
 		if global {
 			break
 		}
-		if slices.ContainsFunc(bound, func(at *sitter.Node) bool { return s.importsOpen(m, at, name) }) {
+		if s.leadsToOpen(openPlace{at, fn.Id()}, seen) {
 			return true
 		}
 		if slices.ContainsFunc(bound, settles) {
 			return false
 		}
 	}
-	return s.leadsToOpen(pythonPlace{m, name}, map[pythonPlace]bool{})
+	return s.leadsToOpen(openPlace{at, wholeFile}, seen)
+}
+
+// leadsToOpen reports an open name on the way from a name to what it stands for. Each binding of
+// the name counts, because any of them can be the one that a handler sees: the last statement of a
+// file need not be.
+func (s *pythonSet) leadsToOpen(at openPlace, seen map[openPlace]bool) bool {
+	if open, known := s.leads[at]; known || seen[at] {
+		return open
+	}
+	seen[at] = true
+	root, _, _ := strings.Cut(at.name, ".")
+	var bound []*sitter.Node
+	switch at.fn {
+	case anyScope:
+		for _, in := range at.module.bindingsByScope(root).in {
+			bound = append(bound, in...)
+		}
+	case wholeFile:
+		bound = slices.DeleteFunc(at.module.bindingsIn(nil, root), func(b *sitter.Node) bool { return b.Kind() == "nonlocal_statement" })
+	default:
+		bound = at.module.bindingsByScope(root).functions[at.fn].bound
+	}
+	open := (at.fn == anyScope || at.fn == wholeFile) && at.module.nameOpen(root) ||
+		slices.ContainsFunc(bound, func(b *sitter.Node) bool { return s.bindsOpen(at, b, seen) })
+	if open {
+		s.leads[at] = true
+	}
+	return open
+}
+
+// bindsOpen asks it of one binding. An import leads to the file that it names. An assignment leads
+// to each name that it reads: env = Environment(autoescape=True, loader=FileSystemLoader(folder)).
+// A global or nonlocal statement leads to what its function does with the name.
+func (s *pythonSet) bindsOpen(at openPlace, b *sitter.Node, seen map[openPlace]bool) bool {
+	m := at.module
+	root, rest, _ := strings.Cut(at.name, ".")
+	switch b.Kind() {
+	case "global_statement", "nonlocal_statement":
+		fn := scopeAround(b)
+		if fn == nil {
+			return false
+		}
+		bound, _ := m.boundIn(fn, root)
+		return slices.ContainsFunc(bound, func(b *sitter.Node) bool { return s.bindsOpen(at, b, seen) })
+	case "assignment":
+		open := false
+		if !declaresOnly(b) {
+			readNames(m, b.ChildByFieldName("right"), func(n *sitter.Node, name string) {
+				if at.fn == anyScope {
+					open = open || s.leadsToOpen(openPlace{pythonPlace{m, name}, anyScope}, seen)
+				} else {
+					open = open || s.readsOpen(m, n, name, seen)
+				}
+			})
+		}
+		return open
+	}
+	imp, _ := m.importedBy([]*sitter.Node{b}, root) // what is no import leads to no file
+	to, ok := s.importedPlace(m, imp, rest)
+	in := wholeFile
+	if at.fn == anyScope {
+		in = anyScope
+	}
+	return ok && s.leadsToOpen(openPlace{to, in}, seen)
 }
 
 // settles reports a statement that makes a name one of its function for sure. The index of

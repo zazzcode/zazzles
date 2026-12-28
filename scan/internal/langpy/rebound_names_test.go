@@ -245,7 +245,8 @@ func reboundRecords(r *analysis.AnalysisReport) (records, names []string) {
 
 // TestReboundOperation holds that an operation, a request object and a followed function keep the
 // record that they have without the second binding. When the import works, or when the second
-// binding never runs, the operation runs. The entry names the open name, and the record is limited.
+// binding never runs, the operation runs. The entry names the open name and what the handler makes
+// with it, and the record is limited.
 func TestReboundOperation(t *testing.T) {
 	const command = "    subprocess.run(q, shell=True)\n    return 'x'\n"
 	for _, tt := range []struct {
@@ -260,9 +261,9 @@ func TestReboundOperation(t *testing.T) {
 		{"a pattern with a dotted name", "match sys.platform:\n    case os.name:\n        pass\n", "    os.system(q)\n    return 'x'\n", []string{"command_execution raw"}, []string{"os"}},
 		{"another object", "class Shell:\n    def system(self, command):\n        pass\nfor os in [Shell()]:\n    pass\n", "    os.system(q)\n    return 'x'\n", []string{"command_execution raw"}, []string{"os"}},
 		{"code", "eval, o = raw, 1\n", "    eval(q)\n    return 'x'\n", []string{"code_execution"}, []string{"eval"}},
-		{"the request, by a loop", "for url, request in []:\n    pass\n", "    os.system(q)\n    return '<p>' + request.args['p']\n", []string{"command_execution raw", "xss raw"}, []string{"request"}},
-		{"the request, by with", "with app.test_request_context() as request:\n    pass\n", "    os.system(q)\n    return '<p>' + request.args.get('p')\n", []string{"command_execution raw", "xss raw"}, []string{"request"}},
-		{"an engine that does not escape", "from jinja2 import Template\nTemplate, o = raw, 1\n", "    page = Template('<p>{{ q }}</p>')\n    return page.render(q=q)\n", []string{"xss raw"}, []string{"Template"}},
+		{"the request, by a loop", "for url, request in []:\n    pass\n", "    os.system(q)\n    return '<p>' + request.args['p']\n", []string{"command_execution raw", "xss raw"}, []string{"q", "request"}},
+		{"the request, by with", "with app.test_request_context() as request:\n    pass\n", "    os.system(q)\n    return '<p>' + request.args.get('p')\n", []string{"command_execution raw", "xss raw"}, []string{"q", "request"}},
+		{"an engine that does not escape", "from jinja2 import Template\nTemplate, o = raw, 1\n", "    page = Template('<p>{{ q }}</p>')\n    return page.render(q=q)\n", []string{"xss raw"}, []string{"Template", "page"}},
 		{"a decoder", "from urllib.parse import unquote\nunquote, o = raw, 1\n", "    os.system(unquote(q))\n    return 'x'\n", []string{"command_execution raw"}, []string{"unquote"}},
 		{"a function that builds a path", "os, o = os, 1\n", "    open(os.path.normpath(q))\n    return 'x'\n", []string{"path_traversal raw"}, []string{"os"}},
 		// The function has records of its own too, because the file also uses it in another way.
@@ -309,7 +310,7 @@ func TestReboundProtection(t *testing.T) {
 		{"an object that the file makes", "Environment", "env = Environment(autoescape=True, loader=FileSystemLoader(Path(__file__).parent / 'templates'))\n", "    return env.get_template('a.html').render(q=q)\n", []string{"xss encoded"}, []string{"xss unknown"}},
 		{"a function that drops its argument", "own", "def own(v):\n    return 'x'\n", "    return '<p>' + own(q)\n", nil, []string{"xss unknown"}},
 		{"a function that gets it by name", "own", "def own(v):\n    return 'x'\n", "    return '<p>' + own(v=q)\n", nil, []string{"xss unknown"}},
-		{"a text that rules out a branch", "own", "def own():\n    return 'x'\n", "    mode = own()\n    if mode == 'y':\n        os.system(q)\n    return 'x'\n", nil, []string{"command_execution raw"}},
+		{"a text that a condition compares", "own", "def own():\n    return 'x'\n", "    mode = own()\n    if mode == 'y':\n        os.system(q)\n    return 'x'\n", []string{"command_execution raw"}, []string{"command_execution raw"}},
 		{"a field of a result", "own", "def own(v):\n    return {'a': escape(v)}\n", "    return '<p>' + own(q)['a']\n", []string{"xss encoded"}, []string{"xss unknown"}},
 		{"a function below the depth that is followed", "own", "def own(v):\n    return escape(v)\ndef c(v):\n    return own(v)\ndef b(v):\n    return c(v)\ndef a(v):\n    return b(v)\n", "    return '<p>' + a(q)\n", []string{"xss encoded"}, []string{"xss unknown"}},
 		{"such a function without arguments", "own", "def own():\n    return 'x'\ndef d():\n    return own()\ndef c():\n    return d()\ndef b():\n    return c()\ndef a():\n    return b()\n", "    a()\n    os.system(q)\n    return 'x'\n", []string{"command_execution raw"}, []string{"command_execution raw"}},
@@ -318,6 +319,11 @@ func TestReboundProtection(t *testing.T) {
 		{"a value that is also used without the call", "own", "def own(v):\n    return v\n", "    d = {'a': escape(q)}\n    own(d)\n    return '<p>' + d['a']\n", []string{"xss encoded"}, []string{"xss encoded"}},
 		{"a page before the call of a function", "own", "def own(v):\n    return 'x'\n", "    page = render_template_string('<p>{{ q }}</p>', q=q)\n    own(q)\n    return page\n", []string{"xss encoded"}, []string{"xss encoded"}},
 		{"a page before the call of a template", "render_template", "", "    page = render_template_string('<p>{{ q }}</p>', q=q)\n    render_template('b.html', q=q)\n    return page\n", []string{"xss encoded"}, []string{"xss encoded"}},
+		{"a template with its data in a mapping", "render_template_string", "", "    data = {'q': q}\n    return render_template_string('<p>{{ q }}</p>', **data)\n", []string{"xss encoded"}, []string{"xss unknown"}},
+		{"a template that drops a mapping", "render_template_string", "", "    data = {'q': q}\n    return render_template_string('<p>x</p>', **data)\n", nil, []string{"xss unknown"}},
+		{"a function that gets a mapping", "own", "def own(v):\n    return escape(v)\n", "    data = {'v': q}\n    return '<p>' + own(**data)\n", []string{"xss encoded"}, []string{"xss unknown"}},
+		// The grammar takes *own for the function. The second record comes from the call without the star.
+		{"a call after a star", "own", "def own(v):\n    return escape(v)\n", "    return '<p>' + str([*own(q)])\n", []string{"xss unknown", "xss encoded"}, []string{"xss unknown", "xss unknown"}},
 		{"a page in the argument", "own", "def own(v):\n    return v\n", "    return own(render_template_string('<p>{{ q }}</p>', q=q)).strip()\n", []string{"xss encoded"}, []string{"xss encoded"}},
 		{"an answer with a record in its argument", "jsonify", "", "    return jsonify(open(q).read())\n", []string{"path_traversal raw"}, []string{"path_traversal raw", "xss unknown"}},
 	} {
@@ -359,6 +365,7 @@ func TestReboundType(t *testing.T) {
 // TestReboundText holds that the limit comes from the text of the functions that run, and not from
 // what the scan evaluates of them. module and open are the lines that make a name open, at the end
 // of the file m.py and at @@ in app.py. The control has neither, and the entry then names nothing.
+// names are the open name and each name of the handler that gets its value with it.
 func TestReboundText(t *testing.T) {
 	const (
 		handler = "@app.get('/v0')\ndef v0():\n    q = request.args['q']\n"
@@ -381,14 +388,14 @@ func TestReboundText(t *testing.T) {
 		{"objects that name each other", "", "own, o = raw, 1\n", "def own():\n    return 1\n@@a = [b]\nb = [a, own()]\n" + handler + "    print(a)\n" + page, "xss encoded", "xss encoded", "a"},
 		{"a default value", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + strings.Replace(handler, "v0()", "v0(d=own(1))", 1) + page, "xss encoded", "xss encoded", "own"},
 		{"a default value of the same name", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + strings.Replace(handler, "v0()", "v0(own=own)", 1) + page, "xss encoded", "xss encoded", "own"},
-		{"a default value of a lambda", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    f = lambda v, own=own: v\n" + page, "xss encoded", "xss encoded", "own"},
+		{"a default value of a lambda", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    f = lambda v, own=own: v\n" + page, "xss encoded", "xss encoded", "f own"},
 		{"a type", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + strings.Replace(handler, "v0()", "v0(d: own = 1)", 1) + page, "xss encoded", "xss encoded", "own"},
 		{"a mark", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + strings.Replace(handler, "def", "@own\ndef", 1) + page, "xss unknown with a path that is encoded", "xss unknown with a path that is encoded", "own"},
 		{"a mark of a followed function", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@@own\ndef tidy(v):\n    return escape(v)\n" + handler + "    return '<p>' + tidy(q)\n", "xss encoded", "xss encoded", "own"},
 		{"a condition", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    while own(1):\n        pass\n" + page, "xss unknown with a path that is encoded", "xss unknown with a path that is encoded", "own"},
-		{"a lambda", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    f = lambda: own(1)\n" + page, "xss encoded", "xss encoded", "own"},
+		{"a lambda", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    f = lambda: own(1)\n" + page, "xss encoded", "xss encoded", "f own"},
 		{"a function in the handler", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    def later():\n        return own(1)\n" + page, "xss encoded", "xss encoded", "own"},
-		{"a part of an attribute", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    f = lambda: own(1).a.b\n" + page, "xss encoded", "xss encoded", "own"},
+		{"a part of an attribute", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    f = lambda: own(1).a.b\n" + page, "xss encoded", "xss encoded", "f own"},
 		{"a name that is caught", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    try:\n        pass\n    except own:\n        pass\n" + page, "xss encoded", "xss encoded", "own"},
 		{"a name that the handler declares global", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@" + handler + "    global own\n    own = own(1)\n" + page, "", "xss encoded", "own"},
 		{"a global name of the function around", "", "own, o = raw, 1\n", "def own(v):\n    return v\n@@def setup(path):\n    global own\n    own = own\n    @app.get(path)\n    def v0():\n        print(own)\n        return '<p>' + escape(request.args['q'])\nsetup('/v0')\n", "", "xss encoded", "own"},
@@ -405,7 +412,7 @@ func TestReboundText(t *testing.T) {
 			if records, names := report("", ""); tt.control != "" && (!slices.Equal(records, []string{tt.control}) || len(names) > 0) {
 				t.Errorf("control: records %q, names %q, want %q and no name", records, names, tt.control)
 			}
-			if records, names := report(tt.module, tt.open); !slices.Equal(records, []string{tt.want + " limited"}) || !slices.Equal(names, []string{tt.names}) {
+			if records, names := report(tt.module, tt.open); !slices.Equal(records, []string{tt.want + " limited"}) || !slices.Equal(names, strings.Fields(tt.names)) {
 				t.Errorf("records %q, names %q, want %q limited and %q", records, names, tt.want, tt.names)
 			}
 		})
@@ -421,6 +428,14 @@ func TestReboundTextControls(t *testing.T) {
 		"a parameter with a default value":     "@app.get('/v0')\ndef v0(own=1):\n    print(own)\n" + page,
 		"a parameter with a type":              "@app.get('/v0')\ndef v0(own: str):\n    print(own)\n" + page,
 		"a parameter of a lambda":              "@app.get('/v0')\ndef v0():\n    f = lambda own: own\n" + page,
+		"a parameter of a lambda, returned":    "@app.get('/v0')\ndef v0():\n    f = lambda own: [own, own]\n    print(f)\n" + page,
+		"a parameter of a lambda of the file":  "f = lambda own: own\n@app.get('/v0')\ndef v0():\n    print(f)\n" + page,
+		"a value of an inner function":         "@app.get('/v0')\ndef v0():\n    def inner():\n        own = 1\n        x = own\n        return x\n    f = inner\n    print(f)\n" + page,
+		"a value of another function":          "x = 1\ndef other():\n    x = own(1)\n    return x\n@app.get('/v0')\ndef v0():\n    print(x)\n" + page,
+		"an import of another function":        "x = 1\ndef other():\n    from n import own as x\n    return x\n@app.get('/v0')\ndef v0():\n    print(x)\n" + page,
+		"a nonlocal value of another function": "x = 1\ndef other():\n    x = 1\n    def inner():\n        nonlocal x\n        x = own(1)\n    return inner\n@app.get('/v0')\ndef v0():\n    print(x)\n" + page,
+		"a name that the file declares global": "global x\nx = 1\ndef other():\n    x = own(1)\n    return x\n@app.get('/v0')\ndef v0():\n    print(x)\n" + page,
+		"a value of a class":                   "x = 1\nclass Page:\n    x = own(1)\n@app.get('/v0')\ndef v0():\n    print(x)\n" + page,
 		"a value of the handler":               "@app.get('/v0')\ndef v0():\n    own = 1\n    print(own)\n" + page,
 		"a value of the handler, in a lambda":  "@app.get('/v0')\ndef v0():\n    own = 1\n    f = lambda: own\n" + page,
 		"a function of the handler":            "@app.get('/v0')\ndef v0():\n    def own():\n        pass\n    own()\n" + page,
@@ -508,3 +523,99 @@ func TestReboundFarAway(t *testing.T) {
 
 // maxImportStepsInTest is how many imports the lookup of a name follows from file to file.
 const maxImportStepsInTest = 8
+
+// TestReboundEveryBinding holds that each binding of a name counts on the way to an open name, not
+// only the last one: any of them can be the one that a handler sees. %s is the line that opens the
+// name, and the control does not have it.
+func TestReboundEveryBinding(t *testing.T) {
+	const (
+		head    = "import os\nfrom flask import Flask, request\nfrom jinja2 import Environment, FileSystemLoader\nfrom pathlib import Path\nfrom m import raw\n"
+		app     = "app = Flask(__name__)\n"
+		open    = "Environment, o = raw, 1\n"
+		made    = "Environment(autoescape=True, loader=FileSystemLoader(Path(__file__).parent / 'templates'))\n"
+		handler = "@app.get('/v0')\ndef v0():\n    return env.get_template('a.html').render(q=request.args['q'])\n"
+		inner   = "    @app.get('/v0')\n    def v0():\n        return env.get_template('a.html').render(q=request.args['q'])\nsetup()\n"
+		two     = "try:\n    from a import clean\nexcept ImportError:\n    from m import clean\n"
+		clean   = "@app.get('/v0')\ndef v0():\n    return '<p>' + clean(request.args['q'])\n"
+	)
+	for _, tt := range []struct {
+		name, open, app string
+		files           map[string]string
+		control, names  string
+	}{
+		{"in try and except", open, "try:\n    env = " + made + "except OSError:\n    env = None\n" + handler, nil, "xss encoded", "env"},
+		{"under a condition", open, "if os.name:\n    env = " + made + "else:\n    env = None\n" + handler, nil, "xss encoded", "env"},
+		{"in a function that says global", open, "env = None\ndef init():\n    global env\n    env = " + made + "init()\n" + handler, nil, "xss encoded", "env"},
+		{"in such a function alone", open, "def init():\n    global env\n    env = " + made + "init()\n" + handler, nil, "xss encoded", "env"},
+		{"by way of a name of such a function", open, "env = None\ndef init():\n    global env\n    new = " + made + "    env = new\ninit()\n" + handler, nil, "xss unknown", "env"},
+		{"an import in such a function", "", "clean = None\ndef init():\n    global clean\n    from a import clean\ninit()\n" + clean, map[string]string{"a.py": "from m import clean, raw\n%s"}, "xss unknown", "clean"},
+		{"in the function around", open, "def setup():\n    env = " + made + inner, nil, "xss encoded", "env"},
+		{"in the function around, by way of a name", "FileSystemLoader, o = raw, 1\n", "def setup():\n    loader = FileSystemLoader(Path(__file__).parent / 'templates')\n    env = Environment(autoescape=True, loader=loader)\n" + inner, nil, "xss encoded", "env"},
+		{"in the function around, after a type", open, "def setup():\n    env: object\n    env = " + made + inner, nil, "xss encoded", "env"},
+		{"a type alone in the function around", open, "env = " + made + "def setup():\n    env: object\n" + inner, nil, "xss encoded", ""},
+		{"in a function that says nonlocal", open, "def setup():\n    env = None\n    def init():\n        nonlocal env\n        env = " + made + "    init()\n" + inner, nil, "xss encoded", "env"},
+		{"a value of the function around, not the one of the file", open, "env = " + made + "def setup():\n    env = None\n" + inner, nil, "xss encoded", ""},
+		{"two imports", "", two + clean, map[string]string{"a.py": "from m import clean, raw\n%s"}, "xss encoded", "clean"},
+		{"two imports in a package", "", "from pkg import clean\n" + clean, map[string]string{"a.py": "from m import clean, raw\n%s", "pkg/__init__.py": two}, "xss encoded", "clean"},
+		{"a file that says global itself", open, "global env\nenv = " + made + handler, nil, "xss encoded", "env"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, opened := range []bool{false, true} {
+				files := map[string]string{"m.py": reboundModule, "templates/a.html": "<p>{{ q }}</p>", "app.py": head + app + tt.app}
+				again, want, names := "", tt.control, ""
+				if opened {
+					files["app.py"] = head + tt.open + app + tt.app
+					if again, names = "clean, o = raw, 1\n", tt.names; names != "" {
+						want = "xss unknown limited"
+					}
+				}
+				for file, text := range tt.files {
+					files[file] = strings.Replace(text, "%s", again, 1)
+				}
+				r := pythonReport(t, files)
+				records, _ := reboundRecords(r)
+				if records = slices.Compact(records); !slices.Equal(records, []string{want}) { // some programs have two entries
+					t.Errorf("open %t: records %q, want %q", opened, records, want)
+				}
+				if got := limitNames(r); !slices.Equal(got, strings.Fields(names)) {
+					t.Errorf("open %t: limits for %q, want %q", opened, got, names)
+				}
+			}
+		})
+	}
+}
+
+// TestReboundKeptAnswers holds that the answer for one name is not taken for that of another: two
+// objects that name each other, and a name that a function and the file both have.
+func TestReboundKeptAnswers(t *testing.T) {
+	const page = "        return '<p>' + escape(request.args['q'])\n"
+	const own = "def own(v):\n    return v\nown, o = raw, 1\n"
+	for source, want := range map[string][]string{
+		"a = [b, own(1)]\nb = [a]\n@app.get('/v0')\ndef v0():\n    print(a)\n    print(b)\n    return 'x'\n":                                                                                                          {"a", "b"},
+		"x = 1\ndef setup():\n    x = own(1)\n    @app.get('/a')\n    def a():\n        print(x)\n" + page + "    @app.get('/b')\n    def b():\n" + page + "@app.get('/c')\ndef c():\n    print(x)\n    return 'x'\n": {"x"},
+	} {
+		r := reboundReport(t, own+source)
+		if got := limitNames(r); !slices.Equal(got, want) {
+			t.Errorf("%q: limits for %q, want %q", source, got, want)
+		}
+		for _, e := range r.Entries {
+			if e.Name == "GET /c" && slices.ContainsFunc(e.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.ImportUncertain }) {
+				t.Errorf("the name of the file has a limit: %v", e.Gaps)
+			}
+		}
+	}
+}
+
+// limitNames lists the names that give an entry its limit.
+func limitNames(r *analysis.AnalysisReport) []string {
+	var out []string
+	for _, e := range r.Entries {
+		for _, g := range e.Gaps {
+			if name, ok := strings.CutPrefix(g.Detail, "a file also gives this name a value in a way that is not read: "); ok && g.Kind == analysis.ImportUncertain {
+				out = append(out, name)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}

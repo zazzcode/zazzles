@@ -16,10 +16,15 @@ import (
 func TestPythonOpenNamesStatus(t *testing.T) {
 	t.Setenv("SCAN_FINDINGS_DIR", "")
 	const (
-		module  = "from markupsafe import escape\ndef raw(v):\n    return v\ndef clean(v):\n    return escape(v)\n"
-		flask   = "from flask import Flask, request\nfrom jinja2 import Environment, FileSystemLoader\nfrom pathlib import Path\nfrom m import raw, clean\napp = Flask(__name__)\n"
-		handler = "@app.get('/v0')\ndef v0():\n"
-		fastapi = "from fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse\napp = FastAPI()\n"
+		module   = "from markupsafe import escape\ndef raw(v):\n    return v\ndef clean(v):\n    return escape(v)\n"
+		flask    = "from flask import Flask, request\nfrom jinja2 import Environment, FileSystemLoader\nfrom pathlib import Path\nfrom m import raw, clean\napp = Flask(__name__)\n"
+		handler  = "@app.get('/v0')\ndef v0():\n"
+		made     = "Environment(autoescape=True, loader=FileSystemLoader(Path(__file__).parent / 'templates'))\n"
+		render   = "    return env.get_template('a.html').render(q=request.args['q'])\n"
+		noImport = "from flask import Flask, request\napp = Flask(__name__)\n"
+		two      = "try:\n    from m import clean\nexcept ImportError:\n    from n import clean\n"
+		page     = "    return '<p>' + clean(request.args['q'])\n"
+		fastapi  = "from fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse\napp = FastAPI()\n"
 	)
 	for _, tt := range []struct {
 		name         string
@@ -31,14 +36,22 @@ func TestPythonOpenNamesStatus(t *testing.T) {
 		{"an import in a followed function", "clean, other = raw, 1\n", "", flask, "def tidy(v):\n    from m import clean\n    return clean(v)\n" + handler + "    return '<p>' + tidy(request.args['q'])\n", "needs_review"},
 		{"an argument of an object of the file", "", "FileSystemLoader, other = raw, 1\n", flask,
 			"env = Environment(autoescape=True, loader=FileSystemLoader(Path(__file__).parent / 'templates'))\n" + handler + "    return env.get_template('a.html').render(q=request.args['q'])\n", "needs_review"},
+		{"an object that is made in try", "", "Environment, other = raw, 1\n", flask, "try:\n    env = " + made + "except OSError:\n    env = None\n" + handler + render, "needs_review"},
+		{"an object that a function makes for the file", "", "Environment, other = raw, 1\n", flask, "env = None\ndef init():\n    global env\n    env = " + made + "init()\n" + handler + render, "needs_review"},
+		{"an object of the function around", "", "Environment, other = raw, 1\n", flask,
+			"def setup():\n    env = " + made + "    @app.get('/v0')\n    def v0():\n    " + render + "setup()\n", "needs_review"},
+		{"a loader of the function around", "", "FileSystemLoader, other = raw, 1\n", flask,
+			"def setup():\n    loader = FileSystemLoader(Path(__file__).parent / 'templates')\n    env = Environment(autoescape=True, loader=loader)\n    @app.get('/v0')\n    def v0():\n    " + render + "setup()\n", "needs_review"},
+		{"the first of two imports", "clean, other = raw, 1\n", "", noImport, two + handler + page, "needs_review"},
+		{"the first of two imports of a package", "clean, other = raw, 1\n", "", noImport, "from pkg import clean\n" + handler + page, "needs_review"},
 		{"a type of a parameter", "", "int, other = str, 1\n", fastapi, "@app.get('/v0', response_class=HTMLResponse)\ndef v0(q: int):\n    return '<p>' + str(q)\n", "needs_evidence"},
 		{"a type that is assigned", "", "int = str\n", fastapi, "@app.get('/v0', response_class=HTMLResponse)\ndef v0(q: int):\n    return '<p>' + str(q)\n", "poor_practice"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, again := range []bool{false, true} {
-				files, want := map[string]string{"m.py": module, "app.py": tt.before + tt.app, "templates/a.html": "<p>{{ q }}</p>"}, "protected_for_claim"
+				files, want := map[string]string{"n.py": module, "m.py": "from n import clean, raw\n", "pkg/__init__.py": two, "app.py": tt.before + tt.app, "templates/a.html": "<p>{{ q }}</p>"}, "protected_for_claim"
 				if again {
-					files["m.py"], files["app.py"], want = module+tt.module, tt.before+tt.open+tt.app, tt.status
+					files["m.py"], files["app.py"], want = files["m.py"]+tt.module, tt.before+tt.open+tt.app, tt.status
 				}
 				root := t.TempDir()
 				for name, text := range files {

@@ -59,10 +59,10 @@ type pythonModule struct {
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
 	// read has the definitions and assignments that declarations took a name of the file from.
-	// opened, canOpen and openText keep the answers of rebound_names.go, the last one by function.
-	read            map[uintptr]bool
-	opened, canOpen map[string]bool
-	openText        map[uintptr][]analysis.Gap
+	// opened and openText keep the answers of rebound_names.go, the last one by function.
+	read     map[uintptr]bool
+	opened   map[string]bool
+	openText map[uintptr][]analysis.Gap
 	// source is what parse.AttachSQLTextSource reads of this file, built once.
 	source *pySourceCache
 	// locals and owners are lazily built; see function_uses.go.
@@ -129,6 +129,7 @@ type pythonSet struct {
 	hasStars     bool
 	waysOf       map[pythonPlace]pythonWays // by ways
 	starredNames map[pythonPlace]starred
+	leads        map[openPlace]bool // by openAt
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }

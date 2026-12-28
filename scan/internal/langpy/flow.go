@@ -103,6 +103,7 @@ type pythonFlow struct {
 	invocation    analysis.InvocationContext
 	report        *analysis.AnalysisReport
 	env           map[string]pythonValue
+	settled       map[string]bool // the parameters whose argument is a settled path (settledPath)
 	context       []analysis.Evidence
 	gaps          []analysis.Gap
 	depth         int

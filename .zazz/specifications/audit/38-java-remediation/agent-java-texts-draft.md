@@ -18,7 +18,9 @@ prepared as a marked draft. These sentences contradict it and must not be taken 
 | T4, below the table | With similar rework, take the higher version alone | Both options are prepared, and the migration is marked |
 | T4, rule 3 | A runtime past its end of life comes below the fork | Only when the owner answered "Raise first". Otherwise the raise is marked, and only work that needs it stands on it |
 | T4, rule 5 | Above a number of files, do not build the option | Only once a default size is set. Until then, prepare it and report the size |
-| T3, step 3, and the end of T4 | The Java raise | It also carries the mark "needs your word", and the entry "Runtime raise" can answer it |
+| T3, step 3: the line | Choose the line as the runtime card says | When Audit suggests no line, as for Java before slice 2 of 37h: the lowest supported line that the work needs. The draft says where the line comes from |
+| T3, step 3, and the end of T4: the mark | The Java raise | It also carries the mark "needs your word", and the entry "Runtime raise" can answer it |
+| T4, rule 4 | Without a fork, the migration stands on the common draft like any other layer | It stands there, and without an answer it carries the mark "needs your word" |
 | T6, sentence for `runtimes.md` | Audit has no support dates for Java | Audit states what OpenJDK does with the line (37h, slice 1). It has no dates and no vendor yet |
 
 T4, T5 and the general sentences of T1 and T2 are for every ecosystem. They belong to the initiative `audit-remediation-planner`
@@ -229,7 +231,8 @@ same command and container"; "count tests that did not run as not run".
 
 *Draft, needs the owner's approval. A section of `maven.md`, linked from `strategy.md#select-the-ecosystem`.*
 
-**Missing in step 3:** the mark "needs your word" on the Java raise, and the entry "Runtime raise": [the table at the top](#later-than-these-drafts).
+**Not to be taken over in step 3:** "Choose the line as the runtime card says", when Audit suggests no line. **Missing there:** the mark
+"needs your word" on the Java raise, and the entry "Runtime raise". What holds is in [the table at the top](#later-than-these-drafts).
 
 ````markdown
 ## Why the plan prefers what it prefers
@@ -284,7 +287,7 @@ follows the [cooldown card](cooldown.md).
 ````
 
 **For `stack.md`.** **Not to be taken over:** in rule 3, that a runtime past its end of life "comes below the fork"; in rule 5, "do not
-build it". The last sentence misses the mark and the entry "Runtime raise". What holds is in [the table at the top](#later-than-these-drafts).
+build it". Rule 4 misses the mark on the migration. The last sentence misses the mark and the entry "Runtime raise". What holds is in [the table at the top](#later-than-these-drafts).
 
 ````markdown
 ### Two options with a common layer

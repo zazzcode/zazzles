@@ -7,15 +7,17 @@
 The table [below](#questions-for-the-owner) is of 2026-12-26. "Decisions" is
 [How the owner answers a decision](../../agent/owner-decisions.md). "The series" is the initiative
 `audit-remediation-planner`, on its branch and not merged on that day.
+"Question N of the series" is in the second version of `.zazz/proposals/remediation-plan-for-the-owner.md`, on that branch, under
+"Questions for the owner". The first version, which comes with #734, has other numbers.
 
 | # | State |
 |---:|---|
-| 1 | **Answered: yes, as recommended.** Decision 17, recorded in [37h](../37-java/37h-java-runtime-support.md) |
+| 1 | **Answered: yes, as recommended.** The note at the top of the proposal (#734) records it. The level that a project states is built, in [37h](../37-java/37h-java-runtime-support.md), slice 1. The level that a step needs and the row "raise Java first" are the planner's: 38k |
 | 2 | **Answered, not as recommended.** Decisions, D-1: a forced version is one outside the library's own range, and it is prepared in a marked draft |
 | 3 | Open. Question 3 of the series |
 | 4 | **Answered, not as recommended.** D-1: prepared, with its size, until a default size is set. The size is open |
 | 5 | **Answered, as recommended, with a mark.** D-1 and D-2: prepared as a draft marked "needs your word"; the merge is the word |
-| 6 | **Answered in part, not as recommended.** Where Audit suggests no line: the lowest supported line that the work needs. Where it does, from slice 2 of 37h on: the newest long-term line (37h, D-6) |
+| 6 | **Answered; until slice 2 of 37h not as recommended.** Where Audit suggests no line: the lowest supported line that the work needs. Where it does, from slice 2 of 37h on: the newest long-term line (37h, D-6) |
 | 7 | First half **answered, as recommended: one draft** (D-1). Second half open: the cooldown card still names Option A and Option B |
 | 8 | Open, for gate A |
 | 9 | **Answered, not as recommended:** it was taken up, in 37h, D-3 to D-5: the vendor of the build, and OpenJDK where no vendor is known. Slice 1 has OpenJDK only |

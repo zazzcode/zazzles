@@ -39,13 +39,13 @@ The numbers in the second column are those of its proposed outline, which is not
 
 | Point | What holds | What it replaces below |
 |---|---|---|
-| Forced versions (decision 16) | [How the owner answers a decision](../../agent/owner-decisions.md), D-1. A version is forced when it is outside what the library states that it accepts. A library that names one version and no range is taken to accept that major line. Without an answer, a forced version is prepared and tested in a marked draft of its own, never below work that does not need it | Finding 2; the row "16" under "Waits for the owner"; the forced route in 38d |
+| Forced versions (decision 16) | [How the owner answers a decision](../../agent/owner-decisions.md), D-1. A version is forced when it is outside what the library states that it accepts. A library that names one version and no range is taken to accept that major line. Without an answer, a forced version is prepared and tested in a marked draft of its own, never below work that does not need it | Finding 2; the row "16" under "Waited for the owner"; the forced route in 38d |
 | Runtime raise | The same page. Without an answer the raise is a draft marked "needs your word". Work that needs it stands on it with the same mark, and nothing else does. When Audit suggests no line, it goes to the lowest supported line that the work needs | Finding 6; in 40a, the runtime below the common layer |
 | Migration | The same page. Without an answer both options are prepared, and the migration is marked. No default size is set yet, so a large one is prepared and its size reported | The row "Option B when it is very large"; "Large Option B" in 40a |
 | An unattended run | Nothing waits (D-2). What a merge can decide is prepared as a marked draft | Every "held" or "waits for the owner" that a merge can decide |
 | A younger release that fixes nothing more (decision 19) | The older is taken and the younger named | Nothing: 38l as written |
 | The Java level (decision 17) | In scope. [37h](../37-java/37h-java-runtime-support.md) slice 1 is merged (#803): Audit reads the Java line, also from the compiler plugin, and states what OpenJDK does with it. The vendor of the build and the Java in an image are slices 2 and 3, specified and not built | Finding 7. 38k uses that reading (`audit/internal/parse/maven/javalevel.go`) and adds only the level of the packages that a step brings in |
-| The age of a fix target | [37g](../37-java/37g-maven-fix-target-age.md) is merged (#759). `fix.too_new` is a list | "Waits for #759" in 38c. 38c and 38l read that form |
+| The age of a fix target | [37g](../37-java/37g-maven-fix-target-age.md) is merged (#759). `fix.too_new` is a list | The "Needs" of 38c. 38c and 38l read that form |
 | 38b | `Explain` and `Apply` are on `stage`; they came with 37b (#706) | Nothing: 38b below is the three additions |
 | 38f | Merged (#719): the Agent's `coverage` reads a Maven run, without recommendations | 38f has no row below. 39b builds on it |
 | The plan's pull request | A draft of its own that lists each held decision with the line that answers it (D-3) | 40a, 40b, 39c |

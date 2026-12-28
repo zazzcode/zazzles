@@ -62,14 +62,15 @@ func (g graph) order(members []int) []int {
 	return out
 }
 
-// stack builds the units one after the other, a parent before its children.
+// stack holds the units in reading order. The members of every unit are decided
+// first, and then what it stands on.
 type stack struct {
-	steps  []Step
-	graph  graph
-	units  []Unit
-	parent []int // of each unit, -1 for the first
-	at     []int // the unit of each step, -1 until it has one
-	failed *Open
+	steps []Step
+	graph graph
+	units []Unit
+	holds [][]int // of each unit, its steps
+	floor []int   // of each unit, the lowest that it can stand on, -1 for the first
+	at    []int   // the unit of each step
 }
 
 // stackUnits puts the placed steps into planned pull requests.
@@ -78,7 +79,7 @@ func stackUnits(steps []Step, runtimes []Runtime) ([]Unit, *Open) {
 	if bad != nil {
 		return nil, bad
 	}
-	b := &stack{steps: steps, graph: newGraph(steps), at: slices.Repeat([]int{-1}, len(steps))}
+	b := &stack{steps: steps, graph: newGraph(steps), at: make([]int, len(steps))}
 	above, runtimePlace := b.aboveRuntime()
 	removal := b.removals(above)
 
@@ -116,7 +117,10 @@ func stackUnits(steps []Step, runtimes []Runtime) ([]Unit, *Open) {
 			b.add(Unit{ID: "forced:" + place + ":" + steps[i].ID, Kind: UnitForced, Place: place}, floor, []int{i})
 		}
 	}
-	return b.units, b.failed
+	if bad := b.stand(); bad != nil {
+		return nil, bad
+	}
+	return b.units, nil
 }
 
 // neededRuntime gives the one runtime that steps are known to need, or "".
@@ -159,9 +163,9 @@ func (b *stack) aboveRuntime() ([]bool, string) {
 	// that are linked with a waiting one stand above the runtime with it.
 	for again := true; again; {
 		again = false
-		for i, needs := range b.graph.needs {
-			for _, j := range needs {
-				if b.steps[i].Place == b.steps[j].Place && b.steps[i].Place != PlaceCommon && above[i] != above[j] {
+		for i, all := range b.graph.all {
+			for j, needs := range all {
+				if needs && b.steps[i].Place == b.steps[j].Place && b.steps[i].Place != PlaceCommon && above[i] != above[j] {
 					above[i], above[j], again = true, true, true
 				}
 			}
@@ -201,18 +205,117 @@ func (b *stack) addRuntime(id, place string, floor int) int {
 	return b.add(Unit{ID: "runtime:" + id, Kind: UnitRuntime, Place: place, Runtime: id}, floor, nil)
 }
 
-// add puts a unit on the highest of the units that must be below it, with the
-// marks of that one and its own.
+// add puts a unit after the others and gives its position.
 func (b *stack) add(u Unit, floor int, members []int) int {
-	parent := floor
-	if floor >= 0 {
-		parent = b.highest(append(b.mustBeBelow(members), floor), members)
-		u.Parent = b.units[parent].ID
-	}
-	u.Steps, u.NeedsWord = []string{}, []string{}
+	u.Steps = []string{}
 	for _, i := range members {
 		u.Steps = append(u.Steps, b.steps[i].ID)
 		b.at[i] = len(b.units)
+	}
+	b.units = append(b.units, u)
+	b.holds = append(b.holds, members)
+	b.floor = append(b.floor, floor)
+	return len(b.units) - 1
+}
+
+// stand gives each unit its parent and its marks. A unit stands on the highest
+// of its floor, the units that its steps need, and the units that the forced
+// versions above it need. Every question is asked of all that a step needs, also
+// through others: how a plan spells its needs decides nothing.
+func (b *stack) stand() *Open {
+	needed := make([][]int, len(b.steps))
+	for i := range b.steps {
+		needed[i] = b.unitsNeeded(i)
+	}
+	lines := b.belowForced(needed)
+	parent := make([]int, len(b.units))
+	for u := range b.units {
+		below := []int{b.floor[u]}
+		// Only a unit that comes earlier in the reading order can be below.
+		earlier := func(units []int) {
+			for _, v := range units {
+				if v < u {
+					below = append(below, v)
+				}
+			}
+		}
+		for _, i := range b.holds[u] {
+			earlier(needed[i])
+			if x, y, apart := twoLines(below, parent); apart {
+				return failed(CheckUnits, fmt.Sprintf("%s needs units %s and %s, and neither stands on the other",
+					label(b.steps[i]), b.units[x].ID, b.units[y].ID))
+			}
+		}
+		for f, line := range lines {
+			if b.at[f] == u || slices.Contains(line, u) {
+				earlier(line)
+			}
+		}
+		parent[u] = slices.Max(below)
+		b.mark(u, parent[u])
+	}
+	return nil
+}
+
+// belowForced lists for each step the units of ordinary steps before its own
+// that share a line with it: those that the forced versions above it need, and
+// for a forced version also those that it needs itself. A forced version stands
+// on one unit only, so all that is below it has to stand in one line. A later
+// unit cannot be below the step: it may belong to the other option.
+func (b *stack) belowForced(needed [][]int) [][]int {
+	lines := make([][]int, len(b.steps))
+	for f, s := range b.steps {
+		if !isForced(s) {
+			continue
+		}
+		for g := range b.steps {
+			if f != g && !b.graph.all[f][g] {
+				continue
+			}
+			for _, u := range needed[f] {
+				if u < b.at[g] && b.units[u].Kind != UnitForced && !slices.Contains(lines[g], u) {
+					lines[g] = append(lines[g], u)
+				}
+			}
+		}
+	}
+	return lines
+}
+
+// unitsNeeded lists the units of all that a step needs. Nothing stands on a
+// forced version but another one that needs it.
+func (b *stack) unitsNeeded(i int) []int {
+	var out []int
+	for j, needs := range b.graph.all[i] {
+		if needs && (isForced(b.steps[i]) || !isForced(b.steps[j])) {
+			out = append(out, b.at[j])
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// twoLines finds two of the units that do not stand on each other. A unit comes
+// after all that it stands on, so the last one is the highest.
+func twoLines(units, parent []int) (one, other int, apart bool) {
+	top := slices.Max(units)
+	chain := map[int]bool{}
+	for u := top; u >= 0; u = parent[u] {
+		chain[u] = true
+	}
+	off := slices.IndexFunc(units, func(u int) bool { return u >= 0 && !chain[u] })
+	if off < 0 {
+		return 0, 0, false
+	}
+	return units[off], top, true
+}
+
+// mark names the parent of a unit, and gives it the marks of that one and its own.
+func (b *stack) mark(at, parent int) {
+	u := &b.units[at]
+	u.NeedsWord = []string{}
+	if parent >= 0 {
+		u.Parent = b.units[parent].ID
 	}
 	own := map[string]bool{
 		WordRuntime:       u.Kind == UnitRuntime,
@@ -224,51 +327,4 @@ func (b *stack) add(u Unit, floor int, members []int) int {
 			u.NeedsWord = append(u.NeedsWord, word)
 		}
 	}
-	b.units = append(b.units, u)
-	b.parent = append(b.parent, parent)
-	return len(b.units) - 1
-}
-
-// mustBeBelow lists the units that the steps need, and those that the forced
-// versions above them need. A forced version stands on one unit only, so what
-// it needs has to stand in one line. Only a unit that is there already can be
-// below, and nothing stands on a forced version but another one that needs it.
-func (b *stack) mustBeBelow(members []int) []int {
-	var below []int
-	for _, i := range members {
-		for _, need := range b.graph.needs[i] {
-			if at := b.at[need]; at >= 0 && (isForced(b.steps[i]) || b.units[at].Kind != UnitForced) {
-				below = append(below, at)
-			}
-		}
-		for f, s := range b.steps {
-			if !isForced(s) || !b.graph.all[f][i] {
-				continue
-			}
-			for _, need := range b.graph.needs[f] {
-				if at := b.at[need]; at >= 0 && b.units[at].Kind != UnitForced {
-					below = append(below, at)
-				}
-			}
-		}
-	}
-	return below
-}
-
-// highest gives the unit that stands on all the others. Without one the steps
-// need two units that do not stand on each other.
-func (b *stack) highest(units, members []int) int {
-	// A unit is added after all that it stands on, so the last one is the highest.
-	top := slices.Max(units)
-	chain := map[int]bool{}
-	for u := top; u >= 0; u = b.parent[u] {
-		chain[u] = true
-	}
-	for _, u := range units {
-		if !chain[u] && b.failed == nil {
-			b.failed = failed(CheckUnits, fmt.Sprintf("%s needs units %s and %s, and neither stands on the other",
-				label(b.steps[members[0]]), b.units[u].ID, b.units[top].ID))
-		}
-	}
-	return top
 }

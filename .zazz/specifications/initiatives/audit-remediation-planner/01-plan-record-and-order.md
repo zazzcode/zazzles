@@ -121,7 +121,7 @@ fixtures.
 |---|---|---|
 | `internal/remediationplan/record.go` | New | The types of [D-1](#d-1--the-record) and the closed sets |
 | `internal/remediationplan/build.go`, `check.go`, `place.go`, `units.go` | New | The function of [D-3](#d-3--the-one-function) |
-| `internal/remediationplan/build_test.go`, `place_test.go` | New | Rows 1 to 8, the five records, the rules |
+| `internal/remediationplan/build_test.go`, `check_test.go`, `place_test.go`, `units_test.go` | New | Rows 1 to 8, the five records, the rules: the input in `check_test.go`, the units in `units_test.go` |
 | `internal/remediationplan/testdata/` | New | F1, F2, M1, M2, N, and the draft schema |
 | `audit/internal/plansteps/plansteps.go`, `rows.go`, `actions.go` | New | [D-4](#d-4--from-audits-data-to-steps) |
 | `audit/internal/plansteps/plansteps_test.go`, `rows_test.go`, `step_facts_test.go`, `samples_test.go`, `testdata/` | New | The adapter's rules, in one file each for a project as a whole, for how rows become steps, and for the line, runtime and forced version of a step; the saved samples |
@@ -359,6 +359,24 @@ needs two units that do not stand on each other; and an ordinary step that needs
 the adapter gives no step the need of a forced version. The owner's contract allows such an upgrade on a forced version;
 the rule for it comes with the first planner that can give one. A branch can stand on one other branch only.
 
+**The second form, when forced versions need each other.** What a forced version needs is asked through every other step, so
+a need that already follows from others changes nothing. A project is refused with `units`, whichever way its needs are
+written, when a forced version `f` needs a forced version `g` and also has to stand on a unit on which `g` cannot stand:
+
+- `f` waits for the runtime and needs no ordinary step that waits, and `g` does not wait. R6 puts below `g` what `f` *needs*,
+  and the raise is the floor of `f`, not a step that it needs.
+- `f` belongs to an option and has to stand on one of its units or on the raise, and `g` is common. A common unit comes
+  before the units of the options and never stands on one.
+- `f` needs two forced versions, and neither needs the other (R8).
+
+The `look` names `f`, the step that needs both.
+
+**A second plan that disagrees about a common step.** A step that would be common, with the same edits in both plans, but with
+another `forced`, another runtime state or another runtime, is refused with `input`. The `look` names the step and both
+values. *Why:* a common step has one set of facts, so one of the two would be lost, and with it perhaps the mark of a forced
+version. As in R4, a planner that gives both has not decided it. Specification 07, the first planner that gives a second plan,
+says what holds. A step that stands in each option keeps the facts of each.
+
 *Tried on 2026-12-28* (fixer of review pass 1, model: Opus): R3, R4, R6 and the second sentence of R12 in a copy of the
 sketch. Of 100,000 random plans of one to six steps, every refused one had one of these limits. Without the new sentence
 of R6, plans without any of them were refused too. The seven saved plans give the same units as before. The script is in
@@ -368,6 +386,19 @@ of R6, plans without any of them were refused too. The seven saved plans give th
 same copy. 200,000 random seeds, half of them with an evaluated Option A, in which no step needs a forced version: only the
 refusal of R4 is left. Without the rule 1,536 plans were refused as "two units", although each has a place. The seven saved
 plans keep their units, byte for byte. The scripts are in `pass2/scripts-specs/` beside the folder above.
+
+*Tried a third time on 2026-12-28,* on the built package (fixer of the pull request's review pass 1, model: Opus), against a
+model of R5 to R8 that its reviewer wrote separately. The model got one correction: a forced version comes after the forced
+versions that it needs, whatever the planner's order. 200,000 random plans of one to six steps, half with a given Option A, in
+which forced versions may need forced versions. The code before the repair refused 34 plans that the model places; asking for
+all needs in place of the direct ones left 3 of another set of 200,000. The function now decides the members of every unit
+first and then derives each parent from all needs. On two seeds, and on two more sets of 200,000 in which no step needs a
+forced version, it places and refuses the same plans as the model, with the same parents: no difference in 800,000, apart from
+those that R4 refuses before. For another 200,000 plans the needs were written in two other ways, 123,277 times with a need
+more that already follows: every result had the same bytes, but for the needs themselves. Before the repair 13,026 differed. A
+search over every possible tree finds one for some of the refused plans, by putting `g` on a unit that R6 does not name for it.
+The seven saved plans and the five hand records keep their bytes. The scripts are in
+`<container>/_test-findings/audit-remediation-planner/slice-01/fix-2a/`.
 
 **Why these rules.** They follow from one sentence of
 [D-2 of the owner's decisions](../../agent/owner-decisions.md#the-order-of-the-three-ways-d-2): nothing stands on a
@@ -955,3 +986,19 @@ verifier). No rule R1 to R14, no field and no word of a closed set changed. V-1 
 | V-6 | D-2 | What the `look` of a refusal by `Build` names | A sum named no place, and a step no file |
 | V-7 | D-4, from rows | None here. The file and the name of another edited declaration come from its row; the ID is read only when that row is missing | A name can hold a colon |
 | V-8 | 3 | Two more test files, `rows_test.go` and `step_facts_test.go`. The tests were moved unchanged | `plansteps_test.go` had 908 lines |
+
+**2026-12-28, review pass 1 of the pull request** (two reviewers, model: Opus; repaired by fixers, model: Opus, that are neither
+builders, verifier, earlier fixers nor reviewers). No rule R1 to R14, no field and no word of a closed set changed. The number
+is that of the finding. "Reading" is what the code does and this page did not say.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 1a-1 | D-3, R6, limits, "Tried" | The members of every unit are decided first, then what it stands on, and both from all needs, direct or through others. The limits name the forms that stay refused. The `look` names the step whose need cannot be met | A plan was refused or placed depending on whether a need that already follows was written. It was the fourth finding about what a unit stands on, so the approach changed and not the one form |
+| 1a-2 | D-3, limits | A step that would be common, with the same edits and another `forced`, runtime state or runtime in the two plans, is refused with `input` (the lead's choice, for the owner to confirm with this pull request) | It took Option B's value without a word, so a forced version could lose its mark |
+| 1a-3 | R1, R3, R6, R13 | None here. Cases in `TestCommonNeedsEveryEdit`, `TestRuntimeStandsBelowWhatNeedsIt`, `TestBuildRefusesInput`, `TestNoOrderedPlanSaysWhy` and `TestTwoPlansWriteOneValue` | These clauses could be switched off without a failing test |
+| 1a, reading | R5 | A removal that needs anything but other removals stands with the ordinary steps, or above the raise when it waits, and not with the removals | What it needs has to be below it |
+| 1a, reading | R3 | A common step gets the needs of both plans | Both plans must find below it what they need for it |
+| 1a, reading | R1, D-1 | A `change` with the line `no_value` is accepted | D-4 gives it to a child that a manifest also declares: the parent's range chose the version, and the child's own move says whether it crosses a line. A refusal would cost such a project its plan |
+| 1a, reading | R1, D-1 | A removal with an `after`, a `target` or another line than `no_value` is refused. No planner gives one | By D-1 `after` is the text that is written, `target` the release, and `no_value` stands when a step writes none. A removal writes none |
+
+<!-- fixer 2b appends the rows of 1b here, to the table above -->

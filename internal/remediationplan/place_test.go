@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -32,6 +31,15 @@ func TestCommonNeedsEveryEdit(t *testing.T) {
 	// One edit more is another step.
 	p = planned(t, withOptionA(project(step("base", writes(base, tools("1.4.0"))), last), step("base", writes(base))))
 	wantPlaces(t, p, "base option_b", "last option_b", "base option_a")
+	p = planned(t, withOptionA(project(step("base", writes(base)), last), step("base", writes(base, tools("1.4.0")))))
+	wantPlaces(t, p, "base option_b", "last option_b", "base option_a")
+
+	// child needs base in one of the two plans only. It is common in neither case.
+	own := func(to string) Step { return step("base", writes(tools(to))) }
+	p = planned(t, withOptionA(project(step("child"), own("1.4.0")), step("child", needs("base")), own("1.3.9")))
+	wantPlaces(t, p, "child option_b", "base option_b", "child option_a", "base option_a")
+	p = planned(t, withOptionA(project(step("child", needs("base")), own("1.4.0")), step("child"), own("1.3.9")))
+	wantPlaces(t, p, "child option_b", "base option_b", "child option_a", "base option_a")
 
 	// A step that both plans hold alike follows what it needs into the options, also through another step.
 	a := []Step{step("base", writes(tools("1.3.9"))), step("child", needs("base")), step("grandchild", needs("child")), step("alone")}
@@ -51,6 +59,48 @@ func TestCommonNeedsEveryEdit(t *testing.T) {
 	}
 	if s := common[1]; s.ID != "base" || s.Place != PlaceCommon || len(s.Edits) != 2 || s.Edits[0] == s.Edits[1] || len(s.Commands) != 0 {
 		t.Errorf("two edits and no command: %+v", s)
+	}
+}
+
+// A common step has one set of facts. A planner whose plans differ about one has not decided it.
+func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
+	motor := engine()
+	motor.ID, motor.Name = "motor", "motor"
+	both := func(a, b func(*Step)) ProjectInput {
+		in := withEngine(withOptionA(project(step("p", b), step("own", leaves)), step("p", a)))
+		in.Runtimes = append(in.Runtimes, motor)
+		return in
+	}
+	same := func(*Step) {}
+	onMotor := func(s *Step) { waits(s); s.Runtime.Runtime = "motor" }
+	notKnown := func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }
+	for _, tc := range []struct {
+		name string
+		a, b func(*Step)
+		look string
+	}{
+		{"forced in Option A only", forced, same, `forced is "yes" in Option A and "no" in Option B`},
+		{"forced in Option B only", same, forced, `forced is "no" in Option A and "yes" in Option B`},
+		{"not known in Option A", notKnown, forced, `forced is "not_known" in Option A and "yes" in Option B`},
+		{"waits in Option A only", waits, same, `runtime is "needed engine" in Option A and "met" in Option B`},
+		{"waits in Option B only", same, waits, `runtime is "met" in Option A and "needed engine" in Option B`},
+		{"waits for another runtime", onMotor, waits, `runtime is "needed motor" in Option A and "needed engine" in Option B`},
+	} {
+		t.Log(tc.name)
+		refused(t, both(tc.a, tc.b), CheckInput, "step p of row of p (wanted.txt): both plans write the same, and "+tc.look)
+	}
+	for _, change := range []func(*Step){same, forced, waits, notKnown} {
+		wantPlaces(t, planned(t, both(change, change)), "p common", "own option_b")
+	}
+
+	// A step with one set of edits that stands in each option keeps the facts of each.
+	q := func(to string) Step {
+		return step("q", writes(Edit{File: "wanted.txt", Value: "q", Before: "1.0.0", After: to, Target: to}))
+	}
+	p := planned(t, withOptionA(project(step("p", needs("q")), q("2.0.0")), step("p", needs("q"), forced), q("1.0.9")))
+	wantPlaces(t, p, "p option_b", "q option_b", "p option_a", "q option_a")
+	if p.Steps[0].Forced != ForcedNo || p.Steps[2].Forced != ForcedYes {
+		t.Errorf("forced %s and %s", p.Steps[0].Forced, p.Steps[2].Forced)
 	}
 }
 
@@ -185,221 +235,6 @@ func TestShapeAgreesWithPlaces(t *testing.T) {
 	}
 }
 
-func TestUnitsStandInOrder(t *testing.T) {
-	gone := step("gone", removes)
-	p := planned(t, withOptionA(project(step("b", leaves), step("a"), gone), gone, step("a"), step("c")))
-	wantTree(t, p, "tests", "removals on tests: gone", "common on removals: a", "option_a on common: c", "option_b on common: b [migration]")
-	if u := p.Units[0]; u.Kind != UnitTests || u.Place != PlaceCommon || u.Parent != "" {
-		t.Errorf("the first unit is %+v", u)
-	}
-
-	// An empty unit is left out, and the next stands on what is below.
-	p = planned(t, project(step("b", leaves), gone))
-	wantTree(t, p, "tests", "removals on tests: gone", "option_b on removals: b [migration]")
-	p = planned(t, project(step("b", leaves)))
-	wantTree(t, p, "tests", "option_b on tests: b [migration]")
-
-	// Every kind of unit, in reading order.
-	beside := engine()
-	beside.ID, beside.Name = "motor", "motor"
-	in := withEngine(withOptionA(
-		project(gone, step("a"), step("c", waits), step("f", forced), step("b", leaves), step("bw", leaves, waits), step("bf", leaves, forced)),
-		gone, step("a"), step("c", waits), step("f", forced), step("x"), step("xw", waits), step("xf", forced)))
-	in.Runtimes = append(in.Runtimes, beside)
-	wantTree(t, planned(t, in),
-		"tests",
-		"removals on tests: gone",
-		"runtime:motor on removals [runtime]",
-		"common on removals: a",
-		"runtime:engine on common [runtime]",
-		"common-on-runtime on runtime:engine: c [runtime]",
-		"forced:common:f on common: f [forced_version]",
-		"option_a on common: x",
-		"option_a-on-runtime on runtime:engine: xw [runtime]",
-		"forced:option_a:xf on option_a: xf [forced_version]",
-		"option_b on common: b [migration]",
-		"option_b-on-runtime on runtime:engine: bw [runtime migration]",
-		"forced:option_b:bf on option_b: bf [forced_version migration]")
-
-	// A removal stands with the removals only when all that it needs does.
-	p = planned(t, project(step("old", removes, needs("new")), step("new"), step("older", removes), step("oldest", removes, needs("older"))))
-	wantTree(t, p, "tests", "removals on tests: older oldest", "common on removals: new old")
-	p = planned(t, withEngine(project(step("old", removes, waits), step("own", leaves))))
-	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: old [runtime]", "option_b on tests: own [migration]")
-	p = planned(t, withOptionA(project(step("own", removes)), step("a")))
-	wantTree(t, p, "tests", "option_a on tests: a", "option_b on tests: own [migration]")
-}
-
-func TestRuntimeStandsBelowWhatNeedsIt(t *testing.T) {
-	// The hand record: the raise stands on Option B, and only the step that needs it stands on it.
-	wantTree(t, rebuilt(t, "F1").Projects[0], "tests", "common on tests: pdf base", "option_a on common: platform",
-		"option_b on common: mail [migration]", "runtime:engine on option_b [runtime migration]",
-		"option_b-on-runtime on runtime:engine: platform [runtime migration]")
-
-	// A step that needs a waiting one waits too, whatever its own runtime is.
-	p := planned(t, withEngine(project(step("a"), step("w", waits), step("child", needs("w")), step("b", leaves))))
-	wantTree(t, p, "tests", "common on tests: a", "runtime:engine on common [runtime]",
-		"common-on-runtime on runtime:engine: w child [runtime]", "option_b on common: b [migration]")
-
-	// Two parts wait, so the raise stands on the common trunk. r1 takes a along, and r2 goes with a.
-	p = planned(t, withEngine(project(step("c", waits), step("a", leaves), step("r1", needs("a"), waits), step("r2", needs("a")), step("free", leaves))))
-	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
-		"option_b on tests: free [migration]", "option_b-on-runtime on runtime:engine: a r1 r2 [runtime migration]")
-
-	// p differs in the two options and needs the waiting c: each option's unit stands on c's.
-	x := func(to string) func(*Step) {
-		return writes(Edit{File: "wanted.txt", Value: "p", Before: "1.0.0", After: to, Target: to})
-	}
-	p = planned(t, withEngine(withOptionA(
-		project(step("c", waits), step("p", needs("c"), leaves, x("2.0.0"))),
-		step("c", waits), step("p", needs("c"), x("1.0.9")))))
-	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
-		"option_a-on-runtime on common-on-runtime: p [runtime]", "option_b-on-runtime on common-on-runtime: p [runtime migration]")
-
-	// f needs two waiting units. They stand on each other, so that f can stand on both.
-	p = planned(t, withEngine(project(step("c", waits), step("a", leaves, waits), step("f", forced, leaves, needs("c", "a")))))
-	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
-		"option_b-on-runtime on common-on-runtime: a [runtime migration]",
-		"forced:option_b:f on option_b-on-runtime: f [runtime forced_version migration]")
-
-	// Without that forced version the option stands directly on the raise.
-	p = planned(t, withEngine(project(step("c", waits), step("a", leaves, waits))))
-	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
-		"option_b-on-runtime on runtime:engine: a [runtime migration]")
-
-	// A forced version waits as well. All ordinary steps of Option B wait here, and g does not.
-	p = planned(t, withEngine(project(step("a"), step("b", leaves, waits), step("f", forced, leaves, waits), step("g", forced, leaves))))
-	wantTree(t, p, "tests", "common on tests: a", "runtime:engine on common [runtime]",
-		"option_b-on-runtime on runtime:engine: b [runtime migration]",
-		"forced:option_b:f on runtime:engine: f [runtime forced_version]", "forced:option_b:g on common: g [forced_version]")
-}
-
-func TestUnneededRuntimeStandsBeside(t *testing.T) {
-	r := rebuilt(t, "M2").Projects[0]
-	wantTree(t, r, "tests", "runtime:engine on tests [runtime]", "option_b on tests: store [migration]")
-	if rt := r.Runtimes[0]; rt.Change != ChangeBuild || rt.Line != rt.TargetLine || rt.LineStatus != StatusSupported ||
-		rt.PublisherStatus != StatusEOL || rt.Publisher == rt.TargetPublisher {
-		t.Errorf("the runtime keeps its line and changes its publisher: %+v", rt)
-	}
-
-	// A need that is not verified puts no runtime below a step.
-	notVerified := func(s *Step) {
-		s.Runtime = StepRuntime{State: RuntimeNotVerified}
-		s.Open = []Open{{"runtime", ReasonRuntimeNotStated, "row of engine"}}
-	}
-	p := planned(t, withEngine(project(step("gone", removes), step("a", notVerified), step("b", leaves, notVerified))))
-	wantTree(t, p, "tests", "removals on tests: gone", "runtime:engine on removals [runtime]", "common on removals: a", "option_b on common: b [migration]")
-
-	refusedRuntimes := withEngine(project(step("a", waits), step("b", func(s *Step) { waits(s); s.Runtime.Runtime = "motor" })))
-	motor := engine()
-	motor.ID, motor.Name = "motor", "motor"
-	refusedRuntimes.Runtimes = append(refusedRuntimes.Runtimes, motor)
-	refused(t, refusedRuntimes, CheckRuntime, "motor")
-}
-
-func TestForcedVersionsStandApart(t *testing.T) {
-	notRead := func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }
-	p := planned(t, project(step("a"), step("f", forced), step("n", notRead), step("b", leaves), step("g", forced, leaves)))
-	wantTree(t, p, "tests", "common on tests: a", "forced:common:f on common: f [forced_version]", "forced:common:n on common: n [forced_version]",
-		"option_b on common: b [migration]", "forced:option_b:g on option_b: g [forced_version migration]")
-	if !slices.Equal([]int{*p.Parts[0].Clears.Value, *p.Parts[0].ForcedClears.Value}, []int{1, 2}) {
-		t.Errorf("counted apart: %+v", p.Parts[0])
-	}
-
-	// One that is not known does not count for the shape. It makes no migration, and an ordinary one does.
-	p = planned(t, project(step("a"), step("n", notRead, leaves)))
-	wantTree(t, p, "tests", "common on tests: a", "forced:common:n on common: n [forced_version]")
-	if p.Shape != ShapeOneStack {
-		t.Errorf("shape %s", p.Shape)
-	}
-	if p = planned(t, project(step("a"), step("n", leaves))); p.Shape != ShapeMigrationOnTop {
-		t.Errorf("shape %s", p.Shape)
-	}
-
-	// Only a forced version that needs it stands on another one, also when the planner names it first.
-	p = planned(t, project(step("a"), step("g", forced, needs("f")), step("f", forced), step("h", forced)))
-	wantTree(t, p, "tests", "common on tests: a", "forced:common:f on common: f [forced_version]",
-		"forced:common:g on forced:common:f: g [forced_version]", "forced:common:h on common: h [forced_version]")
-	refused(t, project(step("f", forced), step("g", forced), step("h", forced, needs("f", "g"))), CheckUnits, "step h")
-}
-
-func TestMarksAreInherited(t *testing.T) {
-	// f stands on Option B's raise and on what waits for it, so it has all three marks.
-	p := planned(t, withEngine(project(step("a"), step("b", leaves, waits), step("f", forced, needs("b")))))
-	wantTree(t, p, "tests", "common on tests: a", "runtime:engine on common [runtime]",
-		"option_b-on-runtime on runtime:engine: b [runtime migration]",
-		"forced:option_b:f on option_b-on-runtime: f [runtime forced_version migration]")
-
-	// A forced version of Option B that stands on no unit of Option B has no mark for a migration.
-	p = planned(t, withEngine(project(step("a"), step("b", leaves, waits), step("f", forced, leaves))))
-	wantTree(t, p, "tests", "common on tests: a", "runtime:engine on common [runtime]",
-		"option_b-on-runtime on runtime:engine: b [runtime migration]", "forced:option_b:f on common: f [forced_version]")
-
-	// Option A crosses no line and needs no word.
-	p = planned(t, withOptionA(project(step("b", leaves)), step("a"), step("f", forced)))
-	wantTree(t, p, "tests", "option_a on tests: a", "forced:option_a:f on option_a: f [forced_version]", "option_b on tests: b [migration]")
-}
-
-func TestStepFollowsWhatItNeeds(t *testing.T) {
-	order := func(steps ...Step) []string { return planned(t, project(steps...)).Units[1].Steps }
-	for _, tc := range []struct {
-		name  string
-		steps []Step
-		want  []string
-	}{
-		{"the planner's order", []Step{step("c"), step("a"), step("b")}, []string{"c", "a", "b"}},
-		{"only the step that needs another moves", []Step{step("r", needs("u")), step("x"), step("u"), step("y")}, []string{"x", "u", "r", "y"}},
-		{"through another step", []Step{step("a", needs("b")), step("b", needs("c")), step("c")}, []string{"c", "b", "a"}},
-		{"steps that need each other", []Step{step("b", needs("a")), step("a", needs("b")), step("c")}, []string{"b", "a", "c"}},
-		{"and one of them needs a third", []Step{step("a", needs("b")), step("b", needs("a", "c")), step("c")}, []string{"c", "a", "b"}},
-	} {
-		if got := order(tc.steps...); !slices.Equal(got, tc.want) {
-			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
-		}
-	}
-	// The record keeps the order in which the planner gave the steps.
-	web := rebuilt(t, "M1").Projects[1]
-	if web.Steps[1].ID != "row-2/parser" || web.Steps[3].ID != "row-3" || !slices.Equal(web.Units[4].Steps, []string{"row-3", "row-2/parser"}) {
-		t.Errorf("steps %v, unit %v", places(web), web.Units[4])
-	}
-
-	// A common step follows what either of the two plans needs for it.
-	p := planned(t, withOptionA(project(step("r"), step("u"), step("b", leaves)), step("u"), step("r", needs("u"))))
-	wantTree(t, p, "tests", "common on tests: u r", "option_b on common: b [migration]")
-}
-
-func TestNeedsAreBelow(t *testing.T) {
-	p := planned(t, withEngine(project(step("c", waits), step("a", leaves), step("r1", needs("a"), waits), step("r2", needs("a")))))
-	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
-		"option_b-on-runtime on runtime:engine: a r1 r2 [runtime migration]")
-	if bad := checkUnits(p.Steps, p.Units); bad != nil {
-		t.Fatalf("%+v", *bad)
-	}
-	apart := slices.Clone(p.Units)
-	apart[3].Steps = []string{"a", "r1"}
-	apart = append(apart, Unit{ID: "option_b", Kind: UnitSteps, Place: PlaceOptionB, Parent: "tests", Steps: []string{"r2"}})
-	if bad := checkUnits(p.Steps, apart); bad == nil || bad.About != CheckNeeds || !strings.Contains(bad.Look, "step r2") {
-		t.Errorf("r2 beside what it needs: %+v", bad)
-	}
-	before := slices.Clone(p.Units)
-	before[3].Steps = []string{"r1", "a", "r2"}
-	if bad := checkUnits(p.Steps, before); bad == nil || bad.About != CheckNeeds || !strings.Contains(bad.Look, "step r1") {
-		t.Errorf("r1 before what it needs: %+v", bad)
-	}
-
-	// Steps that need each other stand in one unit, in any order.
-	p = planned(t, project(step("a", needs("b")), step("b", needs("a"))))
-	split := []Unit{p.Units[0], {ID: "x", Place: PlaceCommon, Parent: "tests", Steps: []string{"a"}}, {ID: "y", Place: PlaceCommon, Parent: "x", Steps: []string{"b"}}}
-	if bad := checkUnits(p.Steps, split); bad == nil || bad.About != CheckNeeds {
-		t.Errorf("steps that need each other in two units: %+v", bad)
-	}
-
-	// An ordinary step cannot stand on a forced version, not even one of the common trunk.
-	refused(t, project(step("f", forced), step("a", needs("f"))), CheckNeeds, "step f")
-	refused(t, project(step("a"), step("f", forced), step("b", leaves, needs("f"))), CheckNeeds, "step b")
-	refused(t, withEngine(project(step("f", forced, waits), step("b", leaves, needs("f")))), CheckNeeds, "step b")
-}
-
 func TestTwoPlansWriteOneValue(t *testing.T) {
 	for name, want := range map[string]struct{ parent, file, value string }{
 		"F1": {"common", "billing/versions.toml", "platform.version"},
@@ -446,6 +281,14 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 		}
 	}
 
+	// A value whose file nobody read cannot be told to be the same one.
+	noFile := says("edits.file", ReasonValueNotRead)
+	p := planned(t, withOptionA(project(step("x", writes(edit("", "x", "2.0.0", "2.0.0")), leaves, noFile)),
+		step("x", writes(edit("", "x", "1.1.0", "1.1.0")), noFile)))
+	if p.Shape != ShapeFork || len(p.WrittenByBoth) != 0 {
+		t.Errorf("without a file: shape %s, %v", p.Shape, p.WrittenByBoth)
+	}
+
 	// Sorted by file and then value, each once, and never a value of a common step.
 	both := func(after string) []Step {
 		return []Step{
@@ -454,7 +297,7 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 			step("y", writes(edit("f", "z", after+"-y", after+"-y"))),
 		}
 	}
-	p := planned(t, withOptionA(project(both("2")...), both("1")...))
+	p = planned(t, withOptionA(project(both("2")...), both("1")...))
 	if want := []Value{{"f", "z"}, {"g", "a"}, {"g", "b"}}; !slices.Equal(p.WrittenByBoth, want) {
 		t.Errorf("%v, want %v", p.WrittenByBoth, want)
 	}

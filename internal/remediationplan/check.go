@@ -1,6 +1,7 @@
 package remediationplan
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 )
@@ -145,10 +146,16 @@ func stepProblem(in ProjectInput, s Step) string {
 		return "it has no edit"
 	}
 	writes := s.Kind != KindRemove
+	if !writes && s.Line != LineNoValue {
+		return fmt.Sprintf("it is a removal, and its line is %q", s.Line)
+	}
 	var file, before, after, target, moves, moveLine bool
 	for _, e := range s.Edits {
 		if e.Value == "" || e.Absent && e.Before != "" {
 			return fmt.Sprintf("its edit of %q names no value, or a text for a value that is not there", e.Value)
+		}
+		if !writes && (e.After != "" || e.Target != "") {
+			return fmt.Sprintf("it is a removal, and its edit of %q writes %q", e.Value, cmp.Or(e.After, e.Target))
 		}
 		file = file || e.File == ""
 		before = before || !e.Absent && e.Before == ""
@@ -299,20 +306,27 @@ func checkUnits(steps []Step, units []Unit) *Open {
 			at[i] = spot{u, position}
 		}
 	}
+	var all []int
 	for i, s := range steps {
 		if at[i].unit < 0 {
 			return failed(CheckBalance, label(s)+" stands in no unit")
 		}
+		all = append(all, i)
 	}
-	for i, s := range steps {
-		for _, need := range g.needs[i] {
+	// The steps that a step needs are asked first, so the one that is named is the
+	// one whose own need is not met.
+	for _, i := range g.order(all) {
+		for need, needs := range g.all[i] {
+			if !needs {
+				continue
+			}
 			above, below := at[i], at[need]
 			holds := above.unit == below.unit && (below.position < above.position || g.all[need][i])
 			for u := parent[above.unit]; u >= 0 && !holds; u = parent[u] {
 				holds = u == below.unit
 			}
 			if !holds {
-				return failed(CheckNeeds, fmt.Sprintf("%s: %s, which it needs, is not below it", label(s), label(steps[need])))
+				return failed(CheckNeeds, fmt.Sprintf("%s: %s, which it needs, is not below it", label(steps[i]), label(steps[need])))
 			}
 		}
 	}

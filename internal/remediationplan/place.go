@@ -1,6 +1,10 @@
 package remediationplan
 
-import "slices"
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
 
 // isForced treats a version of which nobody knows whether a library accepts it
 // as a forced one.
@@ -78,6 +82,26 @@ func place(plan, a []Step) []Step {
 		}
 	}
 	return placed
+}
+
+// undecided refuses a common step that is forced in one plan only, or that waits
+// for a runtime in one plan only. It has one place and one set of facts, so one
+// of the two would be lost.
+func undecided(placed, a []Step) *Open {
+	runtime := func(s Step) string { return strings.TrimSpace(s.Runtime.State + " " + s.Runtime.Runtime) }
+	for _, s := range placed {
+		i := slices.IndexFunc(a, func(o Step) bool { return o.ID == s.ID })
+		if s.Place != PlaceCommon || i < 0 {
+			continue
+		}
+		for _, fact := range []struct{ name, a, b string }{{"forced", a[i].Forced, s.Forced}, {"runtime", runtime(a[i]), runtime(s)}} {
+			if fact.a != fact.b {
+				return failed(CheckInput, fmt.Sprintf("%s: both plans write the same, and %s is %q in Option A and %q in Option B",
+					label(s), fact.name, fact.a, fact.b))
+			}
+		}
+	}
+	return nil
 }
 
 // sameEdits compares two lists of edits as sets.

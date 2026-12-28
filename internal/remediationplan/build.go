@@ -76,6 +76,9 @@ func buildProject(in ProjectInput) Project {
 	if in.OptionA != nil && !hasOrdinary(steps, PlaceOptionB) {
 		return refused(failed(CheckInput, "Option A: it was given, and Option B has no ordinary step of its own"))
 	}
+	if bad := undecided(steps, a); bad != nil {
+		return refused(bad)
+	}
 	units, bad := stackUnits(steps, in.Runtimes)
 	if bad == nil {
 		bad = checkUnits(steps, units)

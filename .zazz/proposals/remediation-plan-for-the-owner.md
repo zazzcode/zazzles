@@ -10,6 +10,16 @@ Agent, every ecosystem.** Nothing here is approved or built. It records what the
 > specification `agent/owner-decisions.md` is merged and not built. The accepted page for verademo carries the older rule
 > for the Java raise and for forced versions, in its sections 1, 4 and 5; a generated page follows the rule of that
 > specification, also in its picture and its rows.
+>
+> **Scope since 2026-12-28, by the owner.** Release 1.0.0 ships no Java support. The plan and the page are generated
+> for npm, pnpm, Yarn, Python and PHP. Nothing is generated for Maven or Gradle: the page made by hand for verademo
+> stays a mockup, and no generator has to reproduce it. Where this page says "every supported ecosystem" with Maven
+> and Gradle, measures "one Maven sample", or checks a generated page against the accepted one for verademo, the
+> [initiative](../specifications/initiatives/audit-remediation-planner/index.md#scope) and its
+> [outline](../specifications/initiatives/audit-remediation-planner/series-outline.md) hold instead. The structure
+> must still take a Java plan later:
+> [what the plan must hold for Java](../specifications/initiatives/audit-remediation-planner/java-requirements.md).
+> The Java numbers and examples below stay as the record of what Java asks.
 
 [What is asked](#what-is-asked) · [In short](#in-short) · [Words](#words) · [One plan](#one-plan-for-every-ecosystem) ·
 [Examples](#three-examples-and-one-project-without-a-plan) · [Stated or open](#what-a-plan-states-and-what-it-marks-as-open) ·

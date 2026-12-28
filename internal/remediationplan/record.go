@@ -225,8 +225,8 @@ type Project struct {
 }
 
 // Open says that a value is not known, why, and where to look. About names the
-// field, such as "edits.after". One entry about a field of Edits covers every
-// edit of the step that lacks it.
+// field, such as "edits.after". One entry about a field of Edits or Moves
+// covers every one of the step that lacks it.
 type Open struct {
 	About  string `json:"about"`
 	Reason string `json:"reason"`

@@ -53,8 +53,13 @@ func Build(in Input) (Record, error) {
 }
 
 func buildProject(in ProjectInput) Project {
+	// A refusal names the project first, because not every one is about a single step.
+	refused := func(why *Open) Project {
+		why.Look = "project " + in.Dir + ", " + why.Look
+		return withoutPlan(in, why)
+	}
 	if bad := checkInput(in); bad != nil {
-		return withoutPlan(in, bad)
+		return refused(bad)
 	}
 	if in.NoPlan != nil {
 		return withoutPlan(in, in.NoPlan)
@@ -64,19 +69,19 @@ func buildProject(in ProjectInput) Project {
 		bad = checkCredits(*in.OptionA)
 	}
 	if bad != nil {
-		return withoutPlan(in, bad)
+		return refused(bad)
 	}
 	a, found := optionA(in)
 	steps := place(in.Plan.Steps, a)
 	if in.OptionA != nil && !hasOrdinary(steps, PlaceOptionB) {
-		return withoutPlan(in, failed(CheckInput, "Option A: it was given, and Option B has no ordinary step of its own"))
+		return refused(failed(CheckInput, "Option A: it was given, and Option B has no ordinary step of its own"))
 	}
 	units, bad := stackUnits(steps, in.Runtimes)
 	if bad == nil {
 		bad = checkUnits(steps, units)
 	}
 	if bad != nil {
-		return withoutPlan(in, bad)
+		return refused(bad)
 	}
 	p := newProject(in)
 	p.Shape, p.OptionA, p.Units = shape(steps), found, units

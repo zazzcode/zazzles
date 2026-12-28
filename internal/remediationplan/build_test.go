@@ -127,6 +127,9 @@ func refused(t *testing.T, in ProjectInput, check, look string) {
 	if p.NoPlan.About != check || p.NoPlan.Reason != NoPlanNotPlaced || !strings.Contains(p.NoPlan.Look, look) {
 		t.Errorf("refused with %+v, want about %q and a look that names %q", *p.NoPlan, check, look)
 	}
+	if !strings.HasPrefix(p.NoPlan.Look, "project "+in.Dir+", ") {
+		t.Errorf("look %q does not name the project", p.NoPlan.Look)
+	}
 	if len(p.Steps)+len(p.Parts)+len(p.Units)+len(p.Ends)+len(p.WrittenByBoth) != 0 || p.Shape != ShapeNone || p.OptionA != "" {
 		t.Errorf("a refused project still has a plan: %+v", p)
 	}
@@ -451,6 +454,7 @@ func TestBuildRefusesInput(t *testing.T) {
 		"target":                       edit(func(e *Edit) { e.Target = "" }),
 		"version of a move":            func(s *Step) { s.Moves[0].To = "" },
 		"a line that is not stated":    func(s *Step) { s.Line = LineNotStated },
+		"a move's line, not stated":    func(s *Step) { s.Moves[0].Line = LineNotStated },
 		"a range that was not read":    func(s *Step) { s.Forced = ForcedNotKnown },
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -474,12 +478,17 @@ func TestBuildRefusesInput(t *testing.T) {
 		"edits.target": edit(func(e *Edit) { e.Target = "" }),
 		"moves":        func(s *Step) { s.Moves[0].To = "" },
 		"line":         func(s *Step) { s.Line = LineNotStated },
+		"moves.line":   func(s *Step) { s.Moves[0].Line = LineNotStated },
 		"forced":       func(s *Step) { s.Forced = ForcedNotKnown },
 		"clears":       func(s *Step) { s.Clears = openCount("x") },
 	} {
 		planned(t, project(step("a", change, says(about, ReasonValueNotRead))))
 	}
 	planned(t, project(step("a", removes, func(s *Step) { s.Line = LineNoValue })))
+	// Where versions state no line, there is nothing to explain.
+	noLines := project(step("a", func(s *Step) { s.Line, s.Moves[0].Line = LineNotStated, LineNotStated }))
+	noLines.VersionsStateLines = false
+	planned(t, noLines)
 
 	for name, change := range map[string]func(*ProjectInput){
 		"source":            func(in *ProjectInput) { in.Source = "guess" },
@@ -586,12 +595,13 @@ func TestOneProjectCostsNoOther(t *testing.T) {
 		in   ProjectInput
 		look string
 	}{
-		CheckInput:   {project(step("a", func(s *Step) { s.Edits = nil })), "step a of row of a"},
-		CheckRuntime: {twoRuntimes, "step b of row of b"},
-		CheckUnits:   {project(step("f", forced), step("g", forced), step("h", forced, needs("f", "g"))), "step h of row of h"},
-		CheckNeeds:   {project(step("f", forced), step("a", needs("f"))), "step a of row of a"},
+		CheckInput:   {project(step("a", func(s *Step) { s.Name = "" })), "step a of row of a (wanted.txt): "},
+		CheckRuntime: {twoRuntimes, "step b of row of b (wanted.txt) "},
+		CheckUnits:   {project(step("f", forced), step("g", forced), step("h", forced, needs("f", "g"))), "step h of row of h (wanted.txt) "},
+		CheckNeeds:   {project(step("f", forced), step("a", needs("f"))), "step a of row of a (wanted.txt): step f of row of f (wanted.txt), "},
 		CheckBalance: {unbalanced, "the plan with 9"},
 	} {
+		tc.in.Dir = "broken"
 		refused(t, tc.in, check, tc.look)
 		r := build(t, sound, tc.in)
 		if r.Projects[0].NoPlan == nil || r.Projects[0].NoPlan.About != check || *r.Projects[0].Affected.Value != 20 {
@@ -601,6 +611,13 @@ func TestOneProjectCostsNoOther(t *testing.T) {
 			t.Errorf("%s changed the other project\nwant %s\ngot  %s", check, alone, got)
 		}
 	}
+
+	// The file is that of the first edit that has one. A step without any is found by its project and its source.
+	unread := Edit{Value: "a", Before: "1.0.0", After: "1.0.1", Target: "1.0.1"}
+	second := unread
+	second.File = "second.txt"
+	refused(t, project(step("a", writes(unread, second))), CheckInput, "project ., step a of row of a (second.txt): edits.file")
+	refused(t, project(step("a", writes())), CheckInput, "project ., step a of row of a: it has no edit")
 
 	r, err := Build(Input{Projects: []ProjectInput{sound, project(step("a")), sound}})
 	if err == nil || !strings.Contains(err.Error(), "sound") || !reflect.DeepEqual(r, Record{}) {

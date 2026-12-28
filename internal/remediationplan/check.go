@@ -32,7 +32,14 @@ func failed(check, look string) *Open {
 	return &Open{About: check, Reason: NoPlanNotPlaced, Look: look}
 }
 
-func label(s Step) string { return fmt.Sprintf("step %s of %s", s.ID, s.Source) }
+// label names a step with its source and the first file that it is known to edit.
+func label(s Step) string {
+	name := fmt.Sprintf("step %s of %s", s.ID, s.Source)
+	if i := slices.IndexFunc(s.Edits, func(e Edit) bool { return e.File != "" }); i >= 0 {
+		name += " (" + s.Edits[i].File + ")"
+	}
+	return name
+}
 
 // checkInput refuses facts that break the form of the record.
 func checkInput(in ProjectInput) *Open {
@@ -59,7 +66,7 @@ func checkInput(in ProjectInput) *Open {
 
 func factsProblem(in ProjectInput) string {
 	if !slices.Contains(sources, in.Source) {
-		return fmt.Sprintf("the project: source %q", in.Source)
+		return fmt.Sprintf("its source is %q", in.Source)
 	}
 	if problem := countProblem(in.Affected, in.Affected.Of); problem != "" {
 		return "the affected count: " + problem
@@ -76,7 +83,7 @@ func factsProblem(in ProjectInput) string {
 		seen[r.ID] = true
 	}
 	if problem := openProblem(in.Open); problem != "" {
-		return "the project: " + problem
+		return problem
 	}
 	return ""
 }
@@ -138,7 +145,7 @@ func stepProblem(in ProjectInput, s Step) string {
 		return "it has no edit"
 	}
 	writes := s.Kind != KindRemove
-	var file, before, after, target, moves bool
+	var file, before, after, target, moves, moveLine bool
 	for _, e := range s.Edits {
 		if e.Value == "" || e.Absent && e.Before != "" {
 			return fmt.Sprintf("its edit of %q names no value, or a text for a value that is not there", e.Value)
@@ -153,6 +160,7 @@ func stepProblem(in ProjectInput, s Step) string {
 			return fmt.Sprintf("its move of %q has line %q", m.Name, m.Line)
 		}
 		moves = moves || m.From == "" || m.To == ""
+		moveLine = moveLine || m.Line == LineNotStated
 	}
 	waits := s.Runtime.State == RuntimeNeeded
 	known := func(r Runtime) bool { return r.ID == s.Runtime.Runtime }
@@ -171,6 +179,7 @@ func stepProblem(in ProjectInput, s Step) string {
 		missing{"edits.file", file}, missing{"edits.before", before},
 		missing{"edits.after", after}, missing{"edits.target", target},
 		missing{"moves", moves || len(s.Moves) == 0},
+		missing{"moves.line", in.VersionsStateLines && moveLine},
 		missing{"installed_after.file", s.InstalledAfter.Form == InstalledLockfile && s.InstalledAfter.File == ""},
 		missing{"installed_after.digest", s.InstalledAfter.Digest == ""},
 		missing{"runtime", s.Runtime.State == RuntimeNotVerified},

@@ -124,7 +124,7 @@ fixtures.
 | `internal/remediationplan/build_test.go`, `place_test.go` | New | Rows 1 to 8, the five records, the rules |
 | `internal/remediationplan/testdata/` | New | F1, F2, M1, M2, N, and the draft schema |
 | `audit/internal/plansteps/plansteps.go`, `rows.go`, `actions.go` | New | [D-4](#d-4--from-audits-data-to-steps) |
-| `audit/internal/plansteps/plansteps_test.go`, `samples_test.go`, `testdata/` | New | The adapter's rules; the saved samples |
+| `audit/internal/plansteps/plansteps_test.go`, `rows_test.go`, `step_facts_test.go`, `samples_test.go`, `testdata/` | New | The adapter's rules, in one file each for a project as a whole, for how rows become steps, and for the line, runtime and forced version of a step; the saved samples |
 | `audit/internal/facts/recommendation_after.go` | Modified | `LeavesLine`, an exported name for the rule that exists. `refactorChange` stays, because an existing test calls it |
 | `audit/internal/model/ecosystems.go` | Modified | One field of the table ([D-5](#d-5--where-versions-state-a-line-is-set)) |
 | `audit/internal/digest/classes.go` | Modified | Reads that field where it asks for `python` by name today. Same output ([checked](#d-5--where-versions-state-a-line-is-set)) |
@@ -262,7 +262,7 @@ or the failed check when the reason is `plan_not_placed`.
 | `runtime_above_target` | The release needs a newer runtime than the suggested one | The release, the runtime row |
 | `publisher_not_read` | Nobody read who publishes the runtime | The project's images and setup steps |
 | `clears_unconfirmed` | Audit says so (`clears.unconfirmed`) | The package that Audit names, in the lockfile |
-| `judged_with_whole_plan` | The step comes from a next step, and the plan has steps that leave their line. Audit judged it with those in place | The remaining entry in `remediation.json` |
+| `judged_with_whole_plan` | The step comes from a next step, and the plan has steps that leave their line, or whose line is `not_stated` where versions state lines. Audit judged it with those in place | The remaining entry in `remediation.json` |
 | `range_not_read` | `forced` is `not_known`: Audit offered a forced version, and no saved range of a library is known to exclude it, because one could not be read | The libraries' ranges in the entry of `remediation.json` |
 | `list_cut` | A list of the row was cut, and the missing entries are not in the plan's own data either | The row, `remediation.json` |
 | `beside_not_balanced` | From 03 on: what the page shows beside the plan did not add up for this project and is left out | The failed sum |
@@ -281,6 +281,10 @@ or the failed check when the reason is `plan_not_placed`.
 | `no_step_found` | Audit evaluated the project and found nothing to do |
 | `plan_not_placed` | There are steps, and a check of this page failed for this project. `about` names the check, `look` the step or the row with its file. The smaller plan of `candidates[].plan` is **not** shown in its place |
 | `evidence_incomplete` | Anything else. `look` names the project's reasons in `remediation.json` |
+
+**What the `look` of a refusal by `Build` names.** `Build` does not know in which saved file a step stands. It names the
+project's folder first; then, when a step fails, the step's ID, its source and the first file that it is known to edit. A
+sum has no step at fault: `look` then has the project and both numbers.
 
 The first that fits is said, in this order. *Why closed:* a reader can then have words for each, and a new one is seen.
 *Why `nothing_affected` stands early:* a clean project needs no advice to run Audit with another option.
@@ -414,7 +418,8 @@ the two fields. [Specification 02](02-record-in-the-bundle.md#d-2--what-it-is-ma
   declared step when **every** recommendation that the action names has one. When they name different ones, it needs all
   of them; no sample has that. A refresh that comes from a next step needs nothing.
 - **Every step from a next step** says `judged_with_whole_plan` when the plan has a step that leaves its line: a refresh, a
-  forced version, and a declared row whose basis is `step` (*code:* `stepOwnAction` in `digest/place_remaining.go`).
+  forced version, and a declared row whose basis is `step` (*code:* `stepOwnAction` in `digest/place_remaining.go`). A step
+  of the plan whose line is `not_stated` counts too, where versions state lines: R2 keeps it out of a derived Option A.
 - **A list that was cut.** The digest cuts `action.edits`, `package.moves` and `ecosystem_detail.locations` at 20, and
   again when a record is too large (*code:* `digest/caps.go`). The adapter reads the missing locations from `plan.actions`
   and `plan.remaining`. What is still missing is open with `list_cut`, and a refresh whose locations are not all known
@@ -621,7 +626,7 @@ Tests of `internal/remediationplan` are marked *shared*, those of `audit/interna
 | 11 | R1 to R14 hold, each with its own test, with made-up names | The tests named in D-3 (shared) |
 | 12 | Building twice, and with the projects given in another order, gives equal bytes | `TestEqualInputGivesEqualBytes` (shared) |
 | 13 | A member with one version inside the line and one outside gives two steps, with the credits of each and no command. With an ID that has no location, both counts are open. A member with two versions on one side gives one step with two edits. With `locations_more`, the missing ones are read from the plan; one that stands nowhere gives `list_cut` | `TestMemberIsSplitBySide`, `TestCutListsAreSaid` (adapter) |
-| 14 | A refresh with two recommendations, one without a declared step, needs nothing. With one that has a declared step, it needs that step and follows it into its place. A next step needs nothing and says `judged_with_whole_plan` only when the plan has a step that leaves its line. So do a forced version and a declared row with basis `step` | `TestRefreshNeedsItsUpgrade` (adapter) |
+| 14 | A refresh with two recommendations, one without a declared step, needs nothing. With one that has a declared step, it needs that step and follows it into its place. A next step needs nothing and says `judged_with_whole_plan` only when the plan has a step that leaves its line, or whose line is `not_stated` where versions state lines. So do a forced version and a declared row with basis `step` | `TestRefreshNeedsItsUpgrade` (adapter) |
 | 15 | Every line of the two tables "`line`" and "`runtime`" in D-4 | `TestLineOfAStep`, `TestRuntimeOfAStep` (adapter) |
 | 16 | Every reason for no plan in D-2, in its order. A project with `digest_unbalanced` and a saved plan gives the reason and not the plan. A clean project in a run without the option says `nothing_affected` | `TestNoPlanReasons` (adapter) |
 | 17 | A row whose credit is raised by one, and a plan action that no step holds, each give `plan_not_placed` with `balance`, and `look` names it | `TestNothingIsLost` (adapter) |
@@ -937,3 +942,16 @@ What the page left open, or what the code and the fresh evidence showed, was rea
 `TestNoForbiddenImports` (`audit/cli/safety_test.go`) lists the shared packages that `./audit/...` may import, and
 `internal/remediationplan` is not in the list. Until it is, criterion 19 does not hold: `go test ./...` fails in this one test.
 The test was not changed. *Recommendation:* add the package to the list; the assertion stays exact, as for `internal/mavenlayout`.
+
+**2026-12-28, verification** (verifier, model: Opus; repaired by a fixer, model: Opus, that is neither a builder nor the
+verifier). No rule R1 to R14, no field and no word of a closed set changed. V-1 is halt condition 5 above and stays open.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| V-2 | Criterion 4 | None here. `TestCommonNeedsEveryEdit` reads F1 | The clause had no assertion |
+| V-3 | Criteria 15 and 16 | None here. Three cases more in `TestRuntimeOfAStep` and `TestNoPlanReasons` | Two rules could be switched off without a failing test |
+| V-4 | D-2, R1 | Where versions state lines, a move with the line `not_stated` needs an entry about `moves.line`, usually `line_not_stated` | D-2 asks for an entry for each missing value, and a move has its own line. The adapter wrote the entry already |
+| V-5 | D-2, D-4, criterion 14 | A step of the plan whose line is `not_stated` counts for `judged_with_whole_plan`. The row of D-2 says so too (the lead's choice, for the owner to confirm with this pull request) | Audit judged the next step with every plan step in place, whatever its line. R2 takes this one out of Option A, so the credit was not judged there |
+| V-6 | D-2 | What the `look` of a refusal by `Build` names | A sum named no place, and a step no file |
+| V-7 | D-4, from rows | None here. The file and the name of another edited declaration come from its row; the ID is read only when that row is missing | A name can hold a colon |
+| V-8 | 3 | Two more test files, `rows_test.go` and `step_facts_test.go`. The tests were moved unchanged | `plansteps_test.go` had 908 lines |

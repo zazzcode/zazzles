@@ -260,6 +260,10 @@ func (p *planner) waits(s *made, n need, requires, release string) {
 }
 
 // finished gives the steps with an entry for each value that the saved data does not have.
+//
+// A step that Audit judged after the plan is credited with every step of the plan in place. Where one
+// of those leaves its line, or nobody knows whether it does, a derived Option A lacks it, and the
+// credit was not judged there.
 func (p *planner) finished() []remediationplan.Step {
 	leaves := slices.ContainsFunc(p.steps, func(s made) bool { return !s.later && p.leavesOption(s.Line) })
 	var out []remediationplan.Step

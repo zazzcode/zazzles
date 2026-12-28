@@ -172,10 +172,12 @@ func (p *planner) otherEdits(s *made, r digest.Record) []remediationplan.Edit {
 	known := []string{r.ID}
 	for _, id := range r.Action.Edits {
 		known = append(known, id)
-		file, name := declaration(id)
-		e := remediationplan.Edit{File: file, Value: name, Target: r.Action.Target}
+		e := remediationplan.Edit{Target: r.Action.Target}
 		if i := slices.IndexFunc(p.Records, func(o digest.Record) bool { return o.ID == id }); i >= 0 {
-			e.Before = p.Records[i].Declared
+			edited := p.Records[i]
+			e.File, e.Value, e.Before = edited.Project.Manifest, edited.Name, edited.Declared
+		} else {
+			e.File, e.Value = declaration(id)
 		}
 		out = append(out, e)
 	}
@@ -196,7 +198,7 @@ func (p *planner) otherEdits(s *made, r digest.Record) []remediationplan.Edit {
 	return out
 }
 
-// declaration reads the ID of a declared dependency's row: dep:<manifest path>:<name>.
+// declaration reads the ID of a declared dependency whose row is not there: dep:<manifest path>:<name>.
 func declaration(id string) (file, name string) {
 	id = strings.TrimPrefix(id, "dep:")
 	at := strings.LastIndex(id, ":")

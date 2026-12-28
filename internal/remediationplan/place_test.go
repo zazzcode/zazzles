@@ -42,6 +42,16 @@ func TestCommonNeedsEveryEdit(t *testing.T) {
 	if !slices.Equal(p.Units[1].Steps, []string{"alone"}) {
 		t.Errorf("common unit %v", p.Units[1])
 	}
+
+	// The record written by hand: a step adds a value that is not there, and a step has two edits and no command.
+	common := rebuilt(t, "F1").Projects[0].Steps[:2]
+	adds := Edit{File: "billing/versions.toml", Value: "pdf.version", Absent: true, After: "2.8.1", Target: "2.8.1"}
+	if s := common[0]; s.ID != "pdf" || s.Place != PlaceCommon || !slices.Equal(s.Edits, []Edit{adds}) {
+		t.Errorf("a value that is not there: %+v", s)
+	}
+	if s := common[1]; s.ID != "base" || s.Place != PlaceCommon || len(s.Edits) != 2 || s.Edits[0] == s.Edits[1] || len(s.Commands) != 0 {
+		t.Errorf("two edits and no command: %+v", s)
+	}
 }
 
 func TestOptionAIsReadOff(t *testing.T) {

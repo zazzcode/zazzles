@@ -4,26 +4,34 @@
 Remediation Framework
 
 **Requirements and use cases. No contract, and nothing here is built by this page.** It records the owner's direction of
-2026-12-28, given while slice 01 was built, in one place and in order. Every specification of this series is checked against
-it. Where a merged document says something else, [the table of differences](#where-todays-documents-differ) names the
-document and the slice that changes it. Until that slice, the merged document holds for what the tools do.
+2026-12-28, given while slice 01 was built, in one place and in order. Where a merged document says something else,
+[the table of differences](#where-todays-documents-differ) names the document and the slice that changes it. Until that
+slice, the merged document holds for what the tools do.
+
+**Whose words.** A sentence marked *Owner* gives the owner's direction. A sentence marked *Lead*, "proposed" or
+"recommendation" is the reading or the proposal of the lead who wrote this page, and nobody decided it.
+"Holds" is said only of what is built or merged; a target that nothing builds yet says "not specified" or names its slice.
 
 [Motto](#the-motto) · [Objective](#the-objective) · [Who does what](#who-does-what) · [Objectives](#the-objectives) ·
-[Three forms](#the-three-forms-of-a-plan) · [Major upgrades](#what-happens-to-a-major-upgrade) ·
+[Forms](#the-forms-of-a-plan) · [Major upgrades](#what-happens-to-a-major-upgrade) ·
 [Use cases](#use-cases) · [Recurring runs](#a-run-every-night-or-every-week) · [Urgent plan](#an-urgent-plan) ·
 [Differences](#where-todays-documents-differ) · [Decisions](#decisions-for-the-owner) ·
 [Skills and standards](#skills-and-standards-of-the-remediation-framework) · [Not in this initiative](#not-in-this-initiative)
 
 ## The motto
 
-**"Flexible but not overly complex."** The owner's words for the remediation planner. A specification that adds an option,
-a mode or a kind of plan says which use case below needs it. Without one, it is left out.
+*Owner:* **"Flexible but not overly complex."** It is the motto for the remediation planner.
+
+*Lead, proposed as the way to apply it:* a specification that adds an option, a mode or a kind of plan says which
+use case below needs it.
 
 ## The objective
 
-A production application is never repaired once. Its dependencies are checked every night or every week, for as long as
-it runs. Each run makes a plan and prepares the repair as pull requests, with nobody attending. In the morning the owner
-reads one page, steps through the pull requests and merges what they accept. **Merging is the approval.**
+*Owner.* A production application is never repaired once. Its dependencies are checked every night or once a week, as
+ongoing maintenance. Audit runs; from its report and its data a dependency remediation plan is made; the plan is given
+to the remediation Agent, one or more; the Agent prepares the plan as stacked pull requests, with nobody attending. In
+the morning the owner reviews and merges. The plan's page links the pull requests, so that the owner can step through
+them. **Which set of pull requests the owner merges is the approval.**
 
 ```text
 schedule ──> Audit runs ──> the plan (a record and a page) ──> the remediation Agent prepares stacked pull requests
@@ -35,9 +43,9 @@ schedule ──> Audit runs ──> the plan (a record and a page) ──> the r
 
 | Who | Does | Never does |
 |---|---|---|
-| Dependency Audit | Reports what is affected. Makes the plan from its own saved data, by Go code, the same for the same evidence | Judges whether the application builds or its tests pass |
-| The plan | One record in the audit bundle and one page drawn from it. It is given to the remediation Agent as it is | Holds a third plan |
-| The remediation Agent, one or more | Prepares the plan's pull requests in their order, tries each upgrade, sorts each major upgrade by what the trial shows, and reports its pull requests back | Merges, or plans in another order than the record's |
+| Dependency Audit | Reports what is affected. Makes the plan from its own saved data, by Go code | Judges whether the application builds or its tests pass |
+| The plan | One record in the audit bundle and one page drawn from it. It is given to the remediation Agent | Holds more than two plans for a project |
+| The remediation Agent, one or more | Prepares the plan's pull requests, tries each upgrade, and reports its pull requests back | Merges |
 | The owner | Merges one set of pull requests, or a part of it from the bottom. Answers what a merge cannot answer in the preferences file | Has to answer anything before the run can go on |
 
 ## The objectives
@@ -47,93 +55,121 @@ schedule ──> Audit runs ──> the plan (a record and a page) ──> the r
 
 | # | Objective | What it means | State |
 |---:|---|---|---|
-| 1 | **Ongoing maintenance** | The plan is made again at every run, from the project's state of that run. No run needs the plan of an earlier one | The record of slice 01 has this property: equal evidence gives equal bytes |
-| 2 | **Unattended** | Audit and the preparation of the pull requests run with nobody there. Nothing waits for an answer. The Agent merges nothing | Decided on 2026-12-28 (plan, O6). Proven in slice 12 |
-| 3 | **One best plan, or two** | A project gets one recommended plan, one recommended plan with a few options, or two separate plans. Never more | The shapes of slice 01; [the three forms](#the-three-forms-of-a-plan) |
-| 4 | **Merging is the approval** | The owner decides by which set of pull requests they merge. A major upgrade asks for no separate word | **Differs today:** [row 1 of the differences](#where-todays-documents-differ) |
-| 5 | **Get current, not minimal** | In a recurring run the lowest release that clears an advisory rarely makes sense: the same dependency comes back. The plan prefers the latest release of the line, and a newer line where its trial holds. The minimal step is for an [urgent plan](#an-urgent-plan), or where nothing else exists | **Differs today:** row 3 |
-| 6 | **No high-risk refactor by default** | A major upgrade that needs a large or risky change of the application's code is not prepared. Its dependencies stay open, are named with what the upgrade would clear, and go to the owner as the start of a follow-on specification or initiative | **Differs today:** rows 1 and 2 |
-| 7 | **One page with links** | The page shows the plan and links each prepared pull request, in the order to merge, with the places to stop | The page without links is slice 03. The links need the Agent's report: slices 09 and 10 |
-| 8 | **The plan is given to the Agent** | The Agent works from the plan's record and from nothing else for steps, grouping and order | Slice 04 |
-| 9 | **One rule for every ecosystem** | npm, pnpm, Yarn, Python and PHP get the plan. Java joins later without a change of the shared code | Slices 01 to 03; [Java requirements](java-requirements.md) |
-| 10 | **Deterministic** | Go code plans. No model plans, and no model writes a part of the page | Plan, "What the owner gets" |
-| 11 | **The Remediation Framework grows with it** | The Agent's skills and the standards that it installs are extended for this process, each text approved by the owner | [Below](#skills-and-standards-of-the-remediation-framework) |
+| 1 | **Ongoing maintenance** | *Owner:* it is never one-and-done for a production application; the check runs every night or once a week | Audit reads the project as it is at each run. What a run needs to know of the run before it is [not specified](#a-run-every-night-or-every-week) |
+| 2 | **Unattended** | *Owner:* Audit and the creation of the stack of pull requests run unattended over night; the owner reviews and merges in the morning | Decided on 2026-12-28 ([plan](implementation-plan.md#what-is-decided), O6). Proven in slice 12 |
+| 3 | **Not many plans** | *Owner:* one recommended plan, or one recommended plan with a few options, or two separate plans | The shapes of slice 01; [the forms](#the-forms-of-a-plan) |
+| 4 | **Merging is the approval** | *Owner:* a major upgrade with high benefit, one that gets the application more current so that fewer piecewise repairs follow, is the best plan when it needs no rework or refactor, and a plan B when it needs a refactor. It asks for no separate approval: the approval is which set of pull requests the owner merges | **Differs today:** [rows 1, 5 and 6 of the differences](#where-todays-documents-differ) |
+| 5 | **Not the minimal step** | *Owner:* with a recurring run it will rarely make sense to do the minimal version bump, unless that is all that is available or an immediate zero-day is patched | Inside a line Audit's rule already takes the highest compatible release ([the guide](../../../../docs/audit/reference/rules/planning.md#highest-compatible-target); the plan notes [one exception](implementation-plan.md#found-on-the-way)). **What differs** is the choice of a newer line: rows 3 and 7 |
+| 6 | **No high-risk refactor by default** | *Owner:* the default is not to take on high-risk, complex refactors in the plan. Those dependencies stay unresolved for the owner to review and to work as a follow-on specification or initiative | **Differs today:** rows 1, 2 and 4 |
+| 7 | **One page with links** | *Owner:* the plan's page links the pull requests, for the owner to step through, review and merge | The page without links is slice 03. The links need the Agent's report: slices 09 and 10, where no specification asks for them yet |
+| 8 | **The plan is given to the Agent** | *Owner:* the plan is given to the remediation Agent or Agents, which implement it, possibly in two worktrees, as stacked pull requests | Slice 04 for steps, grouping and order; slice 06 for two stacks |
+| 9 | **One rule for every ecosystem** | npm, pnpm, Yarn, Python and PHP get the plan. Java joins later without a change of the shared code | Decided (plan, O1 and O2). Slices 01 to 03; [Java requirements](java-requirements.md) |
+| 10 | **Deterministic** | Go code plans. No model plans, and no model writes a part of the page | [Initiative](index.md#what-the-owner-gets) |
+| 11 | **The Remediation Framework grows with it** | *Owner:* skills and standards for the Remediation Framework are built, to improve and extend what it can do | [Below](#skills-and-standards-of-the-remediation-framework) |
 
-## The three forms of a plan
+## The forms of a plan
 
 | The owner's words | The record's shape | What the owner sees in the morning |
 |---|---|---|
 | One recommended plan | `one_stack` | One stack of pull requests, merged from the bottom |
-| One recommended plan with a few options | `migration_on_top`, `migration_alone` | One stack with a place to stop below the major upgrades. Beside it: forced versions and a runtime raise |
+| | `migration_alone` | One stack too, in which every ordinary step is a major upgrade. Nothing stands below it to stop at |
+| One recommended plan with a few options | `migration_on_top` | One stack with a place to stop below the major upgrades |
 | Two separate plans | `fork` | Two stacks that share a trunk. The owner merges one of them |
+| — | `none` | No plan, with the reason |
 
-- **Two plans are drawn only when they write different things.** The rule is in
+- **Beside any of them** can stand forced versions and a runtime raise. The measured PHP sample is one stack with a raise
+  beside it.
+- **Two plans are drawn only when each has an ordinary step that the other lacks.** The rule is in
   [slice 01](01-plan-record-and-order.md#the-shape-and-the-places-agree). With today's data none of seven measured
   projects has two ([measured](implementation-plan.md#what-a-e-and-f-do-together)).
-- **The page names the question.** A fork usually has one big question. In the Java application that started this work it
-  was the line of the framework, and with it the line of the runtime; everything else was a simple version change. The
-  record lists the values that the two plans write differently, so the page says the question in plain words and not only
-  "Option A or Option B". The hand-written record F1 of slice 01 is this case with other names.
-- **The few options stay few:** the part with the major upgrades, the forced versions, and a runtime raise. How many pull
-  requests the forced versions become is [open](#decisions-for-the-owner).
+- **The big question.** *Owner:* in the Java application the only big question was the line of the framework and of the
+  runtime, and all the rest were simple version changes. The hand-written record F1 of slice 01 is this case with other
+  names. Where the two plans write one value differently, the record lists that value, and the page can say the question in
+  plain words (*Lead:* a requirement for slice 03). A fork can also differ in steps that write different values; the page
+  then names what each plan has that the other lacks.
+- **How many pull requests the forced versions become** is [open](#decisions-for-the-owner).
 
 ## What happens to a major upgrade
 
-Audit knows that a step crosses a major line. It does not know what the upgrade asks of the application's code. The Agent
-learns that when it tries the upgrade. So the Agent sorts, and the page shows the result after the Agent's run.
+*Owner:* one with high benefit is the best plan when it needs no rework or refactor, a plan B when it needs one, and
+not taken on when the refactor is high-risk and complex.
+
+Audit knows that a step crosses a major line. It does not know what the upgrade asks of the application's code. A trial
+shows that. *Lead, proposed:* the Agent sorts by its trial, and the page shows the result after the Agent's run.
 
 | The trial shows | The upgrade becomes | Approval |
 |---|---|---|
-| The application builds and its tests pass with no change of its code, or a trivial one | Part of the recommended plan | The owner merges it with the rest |
-| A small refactor of low risk is needed | Plan B: the upper part of the stack, or the second stack of a fork | The owner merges that set, or stops below it |
-| A large or risky refactor is needed | Not prepared. Listed as left for the owner, with what it would clear and what the trial showed | A follow-on specification or initiative |
+| The application builds and its tests pass with no rework | Part of the recommended plan | The owner merges it with the rest |
+| A refactor of low risk is needed | Plan B | The owner merges that set, or the other |
+| A high-risk, complex refactor is needed | Not prepared. Left for the owner, with what it would clear | A follow-on specification or initiative |
 
-**"No change needed" is only as good as the application's tests.** The page says for each pull request what was checked.
-The measure and the limit between the second and the third row are [not decided](#decisions-for-the-owner).
+Open, and not decided:
+
+- **What "high benefit" is measured by,** and what separates the second row from the third
+  ([decision 1](#decisions-for-the-owner)).
+- **How the sorting meets the record.** The record puts the ordinary steps of Option B into one planned pull request, or
+  into two when some wait for a runtime ([slice 01, R5 and R6](01-plan-record-and-order.md#d-3--the-one-function)). Three
+  major upgrades with three outcomes need that unit split, one step moved and one left out. Who regroups, and in which
+  record the result stands, is not specified (decision 7).
+- **"No rework needed" is only as good as the application's tests.** *Lead, proposed:* the page says for each pull request
+  what was checked.
 
 ## Use cases
+
+**The column "What the run does" is the target.** What exists today stands in
+[the next table](#a-run-every-night-or-every-week) and in [the differences](#where-todays-documents-differ).
 
 | # | Situation | What the run does | What the owner sees |
 |---:|---|---|---|
 | 1 | Routine run, simple upgrades only | One recommended plan; one stack | The page, a short stack, links. Merge from the bottom |
-| 2 | Some upgrades cross a major line | One stack. The upgrades inside their line below, the major upgrades on top, each sorted by its trial | A place to stop below the major upgrades, with what is still open there |
+| 2 | Some upgrades cross a major line | The upgrades inside their line below, the major upgrades on top, each sorted by its trial | A place to stop below the major upgrades, with what is still open there |
 | 3 | One big question, such as a framework line that needs a newer runtime | Two stacks on one trunk. The runtime raise stands directly below the work that needs it | The question in plain words, and what each answer clears and leaves open |
-| 4 | A major upgrade needs a large refactor | Prepares the rest. Names the upgrade as left for the owner | The dependency under "left for you", every run, until a follow-on takes it |
-| 5 | Nothing changed since the last run | Sees that the plan is the same and opens nothing | Last run's page and pull requests, unchanged |
-| 6 | The owner merged the lower part of a stack | Plans from the new state. What was merged is no longer in the plan | A shorter plan |
-| 7 | New advisories or releases since the last run, with pull requests still open | Updates the open pull requests where the plan changed. Does not move a target without a gain | The same pull requests, and one line on what changed |
-| 8 | A critical advisory in a core library, already exploited | [An urgent plan](#an-urgent-plan): only the steps that clear it, in one pull request | One pull request to merge today |
-| 9 | A project of the repository cannot be audited or placed | Says so for that project. The other projects keep their plans | The reason on the page, and a failed check before the run where a tool is missing |
+| 4 | A major upgrade needs a high-risk refactor | Prepares the rest. Names the upgrade as left for the owner | The dependency under "left for you", at every run, until a follow-on takes it |
+| 5 | Nothing changed since the last run | Sees that the steps are the same and opens nothing | Last run's page and pull requests |
+| 6 | The owner merged the lower part of a stack | Plans from the new state | A shorter plan |
+| 7 | New advisories or releases since the last run, with pull requests still open | Updates the open pull requests where the plan changed | The same pull requests, and what changed |
+| 8 | A critical zero-day in a core library | [An urgent plan](#an-urgent-plan) | One pull request to merge today |
+| 9 | A project of the repository cannot be audited or placed | Says so for that project. The other projects keep their plans | The reason on the page |
 | 10 | The owner answered a standing question in the preferences file | Follows the answer and cites it | Pull requests without the question |
 | 11 | A target failed in an earlier run | Does not plan the same target again | The failed target, named |
+| 12 | The owner closed a pull request without merging it | **Open:** when merging is the approval, closing is a likely refusal (decision 8) | — |
+| 13 | The owner merged one stack of a fork | **Open:** what becomes of the other stack (decision 6) | — |
+| 14 | A run stops midway, with some pull requests open and nobody there | **Open:** what the next run finds and does | — |
+| 15 | An advisory has no fixed release | The dependency stays open and is named | The dependency under what is left open. Repairing it in the code is [not in this initiative](#not-in-this-initiative) |
 
 ## A run every night or every week
 
 | What recurring runs need | State |
 |---|---|
 | Each run plans from the state of that run | Holds: Audit reads the project as it is |
-| A run in which nothing changed is seen, and costs no pull request | The record gives equal bytes for equal evidence (slice 01, proven on bundles in slice 02). The Agent's side is not specified |
-| The same step keeps its name from run to run | Holds in the record: an ID comes from the dependency and its file, not from a position |
-| A new run updates the open pull requests and opens no second set | Slice 10 says it for the plan's own pull request. **Not specified** for the pull requests of the stack |
-| A target is not moved under an open pull request without a gain | **Not specified.** Today's rule is about choosing between two releases, not about an open pull request |
+| A run in which nothing changed is seen, and costs no pull request | **Not specified.** Equal bytes are promised for a run and its replay of the same evidence (slices 01 and 02). Two runs of different nights differ in bytes also when no step changed: the record names the revision and the build, and from slice 03 on the time at which the evidence was assessed. So two runs must be compared by their steps, targets and order. *Lead, proposed:* slice 10 owns it |
+| The same step keeps its name from run to run | In part ([slice 01, how IDs are made](01-plan-record-and-order.md#d-1--the-record)). The ID of a row comes from its manifest and its name. A step from a plan action has the action's word and its location, and a member of a set has the set in its ID; both change when Audit chooses another kind of action for the same package |
+| A new run updates the open pull requests and opens no second set | The plan's outline says it for the plan's own pull request (slice 10). **Not specified** for the pull requests of the stack |
+| A target is not moved under an open pull request without a gain | **Not specified,** and "a gain" is not defined. When a newer release counts as one, an open pull request can move every night |
 | A dependency that was left for a follow-on is listed at every run and not tried again | **Not specified.** The list of failed targets (slice 11) holds failures, not decisions to leave something |
-| The page says what changed since the last run | **Not specified.** Proposed: one line, no new section |
-| A tool upgrade between two runs is no fault | Holds for the record: another build is a notice ([decision R](implementation-plan.md#the-list)) |
-| A schedule starts Audit and then the Agent, and a check before the run fails loudly when a project would not be audited | **Not specified.** On 2026-12-28 a run of a PHP sample first reported the project as not audited, exit 3: its package manager stood in a folder that Audit does not trust |
+| What a run remembers of earlier runs, and where | **Not specified.** A line on what changed, a target that is not tried again and a refusal by closing all need a memory. The preferences file and the list of failed targets are the two places that exist in a specification |
+| The page says what changed since the last run | **Not specified.** *Lead, proposed:* one line, no new section |
+| A tool upgrade between two runs is no fault | Decided for the record: another build is a notice ([decision R](implementation-plan.md#the-list)). Built in slice 02 |
+| A schedule starts Audit and then the Agent, and a check before the run fails loudly when a project would not be audited | **Not specified.** On 2026-12-28 a run of a PHP sample reported the project as not audited until its package manager and its runtime stood in folders that Audit trusts |
 
 ## An urgent plan
 
-Proposed, not specified. A second **kind** of plan, and no second planner.
+*Owner:* there may be separate plan logic for a critical zero-day in a core library, and patching an immediate zero-day is
+where the minimal step is right.
 
-- **When:** an advisory that Audit marks as known to be exploited, or one that the owner names.
-- **What:** only the steps that clear that advisory, each at the lowest release that clears it, in one pull request. This is
-  the one case where the minimal step is right: the change is small and can be merged the same day.
-- **The one exception:** it may take a release that is younger than the waiting period, with a clear mark. For npm, pnpm
-  and Yarn the waiting period is 24 hours by default, and the ordinary plan keeps it: the newest release every night is
-  also the one that nobody has looked at yet.
+*Lead, proposed, not specified.* A second kind of plan, and no second planner:
+
+- **What:** only the steps that clear that advisory, each at the lowest release that clears it, in one pull request, so that
+  the change is small and can be merged the same day.
+- **When:** the owner's conditions are "critical", "zero-day" and "a core library". A trigger that a run can read is not
+  decided. Audit marks an advisory that is known to be exploited; which library is "core" is saved nowhere.
+- **What exists already.** For npm, pnpm and Yarn a release must be older than a waiting period, 24 hours by default. The
+  Agent's card on that period, `cooldown.md` under `agent/assets/remediate/references/` ("When the only fix is younger"),
+  already has a rule for a fix that is younger than the limit, in any run. An urgent plan adds the limit to one advisory and
+  the minimal step; it does not add the exception.
 - **Same machinery:** the same record, the same function and the same page. What differs is which steps the planner gives.
-
-Two kinds, maintenance and urgent, and no third.
+- **Open:** whether a run with an urgent plan also makes the maintenance plan, how the urgent pull request stands to an
+  open stack that holds the same step, and how the two are counted against "not many plans" (decision 5).
 
 ## Where today's documents differ
 
@@ -141,31 +177,39 @@ Each row is work to do. None is done by this page.
 
 | # | Today | The owner's direction | Who changes it |
 |---:|---|---|---|
-| 1 | [The owner's decisions, D-1](../../agent/owner-decisions.md#the-entries-d-1), "Migration across a major line": without an answer the Agent prepares every migration as a draft marked "needs your word". A limit of size applies only after the first measured migrations set one, and none is set | A major upgrade asks for no word. It is sorted by its trial into the recommended plan, plan B, or left for the owner | The build of `owner-decisions.md`, with the owner's approval of the changed text. Until then the page of slice 03 says what the Agent does today |
-| 2 | No measure and no limit says what a "high-risk refactor" is. Audit has a hint that a change of the code is likely, unlikely or unknown, from its scan of usage, for npm, pnpm and Yarn only | The Agent does not take one on | A decision of the owner, then the same build |
-| 3 | [Decision A](implementation-plan.md#the-list), confirmed on 2026-12-28: Option B is today's plan, the nearest line that clears. Audit's search aims at clearing advisories; being current is not one of its goals ([how a route is chosen](../../../../docs/audit/how-it-works.md#how-a-route-is-chosen)) | Prefer getting current over the minimal step | Slice 07, which builds the second evaluation. It first measures on the samples how often today's target is already the latest of its line |
-| 4 | The record named a unit's marks `needs_word` | The record states the fact; whether a mark asks for the owner's word is policy | Done in slice 01: the field is `marks`. Specification 03 and `owner-decisions.md` still use the old name and change with their builds |
-| 5 | Specification 03 prints, beside a major upgrade, that the Agent does not ask before it prepares one | That sentence describes what is now wanted | Slice 03, at its build |
-| 6 | The record has one planned pull request for each forced version: 36 in one sample, 20 in another | Not many | [Decision J](implementation-plan.md#the-list), before slice 04 |
-| 7 | The page is drawn before any pull request exists, and no specification asks for links to them | The page links each pull request | Slices 09 and 10: an explicit requirement |
-| 8 | The Agent prepares two stacks only from slice 06 on. "Two worktrees" is written nowhere | Two sets may be prepared side by side | Slice 06. Two stacks exist only for a fork |
-| 9 | No urgent plan | [An urgent plan](#an-urgent-plan) | A specification of its own, proposed after slice 07 |
-| 10 | Nothing says how a dependency that was left becomes a follow-on specification | The owner works it as a follow-on | The plan's pull request (slice 10) carries the list. The form of the follow-on is open |
-| 11 | [The public page on the flow](../../../../docs/dependency-remediation-flow.md) does not mention a plan | — | Each slice changes the guide of what it changes; slice 03 adds the plan guide |
-| 12 | A bundle that an older build wrote can be refused by the replay, and the Agent then refuses it whole ([issue 889](https://github.com/zazzcode/zazzles/issues/889)) | A recurring run uses the bundle of its own run, so it is not affected. A plan from an older bundle is | The issue |
+| 1 | [The owner's decisions, D-1](../../agent/owner-decisions.md#the-entries-d-1), "Migration across a major line": without an answer the Agent prepares every migration as a draft marked "needs your word". A limit of size applies only after the first measured migrations set one, and none is set | Objectives 4 and 6 | The build of `owner-decisions.md`, with the owner's approval of the changed text |
+| 2 | No measure and no limit says what a high-risk refactor is. Audit's digest has a hint for a code change, for npm, pnpm and Yarn: "likely" when a step crosses a major line, "unlikely" inside the line, else "unknown". It says that a step is a major upgrade, and nothing about the size of a refactor | Objective 6 | A decision of the owner (decision 1), then the same build |
+| 3 | [Decision A](implementation-plan.md#the-list): Option B is today's plan, the nearest line that clears. The owner confirmed it on 2026-12-28, before this direction; the plan's list on `stage` still says that none is decided. How a release is chosen stands in the guide ([how a route is chosen](../../../../docs/audit/how-it-works.md#how-a-route-is-chosen), [highest compatible target](../../../../docs/audit/reference/rules/planning.md#highest-compatible-target)): a new major line is never chosen to be more current | Objective 5 | Slice 07, which builds the second evaluation (decision 4) |
+| 4 | The Agent's card `strategy.md` under `agent/assets/remediate/references/` ("Choose the major version before you build the stack") already tries a major upgrade against a higher version and compares the rework. It also says not to stop at the row's target | Objectives 4, 6 and 8: the sorting has three outcomes, and the Agent takes its steps from the record | The build of `owner-decisions.md`, and slice 04 for the record as the plan |
+| 5 | Specification 03 lists a migration under "Needs your word" on the page, and prints beside it that the Agent does not ask before it prepares one and that its pull request does not carry the mark ([D-3](03-page-stage-1.md#d-3--the-page-section-by-section)) | Objective 4 | Slice 03, at its build |
+| 6 | Specification 03's rule for the recommendation ([D-6](03-page-stage-1.md#d-6--the-recommendation)) decides by what clears advisories: "Stop at the first place" when the migration is credited with nothing, and Option A for a tie in a fork | Objectives 4 and 5: being more current is a benefit too | Slice 03, at its build, or the owner (decision 4) |
+| 7 | Audit's search aims at clearing advisories | Objective 5 | Decision 9: whether a search for currency is part of this series |
+| 8 | In slice 01 as built (#890, not merged) the unit's field is `marks`; it was `needs_word`. Specification 01 on `stage` and specification 03 have the old name. `owner-decisions.md` has the phrase "needs your word", which is the policy | The record states the fact; which mark asks for a word is policy | Slice 01 for the field; slice 03 for its page |
+| 9 | The record has one planned pull request for each forced version: 36 in one sample, 20 in another | Objective 3 | [Decision J](implementation-plan.md#the-list), before slice 04 (decision 3) |
+| 10 | The page is drawn before any pull request exists, and no specification asks for links to them | Objective 7 | Slices 09 and 10: an explicit requirement |
+| 11 | The Agent's card `stack.md` in the same folder ("Compare mutually exclusive options") already prepares Option A and Option B as sibling drafts or stacks, titled "merge only one stack", and says never to close the unselected pull request. "Two worktrees" is written nowhere | Objective 8 | Slice 06 adds the check of place and option. Decision 6 for the unselected stack |
+| 12 | By D-1, work that stands on a marked runtime raise carries the raise's mark. A major upgrade that needs the raise would so still ask for a word | Objective 4 | Decision 2 |
+| 13 | No urgent plan | [An urgent plan](#an-urgent-plan) | A specification of its own (decision 5) |
+| 14 | Nothing says how a dependency that was left becomes a follow-on specification | Objective 6 | The plan's pull request (slice 10) carries the list. The form of the follow-on is open |
+| 15 | [The public page on the flow](../../../../docs/dependency-remediation-flow.md) does not mention a plan | — | Each slice changes the guide of what it changes; slice 03 adds the plan guide |
+| 16 | A bundle that an older build wrote can be refused by the replay, and the Agent then refuses it whole ([issue 889](https://github.com/zazzcode/zazzles/issues/889)) | A recurring run uses the bundle of its own run. A plan from an older bundle is affected | The issue |
 
 ## Decisions for the owner
 
-New with this page. Each has the lead's recommendation. The list of the plan gets a row for each when this page merges.
+Each has the lead's recommendation. None is decided. Decisions 3 and 4 are rows J and A of the
+[plan's list](implementation-plan.md#the-list); the others are new, and the list gets a row for each when this page merges.
 
 | # | Decision | Recommendation |
 |---:|---|---|
-| 1 | What makes a refactor too large or too risky to prepare, and who measures it | The Agent measures after its trial: the number of the application's files that it had to change, and whether the tests that cover them pass. A provisional limit, set by the owner as a number, until measured migrations give a better one. `owner-decisions.md` already has the answer "prepare the migration up to a size"; it becomes the rule without an answer |
-| 2 | Do a forced version and a runtime raise still ask for the owner's word? | Yes. A library's publisher says that it does not accept the forced version, and a runtime raise changes where the application runs. Both stay marked drafts. Only the major upgrade changes |
-| 3 | How many pull requests for forced versions (decision J of the plan) | One for the forced versions of each part of the plan. That changes the wording of D-1 |
-| 4 | What Option B prefers (decision A of the plan, reopened) | Keep today's plan for this baseline. Decide in specification 07, after its measurement |
-| 5 | Is the urgent plan built, and when | Yes, as a small specification after slice 07 |
-| 6 | What a run does with an open stack when the plan changed | Update in place where the step is the same; close a pull request whose step left the plan, with one line of why. Never open a second set |
+| 1 | What "high benefit" is, what makes a refactor too large or too risky to prepare, and who measures it | The Agent measures after its trial: the number of the application's files that it had to change, and whether the tests that cover them pass. A provisional limit, set by the owner as a number. `owner-decisions.md` has the answer "prepare the migration up to a size"; it becomes the rule without an answer |
+| 2 | Do a forced version and a runtime raise still ask for the owner's word, and does a major upgrade that stands on a raise carry the raise's mark? | A forced version and a raise stay marked: a library's publisher says that it does not accept the forced version, and a raise changes where the application runs. The major upgrade on a raise is then marked through the raise only, and the page says so |
+| 3 | How many pull requests for forced versions (row J) | One for the forced versions of each part of the plan. That changes the wording of D-1 |
+| 4 | What Option B prefers, and what the page recommends (row A, reopened) | Keep today's plan for this baseline. Specification 07 first measures how often today's target is already the highest of its line, then decides |
+| 5 | Is the urgent plan built, when, and how does it stand beside the maintenance plan | A small specification after slice 07. One urgent pull request beside the maintenance plan, which leaves that step out |
+| 6 | What a run does with open pull requests when the plan changed, and with the other stack of a fork after one was merged | Update in place where the step is the same. Never open a second set. For a pull request whose step left the plan, and for the unselected stack: one line on the pull request, and it stays open for the owner to close, as `stack.md` asks today |
+| 7 | How the Agent's sorting of major upgrades changes the record's planned pull requests | The record stays as Audit wrote it. The Agent records its sorting in its notes record (slice 09), and the page's second stage draws it |
+| 8 | Is a pull request that the owner closed a refusal that later runs remember | Yes, for that target, until the owner says otherwise in the preferences file |
+| 9 | Is a search that prefers a newer line for its own sake, also where no advisory asks for it, part of this series | No: a later initiative. Within this series objective 5 is met as far as the advisories go, and by the sorting of major upgrades |
 
 ## Skills and standards of the Remediation Framework
 
@@ -175,18 +219,15 @@ it needs the owner's approval of the exact text. A specification proposes the te
 | Needed for | What the Agent's guidance must say | Proposed in |
 |---|---|---|
 | Objective 8 | The plan's record is the plan: steps, grouping and order come from it | Specification 04 |
-| Objectives 4 to 6 | How a major upgrade is tried and sorted, what "no change needed" must show, and when to stop and leave it | The build of `owner-decisions.md` |
-| Objective 3 | How two stacks are prepared and named, and that only one is merged | Specification 06 |
+| Objectives 4 to 6 | How a major upgrade is tried and sorted, what "no rework needed" must show, and when to stop and leave it | The build of `owner-decisions.md`; `strategy.md` |
+| Objective 3 | How two stacks are prepared and named, and that only one is merged | Specification 06; `stack.md` |
 | Objective 7 | What the Agent reports back so that the page can link its pull requests | Specifications 09 and 10 |
-| Recurring runs | What to do with open pull requests of an earlier run, and with a left or failed target | Specifications 10 and 11 |
-| An urgent plan | One pull request, the minimal step, the mark for a young release | Its own specification |
+| Recurring runs | What to do with open pull requests of an earlier run, and with a left, a closed or a failed target | Specifications 10 and 11 |
+| An urgent plan | One pull request, the minimal step | Its own specification; `cooldown.md` |
 
 ## Not in this initiative
 
-Recorded so that it is not lost. None of it is planned, specified or built here.
-
-| Future functionality | What it would be | Why not now |
+| Future functionality | What it would be | Who left it out |
 |---|---|---|
-| **Repair before a fixed release exists** | For a critical advisory without a patch: change the application's own code so that it no longer uses the vulnerable library, or no longer calls the vulnerable function of it | The owner, 2026-12-28: document it, and do not take it on in this initiative. It is a change of source code and not of a dependency's version, so it needs evidence that this series does not have: where the application calls the library, and which function the advisory is about. The plan of this series has no step for it; a dependency without a fixed release stays open and is named |
-| **Getting current as a goal of Audit's search** | The search prefers a newer line for its own sake, also where no advisory asks for it | Objective 5 is taken up in slice 07 as far as the advisories go. A search for freshness alone is a larger change of Audit |
-| **Java** | A plan for Maven and Gradle projects | Paused on 2026-12-28. The [requirements](java-requirements.md) keep the structure ready |
+| **Repair before a fixed release exists** | For a zero-day without a patch: rework the application's code so that it no longer uses the vulnerable library, or the specific function of it | The owner, 2026-12-28: document it, and do not take it on in this initiative. *Lead:* it is a change of source code and not of a dependency's version, and the plan of this series has no step for it; such a dependency stays open and is named (use case 15) |
+| **Java** | A plan for Maven and Gradle projects | The owner, 2026-12-28 ([plan](implementation-plan.md#what-is-decided), O1). The [requirements](java-requirements.md) keep the structure ready |

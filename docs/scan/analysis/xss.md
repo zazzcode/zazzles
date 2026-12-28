@@ -128,6 +128,9 @@ In a Twig template:
 - A block or an included template that does not start in plain text gives its fields no place, because their records do not show
   the markup around it.
 - Any other tag ends the known part of the page.
+- An included template has a place only when every include of the render was read. After a list of names, a computed name, an
+  `embed`, a `use`, imported macros or a tag that the scanner does not know, the same template can stand at a second place. Then
+  no field of an included template has one. The fields of the page itself keep theirs.
 - An autoescaped value counts as escaped for the later fields only when it is known not to be a `Twig\Markup` object: a literal, a
   read of the request, or an expression of such parts. A variable counts when it has one assignment and every other mention only
   reads it. A value that a method of the project returns, such as the getter of an entity, does not count. The numbers and

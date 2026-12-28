@@ -49,7 +49,7 @@ func (t *twigScope) scanRegions(source analysis.Evidence) *twigTemplate {
 	t.template = r.template
 	for i, region := range r.regions {
 		if region.unread {
-			r.put(&twigPiece{})
+			r.lost()
 		}
 		switch region.kind {
 		case "text":
@@ -59,7 +59,8 @@ func (t *twigScope) scanRegions(source analysis.Evidence) *twigTemplate {
 		case "#":
 			continue
 		}
-		if strings.Contains(strings.Join(strings.Fields(region.expression), ""), "block(") {
+		text, includes := strings.Join(strings.Fields(region.expression), ""), t.includes
+		if strings.Contains(text, "block(") {
 			t.render.reused = true
 		}
 		r.forget(region.changes())
@@ -67,19 +68,27 @@ func (t *twigScope) scanRegions(source analysis.Evidence) *twigTemplate {
 		if region.kind == "{" {
 			r.put(r.output(region.expression, at))
 			r.text.WriteByte('x')
-			continue
+		} else {
+			at.Kind = "template_tag"
+			r.tag(i, at)
 		}
-		at.Kind = "template_tag"
-		r.tag(i, at)
+		if strings.Count(text, "include(") != t.includes-includes {
+			t.render.unread = true // the reader did not evaluate one of them
+		}
 	}
-	if len(r.frames) > 0 {
-		r.template.unread = true
-	}
+	r.template.unread = r.template.unread || len(r.frames) > 0
+	t.render.unread = t.render.unread || r.template.unread
 	r.template.pieces = r.out
 	return r.template
 }
 
 func (r *twigReader) put(p *twigPiece) { r.out = append(r.out, p) }
+
+// lost stands for a part that was not read. It can also include a template.
+func (r *twigReader) lost() {
+	r.put(&twigPiece{})
+	r.render.unread = true
+}
 
 // tag splits a tag into its name and the rest.
 func (r twigRegion) tag() (string, string) {
@@ -168,6 +177,7 @@ func (r *twigReader) tag(i int, at analysis.Evidence) {
 		r.templateGap(at, "Twig macro "+rest+" is not analyzed")
 		r.open(tag, rest, region.end)
 	case "import":
+		r.macros(rest)
 		for _, alias := range region.targets() {
 			if alias != "" {
 				r.vars[alias] = phpValue{binding: "twig_macros"}
@@ -175,6 +185,7 @@ func (r *twigReader) tag(i int, at analysis.Evidence) {
 		}
 		r.forget(region.targets())
 	case "from":
+		r.macros(rest)
 		r.imported = true
 	case "include":
 		r.put(&twigPiece{kind: twigInclude, template: r.includeTag(rest, at)})
@@ -201,7 +212,14 @@ func (r *twigReader) tag(i int, at analysis.Evidence) {
 		if name, ends := strings.CutPrefix(tag, "end"); ends && r.close(name, region.start) {
 			return
 		}
-		r.put(&twigPiece{})
+		r.lost()
+	}
+}
+
+// macros notes that the macros of another file were not read. The own ones were.
+func (r *twigReader) macros(rest string) {
+	if file, _, _ := strings.Cut(rest, " "); file != "_self" {
+		r.render.unread = true
 	}
 }
 
@@ -337,7 +355,7 @@ func (r *twigReader) open(tag, argument string, start int) {
 // branch ends one body of an if or a for and starts the next.
 func (r *twigReader) branch(changed []string) {
 	if len(r.frames) == 0 {
-		r.put(&twigPiece{})
+		r.lost()
 		return
 	}
 	f := r.frames[len(r.frames)-1]
@@ -408,7 +426,7 @@ func (r *twigReader) place(f *twigFrame, end int) {
 	case "verbatim":
 		text := r.source.Text[f.start:end]
 		if strings.Contains(text, "endverbatim") {
-			r.put(&twigPiece{})
+			r.lost()
 			return
 		}
 		r.put(&twigPiece{kind: twigText, text: text})
@@ -419,8 +437,8 @@ func (r *twigReader) place(f *twigFrame, end int) {
 			r.out = append(slices.Clip(r.out), f.branches[0]...)
 			return
 		}
-		r.put(&twigPiece{})
+		r.lost()
 	default:
-		r.put(&twigPiece{})
+		r.lost()
 	}
 }

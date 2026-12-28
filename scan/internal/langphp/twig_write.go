@@ -65,13 +65,8 @@ func (t *twigScope) callWrite(node *twigNode, args []twigResult, r twigResult) t
 	if node.kind == "function" && t.imported {
 		return twigWrite{} // it can be a macro of that name
 	}
-	declared := t.flow.set.twigDeclared()
-	name, any := declared[node.kind+":"+node.text], declared[node.kind+":"]
-	if e, project := t.flow.twigExtensions()[node.kind+":"+node.text]; project {
-		return twigWrite{plain: e.plain && name == 1 && any == 0 && t.extensionText(e, args)}
-	}
-	if name+any > 0 {
-		return twigWrite{}
+	if declared := t.flow.set.twigDeclared(); declared[node.kind+":"+node.text] || declared[node.kind+":"] {
+		return twigWrite{} // the project gives it, and its result is not followed
 	}
 	combined := twigCombined(args...)
 	combined.clean = false

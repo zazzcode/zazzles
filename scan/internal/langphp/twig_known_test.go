@@ -64,10 +64,11 @@ func TestTwigValues(t *testing.T) {
 		{"heredoc", "$x = <<<E\n<script>$r\nE;\n", true},
 		{"cast to a string", "$x = (string) ($a ? $r : $this->api->html());", true},
 		{"cast", "$x = (int) $r;", true},
+		{"read before the assignment", "$y = $x; $x = $r;", true},
 		{"assigned in a branch", "if ($a) { $x = $r; }", true},
 		{"element", "$d = ['x' => $r, 'y' => 1]; $x = $d['x'];", true},
 		{"element of a list", "$d = [ // note\n $r]; $x = $d[0];", true},
-		{"mentions that read", "$x = $r; if ($x) { $y = $x; } elseif ($x) { echo $x; } elseif (!$x) { echo \"$x\", $x . 'a'; } $z = [$x, (string) $x, $x ?: 1, isset($x), $q[$x]]; $w = []; $w[$x] = 1; $f = function () use ($x) { return $x; }; if ($a) { return $x; }", true},
+		{"mentions that read", "$x = $r; if ($x) { $y = $x; } elseif ($x) { echo $x; } elseif (!$x) { echo \"$x\", $x . 'a'; } $w = []; $w[0] = $x; $this->v = $x; $z = [$x, (string) $x, $x ?: 1, isset($x), $q[$x]]; $w[$x] = 1; $f = function () use ($x) { return $x; }; if ($a) { return $x; }", true},
 		{"heredoc that reads", "$x = $r; $y = <<<E\n$x\nE;\n", true},
 
 		{"other value", "$x = $this->api->html();", false},
@@ -105,6 +106,11 @@ func TestTwigValues(t *testing.T) {
 		{"destructuring with list", "$x = $r; list($x, $y) = $this->api->pair();", false},
 		{"destructuring with a key", "$x = $r; ['x' => $x] = $this->api->pair();", false},
 		{"destructuring in a try", "$x = null; try { [$x, $m] = $this->api->pair(); } catch (\\Exception $e) {}", false},
+		{"destructuring by reference", "$x = ['a']; [&$z] = $x; $z = $this->api->html();", false},
+		{"destructuring by reference with a key", "$d = ['x' => '']; ['x' => &$z] = $d; $z = $this->api->html(); $x = $d['x'];", false},
+		{"destructuring by reference with list", "$d = ['x' => '']; list('x' => &$z) = $d; $z = $this->api->html(); $x = $d['x'];", false},
+		{"destructuring by reference of a nested key", "$d = ['a' => ['x' => '']]; ['a' => ['x' => &$z]] = $d; $z = $this->api->html(); $x = $d['a']['x'];", false},
+		{"destructuring by reference of a part", "$d = ['a' => ['']]; [&$z] = $d['a']; $z = $this->api->html(); $x = $d['a'][0];", false},
 		{"swap", "$x = $r; $y = $this->api->html(); [$x, $y] = [$y, $x];", false},
 		{"destructuring in a foreach", "$x = ''; foreach ($this->api->all() as ['html' => $x]) { break; }", false},
 		{"list in a foreach", "$x = $r; foreach ($this->api->all() as [$x, $y]) {}", false},
@@ -172,6 +178,11 @@ func TestTwigValues(t *testing.T) {
 		checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'x' => trim($r)]);\n }", map[string]string{"page.html.twig": "{{ x }}{{ q }}",
 			"/src/functions.php": "<?php\nnamespace App\\Controller;\nfunction trim($v) { return new \\Twig\\Markup($v, 'UTF-8'); }"}, false)
 	})
+	t.Run("other name for extract", func(t *testing.T) {
+		page := "<?php\nnamespace App\\Controller;\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\HttpFoundation\\Request;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\nuse Twig\\Markup;\nuse function extract as pull;\nclass Page extends AbstractController {\n" +
+			twigValueMembers + "$x = 'a'; pull(['x' => new Markup('<script>', 'UTF-8')]);\n  return $this->render('page.html.twig', ['q' => $q, 'x' => $x]);\n }\n}\n"
+		checkTwigField(t, "", map[string]string{"page.html.twig": "{{ x }}{{ q }}", "/src/Controller/Page.php": page}, false)
+	})
 	t.Run("name of a method that is not read", func(t *testing.T) { // the reader takes $this->param() for an input
 		body := strings.Replace(twigValueMembers, "#[Route('/v0')]", "", 1) + "return $this->render('page.html.twig', ['q' => $q, 'x' => $this->param('d')]);\n }"
 		checkTwigField(t, body, map[string]string{"page.html.twig": "{{ x }}{{ q }}"}, false)
@@ -203,6 +214,7 @@ func TestTwigRenderArrays(t *testing.T) {
 		{"written element with another name", "$d = ['q' => $q, 'x' => $r]; $d['y'] = 1;", "$d", "{{ x }}{{ q }}", false},
 		{"written nested element", "$d = ['q' => $q, 'o' => ['x' => '']]; if ($a) { $d['o']['x'] = $this->api->html(); }", "$d", "{{ o.x }}{{ q }}", false},
 		{"merged with a name", "$d = ['q' => $q, 'x' => '']; $d = array_merge($d, ['x' => $this->api->html()]);", "$d", "{{ x }}{{ q }}", false},
+		{"destructured by reference", "$d = ['q' => $q, 'x' => '']; ['x' => &$z] = $d; $z = $this->api->html();", "$d", "{{ x }}{{ q }}", false},
 		{"merged in the call", "", "array_merge(['q' => $q, 'x' => ''], ['x' => $this->api->html()])", "{{ x }}{{ q }}", false},
 		{"merged in a method", "", "['q' => $q] + $this->api->all()", "{{ x }}{{ q }}", false},
 		{"array or an unread one", "$d = $this->api->all(); if ($a) { $d = ['q' => $q, 'x' => $r]; }", "$d", "{{ x }}{{ q }}", false},
@@ -258,14 +270,21 @@ func TestTwigPHPLimits(t *testing.T) {
 			checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q]);\n }", map[string]string{"page.html.twig": "{{ " + name + "('home') }}{{ q }}"}, true)
 		})
 	}
-	t.Run("page that a computed name includes in itself", func(t *testing.T) {
-		checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'a' => $a, 'name' => 'page.html.twig']);\n }",
-			map[string]string{"page.html.twig": "{{ q }}{% if a %}<script>{% include name with {a: false} %}</script>{% endif %}"}, true)
-	})
-	t.Run("template that a function of the project renders", func(t *testing.T) {
-		checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q]);\n }",
-			map[string]string{"page.html.twig": "{% include 'part.html.twig' %}<script>{{ widget('part.html.twig') }}</script>", "part.html.twig": "{{ q }}"}, true)
-	})
+	const again = "{{ q }}{% if a %}<script>AGAIN</script>{% endif %}"
+	for _, tc := range []struct{ name, page, code string }{
+		{"page that a computed name includes in itself", strings.Replace(again, "AGAIN", "{% include name with {a: false} %}", 1), ""},
+		{"page that includes itself with _self", strings.Replace(again, "AGAIN", "{% include _self with {a: false} %}", 1), ""},
+		{"page that embeds itself", strings.Replace(again, "AGAIN", "{% embed 'page.html.twig' with {a: false} %}{% endembed %}", 1), ""},
+		{"parent that a child includes by a computed name", "{% extends 'parent.html.twig' %}{% block body %}{% if a %}<script>{% include 'parent.html.twig'|lower with {a: false} %}</script>{% endif %}{% endblock %}", ""},
+		{"template that a function of the project renders", "{% include 'part.html.twig' %}<script>{{ widget('part.html.twig') }}</script>", ""},
+		{"template that PHP renders for a script", "<script>{{ html|raw }}</script>", "$html = $this->renderView('part.html.twig', ['q' => $q]);\n  "},
+		{"template that PHP joins to a script", "x", "return new \\Symfony\\Component\\HttpFoundation\\Response('<script>' . $this->renderView('part.html.twig', ['q' => $q]) . '</script>');\n  "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkTwigField(t, twigValueMembers+tc.code+"return $this->render('page.html.twig', ['q' => $q, 'a' => $a, 'name' => 'page.html.twig', 'html' => $html ?? '']);\n }",
+				map[string]string{"page.html.twig": tc.page, "part.html.twig": "{{ q }}", "parent.html.twig": "{{ q }}{% block body %}{% endblock %}"}, true)
+		})
+	}
 }
 
 // TestTwigUnreadIncludes checks {{ q }} in part.html.twig, which the page first
@@ -306,6 +325,14 @@ func TestTwigUnreadIncludes(t *testing.T) {
 		{"macros by name", "{% from 'macros.html.twig' import n %}<script>{{ n() }}</script>", false},
 		{"embed", "<script>{% embed 'part.html.twig' %}{% endembed %}</script>", false},
 		{"use", "{% use 'macros.html.twig' %}", false},
+		{"block of the own template", "{% block c %}x{% endblock %}<b>{{ block('c') }}</b>", true},
+		{"two own blocks in one tag", "{% block c %}x{% endblock %}{% block d %}y{% endblock %}<b>{{ block('c') ~ block('d') }}</b>", true},
+		{"block of another template", "<script>{{ block('b', 'other.html.twig') }}</script>", false},
+		{"block of another template by names", "<script>{{ block(name='b', template='other.html.twig') }}</script>", false},
+		{"raw block of another template", "<script>{{ block( 'b' , 'other.html.twig' )|raw }}</script>", false},
+		{"block of another template in a name", "{% set v = block('b', 'other.html.twig') %}<script>{{ v }}</script>", false},
+		{"block of another template in an attribute", `<a onclick="{{ block('b', 'other.html.twig') }}">`, false},
+		{"block of another template beside an own one", "{% block c %}x{% endblock %}{{ block('c') }}<script>{{ block('c') ~ block('b', 'other.html.twig') }}</script>", false},
 		{"unknown tag", "<script>{% widget 'part.html.twig' %}</script>", false},
 		{"tag that is not read to its end", "<script>{{ a # it's\n }}{% include 'part.html.twig' %}</script>", false},
 		{"open tag", "{% if a %}<script>", false},
@@ -351,75 +378,35 @@ func TestTwigUnreadIncludes(t *testing.T) {
 	}
 }
 
-// TestTwigExtensions checks {{ my(r) }}{{ q }} and the same with a filter. The
-// result of the project's extension counts only when no option can say that it
-// is markup, each option was read, and the method returns text.
+// TestTwigExtensions checks {{ my(r) }}{{ q }} and the same with a filter. What
+// a method of the project returns is not followed, so its result never counts as
+// text. The field of the function keeps the credit of its own value.
 func TestTwigExtensions(t *testing.T) {
-	const same, options = "($x) { return $x; }", "($env, $x) { return $x; }"
-	for _, tc := range []struct {
-		name, arguments, method, more string
-		credited                      bool
-	}{
-		{"no options", "'my', [$this, 'my']", same, "", true},
-		{"empty options", "'my', [$this, 'my'], []", same, "", true},
-		{"option without a meaning for markup", "'my', [$this, 'my'], ['needs_environment' => true]", options, "", true},
-		{"two more options", "'my', [$this, 'my'], ['needs_charset' => false, 'needs_context' => true]", options, "", true},
-		{"charset before the arguments", "'my', [$this, 'my'], ['needs_charset' => true]", "($charset, $x) { return $x; }", "", true},
-		{"text of two parts", "'my', [$this, 'my']", "(/* note */ $x, $y = 1) { if ($x) { return $x; } return 'a' . $y; }", "", true},
-
-		{"is_safe html", "'my', [$this, 'my'], ['is_safe' => ['html']]", same, "", false},
-		{"is_safe all", "'my', [$this, 'my'], ['is_safe' => ['all']]", same, "", false},
-		{"is_safe js", "'my', [$this, 'my'], ['is_safe' => ['js']]", same, "", false},
-		{"class constant", "'my', [$this, 'my'], self::SAFE", same, "", false},
-		{"class constant as the strategies", "'my', [$this, 'my'], ['is_safe' => self::S]", same, "", false},
-		{"class constant as another value", "'my', [$this, 'my'], ['needs_environment' => self::S]", same, "", false},
-		{"class constant as a key", "'my', [$this, 'my'], [self::K => ['html']]", same, "", false},
-		{"is_safe_callback", "'my', [$this, 'my'], ['is_safe_callback' => [$this, 'cb']]", same, "", false},
-		{"pre_escape", "'my', [$this, 'my'], ['pre_escape' => 'html']", same, "", false},
-		{"preserves_safety", "'my', [$this, 'my'], ['preserves_safety' => ['html']]", same, "", false},
-		{"named argument", "'my', [$this, 'my'], options: ['is_safe' => ['html']]", same, "", false},
-		{"property", "'my', [$this, 'my'], $this->o", same, "", false},
-		{"sum of arrays", "'my', [$this, 'my'], ['is_safe' => ['html']] + []", same, "", false},
-		{"spread of an array", "'my', [$this, 'my'], [...self::SAFE]", same, "", false},
-		{"spread of the arguments", "'my', [$this, 'my'], ...self::SAFE", same, "", false},
-		{"option that is not known", "'my', [$this, 'my'], ['is_variadic' => true]", same, "", false},
-		{"safe after another option", "'my', [$this, 'my'], ['is_safe' => ['html'], 'needs_charset' => false]", same, "", false},
-
-		{"returns markup", "'my', [$this, 'my']", "($x) { return new Markup($x, 'UTF-8'); }", "", false},
-		{"can return markup", "'my', [$this, 'my']", "($x) { if (!$x) { return $x; } return new Markup($x, 'UTF-8'); }", "", false},
-		{"writes markup by destructuring", "'my', [$this, 'my']", "($x) { [$x] = $this->load(); return $x; }", "", false},
-		{"argument by reference", "'my', [$this, 'my']", "(&$x) { return $x; }", "", false},
-		{"other argument", "'my', [$this, 'my']", "($y, $x = null) { return $x; }", "", false},
-		{"generator", "'my', [$this, 'my']", "($x) { yield $this->load(); return $x; }", "", false},
-		{"no result", "'my', [$this, 'my']", "($x) { }", "", false},
-		{"method of a package", "'my', [$this, 'other']", same, "", false},
-		{"declared twice", "'my', [$this, 'my']", same, "class More { public function add($twig) { $twig->addFunction(new TwigFunction('my', 'x', self::S)); $twig->addFilter(new TwigFilter('my', 'x', self::S)); } }", false},
-		{"other declaration without a name", "'my', [$this, 'my']", same, "class More { public function add($twig, $n) { $twig->addFunction(new TwigFunction($n, 'x')); $twig->addFilter(new TwigFilter($n, 'x')); } }", false},
+	for _, tc := range []struct{ name, arguments, methods, call, more string }{
+		{"no options", "", "public function my($x) { return $x; }", "", ""},
+		{"text", "", "public function my($x): string { return 'a'; }", "", ""},
+		{"option without a meaning for markup", ", ['needs_environment' => true]", "public function my($env, $x) { return $x; }", "", ""},
+		{"safe for html", ", ['is_safe' => ['html']]", "public function my($x) { return $x; }", "", ""},
+		{"options in a constant", ", self::SAFE", "public function my($x) { return $x; }", "", ""},
+		{"markup", "", "public function my($x) { return new Markup($x, 'UTF-8'); }", "", ""},
+		{"named arguments", "", "public function my($a, $b) { return $b; }", "my(b=m, a='x')", ""},
+		{"named arguments after another one", "", "public function my($a, $b, $c) { return $c; }", "my('x', c=m, b='y')", ""},
+		{"option in capital letters", ", ['needs_environment' => TRUE]", "public function my($env, $v, $w = 'z') { return $v; }", "my(m, 'x')", ""},
+		{"context option in mixed letters", ", ['needs_context' => True]", "public function my($c, $v = 'z') { return $c['m']; }", "my('x')", ""},
+		{"method that a subclass replaces", "", "public function my($x) { return 'a'; }", "my('a')", "class Aaa extends E { public function my($x) { return new Markup('<script>', 'UTF-8'); } }"},
 	} {
-		for form, page := range map[string]string{"function": "{{ my(r) }}{{ q }}", "filter": "{{ r|my }}{{ q }}"} {
+		for form, call := range map[string]string{"function": "my(r)", "filter": "r|my"} {
+			if tc.call != "" {
+				call = tc.call
+			}
 			t.Run(tc.name+", "+form, func(t *testing.T) {
-				extension := "<?php\nnamespace App\\Twig;\nuse Twig\\TwigFunction; use Twig\\TwigFilter; use Twig\\Markup;\nclass E extends \\Twig\\Extension\\AbstractExtension {\n const SAFE = ['is_safe' => ['html']]; const S = ['html']; const K = 'is_safe';\n" +
-					" public function getFunctions(): array { return [new TwigFunction(" + tc.arguments + ")]; }\n public function getFilters(): array { return [new TwigFilter(" + tc.arguments + ")]; }\n public function my" + tc.method + "\n}\n" + tc.more
-				checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'r' => $r]);\n }",
-					map[string]string{"page.html.twig": page, "/src/Twig/E.php": extension}, tc.credited)
+				extension := "<?php\nnamespace App\\Twig;\nuse Twig\\TwigFunction; use Twig\\TwigFilter; use Twig\\Markup;\nclass E extends \\Twig\\Extension\\AbstractExtension {\n const SAFE = ['is_safe' => ['html']];\n" +
+					" public function getFunctions(): array { return [new TwigFunction('my', [$this, 'my']" + tc.arguments + ")]; }\n public function getFilters(): array { return [new TwigFilter('my', [$this, 'my']" + tc.arguments + ")]; }\n " + tc.methods + "\n}\n" + tc.more
+				checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'r' => $r, 'm' => $this->api->html()]);\n }",
+					map[string]string{"page.html.twig": "{{ " + call + " }}{{ q }}", "/src/Twig/E.php": extension}, false)
 			})
 		}
 	}
-	t.Run("option that is not is_safe", func(t *testing.T) { // the field itself keeps its credit, as before this change
-		uses := twigUses(twigPageReport(t, twigValueMembers+"return $this->render('page.html.twig', ['r' => $r]);\n }", map[string]string{"page.html.twig": "{{ my(r) }}",
-			"/src/Twig/E.php": "<?php\nnamespace App\\Twig;\nclass E extends \\Twig\\Extension\\AbstractExtension {\n public function getFunctions(): array { return [new \\Twig\\TwigFunction('my', [$this, 'my'], ['pre_escape' => 'html'])]; }\n public function my($x) { return $x; }\n}"}))
-		if len(uses) != 1 || uses[0].XSS.Protection != "encoded" {
-			t.Errorf("got %d records, want one that is encoded", len(uses))
-		}
-	})
-	t.Run("unread argument", func(t *testing.T) {
-		checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'r' => $this->api->html()]);\n }", map[string]string{"page.html.twig": "{{ my(r) }}{{ q }}",
-			"/src/Twig/E.php": "<?php\nnamespace App\\Twig;\nclass E extends \\Twig\\Extension\\AbstractExtension {\n public function getFunctions(): array { return [new \\Twig\\TwigFunction('my', [$this, 'my'])]; }\n public function my($x) { return $x; }\n}"}, false)
-	})
-	t.Run("macro with the name", func(t *testing.T) {
-		checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'r' => $r]);\n }", map[string]string{"page.html.twig": "{% from 'm.html.twig' import my %}{{ my(r) }}{{ q }}",
-			"/src/Twig/E.php": "<?php\nnamespace App\\Twig;\nclass E extends \\Twig\\Extension\\AbstractExtension {\n public function getFunctions(): array { return [new \\Twig\\TwigFunction('my', [$this, 'my'])]; }\n public function my($x) { return $x; }\n}"}, false)
-	})
 }
 
 // TestTwigURLPrefix checks {{ q }} in an address. Only text that is written for

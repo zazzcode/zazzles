@@ -13,15 +13,14 @@ import (
 // It accepts only the forms that it reads. A form that is not named here does
 // not count, and neither does a name with a mention that is not named here.
 type phpTextReader struct {
-	flow   *phpFlow
-	call   *sitter.Node              // the render call, which gets its arguments by value
-	params map[string]bool           // the parameters whose argument is text
-	names  map[string][]*sitter.Node // the mentions of each name
-	known  map[string]bool           // the names that were read
+	flow  *phpFlow
+	call  *sitter.Node              // the render call, which gets its arguments by value
+	names map[string][]*sitter.Node // the mentions of each name
+	known map[string]bool           // the names that were read
 }
 
-func (f *phpFlow) textReader(at *sitter.Node, params map[string]bool) *phpTextReader {
-	r := &phpTextReader{flow: f, call: at, params: params, names: map[string][]*sitter.Node{}, known: map[string]bool{}}
+func (f *phpFlow) textReader(at *sitter.Node) *phpTextReader {
+	r := &phpTextReader{flow: f, call: at, names: map[string][]*sitter.Node{}, known: map[string]bool{}}
 	fn := at
 	for fn != nil && !phpIsFunction(fn) {
 		fn = fn.Parent()
@@ -29,7 +28,7 @@ func (f *phpFlow) textReader(at *sitter.Node, params map[string]bool) *phpTextRe
 	if fn == nil {
 		return r
 	}
-	hidden := false
+	hidden := !f.phpBuiltinEffectName("extract") // use function extract as pull
 	phpWalk(fn, func(n *sitter.Node) {
 		switch n.Kind() {
 		case "variable_name":
@@ -50,25 +49,17 @@ func (f *phpFlow) textReader(at *sitter.Node, params map[string]bool) *phpTextRe
 	return r
 }
 
-// value returns what the one plain assignment of a name gives it, or its
-// parameter. It is nil when there is another mention than one that only reads.
+// value returns what the one plain assignment of a name gives it. It is nil when
+// there is another mention than one that only reads.
 func (r *phpTextReader) value(name string) *sitter.Node {
 	var value *sitter.Node
 	for _, n := range r.names[name] {
 		p := n.Parent()
-		var given *sitter.Node
-		switch {
-		case p.Kind() == "simple_parameter":
-			given = p
-		case p.Kind() == "assignment_expression" && phpField(p, "left").Id() == n.Id() && p.Parent().Kind() == "expression_statement":
-			given = phpField(p, "right")
-		case r.reads(n):
-			continue
-		}
-		if given == nil || value != nil {
+		if value == nil && p.Kind() == "assignment_expression" && phpField(p, "left").Id() == n.Id() && p.Parent().Kind() == "expression_statement" {
+			value = phpField(p, "right")
+		} else if !r.reads(n) {
 			return nil
 		}
-		value = given
 	}
 	return value
 }
@@ -87,7 +78,8 @@ func (r *phpTextReader) reads(n *sitter.Node) bool {
 			call := p.Parent().Parent()
 			return call.Id() == r.call.Id() || r.textFunction(call)
 		case "assignment_expression":
-			return phpField(p, "right").Id() == n.Id()
+			// Destructuring can take a reference to a part: ['x' => &$z] = $v.
+			return phpField(p, "right").Id() == n.Id() && slices.Contains([]string{"variable_name", "subscript_expression", "member_access_expression"}, phpField(p, "left").Kind())
 		case "array_element_initializer", "binary_expression", "conditional_expression", "unary_op_expression", "cast_expression",
 			"encapsed_string", "heredoc_body", "if_statement", "else_if_clause", "return_statement", "echo_statement", "anonymous_function_use_clause":
 			return true
@@ -123,7 +115,7 @@ func (f *phpFlow) twigGiven(call *sitter.Node, index int) (given map[string]twig
 	if index >= len(args) {
 		return given, true
 	}
-	r := f.textReader(call, nil)
+	r := f.textReader(call)
 	array := phpInner(args[index])
 	if array.Kind() == "variable_name" {
 		array = phpInner(r.value(phpVarName(f.module, array)))
@@ -190,8 +182,6 @@ func (r *phpTextReader) text(n *sitter.Node) bool {
 		r.known[name] = false // while it is read: a name can depend on itself
 		r.known[name] = r.text(r.value(name))
 		return r.known[name]
-	case "simple_parameter":
-		return phpField(n, "reference_modifier") == nil && r.params[phpVarName(m, phpField(n, "name"))]
 	case "function_call_expression":
 		return r.textFunction(n)
 	case "member_call_expression":

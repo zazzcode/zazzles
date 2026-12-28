@@ -18,7 +18,7 @@ type twigInventory struct {
 	files      map[string]bool
 	text       *parse.TextSources
 	extensions map[*symfonyProject]map[string]twigExtension
-	declared   map[string]int
+	declared   map[string]bool
 	// unplaced has the records of raw fields without a known place, for linkStorage.
 	unplaced map[string]bool
 }

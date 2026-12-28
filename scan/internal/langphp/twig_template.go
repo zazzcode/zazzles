@@ -62,6 +62,9 @@ func (t *twigScope) scanRegions(source analysis.Evidence) *twigTemplate {
 		text, includes := strings.Join(strings.Fields(region.expression), ""), t.includes
 		if strings.Contains(text, "block(") {
 			t.render.reused = true
+			if len(twigOwnBlock.FindAllString(text, -1)) != strings.Count(text, "block(") {
+				t.render.unread = true // block('b', 'other.html.twig') writes a block of another template
+			}
 		}
 		r.forget(region.changes())
 		at := parse.TextRange(source, region.start, region.end, "template_output")
@@ -101,8 +104,9 @@ func (r twigRegion) tag() (string, string) {
 func (r twigRegion) assigns() []string { return append(r.targets(), r.changes()...) }
 
 var (
-	twigString = regexp.MustCompile(`'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"`)
-	twigEquals = regexp.MustCompile(`(\w*)\s*(===|!==|==|!=|<=|>=|=>|=)`)
+	twigString   = regexp.MustCompile(`'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"`)
+	twigOwnBlock = regexp.MustCompile(`block\([^,()]*\)`) // a call with one argument
+	twigEquals   = regexp.MustCompile(`(\w*)\s*(===|!==|==|!=|<=|>=|=>|=)`)
 )
 
 // changes returns the names that the expressions of a tag assign: a name before

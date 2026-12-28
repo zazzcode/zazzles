@@ -17,7 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
-| 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | Re-planned 2026-12-28 as a core: 09, 07, 01, 02, 03 and 08 specified, not approved, not built. 04 to 06 deferred. Owner decisions open |
+| 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | Planned a second time on 2026-12-28: centralize first, tighten second. 09 first; 07 and 08 being rewritten; 01 and 02 superseded; 03 to 06 deferred. Nothing approved or built. Owner decisions open |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |
@@ -358,16 +358,16 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Declared facts
 
-- 2026-12-28 · [Declared facts 01 — The table and the lookup](initiatives/scan-declared-facts/01-table-and-lookup.md) · Specified, not approved, not built
-- 2026-12-28 · [Declared facts 02 — The standard and the list of known exceptions](initiatives/scan-declared-facts/02-standard-and-known-exceptions.md) · Specified, not approved, not built
-- 2026-12-28 · [Declared facts 03 — The saved fields, both readers and the report](initiatives/scan-declared-facts/03-saved-fields-and-readers.md) · Specified, not approved, not built
-- 2026-12-28 · [Declared facts 04 — The lock-file proof in the Twig reader, and the trial](initiatives/scan-declared-facts/04-twig-lock-proof.md) · Specified, not approved, not built
-- 2026-12-28 · [Declared facts 05 — The seven Twig names leave the reader](initiatives/scan-declared-facts/05-twig-names-leave-the-reader.md) · Specified, not approved, not built
-- 2026-12-28 · [Declared facts 06 — The two Encore rows](initiatives/scan-declared-facts/06-encore-rows.md) · Specified, not approved, not built
-- 2026-12-28 · [Declared facts 07 — The builtin proof for PHP](initiatives/scan-declared-facts/07-php-builtin-proof.md) · Specified, not approved, not built
-- 2026-12-28 · [Declared facts 08 — The builtins of PHP that credit, as rows](initiatives/scan-declared-facts/08-php-builtin-rows.md) · Specified, not approved, not built
+- 2026-12-28 · [Declared facts 01 — The table and the lookup](initiatives/scan-declared-facts/01-table-and-lookup.md) · Superseded by the second plan, not built
+- 2026-12-28 · [Declared facts 02 — The standard and the list of known exceptions](initiatives/scan-declared-facts/02-standard-and-known-exceptions.md) · Superseded by the second plan, not built
+- 2026-12-28 · [Declared facts 03 — The saved fields, both readers and the report](initiatives/scan-declared-facts/03-saved-fields-and-readers.md) · Deferred, not built
+- 2026-12-28 · [Declared facts 04 — The lock-file proof in the Twig reader, and the trial](initiatives/scan-declared-facts/04-twig-lock-proof.md) · Deferred, not built
+- 2026-12-28 · [Declared facts 05 — The seven Twig names leave the reader](initiatives/scan-declared-facts/05-twig-names-leave-the-reader.md) · Deferred, not built
+- 2026-12-28 · [Declared facts 06 — The two Encore rows](initiatives/scan-declared-facts/06-encore-rows.md) · Deferred, not built
+- 2026-12-28 · [Declared facts 07 — The builtin proof for PHP](initiatives/scan-declared-facts/07-php-builtin-proof.md) · Being rewritten, not approved, not built
+- 2026-12-28 · [Declared facts 08 — The builtins of PHP that credit, as rows](initiatives/scan-declared-facts/08-php-builtin-rows.md) · Being redesigned, not approved, not built
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified, not approved, not built
-- 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan; review passes 1 and 2 taken in, not approved
+- 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan; the second plan of 2026-12-28, not approved
 
 ### Dependency remediation framework
 

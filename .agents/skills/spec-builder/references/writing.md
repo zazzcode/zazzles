@@ -146,10 +146,15 @@ It includes:
   integration branch (value captured from Deliverable Owner during intake)
 - commit/push guidance: default one coherent green commit per specification; waypoint commits
   only at green recovery points; push on specification completion or explicit handoff/backup
-- scope verification topology: full `git diff {{ integration-branch }} --stat` for
-  single-specification branches; slice diff / commit inspection for milestone branches
-- command working-directory convention, e.g. `cd backend` then
-  `scripts/withenv ../.env ...`
+- scope checks against the verified base. Use `git diff <base>...HEAD --stat`
+  on committed work. Use the immediate parent for a stacked child and
+  integration for standalone and bottom PRs. After a parent lands verify
+  the new base before repeating. Inspect staged, unstaged and untracked
+  files separately. On a shared milestone branch check each approved slice.
+- record working directories and the project's actual test, formatting and
+  verification commands per changed area. For missing automation name the
+  permitted alternative and evidence. Never skip a required gate.
+
 - run-log maintenance requirements
 - execution tracking requirements and any companion utility skills to load, such as
   `zazz-board` for Zazz Board repos or `jira` for Jira-backed repos
@@ -170,8 +175,8 @@ halt conditions:
 
 1. Any Open Question unresolved before code change.
 2. Same automated test fails 3 iterations in a row.
-3. `just format` fails for a reason not addressable by the obvious fix in 2 iterations.
-4. `git diff {{ integration-branch }} --stat` shows a file outside scope.
+3. A required local formatting or verification check still fails after two attempts.
+4. The scope check for this branch or slice finds an unexpected file.
 5. Implementation surfaces a perceived need to modify outside the strict scope directory.
 6. A standard not prescribed in the specification matches the file list via the
    `<DOCS_ROOT>/standards/index.yaml` lookup.
@@ -186,10 +191,10 @@ Unchecked boxes go to the user, not self-marked. Includes:
 
 - All §1 required reading consumed; standards-index verification performed.
 - All Open Questions resolved with the user.
-- All scoped tests green (cite the pytest invocations).
+- All scoped tests pass. Cite the actual local commands and results.
 - All manual verifications complete (cite paths to evidence).
-- `just format` exits 0.
-- `git diff {{ integration-branch }} --stat` matches §3 exactly.
+- Required local formatting and verification checks pass.
+- Scope checks above match the approved paths for this branch or slice.
 - All ACs verified (cite the verifying test or command per AC).
 - Run-log/tracker record for this specification up to date through final phase,
   including Contributor Agent outcomes when Contributor Agents were used.

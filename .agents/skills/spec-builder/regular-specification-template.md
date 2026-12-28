@@ -184,16 +184,10 @@ Commit and push only to the feature branch. Do not merge directly to
 
 ### Command Working Directory
 
-Use a stable command shape. For backend work:
-
-```bash
-cd backend
-scripts/withenv ../.env uv run pytest {{ tests/path }} -q
-scripts/withenv ../.env just {{ recipe }}
-just format
-```
-
-Adjust only when the specification names a different service or command convention.
+{{ For each changed area, name its working directory, the local test,
+formatting and verification commands, and the expected results. Follow
+project rules for alternative evidence where automation is unavailable.
+Report a missing required check as a blocker. }}
 
 ### Commit And Push
 
@@ -206,7 +200,7 @@ Do not push after every phase by default.
 
 ### Scope Verification
 
-For a single-specification branch, `git diff {{ integration-branch }} --stat` should list
+For a single-specification branch, `git diff {{ integration-branch }}...HEAD --stat` should list
 exactly the files in §3 unless the Deliverable Owner approved a contract change and the change is
 recorded in §13.
 
@@ -289,8 +283,7 @@ The Lead Agent or assigned Contributor Agent must stop and surface to the Delive
 
 1. Any Open Question in §10 is unresolved before code change.
 2. Same automated test fails 3 iterations in a row.
-3. `just format` or equivalent verification fails for a reason not addressable by the
-   obvious fix in 2 iterations.
+3. A required local formatting or verification check still fails after two attempts.
 4. Scope verification shows a file outside §3.
 5. Implementation surfaces a need to modify outside the strict scope.
 6. A standard not prescribed in §1.d matches the file list via standards-index lookup.
@@ -305,7 +298,7 @@ The Lead Agent or assigned Contributor Agent must stop and surface to the Delive
 - **AC1** — {{ title }}. {{ what must be true }}. Verified by: {{ test or command }}.
 - **AC2** — {{ title }}. {{ what must be true }}. Verified by: {{ test or command }}.
 - **AC3** — Type / lint / formatting clean. Verified by: `{{ command }}`.
-- **AC4** — Scope clean. Verified by: {{ `git diff {{ integration-branch }} --stat` for a single-specification branch, or specification-slice diff / commit inspection for a milestone branch }}.
+- **AC4** — Scope clean. Verified by: {{ `git diff {{ integration-branch }}...HEAD --stat` for a single-specification branch, or specification-slice diff / commit inspection for a milestone branch }}.
 
 ---
 

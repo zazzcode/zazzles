@@ -71,6 +71,12 @@ workflow needs to navigate every branch from this shared lane.
 | `{{ lower-branch }}` | {{ lower branch purpose }} | Base branch for the next PR |
 | `{{ upper-branch }}` | {{ upper branch purpose }} | Depends on `{{ lower-branch }}` |
 
+### Local checks
+
+{{ For each layer specify local working directories, required test and
+formatting commands, expected results and evidence for each changed area.
+Block completion if a required check cannot be verified. }}
+
 ### Branch Updates
 
 Finish parent review before starting the child. Use {{ approved stack tool

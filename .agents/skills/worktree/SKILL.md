@@ -136,7 +136,7 @@ wt -C .bare switch --create feature-rbac --base "${BASE:?confirm the base}"
 wt -C .bare switch proposal-role-management-options
 wt -C .bare switch pr:193
 # Only for separately requested cleanup of a verified inactive worktree
-wt -C .bare remove feature-rbac
+wt -C .bare remove --no-delete-branch feature-rbac
 ```
 
 Verify the checkout path and branch after switching. For a new layout use
@@ -154,6 +154,8 @@ Before creating or modifying worktrees, confirm:
 - whether the worktree is for a deliverable, proposal, feature, or document effort
 - whether the repo has a declared integration branch such as `main` or `dev`
 
+Removal keeps the branch. Deleting it needs separate authorization. Check
+`wt remove --help` first. Stop if branch preservation is unavailable.
 Before cleanup actions, confirm the worktree is inactive, including other
 sessions. Stop if uncertain. Also check these conditions.
 

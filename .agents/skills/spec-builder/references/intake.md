@@ -22,10 +22,11 @@ Before presenting a near-final specification, the spec-builder agent must be abl
 - **Decomposition rationale** — why this review shape is correct, what alternatives were
   rejected, and which review units, stack branches, or sibling specifications are owned
   by this specification.
-- **Integration branch** — the branch all PRs target (e.g. `dev`, `main`, `master`).
-  Confirmed with the Deliverable Owner; never assumed.
-- **Merge policy** — whether agents may merge directly or all integration requires human
-  PR review.
+- **Integration branch and PR bases** — confirm the integration branch.
+  Standalone and bottom PRs target it. Record each higher PR's immediate
+  parent. After a parent lands, verify the direct child's new base and diff.
+- **Merge policy** — record the human review and merge requirements.
+
 - **Run-log shape** — run-log path/location and whether it is
   single-specification, shared milestone, or stacked-lane.
 - **Documentation operating model** — whether `<DOCS_ROOT>/specifications/` is tracked,
@@ -57,9 +58,8 @@ while these are unresolved.
 
 Use these as prompts, not a rigid questionnaire:
 
-- "What is your integration branch — the branch all feature PRs target? (e.g. `dev`,
-  `main`, `master`, `trunk`)"
-- "Must all changes reach that branch through PR review, or may agents merge directly?"
+- "Which branch receives the bottom PR, and what is each dependent PR's parent?"
+- "What human review and merge gates apply?"
 - "What is the approved review shape: one PR, one milestone PR, separate sibling PRs,
   stacked PRs, or a large exception?"
 - "What decomposition rationale should the specification record — why this shape over

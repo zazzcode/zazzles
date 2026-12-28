@@ -314,7 +314,7 @@ func (f *flow) unreadStatement(n *sitter.Node) {
 	if n.Kind() == "assert_statement" {
 		// It runs only when the program is started so. A false test evaluates the message.
 		off := *f
-		yes, no := f.clone().answers(children[0], false)
+		yes, no := f.clone().answers(children[0], storedAnswer)
 		for _, message := range children[1:] {
 			no.discard(message)
 		}

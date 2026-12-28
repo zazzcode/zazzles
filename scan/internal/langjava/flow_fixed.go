@@ -106,6 +106,19 @@ func integer(kind fixedKind, n int64) fixed {
 	return fixed{kind: kind, n: n}
 }
 
+// fixedText joins the parts of a string, up to the bound on the text of any value.
+// Each name can double the one before it, so the lengths are asked first.
+func fixedText(parts ...string) fixed {
+	size := 0
+	for _, part := range parts {
+		size += len(part)
+	}
+	if size > maxTextBytes {
+		return fixed{}
+	}
+	return fixed{kind: fixedString, s: strings.Join(parts, "")}
+}
+
 func truth(b bool) fixed {
 	c := fixed{kind: fixedBoolean}
 	if b {
@@ -141,7 +154,7 @@ func (f *flow) constant(n *sitter.Node) fixed {
 		}
 	case "string_literal":
 		if text, ok := literalText(f.src.text(n)); ok {
-			return fixed{kind: fixedString, s: text}
+			return fixedText(text)
 		}
 	case "parenthesized_expression":
 		return f.constant(codeChildren(n)[0])
@@ -273,7 +286,7 @@ func binary(operator string, a, b fixed) fixed {
 		left, leftRead := a.text()
 		right, rightRead := b.text()
 		if operator == "+" && leftRead && rightRead {
-			return fixed{kind: fixedString, s: left + right}
+			return fixedText(left, right)
 		}
 		return fixed{}
 	case a.kind == fixedBoolean && b.kind == fixedBoolean:

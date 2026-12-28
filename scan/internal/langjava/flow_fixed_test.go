@@ -1,6 +1,7 @@
 package langjava
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -161,11 +162,19 @@ func TestJavaFixedValues(t *testing.T) {
 				{`if (%) return; $(#5);`, whenFalse},
 				{`$(% ? #5 : "y");`, whenTrue},
 				{`#4 = % ? "y" : #5; $(#4);`, whenFalse},
-				{`while (%) { $(#5); break; }`, whenTrue},
-				{`for (; %; ) { #4 = #5; break; } $(#4);`, whenTrue},
-				{`do { if (port.x()) continue; #4 = #5; } while (%); $(#4);`, whenFalse},
 			} {
 				checkFixed(t, tc.setup+" "+strings.ReplaceAll(form.body, "%", tc.test), form.records, notes)
+			}
+			// The test of a loop is never settled. A conditional expression in it is.
+			for _, body := range []string{
+				`while (%) { $(#5); break; }`,
+				`while (%) { #4 = "y"; } $(#5);`,
+				`for (; %; ) { #4 = #5; break; } $(#4);`,
+				`do { if (port.x()) continue; #4 = #5; } while (%); $(#4);`,
+				`do { if (port.x()) break; #4 = #5; } while (%); $(#4);`,
+				`do { if (port.x()) break; #4 = #5; } while (port.y() || !(%)); $(#4);`,
+			} {
+				checkFixed(t, tc.setup+" "+strings.ReplaceAll(body, "%", tc.test), 1, before)
 			}
 		})
 	}
@@ -229,10 +238,39 @@ func TestJavaFixedValues(t *testing.T) {
 		{"stored answer", `int #1 = 1; boolean #2 = #1 > 5; if (#2) { $(#5); }`, 0, []string{"#2"}},
 		{"stored answer that is not tested", `int #1 = 1; boolean #2 = !(#1 > 5) && port.x(); $(#5, #2);`, 1, []string{"#1 > 5"}},
 		{"stored answer of a comparison", `int #1 = 1; boolean #2 = #1 > 5; port.use(#1 < 5); $(#5);`, 1, nil},
-		{"endless loop", `while (true) { if (port.x()) { #4 = #5; break; } } $(#4);`, 1, []string{"true"}},
+		{"endless loop", `while (true) { if (port.x()) { #4 = #5; break; } } $(#4);`, 1, nil},
 		{"loop without a test", `for (;;) { if (port.x()) { #4 = #5; break; } } $(#4);`, 1, nil},
-		{"loop that never starts", `boolean #1 = false; while (#1) { #4 = #5; } $(#4);`, 0, []string{"#1"}},
-		{"body of a do runs once", `boolean #1 = false; do { #4 = #5; } while (#1); $(#4);`, 1, []string{"#1"}},
+		{"loop that never starts", `boolean #1 = false; while (#1) { #4 = #5; } $(#4);`, 1, nil},
+		{"body of a do runs once", `boolean #1 = false; do { #4 = #5; } while (#1); $(#4);`, 1, nil},
+		{"value of a later round out of a do", `do { if (port.x()) break; #4 = #5; } while (true); $(#4);`, 1, nil},
+		{"value of a later round out of a do with a flag", `boolean #1 = true; do { if (port.x()) break; #4 = #5; } while (#1); $(#4);`, 1, nil},
+		{"value of a later round out of a do with a sum", `int #1 = 3; do { if (port.x()) break; #4 = #5; } while (#1 + 1 == 4); $(#4);`, 1, nil},
+		{"value of a later round out of a do in a loop with a label", `again: while (port.y()) { do { if (port.x()) break again; #4 = #5; } while (true); } $(#4);`, 1, nil},
+		{"value of a later round out of a switch in a do", `do { switch (count) { case 7: break; default: #4 = #5; continue; } break; } while (true); $(#4);`, 1, nil},
+		{"value of a later round out of a do with a label", `again: do { if (port.x()) break again; #4 = #5; } while (true); $(#4);`, 1, nil},
+		{"value of a later round out of a do in a while", `while (port.y()) { do { if (port.x()) break; #4 = #5; } while (true); } $(#4);`, 1, nil},
+		{"value of a later round yielded from a do", `int #1 = switch (count) { case 7 -> { do { if (port.x()) yield 1; #4 = #5; } while (true); } default -> 2; }; $(#4);`, 1, nil},
+		{"value of a later round out of a do in a method", `$(last(#5)); } private String last(String x) { String kept = "y"; do { if (port.x()) break; kept = x; } while (true); return kept;`, 1, nil},
+		{"value of a later round out of a try in a do", `do { try { if (port.x()) break; } finally { port.go(); } #4 = #5; } while (true); $(#4);`, 1, nil},
+		{"value of a retry out of a do", `do { try { port.go(#4); break; } catch (Exception e) { #4 = #5; } } while (true); $(#4);`, 1, nil},
+		{"value of a later round out of a do that goes on with the outer loop", `again: for (int #1 = 0; #1 < count; #1++) { do { if (port.x()) continue again; #4 = #5; } while (true); } $(#4);`, 1, nil},
+		{"value of a later round out of a while", `while (true) { if (port.x()) break; #4 = #5; } $(#4);`, 1, nil},
+		{"value of a later round out of a while with a flag", `boolean #1 = true; while (#1) { if (port.x()) break; #4 = #5; } $(#4);`, 1, nil},
+		{"value of a retry out of a while", `while (true) { try { port.go(#4); break; } catch (Exception e) { #4 = #5; } } $(#4);`, 1, nil},
+		{"value of a later round out of a while in a loop with a label", `again: while (port.y()) { while (true) { if (port.x()) break again; #4 = #5; } } $(#4);`, 1, nil},
+		{"value of a later round out of a for", `for (;;) { if (port.x()) break; #4 = #5; } $(#4);`, 1, nil},
+		{"value of a later round out of a for with a test", `for (; true; ) { if (port.x()) break; #4 = #5; } $(#4);`, 1, nil},
+		{"value of the update of a for", `for (; true; #4 = #5) { if (port.x()) break; } $(#4);`, 1, nil},
+		{"left side of the test of a do", `boolean #1 = true; do { if (port.x()) break; #4 = #5; } while (#1 || port.y()); $(#4);`, 1, nil},
+		{"right side of the test of a while", `boolean #1 = false; while (port.y() && #1) { $(#5); }`, 1, nil},
+		{"body that never runs", `while (false) { $(#5); }`, 1, nil},
+		{"code behind an endless loop", `boolean #1 = true; while (#1) { port.go(); } $(#5);`, 1, nil},
+		{"branch in a while", `int #1 = 1; while (true) { if (#1 > 5) { $(#5); } if (port.x()) break; }`, 0, []string{"#1 > 5"}},
+		{"branch in a do that ends the round", `boolean #1 = true; do { if (#1) continue; $(#5); } while (port.x());`, 0, []string{"#1"}},
+		{"conditional expression in a for", `int #1 = 1; for (;;) { $(#1 > 5 ? #5 : "y"); if (port.x()) break; }`, 0, []string{"#1 > 5"}},
+		{"conditional expression in the test of a while", `int #1 = 1; while (port.go(#1 > 5 ? $(#5) : "y")) { }`, 0, []string{"#1 > 5"}},
+		{"switch in a do", `int #1 = 2; do { switch (#1) { case 1: $(#5); break; default: port.go(); } } while (port.x());`, 0, []string{"#1"}},
+		{"switch in an enhanced for", `int #1 = 2; for (String #2 : port.all()) { switch (#1) { case 1 -> { $(#5); } case 2 -> port.go(); } }`, 0, []string{"#1"}},
 		{"counted loop", `for (int #1 = 0; #1 < 3; #1++) { #4 = #5; } $(#4);`, 1, nil},
 		{"name set in the head of a for", `int #1; for (#1 = 3; #1 > 5; ) { #4 = #5; } $(#4);`, 1, nil},
 		{"test before the change of a later round", `int #1 = 1; while (port.x()) { if (#1 > 5) { $(#5); } #1 = 9; }`, 1, nil},
@@ -241,7 +279,7 @@ func TestJavaFixedValues(t *testing.T) {
 		{"change in the update", `int #1 = 1; for (; port.x(); #1 = 9) { if (#1 > 5) { $(#5); } }`, 1, nil},
 		{"change in the test", `int #1 = 1; do { if (#1 > 5) { $(#5); } } while (port.x(#1 = 9));`, 1, nil},
 		{"change in parentheses in a loop", `int #1 = 5; while (port.x()) { if (#1 > 5) { $(#5); } (#1)++; }`, 1, nil},
-		{"change after a break", `int #1 = 1; while (true) { if (port.x()) { #1 = 9; break; } } if (#1 > 5) { $(#5); }`, 1, []string{"true"}},
+		{"change after a break", `int #1 = 1; while (true) { if (port.x()) { #1 = 9; break; } } if (#1 > 5) { $(#5); }`, 1, nil},
 		{"way that a settled test ends", `int #1 = 1; if (#1 < 5) { return; } $(#5);`, 0, []string{"#1 < 5"}},
 		{"way through a finally", `int #1 = 1; try { #1 = 9; return; } finally { if (#1 > 5) { $(#5); } }`, 1, nil},
 
@@ -300,14 +338,14 @@ func TestJavaFixedValues(t *testing.T) {
 		{"labeled switch in a finally after one way out", `int #1 = 1; all: { try { if (port.x()) break all; throw new Error(); } finally { done: switch (count) { case 4 -> #1 = 8; default -> { } } } } $(#1 > 5 ? #5 : "y");`, 1, nil},
 		{"labeled switch that leaves an outer block", `boolean #1 = true; all: { step: switch (count) { case 1: break all; } if (#1) return; } $(#5);`, 1, []string{"#1"}},
 		{"labeled switch that leaves an outer block in front of a return", `all: { step: switch (count) { case 1 -> { break all; } default -> port.go(); } return; } $(#5);`, 1, nil},
-		{"labeled switch that leaves an endless do", `again: do { step: switch (port.n()) { case 1: break again; } port.go(); } while (true); $(#5);`, 1, []string{"true"}},
-		{"labeled switch that leaves an endless while", `boolean #1 = true; again: while (#1) { step: switch (count) { case 3 -> { break again; } default -> port.go(); } } $(#5);`, 1, []string{"#1"}},
-		{"labeled switch that returns from an endless loop", `await(count); $(#5); } private void await(int size) { while (true) { step: switch (size) { case 3: return; default: port.go(); } }`, 1, []string{"true"}},
+		{"labeled switch that leaves an endless do", `again: do { step: switch (port.n()) { case 1: break again; } port.go(); } while (true); $(#5);`, 1, nil},
+		{"labeled switch that leaves an endless while", `boolean #1 = true; again: while (#1) { step: switch (count) { case 3 -> { break again; } default -> port.go(); } } $(#5);`, 1, nil},
+		{"labeled switch that returns from an endless loop", `await(count); $(#5); } private void await(int size) { while (true) { step: switch (size) { case 3: return; default: port.go(); } }`, 1, nil},
 		{"labeled switch that goes on with an outer loop", `int #1 = 9; again: do { #1 = 9; step: switch (count) { case 1: continue again; } #1 = 1; } while (#1 > 5 ? $(#5) == null : false);`, 1, nil},
 		{"labeled switch that goes on with the update", `int #1 = 9; again: for (; port.x(); port.use(#1 > 5 ? $(#5) : null)) { #1 = 9; step: switch (count) { case 1: continue again; } #1 = 1; }`, 1, nil},
 		{"labeled switch in front of a new value in a block", `int #1 = 9; all: { step: switch (count) { case 1: break all; } #1 = 1; } $(#1 > 5 ? #5 : "y");`, 1, nil},
 		{"labeled switch that keeps an input", `#4 = #5; all: { step: switch (count) { case 1: break all; } #4 = "y"; } $(#4);`, 1, nil},
-		{"labeled switch that yields", `#4 = switch (count) { case 1 -> { while (true) { step: switch (port.n()) { case 1: yield #5; } } } default -> "y"; }; $(#4);`, 1, []string{"true"}},
+		{"labeled switch that yields", `#4 = switch (count) { case 1 -> { while (true) { step: switch (port.n()) { case 1: yield #5; } } } default -> "y"; }; $(#4);`, 1, nil},
 		{"call in a labeled switch", `step: switch (count) { case 1: $(#5); break step; default: #4 = #5; } $(#4);`, 2, nil},
 		{"labeled switch on a fixed number", `int #1 = 2; step: switch (#1) { case 1: $(#5); break step; case 2: port.go(); }`, 0, []string{"#1"}},
 		{"update after a change in a labeled switch", `int #1 = 0; for (int #2 = 0; #2 < count; #2++, port.use(#1 > 5 ? $(#5) : null)) { #1 = 1; step: switch (count) { case 1: #1 = 8; } }`, 1, nil},
@@ -387,4 +425,37 @@ func TestJavaFixedValuesText(t *testing.T) {
 			t.Errorf("%s: limits %q, want %q", tc.test, limit, tc.limit)
 		}
 	}
+}
+
+// Each name can double the one before it. A string past the bound on the text of a
+// value is not fixed, so nothing of its length is ever built.
+func TestJavaFixedValuesStringBound(t *testing.T) {
+	const other = ` switch (%) { case "z": $(#5); break; default: port.go(); }`
+	at := func(selector string) string { return strings.ReplaceAll(other, "%", selector) }
+	long := strings.Repeat("n", maxTextBytes-1)
+	// Two bytes for a character, as the bound counts them.
+	wide := strings.Repeat("é", maxTextBytes/2)
+	for _, tc := range []struct {
+		name, body string
+		records    int
+		notes      []string
+	}{
+		{"sum at the bound", `String #1 = "` + long + `"; String #2 = #1 + 1;` + at("#2"), 0, []string{"#2"}},
+		{"sum above the bound", `String #1 = "` + long + `"; String #2 = #1 + 12;` + at("#2"), 1, nil},
+		{"sum above the bound in a selector", `String #1 = "` + long + `";` + at(`"m" + #1 + 'm'`), 1, nil},
+		{"literal at the bound", `String #1 = "` + long + `n";` + at("#1"), 0, []string{"#1"}},
+		{"literal above the bound", `String #1 = "` + long + `nn";` + at("#1"), 1, nil},
+		{"wide literal at the bound", `String #1 = "` + wide + `";` + at("#1"), 0, []string{"#1"}},
+		{"wide literal above the bound", `String #1 = "` + wide + `n";` + at("#1"), 1, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) { checkFixed(t, tc.body, tc.records, tc.notes) })
+	}
+	var doubling strings.Builder
+	doubling.WriteString(`String s0 = "0123456789";`)
+	for i := range 24 {
+		fmt.Fprintf(&doubling, " String s%d = s%d + s%d;", i+1, i, i)
+	}
+	checkFixed(t, doubling.String()+at("s8"), 0, []string{"s8"}) // 2,560 bytes.
+	checkFixed(t, doubling.String()+at("s9"), 1, nil)
+	checkFixed(t, doubling.String()+at("s24"), 1, nil)
 }

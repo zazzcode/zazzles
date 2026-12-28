@@ -21,7 +21,7 @@ func (f *flow) discard(n *sitter.Node) {
 			f.discard(child)
 		}
 	case "binary_expression", "unary_expression", "instanceof_expression":
-		yes, no := f.answers(n, false)
+		yes, no := f.answers(n, storedAnswer)
 		f.merge(n, yes, no)
 	case "ternary_expression":
 		f.arms(n, func(b *flow, arm *sitter.Node) { b.discard(arm) })
@@ -39,27 +39,41 @@ func (f *flow) discard(n *sitter.Node) {
 // condition evaluates a test and gives the state when it is true and the state
 // when it is false. A pattern variable is a name only in the state in which it
 // matched: a merge of the two does not keep it.
-func (f *flow) condition(n *sitter.Node) (yes, no *flow) { return f.answers(n, true) }
+func (f *flow) condition(n *sitter.Node) (yes, no *flow) { return f.answers(n, branchTest) }
 
-// answers does the work of condition. The answer of a test decides which code runs.
-// One that is only stored or passed on decides nothing, so it leaves both states.
-func (f *flow) answers(n *sitter.Node, test bool) (yes, no *flow) {
+// answerUse says what the answer of an expression decides.
+type answerUse uint8
+
+const (
+	storedAnswer answerUse = iota // It is stored or passed on, and decides nothing.
+	branchTest                    // It decides which code runs.
+	// It decides whether another round runs. The walk goes through a loop once, so the
+	// two states stand for the test in every round, and neither can be left out.
+	loopTest
+)
+
+// answers does the work of condition. Only the test of a branch can be settled.
+func (f *flow) answers(n *sitter.Node, use answerUse) (yes, no *flow) {
 	kind, operator := "", ""
 	if n != nil {
 		kind, operator = n.Kind(), f.src.text(n.ChildByFieldName("operator"))
 	}
 	switch {
 	case kind == "parenthesized_expression":
-		return f.answers(codeChildren(n)[0], test)
+		return f.answers(codeChildren(n)[0], use)
 	case kind == "unary_expression" && operator == "!":
-		yes, no = f.answers(n.ChildByFieldName("operand"), test)
+		yes, no = f.answers(n.ChildByFieldName("operand"), use)
 		return no, yes
 	case kind == "binary_expression" && (operator == "&&" || operator == "||"):
-		run, skip := f.condition(n.ChildByFieldName("left"))
+		left := branchTest // It decides whether the right side runs.
+		if use == loopTest {
+			left = loopTest
+		}
+		run, skip := f.answers(n.ChildByFieldName("left"), left)
 		if operator == "||" {
 			run, skip = skip, run
 		}
-		yes, no = run.answers(n.ChildByFieldName("right"), test)
+		yes, no = run.answers(n.ChildByFieldName("right"), use)
 		same := no // The answer that the left side gives when the right does not run.
 		if operator == "||" {
 			same = yes
@@ -86,7 +100,7 @@ func (f *flow) answers(n *sitter.Node, test bool) (yes, no *flow) {
 		f.discard(n)
 	}
 	yes, no = f.clone(), f.clone()
-	if test {
+	if use == branchTest {
 		f.settle(n, yes, no)
 	}
 	return yes, no

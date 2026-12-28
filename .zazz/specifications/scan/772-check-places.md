@@ -301,11 +301,14 @@ three readers). The base for every comparison is a build of `stage`.
   `judge` passes in the trial copy, apart from the unit test of pull request 853 for its own rule,
   which the new rule replaces, and `TestManyFunctions`, which failed once under machine load and
   takes 5.8 s alone (6.5 s on `stage`).
-- **Samples:** fourteen applications compared record by record: 2,077 records, none lost, none
+- **Samples:** sixteen applications compared record by record: 3,103 records, none lost, none
   added, 2 changed. Both are the `spawn.py` records of Python's own library copy that pull request
-  853 also changed: 4 listed controls become 2, the path is `unknown` before and after. CPU time of
-  the fourteen scans: 122.2 s on `stage`, 120.9 s in the trial. NodeGoat and VCX-nestjs were still
-  being scanned; their result goes to issue 772.
+  853 also changed: 4 listed controls become 2, the path is `unknown` before and after. NodeGoat
+  (241 records) and VCX-nestjs (785 records) give the same output as `stage`, byte for byte.
+- **Time:** CPU time of the fourteen smaller scans is 122.2 s on `stage` and 120.9 s in the trial.
+  The two large scans ran while the machine was loaded by other work, four scans at once: NodeGoat
+  2,795 s on `stage` and 2,437 s in the trial, VCX-nestjs 691 s and 557 s. That shows no slowdown.
+  It is not a measurement of a speedup, because the `stage` scans ran under the higher load.
 - **What the trial is not:** it is not reviewed, its code is not written to the project's standards,
   and the classes of the fixed set are not yet tracked tests. It shows that the rule passes the set
   that defeated the first approach. It does not show that no fourth form exists.
@@ -341,7 +344,8 @@ three readers). The base for every comparison is a build of `stage`.
    path that is not complete has the argument written at the call (`go(request.args['x'])`) or
    comes from the JavaScript reader. For those, the second half of the parameter row does not
    apply, and the result is as today.
-4. Open after phase 0: the two samples that were still being scanned when the result was written.
+4. The two samples that were still being scanned when the result was first written are done
+   (2026-12-27). Nothing is open after phase 0.
 
 ## Run log and prompt
 

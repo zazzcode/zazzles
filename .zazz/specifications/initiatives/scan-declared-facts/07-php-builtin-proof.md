@@ -679,6 +679,10 @@ recommendations". That answer was given to the questions as they stood then. The
 does, so **the four questions are asked again below, as they stand now.** The first answer is kept as the record
 and is no start gate.
 
+**Answered again by the owner on 2026-12-28, after the review and the corrections:** "yes to all four", on the
+lead's condition that the second independent review of the corrected prototype finds nothing that needs a change.
+OQ-1 to OQ-4 below are each accepted as recommended.
+
 **OQ-1, for the owner: a project that declares a global function with the name of a PHP function.** PHP refuses a
 second global function of a name that it has, so this is a polyfill inside `if (!function_exists(…))`, in older
 code or in code that must run without an extension. The scanner does not know which PHP runs the project. With

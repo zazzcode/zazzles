@@ -43,15 +43,21 @@ counts as such a place when no binding of the name is found, as after an `import
 that entry that comes through a parameter counts. The call could reach any function. Three reviews found one more way in which a record per
 function was wrong, so the [stop rule](../../standards/design-principles.md#4-nothing-fragile) applied and that record is gone.
 
-- **It stops** at a function that calls itself, more than 3 deep, after 24 calls, and where the reading of a method fails.
+- **It stops** at a function that calls itself, more than 3 deep, after 24 calls (96 late in a handler, 256 in keys and similar places), and
+  where the reading of a method fails.
 - **It refuses** a function with a parameter `*v` or `**v`. A bare `*` before parameters that are given by name only, or a `*` in the text of
   a default (`n=2*3`, `pat='*.txt'`), is no such parameter: the reader follows these functions, and they keep the root.
 - **The second pass counts too.** `followMethods` reads the methods of the project's classes, the functions with a bare `*` and those that only an
   `import *` gives, after everything else and each into a report of its own. It leaves a call out at its limits and when the call itself has
   `*args` or `**kwargs`.
 
-`leavesCall` only notes the entry. `dropRoots` takes the root away once, when both passes are done, so the order of the calls cannot matter. Each
-record with a framework root has a twin without it that was made at the same place, and the twin gets the same later facts (`input_facts`).
+- **The second walk counts too.** It reads an entry again with the rules of [slice 5](python-reading-repairs.md#slice-5-calls-that-were-missing), for
+  example a call in a key or in the `else` of a loop. What it leaves out or refuses counts for the same entry, also for the records of the first walk.
+- **A call behind a star,** `[*serve(ROOT)]`, is read from a second parse of the file, in which the scopes are not known. Every name in it is open.
+
+`leavesCall` only notes the entry, and `opensRoot` the operation that an open directory reaches. `dropRoots` takes the root away once, when all is
+read, so the order of the calls cannot matter. Each record with a framework root has a twin without it that was made at the same place, and the twin
+gets the same later facts (`input_facts`).
 A function that the project does not call has no second pass. Its records are never Protected, so a method that it calls changes nothing there.
 
 Files of tests do not count. The name of the file decides that, as everywhere in the reader, also when the application imports it.
@@ -63,7 +69,8 @@ Every form of the table uses it. A form of binding that is not in the table, suc
 `nonlocal`, makes the name open. So a form that nobody thought of cannot give the protection.
 
 Every other directory leaves the path as it is. When the directory shows no request source, the record gets the gap
-`python_value_unresolved` at it. When a later call reaches the same operation with an open directory, the record keeps its
+`python_value_unresolved` at it. An operation has one record for each way of calls that leads to it
+([slice 5](python-reading-repairs.md#slice-5-calls-that-were-missing)). When one way brings an open directory, the record of each way keeps its
 sources, loses the framework root and gets that gap. The order of the calls does not matter.
 
 The guard for a prefix check (`pyConstantPath`) and the resolution of gaps accept what they accepted before, minus a receiver
@@ -82,13 +89,13 @@ that is not a path. They also read a called name in brackets, such as `(os.path.
 4. For routes that are registered on the file's application, another name for that application changes no entry, record,
    protection or gap. Test: `TestPythonConfigRootNames`.
 5. A prefix check keeps the gap at a receiver or a key that is not resolved. Test: `TestPythonConfigRootPrefix`.
-6. An open argument in one of several calls removes the framework root. Tests: the cases `second call …`, `first call …` and
+6. An open argument in one of several calls removes the framework root from the record of each way of calls. Tests: `TestPythonConfigRootWalks`, the cases `second call …`, `first call …` and
    `open argument …` of `TestPythonConfigRoots`.
 7. An open argument of `Flask(...)` and a function that assigns a folder or a name remove the framework root. For a directory that comes
    through a parameter, so do a function on the way that is taken as a value, and any call of the entry that the reader stops at or
-   refuses, in the first pass or the second, in any order. A function that also reaches the operation through a call that the reader does not
+   refuses, in either pass or walk, in any order. A function that also reaches the operation through a call that the reader does not
    resolve or does not read is a limit. A function with parameters by name only keeps the root. Tests: `TestPythonConfigRootNames`, `TestPythonConfigRootUses`,
-   `TestPythonConfigRootPaths`, `TestPythonConfigRootFailure`, `TestPythonConfigRootFunction`. The record without the root is the same in every field,
+   `TestPythonConfigRootPaths`, `TestPythonConfigRootFailure`, `TestPythonConfigRootFunction`, `TestPythonConfigRootWalks`. The record without the root is the same in every field,
    whichever pass finds the call: `TestPythonConfigRootRecords`.
 8. Of the generated programs, none has the framework root that `stage` does not have. One form outside them has it: a called name in
    brackets, `(join)('/srv', 'x')` or `(os.path.join)('/srv', 'x')`, which `stage` did not read. The files decide that directory, and
@@ -103,7 +110,8 @@ that is not a path. They also read a called name in brackets, such as `(os.path.
   `TestPythonConfigRootUses` has what the rest of the project can do to a directory. A case whose name starts with "limit:" pins a
   protection that is still wrong.
 - 220 changes of one condition each were run against these tests. 218 make a test fail. The other two remove one of the two limits at which
-  `note` leaves a call out. The next limit, of depth in `boundHelper` or of work in `followMethods`, then notes the entry instead.
+  `note` leaves a call out. The next limit, of depth in `boundHelper` or of work in `followMethods`, then notes the entry instead. After the merge of [#771](https://github.com/zazzcode/zazzles/pull/771), 39 changes of the
+  merged lines were run against the whole package. 38 are caught. The other one is again the limit of depth in `note`.
 - Run them under the race detector, then the packages, vet and the documentation checks, by the
   [testing rules](../../standards/testing.md).
 
@@ -133,6 +141,9 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
 - A parameter of a function that has a mark of a package or the project (`@login_required`), or that is also used as a value.
 - A parameter in an entry with any call that the reader stops at or refuses, such as a call of `def log(*args)`, also as a
   method, before or after it.
+- An operation whose directory is settled on one way of calls and open on another: `serve('/srv')` in one branch and `serve(g.x)` in the other.
+  Each way has its own record, so the first one could keep the root.
+- A parameter of a function that is called behind a star or in brackets, `[*serve('/srv')]` or `(serve)('/srv')`.
 - A folder when a class with a base class of a package, such as a `MethodView`, sets `self.root_path` or `self.static_folder`.
 - A field of a class (`Config.DIR`, `self.root`), a dictionary or a list of the file (`DIRS['up']`), the folder of a blueprint
   (`bp.root_path`), `os.environ['DIR']` in the handler, and the result of a function.
@@ -161,8 +172,8 @@ cost on 2026-12-27 ("accept the cost for #781, file the follow-up issue").
   `z(v)` calls `serve(v)`.
   - Not resolved: a constructor whose `__init__` calls it, `super()`, a function under another name, a lambda, `__call__`, and a caller that is
     handed over, such as `g.pool.submit(z, g.x)`, `T = {'a': z}` or `partial(z, g.x)`.
-  - Not read: a decorator of the project around the handler whose wrapper calls it, a function inside the handler that is returned or handed
-    over, and a place in the handler that the reader skips, such as the `else` of a loop.
+  - Not read: a decorator of the project around the handler whose wrapper calls it, and a function inside the handler that is returned or
+    handed over.
 
   The question whether a function is taken covers the functions that
   the reader followed to the operation. Asking it for each other caller needs to know which argument comes from its parameter, or else

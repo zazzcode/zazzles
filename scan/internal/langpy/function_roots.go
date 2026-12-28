@@ -88,6 +88,7 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 	}
 	readRoots(true)
 	used := pick.commit(out)
+	s.added = append(s.added, pick.added...)
 	if left > 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d functions that the project does not call are not read: the limit is %d", left, analysis.MaxFunctionEntries), At: limit})
 	}
@@ -238,6 +239,7 @@ type recordPicker struct {
 	existing   map[string][]analysis.CandidateUse
 	found      []foundRecord
 	unfollowed map[string][]analysis.Span
+	added      []analysis.CandidateUse // the chosen records of a second walk
 }
 
 type foundRecord struct {
@@ -273,8 +275,16 @@ func (p *recordPicker) add(root analysis.Span, tmp *analysis.AnalysisReport, rou
 // commit adds the chosen records with their entries, and the gaps of each function that
 // was read: a failure always, the rest with the records.
 func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
-	slices.SortStableFunc(p.found, func(a, b foundRecord) int { return a.order - b.order })
-	taken, over := map[string][]foundRecord{}, map[string]int{}
+	slices.SortStableFunc(p.found, func(a, b foundRecord) int {
+		if a.use.Added != b.use.Added { // what statement_calls.go adds takes no place of another record
+			if a.use.Added {
+				return 1
+			}
+			return -1
+		}
+		return a.order - b.order
+	})
+	taken, over := map[string][]foundRecord{}, map[string]map[string]bool{}
 	used, keep := map[string]bool{}, map[*analysis.AnalysisReport][]analysis.CandidateUse{}
 	var order []*analysis.AnalysisReport
 	for _, f := range p.found {
@@ -289,8 +299,12 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		if p.covered(f, taken[key]) {
 			continue
 		}
-		if len(taken[key]) >= recordsPerCall {
-			over[key]++
+		own := slices.ContainsFunc(taken[key], func(t foundRecord) bool { return t.use.EntryID == f.use.EntryID })
+		if !own && functionsOf(taken[key]) >= recordsPerCall {
+			if over[key] == nil {
+				over[key] = map[string]bool{}
+			}
+			over[key][f.use.EntryID] = true
 			continue
 		}
 		taken[key] = append(taken[key], f)
@@ -311,11 +325,17 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		out.DispatchBindings = append(out.DispatchBindings, tmp.DispatchBindings...)
 		out.Callables = append(out.Callables, tmp.Callables...)
 		out.InvocationContexts = append(out.InvocationContexts, tmp.InvocationContexts...)
-		out.Uses = append(out.Uses, keep[tmp]...)
+		for _, u := range keep[tmp] {
+			if u.Added {
+				p.added = append(p.added, u)
+			} else {
+				out.Uses = append(out.Uses, u)
+			}
+		}
 		out.Gaps = append(out.Gaps, tmp.Gaps...)
 	}
 	for _, key := range slices.Sorted(maps.Keys(over)) { // in one order, scan after scan
-		n, at := over[key], taken[key][0].use.Sink.Span
+		n, at := len(over[key]), taken[key][0].use.Sink.Span
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call; each of %d others has a record", n, recordsPerCall), At: at})
 	}
 	return used
@@ -329,18 +349,19 @@ func sensitiveLog(u analysis.CandidateUse) bool {
 	})
 }
 
-// covered reports a record that adds no path: an earlier record of the same entry, or one
+// covered reports a record that adds no path: an earlier record of the same entry through the
+// same calls, or one
 // whose values start in this function and that carries each value of this record. run(x)
 // that reads the request itself has a record of the route that calls run('ls '), but the
 // record of run as a root also carries x, which its other callers set: it stays.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[dangerousCall(f.use)] {
-		if e.EntryID == f.use.EntryID || carries(e, f) {
+		if sameWay(e, f.use) || e.EntryID != f.use.EntryID && carries(e, f) {
 			return true
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || carries(t.use, f) {
+		if sameWay(t.use, f.use) && (!f.use.Added || bringsNothing(f.use, t.use)) || t.use.EntryID != f.use.EntryID && carries(t.use, f) {
 			return true
 		}
 	}
@@ -572,8 +593,9 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 		writes[key] = len(w)
 	}
 	tmp := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
-	s.analyzeEntry(tmp, r)
-	s.dropRoots(tmp)
+	s.analyzeEntry(tmp, r, func(r pythonRoute, at int) { // at once: no other function is read into this report
+		tmp.Uses = append(tmp.Uses, s.walkAgain(tmp, tmp.Uses, r, at)...)
+	})
 	for key, w := range s.writes {
 		s.writes[key] = w[:writes[key]]
 	}

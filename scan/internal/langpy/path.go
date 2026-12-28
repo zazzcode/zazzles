@@ -304,28 +304,20 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, m.file, call.StartByte(), "path_traversal_candidate")
 	var root *sitter.Node
 	if op == "flask.send_from_directory" {
-		root = f.sendRoot(call, b, open)
-	}
-	for i, existing := range f.report.Uses {
-		if existing.ID == id {
-			// Several syntactic paths reach one call in one invocation; one record. The framework
-			// root holds only when the directory is settled on each of them.
-			if unrooted, ok := f.set.unrooted[f.report][id]; ok && root == nil {
-				f.report.Uses[i] = unrooted.use
-			}
-			return
+		if root = f.sendRoot(call, b, open); root == nil && !open {
+			f.set.opensRoot(id)
 		}
+	}
+	if f.wayRecorded(id, call) {
+		return
 	}
 	if root != nil {
 		f.pathCall(call, fn, receiver, object, method, true)
 		last := len(f.report.Uses) - 1
 		if f.set.unrooted == nil {
-			f.set.unrooted = map[*analysis.AnalysisReport]map[string]unrootedPath{}
+			f.set.unrooted = map[*analysis.PathFacts]*unrootedPath{}
 		}
-		if f.set.unrooted[f.report] == nil {
-			f.set.unrooted[f.report] = map[string]unrootedPath{}
-		}
-		f.set.unrooted[f.report][id], f.report.Uses = unrootedPath{f.report.Uses[last], !f.settledPath(m, root, 0, nil)}, f.report.Uses[:last]
+		f.set.unrooted[b.facts], f.report.Uses = &unrootedPath{f.report.Uses[last], !f.settledPath(m, root, 0, nil)}, f.report.Uses[:last]
 	}
 	var all pythonValue
 	for _, d := range b.deps {

@@ -47,6 +47,10 @@ func (f *pythonFlow) nameAt(m *pythonModule, n *sitter.Node) pyNameRead {
 				return pyNameRead{bound, p, false}
 			}
 			own = false
+		case "module":
+			if p.Id() != m.tree.RootNode().Id() {
+				return pyNameRead{} // a call that was parsed without its star (called_names.go): its scopes are not known
+			}
 		}
 	}
 	return pyNameRead{bound: f.fileBindings(m, name)}

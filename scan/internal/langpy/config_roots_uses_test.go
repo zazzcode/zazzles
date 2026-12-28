@@ -363,3 +363,66 @@ func TestPythonConfigRootFunction(t *testing.T) {
 		}
 	}
 }
+
+// TestPythonConfigRootWalks holds the rule for the records of the second walk (second_walk.go), for
+// the calls that it reads alone (statement_calls.go) and for the ways of calls to one operation.
+func TestPythonConfigRootWalks(t *testing.T) {
+	const file = "from flask import Flask, g, request, send_from_directory\napp = Flask(__name__)\nROOT = '/srv'\ndef serve(root):\n    return send_from_directory(root, request.args['n'])\ndef z(*v):\n    return serve(*v)\n"
+	const route = "@app.get('/f')\ndef f():\n    "
+	const late = "if g.a:\n        return 1\n    elif g.b:\n        return 2\n    else:\n" // more calls are followed there
+	const function = "from flask import g, send_from_directory\ndef serve(root, n):\n    return send_from_directory(root, n)\ndef lib(name):\n    page = serve('/srv', name)\n"
+	for _, tc := range []struct {
+		name, code string
+		records    int
+		root       bool
+	}{
+		{"one way with an open directory", file + route + "if g.a:\n        return serve('/srv')\n    return serve(g.x)\n", 2, false},
+		{"one way with an open directory, first", file + route + "if g.a:\n        return serve(g.x)\n    return serve('/srv')\n", 2, false},
+		{"two ways with a settled directory", file + route + "if g.a:\n        return serve('/a')\n    return serve('/srv')\n", 2, true},
+		{"open directory after more ways than have a record", file + route + late + strings.Repeat("        serve('/a')\n", 24) + "        return serve(g.x)\n", 24, false},
+		{"more settled ways than have a record", file + route + late + strings.Repeat("        serve('/a')\n", 25), 24, true},
+		{"branch that only the second walk reads", file + route + "m = 'a'.upper()\n    if m == 'A':\n        return serve('/srv')\n    return 1\n", 1, true},
+		{"branch that only the second walk reads, with a call that is refused", file + route + "m = 'a'.upper()\n    if m == 'A':\n        return serve('/srv')\n    return z(g.x)\n", 1, false},
+		{"open directory that only the second walk reads", file + route + "m = 'a'.upper()\n    if m == 'A':\n        return serve(g.x)\n    return serve('/srv')\n", 2, false},
+		{"refused call in a key", file + route + "g.t[z(g.x)] = 1\n    return serve('/srv')\n", 1, false},
+		{"refused call in the else of a loop", file + route + "for i in g.t:\n        pass\n    else:\n        z(g.x)\n    return serve('/srv')\n", 1, false},
+		{"call of the language with a spread in a key", file + route + "g.t[print(*g.x)] = 1\n    return serve('/srv')\n", 1, true},
+		{"more calls in keys than are read", file + route + "page = serve('/srv')\n" + strings.Repeat("    g.t[str(1)] = 1\n", 256) + "    g.t[serve(g.x)] = 1\n    return page\n", 1, false},
+		{"many calls in keys", file + route + "page = serve('/srv')\n" + strings.Repeat("    g.t[str(1)] = 1\n", 256) + "    return page\n", 1, true},
+		{"function with more calls in keys than are read", function + strings.Repeat("    g.t[str(1)] = 1\n", 256) + "    g.t[serve(g.x, name)] = 1\n    return page\n", 1, false},
+		{"function with many calls in keys", function + strings.Repeat("    g.t[str(1)] = 1\n", 256) + "    return page\n", 1, true},
+		{"local name in a call behind a star", file + route + "ROOT = g.x\n    return [*send_from_directory(ROOT, request.args['n'])]\n", 1, false},
+		{"text in a call behind a star", file + route + "return [*send_from_directory('/srv', request.args['n'])]\n", 1, true},
+		{"function that a call behind a star names", file + route + "return [*serve('/srv')]\n", 1, false},
+		{"function that a call in brackets names", file + route + "return (serve)('/srv')\n", 1, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"app.py": tc.code})
+			entry := ""
+			for _, e := range r.Entries {
+				if (e.HTTP == nil) == strings.HasPrefix(tc.code, function) {
+					entry = e.ID
+				}
+			}
+			records := 0
+			for _, u := range r.Uses {
+				if u.Kind != "path_traversal_candidate" || u.EntryID != entry {
+					continue
+				}
+				records++
+				if got := slices.Contains(guardKinds(u), analysis.PathGuardFrameworkRoot); got != tc.root {
+					t.Errorf("framework root %t, want %t", got, tc.root)
+				}
+				if strings.HasPrefix(tc.name, "branch that only") && !u.Added {
+					t.Error("the record of the second walk lost its mark")
+				}
+				if u.InputFacts == nil && !strings.HasPrefix(tc.code, function) {
+					t.Error("no facts about the input")
+				}
+			}
+			if records != tc.records {
+				t.Errorf("%d records, want %d", records, tc.records)
+			}
+		})
+	}
+}

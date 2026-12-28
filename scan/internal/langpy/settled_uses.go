@@ -142,13 +142,24 @@ func (s *pythonSet) leavesCall(entry analysis.InvocationContext) {
 	s.left[entry.ID] = true
 }
 
-// dropRoots takes the framework root from the records of a report whose directory a parameter
-// decides, in each entry with a call that is not followed. All calls of the entry are read by then,
-// so their order does not matter.
+// opensRoot notes that a way of calls brings an open directory to the operation with this record ID.
+func (s *pythonSet) opensRoot(id string) {
+	if s.opened == nil {
+		s.opened = map[string]bool{}
+	}
+	s.opened[id] = true
+}
+
+// dropRoots takes the framework root from the records of a report: from each record of an operation
+// that another way of calls reaches with an open directory, and in an entry with a call that is not
+// followed from those whose directory a parameter decides. All calls are read by then, so their order
+// does not matter.
 func (s *pythonSet) dropRoots(out *analysis.AnalysisReport) {
 	for i, u := range out.Uses {
-		if unrooted := s.unrooted[out][u.ID]; unrooted.parameter && s.left[u.InvocationContextID] {
+		if unrooted := s.unrooted[u.Path]; unrooted != nil && (s.opened[u.ID] || unrooted.parameter && s.left[u.InvocationContextID]) {
+			added := u.Added
 			out.Uses[i] = unrooted.use
+			out.Uses[i].Added = added
 		}
 	}
 }

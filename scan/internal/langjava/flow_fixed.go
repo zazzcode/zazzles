@@ -37,44 +37,31 @@ var fixedKinds = map[string]fixedKind{
 }
 
 // fixedAt gives the value that a declaration fixes for its name: that of a constant,
-// when nothing in the method assigns the name. It then holds in every place that can
+// when nothing else in the method assigns the name. It then holds in every place that can
 // read the name, in whatever order the code runs. Java has no other way to change a
 // local variable: it has no address, and a lambda or an inner class cannot assign it.
 func (f *flow) fixedAt(declared *sitter.Node) fixed {
-	if declared.ChildByFieldName("dimensions") != nil || f.method.assigns(f.src.text(declared.ChildByFieldName("name"))) {
+	value := declared.ChildByFieldName("value")
+	if value == nil || declared.ChildByFieldName("dimensions") != nil || f.method.assignments(f.src.text(declared.ChildByFieldName("name"))) != 1 {
 		return fixed{}
 	}
-	return f.constant(declared.ChildByFieldName("value")).as(fixedKinds[f.src.text(declared.Parent().ChildByFieldName("type"))])
+	return f.constant(value).as(fixedKinds[f.src.text(declared.Parent().ChildByFieldName("type"))])
 }
 
-// assigns reports an assignment, ++ or -- on a plain name anywhere in the text of the
-// method. In a lambda or a class inside it the name can be another one. That is not
-// looked at, because it can only leave a value open.
-func (m *method) assigns(name string) bool {
+// assignments counts the places in the text of the method that give a name a value. A
+// declaration with a value is one. In another scope, a lambda or a class inside the method
+// the name can be another one. That is not looked at, because it can only leave a value open.
+func (m *method) assignments(name string) int {
 	if m.assigned == nil {
-		m.assigned = map[string]bool{}
-		m.collectAssigned(m.body)
+		m.assigned = map[string]int{}
+		src := m.class.src
+		for _, t := range src.javaReading().assigned {
+			if t.start >= int(m.body.StartByte()) && t.end <= int(m.body.EndByte()) {
+				m.assigned[string(src.raw[t.start:t.end])]++
+			}
+		}
 	}
 	return m.assigned[name]
-}
-
-func (m *method) collectAssigned(n *sitter.Node) {
-	var target *sitter.Node
-	switch n.Kind() {
-	case "assignment_expression":
-		target = n.ChildByFieldName("left")
-	case "update_expression":
-		target = codeChildren(n)[0]
-	}
-	for target != nil && target.Kind() == "parenthesized_expression" {
-		target = codeChildren(target)[0]
-	}
-	if target != nil && target.Kind() == "identifier" {
-		m.assigned[m.class.src.text(target)] = true
-	}
-	for _, child := range codeChildren(n) {
-		m.collectAssigned(child)
-	}
 }
 
 func (c fixed) known() bool    { return c.kind != notFixed }
@@ -135,7 +122,7 @@ func (c fixed) isFalse() bool { return c == truth(false) }
 // them. It changes nothing, so it can be asked anywhere. An expression with an
 // effect, a call or a field has no fixed value.
 func (f *flow) constant(n *sitter.Node) fixed {
-	if n == nil || f.otherText || !f.spend(1) {
+	if n == nil || f.unlike || !f.spend(1) {
 		return fixed{}
 	}
 	switch n.Kind() {

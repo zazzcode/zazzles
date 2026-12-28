@@ -90,8 +90,8 @@ func TestJavaFixedValues(t *testing.T) {
 		{"Unicode escape in a comment and a test on a literal", `/* \u0041 */`, `!false`, open},
 		{"carriage return that ends a comment", "int #1 = 1; // first\r #1 = 9;\n", `#1 > 5`, open},
 		{"carriage return in front of a line end", "int #1 = 1; //\r#1 = 9; // last\r\r\n", `#1 > 5`, open},
-		{"carriage return in a comment block", "int #1 = 1; /* first\r last */", `#1 > 5`, open},
-		{"carriage return between statements", "int #1 = 1;\r", `#1 > 5`, open},
+		{"carriage return in a comment block", "int #1 = 1; /* first\r last */", `#1 > 5`, no},
+		{"carriage return between statements", "int #1 = 1;\r", `#1 > 5`, no},
 		{"line ends of two characters", "int #1 = 1; // first\r\n port.go(); // #1 = 9;\r\n", `#1 > 5`, no},
 		{"other escapes", `int #1 = 1; String #2 = "\t\\ u0041";`, `#1 > 5`, no},
 		{"truth value", `boolean #1 = true; boolean #2 = !#1 | false;`, `#2`, no},
@@ -369,6 +369,48 @@ func TestJavaFixedValues(t *testing.T) {
 		{"variable of an enhanced for that is assigned", `for (int #1 : port.all()) { #1 = 1; if (#1 > 5) { $(#5); } }`, 1, nil},
 		{"string parameter that is assigned", `$(#5); #5 = "y"; switch (#5) { case "z": port.go(); }`, 1, nil},
 		{"carriage return elsewhere in the file", "int #1 = 1; if (#1 > 5) { $(#5); } } void other() { // first\r port.go();\n", 1, nil},
+
+		// Java applies ++ and -- to the name, before the sign or the cast in front of it.
+		{"increment under a cast", `int #1 = 5; short #2 = (short) #1++; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"decrement under a sign", `int #1 = 6; port.use(-#1--); $(#1 > 5 ? "y" : #5);`, 1, nil},
+		{"increment under a plus in a sum", `int #1 = 5; int #2 = 2 * +#1++; if (#1 <= 5) return; $(#5);`, 1, nil},
+		{"decrement under a complement", `long #1 = 6; if (~#1-- < 0 && #1 < 6) { $(#5); }`, 1, nil},
+		{"increment under a cast in an index", `int #1 = 5; int[] #2 = new int[9]; #2[(int) #1++]--; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"character that a cast hides", `char #1 = 'm'; int #2 = (int) #1++; switch (#1) { case 'n': $(#5); break; default: port.go(); }`, 1, nil},
+		{"increment under two casts and a sign", `byte #1 = 5; long #2 = (long) -(int) #1++; if (#1 == 6) { $(#5); }`, 1, nil},
+		{"increment in parentheses under a sign", `int #1 = 5; port.use(-((#1))++); if (#1 > 5) { $(#5); }`, 1, nil},
+		{"increment in front, under a sign", `int #1 = 5; port.use(- ++#1); if (#1 > 5) { $(#5); }`, 1, nil},
+		{"increment under a cast in a lambda", `port.later(() -> { int #1 = 5; port.use((byte) #1++); if (#1 > 5) { $(#5); } });`, 1, nil},
+		{"comment in front of the operator", `int #1 = 5; port.use(-#1 /* one */ ++); if (#1 > 5) { $(#5); }`, 1, nil},
+		{"signs without an assignment", `int #1 = 5; port.use(-#1 - -#1 + +#1, #1 == 5, #1 <= 5, #1 >= 5, #1 != 5, (byte) #1); if (#1 > 5) { $(#5); }`, 0, []string{"#1 > 5"}},
+		{"operator of another name", `int #1 = 5, #2 = 1; port.use(#2++ + #1, #1 - --#2); if (#1 > 5) { $(#5); }`, 0, []string{"#1 > 5"}},
+
+		// The grammar takes the text between two text blocks for a comment or a string.
+		{"comment that opens in a text block", "int #1 = 1; String #2 = \"\"\"\n  /* top\"\"\"; #1 = 9; String #3 = \"\"\"\n end */\"\"\"; if (#1 > 5) { $(#5); }", 1, nil},
+		{"javadoc that opens in a text block", "boolean #1 = true; String #2 = \"\"\"\n  /**\n   * Page\n  \"\"\";\n #1 = false;\n String #3 = \"\"\"\n  */\n  \"\"\"; if (#1) return; $(#5);", 1, nil},
+		{"line comment in a text block", "int #1 = 1; String #2 = \"\"\"\n // top\"\"\"; #1 = 9; String #3 = \"\"\"\n end\"\"\"; if (#1 > 5) { $(#5); }", 1, nil},
+		{"comment behind an escape in a text block", "int #1 = 1; String #2 = \"\"\"\n \\t/* top\"\"\"; #1++; String #3 = \"\"\"\n \\t end */ x\"\"\"; switch (#1) { case 2: $(#5); }", 1, nil},
+		{"pattern of files in a text block", "int #1 = 1; port.go(\"\"\"\n /**\"\"\", #1 = 9, \"\"\"\n **/ x\"\"\"); if (#1 > 5) { $(#5); }", 1, nil},
+		{"jump between two text blocks", "boolean #1 = true; all: { String #2 = \"\"\"\n /* top\"\"\"; if (port.x()) break all; String #3 = \"\"\"\n end */\"\"\"; if (#1) return; } $(#5);", 1, nil},
+		{"text blocks without a comment", "int #1 = 1; String #2 = \"\"\"\n #1 = 9 \\\"\"\" /*\"\"\"; if (#1 > 5) { $(#5); }", 0, []string{"#1 > 5"}},
+		// It takes the inside of a text block for code, which changes what stands behind it.
+		{"assignment that looks like a declaration", "int #1 = 1; while (port.x()) { if (#1 > 5) { $(#5); } String #2 = \"\"\"\n /* \"\"\"; /* one */ String #3 = \"\"\"\n ; long /* \"\"\"; /**/ #1 = 8; }", 1, nil},
+		{"assignment that looks like one of a field", "int #1 = 1; String #2 = \"\"\"\n /* \"\"\"; /* one */ String #3 = \"\"\"\n ; this. /* \"\"\"; /**/ #1 = 8; if (#1 > 5) { $(#5); }", 1, nil},
+		{"assignment that looks like one in another method", "int #1 = 1; do { $(#1 > 5 ? #5 : \"y\"); String #2 = \"\"\"\n /* \"\"\"; /* one */ String #3 = \"\"\"\n ; } while (port.x()); } void other() { do { /* \"\"\"; /**/ #1 = 8; } while (port.x());", 1, nil},
+		{"carriage return that moves an assignment to another method", "int #1 = 1; while (port.x()) { if (#1 > 5) { $(#5); }\n // one\r class Job { void run() { {\n } } void other() { {\n // two\r } } }\n #1 = 8; }", 1, nil},
+
+		{"name in comments and strings", `int #1 = 1; // #1 = 9;
+ /* #1++ */ /** {@code #1 = 9} */ String #2 = "#1 = 9;" + '"' + "\"#1++"; if (#1 > 5) { $(#5); }`, 0, []string{"#1 > 5"}},
+		{"name of a field, a label and a method", `int #1 = 1; port.#1(); #1: while (port.x()) { break #1; } if (#1 > 5) { $(#5); }`, 0, []string{"#1 > 5"}},
+		{"part of a longer name", `int #1 = 1; int #1s = 1, #12 = 1, $#1 = 1; #1s = 9; #12++; $#1 -= 9; if (#1 > 5) { $(#5); }`, 0, []string{"#1 > 5"}},
+		// These only cost a settled test.
+		{"field of the same name that is assigned", `int #1 = 1; port.#1 = 9; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"second declaration of the name", `{ int #1 = 1; port.use(#1); } int #1 = 1; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"name in parentheses in front of an increment", `boolean #1 = false; int #2 = 1; if (#1) ++#2; if (#1) { $(#5); }`, 1, nil},
+
+		// Two places where the grammar groups code in another way than Java.
+		{"subtraction that looks like a cast", `int #1 = 9; int #2 = (#1) - 1 * 2; if (#2 < 5) { port.go(); } else { $(#5); }`, 1, nil},
+		{"lambda behind a label that is a name", `int #1 = 3; final int #3 = 3; Object #2 = switch (#1) { case #3 -> x -> $(#5); default -> null; };`, 1, nil},
 
 		// A stated limit, not a goal. The value arrives by a way that the walk does not
 		// follow, and without the branch that cannot run there is no record either.

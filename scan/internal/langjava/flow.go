@@ -1,7 +1,6 @@
 package langjava
 
 import (
-	"bytes"
 	"fmt"
 	"maps"
 	"runtime"
@@ -27,10 +26,9 @@ type valueWalk struct {
 	unread []analysis.Gap
 	// The reads from the request object, by position.
 	reads map[uint]*analysis.Evidence
-	// Java reads another text than the grammar, so a comment can hide an assignment:
-	// Java replaces a Unicode escape before it reads anything else, and it ends a line
-	// at a carriage return without a line feed. No value is fixed then.
-	otherText bool
+	// Java can read another text than the grammar. What stands in the syntax tree does not
+	// have to run then, so no value is fixed.
+	unlike bool
 }
 
 // written keeps one record for a call and one gap of a kind for a place, also
@@ -111,12 +109,12 @@ func (s *source) followValues(out *analysis.AnalysisReport, handlers []valueHand
 	for _, g := range gaps {
 		before.gaps[gapPlace{g.Kind, g.At}] = true
 	}
-	otherText := bytes.Contains(s.raw, []byte(`\u`)) || bytes.Count(s.raw, []byte("\r")) > bytes.Count(s.raw, []byte("\r\n"))
+	unlike := !s.javaReading().alike
 	for _, h := range handlers {
 		if s.remaining < 0 {
 			return
 		}
-		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before, reads: map[uint]*analysis.Evidence{}, otherText: otherText})
+		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before, reads: map[uint]*analysis.Evidence{}, unlike: unlike})
 	}
 }
 

@@ -112,8 +112,8 @@ that was written for it.
 |---|---|---|---:|---|---|---|
 | 01 | `planner-01-record-order` | `stage` | 19 | This page and the plan merged; [OQ-1](#10-open-questions) answered; [fresh evidence](#fresh-evidence) | Criteria 1 to 20 | A function that nothing calls |
 
-The estimate is from a sketch: `tools/prsize` counted a throwaway repository with the files below, 19 counted and 34
-fixtures. The plan says 15.
+The number is from a sketch: `tools/prsize` counted a throwaway repository with the files below, 19 counted and 34
+fixtures.
 
 | Path | | Reason |
 |---|---|---|
@@ -123,7 +123,7 @@ fixtures. The plan says 15.
 | `internal/remediationplan/testdata/` | New | F1, F2, M1, M2, N, and the draft schema |
 | `audit/internal/plansteps/plansteps.go`, `rows.go`, `actions.go` | New | [D-4](#d-4--from-audits-data-to-steps) |
 | `audit/internal/plansteps/plansteps_test.go`, `samples_test.go`, `testdata/` | New | The adapter's rules; the saved samples |
-| `audit/internal/facts/recommendation_after.go` | Modified | `LeavesLine`, an exported name for the rule that exists (`refactorChange`) |
+| `audit/internal/facts/recommendation_after.go` | Modified | `LeavesLine`, an exported name for the rule that exists. `refactorChange` stays, because an existing test calls it |
 | `audit/internal/model/ecosystems.go` | Modified | One field of the table ([D-5](#d-5--where-versions-state-a-line-is-set)) |
 | `audit/internal/digest/classes.go` | Modified | Reads that field where it asks for `python` by name today. Same output |
 | `.zazz/architecture/README.md` | Modified | Two rows of the package map |
@@ -152,7 +152,9 @@ edited.
 tables give every field. "Req." means that the key is always written. A list is written as `[]` when it is empty.
 
 **Record:** `schema`, `algorithm` (a number, 1), `identity`, `projects`; all required. `identity` has `target`,
-`revision`, `evaluator` and `inputs` (each `path` and `sha256`). The caller fills it; 02 decides from what.
+`revision`, `evaluator` and `inputs` (each `path` and `sha256`). `revision` and `evaluator` are `null` when the run
+recorded none; that needs no open entry. The caller fills `identity`. `inputs` are `remediation.json` and
+`dependencies.jsonl`, and not `findings.json` ([02, D-2](02-record-in-the-bundle.md#d-2--what-it-is-made-from)).
 
 **Project**
 
@@ -165,7 +167,7 @@ tables give every field. "Req." means that the key is always written. A list is 
 | `shape` | Yes | `fork`, `migration_on_top`, `migration_alone`, `one_stack` or `none` |
 | `option_a` | | How Option A was found: `derived`, `evaluated` or `not_stated`. Absent without a plan |
 | `affected` | Yes | A count: what the project has today |
-| `ends` | Yes | One or two `{place, cleared}`: what is cleared at the end of the plan. A fork has one end for each option |
+| `ends` | Yes | `{place, cleared}`: what is cleared when every planned pull request is merged, **with the forced versions**. None without a plan, else one; a second for Option A when the planner evaluated it, as in a fork. A first place to stop that is only derived has no entry, because its count is not worked out |
 | `parts` | Yes | For each place that has steps: `clears` (ordinary steps) and `forced_clears`, counted apart |
 | `written_by_both` | Yes | `{file, value}` that both options write with another text |
 | `steps`, `runtimes`, `units` | Yes | Below. `units` stand in reading order; a parent stands before its children |
@@ -220,8 +222,12 @@ request. The Agent may split a unit that is too large, by its own rules, and nev
 | `needs_word` | 06 (titles), 08 (the line that answers) | The order depends on it |
 | `identity` | 02 | It stays empty in 01's tests of real data |
 
-Not there, and added as optional fields by the slice that needs them: what the page shows beside (03), which library
-asks for a forced package and what it accepts (08), which advisories a step brings and whether A leads to B (07).
+**How the record grows.** This page owns the shape of the record. A later slice adds optional fields only, its own
+specification owns their content, rules R1 to R12 never read them, and `algorithm` goes up ([D-6](#d-6--what-makes-a-new-version)).
+Announced: the objects `run` and `beside`, what the page shows beside the plan
+([03, D-2](03-page-stage-1.md#d-2--what-the-record-gets-for-the-page)); which library asks for a forced package and what
+it accepts (08); which advisories a step brings and whether A leads to B (07). *Why not here:* 01 has no reader that
+could show whether they are enough.
 
 ### D-2 — What "open" means
 
@@ -247,6 +253,7 @@ it). Both reasons are closed sets. A value without its entry is an error of the 
 | `no_plan.reason` | Said when |
 |---|---|
 | `project_not_audited` | The project was excluded, or Audit does not audit it |
+| `evaluation_unsupported` | The run asked for recommendations, and Audit saved the candidate status `unsupported` for the project. `look` names `candidates` in `findings.json` and the project's reasons |
 | `recommendations_not_computed` | The run had no `--remediation-facts`, or no evaluation was saved |
 | `digest_unbalanced` | Audit wrote no rows because a copy had no row, or a record was too large. The plan actions are **not** used in their place |
 | `nothing_affected` | Nothing is affected |
@@ -295,12 +302,20 @@ then hold these rules.
 ### D-4 — From Audit's data to steps
 
 **Decision.** `audit/internal/plansteps` makes the input of a project from the stored rows (`dependencies.jsonl`), the
-project's candidates (`remediation.json`) and five facts of its header. It uses saved files only, so a stored bundle and
+project's candidates (`remediation.json`) and a few facts that the caller gives (`Source` in
+[section 8](#8-execution-sequence)). It uses saved files only, so a stored bundle and
 a fresh run give the same steps. *Rejected:* the placement in memory (`digest.CopyState`). It is exact, but `audit
 report` can only build it again, and it can then differ from the stored rows (`Mismatch` in `audit/cli/report.go`).
 
 **Which source.** The rows when Audit computed the project's copies (`CopiesComputed`). Else the actions of
 `candidates[].plan`. Else no ordered plan, with the reason of D-2. No ecosystem is named.
+
+**`CopiesComputed` and `Affected` do not come from the digest's header.** *Code:* `Build` in `digest/build.go` returns at
+the first project that it cannot balance, and `CopiesComputed` is set only after that. So the flag is false for that
+project and for each one after it, and the smaller plan would be shown. The header's count is 0 for a project whose copies
+were not computed and whose saved libraries carry no count of copies, although it has affected packages. This page defines
+the two fields. [Specification 02](02-record-in-the-bundle.md#d-2--what-it-is-made-from) fills them, with
+`digest.AffectedCopies`: copies where they were computed, else the packages of `findings.json` that have an advisory.
 
 **From rows**
 
@@ -330,8 +345,9 @@ report` can only build it again, and it can then differ from the stored rows (`M
   installed version. For a forced version, `file` is the manifest only when Audit printed the command; else it is open.
 
 **From plan actions.** Each package action is a step, `change` when `manifest_edit` is true, else `refresh`. `needs` is
-found in the same way. No action has a credit, so each count is open. The plan's own count is `plan.covered`, `evaluated`;
-affected is covered and remaining together, in packages. A plan action never forces a version here: the override rows
+found in the same way. No action has a credit, so each count is open. The plan's own count is `plan.covered`, `evaluated`,
+in packages. `Affected` equals covered and remaining together in the three such plans that were looked at (DVWA,
+vuln-symfony, `python-eol-plan`). A plan action never forces a version here: the override rows
 come from next steps, which this source does not read.
 
 **`line`**
@@ -389,13 +405,16 @@ tests it. The branch in `classes.go` loses its name and keeps its result.
 
 ### D-6 — What makes a new version
 
-**Decision.** `algorithm` goes up when the same input can give another place, unit, order or count. The schema stays
-`v1` for a new optional field and for a new word in a closed set; that word also raises `algorithm`. A new schema version is
-needed when a field is removed, renamed or becomes required, or when a field or a word changes its meaning.
-**Why.** The table of [states](implementation-plan.md#data-change-trace) treats the two differently: another algorithm is
-valid with a notice, another schema is not read. Until 02 publishes the schema, 01's draft can change freely.
+**Decision.** `algorithm` goes up whenever the same saved evidence gives other bytes, also for a new optional field.
+The schema stays `v1` for a new optional field and for a new word in a closed set. A new schema version is needed when a
+field is removed, renamed or becomes required, or when a field or a word changes its meaning.
+**Why.** `validate` builds the record again and compares the bytes. Without a new number, an older record would fail as
+changed by hand. The table of [states](implementation-plan.md#data-change-trace) treats the two differently: another
+algorithm is valid with a notice, another schema is not read. Until 02 publishes the schema, 01's draft can change freely.
 
 ### Where the code and the measurement differ from the plan
+
+The plan took over every row on 2026-12-28. The column "The plan says" is its first text; the table keeps the reasons.
 
 | # | The plan says | Found | This page |
 |---:|---|---|---|
@@ -411,6 +430,8 @@ valid with a notice, another schema is not read. Until 02 publishes the schema, 
 
 ### If the owner decides otherwise
 
+The full list, with the recommendations, is [in the plan](implementation-plan.md#decisions-for-the-owner).
+
 | Decision of the plan | What changes in 01 |
 |---|---|
 | A, Option B is today's plan | Nothing. The function takes any plan as B |
@@ -421,6 +442,7 @@ valid with a notice, another schema is not read. Until 02 publishes the schema, 
 | F, forced versions do not make a fork | R4 counts them too |
 | G, the record is not named in `run.json`; H, `summary.md` | Nothing; they belong to 02 and 05 |
 | I, a runtime that is not stated is no reason for a raise below | R6 takes `not_verified` with `runtime_not_stated` as waiting. In capital most of the plan then stands on the raise |
+| Q1, a runtime at its end through its publisher | Record M2, and R7 for it |
 
 ### The five questions
 
@@ -521,7 +543,8 @@ verademo, and `ecosystem` is `made-up`.
 ### Fixtures from saved bundles
 
 A fixture is small: for one project its rows, its candidates cut down to `plan`, `runtime`, `groups` and `reasons`, its
-header facts, and the expected steps and units. `AUDIT_PLAN_BUNDLES="$DIR" go test ./audit/internal/plansteps -run
+`Source` facts (for a project without computed copies, `Affected` is counted from `findings.json`), and the expected
+steps and units. `AUDIT_PLAN_BUNDLES="$DIR" go test ./audit/internal/plansteps -run
 TestSamplePlans -update` cuts them from a folder of bundles. Without the variable the test reads the saved ones and is
 never skipped. The first expected files are read by a person against the facts below, which the test also states in
 words.
@@ -633,7 +656,10 @@ func Project(s Source) (remediationplan.ProjectInput, error)
 
 ## 10. Open questions
 
-**OQ-1, for the owner: decisions A to F and I of the plan.** They are the lead's and not confirmed. The
+The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once. OQ-2 is its row
+J and OQ-3 its row K.
+
+**OQ-1, for the owner: decisions A to F and I of the plan, and Q1.** They are the lead's and not confirmed. The
 [table above](#if-the-owner-decides-otherwise) says what each changes here. *Recommendation:* confirm them.
 
 **OQ-2, for the owner: how many marked drafts for forced versions?** The contract says "a marked draft of its own" for a
@@ -647,6 +673,11 @@ cannot be merged without the migration, even when it does not need it; whether i
 keep it until 07 judges the parts. The other way is a place on the common trunk, with the same mark.
 
 OQ-2 and OQ-3 do not stop the build: this page has an answer that follows the merged contract.
+
+**Row M of the plan's list touches criterion 1.** Specification 03 raises `algorithm`, so the five hand records would
+change. The author of 03 recommends that `TestRecordsWrittenByHand` compares every field but `algorithm` with the file, and
+that one with the constant. *Open:* the owner decides before the build of 01. Without an answer, criterion 1 holds as
+written.
 
 ## 11. Run log
 
@@ -680,4 +711,16 @@ then section "01" of .zazz/ephemeral/audit-remediation-planner-run-log.md, then 
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+**2026-12-28, before approval and before any build** (editor, model: Opus). 01 was brought into agreement with 02, 03 and
+the plan. No rule R1 to R12 changed.
+
+| Section | Change | Reason |
+|---|---|---|
+| D-1 | `revision` and `evaluator` can be `null`. `inputs` are named | Saved folders have no revision or no evaluator. `findings.json` gets a new time at each replay (02, D-2) |
+| D-1 | `ends`: with the forced versions, and none for a derived first place to stop | 03 prints these words |
+| D-1 | The rule by which the record grows; `run` and `beside` belong to 03 | The shape needs one owner |
+| D-2 | New reason `evaluation_unsupported` | A project whose ecosystem or lockfile Audit cannot evaluate has no plan with the option either, so "run with `--remediation-facts`" was wrong advice. The rule reads the saved status and no name |
+| D-4 | `CopiesComputed` and `Affected` are not taken from the digest's header; 02 fills them | The flag is wrong after an unbalanced digest, and the count is 0 for flat requirements |
+| D-6 | `algorithm` goes up for every change of the bytes | Older records would fail as `plan_mismatch` (02, D-6; 03, D-2) |
+| 3 | `refactorChange` stays beside `LeavesLine` | An existing test calls it |
+| 10 | Pointer to the one list of decisions; Q1; row M | One list for the owner |

@@ -94,10 +94,10 @@ slice of its own. It would publish a contract that no command writes.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks | `stage` after its merge |
 |---|---|---|---:|---|---|---|
-| 02 | `planner-02-bundle-record` | `stage` after 01 | 35 | 01 merged with [its corrections](#where-the-sources-and-the-code-disagree); [OQ-1](#10-open-questions) approved | Criteria 1 to 20 | Checkpoint 1: every run writes the record; report, digest and Agent unchanged |
+| 02 | `planner-02-bundle-record` | `stage` after 01 | 35 | 01 merged with [the rows that it took over](#where-the-sources-and-the-code-disagree); [OQ-1](#10-open-questions) approved | Criteria 1 to 20 | Checkpoint 1: every run writes the record; report, digest and Agent unchanged |
 
 **The number is from a sketch, not from the build.** `tools/prsize` counted a throwaway repository with the files below:
-35 counted, 27 fixtures, 1 mirror. The plan says 25. The difference is mostly guides and the state pages.
+35 counted, 27 fixtures, 1 mirror.
 
 | Path | | Reason |
 |---|---|---|
@@ -154,7 +154,7 @@ that repairs an old or stale folder in place, as it does for `evidence.json`.
 |---|---|
 | No `--remediation-facts`; flat Python requirements; an excluded project; a digest that was not written | **A record is written.** The project has `no_plan` with its reason ([01, D-2](01-plan-record-and-order.md#d-2--what-open-means)). The others keep their plan |
 | `Build` or the adapter returns an error (a step without a place, credits that do not add up), or the record is over its limit | No record, and an older one is taken away. Standard error has one line: `plan: not written: ` and the error. The exit code stays |
-| `report` on a folder whose saved files cannot be bound: `raw/run.json` is missing, or `findings.json`, `remediation.json` or `dependencies.jsonl` fails its digest | The file is **left as it is**. When there is one, standard error says `plan: remediation-plan.json was not checked against the evidence`, with the reason. When there is none, nothing is added |
+| `report` on a folder whose saved files cannot be bound: `raw/run.json` is missing, or `findings.json`, `remediation.json` or `dependencies.jsonl` fails its digest | The file is **left as it is**. When there is one, standard error says `plan: remediation-plan.json was not checked against the evidence`, with the reason. When there is none, nothing is added. The page of 03 follows the record: it is left too |
 
 **Why a line on the console and no code in `run.json`:** a code there would have to be dropped at each replay, as the
 digest's is, and would make the manifest speak of a file that it does not name. `audit report` can be run again at any
@@ -190,7 +190,7 @@ Three facts need care:
 `remediation.json` and `dependencies.jsonl`, in this order, each when `run.json` names it, with the digest that it
 names. `revision` and `evaluator` are `null` when nothing was recorded.
 
-**`findings.json` is not named in `inputs`,** against [the plan](implementation-plan.md#what-the-record-holds).
+**`findings.json` is not named in `inputs`.** The [plan](implementation-plan.md#what-the-record-holds) says the same now.
 *Trial:* `ingest --raw` writes a new `generated_at`, so in four of four replays the digest of `findings.json` differed
 while the two files above were equal. Named there, no replay on another day could give equal bytes. *Rejected:* the
 form of `evidence.json`, which names it and therefore differs after each replay.
@@ -236,8 +236,8 @@ record that it built and does not rely on the notice.
 
 ### D-5 — `run.json` does not name the record
 
-Decision G of the plan. **It holds, and the claim beside it does not hold completely.** The plan expects no change of an
-existing test. *Trial:* the sketch wrote the file in every command, and the tests of `audit`, `agent`, `internal` and
+Decision G of the plan. **It holds, and one existing test changes all the same.** The first text of the plan expected none.
+*Trial:* the sketch wrote the file in every command, and the tests of `audit`, `agent`, `internal` and
 `tools` ran. No saved output changed. **One existing test must change:**
 
 | Test | Why it fails | What to do |
@@ -276,9 +276,9 @@ an equal copy in `docs/audit/schema/`. `TestPublishedSchemasMatchEmbedded` keeps
 - **Objects are closed.** An older Audit then refuses a newer field, as the guide says for its other files.
 
 **When the numbers go up.** A field that is removed, renamed, newly required or changed in meaning needs `v2`.
-**`algorithm` goes up whenever the same saved evidence gives other bytes,** also for a new optional field. This is
-wider than [D-6 of 01](01-plan-record-and-order.md#d-6--what-makes-a-new-version). With that rule as written, a later
-build would add a field, keep the number, build other bytes, and call every older record changed by hand.
+**`algorithm` goes up whenever the same saved evidence gives other bytes, also for a new optional field.** This is
+[D-6 of 01](01-plan-record-and-order.md#d-6--what-makes-a-new-version). Otherwise a later build would add a field, keep the
+number, build other bytes, and call every older record changed by hand.
 
 ### The states of a bundle
 
@@ -298,6 +298,7 @@ build would add a field, keep the number, build other bytes, and call every olde
 | Rebuilding gives an error | `invalid`, `plan_mismatch`, the error | 3 | Takes it away and says why | `cannot be rebuilt` |
 | No `raw/` | The error `missing` for `raw/run.json`, as today | 3 | Leaves it: "not checked against the evidence" | `TestPlanWithoutRawIsNotChecked` |
 | Run without `--remediation-facts` | No line. The record says `recommendations_not_computed` | 0 | Equal bytes | `TestNoPlanIsARecord` |
+| Run with it, for a project whose saved candidate status is `unsupported` | No line. The record says `evaluation_unsupported` | 0 | Equal bytes | `TestNoPlanIsARecord` |
 | Digest not written | No line. The record says `digest_unbalanced` | 0 | Tries the digest again | `TestUnwrittenDigestShowsNoSmallerPlan` |
 
 A version is printed only when it has the form `zazzles.audit.remediation-plan/v` and a number. Any other text in
@@ -305,18 +306,20 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 
 ### Where the sources and the code disagree
 
+**The plan, 01 and 03 took over their rows on 2026-12-28.** "Says" is the text before that. The table keeps the reasons.
+
 | # | Source | Says | Found | Resolution |
 |---:|---|---|---|---|
 | 1 | Plan, tests; its row for 02 | No existing test or output changes in 02 | *Trial:* one list in one test (D-5) | OQ-1 |
 | 2 | Plan, "What the record holds" | `identity` has the digest of `findings.json` | *Trial:* it differs after every replay, so run and replay could not be equal | `inputs` as in D-2 |
-| 3 | 01, D-6 | A new optional field does not raise `algorithm` | Older records would fail as `plan_mismatch` | D-6 here. **01 takes the sentence over before it is built.** The draft of 03 found the same |
-| 4 | 01, D-4: facts "of its header" | The adapter takes `CopiesComputed` and the affected count from the digest's header | *Code:* both are missing after an unbalanced digest, and the count is 0 for ThreatByte | 02 fills them as in D-2. The fields of `plansteps.Source` stay; `Affected` means packages when copies were not computed |
-| 5 | 01, D-1 | `revision` and `evaluator` are required values | Folders without them exist: every `agent-intake` folder has no revision, `inventory-bundle` no evaluator | They can be `null`. 01 takes it over |
-| 6 | 01, D-2 | `recommendations_not_computed` for a run without the option | *Code, trial:* a Maven project has no evaluation even **with** the option (`candidates: "unsupported"` in `findings.json`). The advice "run with `--remediation-facts`" would be wrong there | `look` names that field, and the reason stays. 03 needs the difference for its words; 01 can add a word for it before it is built |
-| 7 | Plan, trace | A record changed by hand fails | True when the evidence is unchanged. One whose `inputs` were changed too is only `plan_stale` | D-4: a reader that plans accepts only the silent case |
+| 3 | 01, D-6 | A new optional field does not raise `algorithm` | Older records would fail as `plan_mismatch` | D-6 here. 01 and 03 have the same sentence. The author of 03 found the same |
+| 4 | 01, D-4: facts "of its header" | The adapter takes `CopiesComputed` and the affected count from the digest's header | *Code:* both are missing after an unbalanced digest, and the count is 0 for ThreatByte | 02 fills them as in D-2. The fields of `plansteps.Source` stay, and 01 defines them; `Affected` means packages when copies were not computed |
+| 5 | 01, D-1 | `revision` and `evaluator` are required values | Folders without them exist: every `agent-intake` folder has no revision, `inventory-bundle` no evaluator | They can be `null`, in 01 too |
+| 6 | 01, D-2 | `recommendations_not_computed` for a run without the option | *Code, trial:* a Maven project has no evaluation even **with** the option (`candidates: "unsupported"` in `findings.json`). The advice "run with `--remediation-facts`" would be wrong there | 01 has the reason `evaluation_unsupported`, read from the saved status, and 03 has its sentence |
+| 7 | Plan, trace | A record changed by hand fails | True when the evidence is unchanged. One whose `inputs` were changed too is only `plan_stale` | D-4: a reader that plans accepts only the silent case. The plan's trace has the row |
 | 8 | Plan, user guides | Four pages | `manifest.md`, `commands.md`, `rules/evidence.md` and `troubleshooting.md` also speak of the files or of what the commands write | Eight pages |
-| 9 | Draft of 03, D-2 | The record gets `run.generated_at` | It changes at each replay, like row 2 | 03 takes a time that a replay keeps, such as `candidate_assessed_at` in `run.json` |
-| 10 | Plan | About 25 counted files | 35 in the sketch | The slice table |
+| 9 | Draft of 03, D-2 | The record gets `run.generated_at` | It changes at each replay, like row 2 | 03 has `run.assessed_at` from `candidate_assessed_at` in `run.json`. *Trial:* equal in four of four replays |
+| 10 | Plan | About 25 counted files | 35 in the sketch | The slice table, here and in the plan |
 
 ### The five questions
 
@@ -501,8 +504,10 @@ func (q *queryBundle) validatePlan() (object, bool, error)
 `raw/run.json` is replaced only after the publish. **What 03 and 04 use from here:** `Decode`, the file in the staged
 folder before `renderAt`, the words "not checked against the evidence", and the same function through a replay.
 
-**One case that 03 must settle:** `report` without `raw/` leaves the record where it is and puts none into the staged
-folder. The draft of 03 draws no page then and takes an older one away.
+**One case, settled with [03, D-1](03-page-stage-1.md#d-1--who-writes-the-page-and-from-what):** `report` without `raw/`
+leaves the record where it is and puts none into the staged folder. The page is then left where it is too, because it was
+drawn from that record. The name of the record, and later that of the page, is therefore not in the list that `report`
+gives to `publish` in this case; `publish` takes away every listed name that is not staged.
 
 ## 9. Definition of done
 
@@ -516,6 +521,9 @@ folder. The draft of 03 draws no page then and takes an older one away.
 
 ## 10. Open questions
 
+The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once. OQ-1 is its row
+L and OQ-2 its row G.
+
 **OQ-1, for the owner: approve one changed line in an existing test.** `TestSchemaKeywordSubset` lists every published
 schema. The new schema must be added to that list, and nothing else in the test changes. Decision O7 asks for this
 approval. *Recommendation:* approve. Without it the schema cannot be published, and 02 cannot be built as specified.
@@ -528,10 +536,13 @@ readers of the Agent and saved manifests change. That is a new specification of 
 
 | Question of 01 | What an answer changes here |
 |---|---|
-| OQ-1: decisions A, B, D, E, F, I | The content of records, so the expected facts of criteria 13 to 16. No rule of this page |
+| OQ-1: decisions A, B, D, E, F, I and Q1 | The content of records, so the expected facts of criteria 13 to 16. No rule of this page |
 | OQ-1: decision C, the rows are the plan | If only plan actions count, `dependencies.jsonl` leaves `inputs`, criterion 8 falls away, and capital's plan covers 24 copies |
-| OQ-1: decision H, `summary.md` | Nothing. It belongs to 05 |
 | OQ-2, one unit for each forced version; OQ-3, where such a unit stands | The units in the file. After 02 merged, a change also raises `algorithm`, and older records get the notice |
+
+Decision H (`summary.md`) belongs to 05 and changes nothing here. Decision M, on 01's draft schema and hand records,
+concerns 01 and 03; `TestPublishedPlanSchemaIsTheDraft` is the reason why 03 must change the draft together with the
+published schema.
 
 ## 11. Run log
 
@@ -567,4 +578,13 @@ then sections "01" and "02" of .zazz/ephemeral/audit-remediation-planner-run-log
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+**2026-12-28, before approval and before any build** (editor, model: Opus). 02 was brought into agreement with 01, 03 and
+the plan.
+
+| Section | Change | Reason |
+|---|---|---|
+| D-1, 8 | `report` without `raw/` leaves the page of 03 too | 03 would have removed the page and kept the record |
+| D-6 | The sentence on `algorithm` is the one of 01 and 03 | One rule, one wording |
+| States | A row for `evaluation_unsupported` | 01 has the new reason |
+| Disagreements | Resolutions say what the plan, 01 and 03 took over | The rows were requests, and are done |
+| 3, 10 | The plan has the count of the sketch; pointer to the one list of decisions | One list for the owner |

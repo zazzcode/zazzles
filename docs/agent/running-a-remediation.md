@@ -431,6 +431,7 @@ The steps in detail:
    place comes first in its own draft and how each caller is proved.
 3. With publication authority, open **draft PRs only**, including design PRs.
    For two viable, mutually exclusive fixes, branch both from the same parent.
+   An option that is too large for one draft is a stack of its own; merge only one stack.
    Cross-link the drafts. Compare the pros and cons, compatibility, remaining
    findings, tests and rollback for each. Recommend one. Never combine them.
 4. Verify the remote base and head. Check hosted CI and request independent

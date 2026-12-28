@@ -141,29 +141,6 @@ func pyModuleVarDecl(m *pythonModule, name string) *sitter.Node {
 	return v
 }
 
-// safeSendDirectory reports a directory expression for send_from_directory that
-// is neither request-derived nor built from a local helper call, such as a
-// literal, module-level configuration attribute or app.config subscript.
-func (f *pythonFlow) safeSendDirectory(m *pythonModule, n *sitter.Node) bool {
-	if f.pyConstantPath(m, n, 0) {
-		return true
-	}
-	v := f.quiet(n)
-	if len(v.deps) > 0 {
-		return false
-	}
-	hasCall := false
-	pyWalk(n, func(c *sitter.Node) {
-		if c.Kind() == "call" {
-			q := f.set.qualified(m, pyText(m, c.ChildByFieldName("function")))
-			if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
-				hasCall = true
-			}
-		}
-	})
-	return !hasCall
-}
-
 // pyConstantPath reports an expression built only from literals, __file__ and
 // modeled path operations over those: a trusted base.
 func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) bool {
@@ -171,25 +148,6 @@ func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) 
 		return false
 	}
 	switch n.Kind() {
-	case "string":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if c := n.NamedChild(i); c.Kind() == "interpolation" && (c.NamedChildCount() == 0 || !f.pyConstantPath(m, c.NamedChild(0), depth+1)) {
-				return false
-			}
-		}
-		return true
-	case "integer", "float":
-		return true
-	case "parenthesized_expression":
-		return n.NamedChildCount() > 0 && f.pyConstantPath(m, n.NamedChild(0), depth+1)
-	case "binary_operator":
-		return f.pyConstantPath(m, n.ChildByFieldName("left"), depth+1) && f.pyConstantPath(m, n.ChildByFieldName("right"), depth+1)
-	case "attribute":
-		switch pyText(m, n.ChildByFieldName("attribute")) {
-		case "parent", "name", "stem", "suffix", "sep":
-			return f.pyConstantPath(m, n.ChildByFieldName("object"), depth+1) || strings.HasSuffix(pyText(m, n), "os.sep")
-		}
-		return false
 	case "identifier":
 		name := pyText(m, n)
 		if name == "__file__" {
@@ -204,25 +162,90 @@ func (f *pythonFlow) pyConstantPath(m *pythonModule, n *sitter.Node, depth int) 
 		return false
 	case "subscript":
 		// app.config["X"]: Flask application configuration is not request data.
-		if obj := n.ChildByFieldName("value"); obj != nil && obj.Kind() == "attribute" && pyText(m, obj.ChildByFieldName("attribute")) == "config" {
-			if root := obj.ChildByFieldName("object"); root != nil && root.Kind() == "identifier" {
-				if v := m.vars[pyText(m, root)]; v != nil && v.Kind() == "call" && f.set.qualified(m, pyText(m, v.ChildByFieldName("function"))) == "flask.Flask" {
-					return true
+		return f.fileApplication(m, configured(m, n)) && f.pyConstantPath(m, n.ChildByFieldName("subscript"), depth+1)
+	}
+	parts, read := f.pathParts(m, n)
+	for _, part := range parts {
+		read = read && f.pyConstantPath(m, part, depth+1)
+	}
+	return read
+}
+
+// pathParts returns the expressions that a literal or a modeled path operation is made of, and
+// whether it is one.
+func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node, bool) {
+	var parts []*sitter.Node
+	switch n.Kind() {
+	case "string":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if c := n.NamedChild(i); c.Kind() == "interpolation" {
+				if c.NamedChildCount() != 1 {
+					return nil, false
 				}
+				parts = append(parts, c.NamedChild(0))
 			}
 		}
-		return false
+		return parts, true
+	case "integer", "float":
+		return nil, true
+	case "parenthesized_expression":
+		return []*sitter.Node{n.NamedChild(0)}, true
+	case "binary_operator":
+		return []*sitter.Node{n.ChildByFieldName("left"), n.ChildByFieldName("right")}, true
+	case "attribute":
+		if f.importedAs(m, n) == "os.sep" {
+			return nil, true
+		}
+		switch pyText(m, n.ChildByFieldName("attribute")) {
+		case "parent", "name", "stem", "suffix":
+			object := n.ChildByFieldName("object")
+			return []*sitter.Node{object}, f.pathObject(m, object)
+		}
 	case "call":
-		q := f.set.qualified(m, pyText(m, n.ChildByFieldName("function")))
+		q := f.importedAs(m, n.ChildByFieldName("function"))
 		if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
+			return nil, false
+		}
+		args := n.ChildByFieldName("arguments")
+		for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
+			a := args.NamedChild(i)
+			if a.Kind() == "keyword_argument" {
+				a = a.ChildByFieldName("value")
+			}
+			parts = append(parts, a)
+		}
+		return parts, true
+	}
+	return nil, false
+}
+
+// pathObject reports an expression that starts with a path of pathlib: Path(...), what its
+// attributes, methods and / give, and a name that one assignment sets to such an expression, also in
+// another file.
+func (f *pythonFlow) pathObject(m *pythonModule, n *sitter.Node) bool {
+	for range 12 {
+		if n = unwrapped(n); n == nil {
 			return false
 		}
-		for _, a := range pyArgs(n) {
-			if !f.pyConstantPath(m, a, depth+1) {
-				return false
-			}
+		if target, key := f.importedName(m, n); target != nil && target.vars[key] != nil {
+			m, n = target, onlyValue(f.fileBindings(target, key))
+			continue
 		}
-		return true
+		switch n.Kind() {
+		case "call":
+			n = n.ChildByFieldName("function")
+			if pyPathObjectNames[f.importedAs(m, n)] {
+				return true
+			}
+		case "attribute":
+			n = n.ChildByFieldName("object")
+		case "binary_operator":
+			n = n.ChildByFieldName("left")
+		case "identifier":
+			n = onlyValue(f.nameAt(m, n).bound)
+		default:
+			return false
+		}
 	}
 	return false
 }

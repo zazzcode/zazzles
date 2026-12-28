@@ -46,8 +46,10 @@ func provenLogDisclosure(u analysis.CandidateUse) bool {
 		len(analysis.LogEvidenceMissing(u)) == 0 && !slices.ContainsFunc(analysis.UnreadAround(u), barsDisclosure) && !blockedBeyondRecord(u)
 }
 
-// barsDisclosure leaves out an import that can give another function: it bars Protected only.
-// A value that goes through that function has its own gap, and the rule does not prove it.
+// barsDisclosure leaves out ImportUncertain, which bars Protected only. The entry then reads a name
+// that can stand for other code. A value that goes through a call of it has its own gap, and the
+// rule does not prove it. The name can also be the logger itself, when a file binds it again in a
+// way that is not read. Then the rule still holds, because the line can write the data.
 func barsDisclosure(g analysis.Gap) bool { return g.Kind != analysis.ImportUncertain }
 
 // contradictedLog reports a completed assessment that speaks against the

@@ -33,6 +33,8 @@ each other and each has real advantages, it opens one draft for each.
 
 **In the pull request.** The two drafts link to each other. Each compares the advantages, tests, remaining
 findings and how to undo it. The agent recommends one. Merge only one of them.
+A large option can be several drafts, one on top of the other. Their titles say `OPTION A, 2 of 3`. Merge one
+option with all its drafts, from the bottom, and leave the other.
 
 **Can you change it?** You choose the solution. The agent does not close the other draft.
 

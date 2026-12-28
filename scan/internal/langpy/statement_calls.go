@@ -108,6 +108,7 @@ func (f *pythonFlow) readAlone(call *sitter.Node, before map[string]pythonValue)
 	b := f.aloneBudget
 	if b.alone >= aloneCalls {
 		b.leaveOut(f.module, call, aloneLimit)
+		f.set.leavesCall(f.invocation)
 		return
 	}
 	b.alone++

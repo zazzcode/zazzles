@@ -19,6 +19,8 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | --- | --- | --- | --- |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
 | 2026-12-27 | Code Scan | [772 · A check counts for a value when it reads a place that holds the value](scan/772-check-places.md) | Paused 2026-12-28. Tried, not built: its reviews found forms that the rule gets wrong, and no rule to build is settled ([issue 772](https://github.com/zazzcode/zazzles/issues/772)) |
+| 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | Merged (PR #786) |
+| 2026-12-27 | Code Scan | [Emitted HTML in Twig](scan/php-emitted-twig-markup.md) | In review (PR #788) |
 | 2026-12-27 | Project | [Separate Zazz framework and Remediation skill authoring](skill-authoring.md) | In work |
 | 2026-12-27 | Project | [Shared decisions and language-specific readers](standalone/shared-decisions.md) | In work |
 | 2026-12-27 | Project | [Find initiatives and specifications by date](standalone/specification-history.md) | In work |
@@ -41,6 +43,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-26 | Code Scan | [Java multipart upload writes](scan/java-upload.md) | Planned |
 | 2026-12-26 | Code Scan | [Java declared field validation](scan/java-validation.md) | Planned |
 | 2026-12-26 | Code Scan | [Java reflected HTML output](scan/java-xss.md) | Planned |
+| 2026-12-26 | Code Scan | [Python Flask configuration roots](scan/python-config-roots.md) | In review (PR #781) |
 | 2026-12-26 | Code Scan | [Python scope of decorator paths](scan/python-decorator-paths.md) | — |
 | 2026-12-26 | Code Scan | [Python cost of repeated enclosing lookups](scan/python-enclosing-cost.md) | — |
 | 2026-12-26 | Code Scan | [Python inline template arguments](scan/python-inline-arguments.md) | In review (PR #779) |
@@ -434,7 +437,10 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Java dependency support
 
 - 2026-12-26 · [Audit 37g — The age of a Java fix target](audit/37-java/37g-maven-fix-target-age.md) · Merged ([#759](https://github.com/zazzcode/zazzles/pull/759))
-- 2026-12-26 · [Audit 37h — The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) · Slice 1 in review ([#803](https://github.com/zazzcode/zazzles/pull/803)); slices 2 and 3 specified
+- 2026-12-26 · [Audit 37h — The support state of a project's Java](audit/37-java/37h-java-runtime-support.md) · Slice 1 merged ([#803](https://github.com/zazzcode/zazzles/pull/803)); slices 2 and 3 specified
+- 2026-12-26 · [Drafts of the Agent's Java texts](audit/38-java-remediation/agent-java-texts-draft.md) · Draft, not approved
+- 2026-12-26 · [Open questions of the Java upgrade planner](audit/38-java-remediation/open-questions.md) · Draft
+- 2026-12-26 · [Plan · Java upgrade planner](audit/38-java-remediation/planner-implementation-plan.md) · Draft record, not approved
 - 2026-12-25 · [Audit 37a — One ecosystem table, and honest answers for an unknown ecosystem](audit/37-java/37a-ecosystem-table.md)
 - 2026-12-25 · [Audit 37b — Resolve a `pom.xml` to a graph, as Maven does](audit/37-java/37b-maven-resolver.md)
 - 2026-12-25 · [Audit 37c — A saved run can name an inventory that Audit wrote](audit/37-java/37c-saved-inventory.md)

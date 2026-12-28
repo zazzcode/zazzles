@@ -30,7 +30,7 @@ Routine work keeps it in the work record: the lead's plan for the run, kept
 in `.zazzles/runs/`, which Git ignores, unless the target tracks plans. Write down there
 what is done, also the commit of step 0, so that another session can go on. Repeat each unit's row in its draft PR body. Estimate from Audit's runtime layer, `dependent` and
 `independent` actions, `relations` and the caller inventory. Aim for under
-70 counted files per unit where the prerequisites allow.
+50 counted files per unit where the prerequisites allow.
 
 - If this run installed Zazzles, that commit has a draft of its own below all others. It is
   no application change: leave it out of the unit table and the stack plan. The
@@ -81,7 +81,7 @@ what is done, also the commit of step 0, so that another session can go on. Repe
 A green checkpoint is a commit where the clean install and focused tests
 pass. Keep each checkpoint to one caller or package group. At each one,
 commit and run `remediate stack` on the layers that exist so far. When a
-unit passes its estimate or nears 70 counted files, stop at that checkpoint
+unit passes its estimate or nears 50 counted files, stop at that checkpoint
 and re-plan the remaining work as a child or a sibling. A single checkpoint
 that cannot be smaller is `atomic` or `mechanical`: record the exception.
 
@@ -93,7 +93,7 @@ together. List generated snapshots separately with the regeneration command,
 input evidence and a reproducibility or parity check. The target's own size
 and atomicity rules govern.
 
-When a unit's estimate or checkpoint count reaches 70, consider siblings or
+When a unit's estimate or checkpoint count reaches 50, consider siblings or
 a stack. Staying under 100 files is desired, but never at the expense of an
 overcomplicated implementation. Do not add adapters, throwaway intermediate
 states or fragile ordering only to meet the number. Keep at most three
@@ -132,8 +132,16 @@ When two solutions have meaningful tradeoffs, create sibling branches from
 the same parent commit. Test and audit each independently. Open a separate draft for each. Cross-link them as mutually
 exclusive. Name them "Option A" and "Option B", and write "merge only one" in both. Give the pros and cons of each, residual findings, compatibility,
 test results, rollback and a recommendation. Never stack one option on the
-other, combine their results or close the unselected PR. Stack no other work on an option
-either: nobody knows yet which one stays. Work that needs one of them waits until one is
+other, combine their results or close the unselected PR.
+
+An option that is too large for one draft is a stack of its own: slices of that option, each
+on the one before, [sized as review units](#size-review-units). Every draft of it carries the
+option's name and its place, such as `OPTION A, 2 of 3 (merge only one stack):`, and links the
+first draft of the other option. Write "merge only one stack" in each. Whoever merges takes
+one stack whole, from its bottom, and leaves the other.
+
+Stack no other work on an option: nobody knows yet which one stays. Only slices of the same
+option stand on it. Work that needs one of them waits until one is
 merged; list it under "Not fixed, and why" in the overview.
 
 ## Check the layers against the plan
@@ -170,7 +178,7 @@ and one `exception` copied from the unit table. Use the class `atomic`, `mechani
 Inspect the returned per-branch changed paths and review the complete diffs.
 `sizes` gives each layer's `counted` files, `lockfiles`, `generated` paths,
 `depth` and `signal` (`small`, `normal`, `warn` or `exceeds`). `advisories`
-lists `size_warn` at 70, `size_exceeds` at 100 and `depth_exceeds` beyond
+lists `size_warn` at 50, `size_exceeds` at 100 and `depth_exceeds` beyond
 three layers, and marks those covered by a matching exception: `depth`
 covers depth and the other classes cover size. The summary is
 advisory and not rename-aware: a rename counts as a deletion and an addition.

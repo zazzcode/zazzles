@@ -265,8 +265,8 @@ func (f *pythonFlow) verifiedSanitizers(d analysis.Dependency) []analysis.Eviden
 
 // pathCall records a path_traversal_candidate when request data reaches the
 // path operand of a verified filesystem call. It is additive: the call is then
-// handled exactly as before.
-func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, object *sitter.Node, method string) {
+// handled exactly as before. With open, no framework root protects the path.
+func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, object *sitter.Node, method string, open bool) {
 	op, contract, role, pathNode, destNode, contentNode, binding, ok := f.pathOperation(call, fn, receiver, object, method)
 	if !ok {
 		return
@@ -302,8 +302,22 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		b.operand(analysis.PathSlotContent, "path_content", contentNode, f.quiet(contentNode))
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, m.file, call.StartByte(), "path_traversal_candidate")
+	var root *sitter.Node
+	if op == "flask.send_from_directory" {
+		if root = f.sendRoot(call, b, open); root == nil && !open {
+			f.set.opensRoot(id)
+		}
+	}
 	if f.wayRecorded(id, call) {
 		return
+	}
+	if root != nil {
+		f.pathCall(call, fn, receiver, object, method, true)
+		last := len(f.report.Uses) - 1
+		if f.set.unrooted == nil {
+			f.set.unrooted = map[*analysis.PathFacts]*unrootedPath{}
+		}
+		f.set.unrooted[b.facts], f.report.Uses = &unrootedPath{f.report.Uses[last], !f.settledPath(m, root, 0, nil)}, f.report.Uses[:last]
 	}
 	var all pythonValue
 	for _, d := range b.deps {
@@ -331,24 +345,16 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 	info := parse.NewPathGuardInfo()
 	guards, declEvidence := f.pythonPathGuards(call, u, b.names, info)
 	u.Context = append(u.Context, declEvidence...)
-	if op == "flask.send_from_directory" {
-		// The library joins the path to the directory with safe_join and rejects an
-		// escape; that holds only when the directory is a verified constant base.
-		directory := pyKeywordIn(m, call, "directory")
-		if args := pyArgs(call); directory == nil && len(args) > 0 {
-			directory = args[0]
-		}
-		if directory != nil && f.safeSendDirectory(m, directory) {
-			ev := m.evidence("framework_root", directory)
-			covered := map[int]bool{}
-			for i, d := range u.Dependencies {
-				if d.SinkSlot == analysis.PathSlotFile {
-					covered[i] = true
-				}
+	if root != nil {
+		ev := m.evidence("framework_root", root)
+		covered := map[int]bool{}
+		for i, d := range u.Dependencies {
+			if d.SinkSlot == analysis.PathSlotFile {
+				covered[i] = true
 			}
-			info.Note(ev, analysis.PathGuardFrameworkRoot, covered)
-			guards = append(guards, ev)
 		}
+		info.Note(ev, analysis.PathGuardFrameworkRoot, covered)
+		guards = append(guards, ev)
 	}
 	for i, d := range u.Dependencies {
 		if d.SinkSlot != analysis.PathSlotFile && d.SinkSlot != analysis.PathSlotDestination && d.SinkSlot != analysis.PathSlotArchive {
@@ -378,6 +384,24 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 		u.Context = append(u.Context, g)
 	}
 	f.completePythonPath(u, call, all, guards, guardIndex, b.names, info)
+}
+
+// sendRoot returns the directory of send_from_directory when no request can choose it: the library
+// joins the path to it with safe_join and rejects an escape. A directory that is not read, and
+// that shows no request source of its own, leaves a gap. With open, no directory counts as read.
+func (f *pythonFlow) sendRoot(call *sitter.Node, b *pyPathBuilder, open bool) *sitter.Node {
+	directory := pyKeywordIn(f.module, call, "directory")
+	if args := pyArgs(call); directory == nil && len(args) > 0 {
+		directory = args[0]
+	}
+	switch {
+	case directory == nil || len(f.quiet(directory).deps) > 0:
+		return nil
+	case !open && f.settledPath(f.module, directory, 0, f.settled):
+		return directory
+	}
+	b.gaps = append(b.gaps, f.gap("python_value_unresolved", "Directory of send_from_directory is not resolved", directory))
+	return nil
 }
 
 // recordTarFilter captures extractall filter= facts. Missing/dynamic filters stay

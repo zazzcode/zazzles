@@ -131,9 +131,10 @@ func (p *planner) actionStep(a action) made {
 }
 
 // carryRest gives each action that no step holds to the first step that shares its recommendation:
-// a step that changes a declaration, else another. Where a removal took the place of every
-// recommendation that asks for the action, it is not applied. An action that edits a manifest is
-// never a side effect of another step, nor of a removal. It returns the first action that is left.
+// a step of the plan that changes a declaration, else a next step that does, else another. Where a
+// removal took the place of every recommendation that asks for the action, it is not applied. An
+// action that edits a manifest is never a side effect of another step, nor of a removal. It returns
+// the first action that is left.
 func (p *planner) carryRest(replaced []string) string {
 	for i := range p.actions {
 		a := &p.actions[i]
@@ -142,9 +143,14 @@ func (p *planner) carryRest(replaced []string) string {
 		}
 		at := -1
 		if !a.ManifestEdit {
-			at = slices.IndexFunc(p.steps, func(s made) bool {
-				return s.Kind == remediationplan.KindChange && s.Forced == remediationplan.ForcedNo && common(s.recommendations, a.Recommendations)
-			})
+			changed := func(later bool) int {
+				return slices.IndexFunc(p.steps, func(s made) bool {
+					return s.Kind == remediationplan.KindChange && s.Forced == remediationplan.ForcedNo && s.later == later && common(s.recommendations, a.Recommendations)
+				})
+			}
+			if at = changed(false); at < 0 {
+				at = changed(true)
+			}
 			asking := slices.DeleteFunc(slices.Clone(a.Recommendations), func(id string) bool { return slices.Contains(replaced, id) })
 			if at < 0 && len(asking) == 0 && len(a.Recommendations) > 0 {
 				continue

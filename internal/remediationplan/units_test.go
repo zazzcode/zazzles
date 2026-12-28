@@ -86,6 +86,11 @@ func TestRuntimeStandsBelowWhatNeedsIt(t *testing.T) {
 		"option_b-on-runtime on common-on-runtime: a [runtime migration]",
 		"forced:option_b:f on option_b-on-runtime: f [runtime forced_version migration]")
 
+	// f waits only through what it needs. It stands above the raise, and not on the trunk of its option.
+	p = planned(t, withEngine(project(step("c", waits), step("b", leaves), step("f", forced, leaves, needs("c")))))
+	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
+		"option_b on tests: b [migration]", "forced:option_b:f on common-on-runtime: f [runtime forced_version]")
+
 	// Without that forced version the option stands directly on the raise.
 	p = planned(t, withEngine(project(step("c", waits), step("a", leaves, waits))))
 	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
@@ -185,6 +190,17 @@ func TestForcedVersionsStandApart(t *testing.T) {
 	refused(t, withEngine(project(step("a"), step("g", forced), step("f", forced, waits, needs("g")))), CheckUnits, "step f")
 	// A forced version of an option stands on the option's steps and needs a common forced version.
 	refused(t, project(step("a"), step("b", leaves), step("g", forced), step("f", forced, leaves, needs("g"))), CheckUnits, "step f")
+
+	// Where the raise stands on the common trunk, R6 takes g along with f, and g is no longer below it.
+	b, g, f := step("b", leaves), step("g", forced, leaves), step("f", forced, leaves, waits, needs("g"))
+	refused(t, withEngine(project(b, g, f)), CheckUnits, "step f")
+	p = planned(t, withEngine(project(b, g, f, step("c", waits))))
+	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]", "option_b on tests: b [migration]",
+		"forced:option_b:g on runtime:engine: g [runtime forced_version]", "forced:option_b:f on forced:option_b:g: f [runtime forced_version]")
+
+	// Each forced version has a unit of its own, so two that need each other cannot both stand on the other.
+	refused(t, project(step("a"), step("f", forced, needs("g")), step("g", forced, needs("f"))), CheckNeeds, "step f of row of f (wanted.txt): step g")
+	refused(t, project(step("a"), step("f", forced, needs("g")), step("g", notRead, needs("f"))), CheckNeeds, "step f of row of f (wanted.txt): step g")
 }
 
 func TestMarksAreInherited(t *testing.T) {

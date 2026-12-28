@@ -40,8 +40,11 @@ func (p *planner) fromRows() (remediationplan.Count, string) {
 		case r.Kind == digest.KindPackage && r.Package != nil && r.Action != nil:
 			members[r.Package.SetID] = append(members[r.Package.SetID], r)
 		case changes(r):
-			for _, id := range p.recommendationsOf(r) {
-				declared[id] = append(declared[id], r.ID)
+			// What the plan moves holds without a next step.
+			if ids := p.recommendationsOf(r); !p.fromNextStep(r) {
+				for _, id := range ids {
+					declared[id] = append(declared[id], r.ID)
+				}
 			}
 		case isRemoval(r):
 			replaced = append(replaced, p.recommendationsOf(r)...)
@@ -106,13 +109,11 @@ func (p *planner) fromNextStep(r digest.Record) bool {
 }
 
 // recommendationsOf takes the plan actions that a row stands for, and gives the recommendations that
-// ask for them. A row from a next step stands for none: what the plan does to its copy before is
-// another step.
+// ask for them. They are all that move its declaration's copy: the digest saves the highest release
+// of the copy once, here or in a member. So a row from a next step stands also for the lower release
+// of the plan, which it replaces.
 func (p *planner) recommendationsOf(r digest.Record) []string {
 	var out []string
-	if p.fromNextStep(r) {
-		return nil
-	}
 	for i := range p.actions {
 		if a := &p.actions[i]; p.movesCopyOf(*a, r) {
 			a.held = true
@@ -125,7 +126,11 @@ func (p *planner) recommendationsOf(r digest.Record) []string {
 // declaredStep is a row that removes or changes its own declaration.
 func (p *planner) declaredStep(r digest.Record) made {
 	s := p.newStep(r.ID, r.ID, remediationplan.KindChange, r.Name)
-	s.later = p.fromNextStep(r)
+	if s.later = p.fromNextStep(r); s.later {
+		s.replaces = slices.ContainsFunc(p.actions, func(a action) bool {
+			return p.movesCopyOf(a, r) && p.leavesOption(p.line(a.ChangeSize, a.Current))
+		})
+	}
 	s.Commands = r.Action.Commands
 	s.Clears = p.count(cleared(r).Copies, remediationplan.BasisCredited)
 	p.unconfirmed(&s, r)
@@ -233,7 +238,7 @@ func (p *planner) editedWith(r digest.Record) []facts.Edge {
 			continue
 		}
 		for _, e := range n.Selectors {
-			if declares(e) && (e.To != n.Location || p.excludes(n.Package, e.Range, n.Target)) {
+			if declares(e) && (e.To != n.Location || p.excludes(n.Package, e, n.Target)) {
 				out = append(out, e)
 			}
 		}
@@ -241,14 +246,14 @@ func (p *planner) editedWith(r digest.Record) []facts.Edge {
 	return out
 }
 
-// excludes says whether a saved range of a package is known to exclude a version. It reads the forms
-// that Audit reads when it judges the range, and an alias must name the package. The matcher gets
-// every other text as it is and does not understand it.
-func (p *planner) excludes(name, rng, version string) bool {
+// excludes says whether the saved range of an edge is known to exclude a version of a package. It
+// reads the forms that Audit reads when it judges the range, and the edge or its alias must name the
+// package. The matcher gets every other text as it is and does not understand it.
+func (p *planner) excludes(name string, e facts.Edge, version string) bool {
 	if p.Ranges == nil {
 		return false
 	}
-	actual, constraint := facts.SelectorRange(name, rng)
+	actual, constraint := facts.SelectorRange(e.Name, e.Range)
 	matches, understood := p.Ranges(version, constraint)
 	return actual == name && understood && !matches
 }
@@ -276,8 +281,8 @@ type copyMove struct {
 	// later says that a next step moves it, and declared that a manifest of the project names it.
 	later, declared bool
 	recommendations []string
-	// ranges are those that the libraries ask for.
-	ranges []string
+	// asked has the ranges that libraries ask for.
+	asked []facts.Edge
 	// source is the plan action that moves it, or "".
 	source string
 }
@@ -395,8 +400,8 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 			if forced && c.source != "" {
 				s.say(aboutForced, remediationplan.ReasonRangeJudgedBeforePlan, inPlan+c.source)
 			}
-			if forced && slices.ContainsFunc(c.ranges, func(rng string) bool {
-				return slices.ContainsFunc(v.to, func(to string) bool { return p.excludes(r.Package.Name, rng, to) })
+			if forced && slices.ContainsFunc(c.asked, func(e facts.Edge) bool {
+				return slices.ContainsFunc(v.to, func(to string) bool { return p.excludes(r.Package.Name, e, to) })
 			}) {
 				s.Forced = remediationplan.ForcedYes
 			}
@@ -566,7 +571,7 @@ func (p *planner) steppedAt(name, location string, forced bool) (copyMove, bool)
 		if n.entry.Location == location {
 			c.declared = c.declared || slices.ContainsFunc(n.entry.Selectors, declares)
 		}
-		c.ranges = append(c.ranges, asked(n.Selectors)...)
+		c.asked = append(c.asked, byLibraries(n.Selectors)...)
 	}
 	return c, found
 }
@@ -586,20 +591,14 @@ func (p *planner) plannedAt(name, location string) (copyMove, bool) {
 		}
 		c.declared = movesDeclared(a.PlanAction)
 		c.recommendations = append(c.recommendations, a.Recommendations...)
-		c.ranges = append(c.ranges, asked(a.Selectors)...)
+		c.asked = append(c.asked, byLibraries(a.Selectors)...)
 	}
 	return c, found
 }
 
-// asked gives the ranges that libraries ask for.
-func asked(selectors []facts.Edge) []string {
-	var out []string
-	for _, e := range selectors {
-		if e.From != "" {
-			out = append(out, e.Range)
-		}
-	}
-	return out
+// byLibraries leaves out the declarations of the project.
+func byLibraries(selectors []facts.Edge) []facts.Edge {
+	return slices.DeleteFunc(slices.Clone(selectors), func(e facts.Edge) bool { return e.From == "" })
 }
 
 func union(a, b []string) []string {

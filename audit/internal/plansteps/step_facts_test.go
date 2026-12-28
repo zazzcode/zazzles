@@ -329,6 +329,23 @@ func TestForcedIsReadOrOpen(t *testing.T) {
 			t.Errorf("%s: unit %+v in %s", tc.name, u, p.Shape)
 		}
 	}
+	// An edge under another name asks for another package, and its range is not about this one. An alias
+	// says itself what it is about.
+	for rng, want := range map[string]string{"^1.0.0": remediationplan.ForcedNotKnown, "npm:x@^1.0.0": remediationplan.ForcedYes} {
+		p := &project{}
+		p.leave("override", "x", "1.0.0@x", "2.0.0", facts.Edge{From: "lib", Name: "other", Range: rng})
+		p.set(digest.ClassOverride, member("x", "2.0.0", "1.0.0@x"))
+		if s := stepOf(t, planned(t, p.source()), "pkg:app:x"); s.Forced != want || says(s, "forced", remediationplan.ReasonRangeNotRead) != (want == remediationplan.ForcedNotKnown) {
+			t.Errorf("%s under another name: %s, open %+v", rng, s.Forced, s.Open)
+		}
+	}
+	// The project's own declaration is no range that a library asks for.
+	own := &project{}
+	own.leave("override", "x", "1.0.0@x", "2.0.0", root("x"))
+	own.set(digest.ClassOverride, member("x", "2.0.0", "1.0.0@x"))
+	if s := stepOf(t, planned(t, own.source()), "pkg:app:x"); s.Forced != remediationplan.ForcedNotKnown {
+		t.Errorf("only the project's declaration excludes it: %s", s.Forced)
+	}
 	s := with("^1.0.0")
 	s.Ranges = nil
 	if got := stepOf(t, planned(t, s), "pkg:app:x"); got.Forced != remediationplan.ForcedNotKnown {

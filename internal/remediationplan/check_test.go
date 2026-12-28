@@ -38,8 +38,9 @@ func TestNoOrderedPlanSaysWhy(t *testing.T) {
 	refused(t, project(), CheckInput, "no step")
 }
 
+func edit(change func(*Edit)) func(*Step) { return func(s *Step) { change(&s.Edits[0]) } }
+
 func TestBuildRefusesInput(t *testing.T) {
-	edit := func(change func(*Edit)) func(*Step) { return func(s *Step) { change(&s.Edits[0]) } }
 	for name, change := range map[string]func(*Step){
 		"no ID":                        func(s *Step) { s.ID = "" },
 		"an ID used twice":             func(s *Step) { s.ID = "first" },
@@ -94,8 +95,9 @@ func TestBuildRefusesInput(t *testing.T) {
 			refused(t, withEngine(withOptionA(project(step("own", leaves)), step("first"), second)), CheckInput, look)
 		})
 	}
+}
 
-	// Each missing value is accepted when an entry says why.
+func TestMissingValueNeedsAnEntry(t *testing.T) {
 	for about, change := range map[string]func(*Step){
 		"edits.file":   edit(func(e *Edit) { e.File = "" }),
 		"edits.before": edit(func(e *Edit) { e.Before = "" }),
@@ -119,7 +121,9 @@ func TestBuildRefusesInput(t *testing.T) {
 	noLines := project(step("a", func(s *Step) { s.Line, s.Moves[0].Line = LineNotStated, LineNotStated }))
 	noLines.VersionsStateLines = false
 	planned(t, noLines)
+}
 
+func TestBuildRefusesFactsOfAProject(t *testing.T) {
 	for name, change := range map[string]func(*ProjectInput){
 		"source":            func(in *ProjectInput) { in.Source = "guess" },
 		"no source":         func(in *ProjectInput) { in.Source = SourceNone },
@@ -137,6 +141,7 @@ func TestBuildRefusesInput(t *testing.T) {
 		"publisher":         func(in *ProjectInput) { in.Runtimes[0].Open = nil },
 		"another line":      func(in *ProjectInput) { in.Runtimes[0].Change = ChangeBuild },
 		"target publisher":  func(in *ProjectInput) { in.Runtimes[0].Change, in.Runtimes[0].TargetLine = ChangeBuild, "11" },
+		"line of a build":   func(in *ProjectInput) { in.Runtimes[0].Change, in.Runtimes[0].TargetPublisher = ChangeBuild, "another" },
 		"cleared":           func(in *ProjectInput) { in.Plan.Cleared.Basis = "" },
 		"runtime open word": func(in *ProjectInput) { in.Runtimes[0].Open[0].Reason = "tired" },
 	} {
@@ -150,7 +155,7 @@ func TestBuildRefusesInput(t *testing.T) {
 	in := withEngine(project(step("a")))
 	in.Source, in.Affected = "guess", Count{}
 	in.Open = []Open{{"x", "tired", "x"}}
-	p = build(t, in).Projects[0]
+	p := build(t, in).Projects[0]
 	if p.Source != SourceNone || p.Affected.Value != nil || p.Affected.Of != OfPackages || p.Affected.Open == nil || len(p.Runtimes) != 0 || len(p.Open) != 0 {
 		t.Errorf("%+v", p)
 	}

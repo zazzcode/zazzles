@@ -337,41 +337,6 @@ func TestRefreshNeedsItsUpgrade(t *testing.T) {
 	}
 }
 
-// The basis "step" has two origins. A row of the plan has it when its target rests on a projected
-// tree with an unmet peer, and a row of a next step always has it.
-func TestRowOfThePlanWithTheBasisOfAStep(t *testing.T) {
-	asStep := func(r *digest.Record) { r.Basis = "step" }
-	judged := func(p remediationplan.Project, id string) bool {
-		return says(stepOf(t, p, id), "clears", remediationplan.ReasonJudgedWithWholePlan)
-	}
-	p := &project{}
-	p.do(upgrade("big", "2.0.0", "r"))
-	p.leave("refresh", "later", "1.0.0@later", "1.1.0", library("x", "*"))
-	p.set(digest.ClassRefresh, member("later", "1.1.0", "1.0.0@later"))
-	p.add(row("big", digest.ClassMajor, "2.0.0", "major", asStep))
-	if plan := planned(t, p.source()); !judged(plan, "pkg:app:later") || judged(plan, "dep:app/wanted.json:big") {
-		t.Errorf("one step of the plan leaves its line: %+v", plan.Steps)
-	}
-	p.do(upgrade("other", "2.0.0", "o"))
-	p.add(row("other", digest.ClassMajor, "2.0.0", "major"))
-	if plan := planned(t, p.source()); !judged(plan, "pkg:app:later") || judged(plan, "dep:app/wanted.json:big") || judged(plan, "dep:app/wanted.json:other") {
-		t.Errorf("two steps of the plan leave their line: %+v", plan.Steps)
-	}
-
-	// The plan refreshes a declared dependency's own copy, and a next step moves the declaration to a higher
-	// release. The row is of the next step, and the refresh does not need it.
-	own := refresh("x", "1.0.0@x", "1.0.5", "of x")
-	own.Selectors = []facts.Edge{root("x")}
-	p.do(own)
-	p.leave("manifest-edit", "x", "1.0.0@x", "3.0.0", root("x"))
-	p.set("own", member("x", "1.0.5", "1.0.0@x"))
-	p.add(row("x", digest.ClassMajor, "3.0.0", "major", asStep))
-	plan := planned(t, p.source())
-	if s := stepOf(t, plan, "pkg:app:x"); len(s.Needs) != 0 || s.Place != remediationplan.PlaceCommon || !judged(plan, "dep:app/wanted.json:x") {
-		t.Errorf("needs %v in %s; %+v", s.Needs, s.Place, stepOf(t, plan, "dep:app/wanted.json:x").Open)
-	}
-}
-
 // A next step that leaves its line was not in place when Audit judged the others.
 func TestNextStepsAreJudgedOnThePlanAlone(t *testing.T) {
 	p := &project{}

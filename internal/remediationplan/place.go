@@ -84,20 +84,30 @@ func place(plan, a []Step) []Step {
 	return placed
 }
 
-// undecided refuses a common step that is forced in one plan only, or that waits
-// for a runtime in one plan only. It has one place and one set of facts, so one
-// of the two would be lost.
+// decisive has the facts of a step that a rule reads to give it a place, a unit or an order, beside
+// its ID, its edits and its needs. A step that both plans hold with the same edits is one step only
+// when these are the same in both. A fact that a new rule reads belongs in this list.
+var decisive = []struct {
+	name string
+	of   func(Step) string
+}{
+	{"kind", func(s Step) string { return s.Kind }},
+	{"forced", func(s Step) string { return s.Forced }},
+	{"runtime", func(s Step) string { return strings.TrimSpace(s.Runtime.State + " " + s.Runtime.Runtime) }},
+}
+
+// undecided refuses a common step of which a decisive fact differs between the plans. It has one
+// place and one set of facts, so one of the two would be lost.
 func undecided(placed, a []Step) *Open {
-	runtime := func(s Step) string { return strings.TrimSpace(s.Runtime.State + " " + s.Runtime.Runtime) }
 	for _, s := range placed {
 		i := slices.IndexFunc(a, func(o Step) bool { return o.ID == s.ID })
 		if s.Place != PlaceCommon || i < 0 {
 			continue
 		}
-		for _, fact := range []struct{ name, a, b string }{{"forced", a[i].Forced, s.Forced}, {"runtime", runtime(a[i]), runtime(s)}} {
-			if fact.a != fact.b {
+		for _, fact := range decisive {
+			if inA, inB := fact.of(a[i]), fact.of(s); inA != inB {
 				return failed(CheckInput, fmt.Sprintf("%s: both plans write the same, and %s is %q in Option A and %q in Option B",
-					label(s), fact.name, fact.a, fact.b))
+					label(s), fact.name, inA, inB))
 			}
 		}
 	}

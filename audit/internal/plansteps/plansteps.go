@@ -159,6 +159,8 @@ type made struct {
 	remediationplan.Step
 	// later says that Audit judged the step after the plan, with the actions of the plan in place.
 	later bool
+	// replaces says that the plan moves the copy of a later step out of its line already.
+	replaces bool
 	// recommendations are those of the plan actions that the step holds.
 	recommendations []string
 }
@@ -265,7 +267,7 @@ func (p *planner) waits(s *made, n need, requires, release string) {
 // of those leaves its line, or nobody knows whether it does, a derived Option A lacks it, and the
 // credit was not judged there.
 func (p *planner) finished() []remediationplan.Step {
-	leaves := slices.ContainsFunc(p.steps, func(s made) bool { return !s.later && p.leavesOption(s.Line) })
+	leaves := slices.ContainsFunc(p.steps, func(s made) bool { return !s.later && p.leavesOption(s.Line) || s.replaces })
 	var out []remediationplan.Step
 	for _, s := range p.steps {
 		if s.later && leaves {

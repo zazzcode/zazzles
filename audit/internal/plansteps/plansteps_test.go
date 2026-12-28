@@ -1,6 +1,7 @@
 package plansteps
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -96,7 +97,16 @@ func root(name string) facts.Edge {
 	return facts.Edge{To: "1.0.0@" + name, Manifest: "wanted.json", Name: name, Range: "~1.0.0"}
 }
 
+// library is a range that a library asks for. It gets the name of the package where it is used.
 func library(from, rng string) facts.Edge { return facts.Edge{From: from, Range: rng} }
+
+func named(name string, selectors []facts.Edge) []facts.Edge {
+	out := slices.Clone(selectors)
+	for i := range out {
+		out[i].Name = cmp.Or(out[i].Name, name)
+	}
+	return out
+}
 
 // upgrade is the plan action of a row, and refresh that of a member's location.
 func upgrade(name, to string, recommendations ...string) facts.PlanAction {
@@ -114,6 +124,7 @@ func refresh(name, location, to string, recommendations ...string) facts.PlanAct
 // do adds actions to the plan, which covers the copies at their locations.
 func (p *project) do(actions ...facts.PlanAction) {
 	for _, a := range actions {
+		a.Selectors = named(a.Package, a.Selectors)
 		p.plan.Actions = append(p.plan.Actions, a)
 		if !slices.Contains(p.plan.Covered, a.Location) {
 			p.plan.Covered = append(p.plan.Covered, a.Location)
@@ -124,6 +135,7 @@ func (p *project) do(actions ...facts.PlanAction) {
 
 // leave adds a copy that the plan leaves open, with a next step.
 func (p *project) leave(action, name, location, to string, selectors ...facts.Edge) {
+	selectors = named(name, selectors)
 	p.plan.Remaining = append(p.plan.Remaining, facts.RecommendationCopy{Location: location, Copy: copyID(location), Name: name,
 		Version: versionAt(location), Selectors: selectors, NextSteps: []facts.RecommendationStep{{Action: action, Package: name,
 			Location: location, Current: versionAt(location), Target: to, Selectors: selectors}}})

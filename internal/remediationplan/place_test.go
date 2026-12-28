@@ -74,11 +74,22 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 	same := func(*Step) {}
 	onMotor := func(s *Step) { waits(s); s.Runtime.Runtime = "motor" }
 	notKnown := func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }
+	// A text that is not known is written like the text of a removal, which writes none.
+	open := func(s *Step) {
+		removes(s)
+		s.Kind = KindChange
+		says("edits.after", ReasonPackageManagerDecides)(s)
+		says("edits.target", ReasonPackageManagerDecides)(s)
+	}
+	refreshes := func(s *Step) { s.Kind = KindRefresh }
 	for _, tc := range []struct {
 		name string
 		a, b func(*Step)
 		look string
 	}{
+		{"removed in Option A only", removes, open, `kind is "remove" in Option A and "change" in Option B`},
+		{"removed in Option B only", open, removes, `kind is "change" in Option A and "remove" in Option B`},
+		{"refreshed in Option A only", refreshes, same, `kind is "refresh" in Option A and "change" in Option B`},
 		{"forced in Option A only", forced, same, `forced is "yes" in Option A and "no" in Option B`},
 		{"forced in Option B only", same, forced, `forced is "no" in Option A and "yes" in Option B`},
 		{"not known in Option A", notKnown, forced, `forced is "not_known" in Option A and "yes" in Option B`},
@@ -89,7 +100,7 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 		t.Log(tc.name)
 		refused(t, both(tc.a, tc.b), CheckInput, "step p of row of p (wanted.txt): both plans write the same, and "+tc.look)
 	}
-	for _, change := range []func(*Step){same, forced, waits, notKnown} {
+	for _, change := range []func(*Step){same, forced, waits, notKnown, removes, open, refreshes} {
 		wantPlaces(t, planned(t, both(change, change)), "p common", "own option_b")
 	}
 
@@ -101,6 +112,71 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 	wantPlaces(t, p, "p option_b", "q option_b", "p option_a", "q option_a")
 	if p.Steps[0].Forced != ForcedNo || p.Steps[2].Forced != ForcedYes {
 		t.Errorf("forced %s and %s", p.Steps[0].Forced, p.Steps[2].Forced)
+	}
+}
+
+// Every field of a step is either compared between the two plans or read by no rule that gives a
+// common step its place, its unit or its order. A new field has to be named here.
+func TestEveryFactOfACommonStepIsComparedOrPlacesNothing(t *testing.T) {
+	const compared, common, free = "compared", "makes the step common, or is taken from both plans", "free"
+	fields := map[string]struct {
+		how    string
+		change func(*Step)
+	}{
+		"ID": {how: common}, "Edits": {how: common}, "Needs": {how: common}, "Place": {how: common},
+		"Kind":             {compared, func(s *Step) { s.Kind = KindRefresh }},
+		"Forced":           {compared, forced},
+		"Runtime.State":    {compared, func(s *Step) { s.Runtime.State = RuntimeMet }},
+		"Runtime.Runtime":  {compared, func(s *Step) { s.Runtime.Runtime = "motor" }},
+		"Runtime.Requires": {free, func(s *Step) { s.Runtime.Requires = "18" }},
+		"Source":           {free, func(s *Step) { s.Source = "another row" }},
+		"Name":             {free, func(s *Step) { s.Name = "another name" }},
+		"Line":             {free, leaves},
+		"Commands":         {free, func(s *Step) { s.Commands = []string{"get p"} }},
+		"Moves":            {free, func(s *Step) { s.Moves = append(s.Moves, Move{Name: "side", From: "1", To: "2", Line: LineLeaves}) }},
+		"InstalledAfter":   {free, func(s *Step) { s.InstalledAfter.Digest = "another digest" }},
+		"Clears":           {free, func(s *Step) { s.Clears = credit(5) }},
+		"Open":             {free, says("moves", ReasonPackageManagerDecides)},
+	}
+	var names []string
+	for typ, at := range map[reflect.Type]string{reflect.TypeFor[Step](): "", reflect.TypeFor[StepRuntime](): "Runtime."} {
+		for i := range typ.NumField() {
+			if name := at + typ.Field(i).Name; name != "Runtime" {
+				names = append(names, name)
+			}
+		}
+	}
+	motor := engine()
+	motor.ID, motor.Name = "motor", "motor"
+	// p waits, so that each part of its runtime has a value.
+	both := func(a, b func(*Step)) ProjectInput {
+		in := withEngine(withOptionA(project(step("c"), step("p", waits, b), step("own", leaves)), step("c"), step("p", waits, a)))
+		in.Runtimes = append(in.Runtimes, motor)
+		return in
+	}
+	same := func(*Step) {}
+	want := planned(t, both(same, same))
+	for _, name := range names {
+		field, known := fields[name]
+		switch {
+		case !known:
+			t.Errorf("the field %s of a step is not named here", name)
+		case field.how == compared:
+			for _, in := range []ProjectInput{both(field.change, same), both(same, field.change)} {
+				if p := build(t, in).Projects[0]; p.NoPlan == nil || p.NoPlan.About != CheckInput {
+					t.Errorf("%s differs between the plans: %+v, units %v", name, p.NoPlan, tree(p))
+				}
+			}
+		case field.how == free:
+			for _, in := range []ProjectInput{both(field.change, same), both(same, field.change), both(field.change, field.change)} {
+				p := planned(t, in)
+				wantPlaces(t, p, places(want)...)
+				wantTree(t, p, tree(want)...)
+			}
+		}
+	}
+	if len(names) != len(fields) {
+		t.Errorf("%d fields, and %d are named here", len(names), len(fields))
 	}
 }
 
@@ -429,6 +505,8 @@ func TestPartsSayHowTheyWereCounted(t *testing.T) {
 	in = project(step("a", worth(2)), step("f", forced, worth(1)))
 	in.Plan.Cleared = judged(7)
 	check("not with a forced version", in, Part{PlaceCommon, credit(2), credit(1)})
+	check("a place with a forced version only", withOptionA(project(step("a"), step("b", leaves)), step("a"), step("f", forced, worth(3))),
+		Part{PlaceCommon, credit(1), credit(0)}, Part{PlaceOptionA, credit(0), credit(3)}, Part{PlaceOptionB, credit(1), credit(0)})
 }
 
 func TestEndsSayWhereTheyStand(t *testing.T) {

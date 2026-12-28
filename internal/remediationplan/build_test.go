@@ -440,6 +440,14 @@ func TestEqualInputGivesEqualBytes(t *testing.T) {
 	if strings.Contains(empty, ":null,\"ends") || strings.Count(empty, "\n") != 1 || !strings.HasSuffix(empty, "}\n") {
 		t.Errorf("form of %s", empty)
 	}
+	// Also in a runtime with nothing open.
+	read := engine()
+	read.Publisher, read.Open = "p", nil
+	in = Input{Projects: []ProjectInput{project(step("a"))}}
+	in.Projects[0].Runtimes = []Runtime{read}
+	if r, err = Build(in); err != nil || strings.Contains(encoded(t, r), `"open":null`) || r.Projects[0].NoPlan != nil {
+		t.Errorf("a runtime with nothing open: %v, %s", err, encoded(t, r))
+	}
 	if none, err := Build(Input{}); err != nil || !strings.Contains(encoded(t, none), `"projects":[]`) {
 		t.Errorf("a record without projects: %v, %v", none, err)
 	}

@@ -13,12 +13,12 @@ two draft pull requests ([slices](#the-slices))
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branches only
 **Start gate:** the owner's yes to [decisions 3, 8 and 9](implementation-plan.md#decisions-for-the-owner), and to
 decision 25 for 06b
-**Drafted:** 2026-12-28 (model: Fable). Not reviewed and not approved
+**Drafted:** 2026-12-28 (model: Fable). **Deferred** on 2026-12-28: see [the status](#status-deferred)
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, sections "06a" and "06b" · **Tracking:** the run log only
 **Implementation:** one lead (Opus). **Reviewer:** Opus, as the
 [plan](implementation-plan.md#specifications-to-write) gives it
 
-[0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
+[Status: deferred](#status-deferred) · [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope): [slices](#the-slices) · [06a](#files-of-06a) · [06b](#files-of-06b) ·
 [4 Decisions](#4-decisions): [the check first](#d-1--the-check-comes-first) ·
 [the lock file of the tests](#d-2--06a-the-lock-file-of-two-existing-tests) · [the rows](#d-3--06b-the-two-rows) ·
@@ -33,6 +33,32 @@ decision 25 for 06b
 **How statements are marked.** *Code*: read in this checkout, on `stage` at `fb85dfe7b`. *New*: a name that this
 contract proposes. *From 01*, *from 04*, *from 05*: built by that deliverable, not there at `fb85dfe7b`.
 *Expected*: not measured. *Not verified*: said from the design or from memory, and the check decides.
+
+## Status: deferred
+
+**Deferred by the owner's decision of 2026-12-28.** Nothing of this contract is built now, neither 06a nor 06b
+([the core](implementation-plan.md#the-core-to-build-now), [deferred](implementation-plan.md#deferred)).
+
+**Why.** Like 05, 06b only withdraws credits, and the Twig rows have no measured gain on the samples. Its check
+also needs a download.
+
+**The measurement that reopens it.** 04 is built. With
+[#864](https://github.com/zazzcode/zazzles/issues/864), 04 and 06 are what its gain needs.
+
+**Stale, to redo before this contract is built.** The body below is kept as it was written and is not corrected.
+
+- **01 no longer ships what this contract uses.** In the core, 01 has the kind `encodes` and six rows of PHP. The
+  package step and the version step of the lookup, the ranges, `Also`, `LockedPackage`, the function `Package`
+  of the reference, `FactMissDetail`, the kind `writes` and the seven Twig rows move into the deferred work
+  ([what the core changes](implementation-plan.md#what-the-core-changes-in-the-contracts)). The first deliverable with a row of a
+  package builds them.
+- **08 has taken over the shared parts:** the writer of the run summary in `pipeline.go`, the constant of its
+  version, `factstest` with the conformance test of `langphp`, the two lines of `TestArchitectureBaseline`, and
+  the comparison of records. The collector of misses is not built in the core.
+- **The base and the gates change:** the stack is 09, 07, 01, 02, 03, 08. The branch, the parent, the start
+  gates and the prompt are set again when the contract is reopened.
+- **In this contract:** `WritesBalancedMarkup` is the second value of a kind that 01 no longer builds, and the
+  field `Checked` of an `Also` entry is deferred with `Also`.
 
 ## 0. Capability
 

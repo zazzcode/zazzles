@@ -11,12 +11,12 @@ in the records of a render, the collector of misses, the conformance programs, t
 **Delivery topology:** one layer of a [stacked review lane](implementation-plan.md#pull-requests): one branch, one
 draft pull request. **PR base:** `scan-declared-facts-03-saved-fields`
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
-**Drafted:** 2026-12-28 (model: Fable). Not reviewed and not approved
+**Drafted:** 2026-12-28 (model: Fable). **Deferred** on 2026-12-28: see [the status](#status-deferred)
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "04" · **Tracking:** the run log only
 **Implementation:** one lead (Opus). **Reviewer:** Fable, as the
 [plan](implementation-plan.md#specifications-to-write) gives it
 
-[0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
+[Status: deferred](#status-deferred) · [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope) · [4 Decisions](#4-decisions): [lock file](#d-1--the-reader-of-composerlock) ·
 [reference](#d-2--the-one-function-that-fills-the-reference) · [lookup](#d-3--callwrite-asks-the-table-first) ·
 [records](#d-4--the-rows-of-a-render-reach-its-records) · [misses](#d-5--the-collector-of-misses) ·
@@ -34,6 +34,33 @@ draft pull request. **PR base:** `scan-declared-facts-03-saved-fields`
 contract proposes and that does not exist. *From 01* or *from 03*: a name that an earlier deliverable of this
 initiative builds. It does not exist at `fb85dfe7b`, and its final form is that of the merged deliverable.
 *Expected*: not measured.
+
+## Status: deferred
+
+**Deferred by the owner's decision of 2026-12-28.** Nothing of this contract is built now. The owner approved a
+small core (09, 07, 01, 02, 03, 08), and the lock-file path of the Twig reader is not in it
+([the core](implementation-plan.md#the-core-to-build-now), [deferred](implementation-plan.md#deferred)).
+
+**Why.** 04 changes no status. The verified census gives the Twig rows no measured gain on the samples.
+
+**The measurement that reopens it.** The baseline of 09 shows Twig pages on samples, other than vuln-symfony, on
+which a checked row would give a field its place. Or [#864](https://github.com/zazzcode/zazzles/issues/864) is
+built: then 04 and 06 are what its gain needs.
+
+**Stale, to redo before this contract is built.** The body below is kept as it was written and is not corrected.
+
+- **01 no longer ships what this contract uses.** In the core, 01 has the kind `encodes` and six rows of PHP. The
+  package step and the version step of the lookup, the ranges, `Also`, `LockedPackage`, the function `Package`
+  of the reference, `FactMissDetail`, the kind `writes` and the seven Twig rows move into the deferred work
+  ([what the core changes](implementation-plan.md#what-the-core-changes-in-the-contracts)). The first deliverable with a row of a
+  package builds them.
+- **08 has taken over the shared parts:** the writer of the run summary in `pipeline.go`, the constant of its
+  version, `factstest` with the conformance test of `langphp`, the two lines of `TestArchitectureBaseline`, and
+  the comparison of records. The collector of misses is not built in the core.
+- **The base and the gates change:** the stack is 09, 07, 01, 02, 03, 08. The branch, the parent, the start
+  gates and the prompt are set again when the contract is reopened.
+- **What this contract then owns again, or takes from 08 as built:** it adds the package rows and the Twig
+  generator to what 08 left, and it builds the collector of misses, because a row of a package can miss.
 
 ## 0. Capability
 

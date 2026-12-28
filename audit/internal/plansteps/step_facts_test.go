@@ -118,6 +118,15 @@ func TestLineOfAStep(t *testing.T) {
 		{File: "app/other/wanted.json", Value: "wide", Before: "1.0.0", Target: "1.2.0"}}) {
 		t.Errorf("%+v", s)
 	}
+	// What such a project has open stands in the plan. It has no rows to look at.
+	p = &project{}
+	unsized := upgrade("unsized", "1.2.0", "r")
+	unsized.ChangeSize = "unknown"
+	p.do(unsized)
+	if s := stepOf(t, planned(t, p.withoutRows()), "direct-upgrade:1.0.0@unsized"); !slices.Contains(s.Open, remediationplan.Open{
+		About: "line", Reason: remediationplan.ReasonLineNotStated, Look: "the version texts in remediation.json, plan.actions[0]"}) {
+		t.Errorf("open %+v", s.Open)
+	}
 
 	// The actions of a plan without rows follow the same table.
 	p = &project{}
@@ -170,6 +179,10 @@ func TestRuntimeOfAStep(t *testing.T) {
 		check("row with "+tc.status+" on "+tc.current+" "+tc.basis, s, tc.state, tc.reason)
 		if s.Runtime.Requires != ">=12" || says(s, "runtime.requires", remediationplan.ReasonRuntimeRequirementNotSaved) {
 			t.Errorf("requires %q, open %+v", s.Runtime.Requires, s.Open)
+		}
+		if above := tc.reason == remediationplan.ReasonRuntimeAboveTarget; above != slices.Contains(s.Open, remediationplan.Open{
+			About: "runtime", Reason: tc.reason, Look: "release x 1.2.0 in its registry; dependencies.jsonl, rt:app:engine"}) {
+			t.Errorf("%s: open %+v", tc.status, s.Open)
 		}
 		r := plan.Runtimes[0]
 		if line := map[string]string{"11.0.0": "11.x"}[tc.current]; r.Line != line || r.TargetLine != "17.x" || r.LineStatus != remediationplan.StatusEOL ||
@@ -278,6 +291,9 @@ func TestRuntimeOfAStep(t *testing.T) {
 	if r := planned(t, p.source()).Runtimes[0]; r.ID != "engine" || r.Line != "" || r.LineStatus != remediationplan.StatusUnknown {
 		t.Errorf("%+v", r)
 	}
+	// So a row that needs the raise is not known to wait for it.
+	p.records[len(p.records)-1].Target.RuntimeStatus = "needs_recommended"
+	check("a raise without a baseline", stepOf(t, planned(t, p.source()), "dep:app/wanted.json:x"), open, remediationplan.ReasonRuntimeNotStated)
 }
 
 func TestForcedIsReadOrOpen(t *testing.T) {

@@ -1,6 +1,9 @@
 package remediationplan
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestNoOrderedPlanSaysWhy(t *testing.T) {
 	p := rebuilt(t, "N").Projects[0]
@@ -38,10 +41,59 @@ func TestNoOrderedPlanSaysWhy(t *testing.T) {
 	refused(t, project(), CheckInput, "no step")
 }
 
-func edit(change func(*Edit)) func(*Step) { return func(s *Step) { change(&s.Edits[0]) } }
+// flaw is what R1 does not accept in one edit or in one move of a step.
+type flaw struct {
+	name  string
+	about string      // the open entry that explains it, or "" when none does
+	of    func(*Step) // makes the sound step; nil for one that writes
+	edit  func(*Edit)
+	move  func(*Move)
+}
+
+// at gives a sound step two edits and two moves, and puts the flaw into one of them. So a check that
+// reads only the first or only the last of a list is seen.
+func (f flaw) at(i int) func(*Step) {
+	return func(s *Step) {
+		if f.of != nil {
+			f.of(s)
+		}
+		e, m := s.Edits[0], s.Moves[0]
+		e.Value, m.Name = e.Value+"-2", m.Name+"-2"
+		s.Edits, s.Moves = append(s.Edits, e), append(s.Moves, m)
+		if f.edit != nil {
+			f.edit(&s.Edits[i])
+		} else {
+			f.move(&s.Moves[i])
+		}
+	}
+}
+
+func removesValue(e *Edit) { e.Removes, e.After, e.Target = true, "", "" }
+
+var flaws = []flaw{
+	{name: "no value in an edit", edit: func(e *Edit) { e.Value = "" }},
+	{name: "a text for an absent value", edit: func(e *Edit) { e.Absent = true }},
+	{name: "no file", about: "edits.file", edit: func(e *Edit) { e.File = "" }},
+	{name: "no text of today", about: "edits.before", edit: func(e *Edit) { e.Before = "" }},
+	{name: "no text", about: "edits.after", edit: func(e *Edit) { e.After = "" }},
+	{name: "no release", about: "edits.target", edit: func(e *Edit) { e.Target = "" }},
+	{name: "a removing edit with a text", edit: func(e *Edit) { e.Removes, e.Target = true, "" }},
+	{name: "a removing edit with a release", edit: func(e *Edit) { e.Removes, e.After = true, "" }},
+	{name: "a removing edit of what is not there", edit: func(e *Edit) { removesValue(e); e.Absent, e.Before = true, "" }},
+	{name: "a removing edit without a file", about: "edits.file", edit: func(e *Edit) { removesValue(e); e.File = "" }},
+	{name: "a removing edit without the text of today", about: "edits.before", edit: func(e *Edit) { removesValue(e); e.Before = "" }},
+	{name: "a removal that writes a text", of: removes, edit: func(e *Edit) { e.After = "2.0.0" }},
+	{name: "a removal with a release", of: removes, edit: func(e *Edit) { e.Target = "2.0.0" }},
+	{name: "a removal with an edit that writes", of: removes, edit: func(e *Edit) { e.Removes, e.After, e.Target = false, "2.0.0", "2.0.0" }},
+	{name: "no name of a move", move: func(m *Move) { m.Name = "" }},
+	{name: "line of a move", move: func(m *Move) { m.Line = "" }},
+	{name: "no version of a move", about: "moves", move: func(m *Move) { m.To = "" }},
+	{name: "no version of today of a move", about: "moves", move: func(m *Move) { m.From = "" }},
+	{name: "line of a move, not stated", about: "moves.line", move: func(m *Move) { m.Line = LineNotStated }},
+}
 
 func TestBuildRefusesInput(t *testing.T) {
-	for name, change := range map[string]func(*Step){
+	cases := map[string]func(*Step){
 		"no ID":                        func(s *Step) { s.ID = "" },
 		"an ID used twice":             func(s *Step) { s.ID = "first" },
 		"no edit":                      func(s *Step) { s.Edits = nil },
@@ -54,7 +106,6 @@ func TestBuildRefusesInput(t *testing.T) {
 		"form":                         func(s *Step) { s.InstalledAfter.Form = "folder" },
 		"runtime state":                func(s *Step) { s.Runtime.State = "perhaps" },
 		"a runtime that is not there":  func(s *Step) { waits(s); s.Runtime.Runtime = "other" },
-		"line of a move":               func(s *Step) { s.Moves[0].Line = "" },
 		"unit of a count":              func(s *Step) { s.Clears.Of = "things" },
 		"basis of a count":             func(s *Step) { s.Clears.Basis = "guess" },
 		"a negative count":             func(s *Step) { s.Clears = credit(-1) },
@@ -64,25 +115,20 @@ func TestBuildRefusesInput(t *testing.T) {
 		"reason of an open entry":      says("moves", "tired"),
 		"an open entry about nothing":  says("", ReasonListCut),
 		"an open entry without look":   func(s *Step) { s.Open = []Open{{"moves", ReasonListCut, ""}} },
-		"no value in an edit":          edit(func(e *Edit) { e.Value = "" }),
-		"text for an absent value":     edit(func(e *Edit) { e.Absent = true }),
-		"file":                         edit(func(e *Edit) { e.File = "" }),
-		"before":                       edit(func(e *Edit) { e.Before = "" }),
-		"after":                        edit(func(e *Edit) { e.After = "" }),
-		"target":                       edit(func(e *Edit) { e.Target = "" }),
-		"version of a move":            func(s *Step) { s.Moves[0].To = "" },
-		"today's version of a move":    func(s *Step) { s.Moves[0].From = "" },
-		"name of a move":               func(s *Step) { s.Moves[0].Name = "" },
 		"a met step with a runtime that is not there": func(s *Step) { s.Runtime.Runtime = "other" },
 		"reason of an open count":                     func(s *Step) { s.Clears = openCount("x"); s.Clears.Open.Reason = "tired" },
 		"an open count without a look":                func(s *Step) { s.Clears = openCount("") },
-		"a removal that writes a text":                func(s *Step) { removes(s); s.Edits[0].After = "2.0.0" },
-		"a removal with a release":                    func(s *Step) { removes(s); s.Edits[0].Target = "2.0.0" },
+		"a value with the basis of an open count":     func(s *Step) { s.Clears.Basis = BasisNotKnown },
+		"an open count with the basis of a credit":    func(s *Step) { s.Clears = openCount("x"); s.Clears.Basis = BasisCredited },
 		"a removal that leaves a line":                func(s *Step) { removes(s); s.Line = LineLeaves },
+		"a change of which every edit removes":        func(s *Step) { removes(s); s.Kind = KindChange },
 		"a line that is not stated":                   func(s *Step) { s.Line = LineNotStated },
-		"a move's line, not stated":                   func(s *Step) { s.Moves[0].Line = LineNotStated },
 		"a range that was not read":                   func(s *Step) { s.Forced = ForcedNotKnown },
-	} {
+	}
+	for _, f := range flaws {
+		cases[f.name+", in the first of two"], cases[f.name+", in the last of two"] = f.at(0), f.at(1)
+	}
+	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
 			second := step("second")
 			change(&second)
@@ -99,19 +145,39 @@ func TestBuildRefusesInput(t *testing.T) {
 
 func TestMissingValueNeedsAnEntry(t *testing.T) {
 	for about, change := range map[string]func(*Step){
-		"edits.file":   edit(func(e *Edit) { e.File = "" }),
-		"edits.before": edit(func(e *Edit) { e.Before = "" }),
-		"edits.after":  edit(func(e *Edit) { e.After = "" }),
-		"edits.target": edit(func(e *Edit) { e.Target = "" }),
-		"moves":        func(s *Step) { s.Moves[0].To = "" },
-		"line":         func(s *Step) { s.Line = LineNotStated },
-		"moves.line":   func(s *Step) { s.Moves[0].Line = LineNotStated },
-		"forced":       func(s *Step) { s.Forced = ForcedNotKnown },
-		"clears":       func(s *Step) { s.Clears = openCount("x") },
+		"line":   func(s *Step) { s.Line = LineNotStated },
+		"forced": func(s *Step) { s.Forced = ForcedNotKnown },
+		"clears": func(s *Step) { s.Clears = openCount("x") },
 	} {
 		planned(t, project(step("a", change, says(about, ReasonValueNotRead))))
 	}
-	planned(t, project(step("a", removes, func(s *Step) { s.Line = LineNoValue })))
+	for _, f := range flaws {
+		if f.about == "" {
+			continue
+		}
+		// Entries about every other field explain nothing.
+		others := func(s *Step) {
+			for _, other := range flaws {
+				if other.about != "" && other.about != f.about {
+					says(other.about, ReasonValueNotRead)(s)
+				}
+			}
+		}
+		for i := range 2 {
+			t.Log(f.name, i)
+			planned(t, project(step("a", f.at(i), says(f.about, ReasonValueNotRead))))
+			refused(t, project(step("a", f.at(i), others)), CheckInput, f.about+" is open")
+		}
+	}
+	// What a step removes has no text and no release, and needs no entry about them. Another step can
+	// remove a value beside what it writes.
+	planned(t, project(step("a", removes)))
+	for i := range 2 {
+		beside := planned(t, project(step("a", flaw{edit: removesValue}.at(i)))).Steps[0]
+		if beside.Kind != KindChange || !beside.Edits[i].Removes || beside.Edits[1-i].Removes {
+			t.Errorf("a change that also removes a value: %+v", beside)
+		}
+	}
 	// A child that a manifest also declares changes a value and does not say what that does to a line. Its move does.
 	p := planned(t, project(step("a", func(s *Step) { s.Line, s.Moves[0].Line = LineNoValue, LineLeaves })))
 	if s := p.Steps[0]; s.Kind != KindChange || s.Line != LineNoValue || s.Moves[0].Line != LineLeaves || s.Place != PlaceCommon {
@@ -144,19 +210,35 @@ func TestBuildRefusesFactsOfAProject(t *testing.T) {
 		"line of a build":   func(in *ProjectInput) { in.Runtimes[0].Change, in.Runtimes[0].TargetPublisher = ChangeBuild, "another" },
 		"cleared":           func(in *ProjectInput) { in.Plan.Cleared.Basis = "" },
 		"runtime open word": func(in *ProjectInput) { in.Runtimes[0].Open[0].Reason = "tired" },
+		"things": func(in *ProjectInput) {
+			in.Affected.Of, in.Plan.Cleared.Of, in.Plan.Steps[0].Clears.Of = "things", "things", "things"
+		},
 	} {
 		in := withEngine(project(step("a")))
 		change(&in)
 		t.Log(name)
 		refused(t, in, CheckInput, "")
+		// A count that is sound stays, whatever else is refused.
+		if affected := build(t, in).Projects[0].Affected; name != "affected" && name != "things" && (affected.Value == nil || *affected.Value != 20) {
+			t.Errorf("affected %+v", affected)
+		}
 	}
+
+	// A build keeps the line, so an entry about the line covers the target line too.
+	keeps := engine()
+	keeps.Change, keeps.Line, keeps.TargetLine, keeps.TargetPublisher = ChangeBuild, "", "", "another"
+	keeps.Open = append(keeps.Open, Open{"line", ReasonRuntimeNotStated, "row of engine"})
+	noLine := project(step("a"))
+	noLine.Runtimes = []Runtime{keeps}
+	planned(t, noLine)
 
 	// Facts that break the form are not written into the record of a refused project.
 	in := withEngine(project(step("a")))
 	in.Source, in.Affected = "guess", Count{}
 	in.Open = []Open{{"x", "tired", "x"}}
 	p := build(t, in).Projects[0]
-	if p.Source != SourceNone || p.Affected.Value != nil || p.Affected.Of != OfPackages || p.Affected.Open == nil || len(p.Runtimes) != 0 || len(p.Open) != 0 {
+	notCounted := Count{Of: OfPackages, Basis: BasisNotKnown, Open: &Open{"affected", ReasonCountNotWorkedOut, p.NoPlan.Look}}
+	if p.Source != SourceNone || !reflect.DeepEqual(p.Affected, notCounted) || len(p.Runtimes) != 0 || len(p.Open) != 0 {
 		t.Errorf("%+v", p)
 	}
 }

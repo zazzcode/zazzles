@@ -3,6 +3,8 @@ package plansteps
 import (
 	"cmp"
 	"fmt"
+	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -392,6 +394,151 @@ func TestNothingIsLost(t *testing.T) {
 		!slices.ContainsFunc(s.Open, func(o remediationplan.Open) bool { return strings.Contains(o.Look, "2 packages more") }) {
 		t.Errorf("open %+v", s.Open)
 	}
+}
+
+// Without rows an action that has no target makes no step. It is a move of a step that shares its
+// recommendation, first of the one that moves what the recommendation is about.
+func TestActionWithoutATargetIsAMove(t *testing.T) {
+	again := func(name string, recommendations ...string) facts.PlanAction {
+		return facts.PlanAction{Recommendations: recommendations, RecommendationAction: facts.RecommendationAction{Action: "dependency-resolution",
+			Package: name, Location: "1.0.0@big", Declaration: "^3"}}
+	}
+	p := &project{}
+	// Of the last recommendation nothing is known to move what it is about, so its other actions need nothing.
+	still := upgrade("still", "", "t")
+	still.ManifestEdit, still.ManifestEdits = false, nil
+	p.do(refresh("child", "1.0.0@child", "1.2.0", "r", "s"), upgrade("big", "2.0.0", "r"), refresh("late", "1.0.0@late", "1.2.0", "t"),
+		again("of big", "r"), again("of child", "s"), still)
+	plan := planned(t, p.withoutRows())
+	for id, want := range map[string][]string{"child-refresh:1.0.0@child": {"child", "of child"}, "direct-upgrade:1.0.0@big": {"big", "of big"},
+		"child-refresh:1.0.0@late": {"late", "still"}} {
+		if s := stepOf(t, plan, id); len(plan.Steps) != 3 || !slices.Equal(namesOf(s.Moves), want) || s.Moves[1].To != "" || len(s.Needs) != 0 {
+			t.Errorf("%s of %d steps: needs %v, moves %+v", id, len(plan.Steps), s.Needs, s.Moves)
+		}
+	}
+	// With another recommendation nobody carries it.
+	p.do(again("lost", "u"))
+	lostWith(t, "nobody shares it", p.withoutRows(), "plan.actions[6]: no step has the dependency-resolution of lost")
+}
+
+// Two declared dependencies move for one recommendation, which is about one of them. The other row holds
+// an action of it: what comes with both needs both, and what nobody is credited for stands with the one.
+func TestRowSpeaksForTheRecommendationAboutItsDeclaration(t *testing.T) {
+	p := &project{}
+	along := upgrade("along", "1.2.0", "r")
+	along.Action, along.Declaration, along.ManifestEdit, along.ManifestEdits = "intermediate-refresh", "", false, nil
+	p.do(upgrade("own", "1.2.0", "r"), along, refresh("child", "1.0.0@child", "1.2.0", "r"), refresh("side", "1.0.0@side", "1.2.0", "r"))
+	p.add(row("along", digest.ClassParent, "1.2.0", "minor"), row("own", digest.ClassBump, "1.2.0", "minor"))
+	p.set(digest.ClassRefresh, member("child", "1.2.0", "1.0.0@child"))
+	plan := planned(t, p.source())
+	for id, want := range map[string][]string{"dep:app/wanted.json:along": {"along"}, "dep:app/wanted.json:own": {"own", "side"}, "pkg:app:child": {"child"}} {
+		if s := stepOf(t, plan, id); !slices.Equal(namesOf(s.Moves), want) {
+			t.Errorf("%s moves %+v", id, s.Moves)
+		}
+	}
+	if s := stepOf(t, plan, "pkg:app:child"); len(s.Needs) != 2 {
+		t.Errorf("child needs %v", s.Needs)
+	}
+}
+
+// takeOut is the action that removes the project's own override of a package.
+func takeOut(name, location string, recommendations ...string) facts.PlanAction {
+	held := facts.Edge{Manifest: "wanted.json", Name: name, Range: "~1.0.0", Kind: "override"}
+	return facts.PlanAction{Recommendations: recommendations, RecommendationAction: facts.RecommendationAction{Action: "remove-override", Package: name,
+		Location: location, Current: "1.0.0", Declaration: held.Range, ManifestEdit: true, ManifestEdits: []facts.Edge{held}, Selectors: []facts.Edge{held}}}
+}
+
+func lostWith(t *testing.T, name string, s Source, look string) {
+	t.Helper()
+	p, source := recordOf(t, s).Projects[0], remediationplan.SourcePlanActions
+	if s.CopiesComputed {
+		source = remediationplan.SourceRows
+	}
+	if got := p.NoPlan; p.Source != source || got == nil || got.Reason != remediationplan.NoPlanNotPlaced || got.About != remediationplan.CheckBalance || !strings.Contains(got.Look, look) {
+		t.Errorf("%s: %+v, want balance and %s", name, got, look)
+	}
+}
+
+// The adapter decides by the action words of the published schema. A word that Audit adds has to get
+// a line in the table, and until then the project says so.
+func TestEveryActionWordHasAnOutcome(t *testing.T) {
+	saved := decode[struct {
+		Defs map[string]struct {
+			Properties struct {
+				Action struct {
+					Enum []string `json:"enum"`
+				} `json:"action"`
+			} `json:"properties"`
+		} `json:"$defs"`
+	}](t, read(t, filepath.Join("..", "..", "schema", "zazzles.audit.remediation.v1.schema.json")))
+	for of, table := range map[string]map[string]outcome{"PlanAction": planWords, "RecommendationStep": stepWords} {
+		want := slices.Sorted(slices.Values(saved.Defs[of].Properties.Action.Enum))
+		if got := slices.Sorted(maps.Keys(table)); len(want) == 0 || !slices.Equal(got, want) {
+			t.Errorf("%s: the table has %v, the schema %v", of, got, want)
+		}
+	}
+
+	planOf := func(word string) *project {
+		p := &project{}
+		a := upgrade("x", "1.2.0", "r")
+		a.Action = cmp.Or(word, a.Action)
+		p.do(a)
+		p.add(row("x", digest.ClassBump, "1.2.0", "minor"))
+		return p
+	}
+	// What comes with a recommendation follows the action that is about its declaration.
+	for word, becomes := range planWords {
+		if becomes != ownMove && becomes != moveAlong {
+			continue
+		}
+		p := planOf(word)
+		p.do(refresh("child", "1.0.0@child", "1.2.0", "r"))
+		about := slices.Contains([]string{"range-refresh", "direct-upgrade", "parent-upgrade", "bundle-owner-upgrade"}, word)
+		if s := stepOf(t, planned(t, p.withoutRows()), "child-refresh:1.0.0@child"); slices.Contains(s.Needs, word+":1.0.0@x") != about {
+			t.Errorf("%s: child needs %v", word, s.Needs)
+		}
+	}
+
+	p := planOf("sidegrade")
+	lostWith(t, "an action, with rows", p.source(), `plan.actions[0]: the action "sidegrade" of x`)
+	lostWith(t, "an action, without rows", p.withoutRows(), `plan.actions[0]: the action "sidegrade" of x`)
+	p = planOf("")
+	p.leave("sidestep", "y", "1.0.0@y", "1.2.0")
+	lostWith(t, "a next step", p.source(), `remaining entry of y: the next step "sidestep"`)
+	planned(t, p.withoutRows()) // Where there are no rows, nobody reads a next step.
+}
+
+func TestOverrideIsRemovedOnce(t *testing.T) {
+	gone := remediationplan.Edit{File: "app/wanted.json", Value: "held", Before: "~1.0.0", Removes: true}
+	// The declaration of the held package has the same name and the same text, and is removed too.
+	p := &project{}
+	p.do(upgrade("big", "2.0.0", "r"), takeOut("held", "1.0.0@held", "r"), takeOut("held", "1.0.0@held again", "r", "s"))
+	p.add(row("held", digest.ClassRemove, "", ""), row("big", digest.ClassMajor, "2.0.0", "major"))
+	plan := planned(t, p.source())
+	for id, edits := range map[string]int{"dep:app/wanted.json:held": 1, "dep:app/wanted.json:big": 2} {
+		if s := stepOf(t, plan, id); len(plan.Steps) != 2 || len(s.Edits) != edits || s.Edits[edits-1] != gone {
+			t.Errorf("%s of %d steps: %+v", id, len(plan.Steps), s.Edits)
+		}
+	}
+	// A refresh that gets the removal is a change, and still carries what comes with it.
+	p = &project{}
+	p.do(refresh("first", "1.0.0@first", "1.2.0", "s"), takeOut("held", "1.0.0@held", "s"), refresh("side", "1.0.0@side", "1.2.0", "s"))
+	p.set(digest.ClassRefresh, member("first", "1.2.0", "1.0.0@first"))
+	if s := stepOf(t, planned(t, p.source()), "pkg:app:first"); s.Kind != remediationplan.KindChange || len(s.Moves) != 2 || s.Edits[1] != gone {
+		t.Errorf("%+v", s)
+	}
+	// Without rows no step has a count, and one of its own has none either.
+	p = &project{}
+	p.do(takeOut("held", "1.0.0@held", "r"))
+	if s := stepOf(t, planned(t, p.withoutRows()), "remove-override:1.0.0@held"); s.Kind != remediationplan.KindRemove || value(s.Clears) != "open" {
+		t.Errorf("%+v", s)
+	}
+	// An action that does not say what it removes is lost.
+	p = &project{}
+	empty := takeOut("held", "1.0.0@held", "r")
+	empty.ManifestEdits = nil
+	p.do(upgrade("big", "2.0.0", "r"), empty)
+	lostWith(t, "no value", p.withoutRows(), "plan.actions[1]: no step has the remove-override of held")
 }
 
 // The adapter gets every fact of an ecosystem from its caller. The table says which versions state a line.

@@ -563,7 +563,7 @@
       "additionalProperties": false
     },
     "Edit": {
-      "description": "One value that a step writes.",
+      "description": "What a step does to one value.",
       "type": "object",
       "properties": {
         "file": {
@@ -578,22 +578,27 @@
           "description": "True only when the planner knows that the value is not there today.",
           "type": "boolean"
         },
+        "removes": {
+          "description": "True when the step removes the value from the file. Then nothing is written, and there is no after and no target.",
+          "type": "boolean"
+        },
         "before": {
           "description": "The text that stands there today. Left out when there is none or it is open.",
           "type": "string"
         },
         "after": {
-          "description": "The text that is written. Left out for a removal or when it is open.",
+          "description": "The text that is written. Left out when the edit removes the value, or when it is open.",
           "type": "string"
         },
         "target": {
-          "description": "The release. Left out for a removal or when it is open.",
+          "description": "The release. Left out when the edit removes the value, or when it is open.",
           "type": "string"
         }
       },
       "required": [
         "value",
-        "absent"
+        "absent",
+        "removes"
       ],
       "additionalProperties": false
     },

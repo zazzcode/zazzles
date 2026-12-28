@@ -50,7 +50,7 @@
           "line": "leaves",
           "needs": [],
           "edits": [
-            {"file": "catalog.list", "value": "suite", "absent": false, "before": "2.3.0", "after": "3.0.0", "target": "3.0.0"}
+            {"file": "catalog.list", "value": "suite", "absent": false, "removes": false, "before": "2.3.0", "after": "3.0.0", "target": "3.0.0"}
           ],
           "commands": [],
           "moves": [],
@@ -72,7 +72,7 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "catalog.list", "value": "suite", "absent": false, "before": "2.3.0", "after": "2.3.8", "target": "2.3.8"}
+            {"file": "catalog.list", "value": "suite", "absent": false, "removes": false, "before": "2.3.0", "after": "2.3.8", "target": "2.3.8"}
           ],
           "commands": [],
           "moves": [

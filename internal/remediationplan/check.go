@@ -1,7 +1,6 @@
 package remediationplan
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 )
@@ -145,22 +144,18 @@ func stepProblem(in ProjectInput, s Step) string {
 	if len(s.Edits) == 0 {
 		return "it has no edit"
 	}
-	writes := s.Kind != KindRemove
-	if !writes && s.Line != LineNoValue {
-		return fmt.Sprintf("it is a removal, and its line is %q", s.Line)
+	if problem := removalProblem(s); problem != "" {
+		return problem
 	}
 	var file, before, after, target, moves, moveLine bool
 	for _, e := range s.Edits {
 		if e.Value == "" || e.Absent && e.Before != "" {
 			return fmt.Sprintf("its edit of %q names no value, or a text for a value that is not there", e.Value)
 		}
-		if !writes && (e.After != "" || e.Target != "") {
-			return fmt.Sprintf("it is a removal, and its edit of %q writes %q", e.Value, cmp.Or(e.After, e.Target))
-		}
 		file = file || e.File == ""
 		before = before || !e.Absent && e.Before == ""
-		after = after || writes && e.After == ""
-		target = target || writes && e.Target == ""
+		after = after || !e.Removes && e.After == ""
+		target = target || !e.Removes && e.Target == ""
 	}
 	for _, m := range s.Moves {
 		if m.Name == "" || !slices.Contains(lines, m.Line) {
@@ -191,6 +186,25 @@ func stepProblem(in ProjectInput, s Step) string {
 		missing{"installed_after.digest", s.InstalledAfter.Digest == ""},
 		missing{"runtime", s.Runtime.State == RuntimeNotVerified},
 		missing{"runtime.requires", waits && s.Runtime.Requires == ""})
+}
+
+// removalProblem says what a removing edit is: it takes away a value that is there, and writes no
+// text and no release. A step of which every edit removes is a removal, and no other step is one.
+func removalProblem(s Step) string {
+	writes := false
+	for _, e := range s.Edits {
+		if e.Removes && (e.Absent || e.After != "" || e.Target != "") {
+			return fmt.Sprintf("its edit removes %q, which is not there or gets a text or a release", e.Value)
+		}
+		writes = writes || !e.Removes
+	}
+	switch removal := s.Kind == KindRemove; {
+	case removal == writes:
+		return fmt.Sprintf("its kind is %q, and a step is a removal when every edit removes its value, and only then", s.Kind)
+	case removal && s.Line != LineNoValue:
+		return fmt.Sprintf("it is a removal, and its line is %q", s.Line)
+	}
+	return ""
 }
 
 func runtimeProblem(r Runtime) string {

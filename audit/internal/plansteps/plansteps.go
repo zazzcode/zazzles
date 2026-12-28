@@ -40,7 +40,6 @@ type Source struct {
 }
 
 const (
-	actionRuntime     = "runtime-upgrade"
 	sizeUnknown       = "unknown"
 	statusUnsupported = "unsupported"
 
@@ -68,8 +67,10 @@ func Project(s Source) remediationplan.ProjectInput {
 	source := remediationplan.SourcePlanActions
 	if s.CopiesComputed {
 		source = remediationplan.SourceRows
+	}
+	if unbalanced = p.unknownWord(); unbalanced == "" && s.CopiesComputed {
 		cleared, unbalanced = p.fromRows()
-	} else {
+	} else if unbalanced == "" {
 		cleared, unbalanced = p.fromActions()
 	}
 	out.Runtimes = p.runtimes
@@ -150,6 +151,8 @@ type planner struct {
 	next     []nextStep
 	runtimes []remediationplan.Runtime
 	steps    []made
+	// removed are the overrides that a step removes already.
+	removed []remediationplan.Edit
 	// raises says that the plan was judged on another runtime than the project has today.
 	raises bool
 }
@@ -163,6 +166,8 @@ type made struct {
 	replaces bool
 	// recommendations are those of the plan actions that the step holds.
 	recommendations []string
+	// about are those of them that are about the declaration whose copy the step moves.
+	about []string
 }
 
 func (p *planner) count(n int, basis string) remediationplan.Count {
@@ -297,8 +302,8 @@ func (p *planner) explain(s *made) {
 		if e.Before == "" {
 			s.say("edits.before", remediationplan.ReasonValueNotRead, row)
 		}
-		if s.Kind == remediationplan.KindRemove {
-			continue
+		if e.Removes {
+			continue // It writes neither a text nor a release.
 		}
 		s.say("edits.after", remediationplan.ReasonPackageManagerDecides, lookAfter)
 		if e.Target == "" {
@@ -343,7 +348,7 @@ func (p *planner) runtimeName() string {
 	if c := p.Candidates; c.Runtime != nil && c.Runtime.Runtime != "" {
 		return c.Runtime.Runtime
 	}
-	if i := slices.IndexFunc(p.actions, func(a action) bool { return a.Action == actionRuntime }); i >= 0 {
+	if i := slices.IndexFunc(p.actions, func(a action) bool { return a.becomes() == raisesRuntime }); i >= 0 {
 		return p.actions[i].Package
 	}
 	return ""

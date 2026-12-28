@@ -253,10 +253,17 @@ func TestRowOfANextStepCarriesWhatComesWithItsCopy(t *testing.T) {
 	a.child(at("x"), "other", at("x", "other"))
 	a.do("direct-upgrade", at("x"), "1.0.5", "patch", false, "of x")
 	a.do("child-refresh", at("x", "other"), "1.0.5", "patch", false, "of x")
+	// A copy that is not affected has no credit. It stands with the declaration that its recommendation is about.
+	quiet := func(a *audited) {
+		a.graph.Nodes[at("x", "quiet")] = facts.Node{Location: at("x", "quiet"), Name: "quiet", Version: "1.0.0"}
+		a.graph.Edges = append(a.graph.Edges, facts.Edge{From: at("x"), To: at("x", "quiet"), Name: "quiet", Range: "^1.0.0", Kind: "prod"})
+		a.do("dependency-resolution", at("x", "quiet"), "", "", false, "of x")
+	}
 	with(a)
+	quiet(a)
 	p := planned(t, a.source(t))
 	s, other := stepOf(t, p, "dep:package.json:x"), stepOf(t, p, "pkg:.:refresh:other")
-	if value(s.Clears) != "3" || len(s.Moves) != 2 || s.Moves[1].Name != "with" || value(other.Clears) != "1" || len(other.Moves) != 1 {
+	if value(s.Clears) != "3" || len(s.Moves) != 3 || s.Moves[2].Name != "quiet" || s.Moves[1].Name != "with" || value(other.Clears) != "1" || len(other.Moves) != 1 {
 		t.Errorf("x clears %s and moves %+v, other %s and %+v", value(s.Clears), s.Moves, value(other.Clears), other.Moves)
 	}
 
@@ -265,6 +272,7 @@ func TestRowOfANextStepCarriesWhatComesWithItsCopy(t *testing.T) {
 	a = carried("package.json", "web/package.json")
 	a.do("direct-upgrade", at("x"), "2.0.0", "major", true, "of x")
 	with(a)
+	quiet(a)
 	for _, more := range []string{"kid2", "kid3"} { // The next step clears more, so its row is the first.
 		a.child(at("x"), more, at("x", more))
 		a.leave(at("x", more), "parent-upgrade", at("x"), "2.0.0", "3.0.0", "major")
@@ -275,7 +283,7 @@ func TestRowOfANextStepCarriesWhatComesWithItsCopy(t *testing.T) {
 		t.Errorf("the first step is %s", first)
 	}
 	next, own := stepOf(t, p, "dep:package.json:x"), stepOf(t, p, "dep:web/package.json:x")
-	if value(next.Clears) != "3" || len(next.Moves) != 1 || value(own.Clears) != "2" || len(own.Moves) != 2 || own.Moves[1].Name != "with" {
+	if value(next.Clears) != "3" || len(next.Moves) != 1 || value(own.Clears) != "2" || len(own.Moves) != 3 || own.Moves[1].Name != "with" || own.Moves[2].Name != "quiet" {
 		t.Errorf("the next step clears %s and moves %+v, the plan %s and %+v", value(next.Clears), next.Moves, value(own.Clears), own.Moves)
 	}
 }

@@ -74,10 +74,8 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 	same := func(*Step) {}
 	onMotor := func(s *Step) { waits(s); s.Runtime.Runtime = "motor" }
 	notKnown := func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }
-	// A text that is not known is written like the text of a removal, which writes none.
 	open := func(s *Step) {
-		removes(s)
-		s.Kind = KindChange
+		s.Edits[0].After, s.Edits[0].Target = "", ""
 		says("edits.after", ReasonPackageManagerDecides)(s)
 		says("edits.target", ReasonPackageManagerDecides)(s)
 	}
@@ -87,8 +85,6 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 		a, b func(*Step)
 		look string
 	}{
-		{"removed in Option A only", removes, open, `kind is "remove" in Option A and "change" in Option B`},
-		{"removed in Option B only", open, removes, `kind is "change" in Option A and "remove" in Option B`},
 		{"refreshed in Option A only", refreshes, same, `kind is "refresh" in Option A and "change" in Option B`},
 		{"forced in Option A only", forced, same, `forced is "yes" in Option A and "no" in Option B`},
 		{"forced in Option B only", same, forced, `forced is "no" in Option A and "yes" in Option B`},
@@ -100,8 +96,15 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 		t.Log(tc.name)
 		refused(t, both(tc.a, tc.b), CheckInput, "step p of row of p (wanted.txt): both plans write the same, and "+tc.look)
 	}
+	// Every common step is asked, also one that comes after a step of Option B.
+	refused(t, withOptionA(project(step("own", leaves), step("p")), step("p", forced)), CheckInput, "step p of row of p (wanted.txt): both plans write the same")
 	for _, change := range []func(*Step){same, forced, waits, notKnown, removes, open, refreshes} {
 		wantPlaces(t, planned(t, both(change, change)), "p common", "own option_b")
+	}
+
+	// To remove a value and to write one that is not known are two things, so each option has its own step.
+	for _, in := range []ProjectInput{both(removes, open), both(open, removes)} {
+		wantPlaces(t, planned(t, in), "p option_b", "own option_b", "p option_a")
 	}
 
 	// A step with one set of edits that stands in each option keeps the facts of each.
@@ -177,6 +180,23 @@ func TestEveryFactOfACommonStepIsComparedOrPlacesNothing(t *testing.T) {
 	}
 	if len(names) != len(fields) {
 		t.Errorf("%d fields, and %d are named here", len(names), len(fields))
+	}
+
+	// Of an edit every field is compared, so that it makes the step common or not.
+	for i := range reflect.TypeFor[Edit]().NumField() {
+		e := want.Steps[0].Edits[0]
+		field := reflect.ValueOf(&e).Elem().Field(i)
+		switch field.Kind() {
+		case reflect.Bool:
+			field.SetBool(!field.Bool())
+		case reflect.String:
+			field.SetString(field.String() + "-other")
+		default:
+			t.Fatalf("no other value is made for a field of an edit of kind %s", field.Kind())
+		}
+		if name := reflect.TypeFor[Edit]().Field(i).Name; sameEdits([]Edit{e}, want.Steps[0].Edits) || sameEdits(want.Steps[0].Edits, []Edit{e}) {
+			t.Errorf("two edits that differ in %s are taken for the same", name)
+		}
 	}
 }
 
@@ -349,11 +369,43 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 		{"open texts, two releases", edit("f", "x", "", "1.1.0"), edit("f", "x", "", "2.0.0"), []Value{{"f", "x"}}},
 		{"one open text, two releases", edit("f", "x", "1.1.0", "1.1.0"), edit("f", "x", "", "2.0.0"), []Value{{"f", "x"}}},
 		{"one open text, one release", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "", "2.0.0"), []Value{}},
+		{"an open text and an open release", edit("f", "x", "~2.0", ""), edit("f", "x", "", "2.0.0"), []Value{}},
+		{"two texts, no release", edit("f", "x", "~1.1", ""), edit("f", "x", "~2.0", ""), []Value{{"f", "x"}}},
+		{"one text, two releases", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "~2.0", "2.0.1"), []Value{}},
+		{"nothing known on one side", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "", ""), []Value{}},
 		{"another file", edit("g", "x", "1.1.0", "1.1.0"), edit("f", "x", "2.0.0", "2.0.0"), []Value{}},
 	} {
-		p := planned(t, withOptionA(project(step("x", writes(tc.b), leaves, open)), step("x", writes(tc.a), open)))
-		if !slices.Equal(p.WrittenByBoth, tc.want) {
-			t.Errorf("%s: %v, want %v", tc.name, p.WrittenByBoth, tc.want)
+		release := says("edits.target", ReasonPackageManagerDecides)
+		for _, two := range [][2]Edit{{tc.a, tc.b}, {tc.b, tc.a}} {
+			p := planned(t, withOptionA(project(step("x", writes(two[1]), leaves, open, release)), step("x", writes(two[0]), open, release)))
+			if want := tc.want; !slices.Equal(p.WrittenByBoth, want) {
+				t.Errorf("%s: %v, want %v", tc.name, p.WrittenByBoth, want)
+			}
+		}
+	}
+
+	// A step that removes a value writes nothing. So the value is not listed, whatever is known of what the other
+	// option writes, in both directions, and when the two steps have one ID or two.
+	for _, writesIt := range []Edit{edit("f", "x", "2.0", "2.0"), edit("f", "x", "", "2.0"), edit("f", "x", "2.0", ""), edit("f", "x", "", "")} {
+		removesIt := Edit{File: "f", Value: "x", Before: "1.0.0", Removes: true}
+		for _, id := range []string{"x", "y"} {
+			gone, own := step("x", removes, writes(removesIt)), step("own", leaves)
+			change := step(id, writes(writesIt), open, says("edits.target", ReasonPackageManagerDecides))
+			for _, in := range []ProjectInput{withOptionA(project(change, own), gone), withOptionA(project(gone, own), change)} {
+				if p := planned(t, in); p.Shape != ShapeFork || len(p.WrittenByBoth) != 0 {
+					t.Errorf("removed beside %+v of step %s: shape %s, %v", writesIt, id, p.Shape, p.WrittenByBoth)
+				}
+			}
+		}
+	}
+
+	// Each pair of a step of A and a step of B counts, not only the first or the last write of an option.
+	write := func(id, after string) Step { return step(id, writes(edit("f", "x", after, after)), leaves) }
+	for _, two := range [][]Step{{write("p", "1"), write("q", "2")}, {write("p", "2"), write("q", "1")}} {
+		for _, in := range []ProjectInput{withOptionA(project(write("own", "2")), two...), withOptionA(project(two...), write("own", "2"))} {
+			if p := planned(t, in); !slices.Equal(p.WrittenByBoth, []Value{{"f", "x"}}) {
+				t.Errorf("one of two writes differs: %v", p.WrittenByBoth)
+			}
 		}
 	}
 

@@ -50,7 +50,7 @@ func forced(s *Step) { s.Forced = ForcedYes }
 
 func removes(s *Step) {
 	s.Kind, s.Line = KindRemove, LineNoValue
-	s.Edits = []Edit{{File: "wanted.txt", Value: s.ID, Before: "1.0.0"}}
+	s.Edits = []Edit{{File: "wanted.txt", Value: s.ID, Removes: true, Before: "1.0.0"}}
 }
 
 func waits(s *Step) { s.Runtime = StepRuntime{State: RuntimeNeeded, Runtime: "engine", Requires: "17"} }
@@ -93,18 +93,40 @@ func withOptionA(in ProjectInput, steps ...Step) ProjectInput {
 	return in
 }
 
-// build gives the record of the projects and holds the table of shapes and
-// places for it, so the table is held for every record that a test makes.
+// build gives the record of the projects.
 func build(t *testing.T, projects ...ProjectInput) Record {
 	t.Helper()
-	r, err := Build(Input{Projects: projects})
+	return built(t, Input{Projects: projects})
+}
+
+// built holds for every record that a test makes: the table of shapes and
+// places, the counts worked out a second time, and that Build leaves the
+// caller's input as it was.
+func built(t *testing.T, in Input) Record {
+	t.Helper()
+	before := inJSON(t, in)
+	r, err := Build(in)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if after := inJSON(t, in); after != before {
+		t.Errorf("Build changed its input\nbefore %s\nafter  %s", before, after)
+	}
 	for _, p := range r.Projects {
 		checkShapeTable(t, p)
+		from := slices.IndexFunc(in.Projects, func(i ProjectInput) bool { return i.Dir == p.Dir && i.Ecosystem == p.Ecosystem })
+		checkCounts(t, in.Projects[from], p)
 	}
 	return r
+}
+
+func inJSON(t *testing.T, v any) string {
+	t.Helper()
+	data, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
 }
 
 func planned(t *testing.T, in ProjectInput) Project {
@@ -280,14 +302,7 @@ func takenApart(r Record) Input {
 
 func rebuilt(t *testing.T, name string) Record {
 	t.Helper()
-	r, err := Build(takenApart(handRecord(t, name)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range r.Projects {
-		checkShapeTable(t, p)
-	}
-	return r
+	return built(t, takenApart(handRecord(t, name)))
 }
 
 func TestRecordsWrittenByHand(t *testing.T) {
@@ -398,11 +413,8 @@ func TestEqualInputGivesEqualBytes(t *testing.T) {
 	other := in.Projects[0]
 	other.Ecosystem = "another"
 	in.Projects = append(in.Projects, other)
-	before, _ := json.Marshal(in)
-	r, err := Build(in)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// The projects are not in the order of the record, so built also sees that the caller's list stays.
+	r := built(t, in)
 	want := encoded(t, r)
 	for range 20 {
 		slices.Reverse(in.Projects)
@@ -419,19 +431,11 @@ func TestEqualInputGivesEqualBytes(t *testing.T) {
 	if !slices.Equal(order, []string{". made-up", "billing another", "billing made-up", "jobs made-up", "parcels made-up", "tides made-up", "web made-up"}) {
 		t.Errorf("projects %v", order)
 	}
-	// Build leaves its input as it was.
-	fresh := Input{Identity: in.Identity}
-	for _, name := range handRecords {
-		fresh.Projects = append(fresh.Projects, takenApart(handRecord(t, name)).Projects...)
-	}
-	fresh.Projects = append(fresh.Projects, other)
-	if after, _ := json.Marshal(fresh); string(after) != string(before) {
-		t.Error("the input changed")
-	}
 
 	// Empty lists are written, nothing is escaped for HTML, and one line feed ends the file.
-	empty := encoded(t, build(t, project(step("a", func(s *Step) { s.Name = "a<b>&c" }))))
-	for _, want := range []string{`"inputs":[]`, `"needs":[]`, `"commands":[]`, `"open":[]`, `"runtimes":[]`, `"written_by_both":[]`,
+	noMoves := step("b", func(s *Step) { s.Moves = nil }, says("moves", ReasonPackageManagerDecides))
+	empty := encoded(t, build(t, project(step("a", func(s *Step) { s.Name = "a<b>&c" }), noMoves)))
+	for _, want := range []string{`"inputs":[]`, `"needs":[]`, `"commands":[]`, `"moves":[]`, `"open":[]`, `"runtimes":[]`, `"written_by_both":[]`,
 		`"steps":[]`, `"marks":[]`, `"revision":null`, `"evaluator":null`, `"a<b>&c"`} {
 		if !strings.Contains(empty, want) {
 			t.Errorf("no %s in %s", want, empty)
@@ -443,10 +447,10 @@ func TestEqualInputGivesEqualBytes(t *testing.T) {
 	// Also in a runtime with nothing open.
 	read := engine()
 	read.Publisher, read.Open = "p", nil
-	in = Input{Projects: []ProjectInput{project(step("a"))}}
-	in.Projects[0].Runtimes = []Runtime{read}
-	if r, err = Build(in); err != nil || strings.Contains(encoded(t, r), `"open":null`) || r.Projects[0].NoPlan != nil {
-		t.Errorf("a runtime with nothing open: %v, %s", err, encoded(t, r))
+	one := project(step("a"))
+	one.Runtimes = []Runtime{read}
+	if r = build(t, one); strings.Contains(encoded(t, r), `"open":null`) || r.Projects[0].NoPlan != nil {
+		t.Errorf("a runtime with nothing open: %s", encoded(t, r))
 	}
 	if none, err := Build(Input{}); err != nil || !strings.Contains(encoded(t, none), `"projects":[]`) {
 		t.Errorf("a record without projects: %v, %v", none, err)

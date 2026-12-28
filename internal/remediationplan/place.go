@@ -114,7 +114,17 @@ func undecided(placed, a []Step) *Open {
 	return nil
 }
 
-// sameEdits compares two lists of edits as sets.
+// writtenDifferently says whether two edits of one value are known to write it differently: with
+// another text when both texts are known, else with another release when both releases are. An
+// edit that removes has neither (removalProblem), so it is never known to write another one.
+func writtenDifferently(a, b Edit) bool {
+	if a.After != "" && b.After != "" {
+		return a.After != b.After
+	}
+	return a.Target != "" && b.Target != "" && a.Target != b.Target
+}
+
+// sameEdits compares two lists of edits as sets. An edit is compared as a whole, with what it removes.
 func sameEdits(a, b []Edit) bool {
 	within := func(a, b []Edit) bool {
 		return !slices.ContainsFunc(a, func(e Edit) bool { return !slices.Contains(b, e) })

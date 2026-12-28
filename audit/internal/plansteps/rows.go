@@ -31,7 +31,7 @@ func cleared(r digest.Record) digest.Cleared {
 func (p *planner) fromRows() (remediationplan.Count, string) {
 	members := map[string][]digest.Record{}
 	declared := map[string][]string{}
-	var replaced []string
+	var replaced, without []string
 	for _, r := range p.Records {
 		if c := cleared(r); c.Copies != len(c.Refs)+c.More {
 			return remediationplan.Count{}, fmt.Sprintf("%s%s: it clears %d copies and names %d", inRows, r.ID, c.Copies, len(c.Refs)+c.More)
@@ -40,14 +40,16 @@ func (p *planner) fromRows() (remediationplan.Count, string) {
 		case r.Kind == digest.KindPackage && r.Package != nil && r.Action != nil:
 			members[r.Package.SetID] = append(members[r.Package.SetID], r)
 		case changes(r):
-			// What the plan moves holds without a next step.
-			if ids := p.recommendationsOf(r); !p.fromNextStep(r) {
+			// What the plan moves holds without a next step. What comes with several declared steps needs them
+			// all, so a row counts for every recommendation whose action it holds, not only for its own.
+			if _, ids := p.standsFor(r); !p.fromNextStep(r) {
 				for _, id := range ids {
 					declared[id] = append(declared[id], r.ID)
 				}
 			}
 		case isRemoval(r):
-			replaced = append(replaced, p.recommendationsOf(r)...)
+			about, all := p.standsFor(r)
+			replaced, without = append(replaced, about...), append(without, all...)
 		}
 	}
 	total := 0
@@ -75,7 +77,7 @@ func (p *planner) fromRows() (remediationplan.Count, string) {
 			return remediationplan.Count{}, inRows + r.ID + ": its set " + r.Package.SetID + " has no row"
 		}
 	}
-	return p.count(total, remediationplan.BasisCredited), p.carryRest(replaced)
+	return p.count(total, remediationplan.BasisCredited), p.carryRest(replaced, without)
 }
 
 func (p *planner) runtimeRow(r digest.Record) {
@@ -84,7 +86,7 @@ func (p *planner) runtimeRow(r digest.Record) {
 		target = r.Action.Target
 	}
 	for i := range p.actions {
-		if a := &p.actions[i]; a.Action == actionRuntime {
+		if a := &p.actions[i]; a.becomes() == raisesRuntime {
 			a.held = true
 		}
 	}
@@ -108,19 +110,27 @@ func (p *planner) fromNextStep(r digest.Record) bool {
 	return r.Basis == "step" && !slices.ContainsFunc(p.actions, func(a action) bool { return p.movesCopyOf(a, r) && a.Target == r.Action.Target })
 }
 
-// recommendationsOf takes the plan actions that a row stands for, and gives the recommendations that
-// ask for them. They are all that move its declaration's copy: the digest saves the highest release
-// of the copy once, here or in a member. So a row from a next step stands also for the lower release
-// of the plan, which it replaces.
-func (p *planner) recommendationsOf(r digest.Record) []string {
-	var out []string
+// standsFor takes the plan actions that a row stands for. It gives the recommendations that are about
+// its declaration, and all that ask for an action on the declaration's copy.
+//
+// A row that changes its declaration stands for every action on the copy: the digest saves the highest
+// release of the copy once, here or in a member. So a row from a next step stands also for the lower
+// release of the plan, which it replaces. A removal takes only the place of the upgrade that is about
+// its declaration. Another recommendation still moves the copy, which stays where another package
+// asks for it.
+func (p *planner) standsFor(r digest.Record) (about, all []string) {
 	for i := range p.actions {
-		if a := &p.actions[i]; p.movesCopyOf(*a, r) {
-			a.held = true
-			out = append(out, a.Recommendations...)
+		a := &p.actions[i]
+		if !p.movesCopyOf(*a, r) {
+			continue
 		}
+		all = append(all, a.Recommendations...)
+		if a.about() {
+			about = append(about, a.Recommendations...)
+		}
+		a.held = a.held || a.about() || !isRemoval(r)
 	}
-	return out
+	return about, all
 }
 
 // declaredStep is a row that removes or changes its own declaration.
@@ -136,13 +146,13 @@ func (p *planner) declaredStep(r digest.Record) made {
 	p.unconfirmed(&s, r)
 	own := remediationplan.Edit{File: r.Project.Manifest, Value: r.Name, Before: r.Declared, Target: r.Action.Target}
 	if isRemoval(r) {
-		s.Kind, own.Target = remediationplan.KindRemove, ""
+		s.Kind, own.Target, own.Removes = remediationplan.KindRemove, "", true
 		s.Edits = []remediationplan.Edit{own}
 		return s
 	}
 	s.Line = p.line(r.Action.Change, r.Installed)
 	s.Needs = r.Action.With
-	s.recommendations = p.recommendationsOf(r)
+	s.about, s.recommendations = p.standsFor(r)
 	s.Edits = append([]remediationplan.Edit{own}, p.otherEdits(&s, r)...)
 	s.move(r.Name, r.Installed, r.Action.Target, s.Line)
 	n, requires := p.rowNeed(r)
@@ -281,6 +291,8 @@ type copyMove struct {
 	// later says that a next step moves it, and declared that a manifest of the project names it.
 	later, declared bool
 	recommendations []string
+	// about are those of them that are about the declaration of the copy.
+	about []string
 	// asked has the ranges that libraries ask for.
 	asked []facts.Edge
 	// source is the plan action that moves it, or "".
@@ -395,7 +407,7 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 		}
 		for _, c := range v.copies {
 			s.later = s.later || c.later
-			s.recommendations = union(s.recommendations, c.recommendations)
+			s.recommendations, s.about = union(s.recommendations, c.recommendations), union(s.about, c.about)
 			p.waits(&s, c.need, "", r.Package.Name+" "+c.release)
 			if forced && c.source != "" {
 				s.say(aboutForced, remediationplan.ReasonRangeJudgedBeforePlan, inPlan+c.source)
@@ -514,9 +526,9 @@ func (n nextStep) moves(name string, forced bool) bool {
 		return false
 	}
 	if forced {
-		return n.Action == "override" || n.Action == "owner-override"
+		return stepWords[n.Action] == forcesCopy
 	}
-	return n.Action == "refresh"
+	return stepWords[n.Action] == refreshesCopy
 }
 
 // locationsMoved lists the locations at which the plan or a next step moves a package.
@@ -591,6 +603,9 @@ func (p *planner) plannedAt(name, location string) (copyMove, bool) {
 		}
 		c.declared = movesDeclared(a.PlanAction)
 		c.recommendations = append(c.recommendations, a.Recommendations...)
+		if a.about() {
+			c.about = append(c.about, a.Recommendations...)
+		}
 		c.asked = append(c.asked, byLibraries(a.Selectors)...)
 	}
 	return c, found

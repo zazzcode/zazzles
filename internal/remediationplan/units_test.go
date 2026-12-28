@@ -70,6 +70,11 @@ func TestRuntimeStandsBelowWhatNeedsIt(t *testing.T) {
 	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
 		"option_b on tests: free [migration]", "option_b-on-runtime on runtime:engine: a r1 r2 [runtime migration]")
 
+	// Two steps of one part wait, and the raise stands on the trunk of that part.
+	p = planned(t, withEngine(project(step("a"), step("b", leaves), step("w1", leaves, waits), step("w2", leaves, waits))))
+	wantTree(t, p, "tests", "common on tests: a", "option_b on common: b [migration]", "runtime:engine on option_b [runtime migration]",
+		"option_b-on-runtime on runtime:engine: w1 w2 [runtime migration]")
+
 	// p differs in the two options and needs the waiting c: each option's unit stands on c's.
 	x := func(to string) func(*Step) {
 		return writes(Edit{File: "wanted.txt", Value: "p", Before: "1.0.0", After: to, Target: to})
@@ -246,6 +251,11 @@ func TestStepFollowsWhatItNeeds(t *testing.T) {
 	// A common step follows what either of the two plans needs for it.
 	p := planned(t, withOptionA(project(step("r"), step("u"), step("b", leaves)), step("u"), step("r", needs("u"))))
 	wantTree(t, p, "tests", "common on tests: u r", "option_b on common: b [migration]")
+	// A need that both plans write stands there once.
+	p = planned(t, withOptionA(project(step("r", needs("u")), step("u"), step("b", leaves)), step("u"), step("r", needs("u"))))
+	if got := p.Steps[0].Needs; !slices.Equal(got, []string{"u"}) {
+		t.Errorf("needs of both plans: %v", got)
+	}
 }
 
 func TestNeedsAreBelow(t *testing.T) {
@@ -288,24 +298,6 @@ func TestNeedsAreBelow(t *testing.T) {
 // follows from the others changes no byte of a plan or of a refusal.
 func TestNeedThatFollowsChangesNothing(t *testing.T) {
 	r := rand.New(rand.NewSource(2028))
-	some := func(one int) bool { return r.Intn(one) == 0 }
-	randomPlan := func() []Step {
-		steps := make([]Step, 1+r.Intn(6))
-		for i := range steps {
-			steps[i] = step(string(rune('a' + i)))
-			for j := range steps {
-				if i != j && some(5) {
-					steps[i].Needs = append(steps[i].Needs, string(rune('a'+j)))
-				}
-			}
-			for _, change := range []func(*Step){leaves, forced, waits} {
-				if some(3) {
-					change(&steps[i])
-				}
-			}
-		}
-		return steps
-	}
 	// spelled writes every need that follows, in another order.
 	spelled := func(steps []Step) ([]Step, bool) {
 		out, more := slices.Clone(steps), false
@@ -322,11 +314,7 @@ func TestNeedThatFollowsChangesNothing(t *testing.T) {
 		return out, more
 	}
 	// result is the project without the needs as they were written.
-	result := func(b, a []Step) (Project, string) {
-		in := withEngine(project(b...))
-		if a != nil {
-			in = withOptionA(in, a...)
-		}
+	result := func(in ProjectInput) (Project, string) {
 		p := build(t, in).Projects[0]
 		for i := range p.Steps {
 			p.Steps[i].Needs = nil
@@ -335,21 +323,21 @@ func TestNeedThatFollowsChangesNothing(t *testing.T) {
 	}
 	placed, refusals := 0, 0
 	for range 6000 {
-		b := randomPlan()
-		var a, otherA []Step
-		other, more := spelled(b)
-		if some(2) {
-			a = slices.Clone(b)
-			for i := range a {
-				if some(3) {
-					a[i].Line, a[i].Edits = LineInside, []Edit{{File: "wanted.txt", Value: a[i].ID, Before: "1.0.0", After: "1.0.9", Target: "1.0.9"}}
-				}
-			}
-			otherA, _ = spelled(a)
+		in := randomProject(r)
+		other, more := in, false
+		other.Plan.Steps, more = spelled(in.Plan.Steps)
+		if in.OptionA != nil {
+			a := *in.OptionA
+			a.Steps, _ = spelled(a.Steps)
+			other.OptionA = &a
 		}
-		p, want := result(b, a)
-		if _, got := result(other, otherA); got != want {
-			t.Fatalf("steps %+v\nwant %s\ngot  %s", b, want, got)
+		p, want := result(in)
+		_, got := result(other)
+		if t.Failed() {
+			return
+		}
+		if got != want {
+			t.Fatalf("project %+v\nwant %s\ngot  %s", in, want, got)
 		}
 		if p.NoPlan != nil {
 			if more && p.NoPlan.About != CheckInput {

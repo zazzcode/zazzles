@@ -98,8 +98,8 @@ Before writing code, look the file list of section 3 up in the [index](../../../
    cannot be done has no plan and says which check failed. **It costs no other project its plan**
    ([decision P](implementation-plan.md#decisions-for-the-owner)).
 3. **In a project with an ordered plan, nothing is lost.** Every row with an action of its own, every member of a set and
-   every action of the plan is in the plan as a step or as a move of a step. The one exception is an upgrade that a
-   removal replaces. The credits of the steps add up to the credits of the rows.
+   every action of the plan is in the plan as a step, or as an edit or a move of a step. The one exception is an upgrade that a
+   removal replaces, with what comes with it alone. The credits of the steps add up to the credits of the rows.
 4. **Open stays open.** What the saved data does not decide has a reason from a closed set and a place to look.
 5. **The same input gives equal bytes.**
 6. **No output of Audit or of the Agent changes, and no existing test or saved output is edited.** One line of one existing
@@ -122,10 +122,10 @@ fixtures.
 |---|---|---|
 | `internal/remediationplan/record.go` | New | The types of [D-1](#d-1--the-record) and the closed sets |
 | `internal/remediationplan/build.go`, `check.go`, `place.go`, `units.go` | New | The function of [D-3](#d-3--the-one-function) |
-| `internal/remediationplan/build_test.go`, `check_test.go`, `place_test.go`, `units_test.go` | New | Rows 1 to 8, the five records, the rules: the input in `check_test.go`, the units in `units_test.go` |
+| `internal/remediationplan/build_test.go`, `check_test.go`, `place_test.go`, `units_test.go`, `recount_test.go` | New | Rows 1 to 8, the five records, the rules: the input in `check_test.go`, the units in `units_test.go`. `recount_test.go` works the counts of every tested record out a second time and makes the random plans |
 | `internal/remediationplan/testdata/` | New | F1, F2, M1, M2, N, and the draft schema |
-| `audit/internal/plansteps/plansteps.go`, `rows.go`, `actions.go` | New | [D-4](#d-4--from-audits-data-to-steps) |
-| `audit/internal/plansteps/plansteps_test.go`, `rows_test.go`, `digest_rows_test.go`, `step_facts_test.go`, `samples_test.go`, `testdata/` | New | The adapter's rules, in one file each for a project as a whole, for how rows become steps, for what the digest decides (its rows come from `digest.Build`), and for the line, runtime and forced version of a step; the saved samples |
+| `audit/internal/plansteps/plansteps.go`, `rows.go`, `actions.go`, `words.go` | New | [D-4](#d-4--from-audits-data-to-steps). `words.go` has the [table of action words](#the-action-words) |
+| `audit/internal/plansteps/plansteps_test.go`, `rows_test.go`, `digest_rows_test.go`, `chain_test.go`, `step_facts_test.go`, `samples_test.go`, `testdata/` | New | The adapter's rules, in one file each for a project as a whole, for how rows become steps, for what the digest decides (its rows come from `digest.Build`), for projects that run from Audit's evaluator to the record, and for the line, runtime and forced version of a step; the saved samples |
 | `audit/internal/facts/recommendation_after.go` | Modified | `LeavesLine` and `SelectorRange`, exported names for two rules that exist. `refactorChange` stays, because an existing test calls it |
 | `audit/internal/model/ecosystems.go` | Modified | One field of the table ([D-5](#d-5--where-versions-state-a-line-is-set)) |
 | `audit/internal/digest/classes.go` | Modified | Reads that field where it asks for `python` by name today. Same output ([checked](#d-5--where-versions-state-a-line-is-set)) |
@@ -196,7 +196,7 @@ tables give every field. "Req." means that the key is always written. A list is 
 | `forced` | Yes | Whether it is a version that a library did not ask for: `yes`, `no`, or `not_known` with an open entry (`range_not_read`). **Every rule treats `not_known` as `yes`** |
 | `line` | Yes | What its version does to the line of the one that it replaces: `inside`, `leaves`, `not_stated`, or `no_value` when the step writes none |
 | `needs` | Yes | IDs of the steps without which this one does not hold |
-| `edits` | Yes | One or more, applied together. Each: `file`, `value`, `absent`, `before` (the text that stands there today), `after` (the text that is written, when the planner fixes it), `target` (the release). `absent` is true only when the planner knows that the value is not there today; a `before` that is open says nothing about it |
+| `edits` | Yes | One or more, applied together. Each: `file`, `value`, `absent`, `removes`, `before` (the text that stands there today), `after` (the text that is written, when the planner fixes it), `target` (the release). `absent` and `removes` are always written. `absent` is true only when the planner knows that the value is not there today; a `before` that is open says nothing about it. `removes` is its counterpart: the step removes the value from the file, so it is not there afterwards. Such an edit writes nothing, has no `after` and no `target`, and needs no open entry for them. In every other edit a missing `after` or `target` is not known |
 | `commands` | Yes | As Audit prints them |
 | `moves` | Yes | Packages that the step moves, as far as worked out: `name`, `from`, `to`, `line` |
 | `installed_after` | Yes | What must be installed after the step: `form` (`lockfile` or `package_digest`), `file`, `digest` |
@@ -256,7 +256,7 @@ or the failed check when the reason is `plan_not_placed`.
 
 | `reason` | Said when | Where to look |
 |---|---|---|
-| `package_manager_decides` | The text that a command writes, other packages that move, the state of the lockfile | The difference after the step |
+| `package_manager_decides` | The text that a command writes, other packages that move, the state of the lockfile | The difference after the step. For what moves without an override that the step removes: the action |
 | `value_not_read` | The file, or the text that stands there now, is not in the saved data: for a forced version always the text, and the file without a printed command; the text of an edited declaration without a row | The row |
 | `line_not_stated` | The size of the change is not known, in an ecosystem whose versions state lines | Both version texts |
 | `runtime_not_stated` | The project does not say which runtime it uses | The runtime row |
@@ -300,7 +300,7 @@ The first that fits is said, in this order. *Why closed:* a reader can then have
 | `runtime` | Steps need two different runtimes (R6) |
 | `units` | A step needs two units that do not stand on each other (R6, R8) |
 | `needs` | What a step needs is not below it (R12) |
-| `balance` | A step, a row or a credit is missing or counted twice (R12, and the adapter's own balance) |
+| `balance` | A step, a row or a credit is missing or counted twice (R12, and the adapter's own balance), or [nobody decided](#the-action-words) what an action becomes |
 
 ### D-3 — The one function
 
@@ -314,9 +314,9 @@ otherwise take the plan from the other 29. Its rules, each with its test:
 
 | # | Rule | Test |
 |---:|---|---|
-| R1 | **Check.** An ID that is missing or used twice, a step without an edit, a value outside a closed set, a missing value without an open entry, a need that names no step, two counts of one project with different units: refused, `input` | `TestBuildRefusesInput`, `TestMissingValueNeedsAnEntry`, `TestBuildRefusesFactsOfAProject` |
+| R1 | **Check.** An ID that is missing or used twice, a step without an edit, a value outside a closed set, a missing value without an open entry, a need that names no step, two counts of one project with different units: refused, `input`. **A removing edit:** one with `removes` that has an `after` or a `target`, or is also `absent`, is refused. A step is of kind `remove` when every edit of it has `removes`, and only then: a step of another kind can hold a removing edit beside one that writes. The `line` of a removal is `no_value` | `TestBuildRefusesInput`, `TestMissingValueNeedsAnEntry`, `TestBuildRefusesFactsOfAProject` |
 | R2 | **Option A.** Given by the planner: `evaluated`. Else, where versions state lines, it is the plan without each step whose `line` is `leaves` or `not_stated` and without each step that needs one of those: `derived`. Else `not_stated`, and every step is common | `TestOptionAIsReadOff` |
-| R3 | **Place.** A step is common when both plans hold its ID with the same edits, compared as a set, and every step that it needs is common. Any other step stands in the option whose plan holds it. **When Option B then has no ordinary step of its own, the options do not differ:** every step of its plan is common, also a forced version that leaves its line. Its `line` stays `leaves` | `TestCommonNeedsEveryEdit`, `TestShapeAgreesWithPlaces` |
+| R3 | **Place.** A step is common when both plans hold its ID with the same edits, compared as a set and each edit with all its fields, and every step that it needs is common. Any other step stands in the option whose plan holds it. **When Option B then has no ordinary step of its own, the options do not differ:** every step of its plan is common, also a forced version that leaves its line. Its `line` stays `leaves` | `TestCommonNeedsEveryEdit`, `TestShapeAgreesWithPlaces` |
 | R4 | **Shape,** from ordinary steps only. Some only in A and some only in B: `fork`. Some only in B, with common ones: `migration_on_top`. Without: `migration_alone`. Else `one_stack`. An Option A that the planner gave while Option B has no ordinary step of its own is refused, `input` ([why](#the-shape-and-the-places-agree)) | `TestShapeIgnoresForcedVersions`, `TestShapeAgreesWithPlaces` |
 | R5 | **Trunk.** Tests, then removals, then the ordinary common steps, then each option on the common ones. Tests are always named, with no step: Audit does not plan them. An empty unit is left out, and the next stands on what is below | `TestUnitsStandInOrder` |
 | R6 | **Runtime.** A step waits when its runtime is `needed`, or when it needs a step that waits. The runtime unit stands on the trunk of the part that has waiting steps, and those stand on it in a unit of their own. When more than one part has some, it stands on the common trunk, and the waiting steps of an option take along what they need of that option. **A step of that option that needs a step taken along goes with it,** until nothing changes. **What a unit stands on,** for every unit: the highest of its floor, the units that its steps need, and the units that the forced versions above it need, other than itself and what stands on it. The floor is the runtime for waiting steps and the trunk of its part for the others. So the waiting steps of an option stand on the common waiting steps when one of them needs one of those, and else directly on the runtime | `TestRuntimeStandsBelowWhatNeedsIt` |
@@ -326,7 +326,7 @@ otherwise take the plan from the other 29. Its rules, each with its test:
 | R10 | **Order in a unit.** The planner's order, but a step comes after the steps that it needs. Steps that need each other keep the planner's order | `TestStepFollowsWhatItNeeds` |
 | R11 | **Counts.** A part has the sum of its credits, ordinary and forced apart; `not_known` when one credit is. When all steps have one place and none is forced, the part has the plan's own count | `TestPartsSayHowTheyWereCounted` |
 | R12 | **Balance.** Every step stands in exactly one unit. **Every step that a step needs stands before it in the same unit, or in a unit below it;** steps that need each other stand in one unit. When every credit is known and the plan's count is a sum of credits, the two are equal. Else refused: `needs` for the second sentence, `balance` for the others | `TestUnbalancedPlanIsRefused`, `TestNeedsAreBelow` |
-| R13 | **Written by both.** `written_by_both` lists each `file` and `value` that a step of `option_a` and a step of `option_b` write with another `after`, or, when `after` is open, with another `target`. Sorted by file, then value | `TestTwoPlansWriteOneValue` |
+| R13 | **Written by both.** `written_by_both` lists a `file` and `value` when a step of `option_a` and a step of `option_b` both write it and are known to write it differently: with another text when both texts are known, else with another release when both releases are known. Every pair of a step of A and a step of B is asked. An edit that removes has neither (R1), so it never puts a value on the list ([the four cases](#a-value-that-one-option-removes)). A value whose file is open is not listed. Sorted by file, then value, each once | `TestTwoPlansWriteOneValue`, `TestCountsWorkedOutTwice` |
 | R14 | **Ends.** Without a plan none. Else one with the plan's own count, for `option_b` when an ordinary step stands there and for `common` when none does. When the planner gave Option A, an entry for `option_a` with that plan's count stands before it | `TestEndsSayWhereTheyStand` |
 
 Units stand in this order: tests, removals, unneeded runtimes, then for `common`, `option_a`, `option_b`: trunk, runtime,
@@ -334,6 +334,21 @@ waiting steps, forced versions. Projects are sorted by directory, then ecosystem
 
 **Ties.** Nothing is sorted by a score. The planner's list is the order, and an ID is unique in it, so there is no tie.
 No Go map is walked for output.
+
+#### A value that one option removes
+
+One option removes value `x` of file `f`, and the other writes it. The answer is the same whatever is known of the text and the
+release, whichever option removes, and whether the two steps have one ID or two:
+
+| `after` of the option that writes | Its `target` | `written_by_both` |
+|---|---|---|
+| Known | Known | Does not list `x` |
+| Open | Known | Does not list `x` |
+| Known | Open | Does not list `x` |
+| Open | Open | Does not list `x` |
+
+The two steps stand in the two options, and the `removes` of the one says what a reader needs. Among edits that write, one with
+its text and its release open is not known to differ from anything, so it lists nothing either.
 
 #### The shape and the places agree
 
@@ -386,8 +401,9 @@ of 1,350,000 random plans with such needs, 390,416 are refused as `input` before
 a form of this table, with the check that the table names, and no placed one has any. The script is in
 `<container>/_test-findings/audit-remediation-planner/slice-01/fix-3/`.
 
-**A second plan that disagrees about a common step.** Equal edits do not mean the same step: an `after` that is open is written
-like the `after` of a removal, which writes none. **A step that both plans hold with the same edits is one step only when every
+**A second plan that disagrees about a common step.** Equal edits do not mean the same step: one plan can refresh what the other
+changes, or force it. To remove a value and to write one that is not known are different edits, by `removes`. When the text and the
+release of an edit are open in both plans, nothing is known to differ, and the edits count as the same. **A step that both plans hold with the same edits is one step only when every
 fact of it that a rule of this section reads, to place it or to group it into a unit, is the same in both:** its `kind`, its
 `forced`, its runtime state and its runtime. Else the project is refused with `input`, and the `look` names the step and both
 values. *Why:* a common step has one set of facts, so one of the two would be lost, and with it perhaps the mark of a forced
@@ -449,13 +465,90 @@ the two fields. [Specification 02](02-record-in-the-bundle.md#d-2--what-it-is-ma
 
 | Audit has | It becomes |
 |---|---|
-| A `dependency` row with class `remove-unused` | A `remove` step |
+| A `dependency` row with class `remove-unused` | A `remove` step. Its one edit has `removes` |
 | A `dependency` row with a target of its own | A `change` step. One edit for its declaration and one for each in `action.edits` |
 | A member (`package` record) of the refresh or the parent set | A `refresh` step |
 | A member of the override set | A `change` step that is `forced` |
 | A `dependency` row of class `override`, `refresh-in-range`, `replace` or `none` | No step. Its copies are counted elsewhere or stay open |
 | The `runtime` row | An entry of `runtimes` with `change: raise`, from `candidates[].runtime`, never a step |
-| A plan action that has no row and no member | A move of the first step that shares its recommendation: a declared step of the plan, else a declared step of a next step, else a refresh. A recommendation that a removal replaced asks for nothing: when it is the only one, the action is left out, and else a step of another one carries the move. An action that edits a manifest is never a move, also beside a removal: it fails the balance |
+| A plan action that has no row and no member | A move of the step that [carries it](#which-step-carries-an-action). An action that edits a manifest is never a move, also beside a removal: it fails the balance |
+| The plan action `remove-override`, which never has a row | An edit that removes, in the step that carries it: `file` and `value` are the manifest and the name of the project's own override, `before` is its text. Without such a step a `remove` step of its own ([below](#an-override-of-the-projects-own)) |
+
+#### The action words
+
+One table in the adapter (`words.go`) has every word that Audit writes into `plan.actions` and into `plan.remaining[].next_steps`.
+**A word that it lacks gives `plan_not_placed` with `balance`, and `look` names the word:** nobody decided what it becomes. Next
+steps are asked only where the rows are the source, because the other source does not read them. The words are data of the plan and
+no ecosystem's name. A test compares the table with the two lists of the published schema
+(`zazzles.audit.remediation/v1`).
+
+| Word in `plan.actions` | It becomes |
+|---|---|
+| `range-refresh`, `direct-upgrade`, `parent-upgrade`, `bundle-owner-upgrade` | The upgrade that its recommendation **is about**: a step |
+| `intermediate-refresh`, `child-refresh` | What comes with it: a step, or a move of one |
+| `dependency-resolution` | The same. It has no release, so it is always a move whose `to` is open |
+| `runtime-upgrade` | An entry of `runtimes`, no step |
+| `remove-override` | An edit that removes |
+
+| Word in `next_steps` | It becomes |
+|---|---|
+| `refresh` | A copy of a member of the refresh set |
+| `override`, `owner-override` | A copy of a member of the override set |
+| `manifest-edit`, `parent-upgrade`, `owner-upgrade` | Nothing by itself: the row of the declaration that it changes is the step |
+| `replace`, `upgrade-blocked` | Nothing: it says why there is no release to go to, and the copy stays open |
+
+What a property already decides is not in the table: whether an action edits a manifest, has a release or is about a declared copy.
+`ancestor-upgrade` and `published-fix` are words of the first list of candidates only, which the adapter does not read.
+
+#### What a recommendation is about
+
+**A recommendation is about one declared dependency, and the action with one of the first four words moves that dependency's own
+copy** (*code:* `planFor` in `facts/recommendation_plan.go`, `memberActions` in `facts/joint_trial.go`; a joint recommendation is
+about each of its members). Everything else that the recommendation asks for comes with it, also when a manifest declares that too.
+Both sources use this one definition (`about` in `words.go`):
+
+- **A removal takes the place of the upgrade that is about its declaration, and of no other action.** When another package's
+  recommendation moves the copy as well, that move is still stated. The declaration goes, and the copy stays where the other
+  package asks for it.
+- A move without a credit stands with the declaration that its recommendation is about.
+- From plan actions, a refresh needs the steps that its recommendations are about.
+
+From rows, a refresh needs more: **every declared row of the plan that holds an action of its recommendation.** The new release of
+such a row can be the one that asks for the refresh, whoever the recommendation is about.
+
+#### Which step carries an action
+
+The first of these that exists:
+
+1. Of the steps that hold an action of one of its recommendations, the one whose row Audit credits with the copy. So a move and
+   its credit stand together. A row without a shared recommendation can have the credit too, because its upgrade takes the copy
+   away; it does not make the move and does not state it.
+2. The step that moves the declaration which a recommendation is about: one of the plan, else one of a next step.
+3. The first step of a recommendation that no removal replaced.
+
+Without one, the action is left out when a removal took the place of an action of **each** recommendation that asks for it: the
+removed row was the step, and nothing applies the rest. Audit then credits no step of these recommendations with the copy. Every
+other action that nobody carries fails the balance.
+
+#### An override of the project's own
+
+*Code:* the evaluator lists `remove-override` when the project's own override holds an affected copy at a release that an upgrade
+would replace (`removalAction` in `facts/recommendation_plan.go`). The recommendation can be in the plan for its other copies. The
+held copy usually stays among the remaining ones with `override_removal_requires_resolution`. **No credit rests on the removal:** Audit
+credits no step with moving a copy outside the override's range, only at times with an upgrade that takes the copy away. So the
+upgrade holds without the removal, and no step needs it.
+
+- The edit stands in the step that carries the action. A `refresh` that gets it is a `change`, because it now changes a file that a
+  person keeps.
+- One override can hold several copies, and the plan then has an action for each. The value is removed once.
+- Where a removal replaced the upgrade, no step may be left to carry it. It is then a `remove` step of its own that needs nothing. It
+  clears 0 from rows, and its count is open from plan actions.
+- What moves without the override is open: `moves`, `package_manager_decides`, and `look` names the action.
+- **The name does not tell an override from a declaration.** Both can be a value `x` of one manifest, and one step can change the
+  one and remove the other. The `look` above says which it is. Audit saves no path inside the file, and it names `package.json` for
+  every override, also for one of pnpm that stands in `pnpm-workspace.yaml`.
+
+#### Details
 
 - **A member is split by side.** One member can hold several installed versions. It is split where its versions would
   stand in different places: one leaves its line and another does not, they need different steps, or only one needs the
@@ -492,14 +585,16 @@ the two fields. [Specification 02](02-record-in-the-bundle.md#d-2--what-it-is-ma
   needs every declared step that the known ones name. No saved bundle has one of these three cuts.
 - **`needs` of packages that move together** (`action.with`): each needs the others.
 - **An edit.** `file` is the manifest of the declaration, `before` its declared text, `target` the release. `after` stays
-  empty: `npm install x@1.2.3` writes a range that npm chooses. For a refresh, `file` is the lockfile and `before` the
-  installed version. For a forced version, `file` is the manifest only when Audit printed the command; else it is open.
+  empty: `npm install x@1.2.3` writes a range that npm chooses. `removes` is true for a removal row and for an override that goes,
+  and false in every other edit; one that removes has no `target`, and nothing is open about its text. For a refresh, `file` is
+  the lockfile and `before` the installed version. For a forced version, `file` is the manifest only when Audit printed the command; else it is open.
   Its `before` is always open with `value_not_read`, because nobody read what stands there; the installed version is in
   `moves[].from`.
 
 **From plan actions.** Each package action is a step, `change` when `manifest_edit` is true, else `refresh`. The action
-`runtime-upgrade` is no step: it gives an entry of `runtimes`, as the runtime row does. `needs` is found in the same way. No action has a credit, so each count is open. The plan's own count is `plan.covered`, `evaluated`,
-in packages. `Affected` equals covered and remaining together in the three such plans that were looked at (DVWA,
+`runtime-upgrade` is no step: it gives an entry of `runtimes`, as the runtime row does. `remove-override` is an edit, as from rows.
+`needs` is found by what the recommendations [are about](#what-a-recommendation-is-about). No action has a credit, so each count is
+open. The plan's own count is `plan.covered`, `evaluated`, in packages. `Affected` equals covered and remaining together in the three such plans that were looked at (DVWA,
 vuln-symfony, `python-eol-plan`). A plan action never forces a version here: the override rows
 come from next steps, which this source does not read.
 
@@ -554,8 +649,8 @@ set, judged by today's ranges; it is asked in the same way and says `range_judge
 decides by the library's range and does not say what holds when nobody could read it. The careful side is taken: a marked
 unit of its own ([decision U](implementation-plan.md#decisions-for-the-owner)).
 
-**Balance.** Every row with an action, every member and every plan action is used once. The credits of a set's steps add
-up to the set's, and all of them to the sum of the rows. Else the adapter gives the project `plan_not_placed` with
+**Balance.** Every row with an action, every member and every plan action is used once, but for what a removal replaces. The
+credits of a set's steps add up to the set's, and all of them to the sum of the rows. Else the adapter gives the project `plan_not_placed` with
 `balance`, and names the row.
 
 ### D-5 — Where "versions state a line" is set
@@ -683,7 +778,7 @@ Tests of `internal/remediationplan` are marked *shared*, those of `audit/interna
 |---:|---:|---|---|
 | 1 | — | Each of the five records, taken apart into its steps and given to `Build`, comes back byte for byte | `TestRecordsWrittenByHand` (shared) |
 | 2 | — | With every typed fact held constant, another ecosystem label changes that label and no other byte, also a name that is in no table. **Control:** the same rows with `VersionsStateLines` switched give one stack | `TestSwappingTheEcosystemLabelChangesNoResult` (shared and adapter) |
-| 3 | 1 | F1 and F2: both options write another text into the same value. The two steps have one ID and two places, both option units stand on the same parent, the shape is `fork`, and `written_by_both` names the value. With an open `after` and two targets it is named too; with equal targets it is not | `TestTwoPlansWriteOneValue` (shared) |
+| 3 | 1 | F1 and F2: both options write another text into the same value. The two steps have one ID and two places, both option units stand on the same parent, the shape is `fork`, and `written_by_both` names the value. With an open `after` and two targets it is named too; with equal targets it is not, and neither is a value that one option removes | `TestTwoPlansWriteOneValue` (shared) |
 | 4 | 2 | F1: a step adds a value that is not there; a step has two edits and no command. A step whose edits come in another order in the second plan is still common. **Two steps that share one edit and differ in the other are not common:** each stands in its option, whole | `TestCommonNeedsEveryEdit` (shared) |
 | 5 | 3 | F2: one step names one value and lists six packages that it moves; for another the list is empty and says `package_manager_decides`. A list that is empty without that entry is refused. A declared step of `vuln-nextjs` lists its own package and `sharp`, and says that others are not known | `TestStepSaysWhatItMoves` (shared and adapter) |
 | 6 | 4 | F2: every step has `package_digest`, and no lockfile is named in the record. A step from rows has `lockfile`, its path and an open digest | `TestWhatIsInstalledAfter` (shared and adapter) |
@@ -697,12 +792,12 @@ Tests of `internal/remediationplan` are marked *shared*, those of `audit/interna
 | # | Criterion | Test |
 |---:|---|---|
 | 11 | R1 to R14 hold, each with its own test, with made-up names | The tests named in D-3 (shared) |
-| 12 | Building twice, and with the projects given in another order, gives equal bytes | `TestEqualInputGivesEqualBytes` (shared) |
+| 12 | Building twice, and with the projects given in another order, gives equal bytes, and `Build` leaves the caller's input as it was | `TestEqualInputGivesEqualBytes` (shared); the input also for every record that a test makes |
 | 13 | A member with one version inside the line and one outside gives two steps, with the credits of each and no command. With an ID that has no location, both counts are open. A member with two versions on one side gives one step with two edits. With `locations_more`, the missing ones are read from the plan; one that stands nowhere gives `list_cut` | `TestMemberIsSplitBySide`, `TestCutListsAreSaid` (adapter) |
 | 14 | A refresh with two recommendations, one without a declared step, needs nothing. With one that has a declared step, it needs that step and follows it into its place. A next step needs nothing and says `judged_with_whole_plan` only when the plan has a step that leaves its line, or whose line is `not_stated` where versions state lines. So do a forced version and a declared row that comes from a next step; a row of the plan with basis `step` does not, and counts as a step of the plan. With rows of `digest.Build`: a row of a next step holds the plan's lower action on its copy, nothing needs it, and it carries what comes with that copy. A row is found by its manifest and name, also where two manifests declare one name | `TestRefreshNeedsItsUpgrade`, `TestRowOfThePlanWithTheBasisOfAStep`, `TestRowOfANextStepStandsForWhatThePlanDoesToItsCopy`, `TestRowOfANextStepCarriesWhatComesWithItsCopy`, `TestRowIsFoundByItsManifestAndName` (adapter) |
 | 15 | Every line of the two tables "`line`" and "`runtime`" in D-4 | `TestLineOfAStep`, `TestRuntimeOfAStep` (adapter) |
 | 16 | Every reason for no plan in D-2, in its order. A project with `digest_unbalanced` and a saved plan gives the reason and not the plan. A clean project in a run without the option says `nothing_affected` | `TestNoPlanReasons` (adapter) |
-| 17 | A row whose credit is raised by one, and a plan action that no step holds, each give `plan_not_placed` with `balance`, and `look` names it, also when a removal shares its recommendation | `TestNothingIsLost` (adapter) |
+| 17 | A row whose credit is raised by one, and a plan action that no step holds, each give `plan_not_placed` with `balance`, and `look` names it, also when a removal shares its recommendation. A word that no table has does the same and is named. **From Audit's own evaluator:** random projects run through the evaluator, the digest, the adapter and `Build`, with overrides, removals, two manifests, second copies and a raise. Every action, row and member is accounted for from the saved data alone, no project says `plan_not_placed`, and a move stands at the step that is credited with its copy. An override that holds a copy is removed by one edit; a removal leaves the move of another recommendation in its place | `TestNothingIsLost`, `TestEveryActionWordHasAnOutcome`, `TestNothingIsLostFromTheEvaluatorToTheRecord`, `TestOverrideIsRemovedByAnEdit`, `TestOverrideIsRemovedOnce`, `TestRemovalTakesTheUpgradeOfItsOwnDeclaration` (adapter) |
 | 18 | Each [sample](#fixtures-from-saved-bundles) gives its saved steps and units, and the facts listed there | `TestSamplePlans` (adapter) |
 | 19 | `go list -deps ./audit/cmd/audit ./agent/cmd/remediate ./scan/cmd/scan` names neither new package. `go test ./... -count=1` passes, and `git diff --name-status` against the base shows no existing file under `testdata/` and one existing `_test.go`, `audit/cli/safety_test.go`, with the one line that the owner approved | Commands in the pull request |
 | 20 | Every hand record and every record of a sample is valid against the draft schema, and the schema has exactly the fields of the Go types. Format, vet, `docguard` and `mdlint` are clean | `TestRecordFitsTheDraftSchema` (adapter); commands |
@@ -741,11 +836,19 @@ lists them. *Trial:* the ten marked with * were done on the sketch, and each mad
 | A row of a next step carries what comes with its copy, after a row of the plan and before a refresh | `TestRowOfANextStepCarriesWhatComesWithItsCopy` |
 | A row is found by its manifest, not by its name alone | `TestRowIsFoundByItsManifestAndName` |
 | A plain range is about the package that its edge names | `TestForcedIsReadOrOpen` |
+| Each check of an edit or a move reads every one of the list, not only the first or the last · what a removing edit has and which steps are removals | `TestBuildRefusesInput`, `TestMissingValueNeedsAnEntry` |
+| `parts`, `ends` and `written_by_both`, each clause of R11, R13 and R14 | `TestCountsWorkedOutTwice` |
+| An open text or release is not known to differ · every field of an edit is compared | `TestTwoPlansWriteOneValue`, `TestEveryFactOfACommonStepIsComparedOrPlacesNothing` |
 | `kind`, `forced`, the runtime state and the runtime of a common step are compared | `TestCommonStepHasTheSameFactsInBothPlans`, `TestEveryFactOfACommonStepIsComparedOrPlacesNothing` |
 | A forced version that waits only through a need stands above the raise | `TestRuntimeStandsBelowWhatNeedsIt` |
 | A place with a forced version only has a part · `change: build` keeps the line · an empty list is `[]` | `TestPartsSayHowTheyWereCounted`, `TestBuildRefusesFactsOfAProject`, `TestEqualInputGivesEqualBytes` |
 | A step waits when one of its releases does · every manifest edit of a plan action is an edit · a next step for a declared dependency's own copy has a line | `TestRuntimeOfAStep`, `TestLineOfAStep` |
 | An edit beside a removal is not dropped · another recommendation carries the move | `TestNothingIsLost` |
+| `remove-override` is an edit that removes, once, of the step that carries it, else a step of its own · a refresh that gets it is a change | `TestOverrideIsRemovedByAnEdit`, `TestOverrideIsRemovedOnce` |
+| Each word of the table · a word that is not in it | `TestEveryActionWordHasAnOutcome` |
+| A removal replaces only what is about its declaration · what nothing applies is left out | `TestRemovalTakesTheUpgradeOfItsOwnDeclaration` |
+| Each rule of "Which step carries an action" | `TestNothingIsLostFromTheEvaluatorToTheRecord`, `TestActionWithoutATargetIsAMove`, `TestRowSpeaksForTheRecommendationAboutItsDeclaration`, `TestRowOfANextStepCarriesWhatComesWithItsCopy` |
+| A move of the step that shares its recommendation, without rows · a raise without a baseline · where a step without rows looks | `TestActionWithoutATargetIsAMove`, `TestRuntimeOfAStep`, `TestLineOfAStep` |
 | The split by side · every recommendation is asked · the credits of a set | `TestMemberIsSplitBySide`, `TestRefreshNeedsItsUpgrade`, `TestNothingIsLost` |
 
 ### The records written by hand
@@ -1086,3 +1189,18 @@ finding.
 | 2a-2 | D-3, limits | The refused forms are one table with their checks. Forced versions that need each other are named, and the first case of `units` says when `g` stands below the raise | One refused form was not named, and one named form could be placed |
 | 2a-3 | 7 | None in the rules. A case each in the tests that the table of section 7 names | Four clauses could be switched off without a failing test |
 | 2a-4 | R1 | `TestBuildRefusesInput` is three tests, moved as they were | It had 117 lines |
+
+**2026-12-28, review pass 3 (two fresh reviewers, model: Opus; the approach changed by the stop rule; repaired by fixers, model: Opus,
+that are neither builder, verifier, earlier fixer nor reviewer).** Both findings of part a were third forms of an earlier problem, so
+no form was repaired. The number is that of the finding.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| D-1: `removes` | D-1, R1, the draft schema, the hand records F1, F2, M1 and M2 | An edit has one field more, `removes`, always written. **The lead's decision, for the owner to confirm with this pull request.** It is free now, because the schema is not published before 02 ([D-6](#d-6--what-makes-a-new-version)) | An empty `after` stood for "the step writes none" and for "not known". Three findings came from that: 1a-2, 2a-1 and 3a-1 |
+| 3a-1 | R1, R3, R13, [a value that one option removes](#a-value-that-one-option-removes), criterion 3, 7 | The edit itself says what it does to its value, by `removes`, `after` and `target`. R1 holds that one that removes has no text and no release. R13 compares the texts when both are known, else the releases when both are, and R3 compares whole edits. So an edit that removes never puts a value on the list, and a text or a release that is open is not known to differ. A step is a removal when every edit of it removes, and only then | Whether a removal against a change was listed depended on whether the release of the change was known. So did an edit with nothing known against one that writes |
+| 3a-2 | 3, criterion 12, 7 | None in the rules. Two general tests in place of a case for each clause: each flaw of an edit or a move stands once in the first and once in the last of two, and `parts`, `ends` and `written_by_both` are worked out a second time in test code for every record that a test makes, also for random plans. Every such record also checks that `Build` leaves its input as it was | Two passes added a case for each clause that a reviewer named, and the next pass found others |
+| 3b-1 | Invariant 3, D-2, D-4 ([an override](#an-override-of-the-projects-own)), 3, criterion 17, 7 | The action `remove-override` is an edit that removes, of the step that carries it, or a removal of its own | It has no row and edits a manifest, so the balance took it for a lost upgrade, and the project lost its whole plan |
+| 3b-1: the approach | D-2, D-4 ([the action words](#the-action-words)), `words.go`, 7 | One table says what each action word becomes, and a word that it lacks is said. It replaces the conditions on words that stood in three files | The adapter took every word that it did not know for an upgrade. Nobody had listed them |
+| 3b-2 | D-4 ([what a recommendation is about](#what-a-recommendation-is-about), [which step carries an action](#which-step-carries-an-action)), criterion 17, 7 | One definition of what a recommendation is about, for both sources. A removal replaces that upgrade and nothing else. A move stands at the step that Audit credits with its copy | It was the third form of "which row stands for an action on a declared copy". A removal took every recommendation that moved its copy, and what those moved was gone. A move could also stand at another step than its credit |
+| 3b-3 | 7 | None in the rules. A case each in `TestActionWithoutATargetIsAMove`, `TestRuntimeOfAStep` and `TestLineOfAStep` | Three rules could be switched off without a failing test |
+| 3b-2: the tests | 3, criterion 17, 7 | `chain_test.go` runs projects through Audit's own evaluator and accounts for every action without the adapter's balance | Cases picked by hand had missed 3b-1 and 3b-2. Made-up rows can also say what Audit never saves |

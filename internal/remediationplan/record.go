@@ -283,17 +283,19 @@ type Step struct {
 	Open           []Open         `json:"open"`
 }
 
-// Edit is one value that a step writes. Absent is true only when the planner
-// knows that the value is not there today. An empty text is not known, and the
-// step's Open says why. An empty Before says nothing about Absent. A removal
-// has neither After nor Target.
+// Edit is what a step does to one value. Absent is true only when the planner
+// knows that the value is not there today. Removes says that it is not there
+// afterwards: the edit writes nothing, so it has neither After nor Target. Every
+// other empty text is not known, and the step's Open says why. An empty Before
+// says nothing about Absent.
 type Edit struct {
-	File   string `json:"file,omitempty"`
-	Value  string `json:"value"`
-	Absent bool   `json:"absent"`
-	Before string `json:"before,omitempty"`
-	After  string `json:"after,omitempty"`
-	Target string `json:"target,omitempty"`
+	File    string `json:"file,omitempty"`
+	Value   string `json:"value"`
+	Absent  bool   `json:"absent"`
+	Removes bool   `json:"removes"`
+	Before  string `json:"before,omitempty"`
+	After   string `json:"after,omitempty"`
+	Target  string `json:"target,omitempty"`
 }
 
 // Move is a package that a step moves.

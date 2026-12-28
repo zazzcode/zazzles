@@ -5,6 +5,7 @@ import (
 	"path"
 	"slices"
 
+	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -37,7 +38,7 @@ func newPlanner(s Source) *planner {
 	}
 	for i, a := range s.Candidates.Plan.Actions {
 		p.actions = append(p.actions, action{PlanAction: a, source: fmt.Sprintf("%s%d]", planActions, i)})
-		p.raises = p.raises || a.Action == actionRuntime
+		p.raises = p.raises || planWords[a.Action] == raisesRuntime
 	}
 	for _, entry := range s.Candidates.Plan.Remaining {
 		for _, step := range entry.NextSteps {
@@ -75,10 +76,9 @@ func (p *planner) need(a facts.PlanAction) need {
 // fromActions makes the steps of a project whose installed copies are not known. The plan judged
 // them together, so it has a count and no single action has one.
 func (p *planner) fromActions() (remediationplan.Count, string) {
-	// Only the dependency that a recommendation is about has its declared text in its action.
 	declared := map[string][]string{}
 	for _, a := range p.actions {
-		if a.Declaration != "" && a.Target != "" {
+		if a.about() {
 			for _, id := range a.Recommendations {
 				declared[id] = append(declared[id], a.step())
 			}
@@ -87,19 +87,19 @@ func (p *planner) fromActions() (remediationplan.Count, string) {
 	for i := range p.actions {
 		a := &p.actions[i]
 		switch {
-		case a.Action == actionRuntime:
+		case a.becomes() == raisesRuntime:
 			a.held = true
 			p.raise(a.source, a.Target)
 		case a.Target != "":
 			a.held = true
 			s := p.actionStep(*a)
-			if a.Declaration == "" {
+			if !a.about() {
 				s.Needs = following(a.Recommendations, declared)
 			}
 			p.steps = append(p.steps, s)
 		}
 	}
-	unbalanced := p.carryRest(nil)
+	unbalanced := p.carryRest(nil, nil)
 	covered := 0
 	if p.Candidates.Plan != nil {
 		covered = len(p.Candidates.Plan.Covered)
@@ -114,6 +114,9 @@ func (p *planner) actionStep(a action) made {
 	}
 	s := p.newStep(a.step(), a.source, kind, a.Package)
 	s.recommendations = a.Recommendations
+	if a.about() {
+		s.about = a.Recommendations
+	}
 	line := p.line(a.ChangeSize, a.Current)
 	if movesDeclared(a.PlanAction) {
 		s.Line = line
@@ -130,43 +133,64 @@ func (p *planner) actionStep(a action) made {
 	return s
 }
 
-// carryRest gives each action that no step holds to the first step that shares its recommendation:
-// a step of the plan that changes a declaration, else a next step that does, else another. Where a
-// removal took the place of every recommendation that asks for the action, it is not applied. An
-// action that edits a manifest is never a side effect of another step, nor of a removal. It returns
-// the first action that is left.
-func (p *planner) carryRest(replaced []string) string {
+// carryRest gives each action that no step holds to the step that carries it. A removal can have taken
+// the place of the upgrade that a recommendation is about (replaced), or of another action that it asks
+// for. Where that holds for every recommendation that asks for an action (without), and no step carries
+// the action, it is not applied. An action that edits a manifest is never a side effect of another step,
+// nor of a removal: it is lost, unless it takes a value out. It returns the first action that is lost.
+func (p *planner) carryRest(replaced, without []string) string {
+	applied := func(id string) bool { return !slices.Contains(without, id) }
 	for i := range p.actions {
-		a := &p.actions[i]
+		a := p.actions[i]
 		if a.held {
 			continue
 		}
-		at := -1
-		if !a.ManifestEdit {
-			changed := func(later bool) int {
-				return slices.IndexFunc(p.steps, func(s made) bool {
-					return s.Kind == remediationplan.KindChange && s.Forced == remediationplan.ForcedNo && s.later == later && common(s.recommendations, a.Recommendations)
-				})
+		at := p.carrier(a, replaced)
+		switch {
+		case a.becomes() == removesValue:
+			if !p.removeValues(a, at) {
+				return p.lost(a)
 			}
-			if at = changed(false); at < 0 {
-				at = changed(true)
-			}
-			asking := slices.DeleteFunc(slices.Clone(a.Recommendations), func(id string) bool { return slices.Contains(replaced, id) })
-			if at < 0 && len(asking) == 0 && len(a.Recommendations) > 0 {
-				continue
-			}
-			if at < 0 {
-				at = slices.IndexFunc(p.steps, func(s made) bool { return common(s.recommendations, asking) })
-			}
+		case a.ManifestEdit || len(a.Recommendations) == 0:
+			return p.lost(a)
+		case at >= 0:
+			s := &p.steps[at]
+			s.move(a.Package, a.Current, a.Target, p.line(a.ChangeSize, a.Current))
+			p.waits(s, p.need(a.PlanAction), "", a.Package+" "+a.Target)
+		case slices.ContainsFunc(a.Recommendations, applied):
+			return p.lost(a)
 		}
-		if at < 0 {
-			return fmt.Sprintf("%s%s: no step has the %s of %s", inPlan, a.source, a.Action, a.Package)
-		}
-		s := &p.steps[at]
-		s.move(a.Package, a.Current, a.Target, p.line(a.ChangeSize, a.Current))
-		p.waits(s, p.need(a.PlanAction), "", a.Package+" "+a.Target)
 	}
 	return ""
+}
+
+func (p *planner) lost(a action) string {
+	return fmt.Sprintf("%s%s: no step has the %s of %s", inPlan, a.source, a.Action, a.Package)
+}
+
+// carrier finds the step that carries an action, or gives -1. Of the steps that hold an action of one of
+// its recommendations it is the one that Audit credits with the copy. Where no such step has the credit,
+// it is the step that moves the declaration which a recommendation is about, one of the plan before one of
+// a next step. Else it is the first step of a recommendation that no removal replaced.
+func (p *planner) carrier(a action, replaced []string) int {
+	asking := slices.DeleteFunc(slices.Clone(a.Recommendations), func(id string) bool { return slices.Contains(replaced, id) })
+	for _, carries := range []func(made) bool{
+		func(s made) bool { return common(s.recommendations, a.Recommendations) && p.clears(s, a.Location) },
+		func(s made) bool { return common(s.about, a.Recommendations) && !s.later },
+		func(s made) bool { return common(s.about, a.Recommendations) },
+		func(s made) bool { return common(s.recommendations, asking) },
+	} {
+		if at := slices.IndexFunc(p.steps, carries); at >= 0 {
+			return at
+		}
+	}
+	return -1
+}
+
+// clears says whether Audit credits the copy at a location to the row that a step was made from.
+func (p *planner) clears(s made, location string) bool {
+	i := slices.IndexFunc(p.Records, func(r digest.Record) bool { return r.ID == s.Source })
+	return i >= 0 && slices.ContainsFunc(cleared(p.Records[i]).Refs, func(id string) bool { return p.locationOf(id) == location })
 }
 
 func common(a, b []string) bool {

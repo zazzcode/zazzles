@@ -177,8 +177,8 @@ func ends(in ProjectInput, steps []Step) []End {
 	return append(out, End{Place: last, Cleared: in.Plan.Cleared})
 }
 
-// writtenByBoth lists the values that the two options write with another text,
-// or with another release where the text of one is open.
+// writtenByBoth lists the values that a step of Option A and a step of Option B
+// are known to write differently.
 func writtenByBoth(steps []Step) []Value {
 	written := map[string]map[Value][]Edit{PlaceOptionA: {}, PlaceOptionB: {}}
 	values := []Value{}
@@ -198,12 +198,7 @@ func writtenByBoth(steps []Step) []Value {
 	same := func(v Value) bool {
 		a, b := written[PlaceOptionA][v], written[PlaceOptionB][v]
 		return !slices.ContainsFunc(a, func(x Edit) bool {
-			return slices.ContainsFunc(b, func(y Edit) bool {
-				if x.After == "" || y.After == "" {
-					return x.Target != y.Target
-				}
-				return x.After != y.After
-			})
+			return slices.ContainsFunc(b, func(y Edit) bool { return writtenDifferently(x, y) })
 		})
 	}
 	return slices.DeleteFunc(slices.Compact(values), same)

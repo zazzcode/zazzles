@@ -19,11 +19,17 @@ tracker, test protections, models, workflow evidence and who can mark Ready.
 Apply local requirements throughout, including on resume. Pass them to both axes and the fixer.
 If a declared requirement is unavailable, report the gap and keep the draft.
 
-With no project policy, use the PR base, stated purpose, repository checks and the
-handoff below. Review until a fresh pass needs no change. Pause for owner direction
-on repeated problems or uncertain scope. Leave promotion to the human unless explicitly
-delegated. Never infer write access from a review request. Without a PR service,
-return the prepared text and missing steps. A local review cannot count as posted.
+Use **four passes per PR** unless the project sets a different cap. Count a
+published complete review once. A restart, new commit or new lead never resets
+the count. At the cap [ask the owner](#decide-what-comes-next), even when clean.
+Respect earlier stops. If local instructions require a reviewer to fix or
+otherwise conflict with the handoff, stop and ask the owner to reconcile them.
+
+For missing rules use the PR base, stated purpose, repository checks and this
+handoff. Require a fresh pass needing no change. Pause on repeated problems
+or uncertain scope. Without explicit delegation leave promotion to the human.
+Never infer write access from a review request. Without a PR service return
+the prepared text and missing steps. A local review cannot count as posted.
 
 | Role | Who | Does |
 |---|---|---|
@@ -31,19 +37,17 @@ return the prepared text and missing steps. A local review cannot count as poste
 | Reviewer | A different, fresh subagent for every pass | Reviews the whole change, checks earlier fixes and reports findings. Never writes or fixes the change |
 | Fixer | The author or another agent outside the review team | Resolves findings, tests, pushes and posts the outcome |
 
-Use the project's model choices and escalation rules. Identify each agent by role,
-unique label and model. When supported, select models explicitly. A stalled loop
-can warrant help within the project's permissions. Keep comments public-safe.
+Follow local escalation rules and select models explicitly when supported.
+Identify each agent by role, label and model. Keep comments public-safe.
 
 ## Start
 
-- Start in the same session once GitHub confirms the draft. Each PR has **one active lead**. At handoff,
-  explicitly transfer the PR, current step and holds. The outgoing lead stops acting on it.
-- An agent that opened a draft for a lead returns the pull request and its checkout to the lead at once. If its brief says that
-  it leads the passes, it is the lead of this loop instead. Everything for the owner, and the choice of a reserved model,
-  goes through the one who gave the brief.
-- A lead that cannot start a fresh agent does not review its own change. It returns the draft to the one who gave the brief,
-  or tells the owner that an independent reviewer subagent is needed, and says which pass is due.
+- Start in the same session when the host confirms the draft. Each PR has one active lead. A
+  delegated opener returns the PR and checkout unless assigned to lead.
+  Transfer the step and holds explicitly. The outgoing lead stops acting.
+- Without a fresh reviewer, return to the assigning lead or owner with the
+  pass due. Route owner questions and reserved model decisions through the
+  assigning lead.
 - Confirm repository, number, draft state, head branch and base first. If it is not clear whether a draft was created, look on
   GitHub before you create another.
 - In a stack, finish the review of one pull request before the next is built on it. If several drafts exist already, go from
@@ -53,8 +57,7 @@ can warrant help within the project's permissions. Keep comments public-safe.
   from then on, before any fix, with the same limits. A clean outside review adds no pass. Self-review or partial
   feedback cannot substitute for an independent pass. Stop when the owner says to pause.
 - Put known holds in the opening PR body. Record a hold as soon as it arises, before pausing. Post a public-safe
-  note on the PR for each new owner hold.
-  Keep private reasons out. Record each release there too. If posting fails, save it in the handoff and report the gap.
+  note on the PR for each owner hold and release. If posting fails, save it in the handoff and report the gap.
 - Without a pull request, use [pr-review](../pr-review/SKILL.md) for a local diff.
 - Within the assigned authority, the loop covers PR comments, pushes to its own branch and the final [Ready](#ready) step. Never widen scope, approve,
   merge, force-push or publish anything else.
@@ -64,7 +67,7 @@ can warrant help within the project's permissions. Keep comments public-safe.
 1. Check worktree, branch, identity and remote against the project instructions. The head on GitHub must match
    the checkout. If the checkout is ahead only by commits or changes that belong to the open pass, check them against its
    findings and go on from there. Discard nothing. For any other difference stop and say what differs. Never switch a checkout
-   that another session uses.
+   that another session uses. After reconciliation apply [Changed comparison](#changed-comparison).
 2. Read the PR body, conversation, reviews, inline threads and checks, all pages. Recover each pass by number, reviewer team, review link,
    base, head, finding IDs, outcomes, fix commits and evidence. For older or human comments
    without IDs, use their links and original numbering. Never renumber published findings. An owner's choice counts when it is posted on the pull request or the owner says it in
@@ -78,8 +81,8 @@ can warrant help within the project's permissions. Keep comments public-safe.
 
 ## One pass
 
-1. **Pin.** Record the pass number and the base and head commits. Close the previous pass first.
-2. **Review.** Start a fresh independent reviewer subagent with the [brief](#reviewer-brief)
+1. **Pin.** Record the pass number and the base and head commits. Close the previous pass first. Check the cap before starting.
+2. **Review.** Start a fresh independent reviewer subagent with the [brief](references/pass.md#reviewer-brief)
    and a unique label. Exclude the lead, authors, fixers and every prior review team
    member from this pass, including any axis delegate. Use the contract or stated
    purpose. Without either, report the gap. Never count a pass missing Standards,
@@ -91,12 +94,10 @@ can warrant help within the project's permissions. Keep comments public-safe.
    reviewed head and unique IDs. Keep lead decisions out of that comment. If the
    post failed or is uncertain, follow [Resume](#resume) before any fix.
 4. **Assign the response.** Check [holds](#decide-what-comes-next) and recheck the
-   pins. On movement recheck the diff and evidence before editing. If the
-   comparison changed outside a project exception, record the stale review,
-   carry open IDs forward and get a fresh review of the new comparison.
-   Give the author or a different
-   non-reviewing agent the review link, pins, contract, rules and earlier outcomes.
-   Have them use `pr-fix-findings` to check claims, choose a remedy, show a
+   pins. On unexpected movement use [Changed comparison](#changed-comparison).
+   At the cap collect dispositions without edits. Give the author or another
+   non-reviewer the review link, pins, contract, rules and earlier outcomes.
+   When permitted use [pr-fix-findings](../pr-fix-findings/SKILL.md) to check claims, choose a remedy, show a
    failing test first for behavior changes, verify and push. No member of any
    review team for this PR can make repairs. The lead can act as fixer if eligible.
 5. **Confirm a separate outcome.** Require a new comment linking the review and
@@ -104,78 +105,42 @@ can warrant help within the project's permissions. Keep comments public-safe.
    verified fix from an open item or an owner decision. Link challenges
    separately for the owner. For a clean pass the lead posts a short no-change
    outcome. End with the reviewed head and counts by size for every pass so far.
-   Verify both comments on the PR. A combined summary cannot replace them.
+   Verify both comments on the PR. See [example posts](references/pass.md#comment-on-the-pull-request)
+   for the format. A combined summary cannot replace them.
 6. **Decide** with the table below.
 
-### Reviewer brief
+## Changed comparison
 
-```markdown
-Review pass <N> of <pull request>, base <commit>, head <commit>. Checkout: <path>, read only for you.
-Contract: <specification or issue>. Approved changes to it: <...>. Earlier findings and outcomes: on the pull request.
+If the base or head changes unexpectedly after publication and before the
+outcome, stop edits. Reconcile the checkout as in [Resume](#resume) and check
+the diff and project exceptions. For an equivalent integration update the pins
+and recheck evidence. The assigned fixer's own repairs follow the normal path.
 
-- Use pr-review for Standards and Spec. Read the project's design principles and applicable PR rules.
-- Verify prior outcomes by ID against the original requirement, including alternative fixes and pending challenges.
-- Distinguish a failed fix, a new problem and changed scope. Link earlier IDs for a recurring assumption.
-- Give the evidence and a check for success. Any proposed solution is optional. Keep preferences and extensions apart.
-- Then review what changed since the last pass, and the whole pull request for what earlier passes missed.
-- List every requirement and acceptance criterion that this pull request owns. For each one name the code and the test or
-  other observation that shows it, and whether you ran it. Look at negative cases. Do not relax a criterion to fit the code.
-- Tell missing evidence apart from a shown failure. Say whether the approach is right, not only the code.
-- You and any delegates are read-only for this PR. Never implement fixes, approve or mark ready.
-- Use only fresh eligible axis delegates. Report their labels and models.
-- Follow project requirements for explicit model selection and agent labels.
-- <You post the findings on the pull request | Return them, the lead posts them>. The text is
-  public: no local paths, secrets or private notes.
-
-Return: findings by size, the state of earlier findings, the table of criteria, the checks you ran, what you could not check,
-your exact model and that of every agent you started.
-```
-
-### Comment on the pull request
-
-These are two separate posts for a fictional PR. Replace the link, pins and models.
-Keep earlier comments intact.
-
-**Reviewer post**
-
-```text
-Pass 1 · reviewer R1 · <model> · base A · reviewed B
-Standards — no findings. Spec — one [rock].
-[rock] P1-Spec-1 exports.go:42 — a comma in a name splits a column.
-Why: the two-column contract breaks for "Lee, Pat".
-Check: read the export back. Expect two fields with the name intact.
-Suggestion: quote every field.
-Criterion | Evidence on B | Result
-Two fields | Ran TestComma, got three | Fails
-Plain names unchanged | Ran TestPlain, same bytes | Passes
-Approach: use standard CSV quoting. No earlier findings or unchecked criteria.
-Verdict: blocked by P1-Spec-1.
-```
-
-**Fixer post**
-
-```text
-Outcome of pass 1 · author as fixer · <model> · B to C · <review link>
-P1-Spec-1 [rock] exports.go:42 — Fixed differently in C. The shared writer
-quotes only when needed. TestComma failed on B and passes on C.
-TestPlain confirms byte-identical plain rows on both. Required checks passed.
-Next review checks C and the full change.
-Pass 1 · B · 0 boulders, 1 rock, 0 pebbles, 0 sand.
-```
+Otherwise post the linked outcome with proof for resolved IDs and mark each
+other open defect **Recheck** with the change that invalidated its review.
+This closes the old pass for sequencing and counts against the cap. Preserve
+holds and challenges. Once allowed, the next fresh reviewer checks the new
+pins before repairs and accounts for each carried ID under its original name.
+Show proof of resolution or report it still open. No ID disappears or permits
+Ready without resolution. Never use this path to postpone ordinary fixes.
 
 ## Decide what comes next
 
 Check each hold independently before applying the decision table, including on resume.
-Apply project review limits and integration exceptions when defined. Otherwise
-treat any changed comparison as requiring a fresh review.
+Only explicit integration exceptions allow a changed comparison without another pass.
 
 - **Implementation attempts.** If a bug exhausted its project allowance
   and still needs a fix, post the issue handoff. Further fixes need owner direction. A verification
   pass alone consumes no attempt.
-- **Review limit.** If a blocker remains on the last allowed pass or a further required pass would
-  exceed the limit, post the open findings, impact and proposal on the PR. Offer a split,
-  simplification or a further fix and review. Tell the owner and wait for their decision on
-  that PR. Leave final-pass `[sand]` unchanged.
+- **Review limit.** At the cap keep the draft, leave sand unchanged with a
+  reason and record all outcomes before waiting. Post a checkpoint and ask
+  the owner directly, even on a clean pass. Summarize what kept recurring,
+  what changed and which requirement or design assumption may be wrong.
+  With evidence and impact, recommend Ready checks if clean, or simplifying,
+  splitting, redesigning or authorizing a specific repair and further review.
+  Wait before fixes, another pass or promotion. Record the decision on the PR
+  and resume only what it authorizes. An extension needs an explicit bound.
+  Never start a pass beyond the approved limit.
 - **Repeated finding.** At the project stop rule for recurring findings, post a
   change of approach before any fix. If it changes contract scope, ask the owner on the PR
   and wait for explicit agreement before proceeding.
@@ -185,13 +150,13 @@ attempt at the review limit requires both the issue handoff and the PR proposal 
 Keep the draft and continue independent work. Verify the scope of each release on resume.
 A decision about one limit does not lift another or waive a check for [Ready](#ready).
 
-Once holds are resolved, take the first applicable action below. Recheck the limits before
-starting another pass.
+Take the first applicable action allowed by all holds. Recheck limits before each pass.
 
 | Situation | Next step |
 |---|---|
-| A finding is neither fixed, nor rejected with evidence, nor waiting for the owner, or a comment, push or check is unfinished | Finish it. Do not start a pass |
+| A disposition, post, required push or check is missing | Finish it first. Sand left with a reason is complete. Track extensions separately |
 | A finding that a halt condition of `pr-fix-findings` stopped waits for the owner | Resolve the other findings, then wait. The comment on the pull request is the question; if nobody answers, end with your report. No pass starts before the owner has answered and the finding is fixed or rejected |
+| A changed comparison requires Recheck | Start the next pass with those IDs |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
 | Base or head moved | Recheck the diff, conflicts and evidence. Apply the PR process exceptions for integration merges. If the reviewed change differs outside those exceptions, run another pass. Otherwise update the pins and continue down the table |
 | Fewer passes than the least number | Another pass, also when nothing was found |

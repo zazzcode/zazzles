@@ -31,6 +31,11 @@ those through its instructions. They MUST work without the source project's
 guides, tools or unrelated skills. Describe what to do when a local rule or
 capability is missing. Never infer permission from missing instructions.
 
+Keep the entry point short. Link detailed procedures, examples or tool
+instructions in the skill directory at the step that needs them. Say when
+each applies. Keep mandatory role and permission checks on every path.
+Select local checks by changed area through the receiving project's rules.
+
 When skills depend on one another, list the complete folders in the
 [methodology](../docs/zazz-methodology.md#copying-skills-to-another-project).
 Verify relative links and exercise the workflow with only those folders.

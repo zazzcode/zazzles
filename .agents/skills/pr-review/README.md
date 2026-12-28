@@ -43,14 +43,15 @@ See [One pass at a time](SKILL.md#one-pass-at-a-time).
 .agents/skills/pr-review/
   SKILL.md              # Orchestrator: startup, pinning, sizing, dispatch
   README.md             # This file
+  references/report.md  # Axis dispatch and report format
   shared-rules.md       # Diff scope, finding sizing, output format, boundaries
   standards-axis.md     # Standards sub-agent brief
   spec-axis.md          # Spec sub-agent brief
 ```
 
 - **SKILL.md** orchestrates the review: reads repo context, pins the comparison base, sizes the diff, gathers
-  governing context, determines spec availability, uses parallel delegates when available, and aggregates their
-  findings.
+  governing context and determines spec availability.
+- [Dispatch and reporting](references/report.md) covers axis assignments and the combined report.
 - **shared-rules.md** contains rules both sub-agents need: diff scope discipline, the geological finding-sizing
   taxonomy, security/data/operations escalation, output format, and boundaries.
 - **standards-axis.md** is the full brief for the Standards sub-agent: standards-driven review, test quality, agentic

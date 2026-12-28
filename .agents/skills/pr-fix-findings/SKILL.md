@@ -56,6 +56,8 @@ Leave draft status unchanged and start no review yourself.
 | Fixed differently | The finding holds and another solution fits better, even if both work | Why, commit, proof of the required result and an unaffected case |
 | Left as sand | A `[sand]` finding: a preference that the reviewer could name no cost for | One line in the fix comment: which and why |
 | Extension | A new capability beyond the contract | Give the lead the case, checked example, current and expected behavior and an approach. Record the issue link or pending action. |
+| Recheck | Unexpected [changed comparison](../pr-review-fix-loop/SKILL.md#changed-comparison) | Keep the ID open with the reason for a fresh review |
+| Held | A limit or owner decision blocks action | Record what remains and why |
 | Challenged | Evidence contradicts the claim | Post the evidence separately for a human decision. An unverified claim alone is insufficient to reject it. |
 
 No blocking finding can be deferred. Keep it open until verified fixed or
@@ -85,11 +87,14 @@ upward by merging and reruns affected gates. Never force-push.
    use the original link and assign a stable number within it.
 2. **Locate.** Verify the PR's head branch, the base branch and the checkout you will edit, using
    the project instructions. Recheck both pins before edits and pushing. Stop on
-   unexpected movement. For a stack, identify branches above the head and overlapping files.
-3. **Triage.** Check all limits, holds and permissions first. At an exhausted
-   review limit, go to step 9 without editing. Otherwise reproduce each
-   finding and assign a disposition. Show why an alternative satisfies the
-   same requirement. If only proof is missing, supply it or report the gap.
+   unexpected movement and return to the lead for Recheck. For a stack, identify branches above the head and overlapping files.
+3. **Triage.** Check limits, holds and permissions. Verify each finding and
+   assign a disposition. If only proof is missing, supply it or report the gap.
+   At the cap record blockers as held and leave sand with reasons. Make no
+   edits or pushes. Document any challenges as in step 6, then do steps 8–9.
+   On earlier passes also reply for sand alone, skipping edits and pushes.
+   A different solution must meet the original requirement.
+
 4. **Implement.** One logical change per commit, following project rules.
    New tests and goldens go with the code they cover. For repairs, preserve existing
    tests and check project approval and PR warning rules. A review finding
@@ -115,9 +120,8 @@ upward by merging and reruns affected gates. Never force-push.
    Never repeat a push just to replace a missing reply.
 9. **Hand over.** Report the head, holds, owner decisions and effect on upper
    branches. A change or an unmet project minimum requires another independent
-   pass. At the review limit the lead posts open findings, impact and options
-   to split, simplify or fix and review again. Tell the owner and record their
-   decision before resuming.
+   pass. At the cap the lead asks the owner at the [checkpoint](../pr-review-fix-loop/SKILL.md#decide-what-comes-next)
+   even when no repairs remain. Wait for a recorded decision before resuming.
 
 ## Output
 

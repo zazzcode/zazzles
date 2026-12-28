@@ -10,8 +10,9 @@ three existing pull request skills no longer contradict the repository's rules.
 
 1. The skill is `.agents/skills/pr-review-fix-loop/`. It starts after an agent opened a draft, and can resume from what GitHub
    shows, without counting a pass twice.
-2. The number of passes, what ends a review, and the conditions for ready stand only in the
-   [PR process](../../standards/pr-process.md). The models stand only in
+2. The [PR process](../../standards/pr-process.md) sets local limits and Ready conditions.
+   The portable loop supplies a four-pass cap when absent. At the cap record
+   outcomes and ask the owner before fixes, further review or Ready, even if clean. The models stand only in
    [models for each role](../../standards/project-preferences.md#models-for-each-role).
    [Startup](../../../AGENTS.md#load-context-by-task) supplies both to the portable skills.
 3. Each pass gets a fresh independent reviewer subagent, including after a restart.
@@ -38,17 +39,19 @@ three existing pull request skills no longer contradict the repository's rules.
 
 ### Review scope for the handoff change
 
-The [review evidence](../../learnings/pr-review-fix-loop/README.md) is the prerequisite.
+The [review evidence](../../learnings/pr-review-fix-loop/README.md) (unmerged PR #869) is the prerequisite.
 One child PR, `dev-framework-review-handoff` on `dev-framework-updates`, covers the
 standard, these four skills and their guides, startup routing and this contract.
-Estimate 13 files. No product milestone or change to installed skills applies.
+Estimate 13 files plus three bundled references added in review. No product milestone or change to installed skills applies.
 
 ## 3. Acceptance
 
 | Check | Requirement |
 |---|---|
 | The [Zazz framework skill front matter check](../../standards/zazz-framework-skill-authoring.md#validation) passes | 1, 7 |
-| Each row of the decision table agrees with the PR process, and no skill states the least or greatest number of passes | 2 |
+| Each row of the decision table agrees with the PR process, and the loop uses the portable cap only when the local cap is absent | 2 |
+| At the cap check clean, sand-only and blocking reviews. Require a linked outcome and an owner decision before changes, another pass or promotion. Earlier sand alone needs only a reason and outcome | 2, 3 |
+| Move the comparison before repair. Count the published review once, link the outcome, preserve IDs and holds, then recheck before edits when permitted. A restart never resets the count | 1, 2, 3 |
 | A new pass uses a different reviewer even on an unchanged head. Completing a missing axis uses the same pass number | 1, 3 |
 | Refuse the author, a fixer, the lead or a previous reviewer for a new pass. Refuse any reviewer as fixer, even when invoked directly. No eligible reviewer leaves a draft | 3 |
 | Confirm the independent report before edits. Recover a failed post or a push without a reply. Match each outcome to the original ID and review link, including both axes at one location | 1, 3 |
@@ -67,8 +70,8 @@ Estimate 13 files. No product milestone or change to installed skills applies.
 
 ## 4. Out of scope
 
-- Reorganizing the four skill directories or shortening unrelated guidance.
-- Changes to the review thresholds, human approval or merge authority.
+- Renaming the four skill directories or shortening unrelated guidance.
+- Changes to the local minimum or maximum, human approval or merge authority.
 
 ## Implementation And Review Change Log
 
@@ -78,3 +81,11 @@ The owner asked for separate public recommendations, independent reviewer subage
 fixer discretion and a copyable group. Sections 2 and 3 now cover those decisions.
 The [sample](../../evaluation/pr-review-passes.md) shows why a combined reply can
 hide the handoff. Verify the revised process on its own PR and in isolation.
+
+### 2026-12-28 08:55 EST — Round limit and review feedback
+
+The owner requested a default cap and a design check at four. Sections 2 and
+3 now cover the fallback and the explicit checkpoint. The first review of
+[PR #870](https://github.com/zazzcode/zazzles/pull/870#issuecomment-8152422795)
+also found gaps after unexpected changes and on sand-only reviews.
+Exercise both transitions. Keep detailed instructions in bundled references.

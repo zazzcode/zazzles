@@ -185,15 +185,15 @@ including [independence in the target](../standards/remediation-skill-authoring.
 For the full PR workflow copy **four complete directories** as siblings under
 the receiving project's skills root. Keep the folder names, templates and
 briefs. The [review loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#project-rules)
-contains the fallback procedure. The [two example posts](../../.agents/skills/pr-review-fix-loop/SKILL.md#comment-on-the-pull-request)
+contains the fallback procedure. The [two example posts](../../.agents/skills/pr-review-fix-loop/references/pass.md#comment-on-the-pull-request)
 show a fixer choosing a simpler solution.
 
 | Copy together | Responsibility | Keep with it |
 | --- | --- | --- |
-| [pr-builder](../../.agents/skills/pr-builder/SKILL.md) | Prepare and refresh the draft | `PR-TEMPLATE.md` |
-| [pr-review](../../.agents/skills/pr-review/SKILL.md) | Check Standards and Spec independently | `shared-rules.md`, `standards-axis.md`, `spec-axis.md` and `README.md` |
+| [pr-builder](../../.agents/skills/pr-builder/SKILL.md) | Prepare and refresh the draft | `PR-TEMPLATE.md` and `references/content.md` |
+| [pr-review](../../.agents/skills/pr-review/SKILL.md) | Check Standards and Spec independently | `references/report.md`, `shared-rules.md`, `standards-axis.md`, `spec-axis.md` and `README.md` |
 | [pr-fix-findings](../../.agents/skills/pr-fix-findings/SKILL.md) | Verify each claim and answer by ID | The disposition table in `SKILL.md` |
-| [pr-review-fix-loop](../../.agents/skills/pr-review-fix-loop/SKILL.md) | Assign fresh reviewers, recover unfinished work and check readiness | The briefs, examples and decision table in `SKILL.md` |
+| [pr-review-fix-loop](../../.agents/skills/pr-review-fix-loop/SKILL.md) | Assign fresh reviewers, recover unfinished work and check readiness | `references/pass.md` and the decision table in `SKILL.md` |
 
 For example, from the source checkout, set `DEST` to an empty skills directory
 in the receiving project. Check for existing versions before copying.
@@ -210,6 +210,9 @@ The host needs independent subagents for counted passes and access to the
 PR for publication. Without either, record the missing step and keep the draft.
 Check the copy by following the relative links and running a read-only review
 against a local change. Confirm both axes use that project's requirements.
+The loop defaults to four passes. Reaching the cap prompts an owner decision
+even when clean. Keep local earlier stops. Resolve any existing reviewer-as-fixer
+rule before activating the group.
 
 Other groups serve different tasks. These are starting points for adaptation.
 Check local links and prerequisites before copying them.

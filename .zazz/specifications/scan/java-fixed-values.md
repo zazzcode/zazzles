@@ -132,7 +132,9 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
      list of its assignment sites (assignment operators, `++`, `--` on a plain name), made once from its text, and
      each walk of the method keeps which sites it evaluated and which code it left out because the state had
      ended. A name has a fixed value at a place only when every site of that name that stands before the place
-     was evaluated or left out in that way. Otherwise it has none there. This is one rule for every form that the
+     was evaluated or left out in that way. Otherwise it has none there. A `finally` block is walked once for
+     each way out of its `try`, so a site in it counts only when every one of those walks covers it; the changes
+     of a lambda body are dropped, so its sites count inside the lambda only. This is one rule for every form that the
      walk does not read, today and later; no form is listed.
    - `assert` runs or does not run: what follows it is the join of both.
    - A parameter never has a fixed value at entry, in the handler or in an entered method. A method is also
@@ -454,3 +456,5 @@ results file, `0_17`, is not read by the grammar and is named in the test. Added
 evaluated every earlier assignment site of the name, one rule in place of the claim that the text is enough; `assert`
 may not run; a parameter is never fixed at entry, because calls that are not entered reach the method too. Decision 6:
 names of a loop by position. Decision 11: the note says "on a way". Acceptance steps 0 and 1 follow.
+The fix added two clauses to Decision 2 that the brief did not have: a site in a `finally` block and a site in a lambda body.
+A labeled `switch` stays unread as before this work: it leaves no stale value, and a call inside it has no record.

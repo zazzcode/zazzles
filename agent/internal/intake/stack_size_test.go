@@ -80,7 +80,7 @@ func unit(base, baseSHA, branch, head string) PlanLayer {
 }
 
 func TestSizeSignalBoundaries(t *testing.T) {
-	for n, want := range map[int]string{0: "small", 30: "small", 31: "normal", 69: "normal", 70: "warn", 99: "warn", 100: "exceeds", 250: "exceeds"} {
+	for n, want := range map[int]string{0: "small", 30: "small", 31: "normal", 49: "normal", 50: "warn", 69: "warn", 99: "warn", 100: "exceeds", 250: "exceeds"} {
 		if got := sizeSignal(n); got != want {
 			t.Errorf("sizeSignal(%d) = %q, want %q", n, got, want)
 		}
@@ -104,13 +104,13 @@ func TestLockfilesAreDetectedByName(t *testing.T) {
 
 func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 	r, base := newSizeRepo(t)
-	c69 := r.commit(base, "c69", 69, false)
-	c70 := r.commit(base, "c70", 70, false)
+	c49 := r.commit(base, "c49", 49, false)
+	c50 := r.commit(base, "c50", 50, false)
 	c99 := r.commit(base, "c99", 99, false)
 	// 98 new files, one deletion and one lockfile: deletions and lockfiles count.
 	c100 := r.commit(base, "c100", 98, true, "package-lock.json")
-	// 69 ordinary files and one declared snapshot stay below the warning.
-	gen := r.commit(base, "gen", 69, false, "snap/out.json")
+	// 49 ordinary files and one declared snapshot stay below the warning.
+	gen := r.commit(base, "gen", 49, false, "snap/out.json")
 	d1 := r.commit(base, "d1", 1, false)
 	d2 := r.commit(d1, "d2", 1, false)
 	d3 := r.commit(d2, "d3", 1, false)
@@ -135,12 +135,12 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 	t.Run("file limits", func(t *testing.T) {
 		snapshot := unit("main", base, "gen", gen)
 		snapshot.Generated = []Generated{{Path: "snap/out.json", Command: "npm run snapshots", Check: "rerun shows no diff"}}
-		report := check(plan(unit("main", base, "c69", c69), unit("main", base, "c70", c70),
+		report := check(plan(unit("main", base, "c49", c49), unit("main", base, "c50", c50),
 			unit("main", base, "c99", c99), unit("main", base, "c100", c100), snapshot))
 		for branch, want := range map[string]struct {
 			counted int
 			signal  string
-		}{"c69": {69, "normal"}, "c70": {70, "warn"}, "c99": {99, "warn"}, "c100": {100, "exceeds"}, "gen": {69, "normal"}} {
+		}{"c49": {49, "normal"}, "c50": {50, "warn"}, "c99": {99, "warn"}, "c100": {100, "exceeds"}, "gen": {49, "normal"}} {
 			got := report.Sizes[branch]
 			if got.Counted != want.counted || got.Signal != want.signal || got.Depth != 1 {
 				t.Errorf("%s: %+v, want %+v at depth 1", branch, got, want)
@@ -153,8 +153,8 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 			t.Errorf("generated %v", got)
 		}
 		want := []Advisory{
-			{Branch: "c70", Kind: "size_warn", Value: 70, Limit: 70},
-			{Branch: "c99", Kind: "size_warn", Value: 99, Limit: 70},
+			{Branch: "c50", Kind: "size_warn", Value: 50, Limit: 50},
+			{Branch: "c99", Kind: "size_warn", Value: 99, Limit: 50},
 			{Branch: "c100", Kind: "size_exceeds", Value: 100, Limit: 100},
 		}
 		if !reflect.DeepEqual(report.Advisories, want) {
@@ -232,7 +232,7 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 	})
 
 	t.Run("no advisories is an empty list", func(t *testing.T) {
-		report := check(plan(unit("main", base, "c69", c69)))
+		report := check(plan(unit("main", base, "c49", c49)))
 		if report.Advisories == nil || len(report.Advisories) != 0 {
 			t.Errorf("advisories %#v", report.Advisories)
 		}

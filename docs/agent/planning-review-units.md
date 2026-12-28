@@ -44,7 +44,7 @@ a head that cannot install.
 A green checkpoint is a commit where the clean install and focused tests pass.
 The agent keeps each checkpoint to one caller or package group and runs
 `remediate stack` on the layers built so far. When a unit passes its estimate or
-nears 70 counted files, the agent stops at that checkpoint and re-plans the
+nears 50 counted files, the agent stops at that checkpoint and re-plans the
 remaining work as a child or a sibling.
 
 ## Advisory limits
@@ -52,8 +52,8 @@ remaining work as a child or a sibling.
 | Counted files | Signal | Meaning |
 | --- | --- | --- |
 | 0–30 | `small` | Small draft |
-| 31–69 | `normal` | Continue within the unit |
-| 70–99 | `warn` | Consider siblings or a stack |
+| 31–49 | `normal` | Continue within the unit |
+| 50–99 | `warn` | Consider siblings or a stack |
 | 100 or more | `exceeds` | Larger than desired; needs a recorded reason |
 
 Staying under 100 files is desired, but not at the cost of an overcomplicated
@@ -107,7 +107,7 @@ count and the reason for any difference.
 Slicing applies only when a committed layer has 100 or more counted files
 without a fitting exception, re-planning the remaining work cannot fix it, and
 smaller installable heads exist without added adapters, throwaway states or
-fragile ordering. A layer at 70 to 99 files is not sliced; the agent records
+fragile ordering. A layer at 50 to 99 files is not sliced; the agent records
 its reason. The agent:
 
 1. Records the planning miss: the estimate and the actual count, the cause and

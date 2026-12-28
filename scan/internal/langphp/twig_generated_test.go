@@ -43,7 +43,33 @@ var twigGeneratedUnread = []string{"{{ q|raw }}", "{{ q|raw }}", "{{ q|raw -}}",
 	"{% for i in rows %}{{ i }}{% endfor %}", "{% if q %}b{% else %}{{ ext }}{% endif %}", "{% include name %}", "{% embed 'part.html.twig' %}{% endembed %}",
 	"{% set v %}<b>{% endset %}{{ v }}", "{% apply upper %}<b>{% endapply %}", "{% widget %}", "{{ parent() }}", "{% block b %}<script>{% endblock %}{{ block('b') }}"}
 
+// twigGeneratedValue is a way in which PHP code gives the page the name val.
+// V is a variable and ARRAY the array of the render call with val in it. text
+// says that val is text for sure, and array that the other names are, too.
+type twigGeneratedValue struct {
+	code, value, call string
+	text, array       bool
+}
+
+var twigGeneratedValues = func() []twigGeneratedValue {
+	out := []twigGeneratedValue{{"", "'x'", "ARRAY", true, true}, {"", "$request->query->get('v')", "ARRAY", true, true}, {"", "$this->svc->load()", "ARRAY", false, true},
+		{"$V = $request->query->get('v');", "$V", "ARRAY", true, true}, {"$V = 'a' . $request->query->get('v');", "trim($V)", "ARRAY", true, true},
+		{"$V = $request->query->get('v'); if ($V) { $VW = [$V]; }", "$V", "ARRAY", true, true}, {"$VD = ARRAY;", "$request->query->get('v')", "$VD", true, true},
+		{"", "$request->query->get('v')", "$this->svc->all() + ARRAY", false, false}, {"", "'x'", "array_merge(ARRAY, ['val' => $this->svc->load()])", false, false},
+		{"$VD = ARRAY; $VD['val'] = $this->svc->load();", "''", "$VD", false, false}, {"$VD = ARRAY; $VD['val']['x'] = $this->svc->load();", "['x' => '']", "$VD", false, false},
+		{"$VD = ARRAY; $this->svc->fill($VD);", "''", "$VD", false, false}, {"$VD = ARRAY; foreach ($VD as &$VE) { $VE = $this->svc->load(); }", "''", "$VD", false, false}}
+	// After one assignment of text, each of these is another mention of the variable.
+	for _, other := range []string{"$V = $this->svc->load();", "if ($request->query->has('a')) { $V = $this->svc->load(); }", "[$V, $VM] = $this->svc->pair();", "['x' => $V] = $this->svc->pair();", "list($V) = $this->svc->pair();",
+		"foreach ($this->svc->all() as $V) {}", "foreach ($this->svc->all() as ['h' => $V]) { break; }", "foreach ($this->svc->all() as $V => $VE) {}", "try { $VT = 1; } finally { $V = $this->svc->load(); }", "$V .= $this->svc->load();",
+		"$V ??= $this->svc->load();", "$V['x'] = $this->svc->load();", "$V++;", "$VR = &$V; $VR = $this->svc->load();", "$VR = [&$V];", "$this->svc->fill($V);", "fill($V);", "global $V;", "static $V;", "unset($V);",
+		"$VF = function () use (&$V) { $V = $this->svc->load(); };", "extract($this->svc->all());", "$VC = compact('a');", "$VN = 'V'; $$VN = $this->svc->load();", "include 'x.php';", "$V->x = 1;"} {
+		out = append(out, twigGeneratedValue{"$V = 'a'; " + other, "$V", "ARRAY", false, true})
+	}
+	return out
+}()
+
 type twigGeneratedPage struct {
+	value  twigGeneratedValue
 	text   string
 	unread int // the offset of the first piece that is not read, or -1
 	parent string
@@ -58,7 +84,7 @@ var twigGeneratedParents = []string{"<title>{% block title %}{% endblock %}</tit
 	"<a {% block body %}{% endblock %}>", "{% if q %}<script>{% endif %}{% block body %}{% endblock %}", "<p>{% block other %}{% endblock %}", "{% block body %}{% endblock %}<script>{{ block('body') }}"}
 
 func generateTwigPage(r *rand.Rand, number int) twigGeneratedPage {
-	page := twigGeneratedPage{unread: -1}
+	page := twigGeneratedPage{unread: -1, value: twigGeneratedValues[r.Intn(len(twigGeneratedValues))]}
 	n := r.Intn(3 * len(twigGeneratedParents))
 	if n >= len(twigGeneratedParents) {
 		if r.Intn(5) == 0 {
@@ -87,19 +113,27 @@ func (page *twigGeneratedPage) fill(r *rand.Rand, depth int) {
 			}
 			continue
 		}
-		switch n := r.Intn(20); {
+		switch n := r.Intn(22); {
+		case n >= 20:
+			page.write([]string{"{{ val }}", "{{ val|upper }}", "<b>{{ val }}</b>", "{% for i in val %}{{ i }}{% endfor %}"}[r.Intn(4)], page.value.text)
 		case n < 9:
 			page.text += twigGeneratedMarkup[r.Intn(len(twigGeneratedMarkup))]
 		case n < 18:
-			page.text += twigGeneratedKnown[r.Intn(len(twigGeneratedKnown))]
+			piece := twigGeneratedKnown[r.Intn(len(twigGeneratedKnown))]
+			page.write(piece, page.value.array || !slices.Contains([]string{"{{ q }}", "{{ q|upper }}", "{{ lit }}", "{{ lit|raw }}", "{{ open }}", "{{ open|raw }}"}, piece))
 		default:
-			if page.unread < 0 {
-				page.unread = len(page.text)
-			}
-			page.text += twigGeneratedUnread[r.Intn(len(twigGeneratedUnread))]
+			page.write(twigGeneratedUnread[r.Intn(len(twigGeneratedUnread))], false)
 		}
 	}
-	page.text += "{{ q }}"
+	page.write("{{ q }}", page.value.array)
+}
+
+// write adds a piece. After the first one that is not known, no field is credited.
+func (page *twigGeneratedPage) write(piece string, known bool) {
+	if !known && page.unread < 0 {
+		page.unread = len(page.text) + strings.Index(piece, "{")
+	}
+	page.text += piece
 }
 
 // TestTwigGeneratedPages checks what must hold for any page, without Twig: no
@@ -127,7 +161,7 @@ func TestTwigGeneratedPages(t *testing.T) {
 			}
 			if len(problems) > 0 {
 				if failed++; failed <= 5 {
-					t.Errorf("%q: %s", page.text, strings.Join(problems, "; "))
+					t.Errorf("%q with %+v: %s", page.text, page.value, strings.Join(problems, "; "))
 				}
 			}
 		}
@@ -205,14 +239,17 @@ func generatedTwigUses(t *testing.T, pages []twigGeneratedPage) map[string][]ana
 	for i, page := range pages {
 		templates[fmt.Sprintf("p%d.html.twig", i)] = page.text
 		templates[fmt.Sprintf("b%d.html.twig", i)] = page.parent
-		render := func(method, lit, q string) string {
-			return fmt.Sprintf("$this->%s('p%d.html.twig', ['lit'=>'%s','open'=>'<script>','ext'=>$this->svc->load(),'rows'=>$this->svc->rows(),'q'=>$request->query->get('%s')])", method, i, lit, q)
+		render := func(start, method, lit, q string) string {
+			// Each render has variables of its own, so that /c gives its page what /a and /b give.
+			array := fmt.Sprintf("['lit'=>'%s','open'=>'<script>','ext'=>$this->svc->load(),'rows'=>$this->svc->rows(),'q'=>$request->query->get('%s'),'val'=>%s]", lit, q, page.value.value)
+			code := strings.ReplaceAll(page.value.code+" "+start+"$this->"+method+"('p"+fmt.Sprint(i)+".html.twig', "+page.value.call+");", "ARRAY", array)
+			return strings.ReplaceAll(strings.ReplaceAll(code, "$V", "$v"+q), "'V'", "'v"+q+"'")
 		}
 		for _, route := range []struct{ name, code string }{
-			{"a", "return " + render("render", "<p>", "q")}, {"b", "return " + render("render", "<script>", "r")},
-			{"c", render("renderView", "<p>", "q") + "; return " + render("render", "<script>", "r")},
+			{"a", render("return ", "render", "<p>", "q")}, {"b", render("return ", "render", "<script>", "r")},
+			{"c", render("", "renderView", "<p>", "q") + " " + render("return ", "render", "<script>", "r")},
 		} {
-			fmt.Fprintf(&body, " #[Route('/%s%d')]\n public function %s%d(Request $request) { %s; }\n", route.name, i, route.name, i, route.code)
+			fmt.Fprintf(&body, " #[Route('/%s%d')]\n public function %s%d(Request $request) { %s }\n", route.name, i, route.name, i, route.code)
 		}
 	}
 	r := twigPageReport(t, body.String(), templates)

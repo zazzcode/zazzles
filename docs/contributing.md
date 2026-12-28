@@ -205,27 +205,30 @@ outcomes in the review description.
 
 ### Refresh the runtime schedules
 
-The Node.js, Python and PHP support schedules are built into Audit from pinned sources in
+The Node.js, Python, PHP and Java support schedules are built into Audit from pinned sources in
 `audit/internal/freshness/testdata/schedule-sources/`. Python's `python-releases.toml` and
-`pep-0790.rst` are committed as published; the Node.js schedule and the PHP pages are
-transcribed as facts in `node-schedule-facts.json` and `php-facts.json`. To refresh:
+`pep-0790.rst` are committed as published; the Node.js schedule, the PHP pages and OpenJDK's pages are
+transcribed as facts in `node-schedule-facts.json`, `php-facts.json` and `java-facts.json`. To refresh:
 
-1. Replace the pinned Python files from a newer commit, and update the Node.js and PHP
+1. Replace the pinned Python files from a newer commit, and update the Node.js, PHP and Java
    transcriptions from the sources' current state.
 2. Update `sources.json` with each file's SHA-256 and byte count, each source's commit and
    committer date, and the retrieval date. For verbatim Python files, update the matching
    upstream digest and byte count too. Record each Node line once and transcribe its
    `lts` date when published. Verify the generated `lts_start` on Node.js lines.
+   For Java, add each new release of the JDK Project page, and set `upstream` from the lists of
+   active and retired update releases, and for line 8 from the wiki page of its project.
 3. Set a new snapshot `id` and `retrieved` date in `sources.json`, and the retrieval date in
-   `php-facts.json`.
+   `php-facts.json` and `java-facts.json`. When you refresh one runtime only, change the `id` and
+   keep `retrieved`: it is the date of the oldest source.
 4. Regenerate the snapshot, then review the diff of `audit/internal/freshness/runtime-schedules.json` line by line:
 
    ```bash
    go test ./audit/internal/freshness -run TestRuntimeSnapshotGenerated -update -count=1
    ```
 
-5. Copy the new snapshot to `audit/testdata/runtime/schedules/harness.json`, keeping its `id`
-   and `retrieved` values. Copy it to `audit/testdata/runtime/schedules/replacement.json` too,
+5. Copy the new snapshot without its Java part to `audit/testdata/runtime/schedules/harness.json`,
+   keeping its `id` and `retrieved` values. Java tests use the snapshot that is built in. Copy it to `audit/testdata/runtime/schedules/replacement.json` too,
    keeping that file's `id` and its two changed ends: a Python line's `security_end` and a PHP
    line's `security_end`, each moved earlier so a fresh assessment at the replay instant
    chooses the next fallback.

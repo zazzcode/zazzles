@@ -136,7 +136,7 @@ def local_abort():
 
 func TestCommandHelperCallerGuards(t *testing.T) {
 	t.Run("python", func(t *testing.T) {
-		uses := analyzeCommandRoutes(t, "app.py", `
+		uses := analyzeCommandUses(t, "app.py", `
 import os
 from flask import Flask, abort, request
 app = Flask(__name__)
@@ -173,11 +173,20 @@ def two_mixed():
         run(cmd)
     return "ok"
 `)
-		requireGuards(t, "/one", uses["/one"], "terminating_guard: if cmd not in ALLOWED: abort(403)")
-		requireGuards(t, "/two-same", uses["/two-same"], "terminating_guard: if cmd not in ALLOWED: abort(403)")
-		for _, g := range commandGuardFacts(uses["/two-mixed"]) {
-			if strings.HasPrefix(g, "terminating_guard") {
-				t.Fatalf("/two-mixed credited a guard present at one call site only: %q", g)
+		for route, want := range map[string]int{"/one": 1, "/two-same": 2, "/two-mixed": 2} { // one record for each call
+			if len(uses[route]) != want {
+				t.Fatalf("%s: %d command candidates, want %d", route, len(uses[route]), want)
+			}
+			for _, u := range uses[route] {
+				if route != "/two-mixed" {
+					requireGuards(t, route, u, "terminating_guard: if cmd not in ALLOWED: abort(403)")
+					continue
+				}
+				for _, g := range commandGuardFacts(u) {
+					if strings.HasPrefix(g, "terminating_guard") {
+						t.Fatalf("/two-mixed credited a guard present at one call site only: %q", g)
+					}
+				}
 			}
 		}
 	})

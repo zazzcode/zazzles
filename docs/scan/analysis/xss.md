@@ -117,7 +117,7 @@ the tags of the page from left to right and follows the output as long as it kno
 
 In a Twig template:
 
-- A string that the render call gives directly in its array, or that the template writes itself, is known text. Twig writes a
+- A string in the array of the render call, or that the template writes itself, is known text. Twig writes a
   string of the template as it is, so `{{ '<script>' }}` opens a script. An explicit escape stays in force through `raw`.
 - A comment, `{% set %}`, `{% autoescape %}`, an import and the definition of a macro write nothing.
 - A field in an `if`, a `for`, a `with` or an included template has a place when the body leaves the page as it was, or starts and
@@ -128,9 +128,14 @@ In a Twig template:
 - A block or an included template that does not start in plain text gives its fields no place, because their records do not show
   the markup around it.
 - Any other tag ends the known part of the page.
-- An autoescaped value counts as escaped for the later fields only when it is known not to be a `Twig\Markup` object. A value from
-  code that was not read can be one, also when it is only one side of a branch. The numbers and booleans of `loop` in a `for`
-  are read.
+- An autoescaped value counts as escaped for the later fields only when it is known not to be a `Twig\Markup` object: a literal, a
+  read of the request, or an expression of such parts. A variable counts when it has one assignment and every other mention only
+  reads it. A value that a method of the project returns, such as the getter of an entity, does not count. The numbers and
+  booleans of `loop` in a `for` are read.
+- The result of a Twig function or filter of the project counts when its declaration has no option about safe markup, each option
+  was read, and its method returns such a value.
+- In a URL attribute only text that is always written before the field fixes the scheme. A prefix in a branch, a loop or a
+  captured text does not.
 - After a raw field of unknown content no later field has a place. That includes a raw request value, which has its own record.
 - A name is known until the template can give it another value: a `set`, a `for`, a `with`, or a name before a single `=` in any
   tag. In a `with` whose argument is not one list of fixed names, and in a `with` with `only`, no outer name is known.

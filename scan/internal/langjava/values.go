@@ -23,6 +23,8 @@ const (
 // changes after it was made, so names and branches can share it.
 type value struct {
 	inputs []heldInput
+	// The request object itself. Only a read from it gives an input.
+	request bool
 	// The different strings that the branches give. None means that nothing
 	// of the string is known.
 	texts []heldText
@@ -34,7 +36,7 @@ type value struct {
 type heldInput struct {
 	source *analysis.Evidence
 	steps  *step
-	// The name that was read in the expression being evaluated. It keeps two
+	// The name or request that was read in the expression being evaluated. It keeps two
 	// occurrences in one argument apart. A step removes it.
 	at *sitter.Node
 }
@@ -81,6 +83,13 @@ func (v value) read() bool {
 	return len(v.inputs) == 0 && len(v.gaps) == 0 && !slices.ContainsFunc(v.alternatives(), func(t heldText) bool { return t.open || t.partial })
 }
 
+// holds reports an input or a string of which something is known.
+func (v value) holds() bool {
+	return len(v.inputs) > 0 || slices.ContainsFunc(v.texts, func(t heldText) bool {
+		return t.partial || slices.ContainsFunc(t.pieces, func(p parse.SQLTextPiece) bool { return !p.Hole })
+	})
+}
+
 func (v *value) addGap(gaps ...analysis.Gap) {
 	for _, g := range gaps {
 		if len(v.gaps) < maxValueGaps && !slices.Contains(v.gaps, g) {
@@ -89,8 +98,18 @@ func (v *value) addGap(gaps ...analysis.Gap) {
 	}
 }
 
-// union holds the inputs and gaps of its parts and nothing of their text.
+// union holds the inputs and gaps of its parts and nothing of their text. It is not
+// the request object: when a part was, the gap says that something of the request can
+// be in the result. Every expression that does not keep the object comes here.
 func (w *valueWalk) union(at *sitter.Node, parts ...value) value {
+	out := w.combine(at, parts...)
+	if slices.ContainsFunc(parts, func(p value) bool { return p.request }) {
+		out.addGap(w.gap("java_call_unread", at, "The request object goes into code that is not read. The result can hold a value of the request."))
+	}
+	return out
+}
+
+func (w *valueWalk) combine(at *sitter.Node, parts ...value) value {
 	var out value
 	for _, p := range parts {
 		w.spend(len(p.inputs))
@@ -122,9 +141,17 @@ func (w *valueWalk) limit(v *value, at *sitter.Node, detail string) {
 	}
 }
 
-// join is one of its parts, and which one is not known.
+// join is one of its parts, and which one is not known. It stays the
+// request object when no other part holds an input or text, as null does not.
 func (w *valueWalk) join(at *sitter.Node, parts ...value) value {
-	out := w.union(at, parts...)
+	request := slices.ContainsFunc(parts, func(p value) bool { return p.request }) &&
+		!slices.ContainsFunc(parts, func(p value) bool { return !p.request && p.holds() })
+	combine := w.union
+	if request {
+		combine = w.combine
+	}
+	out := combine(at, parts...)
+	out.request = request
 	for _, p := range parts {
 		for _, t := range p.alternatives() {
 			out.addText(t)

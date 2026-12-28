@@ -212,7 +212,8 @@ func (d *discovery) readWorkflowImage(file, name, role string, node *yaml.Node) 
 }
 
 // setupActions maps the setup actions lifecycle discovery reads to their runtime.
-var setupActions = map[string]string{"actions/setup-node": "node", "actions/setup-python": "python", "shivammathur/setup-php": "php"}
+var setupActions = map[string]string{"actions/setup-node": "node", "actions/setup-python": "python", "shivammathur/setup-php": "php",
+	"actions/setup-java": "java"}
 
 var matrixExpression = regexp.MustCompile(`^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$`)
 
@@ -237,6 +238,10 @@ func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
 				continue
 			}
 			site := RuntimeStep{File: file, Job: job, Runtime: runtime, Input: input, Value: value.Value, Line: value.Line}
+			if runtime == "java" {
+				// setup-java takes several versions, one on each line. They stay apart in the text.
+				site.Value = strings.Join(strings.Fields(value.Value), " ")
+			}
 			if key := matrixExpression.FindStringSubmatch(strings.TrimSpace(value.Value)); key != nil {
 				site.Matrix, site.Include = matrixValues(matrix, key[1])
 			}

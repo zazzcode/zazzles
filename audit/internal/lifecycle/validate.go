@@ -24,6 +24,8 @@ var sourceEnvironments = map[string][]string{
 	"composer_require": {"project"}, "composer_platform": {"platform"}, "lock_platform_override": {"platform"},
 	"php_version_file": {"local"}, "runtime_evidence": nil, "setup_node": {"ci"}, "setup_python": {"ci"},
 	"setup_php": {"ci"}, "container_stage": {"build", "runtime", "ci"},
+	"maven_compiler": {"project"}, "gradle_toolchain": {"project"}, "gradle_compatibility": {"project"},
+	"java_version_file": {"local"}, "sdkmanrc": {"local"}, "tool_versions": {"local"}, "setup_java": {"ci"}, "azure_task": {"ci"},
 }
 
 var (
@@ -32,7 +34,7 @@ var (
 	bindings          = []string{"direct", "inherited", "indirect", "observed", "detector"}
 	declarationLimits = []string{"variable_unresolved", "matrix_include_unsupported", "floating_tag", "marker_conflict",
 		"unsupported_syntax", "unsupported_implementation", "platform_check_disabled", "dockerfile_incomplete",
-		"declaration_oversized"}
+		"declaration_oversized", "parent_not_read"}
 	idPattern           = regexp.MustCompile(`^rd:[0-9a-f]{64}$`)
 	linePattern         = regexp.MustCompile(`^[0-9]{1,4}(?:\.[0-9]{1,4})?$`)
 	hexPattern          = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -78,7 +80,7 @@ func Validate(raw Raw, projects []Project, s *freshness.Snapshot) error {
 			len(d.Limits) != 1 || len(d.Declaration) <= textLimit-utf8.UTFMax) {
 			return fmt.Errorf("%w: declaration %s is marked oversized but was not cut", errInvalidLifecycle, d.ID)
 		}
-		if n, known := normalizeText(d.Runtime, d.Source, d.Field, d.Declaration, s); known && !slices.Contains(d.Limits, "declaration_oversized") &&
+		if n, known := normalizeText(d.Runtime, d.Source, d.Field, d.Declaration, s); known && !slices.Contains(d.Limits, "declaration_oversized") && !openLevel(d) &&
 			(n.kind != d.Kind || !slices.Equal(n.lines, d.Normalized) && len(n.lines)+len(d.Normalized) > 0) {
 			return fmt.Errorf("%w: declaration %s differs from its declared text", errInvalidLifecycle, d.ID)
 		}
@@ -89,6 +91,14 @@ func Validate(raw Raw, projects []Project, s *freshness.Snapshot) error {
 		return fmt.Errorf("%w: declarations out of order", errInvalidLifecycle)
 	}
 	return nil
+}
+
+// openLevel reports a compiler level that its text does not decide: a parent was not read, or a
+// part of Maven that is not followed can set another level. The kind and the limit say so, because
+// the text can be a plain level. Such a declaration names no line.
+func openLevel(d model.RuntimeDeclaration) bool {
+	return d.Source == "maven_compiler" && d.Kind == "unresolved" && len(d.Normalized) == 0 && len(d.Limits) == 1 &&
+		(d.Limits[0] == "parent_not_read" || d.Limits[0] == "unsupported_syntax")
 }
 
 func validTopLimit(limit string) bool {

@@ -97,7 +97,7 @@ chosen behavior. The mockup illustrates the decision. The acceptance check prove
 | Establish scope | An explicit request and a tracked [contract](../standards/agent-execution.md#authorization-and-delivery) identifying the outcome, constraints and evidence |
 | Plan review | One independently checkable change or a [slice plan](../standards/pr-slices.md#plan-the-slices-before-implementation) with the order and checks for each PR |
 | Build and verify | A scoped diff, evidence for each acceptance criterion and a current contract reflecting accepted changes |
-| Review | A draft linked to the contract, [independent passes](../standards/pr-process.md#review-passes-run-in-series), verified fixes and a human decision |
+| Review | A draft linked to the contract, [independent passes](../standards/pr-process.md#review-passes-run-in-series), separate review and response comments, verified outcomes and a human decision |
 | Learn | Updated product, architecture and standards pages, with [learnings](../learnings/README.md) and measurements where relevant |
 
 A roadmap entry alone does not authorize implementation. The
@@ -129,6 +129,8 @@ for its review. The bug standard distinguishes implementation attempts from revi
 | Lead Agent | Coordinates the change, integrates work and evidence, and reports to the owner |
 | Contributor Agent | Performs the assigned implementation, testing, investigation or documentation |
 | Verifier or QA Agent | Checks the result independently |
+| PR reviewer | A fresh independent subagent for each pass. Reports what fails and how to check it. Stays read-only for the PR. |
+| Fixer | The author or another agent outside the review team. Verifies the claim, chooses a solution or brings contrary evidence to the owner. |
 
 The [execution standard](../standards/agent-execution.md#delegated-agents) covers delegated
 work. The [PR standard](../standards/pr-process.md#evidence-and-human-review) covers human
@@ -177,6 +179,49 @@ like `zazzles-improvement-loop`, follow
 [Zazz framework skill authoring](../standards/zazz-framework-skill-authoring.md).
 For skills shipped from `agent/assets/`, follow [Remediation skill authoring](../standards/remediation-skill-authoring.md),
 including [independence in the target](../standards/remediation-skill-authoring.md#independence-from-the-development-framework).
+
+### Copying skills to another project
+
+For the full PR workflow copy **four complete directories** as siblings under
+the receiving project's skills root. Keep the folder names, templates and
+briefs. The [review loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#project-rules)
+contains the fallback procedure. The [two example posts](../../.agents/skills/pr-review-fix-loop/SKILL.md#comment-on-the-pull-request)
+show a fixer choosing a simpler solution.
+
+| Copy together | Responsibility | Keep with it |
+| --- | --- | --- |
+| [pr-builder](../../.agents/skills/pr-builder/SKILL.md) | Prepare and refresh the draft | `PR-TEMPLATE.md` |
+| [pr-review](../../.agents/skills/pr-review/SKILL.md) | Check Standards and Spec independently | `shared-rules.md`, `standards-axis.md`, `spec-axis.md` and `README.md` |
+| [pr-fix-findings](../../.agents/skills/pr-fix-findings/SKILL.md) | Verify each claim and answer by ID | The disposition table in `SKILL.md` |
+| [pr-review-fix-loop](../../.agents/skills/pr-review-fix-loop/SKILL.md) | Assign fresh reviewers, recover unfinished work and check readiness | The briefs, examples and decision table in `SKILL.md` |
+
+For example, from the source checkout, set `DEST` to an empty skills directory
+in the receiving project. Check for existing versions before copying.
+
+```sh
+cp -R .agents/skills/pr-builder .agents/skills/pr-review \
+  .agents/skills/pr-fix-findings .agents/skills/pr-review-fix-loop "${DEST:?set the destination skills directory}"
+```
+
+Use the receiving project's own instructions to locate its standards and
+specs, verification commands, pass limits and permission to publish or mark
+Ready. None of the four needs this guide, a Zazzles checkout or a Go tool.
+The host needs independent subagents for counted passes and access to the
+PR for publication. Without either, record the missing step and keep the draft.
+Check the copy by following the relative links and running a read-only review
+against a local change. Confirm both axes use that project's requirements.
+
+Other groups serve different tasks. These are starting points for adaptation.
+Check local links and prerequisites before copying them.
+
+| Task | Skills to consider together |
+| --- | --- |
+| Write and carry out a specification | `spec-builder` and `spec-driven`. Add the PR group for delivery. |
+| Plan several related deliverables | `initiative-builder` and `implementation-planner`, with `spec-builder` for each contract |
+| Manage worktrees or publish stacks | `worktree` and `gh-stack` only where the checkout layout and tools fit |
+
+The Zazzles improvement pilot and the Remediation skills shipped to target
+applications are outside the PR group.
 
 ## Learning from delivery
 

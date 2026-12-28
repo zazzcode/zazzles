@@ -8,7 +8,7 @@ description: "Create, draft, refine, or update a pull request title and body fro
 ## Startup Sequence
 
 Before drafting or updating PR content:
-1. Use `AGENTS.md` as the source of truth for repo-specific settings such as tracking system, project-code conventions, docs root, and review workflow rules. Read it if that context is not already available, then inspect any PR templates or repo-specific review conventions.
+1. Read the project's instructions and PR standard when available. Identify local title, size, evidence, issue, test change and review requirements. Use the repository template when present.
 2. Use repo guidance to determine where the project tracks its work: a specification in the repository, GitHub issues, or
    another system that `AGENTS.md` names.
 3. Gather the authoritative links or paths that govern the PR:
@@ -114,7 +114,7 @@ several, a validation step or a field of the repo template:
    - `.github/pull_request_template/*.md`
    - `.github/PULL_REQUEST_TEMPLATE/*.md`
    - other PR templates or contributing docs
-   - `.agents/skills/pr-builder/PR-TEMPLATE.md` as the default fallback template for this skill
+   - [PR template](PR-TEMPLATE.md) as the default fallback template for this skill
 2. Resolve the project's tracking system from repo guidance and capture the link block that should appear near the top of the PR.
 3. If the authoritative work item or governing specification is missing, follow [Missing Context](#missing-context).
 4. Read the diff and identify the real user-facing or system-facing behavior change.
@@ -141,7 +141,7 @@ several, a validation step or a field of the repo template:
 Use the first applicable source below:
 
 1. Repo PR template under `.github/`
-2. This skill's fallback template at `.agents/skills/pr-builder/PR-TEMPLATE.md`
+2. This skill's fallback template at [PR template](PR-TEMPLATE.md)
 
 If a repo PR template exists, it is the primary structure.
 Do not ignore or replace it with the skill template.
@@ -193,7 +193,11 @@ Instead:
 - Do not imply that agent-generated PR content replaces Deliverable Owner approval or human merge authority.
 - For draft PRs, include a compact author-side review checklist before the formal reviewer notes.
 - For stacked PRs, include a compact stack map and clarify whether the PR is lower, middle, or upper in the stack.
-- When the standards index lists `pr-slices.md`, count the draft as [Only in zazzles](#only-in-zazzles) says.
+- Before opening or updating the draft, apply the project's size rules against
+  its pinned base. Show the summary alongside the estimate, declare any
+  exclusions or exceptions as required and stop at an unapproved limit.
+- Link each posted review and separate response. Keep the original comments
+  intact. Show open challenges and the verified head without replacing either post.
 
 ## Preferred Structure
 
@@ -275,19 +279,12 @@ A PR package is complete when a human reviewer can quickly answer:
 7. What should I review most carefully for scope and code quality?
 8. Are there any review-relevant risks or rollout concerns inside this PR?
 
-## Only in zazzles
+## Hand off the draft
 
-- **Title:** a scope label first, as the [PR process](../../../.zazz/standards/pr-process.md#pr-titles--bracketed-scope-labels) says.
-- Follow the [bug checkpoints](../../../.zazz/standards/bug-fixes.md) and
-  [test change alert](../../../.zazz/standards/pr-process.md#test-change-alert).
-  Link the governing contract, which can be a sufficient issue. Verify the issue updates due so far.
-  For tracing bugs include the [reader comparison](../../../.zazz/standards/bug-fixes.md#compare-tracing-defects-across-readers).
-  Compare test coverage with the base, put the applicable warning and decision details above
-  the usual links, and preserve the warning when refreshing the body. Identify additions separately.
-- **Size:** run `go run ./tools/prsize` against the PR's pinned base before opening or updating the draft. Give its summary line
-  beside the slice's planned estimate, and put declared generated output or a planned exception in one fenced `pr-size` block.
-  If the count is at the cap and the specification planned no exception, stop and split the work before opening the draft
-  ([PR slices](../../../.zazz/standards/pr-slices.md)).
-- **Public text:** the repository is public. Write no local paths, secrets or private notes.
-- **After the draft is open:** the agent that opened it starts [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) or returns
-  the draft to its lead. If a person asked only for a title and body, give the text and stop.
+Check the final body against the actual diff and project requirements.
+Retain required test alerts, authorization details, evidence and holds on
+every refresh. Keep secrets, local paths and private notes out of PR text.
+
+If asked only for a title and body, return the text. After opening a draft
+start [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) or return the PR
+to the assigned lead. Only the authorized loop lead may promote it.

@@ -12,8 +12,8 @@ Review a PR, branch, or local diff as an automated review pass along two indepen
 - **Standards** — does the code conform to documented coding standards, test patterns, and architectural conventions?
 - **Spec** — does the code faithfully implement the originating specification, issue, or stated intent?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their
-findings. Reporting them separately prevents one axis from masking the other: code that follows every standard but
+A fresh independent reviewer subagent leads each counted pass. It keeps the axes
+separate and aggregates their reports. Reporting them separately prevents one axis from masking the other: code that follows every standard but
 implements the wrong thing is a Spec failure, not a pass. Code that does exactly what the issue asked but breaks the
 project's conventions is a Standards failure, not a pass.
 
@@ -30,23 +30,26 @@ This skill does not approve, merge, mark a PR ready, or replace human judgment.
 
 ## One Pass At A Time
 
-One run of this skill is one review pass over one head commit. Its two axes run side by side and belong to the same pass.
-In [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md#one-pass), a fresh independent subagent leads each pass.
-Self-review and a review missing either axis cannot satisfy that loop. Report a missing contract to its lead.
-The repo's PR process standard has the rules for review passes. If it differs from this list, it wins.
+For a counted pass, use the [review loop](../pr-review-fix-loop/SKILL.md#one-pass).
+The lead, authors, fixers and previous reviewers cannot review this PR independently.
+Check eligibility for both axes, including any delegates. If no eligible subagent
+is available, leave the pass open. Label a self-check, local diff or partial review
+as advisory. It cannot replace an independent pass.
 
-- Do not start a pass on a PR while an earlier pass is open. An earlier pass is open until its findings are posted, fixed or
-  challenged, committed, pushed, and the outcome is posted. If one is open, stop and say what is missing.
-- Passes on different PRs may run at the same time.
-- On a later pass, first read the findings and outcomes posted on the PR. Check in the code that each earlier finding is
-  really fixed; a reply that says so is not evidence. Then review what changed since the last reviewed commit, and what
-  earlier passes may have missed.
-- How many passes a PR gets, and what ends the review, stands in the
-  [PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series). When this is the last allowed pass or a
-  later one and it finds something that needs a change, recommend that the author's lead stops and asks the owner: split the
-  change, simplify it, or do one more pass.
-- When this is the third pass that finds one more form of the same problem, say so in the summary. Do not ask for a fix of that
-  form: recommend another approach.
+- Read the repository's PR standard and assigned contract when present. Apply
+  the project's pass limits and halt rules. Keep passes on this PR serial.
+  Other PRs may proceed independently.
+- Require the previous review and a separate outcome before the next pass.
+  Check fixes, evidence, owner decisions and pending challenges by ID. Test
+  the original claim even when the fixer chose another solution. A reply alone
+  proves nothing. A pending evidence-backed rejection may accompany a due pass,
+  but a halted finding blocks it.
+- Review the delta and the whole PR. Distinguish a failed repair, a new defect
+  and an owner change. Link recurring examples to the earlier IDs and name the
+  failed assumption. At the project's stop rule recommend a different approach.
+  At its review limit report remaining changes for the owner to decide.
+- Return a complete, public-safe report. The reviewer or lead posts it unchanged
+  as its own comment before any repair. The reviewer never becomes the fixer.
 
 ## Work Without Questions
 
@@ -69,10 +72,7 @@ conventions when available.
 1. If none of the above finds a standards index, run without one and report the gap, or ask the user where the standards
    are.
 
-Do not infer that a directory literally named `docs/` is the docs root when a repo has a
-declared Zazz root such as `.zazz/`. In those repos, `.zazz/docs/` may be imported
-reference material while review standards and specifications live under sibling
-methodology directories such as `.zazz/standards/` and `.zazz/specifications/`.
+Honor the declared root. A directory named `docs/` may hold a project's public guides.
 
 Record the resolved docs root and standards index path. If no standards are available, the Standards axis still runs
 using general engineering judgment but notes the gap as residual risk.
@@ -93,7 +93,7 @@ Determine what is being reviewed:
 - a stack branch or dependent PR
 - a local diff before a PR exists
 
-For a PR, record the head commit under review and the number of this pass. Read the earlier review comments and their
+For a PR, record the base and head branches and commits, reviewer label, model and pass number. Read the earlier review comments and their
 outcomes, and confirm that no earlier pass is open. Give the earlier findings and the last reviewed commit to both
 sub-agents.
 
@@ -124,14 +124,11 @@ Use the changed-file count from step 3 as a cheap sizing gate before reading bro
 read the diff stat and the commit list first, group the changed files by area, and give each sub-agent the groups it
 needs. Record the count in the preamble.
 
-When the standards index lists `pr-slices.md`, size the review with
-`go run ./tools/prsize -base $MERGE_BASE -body <pr-body-file>` instead of the raw count, record its summary line and
-signals, and assign review areas as that standard describes. Report the size result on the Standards axis as that
-standard's "Review of a draft pull request" section requires: a pull request over the cap without a declared
-exception, or with an exception its specification did not plan, is a `[rock]`; a `generated` declaration that covers
-a hand-written file, or whose command or check does not hold, is a `[rock]`; a count in the warning band with no
-recorded split plan or reason is a `[pebble]`. Run the counter without the body too, so declarations that keep the
-pull request under the cap are visible.
+When the project specifies a counter or size rules, apply them to the pinned
+comparison. Include its summary and signals on the Standards axis, check body
+declarations against the contract, and repeat without the body to expose
+exclusions. Follow any area and severity rules. Otherwise report the raw count
+and review boundaries.
 
 ### 5. Gather Governing Context
 
@@ -189,8 +186,9 @@ corrects something, update the context.
 
 ### 8. Dispatch Sub-Agents
 
-When the active runtime supports parallel delegates, dispatch the two axes concurrently using its native mechanism.
-Otherwise, run the axes sequentially while keeping their inputs and findings separate. The review contract is the two
+Use fresh eligible delegates in parallel when supported. Give both the project
+instructions, applicable review rules, design principles and pass number.
+Otherwise the independent reviewer runs both axes sequentially and keeps their evidence separate. The review contract is the two
 independent axes and a separate aggregation, not a particular agent API or delegate type.
 
 Read the following files from this skill's directory:
@@ -230,7 +228,7 @@ in the aggregation.
 
 ### 9. Aggregate
 
-Present the two reports under separate headings. Do **not** merge or rerank findings across axes — the two axes are
+Check that each finding has a unique pass, axis and number. Present the reports separately. Do **not** merge or rerank findings across axes — the two axes are
 deliberately separate so the user sees them independently.
 
 #### Cross-Axis Overlap
@@ -246,16 +244,22 @@ Do not deduplicate across axes. Do not merge findings from different axes into o
 ```markdown
 ## Standards Review
 
-[Standards sub-agent findings, verbatim or lightly cleaned]
+[Standards findings, each with its ID]
 
 ## Spec Review
 
-[Spec sub-agent findings, verbatim or lightly cleaned]
+[Spec findings, each with its ID]
 [Or: "Skipped — no spec, PRD, or linked issue available. Residual risk: ..." ]
 
 ## Earlier Findings
 
-[From pass 2 on: each earlier finding with "fixed", "not fixed" or "challenge accepted", and the evidence in the code]
+[For each prior ID, verify the outcome or flag it open. Show evidence for an alternative,
+an accepted or pending challenge, or a preference left in place. Link repeated assumptions.]
+
+## Criteria and approach
+
+[Map each criterion to the implementation, check and result. Identify missing proof,
+what you ran, and whether the approach solves the problem.]
 
 ## Cross-Axis Overlap
 
@@ -264,10 +268,10 @@ Do not deduplicate across axes. Do not merge findings from different axes into o
 
 ## Summary
 
-- **Reviewed**: pass N at head `<short-sha>`
+- **Reviewed**: pass N by <reviewer and delegates, labels and models>, base A, head B
 - **Standards axis**: N findings (X boulders, Y rocks, Z pebbles, W sand)
 - **Spec axis**: N findings (X boulders, Y rocks, Z pebbles, W sand) [or "skipped — no spec"]
-- **Verdict**: [Approvable | Not approvable — N blocking findings remain]
+- **Verdict**: [Approvable | Not approvable — open blockers, pending challenges or missing review evidence]
 - **Residual risk**: [anything not checked, tests not run, spec gaps, standards gaps]
 
 ## Proposed Extensions

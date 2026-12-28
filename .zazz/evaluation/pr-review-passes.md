@@ -7,13 +7,24 @@ fixes failed. See [what kept the reviews going](../learnings/pr-review-fix-loop/
 
 ## What was counted
 
-This snapshot covers 224 conversation comments. The merged rows are the first
-15 returned by `gh pr list --repo zazzcode/zazzles --state merged --search 'sort:updated-desc' --limit 18`.
-The drafts are the seven open drafts in the 45 most recently created PRs
-across all states. The groups overlap in time. A draft can still gain passes.
+This snapshot covers 224 conversation comments. We used GitHub CLI 2.103.2
+and inspected the review headings and response text. We checked the arithmetic
+with one-off JavaScript and Python 3.9.6 calculations. No repository code or
+container produced the counts. **Raw input for all counts was not saved**
+as a permanent snapshot. The tables and linked comments are the retained
+observations. Temporary notes held IDs, times and heading numbers.
 
-To repeat the count, use the PRs below. Read
-`gh pr view NUMBER --repo zazzcode/zazzles --json comments,reviews,commits`.
+The merged rows are the first 15 results of the first query. The drafts are
+the seven open drafts in the second query. The groups overlap in time.
+A draft can still gain passes. These commands show how the sample was selected.
+
+```sh
+gh pr list --repo zazzcode/zazzles --state merged --search 'sort:updated-desc' --limit 18 --json number,mergedAt,title
+gh pr list --repo zazzcode/zazzles --state all --limit 45 --json number,title,state,comments,isDraft,baseRefName
+gh pr view NUMBER --repo zazzcode/zazzles --json number,isDraft,comments,reviews,commits
+```
+
+To repeat the count, substitute each listed PR number for `NUMBER`.
 Use conversation comments created before 03:00 UTC on December 28 for the
 count, and the listed state at sampling later that day. Later edits can change
 the text. The links point to the review at the highest number and to the first

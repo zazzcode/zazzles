@@ -88,6 +88,11 @@ func TestJavaFixedValues(t *testing.T) {
 		{"Unicode escape in a comment that ends it", "int #1 = 1; // \\u000a #1 = 9;\n", `#1 > 5`, open},
 		{"Unicode escape in a comment block", `int #1 = 1; /* \u002a/ #1 = 9; /* */`, `#1 > 5`, open},
 		{"Unicode escape in a comment and a test on a literal", `/* \u0041 */`, `!false`, open},
+		{"carriage return that ends a comment", "int #1 = 1; // first\r #1 = 9;\n", `#1 > 5`, open},
+		{"carriage return in front of a line end", "int #1 = 1; //\r#1 = 9; // last\r\r\n", `#1 > 5`, open},
+		{"carriage return in a comment block", "int #1 = 1; /* first\r last */", `#1 > 5`, open},
+		{"carriage return between statements", "int #1 = 1;\r", `#1 > 5`, open},
+		{"line ends of two characters", "int #1 = 1; // first\r\n port.go(); // #1 = 9;\r\n", `#1 > 5`, no},
 		{"other escapes", `int #1 = 1; String #2 = "\t\\ u0041";`, `#1 > 5`, no},
 		{"truth value", `boolean #1 = true; boolean #2 = !#1 | false;`, `#2`, no},
 		{"negated test", `boolean #1 = false;`, `!#1`, "inner yes"},
@@ -363,6 +368,14 @@ func TestJavaFixedValues(t *testing.T) {
 		{"pattern variable that is assigned", `Object #1 = port.x(); if (#1 instanceof String #2) { #2 = "y"; switch (#2) { case "z": $(#5); } }`, 1, nil},
 		{"variable of an enhanced for that is assigned", `for (int #1 : port.all()) { #1 = 1; if (#1 > 5) { $(#5); } }`, 1, nil},
 		{"string parameter that is assigned", `$(#5); #5 = "y"; switch (#5) { case "z": port.go(); }`, 1, nil},
+		{"carriage return elsewhere in the file", "int #1 = 1; if (#1 > 5) { $(#5); } } void other() { // first\r port.go();\n", 1, nil},
+
+		// A stated limit, not a goal. The value arrives by a way that the walk does not
+		// follow, and without the branch that cannot run there is no record either.
+		{"stated limit: value of a later round of a loop", `boolean #1 = false; while (port.x()) { if (#1) { #4 = #5; } $(#4); #4 = #5; }`, 0, []string{"#1"}},
+		{"stated limit: the same loop without the branch", `while (port.x()) { $(#4); #4 = #5; }`, 0, nil},
+		{"stated limit: value of a field", `int #1 = 4; label = #5; $(#1 < 3 ? #5 : label);`, 0, []string{"#1 < 3"}},
+		{"stated limit: the same field without the branch", `label = #5; $(label);`, 0, nil},
 		{"input in a settled value", `int #1 = 1; $(#5 + (#1 > 0 ? "y" : #5));`, 1, []string{"#1 > 0"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) { checkFixed(t, tc.body, tc.records, tc.notes) })

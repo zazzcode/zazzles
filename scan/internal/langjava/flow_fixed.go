@@ -135,7 +135,7 @@ func (c fixed) isFalse() bool { return c == truth(false) }
 // them. It changes nothing, so it can be asked anywhere. An expression with an
 // effect, a call or a field has no fixed value.
 func (f *flow) constant(n *sitter.Node) fixed {
-	if n == nil || f.escapes || !f.spend(1) {
+	if n == nil || f.otherText || !f.spend(1) {
 		return fixed{}
 	}
 	switch n.Kind() {

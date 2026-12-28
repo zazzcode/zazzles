@@ -1,0 +1,123 @@
+# Declared facts
+
+[Specification history](../../index.md#declared-facts) · Code Scan · Started 2026-12-28
+
+**State:** planned on 2026-12-28. The [implementation plan](implementation-plan.md) is written. No
+specification is written yet, nothing is approved and nothing is built.
+**Owner:** the project owner.
+**Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull request
+to `stage`. The implementation follows as a [stack on that branch](implementation-plan.md#pull-requests),
+one active branch at a time in one worktree.
+**Name:** the owner calls this initiative "Declared Facts". The two proposals keep their file names,
+which say "unread code facts". Both mean the same thing.
+
+## What it is
+
+Code Scan meets a call or a name whose code it does not read: a function of a package, a class of a
+framework, a builtin of the language. Today each reader holds such names in its own Go code and
+decides by the spelling. This initiative builds one checked table for them. A reader proves where a
+name comes from and asks the table. The shared rules decide what follows.
+
+A **declared fact** is one checked statement of a closed kind about one symbol that the scanner
+does not read. It applies only together with a proof of where the name comes from.
+
+## An example
+
+A Twig page of a Symfony project:
+
+```twig
+<p>{{ items|length }} results for {{ q }}</p>
+```
+
+`q` is a request value, and Twig escapes it. The escaping protects only if the scanner knows where
+`q` stands on the page. That depends on what the filter `length` writes before it.
+
+| | What the scanner does |
+| --- | --- |
+| Today | The PHP reader has the string `"filter length"` in a `switch`. Any filter of that spelling counts, in any project, at any version. Nobody recorded a check against Twig |
+| After deliverable 04 | The reader says: a filter `length`, no import, and the project defines no such filter. The table has one row for that name, of the package `twig/twig`, checked at two versions. The project's `composer.lock` has the package at `v3.21.1`, inside the checked range. The record of `q` names the row, the version and the line of the lock file. The status is the same as before |
+| After deliverable 05 | In a project without a lock file the row does not bind. `q` is `unknown`, with a gap that names the filter and the reason |
+
+The same lookup later serves `htmlspecialchars` in PHP, `escape-html` in JavaScript and
+`send_from_directory` in Python.
+
+## Who benefits
+
+| Who | What changes |
+| --- | --- |
+| A person who reads a report | A credit from library code names its row, its package and its version. A missing credit says why: no lock file, a version outside the range, two packages |
+| The owner | Fewer wrong credits: a project function with the name of a builtin no longer gets the builtin's protection ([#809](https://github.com/zazzcode/zazzles/issues/809)), and a wrong fact is found by the check of its row before it ships. Fewer safe records in Review, where a checked row gives a field its place back |
+| A person who adds support for a library | A few lines of data and a check, in place of reader code. A generated page lists every row for a person who does not read Go |
+| A reviewer | One list of every place that credits today without a proof. Nothing may be added to it |
+
+## Limits
+
+The plan states these plainly, because the owner's goal is more true positives and fewer false
+positives ([what the owner gets](implementation-plan.md#what-the-owner-gets-and-when)).
+
+- **Deliverables 01 to 04 change no status.** They build the table and prove the binding.
+- **Deliverable 05 moves records away from Protected.** It is the price of the rule on locked
+  versions, and the owner decides it with a count.
+- **On the sample vuln-symfony the table alone brings at most 2 of 15 escaped Twig fields back,**
+  and only when the sample declares and locks the Encore bundle. About 7 more wait for
+  [#864](https://github.com/zazzcode/zazzles/issues/864), which is not part of this initiative.
+- **Request inputs, entries, access rules and data models of frameworks stay code.** So do what a
+  check accepts and the words of grammars
+  ([what the proposal does not cover](../../../proposals/unread-code-facts.md#what-this-proposal-does-not-cover)).
+- **No fact comes from a model answer at scan time or from a file of the scanned project.**
+
+## Boundaries
+
+| Part | Owner |
+| --- | --- |
+| The table, the lookup, the saved fields, the standard and the moves of names in deliverables 01 to 08 | This initiative |
+| What the owner decides, the options and the safety rule | The proposal [Declared facts](../../../proposals/unread-code-facts.md). It stays the record of the decision |
+| Types, kinds, example rows, the wording for the standards, slice detail | The proposal's [implementation plan](../../../proposals/unread-code-facts-implementation.md). It is not moved: the plan here cites it by section |
+| A PHP value with a declared scalar type counts as text | [#864](https://github.com/zazzcode/zazzles/issues/864). The row for `Twig\Markup` lands with it |
+| One question for each unread callee in place of word lists | [#329](https://github.com/zazzcode/zazzles/issues/329) |
+| Three wrong credits of today that the checks found | [#860](https://github.com/zazzcode/zazzles/issues/860), [#861](https://github.com/zazzcode/zazzles/issues/861), [#862](https://github.com/zazzcode/zazzles/issues/862). Deliverable 08 repairs a part of the first two |
+
+## Work bundle
+
+| Material | What it shows | Used by |
+| --- | --- | --- |
+| [Implementation plan](implementation-plan.md) (2026-12-28) | The deliverables in order, the shared decisions, the stack, the sizes, the measurement, and the decisions that wait for the owner | Every specification |
+| [Proposal: declared facts](../../../proposals/unread-code-facts.md) (2026-12-27) | The purpose, the twelve decisions, the safety rule, where the table applies | The owner's sign-off; the shared decisions of the plan |
+| [Proposal: implementation plan](../../../proposals/unread-code-facts-implementation.md) (2026-12-27) | The Go sketches, the ten kinds, the binding in each reader, the tests, the proposed wording | Each specification cites the section that it builds |
+| [Inventory](../../../evaluation/unread-code-facts-inventory.md) (counted at `f726a044b`) | Every counted place with a name of unread code, and every place that can credit | Deliverable 02, which makes the list of known exceptions again at its own base |
+
+## Specifications
+
+None is written yet. The plan has the [table of the specifications to write](implementation-plan.md#specifications-to-write),
+with the file name, the branch, what each depends on and whether its design is settled.
+
+| # | Deliverable | Contract or outline |
+| ---: | --- | --- |
+| 01 | The table and the lookup | To write: a contract |
+| 02 | The standard and the list of known exceptions | To write: a contract |
+| 03 | The saved fields, both readers and the report | To write: a contract |
+| 04 | The lock-file proof in the Twig reader, and the trial | To write: a contract |
+| 05 | The seven Twig names leave the reader | To write: a contract with a start gate |
+| 06 | The two Encore rows | To write: a contract with a start gate |
+| 07 | The builtin proof for PHP | To write: a contract |
+| 08 | The builtins of PHP that credit, as rows | To write: a contract |
+| — | The trusted names of JavaScript; the roots that a framework enforces; the shared table of path transformations | An outline in the plan |
+| — | Arm M of the trial, a paid probe | Held. It needs the owner's word |
+
+## Open decisions
+
+The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
+the twelve of the proposal, each with the answer that the plan assumes, and six that the planning
+added. No deliverable starts before the owner has answered the ones that block it.
+
+## The combined check
+
+One example is followed through every deliverable: the page above, in a project that locks
+`twig/twig`. The plan says [which named test proves each step](implementation-plan.md#verification-and-review),
+and what is compared before and after on which samples.
+
+## Documents by date
+
+| First recorded | Document |
+| --- | --- |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; not reviewed, not approved) |

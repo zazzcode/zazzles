@@ -17,6 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
+| 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | Planned; no specification written, not approved, not built. Owner decisions open |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |
@@ -354,6 +355,10 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-11-03 · [Node.js unary gRPC handler adapter — deliverable contract](scan/common-entry-dispatch-07-grpc.md)
 - 2026-11-03 · [Cross-entry regression and behavior reports — deliverable contract](scan/common-entry-dispatch-08-acceptance.md)
 - 2026-11-03 · [Plan · Common entry and dispatch — milestone specification index](scan/common-entry-dispatch.md)
+
+### Declared facts
+
+- 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan; not reviewed, not approved
 
 ### Dependency remediation framework
 

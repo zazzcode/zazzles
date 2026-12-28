@@ -42,6 +42,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-26 | Code Scan | [Java reflected HTML output](scan/java-xss.md) | Planned |
 | 2026-12-26 | Code Scan | [Python scope of decorator paths](scan/python-decorator-paths.md) | — |
 | 2026-12-26 | Code Scan | [Python cost of repeated enclosing lookups](scan/python-enclosing-cost.md) | — |
+| 2026-12-26 | Code Scan | [Python inline template arguments](scan/python-inline-arguments.md) | In review (PR #779) |
 | 2026-12-26 | Code Scan | [Python route methods supplied by a call](scan/python-route-methods.md) | — |
 | 2026-12-26 | Code Scan | [Python type names in enclosing functions](scan/python-type-bindings.md) | — |
 | 2026-12-25 | Audit | [pnpm command test fixtures](audit/pnpm-fixture-layout.md) | In work |
@@ -69,7 +70,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-25 | Code Scan | [A value that an earlier line gave a page is asked about by itself](scan/page-values-set-earlier.md) | In review (PR #663) |
 | 2026-12-25 | Code Scan | [PHP reader layout](scan/php-reader-layout.md) | In work |
 | 2026-12-25 | Code Scan | [Python call and route context](scan/python-call-context.md) | In work |
-| 2026-12-25 | Code Scan | [Python reading repairs](scan/python-reading-repairs.md) | In work: slice 1 of 4 merged (PR #668) |
+| 2026-12-25 | Code Scan | [Python reading repairs](scan/python-reading-repairs.md) | In work: slices 1 and 2 merged (PR #668, #739), slice 5 in review (PR #771) |
 | 2026-12-25 | Code Scan | [Python value collection by responsibility](scan/python-value-layout.md) | In work |
 | 2026-12-25 | Code Scan | [JavaScript and Python reader files](scan/reader-file-layout.md) | In work |
 | 2026-12-25 | Code Scan | [Runner names and single-entry reports](scan/runner-ownership.md) | In work |

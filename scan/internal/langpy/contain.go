@@ -35,8 +35,9 @@ func (s *pythonSet) walkModuleScoped(step string, m *pythonModule, visit func(*s
 }
 
 // analyzeEntry follows one entry. When that fails, the entry and its complete
-// records stay, and both the entry and the report name the failure.
-func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute) {
+// records stay, and both the entry and the report name the failure. again gets the entry, with its
+// place in the report, when a second walk has something to read there.
+func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute, again func(r pythonRoute, at int)) {
 	entries := len(out.Entries)
 	s.completeUses = len(out.Uses)
 	defer func() {
@@ -52,7 +53,11 @@ func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.owner != nil && r.owner.doubt != nil {
 		r.gaps = append(r.gaps[:len(r.gaps):len(r.gaps)], *r.owner.doubt)
 	}
+	s.differs = false
 	s.analyze(out, r)
+	if s.differs && !followMethodsOff {
+		again(r, entries)
+	}
 }
 
 // failed describes a caught panic by its kind. A panic value that is no runtime

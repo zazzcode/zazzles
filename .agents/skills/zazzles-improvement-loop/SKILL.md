@@ -5,17 +5,16 @@ description: "Improve zazzles itself (Remediation Framework, Dependency Audit, C
 
 # Zazzles improvement loop
 
-This skill makes **zazzles itself** better: the Remediation Framework (installed skill, installed standards, `remediate`
-tool), Dependency Audit and Code Scan. A few sample applications go through the remediation process from start to end. They
-are only the test bench. The result is a list of recommendations, the owner's decision on each, and pull requests in
-zazzles.
+## Purpose and scope
 
-**Wrong skill?** To remediate somebody's application, upgrade its packages or repair its findings, use the
-[remediate skill](../../../agent/assets/remediate/SKILL.md) that is installed there. This skill MUST NOT be copied or
-installed into a target application, and an agent that remediates one MUST NOT read it. The installer ships only the skills
-under `agent/assets/`; do not move this one there.
-
-You are the **lead**: you talk with the owner, start the agents, check their work and keep the records.
+Coordinate a local Zazzles improvement cycle. The lead records evidence,
+gets owner decisions and tracks accepted changes through PR review.
+Sample applications supply evidence only. For work inside an application
+use its installed [remediate skill](../../../agent/assets/remediate/SKILL.md).
+Never copy or install this skill in a target application, even as reference
+material. Agents working on the application MUST NOT read it. Keep this
+skill out of `agent/assets/`. Only that directory supplies installed skills.
+The lead coordinates the agents and speaks with the owner.
 
 ## What the owner decides
 
@@ -25,7 +24,7 @@ Stop and wait at these points. Everything between them goes on without asking.
 |---|---|
 | Start | The scope below, confirmed once |
 | Each recommendation | One decision, before the next one is shown |
-| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or the last allowed review pass still finds something | A decision for that item; other items go on |
+| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or a PR reaches the review cap | A decision for that item; other items go on |
 | A paid model call, such as a judged scan | Their word for that scope, as [AGENTS.md](../../../AGENTS.md#credentials-and-live-model-calls) says |
 | Merge | The owner merges. Agents never do |
 | Next run | Their word, after the merges |
@@ -60,7 +59,7 @@ Read it before phase 1, 3 or 6. Files without a folder are in the [loop folder](
 | 4 Order | The list | Lead | `decisions.md`, all rows `open` | - |
 | 5 Discuss | One recommendation, its evidence, current `stage` | Lead and owner | Decision and record in `decisions.md` | Every recommendation |
 | 6 Build | Accepted records, builder brief | Builders | Draft pull requests in zazzles, or issues | Missing decisions; issue or not |
-| 7 Review and fix | Each draft | Its builder, independent reviewers | Review and fix comments on the pull request | Rejected findings |
+| 7 Review and fix | Each draft | Its builder, independent reviewers | Review and fix comments on the pull request | Rejected findings and the review limit |
 | 8 Finish | Reviewed drafts | Lead and builders | Verified PR states, `final-report.md` with merge order, `handover.md` | Merges |
 | 9 Run again | `handover.md`, `test-bench.md`, new zazzles commit | Lead of a new session, new agents | `comparison.md`, then a new list | Go for the next run |
 
@@ -92,22 +91,8 @@ behavior in `stage` yourself, and tell the owner for each item which evidence is
 
 ## Records
 
-One folder per loop, `.zazz/ephemeral/improvement-loop/<date the loop started>/`; a new run is a new loop. Confirm with
-`git check-ignore` that it is ignored. Stay in the folder of a list that has one; copy a list from another place into a new
-one.
-
-| File | Holds | Written by |
-|---|---|---|
-| `test-bench.md`, `final-report.md`, `handover.md`, `comparison.md` | Start commits; report of phase 8; what the next session needs; gaps of two runs | Lead |
-| `status.md` | Agreed scope, zazzles commit, phase, agents with role and model, each application's copy and notes folder, pull requests | Lead |
-| `run-brief.md`, `builder-brief.md` | The briefs | Lead |
-| `<application>/gaps.md`, `<application>/report.md` | Gaps and result of one application | Its agent |
-| `<application>/review.md`, `<application>/evaluation.md` | Independent review; missed and false Code Scan findings | Reviewer; evaluator |
-| `skill-check.md` | What each agent did from the installed skill alone. No agent of a run sees it | Lead |
-| `recommendations.md`, `decisions.md` | The numbered list; order, decision table, agreed wording | Lead |
-
-Copy the folder to another worktree of the repository before this one is removed. For a move to another session use the
-[handoff](../handoff/SKILL.md) skill.
+Use the [record list and storage checks](references/records.md) when starting,
+resuming or handing off a loop. Keep one ignored folder per run.
 
 ## Phases in detail
 
@@ -188,7 +173,7 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 The builder leads [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) for each draft. Finish the passes before
 stacking the next PR. Pause at Ready for phase 8. You create issues for extensions and take
-rejected findings or open findings at the pass limit to the owner.
+rejected findings and every review-limit checkpoint to the owner, even on a clean pass.
 
 ### 8. Finish
 

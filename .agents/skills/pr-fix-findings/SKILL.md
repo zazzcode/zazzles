@@ -5,9 +5,14 @@ description: "Verify, fix or challenge existing PR feedback as the author or a n
 
 # Fix the findings of a review
 
-## Purpose
+## Purpose and scope
 
-Use this skill as the author or another agent outside the review team.
+Verify the review. Post one outcome comment per pass linking the original
+review and covering every finding ID. Link a separate challenge comment
+for disputed items that need the owner's decision.
+The author or a non-reviewer can fix, choose an alternative or challenge
+with evidence. Never review your own repair or decide a disputed rejection.
+
 If you reviewed this PR independently, including either axis of any pass,
 stop and return it to the lead for reassignment. This applies even when
 asked directly to fix it. An author's self-check stays advisory.
@@ -110,7 +115,7 @@ upward by merging and reruns affected gates. Never force-push.
    fixes and post the challenge comment with each item marked as awaiting the owner's decision.
 7. **Publish.** Re-verify the branch, the Git identity and authentication. Then push the head
    branch only. Edit the PR title or body when a finding is about them.
-8. **Reply on the PR.** Post a new outcome comment linking the untouched review.
+8. **Reply on the PR.** Post one new outcome comment linking the untouched review.
    Name the fixer, model, reviewed head and resulting head. For each ID include
    size, location, disposition, evidence and commit if changed. Explain any
    alternative and any sand left in place. The lead files required extension

@@ -5,9 +5,14 @@ description: "Create or update an initiative index when several deliverables sha
 
 # Build an initiative
 
-Use this workflow to help someone see the whole effort and find the right assignment.
-Start with the project's contract and planning standards. A sufficient issue or one
-independent specification needs no initiative. Use `spec-builder` for a single spec.
+## Purpose and scope
+
+Create or update the index for several deliverables with one shared
+outcome. Map their owners, plan, contracts and evidence. Leave sequencing
+to the implementation plan and detailed acceptance to each specification.
+Skip the initiative for a sufficient issue or one independent spec.
+Start with the local contract and planning standards.
+Use `spec-builder` when a single specification suffices.
 
 ## Define the outcome
 

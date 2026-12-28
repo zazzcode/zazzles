@@ -5,10 +5,12 @@ description: "Plan, implement, verify, or maintain dependent pull requests in on
 
 # GitHub stacked pull requests
 
-Use Git and authenticated GitHub CLI with the receiving project's PR rules.
-Use a single branch and draft for a single review unit. Follow the approved
-review order, publication permissions and readiness process. Human approval
-and merge remain separate.
+## Purpose and scope
+
+Manage dependent draft PRs in one assigned worktree. Verify order,
+parent branches and publication. Use a single branch for a single review
+unit. Follow local permissions and readiness rules. This skill grants no
+approval, promotion or merge authority. Use Git and authenticated GitHub CLI.
 
 This skill adapts the [Zazz upstream gh-stack skill](https://github.com/zazzcode/zazz-skills/tree/b97bfc7165f5d45e35bd93176f8df2299e58cd33/.agents/skills/gh-stack).
 

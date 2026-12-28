@@ -76,7 +76,12 @@ func TestJavaFixedValues(t *testing.T) {
 		{"literals in other bases", `int #1 = 0x1_0 + 010 + 0b11;`, `#1 == 27`, yes},
 		{"character arithmetic", `char #1 = 'C';`, `#1 - 'A' == 2`, yes},
 		{"octal escape", `char #1 = '\101';`, `#1 == 'A'`, yes},
-		{"Unicode escape", `char #1 = '\u0041';`, `#1 == 65`, open},
+		{"Unicode escape in a character", `char #1 = '\u0041';`, `#1 == 65`, open},
+		{"Unicode escape in a string", `int #1 = 1; String #2 = "caf\u00e9";`, `#1 > 5`, open},
+		{"Unicode escape in a comment that ends it", "int #1 = 1; // \\u000a #1 = 9;\n", `#1 > 5`, open},
+		{"Unicode escape in a comment block", `int #1 = 1; /* \u002a/ #1 = 9; /* */`, `#1 > 5`, open},
+		{"Unicode escape in a comment and a test on a literal", `/* \u0041 */`, `!false`, open},
+		{"other escapes", `int #1 = 1; String #2 = "\t\\ u0041";`, `#1 > 5`, no},
 		{"truth value", `boolean #1 = true; boolean #2 = !#1 | false;`, `#2`, no},
 		{"negated test", `boolean #1 = false;`, `!#1`, "inner yes"},
 		{"conditional expression in a value", `int #1 = 3; int #2 = #1 > 2 ? 10 : 20;`, `#2 == 10`, "value yes"},
@@ -238,7 +243,13 @@ func TestJavaFixedValues(t *testing.T) {
 		{"no equal label and no default", `int #1 = 5; #4 = #5; switch (#1) { case 1: #4 = "y"; break; case 2: #4 = "z"; } $(#4);`, 1, []string{"#1"}},
 		{"default in front of the equal label", `int #1 = 2; switch (#1) { default: $(#5); break; case 2: port.go(); }`, 0, []string{"#1"}},
 		{"only a default arm", `int #1 = 2; switch (#1) { default: $(#5); }`, 1, nil},
-		{"unknown label beside the equal one", `int #1 = 3; switch (#1) { case LIMIT: $(#5); break; case 3: port.go(); }`, 0, []string{"#1"}},
+		{"unknown label beside the equal one", `int #1 = 3; switch (#1) { case LIMIT: $(#5); break; case 3: port.go(); }`, 1, []string{"#1"}},
+		{"unknown label below the equal one", `int #1 = 3; switch (#1) { case 3 -> port.go(); case LIMIT -> { $(#5); } case 4 -> port.go(); }`, 1, []string{"#1"}},
+		{"guarded pattern above the equal label", `String #1 = "y"; switch (#1) { case CharSequence #2 when #2.length() > 0 -> { $(#5); } case "y" -> port.go(); default -> port.go(); }`, 1, []string{"#1"}},
+		{"equal label below a guarded pattern", `String #1 = "y"; #4 = switch (#1) { case String #2 when port.x(#2) -> "z"; case "y" -> #5; default -> "z"; }; $(#4);`, 1, []string{"#1"}},
+		{"default arm below a guarded pattern and the equal label", `String #1 = "y"; switch (#1) { case String #2 when port.x(#2): break; case "y": break; default: $(#5); }`, 0, []string{"#1"}},
+		{"guarded pattern above the equal label in groups", `String #1 = "y"; #4 = #5; switch (#1) { case Object #2 when port.x(#2): break; case "y": #4 = "z"; } $(#4);`, 1, []string{"#1"}},
+		{"nothing closed", `String #1 = "y"; switch (#1) { case String #2 when port.x(#2) -> { $(#5); } case "y", default -> port.go(); }`, 1, nil},
 		{"unknown label without an equal one", `int #1 = 3; switch (#1) { case LIMIT: $(#5); break; case 4: port.go(); }`, 1, []string{"#1"}},
 		{"pattern of a case", `String #1 = "y"; switch (#1) { case "x" -> port.go(); case String #2 when port.x() -> { $(#5); } default -> port.go(); }`, 1, []string{"#1"}},
 		{"name declared in a group that is not entered", `int #1 = 2; switch (#1) { case 1: String #2 = "y"; break; case 2: #2 = #5; $(#2); }`, 1, []string{"#1"}},
@@ -289,6 +300,19 @@ func TestJavaFixedValuesFailure(t *testing.T) {
 	}
 	if len(r.Uses) != 1 || !slices.Equal(got, []string{"java_value_walk_failed", "size > 5"}) {
 		t.Errorf("%d records, gaps %q", len(r.Uses), got)
+	}
+}
+
+// An escape in the name of a variable is a syntax error for the grammar, so nothing
+// of the file is read and nothing is settled.
+func TestJavaFixedValuesEscapedName(t *testing.T) {
+	r, _, err := RunWithRegistrations(inventory(t, httpImports+`@RestController class C {
+ @GetMapping("/a") public void show(@RequestParam("a") String a) { int size = 1; s\u0069ze = 9; if (size > 5) { port.mark("SELECT * FROM t WHERE x = ?", a); } } }`), "C.java")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Uses) != 0 || len(r.Gaps) != 1 || r.Gaps[0].Kind != "java_syntax_error" {
+		t.Errorf("%d records, gaps %v", len(r.Uses), r.Gaps)
 	}
 }
 

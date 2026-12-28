@@ -1,6 +1,7 @@
 package langjava
 
 import (
+	"bytes"
 	"fmt"
 	"maps"
 	"runtime"
@@ -26,6 +27,9 @@ type valueWalk struct {
 	unread []analysis.Gap
 	// The reads from the request object, by position.
 	reads map[uint]*analysis.Evidence
+	// The file has a Unicode escape. Java replaces it before it reads anything else,
+	// so one in a comment can hide an assignment. No value is fixed then.
+	escapes bool
 }
 
 // written keeps one record for a call and one gap of a kind for a place, also
@@ -106,11 +110,12 @@ func (s *source) followValues(out *analysis.AnalysisReport, handlers []valueHand
 	for _, g := range gaps {
 		before.gaps[gapPlace{g.Kind, g.At}] = true
 	}
+	escapes := bytes.Contains(s.raw, []byte(`\u`))
 	for _, h := range handlers {
 		if s.remaining < 0 {
 			return
 		}
-		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before, reads: map[uint]*analysis.Evidence{}})
+		s.followHandler(&valueWalk{src: s, out: out, ctx: h.ctx, handler: h.method, written: before, reads: map[uint]*analysis.Evidence{}, escapes: escapes})
 	}
 }
 

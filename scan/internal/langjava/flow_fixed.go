@@ -114,7 +114,7 @@ func (c fixed) isFalse() bool { return c == truth(false) }
 // them. It changes nothing, so it can be asked anywhere. An expression with an
 // effect, a call or a field has no fixed value.
 func (f *flow) constant(n *sitter.Node) fixed {
-	if n == nil || !f.spend(1) {
+	if n == nil || f.escapes || !f.spend(1) {
 		return fixed{}
 	}
 	switch n.Kind() {
@@ -179,8 +179,7 @@ func integerLiteral(text string) fixed {
 var literalEscapes = map[byte]byte{'b': '\b', 't': '\t', 'n': '\n', 'f': '\f', 'r': '\r', 's': ' ', '"': '"', '\'': '\'', '\\': '\\'}
 
 // literalText gives the characters of a string or character literal. It does not
-// read a text block, a Unicode escape, which Java replaces before it sees the
-// literal, or a character that takes two units of 16 bits.
+// read a text block or a character that takes two units of 16 bits.
 func literalText(raw string) (string, bool) {
 	if strings.HasPrefix(raw, `"""`) {
 		return "", false
@@ -427,43 +426,40 @@ func (f *flow) variable(target *sitter.Node) string {
 }
 
 // entries says which groups the selector of a switch can enter directly, and
-// whether a way leads past all of them. Java lets a value stand in one label only,
-// so an equal label ends the search. Without one, the default arm and each label
-// whose value is not known stay open.
+// whether a way leads past all of them. A label whose value is not known stays open,
+// also beside an equal one: a pattern with a guard can stand above it and take the
+// value first. An equal label closes the default arm and the way past.
 func (f *flow) entries(selector *sitter.Node, groups []*sitter.Node) (direct []bool, past bool) {
-	direct, past = make([]bool, len(groups)), true
+	direct = make([]bool, len(groups))
 	chosen := f.constant(selector)
-	equal := -1
+	found, fallback := false, -1
 	for i, group := range groups {
 		for _, label := range codeChildren(group) {
 			if label.Kind() != "switch_label" {
 				continue
 			}
 			if f.defaultLabel(label) {
-				direct[i], past = true, false
+				fallback = i
+				continue
 			}
 			for _, part := range codeChildren(label) {
 				value := f.constant(part)
-				if !chosen.known || !value.known {
-					direct[i] = true
-				} else if equal < 0 && chosen.equals(value) {
-					equal = i
-				}
+				equal := chosen.known && value.known && chosen.equals(value)
+				found = found || equal
+				direct[i] = direct[i] || equal || !chosen.known || !value.known
 			}
 		}
 	}
-	closed := equal >= 0 && past
-	if equal >= 0 {
-		direct, past = make([]bool, len(groups)), false
-		direct[equal] = true
+	if fallback >= 0 && !found {
+		direct[fallback] = true
 	}
-	if closed || slices.Contains(direct, false) {
+	if found && fallback < 0 || slices.Contains(direct, false) {
 		for selector.Kind() == "parenthesized_expression" {
 			selector = codeChildren(selector)[0]
 		}
 		f.noteSettled(selector)
 	}
-	return direct, past
+	return direct, fallback < 0 && !found
 }
 
 // equals compares a selector with a label, which can be of a narrower type.

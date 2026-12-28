@@ -118,6 +118,10 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
    cannot reach it, and a lambda or inner class can read it only when nothing assigns it again (JLS 4.12.4,
    8.1.3). All three forms are in the text of the method. The values themselves are immutable. This is a
    property of the language, not a list of observed code.
+   - **The text must be what the compiler reads.** Java turns a Unicode escape into its character before it reads
+     anything else, also inside a comment: `// \u000a n = 5;` is an assignment. The walk does not do that
+     translation. So in a file that has a backslash followed by `u` anywhere, no name is ever fixed and no test
+     is settled. BenchmarkJava-test has no such file; WebGoat-test and VulnerableApp-test have two together.
    - A name has a kind only when its declared type is one of the eight above, written as the keyword, `String`
      or `java.lang.String`. `var`, `Object`, `Integer`, `CharSequence` and an array give none: the name is
      never fixed. Each assignment converts to the declared type as Java does (`byte b = (byte) 200` is -56;
@@ -143,8 +147,10 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
    - Two strings are never compared with `==` or `!=`: that asks whether they are one object, and
      `s += "b"` makes a new one. `+` on strings is settled, with the text form that the language gives
      `int`, `long`, `char` and `boolean`.
-   - A text block, a literal with a Unicode escape (`\u0041`, which Java reads before the literal) and a
-     character outside the 16 bits give no value.
+   - A text block and a literal, character or string, with a character outside the 16 bits give no value.
+     A Unicode escape never reaches `constant`, by Decision 2.
+   - A comparison that is only stored (`boolean b = n > 5;`) decides no branch and gets no note of
+     Decision 11. A later `if (b)` does.
    - *Gives up:* `int j = i++;` is not fixed, because the right side has an effect. Measured on one hand-made
      case; the record stays.
 4. **A test with a fixed answer ends the other state.** The walk already evaluates every test in one function,
@@ -154,10 +160,14 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
    `while`, `for` and `do` follow without a line of their own. One repair comes with it: a conditional
    expression joins only the arms that can run.
 5. **`switch`.** When the selector is fixed, a group is entered directly only if one of its labels has the same
-   value. Java allows a value in one label only (JLS 14.11.1), so the first equal label ends the search. When
-   no label is equal, the default arm and every group with a label that is not fixed (an enum name, a
-   pattern, a guard) stay open, and so does the way past a `switch` without a default arm. A group that is not
-   entered directly is still walked when the group above falls through into it.
+   value or is not fixed (an enum name, a pattern, a guard). Java allows a value in one label only
+   (JLS 14.11.1). When no label is equal, the default arm stays open, and so does the way past a `switch`
+   without a default arm. A group that is not entered directly is still walked when the group above falls
+   through into it.
+   - A label that is not fixed stays open also beside an equal label. Java 25 compiles
+     `case CharSequence t when t.length() > 0 -> 1; case "x" -> 2;` and gives 1 for `"x"`: a guarded pattern
+     above the equal label takes the value first. Checked in the container of acceptance step 2.
+   - The note of Decision 11 is written only when the `switch` closes a way.
 6. **Loops.** A loop body is walked once, for every round. Before the walk of a loop, each name that the loop
    assigns anywhere in its text (test, body, update, nested code) loses its fixed value. Decision 2 is why
    the text is enough. A name that the loop does not assign keeps its value, so `while (flag)` with a fixed
@@ -289,8 +299,8 @@ collections; the other languages; the questions to the decision model; any saved
    - *Record stays:* `"x".equals("x")` and `"ABC".charAt(2)` as a test or selector (Decision 7); a name set in a `try` before a call that can throw; `2147483647 + 1 > 0`; division by
      zero; `a == b` on two strings; `(byte) 200 > 0`; a `switch` that falls from the equal label into the group
      with the input; a `switch` without default and without an equal label; a number changed in a loop; two
-     boxed `Integer`; a field in the test; a name set again from a call; a Unicode escape; the input in the
-     arm of `?:` that runs.
+     boxed `Integer`; a field in the test; a name set again from a call; a Unicode escape anywhere in the file, also in a comment; a guarded pattern above the
+     equal label of a `switch`; the input in the arm of `?:` that runs.
    - *No record:* the same sum as `long`; `c += 1` on a `char`; a default arm that is not
      selected; `i > 5 && (bar = param) != null` with `i = 1`; `1 << 33 == 2`; a fixed argument of an entered
      private method; a lambda that reads a fixed name; the arm of `?:` that cannot run.
@@ -306,14 +316,20 @@ collections; the other languages; the questions to the decision model; any saved
      that is already on the owner's machine (Temurin OpenJDK 25.0.2), run with `--network none` and only a scratch folder
      mounted. No image is pulled and nothing is installed. The language defines these operators alike in every version.
    - The rows are chosen by the program from fixed lists of edge values and all pairs of them, not by the code under test.
-3. **Nothing lost.** Every existing test passes unchanged, except the five files of the generator. A report is
+3. **Nothing lost.** Every existing test passes unchanged, except the five files of the generator and five rows
+   of `TestJavaValueWalk` in `flow_test.go`. Those rows compare the whole list of gaps and hold a settled test,
+   so each gets its note of Decision 11 added and nothing else changes: `break` (`true`), `change in the update`
+   (`i < 3`, where `i` never changes), `negated pattern before an endless loop` (`true`),
+   `negated pattern before an endless do` (`true`) and `negated pattern before a break of an outer label in a
+   loop` (`true`, twice). The owner's approval of that edit is asked on the pull request. A report is
    compared with the report of the parent build on the same sample commit. VulnerableApp-test: byte-identical.
    WebGoat-test: identical once the entries of kind `java_branch_not_walked` are taken out of `gaps`; report
    their number and places (prototype: one settled test, `challenge1/Assignment1.java:37`).
 4. **Score.** BenchmarkJava-test, category `sqli`: at least 196 weak cases with a record and no sink of a weak
    case lost; report the safe cases by shape and place as in the table above (prototype: 57). No case of another category has an SQL record. Entries unchanged (5,486).
    Report the gaps by kind against the base; fewer `java_call_unread`, `java_loop_unresolved` and `work_limit` are expected
-   through records that are no longer made, and `java_branch_not_walked` is new.
+   through records that are no longer made, and `java_branch_not_walked` is new. A record that stays can lose the
+   limit `java_sql_text_unread`, when the branch that is no longer walked was the only one with other text.
 5. **Readers.** For each sample a saved run passes `--validate-run` and the Agent's `remediate scan-inspect`.
 6. **Gates.** `gofmt -l agent scan internal` prints nothing; `go vet ./...`; `go test -count=1 ./...`;
    `go test ./tools/docguard`; `go run ./tools/mdlint -base <parent>`; `go run ./tools/prsize -base <parent>`.
@@ -372,3 +388,10 @@ Decision 11.
 Decision 11 is saved and that it joins no record; the consequence for the WebGoat-test comparison in acceptance step 3,
 which the prototype could not show because it wrote no note; the record of the deferred capability for the other
 languages; halt conditions; the results file under `testdata/`.
+
+2026-12-27. After the first build (implementer: Opus). Decision 5: a label that is not fixed stays open beside an equal
+label, because Java 25 lets a guarded pattern stand above it (compiled and run in the container). Decision 2: no fixed
+value in a file with a Unicode escape, because an escape in a comment can hide an assignment; this replaces the rule
+for an escape in a literal. Decision 3: a stored comparison gets no note. Acceptance step 3: five existing rows of
+`TestJavaValueWalk` get their note, because Decision 11 has no exception; the step said "unchanged" before the note
+existed. Acceptance step 4: a kept record can lose `java_sql_text_unread`.

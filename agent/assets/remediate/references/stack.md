@@ -211,13 +211,17 @@ name the branches in the overview, which is then your
 Record parent links, remaining findings, commands and results. Keep every PR in draft.
 Before requesting independent review, rerun `remediate stack` on the final
 heads and repeat the reflection for any head that changed.
-Finish writing the evidence before the review starts. Request independent agent
-review of the exact diff and evidence. Save each review report as the reviewer
-returned it, before you act on it, with the run records. Note the reviewer's
-model, the round and the exact revision reviewed. Call a design or a draft
-reviewed only when a saved report passes that revision. A later change needs a
-new check. Address findings, rerun affected checks and obtain passing re-review on the final
-head.
+Finish writing the evidence before the review starts. For each round, assign a fresh
+independent agent who has never written, fixed or reviewed this pull request. Ask that
+agent to review the exact diff and evidence. Reviewers report findings only. They must
+never make fixes on this pull request, even in later rounds.
+
+Save each review report as the reviewer returned it, before acting on it, with the run
+records. Note the reviewer's model, the round and the exact revision reviewed. The author
+or a new agent who has never reviewed this pull request makes any fixes and reruns the
+affected checks. Have a fresh reviewer check the fixes and the full change. Call a design
+or draft reviewed only when a saved report passes the final revision. A later change
+needs a new check.
 
 Four review rounds for one draft are the limit. When the second still finds problems, you
 may [call in a stronger model](recovery.md#call-in-a-stronger-model). When the fourth does,

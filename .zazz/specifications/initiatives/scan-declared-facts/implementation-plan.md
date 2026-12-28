@@ -91,10 +91,13 @@ positive.
 | 09 | None. It is the measurement | The baseline of eight samples, the census of unread callees, and the first sample fixtures |
 | 10 | Records leave Protected where a local, a parameter or a destructured name hides a trusted name in JavaScript | True positives: the rows of [#808](https://github.com/zazzcode/zazzles/issues/808). Expected, not measured: the samples may have none |
 | 11 | Toward Protected: records whose gap names a builtin of JavaScript that the check allows a row for. Away: a package without a locked, checked version | The first reduction of false positives outside Twig. The census names the candidates: 15 records for `Number`, 11 for `JSON.parse`, on two samples (measured on saved reports) |
-| 12, 13 | New records, and `raw` in place of `unknown` or `encoded` | True positives: [#801](https://github.com/zazzcode/zazzles/issues/801), [#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300). Expected |
+| 12, 13 | New records from 13, and from 12 `raw` or `unknown` in place of a wrong `encoded`. Each new record is at most one more paid request for each scan, and it is a finding only where the model confirms it | True positives: [#801](https://github.com/zazzcode/zazzles/issues/801), [#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300). Expected |
 | 14, 15 | Mostly none: the roots that a framework enforces credit today. Away from Protected without locked versions | The credits of today get a proof and a check. Expected |
 | 16 | Records leave Protected where a name `path` is no module | True positives: two rows of #808. Expected |
 | 17 | Toward Protected, for the names that the census ranks highest and that no deliverable above took | The reduction of false positives that the census can show. Its size is not known before 09 |
+
+The index has the same account by kind of gain, with its sources: [where it will improve
+findings](index.md#where-it-will-improve-findings).
 
 **Said plainly, with what was measured on 2026-12-28.** Moving a name that a reader credits today
 into a row changes no finding. The metrics move in three ways only: a new row for a name that

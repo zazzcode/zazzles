@@ -50,6 +50,67 @@ The same lookup later serves `htmlspecialchars` in PHP, `escape-html` in JavaScr
 | A person who adds support for a library | A few lines of data and a check, in place of reader code. A generated page lists every row for a person who does not read Go |
 | A reviewer | One list of every place that credits today without a proof. Its first part is closed. Its second part, for what no kind of the table can hold, grows only with a justified specification |
 
+## Where it will improve findings
+
+The owner asked for this account on 2026-12-28. Each point says what is known, how it is known, and
+how the [baseline of deliverable 09](implementation-plan.md#findings-metrics) measures it.
+
+- **Wrongly Protected weaknesses. This is the strongest case.** Today the scanner credits
+  protections by the spelling of a name.
+  - A function of the project that is called `htmlspecialchars` gets the credit of the builtin
+    ([#809](https://github.com/zazzcode/zazzles/issues/809)).
+  - `md5($x, true)` and `strip_tags($x, '<a>')` are credited as safe
+    ([#861](https://github.com/zazzcode/zazzles/issues/861), [#860](https://github.com/zazzcode/zazzles/issues/860)).
+    This was read in the code and run with the builtin. It was not reproduced by a scan.
+  - Until [#788](https://github.com/zazzcode/zazzles/pull/788) merged on 2026-12-28, `stage`
+    credited all 15 escaped Twig fields of vuln-symfony without knowing where they stand. Today it
+    credits none of them, and the seven Twig names still credit by their spelling on other pages.
+  - A value from code that was not read can pass an escaping output, such as a helper that returns
+    a `SafeString`, and the field is credited as escaped
+    ([#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819),
+    [#300](https://github.com/zazzcode/zazzles/issues/300)). The record exists. Its credit is wrong.
+  - The reviews of this plan and its contracts on 2026-12-28 found more places that credit by a
+    name and that no list had: `get_param_as_bool` in `scan/internal/langpy/calls.go`, `digitGuard`
+    with `phpDigitPatterns` in `scan/internal/langphp/sql_digit_guard.go`, `accountCall` in
+    `scan/internal/langphp/recovery_delivery.go`, the arms for `fopen`, `readfile`, `file` and
+    `unlink` in `scan/internal/langphp/calls.go`, and `apply` in
+    `scan/internal/langphp/twig_functions.go` for the seven Twig names. They were read or probed.
+    None was scanned on a sample. Deliverable 02 lists each one.
+
+  Each of these can hide a real weakness as Protected. **How 09 measures it:** the records that
+  leave Protected at each checkpoint, each with its reason, and, with a judged scan, the known
+  weaknesses of a key that are Protected before and after.
+- **Missed records.** The adding kinds give records that do not exist today, such as a template
+  that is rendered from text in code ([#801](https://github.com/zazzcode/zazzles/issues/801)).
+  **How 09 measures it:** the new records at a checkpoint, by `TestCompareApplications`. A weakness
+  that has no record cannot be counted from a report: only an answer key shows that it is missed.
+- **Noise from unknown library calls, with a qualification.** #300 measured one thing: when a
+  value from unread code is kept `unknown`, the Django sample goes from 122 to 212 records, and
+  the 90 more are Review records, mostly from calls of the object-relational mapper. So the safe
+  rule costs noise, and rows for what those calls do can take it back. But a first
+  [census](implementation-plan.md#the-gap-census) of the saved reports of seven samples names
+  none of the libraries that the proposal identified in a gap: the readers credit them already.
+  The candidates that it does name are builtins such as `Number`, `JSON.parse` and `urldecode`,
+  and the mapper calls of Django. **How 09 measures it:** the census, before and after, as records
+  for each unread callee.
+- **More requests to the decision model, and more findings only where the weakness is real.** The
+  owner's thought: "missed records will send more requests to the judge so ideally that would
+  result in more findings".
+  - **A new record is judged.** Every record whose status an answer can change is sent, and a
+    scan has no cap ([records that are not sent](../../../architecture/decisions.md#records-that-are-not-sent),
+    [judge every finding](../../../standards/scan-design.md#judge-every-finding)). Equal records
+    are judged once (`EquivalenceSignature` in `scan/internal/judge/equivalence.go`). So each new
+    record of an adding kind is at most one more paid request for each scan.
+  - **A record whose credit is withdrawn** is the same record with other evidence. It is one more
+    request only where a scanner rule had settled it without one. Its status can change either way.
+  - **A request is not a finding.** Only a Confirmed vulnerability, a Confirmed data exposure and
+    a Poor practice are findings ([the statuses](../../../architecture/decisions.md#the-statuses)).
+    A new record becomes one only when the policy concludes it from the model's answer and no
+    blocking gap is left. Otherwise it is one more record in Review.
+  - So more records give more findings where the code is weak and the model confirms it, and more
+    Review records where it is not. **How 09 measures it:** offline, the number of records that a
+    scan would send. With a judged scan, the Confirmed records against the key.
+
 ## The goal is a measured change of the findings
 
 The owner widened the deliverable on 2026-12-28: the first libraries of JavaScript and TypeScript,

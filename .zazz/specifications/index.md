@@ -40,6 +40,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-26 | Code Scan | [Java multipart upload writes](scan/java-upload.md) | Planned |
 | 2026-12-26 | Code Scan | [Java declared field validation](scan/java-validation.md) | Planned |
 | 2026-12-26 | Code Scan | [Java reflected HTML output](scan/java-xss.md) | Planned |
+| 2026-12-26 | Code Scan | [Python Flask configuration roots](scan/python-config-roots.md) | In review (PR #781) |
 | 2026-12-26 | Code Scan | [Python scope of decorator paths](scan/python-decorator-paths.md) | — |
 | 2026-12-26 | Code Scan | [Python cost of repeated enclosing lookups](scan/python-enclosing-cost.md) | — |
 | 2026-12-26 | Code Scan | [Python inline template arguments](scan/python-inline-arguments.md) | In review (PR #779) |

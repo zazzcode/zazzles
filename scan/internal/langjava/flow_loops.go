@@ -141,10 +141,8 @@ func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) {
 	body.scope(n.ChildByFieldName("body"))
 	again := *body
 	body.merge(n, append(leave.continues, &again)...)
-	if !body.ended {
-		for _, update := range updates {
-			body.discard(&update)
-		}
+	for _, update := range updates {
+		body.discard(&update)
 	}
 	if n.Kind() == "do_statement" {
 		// The body ran before the test, whatever the answer is.

@@ -74,7 +74,7 @@ func TestJavaConstantResults(t *testing.T) {
 		}
 		m := codeChildren(codeChildren(tree.RootNode())[0].ChildByFieldName("body"))[0]
 		w := &valueWalk{src: s, out: &analysis.AnalysisReport{}, written: &written{uses: map[string]bool{}, gaps: map[gapPlace]bool{}}}
-		f := &flow{valueWalk: w, env: map[string]*value{}}
+		f := &flow{valueWalk: w, account: newAccount(&method{class: &class{src: s}, body: m.ChildByFieldName("body")}), env: map[string]*value{}}
 		var got fixed
 		if nodes := codeChildren(m.ChildByFieldName("body")); statements {
 			for _, n := range nodes {

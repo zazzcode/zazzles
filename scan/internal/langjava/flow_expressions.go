@@ -12,7 +12,7 @@ import (
 // discard evaluates an expression whose value goes nowhere, such as a statement
 // or a condition. A call that is not read then leaves no value to mark.
 func (f *flow) discard(n *sitter.Node) {
-	if n == nil || f.ended || !f.spend(1) {
+	if n == nil || f.leaveOut(n) || !f.spend(1) {
 		return
 	}
 	switch n.Kind() {
@@ -103,7 +103,7 @@ func (f *flow) arms(n *sitter.Node, walk func(*flow, *sitter.Node)) {
 // eval gives the value of any expression. One that it does not know holds what
 // its parts hold.
 func (f *flow) eval(n *sitter.Node) value {
-	if n == nil || f.ended || !f.spend(1) {
+	if n == nil || f.leaveOut(n) || !f.spend(1) {
 		return value{}
 	}
 	switch n.Kind() {
@@ -247,7 +247,7 @@ func (f *flow) update(n *sitter.Node) value {
 	}
 	given := binary(operator, f.constant(child), integer(fixedInt, 1))
 	v := f.number(n, f.eval(child))
-	if name := f.variable(child); name != "" {
+	if name := f.src.variable(child); name != "" {
 		f.assign(n, name, f.step(v, "assignment", n), given)
 	}
 	return v
@@ -297,7 +297,7 @@ func (f *flow) binary(n *sitter.Node) value {
 
 func (f *flow) assignment(n *sitter.Node) value {
 	left := n.ChildByFieldName("left")
-	name := f.variable(left)
+	name := f.src.variable(left)
 	var before value
 	if name == "" {
 		before = f.eval(left)
@@ -343,10 +343,13 @@ func (f *flow) lambda(n *sitter.Node) value {
 			inner.declare(p, value{})
 		}
 	}
-	if body := n.ChildByFieldName("body"); body.Kind() == "block" {
-		inner.scope(body)
-	} else {
-		returns = append(returns, inner.eval(body))
-	}
+	body := n.ChildByFieldName("body")
+	f.account.discarded(body, func() {
+		if body.Kind() == "block" {
+			inner.scope(body)
+		} else {
+			returns = append(returns, inner.eval(body))
+		}
+	})
 	return f.unreadExpression(n, returns...)
 }

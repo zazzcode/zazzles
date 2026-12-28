@@ -119,7 +119,8 @@ func (f *flow) constant(n *sitter.Node) fixed {
 	}
 	switch n.Kind() {
 	case "identifier":
-		if held := f.env[f.src.text(n)]; held != nil && held.fixed.known {
+		name := f.src.text(n)
+		if held := f.env[name]; held != nil && held.fixed.known && f.account.trusts(name, n.StartByte()) {
 			return held.fixed
 		}
 	case "true", "false":
@@ -385,44 +386,24 @@ func (f *flow) settle(test *sitter.Node, yes, no *flow) {
 // noteSettled leaves a note where code is not walked because it cannot run. It is no
 // limit of a record: the code that runs is read as before.
 func (f *flow) noteSettled(test *sitter.Node) {
-	f.gap("java_branch_not_walked", test, "Java test has a fixed answer in the source. The branch that cannot run is not walked.")
+	f.gap("java_branch_not_walked", test, "On a way to this Java test its answer is fixed in the source. The branch that cannot run on that way is not walked.")
 }
 
-// forget drops what is known of every name that the parts of a loop assign. The
-// one walk of the loop stands for all its rounds. Java changes a local variable in
-// no other way: it has no address, and a lambda or an inner class can read it only
-// when nothing assigns it again.
+// forget drops what is known of every name that a part of a loop assigns. The one
+// walk of the loop stands for all its rounds.
 func (f *flow) forget(part *sitter.Node) {
-	if part == nil || !f.spend(1) {
+	if part == nil {
 		return
 	}
-	name := ""
-	switch part.Kind() {
-	case "assignment_expression":
-		name = f.variable(part.ChildByFieldName("left"))
-	case "update_expression":
-		name = f.variable(codeChildren(part)[0])
+	first, last := f.account.in(part)
+	f.spend(last - first)
+	for _, s := range f.account.all[first:last] {
+		if held := f.env[s.name]; held != nil && held.fixed.known {
+			v := *held
+			v.fixed = fixed{kind: held.fixed.kind}
+			f.env[s.name] = &v
+		}
 	}
-	if held := f.env[name]; held != nil && held.fixed.known {
-		v := *held
-		v.fixed = fixed{kind: held.fixed.kind}
-		f.env[name] = &v
-	}
-	for _, child := range codeChildren(part) {
-		f.forget(child)
-	}
-}
-
-// variable is the name that an assignment changes. Another target has none: it is
-// a field or an element.
-func (f *flow) variable(target *sitter.Node) string {
-	for target.Kind() == "parenthesized_expression" {
-		target = codeChildren(target)[0]
-	}
-	if target.Kind() != "identifier" {
-		return ""
-	}
-	return f.src.text(target)
 }
 
 // entries says which groups the selector of a switch can enter directly, and

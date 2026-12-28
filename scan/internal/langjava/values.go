@@ -30,7 +30,7 @@ type value struct {
 	texts []heldText
 	gaps  []analysis.Gap
 	// What a name holds on every run. An expression that reads the name gives a
-	// value without it. Only an argument has one on its way to a parameter.
+	// value without it.
 	fixed fixed
 }
 

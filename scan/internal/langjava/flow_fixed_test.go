@@ -33,6 +33,9 @@ func checkFixed(t *testing.T, body string, records int, notes []string) {
 		for _, g := range r.Gaps {
 			if g.Kind == fixedNote {
 				at = append(at, src[g.At.StartByte:g.At.EndByte])
+				if !strings.HasPrefix(g.Detail, "On a way to this Java test its answer is fixed") {
+					t.Error(g.Detail)
+				}
 			}
 			if g.Kind == "java_value_walk_failed" || g.Kind == "java_syntax_error" {
 				t.Errorf("%s\n%s", src, g.Detail)
@@ -256,14 +259,43 @@ func TestJavaFixedValues(t *testing.T) {
 		{"number declared in a group that is not entered", `int #1 = 2; switch (#1) { case 1: int #2 = 9, #3; break; case 2: #3 = 1; if (#3 > 5) { $(#5); } }`, 0, []string{"#1", "#3 > 5"}},
 		{"name declared after a settled end", `boolean #1 = true; switch (port.n()) { case 1: if (#1) break; String #2 = "y"; case 2: #2 = #5; $(#2); }`, 1, []string{"#1"}},
 
-		{"argument of a private method", `use(3, #5); } private void use(int size, String x) { if (size > 5) { $(x); }`, 0, []string{"size > 5"}},
-		{"argument that is converted", `use('A', #5); } private void use(long size, String x) { if (size == 65) { $(x); }`, 1, []string{"size == 65"}},
-		{"argument of another type", `use(3, #5); } private void use(Integer size, String x) { if (size > 5) { $(x); }`, 1, nil},
-		{"arguments of two calls", `use(3, #5); use(8, #5); } private void use(int size, String x) { if (size > 5) { $(x); }`, 1, []string{"size > 5"}},
-		{"argument that a later one changes", `int #1 = 9; use(#1, #1 = 1, #5); } private void use(int size, int other, String x) { if (size > 5) { $(x); }`, 1, []string{"size > 5"}},
-		{"argument that is not known", `use(port.n(), #5); } private void use(int size, String x) { if (size > 5) { $(x); }`, 1, nil},
+		{"argument of a private method", `use(3, #5); } private void use(int size, String x) { if (size > 5) { $(x); }`, 1, nil},
+		{"arguments of two calls", `use(3, #5); use(8, #5); } private void use(int size, String x) { if (size > 5) { $(x); } else { $(x); }`, 4, nil},
+		{"argument that a later one changes", `int #1 = 9; use(#1, #1 = 1, #5); } private void use(int size, int other, String x) { if (size > 5) { $(x); }`, 1, nil},
+		{"parameter of a method that is assigned", `use(9, #5); } private void use(long size, String x) { size = 'A'; if (size != 65) { $(x); }`, 0, []string{"size != 65"}},
+		{"counter of a recursion", `walk(#5, 0); } private void walk(String x, int level) { if (level == 6) { $(x); return; } walk(x, level + 1);`, 3, nil},
+		{"countdown of a recursion", `walk(4, #5); } private void walk(int left, String x) { switch (left) { case 0 -> { $(x); } default -> walk(left - 1, x); }`, 3, nil},
+		{"recursion after a failure", `send(#5, false); } private void send(String x, boolean last) { if (last) { $(x); return; } try { port.go(); } catch (Exception e) { send(x, true); }`, 3, nil},
+		{"call past the depth limit", `use(#5, "off"); one(#5); } private void one(String x) { two(x); } private void two(String x) { three(x); } private void three(String x) { use(x, "on"); } private void use(String x, String mode) { switch (mode) { case "on": $(x); }`, 1, nil},
+		{"call through this class", `use(#5, 'a'); C.this.use(#5, 'b'); } private void use(String x, char mode) { $(mode == 'b' ? x : "y");`, 1, nil},
+		{"call through the name of the class", `use(#5, 1L); C.use(#5, 7L); } private static void use(String x, long size) { while (size > 5) { $(x); break; }`, 1, nil},
+		{"call on a new object", `use(#5, true); new C().use(#5, false); } private void use(String x, boolean dry) { if (!dry) { $(x); }`, 1, nil},
+		{"call in an anonymous class", `use(#5, 1); port.later(new Task() { public void run() { use(#5, 8); } }); } private void use(String x, int size) { if (size < 5) return; $(x);`, 1, nil},
+		{"call in a local class", `use(#5, 1); class Job { void run() { use(#5, 8); } } new Job().run(); } private void use(String x, int size) { if (size < 5) return; $(x);`, 1, nil},
+		{"call through a method reference", `use(#5, 1); port.each(#5, this::use); } private void use(String x, int size) { if (size < 5) { return; } $(x);`, 1, nil},
 		{"result of a method", `int #1 = size(); if (#1 > 5) { $(#5); } } private int size() { return 3;`, 1, nil},
 
+		{"assertion that assigns", `boolean #1 = false; assert #1 = true; if (!#1) { $(#5); }`, 1, nil},
+		{"assertion that assigns, and runs", `boolean #1 = false; assert (#1 = true); if (#1) { $(#5); }`, 1, nil},
+		{"assertion on an assigned number", `int #1 = 1; assert (#1 = 8) > 5; $(#1 > 5 ? "y" : #5);`, 1, nil},
+		{"message of an assertion", `int #1 = 1; try { assert port.x() : #1 = 8; } catch (Error e) { } while (#1 > 5) { $(#5); break; }`, 1, nil},
+		{"test and message of an assertion", `int #1 = 1; assert (#1 = 8) > 5 : #1 = 1; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"input that an assertion assigns", `assert (#4 = #5) != null; $(#4);`, 1, nil},
+		{"assertion that assigns nothing", `int #1 = 1; assert #1 > 5 : "small"; if (#1 > 5) { $(#5); }`, 0, []string{"#1 > 5"}},
+		{"labeled switch", `int #1 = 1; done: switch (count) { case 4: #1 = 8; break done; default: port.go(); } if (#1 > 5) { $(#5); }`, 1, nil},
+		{"labeled switch with rules", `char #1 = 'a'; done: switch (count) { case 4 -> #1++; default -> { } } switch (#1) { case 'b': $(#5); }`, 1, nil},
+		{"labeled switch in a try", `int #1 = 1; try { done: switch (count) { case 4: #1 -= 8; port.go(); } } catch (Exception e) { $(#1 < 0 ? #5 : "y"); }`, 1, nil},
+		{"labeled switch in front of a new value", `int #1 = 1; done: switch (count) { case 4: #1 = 8; } #1 = 2; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"labeled switch behind the test", `int #1 = 1; if (#1 > 5) { $(#5); } done: switch (count) { case 4: #1 = 8; }`, 0, []string{"#1 > 5"}},
+		{"labeled switch on another name", `int #1 = 1, #2 = 1; done: switch (count) { case 4: #2 = 8; } if (#1 > 5) { $(#5); }`, 0, []string{"#1 > 5"}},
+		{"labeled switch that no way reaches", `int #1 = 1; if (#1 > 5) { done: switch (count) { case 4: #1 = 8; } } if (#1 > 6) { $(#5); }`, 0, []string{"#1 > 5", "#1 > 6"}},
+		{"labeled switch in a finally that one way does not reach", `int #1 = 1; switch (count) { case 7: try { if (port.x()) break; return; } finally { done: switch (count) { case 4: #1 = 8; } } } if (#1 > 5) { $(#5); }`, 1, nil},
+		{"labeled switch in a finally after one way out", `int #1 = 1; all: { try { if (port.x()) break all; throw new Error(); } finally { done: switch (count) { case 4 -> #1 = 8; default -> { } } } } $(#1 > 5 ? #5 : "y");`, 1, nil},
+		{"qualifier of a new object", `int #1 = 1; Object #2 = port.open(#1 = 8).new Part(); if (#1 > 5) { $(#5); }`, 1, nil},
+		{"template of a string", `int #1 = 1; String #2 = STR."is \{#1 = 8}"; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"class with a name of its own", `int #1 = 1; class Job { int #1; void run() { #1 = 8; } } if (#1 > 5) { $(#5); }`, 1, nil},
+		{"lambda with a name of its own", `port.later(() -> { int #1 = 1; #1 = 8; }); int #1 = 1; if (#1 > 5) { $(#5); }`, 1, nil},
+		{"assignment in a lambda that is read inside it", `port.later(() -> { int #1 = 1; #1 = 2; if (#1 > 5) { $(#5); } });`, 0, []string{"#1 > 5"}},
 		{"name read in a lambda", `int #1 = 1; port.later(() -> { if (#1 > 5) { $(#5); } });`, 0, []string{"#1 > 5"}},
 		{"parameter of a lambda", `port.later((int #1) -> { if (#1 > 5) { $(#5); } });`, 1, nil},
 		{"parameter of a lambda that is assigned", `port.later((int #1) -> { #1 = 1; if (#1 > 5) { $(#5); } });`, 1, nil},
@@ -279,10 +311,10 @@ func TestJavaFixedValues(t *testing.T) {
 // A walk that fails takes its notes back, and another handler can write them again.
 func TestJavaFixedValuesFailure(t *testing.T) {
 	const src = httpImports + `@RestController class C {
- @GetMapping("/a") public void first(@RequestParam("a") String a) { int own = 1; if (own > 5) { port.go(); } shared(1); fail(a); }
- @GetMapping("/b") public void second(@RequestParam("b") String b) { shared(1); port.mark("SELECT * FROM t WHERE x = ?", b); }
- @GetMapping("/c") public void third(@RequestParam("c") String c) { shared(1); fail(c); }
- private void shared(int size) { if (size > 5) { port.go(); } } }`
+ @GetMapping("/a") public void first(@RequestParam("a") String a) { int own = 1; if (own > 5) { port.go(); } shared(); fail(a); }
+ @GetMapping("/b") public void second(@RequestParam("b") String b) { shared(); port.mark("SELECT * FROM t WHERE x = ?", b); }
+ @GetMapping("/c") public void third(@RequestParam("c") String c) { shared(); fail(c); }
+ private void shared() { int size = 1; if (size > 5) { port.go(); } } }`
 	valueStatementHook = func(s *source, n *sitter.Node) {
 		if strings.HasPrefix(s.text(n), "fail(") {
 			panic("stop")

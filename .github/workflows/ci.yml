@@ -239,7 +239,8 @@ jobs:
   # Keep a single result for branch protection, including the documentation lane.
   result:
     needs: [check, build, test]
-    if: always()
+    # Report failed dependencies, but let GitHub cancel this check with the run.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require every selected job to pass

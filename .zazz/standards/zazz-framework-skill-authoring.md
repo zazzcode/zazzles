@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-27
+last_updated_at: 2026-12-28
 ---
 
 # Authoring skills for the Zazz framework
@@ -21,6 +21,37 @@ rules stay with Remediation. A change to this standard does not change that prod
 `.agents/skills/` is the canonical, tool-neutral source. A consuming repository may copy or map selected skills into
 a runtime-native location, but a shared skill MUST NOT depend on a particular installation path, tool call, or agent
 brand unless it is explicitly an optional integration skill with a documented fallback.
+
+## Self-contained workflows
+
+Reusable skills MUST carry their procedure, examples, templates and fallback
+behavior inside the skill or its declared group (owner, 2026-12-28).
+They MAY read the receiving project's standards and specifications. Find
+those through its instructions. They MUST work without the source project's
+guides, tools or unrelated skills. Describe what to do when a local rule or
+capability is missing. Never infer permission from missing instructions.
+
+Keep the entry point short. Link detailed procedures, examples or tool
+instructions in the skill directory at the step that needs them. Say when
+each applies. Keep mandatory role and permission checks on every path.
+Select local checks by changed area through the receiving project's rules.
+
+When skills depend on one another, list the complete folders in the
+[methodology](../docs/zazz-methodology.md#copying-skills-to-another-project).
+Verify relative links and exercise the workflow with only those folders.
+
+### Desired ✅
+
+The four PR skills carry the review procedure. The receiving project names
+its size check and approval rules. With no local size tool the reviewer
+reports a raw count.
+
+### Not desired ❌
+
+```text
+To use the skill elsewhere, replace these links.
+# pr-review-fix-loop/SKILL.md at 0dbde1799 required links outside the group.
+```
 
 ## Directory Shape
 
@@ -200,19 +231,21 @@ compatibility pointer or migration note when downstream repositories may still r
 
 ## Body Structure
 
-The Markdown body after front matter is instruction content, not discovery metadata. Body headings MAY vary by skill,
-but they SHOULD make the workflow easy to scan.
+Every development `SKILL.md` under `.agents/skills/` MUST open with its
+title followed by `## Purpose and scope` after the YAML header (owner,
+2026-12-28). State the intended result, what belongs here and what is
+outside the skill or handed off. Name any decision that stays with a person.
+Keep the first section short enough to decide whether to continue.
 
-Common useful sections include:
+Use the description for discovery. Use this section to distinguish nearby
+tasks. For example, the [feature skill](../../.agents/skills/feature-doc-builder/SKILL.md#purpose-and-scope)
+helps an owner describe a user capability over time. A proposal resolves an
+open decision. An accepted proposal can also go directly to an implementation
+plan. The presence of a skill never creates a required step.
 
-- purpose or use statement
-- core rules
-- workflow
-- required references or scripts
-- recommended output sections
-- validation or halt conditions
-
-Do not cargo-cult headings from another provider's example when the headings do not fit the workflow.
+Choose later headings to fit the task. Cover the rules, workflow, relevant
+companions, expected output, checks and stop conditions. Child guides and
+templates can use their own format.
 
 ## Progressive Disclosure
 
@@ -245,6 +278,25 @@ output. Record the checks in the PR. Resolve a failure or an unclear authoring s
 
 ```bash
 ruby -e 'require "yaml"; Dir[".agents/skills/*/SKILL.md"].sort.each do |path| raw=File.binread(path); raise "BOM or content before frontmatter: #{path}" unless raw.start_with?("---\n"); fm=raw.split(/^---\s*$/,3)[1] or raise "missing frontmatter: #{path}"; description_line=fm.lines.find { |line| line.start_with?("description:") }; raise "description must be quoted or folded: #{path}" unless description_line&.match?(/^description:\s*(?:"|\x27|[>|])/); data=YAML.safe_load(fm, aliases: false); raise "frontmatter mapping required: #{path}" unless data.is_a?(Hash); extras=data.keys-["name","description","metadata"]; raise "extra top-level fields #{path}: #{extras.join(",")}" if extras.any?; raise "invalid name: #{path}" unless data["name"].is_a?(String) && data["name"].match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/); raise "invalid description: #{path}" unless data["description"].is_a?(String) && !data["description"].empty?; raise "invalid metadata: #{path}" if data.key?("metadata") && !data["metadata"].is_a?(Hash); raise "folder/name mismatch: #{path}" unless File.basename(File.dirname(path)) == data["name"]; end; puts "all skill frontmatter portable"'
+```
+
+Check the first section from the repository root. This checks structure.
+Read each changed opening to verify the outcome and handoff are accurate.
+
+```bash
+ruby -e '
+paths = Dir[".agents/skills/*/SKILL.md"].sort
+abort "No development skills found" if paths.empty?
+paths.each do |path|
+  body = File.read(path).split(/^---\s*$/, 3).last
+  first = body.split(/^## (?!#)/, 3)
+  unless first[0].strip.match?(/\A# [^\n]+\z/) &&
+      first[1]&.match?(/\APurpose and scope\n\s*\S/)
+    abort "Check the opening purpose and scope in #{path}"
+  end
+end
+puts "Checked #{paths.size} skill openings"
+'
 ```
 
 Also run `git diff --check` and the repo's documentation checks before committing standards or skill edits.

@@ -217,7 +217,7 @@ func (f *phpFlow) symfonyControllerCall(n *sitter.Node, receiver phpValue, metho
 			if len(values) > index {
 				context = values[index]
 			}
-			f.renderTwig(n, values[0], context)
+			f.renderTwig(n, values[0], context, index)
 			f.rendered = n.Id()
 		}
 		return phpValue{binding: "symfony_response", class: symfonyResponseClass}, true

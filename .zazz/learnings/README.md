@@ -18,6 +18,7 @@ topics on one page.
 | [Adding a language to Code Scan](scan-adding-new-language/README.md) | Java integration failures, the tests that exposed them and the improvements to make before trying Go |
 | [Sharing a rule across language readers](argument-use-containment/README.md) | How one byte comparison replaced three copies, why sorting matters and what to check when adding another language |
 | [PR slices and file counts](pr-slices/README.md) | What the first file-class counts of merged pull requests show about the limits chosen for counted files |
+| [PR reviews and fixes](pr-review-fix-loop/README.md) | Why reviews continued after fixes, how authors and separate fixers responded, and what the PR record can establish |
 | [Dependency Audit for Java](audit-java/README.md) | Where the versions of a Java project come from when there is no lockfile: what OSV-Scanner, Google's Maven resolver, the CycloneDX plugins and a built WAR each gave against a real build, which tools were weighed and not used, and why Audit does not run Maven or Gradle |
 
 See also [the Java runtime review](audit-java/shared-decisions.md) for the difference

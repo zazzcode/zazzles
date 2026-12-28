@@ -3,7 +3,7 @@
 Zazz gives a person and an agent a shared way to answer three questions. What result
 do we want? Which part can we work on now? What evidence would let someone else accept it?
 
-[Milestones](#milestones) · [Choose a contract](#the-implementation-contract) · [Follow an initiative](#from-an-initiative-to-a-work-bundle) · [Deliver and review](#specification-driven-delivery-cycle) · [Find a rule](#section-guide) · [Improve the framework](#learning-from-delivery)
+[Milestones](#milestones) · [Choose a contract](#the-implementation-contract) · [Flowchart](#from-a-request-to-a-contract) · [Follow an initiative](#from-an-initiative-to-a-work-bundle) · [Deliver and review](#specification-driven-delivery-cycle) · [Find a rule](#section-guide) · [Improve the framework](#learning-from-delivery)
 
 ## Milestones
 
@@ -48,6 +48,53 @@ An **implementation contract**, usually shortened to **contract**, is the agreem
 the outcome, limits and proof of a change. Begin with the smallest record that lets another
 person verify the result. The [contract standard](../standards/spec-hygiene.md#where-the-contract-lives)
 defines when each form applies.
+
+Start with a **proposal** when a decision is open, or an **issue** when
+the request is concrete. A feature, enhancement or bug can start as an issue.
+Use [proposal-builder](../../.agents/skills/proposal-builder/SKILL.md) to
+compare approaches with the owner. A successful trial supplies evidence.
+The owner decides whether to proceed. Record the reason and link the original
+discussion. Approval alone does not authorize implementation or set a date.
+
+### From a request to a contract
+
+```mermaid
+flowchart TD
+    I["Issue for a feature,<br/>enhancement or defect"] -->|Approach settled| C{"Is an issue sufficient<br/>under project rules?"}
+    I -->|Open choice| P
+    Q["Open product, architecture<br/>or delivery decision"] --> P["Compare options in a proposal"]
+    P --> D["Record the owner's decision<br/>and its rationale"]
+    D -->|Proceed| C
+    D -->|Defer or decline| H["Record why and stop"]
+    C -->|Yes| T["Create or update the issue<br/>as the contract"]
+    C -->|No| M{"Do several deliverables<br/>need to work together?"}
+    M -->|No| S["Write one standalone specification"]
+    M -->|Yes| A["Create or reuse an initiative"]
+    A --> L["Write the implementation plan<br/>and shared checks"]
+    L --> U["Write a spec for each deliverable"]
+    T --> G["Confirm scope and authorization"]
+    S --> G
+    U --> G
+    G -->|Authorized| B["Build, verify and open a draft PR"]
+    G -->|Planning only| W["Stop with the agreed contract"]
+    B --> R["Independent review and separate response"]
+    R -->|All gates met| F["Human review and merge decision"]
+```
+
+For an open choice within an issue, link the proposal and return to the
+issue once the owner decides. Link the decision and governing contract in
+both directions. An accepted proposal can go directly to an initiative and
+its plan. Follow the delivery path for each authorized slice and verify the
+combined result against the plan. A separate feature document is optional.
+
+For a small issue record the requested outcome, limits, acceptance checks
+and required proof. For a defect include the reproduction, observed and
+expected results and regression coverage. Apply the project's
+[mandatory spec rules](../standards/spec-hygiene.md#where-the-contract-lives)
+even if the issue is detailed. At review, follow the
+[pass and owner stop rules](../standards/pr-process.md#review-passes-run-in-series).
+
+### Three examples
 
 Imagine three requests about the same export.
 
@@ -97,7 +144,7 @@ chosen behavior. The mockup illustrates the decision. The acceptance check prove
 | Establish scope | An explicit request and a tracked [contract](../standards/agent-execution.md#authorization-and-delivery) identifying the outcome, constraints and evidence |
 | Plan review | One independently checkable change or a [slice plan](../standards/pr-slices.md#plan-the-slices-before-implementation) with the order and checks for each PR |
 | Build and verify | A scoped diff, evidence for each acceptance criterion and a current contract reflecting accepted changes |
-| Review | A draft linked to the contract, [independent passes](../standards/pr-process.md#review-passes-run-in-series), verified fixes and a human decision |
+| Review | A draft linked to the contract, [independent passes](../standards/pr-process.md#review-passes-run-in-series), separate review and response comments, verified outcomes and a human decision |
 | Learn | Updated product, architecture and standards pages, with [learnings](../learnings/README.md) and measurements where relevant |
 
 A roadmap entry alone does not authorize implementation. The
@@ -129,6 +176,8 @@ for its review. The bug standard distinguishes implementation attempts from revi
 | Lead Agent | Coordinates the change, integrates work and evidence, and reports to the owner |
 | Contributor Agent | Performs the assigned implementation, testing, investigation or documentation |
 | Verifier or QA Agent | Checks the result independently |
+| PR reviewer | A fresh independent subagent for each pass. Reports what fails and how to check it. Stays read-only for the PR. |
+| Fixer | The author or another agent outside the review team. Verifies the claim, chooses a solution or brings contrary evidence to the owner. |
 
 The [execution standard](../standards/agent-execution.md#delegated-agents) covers delegated
 work. The [PR standard](../standards/pr-process.md#evidence-and-human-review) covers human
@@ -144,7 +193,8 @@ The last column below gives a local procedure or example.
 | Decision | Governing standard | Procedure |
 | --- | --- | --- |
 | What is due, and when? | [Milestone planning](../standards/implementation-planning.md#milestones-and-delivery-dates) | [Project roadmap](../project/implementation-plan.md) |
-| Which solution fits the project? | [Design principles](../standards/design-principles.md) | [Architecture map](../architecture/README.md) |
+| Which approach should we choose? | [Design principles](../standards/design-principles.md) | [Proposal builder](../../.agents/skills/proposal-builder/SKILL.md) and [proposal index](../proposals/proposals.imdex.md) |
+| How does the current system work? | [Design principles](../standards/design-principles.md) | [Architecture map](../architecture/README.md) |
 | Who authorized this work and where can it happen? | [Agent execution](../standards/agent-execution.md#authorization-and-delivery) | [Worktree setup](worktree-setup.md#start-or-resume-in-an-existing-worktree) |
 | Is an issue enough? | [Contract selection](../standards/spec-hygiene.md#where-the-contract-lives) | [Issue evidence](../standards/agent-execution.md#evidence-for-bugs-and-simple-tasks) |
 | Where do I start an initiative? | [Initiative layout](../standards/implementation-planning.md#where-to-put-the-work) | [Initiative builder](../../.agents/skills/initiative-builder/SKILL.md) and [dated history](../specifications/index.md) |
@@ -177,6 +227,96 @@ like `zazzles-improvement-loop`, follow
 [Zazz framework skill authoring](../standards/zazz-framework-skill-authoring.md).
 For skills shipped from `agent/assets/`, follow [Remediation skill authoring](../standards/remediation-skill-authoring.md),
 including [independence in the target](../standards/remediation-skill-authoring.md#independence-from-the-development-framework).
+
+### Copying skills to another project
+
+For the full PR workflow copy **four complete directories** as siblings under
+the receiving project's skills root. Keep the folder names, templates and
+briefs. The [review loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#project-rules)
+contains the fallback procedure. The [two example posts](../../.agents/skills/pr-review-fix-loop/references/pass.md#comment-on-the-pull-request)
+show a fixer choosing a simpler solution.
+
+| Copy together | Responsibility | Keep with it |
+| --- | --- | --- |
+| [pr-builder](../../.agents/skills/pr-builder/SKILL.md) | Prepare and refresh the draft | `PR-TEMPLATE.md` and `references/content.md` |
+| [pr-review](../../.agents/skills/pr-review/SKILL.md) | Check Standards and Spec independently | `references/report.md`, `shared-rules.md`, `standards-axis.md`, `spec-axis.md` and `README.md` |
+| [pr-fix-findings](../../.agents/skills/pr-fix-findings/SKILL.md) | Verify each claim and answer by ID | The disposition table in `SKILL.md` |
+| [pr-review-fix-loop](../../.agents/skills/pr-review-fix-loop/SKILL.md) | Assign fresh reviewers, recover unfinished work and check readiness | `references/pass.md` and the decision table in `SKILL.md` |
+
+For example, from the source checkout, set `DEST` to an empty skills directory
+in the receiving project. Check for existing versions before copying.
+
+```sh
+cp -R .agents/skills/pr-builder .agents/skills/pr-review \
+  .agents/skills/pr-fix-findings .agents/skills/pr-review-fix-loop "${DEST:?set the destination skills directory}"
+```
+
+Use the receiving project's own instructions to locate its standards and
+specs, verification commands, pass limits and permission to publish or mark
+Ready. None of the four needs this guide, a Zazzles checkout or a Go tool.
+The host needs independent subagents for counted passes and access to the
+PR for publication. Without either, record the missing step and keep the draft.
+Check the copy by following the relative links and running a read-only review
+against a local change. Confirm both axes use that project's requirements.
+The loop defaults to four passes. Reaching the cap prompts an owner decision
+even when clean. Keep local earlier stops. Resolve any existing reviewer-as-fixer
+rule before activating the group.
+
+### Choose skills by task
+
+Copy each named directory in full. A reference is part of its skill.
+Read it when the entry point calls for it. Start with the smallest set that
+covers the job. The [PR group](#copying-skills-to-another-project) always
+travels together.
+
+In Zazzles start with [contract selection](#the-implementation-contract).
+Use an issue, one specification or an initiative with a plan and slice
+specifications. The [proposal skill](../../.agents/skills/proposal-builder/SKILL.md)
+works on its own. Copy the entire folder, including its template, references
+and license. The receiving project can name a storage location, index, local
+identifiers and product records in its startup instructions. Without a clear
+destination, the skill returns Markdown.
+
+For example, a portal and service can share a [walkthrough](../../.agents/skills/proposal-builder/references/bundles.md)
+while the owner decides retry behavior and partial visibility separately.
+One decision can stay open after the other is accepted. Grouping proposals
+does not commit the team to an initiative. When delivery requires coordinated
+changes, the API and screen behavior can each have a specification.
+
+| Task | Copy | What else is needed |
+| --- | --- | --- |
+| Discuss, compare or revise an open decision | `proposal-builder` | Copy alone. Add planning skills only for an assigned handoff. |
+| Optionally maintain a capability across releases | `feature-doc-builder` | A project that maintains these records or an explicit request. Omit from the default Zazzles set. |
+| Write one contract | `spec-builder` | The regular template is bundled. Choose the stacked pair only for dependent PRs. |
+| Plan and specify an initiative | `initiative-builder`, `implementation-planner`, `spec-builder` | Keep the plan and slice contracts in the receiving project. Each authoring task can also use existing local formats. |
+| Execute an approved issue or contract | `spec-driven` | Add the four PR skills for the review loop. Add `spec-builder` to author a new contract. |
+| Write standards, check documentation or transfer work | `standard-builder`, `doc-check` or `handoff` individually | Use local examples, checks or the project's ignored notes location respectively. |
+| Manage sibling worktrees | `worktree` | Optional integration for Git and Worktrunk (`wt`). Requires a suitable checkout layout. |
+| Publish dependent drafts | `gh-stack` | Optional integration for Git and GitHub CLI. Explicit PR bases work without the stack extension. Add the PR group to run reviews. |
+
+Keep `zazzles-improvement-loop` local. It coordinates Zazzles-specific work.
+Skills shipped to applications by Remediation have a separate lifecycle.
+
+### Adapt a receiving project
+
+1. Stage the folders in an empty directory. Check links and names against
+   existing skills, startup instructions, templates, standards and active PRs.
+   Keep local-only skills. Resolve incompatible rules with the owner before
+   switching. For example, replace old `pr-feedback-resolution` routing with
+   `pr-fix-findings` and retire any instruction assigning repairs to reviewers.
+   Preserve review history, holds and any earlier stop for design concerns.
+2. In the receiving project's startup instructions name the integration branch,
+   local standards index, contract location, allowed tools and review authority.
+   Select checks by changed path. The skills should not guess project names
+   or depend on the source repository's guides.
+3. Trial a read-only review on a local change. For example, a CLI change may
+   need command output and an exit status. A portal screen may need a browser
+   walkthrough, loading and empty states. A service may need contract and
+   persistence checks. For a change spanning both, verify the same example
+   through both layers. Derive actual pass criteria from the local contract.
+4. Before activating the group, confirm the draft, reviewer and fixer roles,
+   owner checkpoint and required checks agree. Switch the routing and skills
+   together. Keep the previous version available until the trial succeeds.
 
 ## Learning from delivery
 

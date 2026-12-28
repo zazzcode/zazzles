@@ -26,6 +26,7 @@ Juice Shop is a sample application, the **lab** is one of our own. Mongoose and 
 | Tried | Why we dropped it | Look again when |
 | --- | --- | --- |
 | Make tables of syntax answers the standard structure for every language package | The owner found the trial too fragile and [declined the proposal](../proposals/language-adapters.md#outcome) on 2026-12-27. Existing readers and shared functions stay in place. | A concrete problem with the [current package boundaries](../architecture/README.md#why-the-files-live-here) warrants a new comparison. |
+| Language modules that supply facts to shared analyzer rules, to remove repeated logic across language packages | Never built. The [earlier module experiments](../proposals/language-module-hybrid-architecture/research-findings.md#layout-and-behavior) matched only on synthetic programs, and a change meant as a refactor changed records. The owner [declined the proposal](../proposals/language-module-hybrid-architecture/README.md#outcome) on 2026-12-28. | The same rule has to be repaired separately in several language packages, and the cost is measured. |
 
 ## Finding the weak code
 

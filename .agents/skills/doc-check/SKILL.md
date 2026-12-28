@@ -5,7 +5,11 @@ description: "Run or choose repository-local formatting, linting, and consistenc
 
 # Document Check
 
-Run documentation checks using the repository's own tooling. Do not install or invent formatters when the repo already declares hooks, package scripts, make targets, or CI jobs.
+## Purpose and scope
+
+Check changed documentation with the receiving repository's own rules and
+report what ran and what changed. Limit the work to the affected files.
+Use existing tools. Leave unrelated formatting and tool installation outside the task.
 
 ## Workflow
 

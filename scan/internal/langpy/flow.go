@@ -21,6 +21,7 @@ type pythonBoundCallable struct {
 	module   *pythonModule
 	fn       *sitter.Node
 	closure  map[string]pythonValue
+	made     *pythonFlow // the state at a def in a handler, else nil
 	evidence []analysis.Evidence
 	indirect bool // the call does not show all arguments
 	open     bool // another import can give another function (importOpen)
@@ -107,6 +108,7 @@ type pythonFlow struct {
 	gaps          []analysis.Gap
 	depth         int
 	work          *int
+	headerWork    *int // the calls that readHere follows
 	followed      *wsgiFollowed
 	// late is set in the branches after the first elif of a chain. They have
 	// their own limit of helper calls, so that they take none from the code that
@@ -207,9 +209,9 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.generated {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}
-	work, lateWork := 0, 0
+	work, lateWork, headerWork := 0, 0, 0
 	followed := wsgiFollowed{}
-	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}, aloneBudget: &methodBudget{what: budgetAlone}}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, headerWork: &headerWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}, aloneBudget: &methodBudget{what: budgetAlone}}
 	defer f.closeEntry()
 	defer func() {
 		if f.aloneBudget.cut != nil {
@@ -222,6 +224,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.imports = map[string]pythonImport{}
 	f.context = append(f.context, s.formPolicies(r)...)
 	f.openEnclosingNames(r.fn)
+	f.limitOpenNames(r.fn)
 	keys := []string{}
 	for k := range r.closures {
 		keys = append(keys, k)
@@ -247,6 +250,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	f.context = append(f.context, r.provenance...)
 	f.parameters(r.fn)
+	f.noteReads(r.fn)
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
 	if body := r.fn.ChildByFieldName("body"); r.fn.Kind() == "lambda" {
 		since := f.begin()

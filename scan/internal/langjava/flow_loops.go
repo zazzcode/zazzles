@@ -127,7 +127,7 @@ func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) {
 	case "enhanced_for_statement":
 		body.declare(n.ChildByFieldName("name"), f.step(items, "assignment", n.ChildByFieldName("value")))
 	case "for_statement", "while_statement":
-		body, done = f.condition(test)
+		body, done = f.answers(test, loopTest)
 	}
 	leave := &exit{kind: loopExit}
 	body.exits = append(slices.Clip(f.exits), leave)
@@ -141,7 +141,7 @@ func (f *flow) round(n *sitter.Node, items value, updates []sitter.Node) {
 	}
 	if n.Kind() == "do_statement" {
 		// The body ran before the test, whatever the answer is.
-		_, done = body.condition(test)
+		_, done = body.answers(test, loopTest)
 		f.merge(n, append(leave.breaks, done)...)
 	} else {
 		f.merge(n, append(leave.breaks, done, body)...)

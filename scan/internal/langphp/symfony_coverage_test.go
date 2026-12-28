@@ -136,15 +136,15 @@ func TestSymfonyCoverageTwig(t *testing.T) {
 		want, context, gap string
 	}{
 		{"CV-30 raw branch of a conditional", 1, "raw", "html_text", ""},
-		{"CV-31 asset with a literal path prefix", 2, "encoded", "url", ""},
-		{"CV-32 markup path prefix", 3, "encoded", "url", ""},
+		{"CV-31 asset with a literal path prefix", 2, "unknown", "unknown", "render_protection_unresolved"},
+		{"CV-32 markup path prefix", 3, "unknown", "unknown", "render_protection_unresolved"},
 		{"CV-33 whole link URL", 4, "raw", "url", ""},
-		{"CV-34 whole image URL", 5, "unknown", "url", ""},
-		{"CV-35 script source", 6, "unknown", "url", ""},
-		{"CV-36 prefix without a delimiter", 7, "unknown", "url", ""},
-		{"CV-37 non-HTML autoescape strategy", 8, "unknown", "html_text", "render_protection_unresolved"},
+		{"CV-34 whole image URL", 5, "unknown", "unknown", "render_protection_unresolved"},
+		{"CV-35 script source", 6, "unknown", "unknown", "render_protection_unresolved"},
+		{"CV-36 prefix without a delimiter", 7, "unknown", "unknown", "render_protection_unresolved"},
+		{"CV-37 non-HTML autoescape strategy", 8, "unknown", "unknown", "render_protection_unresolved"},
 		{"CV-38 spaceless is marked safe", 9, "raw", "html_text", ""},
-		{"CV-39 quoted attribute", 10, "encoded", "html_attribute", ""},
+		{"CV-39 quoted attribute", 10, "unknown", "unknown", "render_protection_unresolved"},
 		{"CV-40 macro call", 12, "unknown", "html_text", "twig_expression_unresolved"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
@@ -186,7 +186,7 @@ func TestSymfonyCoverageTwig(t *testing.T) {
 	})
 	t.Run("CV-42 project autoescape off", func(t *testing.T) {
 		raw := symfonyEntryUses(t, symfonyCaseReport(t, "twig-raw"), "ANY /raw", "xss_candidate")
-		if len(raw) != 2 || raw[0].XSS.Protection != "raw" || raw[1].XSS.Protection != "encoded" {
+		if len(raw) != 2 || raw[0].XSS.Protection != "raw" || raw[1].XSS.Protection != "unknown" || raw[1].XSS.OutputContext != "unknown" || !hasSymfonyGap(raw[1].Gaps, "render_protection_unresolved") {
 			t.Fatalf("autoescape false: %+v", raw)
 		}
 	})

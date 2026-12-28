@@ -9,7 +9,10 @@
 </head>
 <body>
 <main>
-<nav class="top" aria-label="Main"><strong>Zazzles</strong><a href="./" aria-current="page">Home</a> <a href="samples.html">Sample reports</a> <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/README.md">Documentation</a> <a href="https://github.com/zazzcode/zazzles">GitHub</a></nav>
+<nav class="top" aria-label="Main">
+  <strong><img src="zazzles-eyes.svg" alt="" width="108" height="37">Zazzles</strong>
+  <a href="./" aria-current="page">Home</a> <a href="samples.html">Sample reports</a> <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/README.md">Documentation</a> <a href="https://github.com/zazzcode/zazzles">GitHub</a>
+</nav>
 <h1>Find and fix security problems in your application</h1>
 <p class="lead">Zazzles audits your dependencies, scans your code, and guides your coding agent through the fixes. It’s free and open source.</p>
 <p><a class="button main" href="#get-started">Get started</a><a class="button" href="samples.html">See sample reports</a></p>
@@ -50,10 +53,10 @@
 </ol>
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a result</a></p>
 
-<h2>From a finding to a fix</h2>
+<h2 id="from-a-finding-to-a-fix">From a finding to a fix</h2>
 <p><strong>Work through your security backlog instead of only adding to it.</strong> The Remediation Framework goes from a list of findings to pull requests that wait for your approval:</p>
 <svg class="flow" viewBox="0 0 960 270" role="img" aria-labelledby="flow-title">
-<title id="flow-title">Find, fix and test, open a pull request, review, your approval. Between review and approval is a loop: when the review finds problems, they are fixed and the new version is reviewed again.</title>
+<title id="flow-title">Your coding agent fixes and tests the finding and opens a pull request. An independent agent reviews it. Only the author or a new agent makes fixes and reruns the checks. A fresh agent reviews the result before you approve and merge.</title>
 <defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
 <rect class="loop" x="588" y="8" width="196" height="254" rx="14"/>
 <text class="label" x="686" y="27">Review and fix loop</text>
@@ -63,19 +66,19 @@
 <path class="go" d="M352 73H396" marker-end="url(#tip)"/>
 <g><rect x="402" y="40" width="136" height="66" rx="8"/><text x="470" y="69">Pull request</text><text class="who" x="470" y="90">one for each part</text></g>
 <path class="go" d="M542 73H598" marker-end="url(#tip)"/>
-<g><rect x="604" y="40" width="164" height="66" rx="8"/><text x="686" y="69">Review</text><text class="who" x="686" y="90">another agent</text></g>
+<g><rect x="604" y="40" width="164" height="66" rx="8"/><text x="686" y="69">Review</text><text class="who" x="686" y="90">independent agent</text></g>
 <path class="go" d="M772 73H816" marker-end="url(#tip)"/>
 <g class="you"><rect x="822" y="40" width="136" height="66" rx="8"/><text x="890" y="69">You approve</text><text class="who" x="890" y="90">and merge</text></g>
 <path class="go" d="M730 110V180" marker-end="url(#tip)"/>
 <path class="go" d="M642 184V114" marker-end="url(#tip)"/>
 <text class="label" x="686" y="142">problems?</text><text class="label" x="686" y="160">next round</text>
-<g><rect x="604" y="186" width="164" height="66" rx="8"/><text x="686" y="215">Fix the problems</text><text class="who" x="686" y="236">reviewer or first agent</text></g>
+<g><rect x="604" y="186" width="164" height="66" rx="8"/><text x="686" y="215">Fix and retest</text><text class="who" x="686" y="236">author or new agent</text></g>
 </svg>
 <ol>
 <li><strong>Find.</strong> Dependency Audit and Code Scan list the findings.</li>
 <li><strong>Fix and test.</strong> Your coding agent fixes them and adds the tests that are missing.</li>
 <li><strong>Open a pull request.</strong> The agent opens a small one for each part of the work. It stays marked as a draft until you mark it ready.</li>
-<li><strong>Review and fix, in a loop.</strong> Another agent reviews the change. The reviewer or the first agent fixes the problems. Then an agent that did not make those fixes reviews the new version, for at most four rounds.</li>
+<li><strong>Review and fix, in a loop.</strong> A fresh, independent agent reviews each revision. Reviewers never make fixes on that pull request. The author or a new agent fixes any problems and reruns the checks. If problems remain after four rounds, the agent stops and lists them for you.</li>
 <li><strong>Approve.</strong> Once the review passes, the pull request waits for you. You decide what to merge.</li>
 </ol>
 <p>Each pull request says what is fixed, what is still open and why. <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/remediation/shared/pull-requests.md#have-every-change-reviewed">How the review loop works</a></p>

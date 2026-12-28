@@ -44,9 +44,9 @@ Because the directory already names the artifact type, specification filenames d
 Specifications may also live in Zazz Board or another declared external tracker when the repo policy says they are not
 committed. In that case, the implementation prompt and PR body should identify the stable external record.
 
-Related long-lived methodology documents use these directories:
+Use the receiving project’s locations for related documents. Common examples include
 
-- `<DOCS_ROOT>/features/` for feature requirements documents.
+- project decisions or initiative plans, with `<DOCS_ROOT>/features/` only where maintained.
 - `<DOCS_ROOT>/architecture/` for architecture documents.
 - `<DOCS_ROOT>/standards/` for standards.
 
@@ -100,7 +100,7 @@ Use the simplest topology that matches the intended review artifact:
 - Single-deliverable branch: one deliverable, one specification, one branch/PR.
 - Milestone branch: multiple ordered deliverables and specifications in one worktree and branch, reviewed as one PR.
 - Sibling branches: multiple independently reviewable branches/PRs.
-- Stacked review lane: multiple dependent branches inside one worktree managed by `gh-stack`.
+- Stacked review lane: multiple dependent branches inside one worktree managed by `gh-stack` or explicit bases.
 
 Do not force one worktree per deliverable as a universal rule. Do keep one deliverable per specification.
 Do choose and record the review shape in the specification before implementation starts.
@@ -110,7 +110,7 @@ And Review Change Log before continuing.
 
 ## Stacked Branches
 
-`gh-stack` is the methodology's stack tool. Use stacked branches when dependent PRs make the work easier to review or
+Use `gh-stack` when available or explicit PR bases otherwise. Use stacked branches when dependent PRs make the work easier to review or
 sequence than one combined branch. Each PR in the stack still requires human sign-off.
 
 Stacked branches are useful when:

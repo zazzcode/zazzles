@@ -18,7 +18,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
-| 2026-12-27 | Code Scan | [772 · A check counts for a value when it reads a place that holds the value](scan/772-check-places.md) | Draft: not approved, not tried ([issue 772](https://github.com/zazzcode/zazzles/issues/772)) |
+| 2026-12-27 | Code Scan | [772 · A check counts for a value when it reads a place that holds the value](scan/772-check-places.md) | Phase 0, the trial: nothing built ([issue 772](https://github.com/zazzcode/zazzles/issues/772)) |
 | 2026-12-27 | Project | [Separate Zazz framework and Remediation skill authoring](skill-authoring.md) | In work |
 | 2026-12-27 | Project | [Shared decisions and language-specific readers](standalone/shared-decisions.md) | In work |
 | 2026-12-27 | Project | [Find initiatives and specifications by date](standalone/specification-history.md) | In work |

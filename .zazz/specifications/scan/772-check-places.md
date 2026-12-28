@@ -3,8 +3,9 @@
 Contract for the first part of [issue 772](https://github.com/zazzcode/zazzles/issues/772): a record
 carries a check that never saw its value. It replaces
 `.zazz/specifications/scan/772-check-scope.md` (unmerged, pull request 853), which was stopped after
-three attempts. The owner asked for this contract on 2026-12-27. **State: draft. Nothing is built,
-and the rule below is not tried yet.** Phase 0 tries it before any slice is built.
+three attempts. The owner asked for this contract on 2026-12-27 and agreed to its decisions 1 to 3
+the same day. **State: phase 0, the trial. Nothing is built in the repository,** and no slice starts
+before the trial's result and the owner's word.
 
 [Capability](#capability) · [Required reading](#required-reading) ·
 [What the first approach showed](#what-the-first-approach-showed) · [The rule](#the-rule) ·
@@ -175,7 +176,7 @@ branch, the difference it handles and why a shared fact cannot carry it, before 
 | 4 | Value-level forms (the same variable set again; a function entered twice; the raising helper) | Out, a later contract | They need the value at the time of the check, which only a reader that follows the flow has. Mixing them in was the "second step" that never had a design |
 | 5 | A check of another field of the same object | Out, stays as today | It needs a decision on whether a check of the whole object covers its fields |
 
-Decisions 1 to 3 need the owner's word before phase 0 starts.
+The owner agreed to decisions 1 to 3 on 2026-12-27 ("Agree, start the trial").
 
 ## Scope and slices
 
@@ -292,7 +293,7 @@ in series; ready. Slice 2 starts when the passes of slice 1 have ended.
 
 ## Open questions
 
-1. Decisions 1 to 3 (the owner).
+1. Decisions 1 to 3: answered, see [decisions](#decisions).
 2. Can `parse.Bindings` say, for a name at a place, which of its bindings are parameters and which
    have a right side, in Python, JavaScript and TypeScript, without a new reader? Phase 0 answers.
 3. Does the PHP reader record a read before each entry, as the test for a complete record needs?
@@ -310,4 +311,5 @@ an explicit model to every agent and show it. No paid model call. The owner merg
 
 ## History
 
-- 2026-12-27: written after pull request 853 was stopped. Not approved, not tried.
+- 2026-12-27: written after pull request 853 was stopped.
+- 2026-12-27: the owner agreed to decisions 1 to 3 and to the start of phase 0.

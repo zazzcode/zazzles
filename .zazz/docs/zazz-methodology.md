@@ -214,17 +214,46 @@ The loop defaults to four passes. Reaching the cap prompts an owner decision
 even when clean. Keep local earlier stops. Resolve any existing reviewer-as-fixer
 rule before activating the group.
 
-Other groups serve different tasks. These are starting points for adaptation.
-Check local links and prerequisites before copying them.
+### Choose skills by task
 
-| Task | Skills to consider together |
-| --- | --- |
-| Write and carry out a specification | `spec-builder` and `spec-driven`. Add the PR group for delivery. |
-| Plan several related deliverables | `initiative-builder` and `implementation-planner`, with `spec-builder` for each contract |
-| Manage worktrees or publish stacks | `worktree` and `gh-stack` only where the checkout layout and tools fit |
+Copy each named directory in full. A reference is part of its skill.
+Read it when the entry point calls for it. Start with the smallest set that
+covers the job. The [PR group](#copying-skills-to-another-project) always
+travels together.
 
-The Zazzles improvement pilot and the Remediation skills shipped to target
-applications are outside the PR group.
+| Task | Copy | What else is needed |
+| --- | --- | --- |
+| Define a feature, revise it or use a transcript | `feature-doc-builder` | A destination for feature documents |
+| Write one contract | `spec-builder` | The regular template is bundled. Choose the stacked pair only for dependent PRs. |
+| Plan and specify an initiative | `initiative-builder`, `implementation-planner`, `spec-builder` | Keep the plan and slice contracts in the receiving project. Each authoring task can also use existing local formats. |
+| Execute an approved issue or contract | `spec-driven` | Add the four PR skills for the review loop. Add `spec-builder` to author a new contract. |
+| Write standards, check documentation or transfer work | `standard-builder`, `doc-check` or `handoff` individually | Use local examples, checks or the project's ignored notes location respectively. |
+| Manage sibling worktrees | `worktree` | Optional integration for Git and Worktrunk (`wt`). Requires a suitable checkout layout. |
+| Publish dependent drafts | `gh-stack` | Optional integration for Git and GitHub CLI. Explicit PR bases work without the stack extension. Add the PR group to run reviews. |
+
+Keep `zazzles-improvement-loop` local. It coordinates Zazzles-specific work.
+Skills shipped to applications by Remediation have a separate lifecycle.
+
+### Adapt a receiving project
+
+1. Stage the folders in an empty directory. Check links and names against
+   existing skills, startup instructions, templates, standards and active PRs.
+   Keep local-only skills. Resolve incompatible rules with the owner before
+   switching. For example, replace old `pr-feedback-resolution` routing with
+   `pr-fix-findings` and retire any instruction assigning repairs to reviewers.
+   Preserve review history, holds and any earlier stop for design concerns.
+2. In the receiving project's startup instructions name the integration branch,
+   local standards index, contract location, allowed tools and review authority.
+   Select checks by changed path. The skills should not guess project names
+   or depend on the source repository's guides.
+3. Trial a read-only review on a local change. For example, a CLI change may
+   need command output and an exit status. A portal screen may need a browser
+   walkthrough, loading and empty states. A service may need contract and
+   persistence checks. For a change spanning both, verify the same example
+   through both layers. Derive actual pass criteria from the local contract.
+4. Before activating the group, confirm the draft, reviewer and fixer roles,
+   owner checkpoint and required checks agree. Switch the routing and skills
+   together. Keep the previous version available until the trial succeeds.
 
 ## Learning from delivery
 

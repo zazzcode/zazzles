@@ -78,6 +78,8 @@ Use these guides when needed.
 | Investigate a bug | [Issue checkpoints](../standards/bug-fixes.md#issue-checkpoints) | [Contract selection](human-in-loop-pr-review-strategy.md#simple-bugs-and-tasks) |
 | Verify and record work | [Verification](../standards/agent-execution.md#verification), [evidence](../standards/testing.md#9-evidence-expected-on-a-pr) | [Contributor checks](../../docs/contributing.md#verification), [handoff example](agent-execution-discipline.md#execution-records) |
 | Prepare a draft | [PR process](../standards/pr-process.md), [PR slices](../standards/pr-slices.md) | [Pull request commands](terminal-cheat-sheet.md#pull-requests) |
+| Review a draft or respond to findings | [Roles and evidence](../standards/pr-process.md#who-reviews-and-who-fixes) | [Run or resume the review loop](../../.agents/skills/pr-review-fix-loop/SKILL.md) |
+| Adapt development skills | [Skill authoring](../standards/zazz-framework-skill-authoring.md) | [Choose folders](zazz-methodology.md#choose-skills-by-task) and [check local rules](zazz-methodology.md#adapt-a-receiving-project) |
 | Handle credentials or paid work | [Live permissions](../standards/agent-execution.md#credentials-and-live-model-calls) | [Provider setup](../../docs/scan/decision-models.md#credentials-and-local-environment) |
 
 ## Available vulnerable sample apps

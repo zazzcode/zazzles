@@ -100,7 +100,7 @@ Use the simplest topology that matches the intended review artifact:
 - Single-deliverable branch: one deliverable, one specification, one branch/PR.
 - Milestone branch: multiple ordered deliverables and specifications in one worktree and branch, reviewed as one PR.
 - Sibling branches: multiple independently reviewable branches/PRs.
-- Stacked review lane: multiple dependent branches inside one worktree managed by `gh-stack`.
+- Stacked review lane: multiple dependent branches inside one worktree managed by `gh-stack` or explicit bases.
 
 Do not force one worktree per deliverable as a universal rule. Do keep one deliverable per specification.
 Do choose and record the review shape in the specification before implementation starts.
@@ -110,7 +110,7 @@ And Review Change Log before continuing.
 
 ## Stacked Branches
 
-`gh-stack` is the methodology's stack tool. Use stacked branches when dependent PRs make the work easier to review or
+Use `gh-stack` when available or explicit PR bases otherwise. Use stacked branches when dependent PRs make the work easier to review or
 sequence than one combined branch. Each PR in the stack still requires human sign-off.
 
 Stacked branches are useful when:

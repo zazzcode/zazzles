@@ -11,8 +11,11 @@ and review steps to that issue. Skip specification-only steps and catalog update
 For specification work, keep the assigned spec current and update recorded state
 in the project's index at handoff and merge.
 
+For an issue, keep proof on that issue. Apply only relevant implementation,
+change and review steps. Preserve any locally required execution record.
+
 For initial authoring use `spec-builder`. Coordinate with contributors and use the
-project's dedicated skills such as `pr-builder`, `pr-review`, `pr-review-fix-loop` and
+project's dedicated skills such as `pr-builder`, `pr-review`, `pr-fix-findings`, `pr-review-fix-loop` and
 `gh-stack` for their procedures. This workflow coordinates the roles through sign-off.
 
 ## Executing a slice of a work bundle
@@ -52,7 +55,8 @@ plus the final contract-change audit trail.
 - A **Contributor** is a human engineer contributing to the deliverable.
 - A **Contributor Agent** is an AI agent explicitly delegated bounded work.
 - The **Lead Agent** is a designated Contributor Agent. It coordinates execution, delegates to other Contributor Agents and Verifier Agents, integrates their output, and maintains execution evidence. It does not assume Deliverable Owner authority.
-- A **Verifier Agent** or **QA Agent** independently evaluates work and does not modify implementation unless explicitly reassigned.
+- A **Verifier Agent** or **QA Agent** independently evaluates work and only implements if reassigned outside PR review.
+  A PR reviewer stays read-only for the entire PR.
 
 ## Lifecycle
 
@@ -62,7 +66,7 @@ flowchart TD
     B --> C["Implement through AC/TDD loop"]
     C --> D{"Deliverable Owner steering,<br/>QA/UAT, PR review,<br/>or discovered bug changes contract?"}
     D -- "No" --> E["Record progress and evidence<br/>in run log"]
-    E --> F["Draft PR and author-side review"]
+    E --> F["Draft PR and independent review"]
     F --> G{"Review feedback changes contract?"}
     G -- "No" --> H["Rework implementation only<br/>and re-verify"]
     H --> I["Final evidence and human sign-off"]
@@ -96,49 +100,12 @@ If an implementation detail can adapt without changing scope, public behavior, A
 strategy, approved review shape, or invariants, log meaningful deviations in the run log
 and continue. If the contract changes, use the change protocol below.
 
-## Lead Agent, Contributor Agents, And Tracking
+## Coordinate delivery
 
-The implementation prompt should name the coordination model. The Lead Agent may work
-alone or delegate bounded work to Contributor Agents when the active harness supports
-delegation and the specification allows it. A harness may call delegated Contributor
-Agents *subagents*, but Contributor Agent is the methodology term.
-
-The Lead Agent is responsible for:
-
-- keeping execution within the current specification
-- task/phase delegation boundaries
-- file-conflict serialization inside the active worktree
-- integration of Contributor Agent output
-- evidence quality and AC mapping
-- run-log and tracker updates
-- final PR-ready output
-
-Contributor Agents may perform bounded phases, tasks, branch slices, tests, QA checks,
-or documentation only when the specification names those boundaries. They return
-changed-file summaries, commands run, evidence, risks, and unresolved questions. If
-they are not available, the Lead Agent performs the phases directly and records that in
-the run log.
-
-Work runs in a single active worktree or stack lane for the approved review artifact.
-The Lead Agent orders delegated work so overlapping file work is serialized. Do not let
-Contributor Agents overwrite one another's edits. When two tasks may touch the same
-file, sequence the tasks and reconcile the diff before continuing.
-
-Prefer fresh-context agents for independent QA and verification passes. A QA agent may
-focus on functionality, performance, code hygiene, security, accessibility, standards,
-or stack no-drift, depending on the specification. QA agents read the current
-specification, run log/tracker record, relevant evidence, and focused code scope; they
-do not modify code.
-
-Execution tracking follows the repo's declared system:
-
-- **Zazz Board**: load `zazz-board` and update implementation progress, delegated
-  Contributor Agent task progress, notes, locks when required, statuses, and evidence
-  links through the board.
-- **Jira**: load `jira` and use repo-provided or Deliverable Owner-provided Jira issue context;
-  do not assume live Jira access unless the repo declares it.
-- **Other tracker**: follow the repo-declared tracker workflow.
-- **Local run log only**: keep the run log and PR evidence current.
+For delegated work, a shared lane or tracker updates, use
+[coordination and tracking](references/coordination.md). Even when the lead
+implements alone, independent review still requires another agent. Never
+reassign a PR reviewer to make repairs on that PR.
 
 ## Change Protocol
 
@@ -155,61 +122,13 @@ approved review shape, branch contract, invariants, or acceptance criteria.
    specification.
 6. Record execution details in the run log, including rework and re-verification notes.
 7. Re-run any tests or manual checks whose evidence may have been invalidated.
-8. For stacked branches, rebase/propagate the updated lower-branch contract upstack and
-   re-run no-drift checks.
+8. For dependent branches propagate lower updates in order. Merge into
+   published branches. Rebase only unpublished work when allowed. Recheck
+   each diff against its immediate parent. Never force-push.
 
-Use this entry shape:
-
-```markdown
-### YYYY-MM-DD HH:MM TZ — Short Change Title
-
-**Source.** Deliverable Owner steering, QA/UAT, PR review, implementation-discovered bug, or other source.
-
-**Changed Sections.** Links or section numbers.
-
-**Rationale.** Why the accepted change was needed.
-
-**Summary.** Short summary of the in-place spec edits.
-
-**Verification Impact.** Tests, manual checks, evidence, or re-verification now required.
-```
-
-## What Belongs Where
-
-- **Specification body**: current executable contract. Update it in place when accepted
-  feedback changes the contract.
-- **Implementation And Review Change Log**: final spec section; audit trail for
-  accepted contract changes after greenlight.
-- **Run log / execution record**: append-only execution history, attempts, phase progress,
-  evidence locations, failures, recoveries, QA findings, handoffs, and rework notes.
-- **PR body / review thread**: reviewer-facing summary, evidence, open risks, and review
-  conversation. Summarize material spec changes and link the specification.
-- **Commit history**: implementation history. Do not rely on commits alone to explain
-  contract changes.
-
-## Do Not Use The Change Log For
-
-- ordinary progress notes
-- test command output with no contract change
-- pure refactors that preserve contract
-- formatting, naming, or README cleanup unrelated to the deliverable's product contract
-- PR-body-only edits
-- temporary failed attempts
-- implementation details that remain within adaptive guidance
-
-Those belong in the run log, PR, or commit history as appropriate.
-
-## When To Create A New Spec Instead
-
-Create or request a separate specification when accepted feedback:
-
-- creates a new deliverable boundary
-- needs a separate review artifact
-- changes branch/PR topology beyond the approved review shape
-- introduces a new feature context
-- makes the original deliverable misleading even after in-place updates and audit log
-- is primarily docs, process, tooling, or standards work outside the deliverable's
-  product-facing capability
+For any such change, use the [entry format and replacement criteria](references/changes.md).
+For an issue-only contract, record the decision and evidence on the issue.
+If it outgrows that scope, link a new specification before proceeding.
 
 ## Review And Sign-Off
 
@@ -219,7 +138,7 @@ Before marking implementation ready for human review:
 - affected spec sections match the implemented behavior
 - each contract change has a final change-log entry
 - the run log is current through rework and re-verification
-- QA or verifier findings are resolved or explicitly carried as known risk
+- QA risks are recorded and all blocking findings are resolved under local rules
 - draft PR evidence links to the specification and summarizes material contract changes
 
 Humans retain scope approval, subjective product/UX sign-off, PR approval, and merge
@@ -227,12 +146,17 @@ authority.
 
 ## Skill Boundaries
 
+These handoffs apply when the named skills are available. Otherwise use
+authorized local procedures. If a required role, tracker or procedure is missing,
+report the gap and leave the PR in draft.
+
 - Use `spec-builder` for initial specification authoring, templates, intake, topology,
   ACs, test strategy, and implementation prompt shape.
 - Use this skill for post-greenlight lifecycle, contract-change handling, evidence
   flow, and sign-off discipline.
 - Use `pr-builder` for draft-first PR packaging.
 - Use `pr-review` for standards/spec compliance review.
+- Use `pr-fix-findings` for the separate response by the author or a non-reviewer.
 - Use `pr-review-fix-loop` to take a draft through all review passes and fixes.
 - Use `gh-stack` for stacked branch command details when the approved review shape is a
   stack. A gh-stack lane keeps every stacked branch in one dedicated worktree; each branch

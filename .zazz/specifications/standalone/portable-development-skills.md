@@ -1,0 +1,48 @@
+# Copy development skills by task
+
+[Specification index](../index.md) · Project owner request, 2026-12-28.
+One documentation and skill change on `dev-framework-tool-portability` above
+`dev-framework-review-handoff`. The [self-contained workflow rule](../../standards/zazz-framework-skill-authoring.md#self-contained-workflows)
+and PR group are prerequisites (unmerged PR #870). No product milestone.
+
+## Outcome and scope
+
+A team can choose a task, copy complete folders and use its own standards,
+specifications, checks and tools. A service and a user interface need different
+evidence even when both use the same review procedure. Keep the procedure in
+the skill and the choice of local checks in the receiving repository.
+
+- Update the [methodology](../../docs/zazz-methodology.md#copying-skills-to-another-project)
+  with groups, prerequisites and migration guidance. Route startup through
+  `AGENTS.md` and `zazzles-agent-orientation.md`.
+- In `.agents/skills/` organize `feature-doc-builder`, `spec-builder`, `spec-driven`
+  and `worktree` by task. Keep templates, startup checks, authorization and existing
+  entry points. Make `gh-stack` usable without source guides. Align stack guidance
+  across the contract, template and execution skills.
+- Include this contract and its index entry. Estimate 21 files. The split into task-specific references brings this to 27. Leave the four
+  PR skills, local improvement pilot, installed assets and other projects untouched.
+  No tool installation, new framework runtime or product changes.
+
+## Acceptance and evidence
+
+| Check | Expected result |
+| --- | --- |
+| Copy the documented reusable directories under an empty skills root. Run the [header check](../../standards/zazz-framework-skill-authoring.md#validation) there. Resolve relative links and anchors. | All 14 skills parse. Links stay inside each skill or its declared group. No source guide is required. Entry points stay below 200 lines. |
+| Walk one feature revision, an issue, a standalone contract, a planned slice and a changed contract. Compare the moved sections with the parent. | Each route points to the needed instructions. A small issue skips templates. The correct template, evidence, authorization, review boundaries and contract history remain reachable when applicable. |
+| Use a receiving project with an older fixer name and a conflicting role rule. Then compare service and UI changes. | The guide identifies what to reconcile before switching and how to select local evidence. No copy into a live project. |
+| Trace a stack targeting a branch other than `stage`, with and without the stack tool. Change its lower branch after publication. | Each draft targets its direct parent. Preserve published history, verify each diff and recover uncertain publication by inspecting the remote first. No force push. |
+| Inspect an assigned checkout with and without Worktrunk. | Separate inspection, creation and cleanup. No assumed ignored-file transfer, branch deletion or layout change. Report missing tools. |
+| Check changed paths, links, Markdown, documentation guards and size with and without the PR body. | Only scoped development skills, this contract, index, startup routing and methodology change. All checks pass. Report any untested tool paths. |
+
+## Delivery
+
+Use the existing assigned worktree, [PR process](../../standards/pr-process.md)
+and [change protocol](../../standards/spec-hygiene.md#halt-conditions-and-contract-changes).
+Stop for conflicting authority, scope changes or uncertain checkout ownership.
+Show the copy check before and after, record commands in the local run log and
+post evidence on this PR. Human review and merge proceed bottom up.
+
+## Implementation and review change log
+
+The initial contract covers the owner's request for modular skills and the
+remaining source-guide dependencies observed during the four-skill trial.

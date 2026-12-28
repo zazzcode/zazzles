@@ -135,8 +135,8 @@ In a Twig template:
   read of the request, or an expression of such parts. A variable counts when it has one assignment and every other mention only
   reads it. A value that a method of the project returns, such as the getter of an entity, does not count. The numbers and
   booleans of `loop` in a `for` are read.
-- The result of a Twig function or filter of the project counts when its declaration has no option about safe markup, each option
-  was read, and its method returns such a value.
+- The result of a Twig function or filter that the project declares does not count as escaped, so the fields after it have no
+  known place.
 - In a URL attribute only text that is always written before the field fixes the scheme. A prefix in a branch, a loop or a
   captured text does not.
 - After a raw field of unknown content no later field has a place. That includes a raw request value, which has its own record.

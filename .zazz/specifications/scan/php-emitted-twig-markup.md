@@ -52,11 +52,11 @@ Three attempts used a type of their own with a guard for each form that a review
 Review passes 3 and 4 found the same problem in new forms. The reader marked a value as not read where it saw a write, and PHP has writes that it does not see. The stop rule applied: the mark is gone, and the question is turned around. **A value counts as text only when the reader read every mention of it.** Anything that is not named here does not count.
 
 - **An expression** counts when it is a literal, a read of the request, a joined or quoted string, a cast to a string or a number, a function of PHP that always gives text (a short list), or an operator, a condition or an array whose every part counts. The default value of a request read must count too.
-- **A name** counts when its function has one plain assignment of a value that counts, as a statement, and every other mention only reads it: in an expression, a condition, a `return`, an array, the render call or a function of the short list. A second assignment, destructuring, a target of `foreach`, a reference, an argument of any other call, `global`, `static` and `unset` are other mentions. When the function has `extract`, `compact`, `$$name`, `eval` or an `include`, no name counts.
+- **A name** counts when its function has one plain assignment of a value that counts, as a statement, and every other mention only reads it: in an expression, a condition, a `return`, an array, the render call or a function of the short list. A second assignment, destructuring (also of the name itself, which can take a reference to a part of it), a target of `foreach`, a reference, an argument of any other call, `global`, `static` and `unset` are other mentions. When the function has `extract`, `compact`, `$$name`, `eval` or an `include`, no name counts. The same holds in a file with a `use function`, because an import can give `extract` another name.
 - **The array of a render call** must be written in the call or in the one assignment of its name. Each element is judged alone. An array inside it counts only as a whole.
 - **A global** of the project's `twig.yaml` counts when the render call gives no value of that name. In Twig the value of the render call wins (`$context + $this->getGlobals()`, and checked with Twig 3.31.1).
 
-**An extension of the project.** The result of its function or filter counts when it is declared once, with no options or with options that were all read and say nothing about markup (`needs_environment`, `needs_context`, `needs_charset`). Each value that its method returns must count, with the arguments of the template.
+**An extension of the project.** The result of its function or filter never counts as text, so the fields after it have no known place. Its own field keeps its record. An earlier version read the options and the method. Three reviews in a row found a new form in which that was wrong, the last one with named arguments, `TRUE` as an option and a method that a subclass replaces. By the stop rule the reading is deleted.
 
 **What a name holds.** A name is known until Twig can give it another value:
 
@@ -88,6 +88,7 @@ No whitespace marker is emulated.
 
 - a list of names, a condition, a variable, a name with an escape sequence, a namespace, or a file that is not found, in the tag and in the function `include()`;
 - an `include()` in an expression that is not evaluated: in the names of a `with`, in a short block, in a string or in a form that the parser does not know. The reader compares the calls in the text of a tag with the calls that it evaluated;
+- a `block()` that is not a call with one argument: `block('b', 'other.html.twig')` writes a block of another template;
 - a parent that is not read, `use`, `embed`, and the macros of another file. The macros of the own file are read;
 - a tag that is not modeled, and a tag whose end is not found.
 
@@ -142,7 +143,11 @@ The general way to declare such facts for every language is proposed in [pull re
 - Ordinary PHP forms that do not count, although the reader could follow them ([issue 864](https://github.com/zazzcode/zazzles/issues/864) is about the ones with a declared type): a value that a project method returns, which includes every getter of an entity; a parameter of the action, as in `show(string $slug)`; a default with a later assignment, `$x = 'none'; if ($a) { $x = $r; }`; a name that is also an argument of a project or package method, as in `$logger->info($x)`; an array that two render calls get; an element beside an unread one in a nested array; `str_replace` and other functions of PHP that are not in the short list. The later fields are `unknown`.
 - The default text of a request read, `get('q', '<b>')`, is part of the request value. A default that is not text does not count.
 - Code that puts an object into the request, as `$request->query->set('q', $markup)` does, is not seen.
-- A page that includes itself by a name that is not read keeps the place of its own fields, as on `stage`. So does an included template that PHP code renders a second time, as `{{ widget('part.html.twig') }}` of the project can. A template that includes itself by a literal name has no place.
+- Three places of a template are not seen, as on `stage`, and its fields keep the place that is seen:
+  - a page that writes itself again by a computed name, by `{% include _self %}` or by `{% embed %}` with its own name. A template that includes itself by a literal name has no place;
+  - a parent template that a child writes again by a computed name;
+  - a template that PHP renders: by a function of the project such as `{{ widget('part.html.twig') }}`, by `renderView` with `{{ html|raw }}` in a script, or by code that joins it to `'<script>'`.
+- The result of a function or a filter of a project extension does not count as text, also when its method always returns text. Whether a method of the project returns text is the question of [issue 864](https://github.com/zazzcode/zazzles/issues/864), and an extension method with a declared scalar return type belongs there.
 - The rule for unread includes also takes places away where nothing is wrong: a page with one `{% include name %}`, one import of macros or one tag that is not modeled gives the fields of its included templates no place. The fields of the page itself and of its blocks keep theirs.
 - `{{ q\|escape\|raw }}` stays raw as on `stage`, although Twig writes it escaped. For the fields after it, it counts as escaped.
 - `{{ q\|raw\|nl2br }}` keeps the credit of `stage`, although Twig does not escape it. An escaped field whose own value can be a `Markup` object keeps its credit too ([issue 819](https://github.com/zazzcode/zazzles/issues/819)). Both are the credit of a field for its own value, not for its place.

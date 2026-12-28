@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-27
+last_updated_at: 2026-12-28
 ---
 
 # Authoring skills for the Zazz framework
@@ -21,6 +21,32 @@ rules stay with Remediation. A change to this standard does not change that prod
 `.agents/skills/` is the canonical, tool-neutral source. A consuming repository may copy or map selected skills into
 a runtime-native location, but a shared skill MUST NOT depend on a particular installation path, tool call, or agent
 brand unless it is explicitly an optional integration skill with a documented fallback.
+
+## Self-contained workflows
+
+Reusable skills MUST carry their procedure, examples, templates and fallback
+behavior inside the skill or its declared group (owner, 2026-12-28).
+They MAY read the receiving project's standards and specifications. Find
+those through its instructions. They MUST work without the source project's
+guides, tools or unrelated skills. Describe what to do when a local rule or
+capability is missing. Never infer permission from missing instructions.
+
+When skills depend on one another, list the complete folders in the
+[methodology](../docs/zazz-methodology.md#copying-skills-to-another-project).
+Verify relative links and exercise the workflow with only those folders.
+
+### Desired ✅
+
+The four PR skills carry the review procedure. The receiving project names
+its size check and approval rules. With no local size tool the reviewer
+reports a raw count.
+
+### Not desired ❌
+
+```text
+To use the skill elsewhere, replace these links.
+# pr-review-fix-loop/SKILL.md at 0dbde1799 required links outside the group.
+```
 
 ## Directory Shape
 

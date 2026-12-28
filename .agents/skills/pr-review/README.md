@@ -4,7 +4,7 @@ How to use and adapt the **pr-review** skill for Zazz methodology pull request r
 
 ## What It Does
 
-The PR Review skill reviews a pull request, branch, or local diff along two independent axes using parallel sub-agents:
+The PR Review skill reviews a pull request, branch, or local diff along two independent axes with separate reports:
 
 - **Standards axis** — does the code conform to documented coding standards, test patterns, and architectural
   conventions?
@@ -32,8 +32,10 @@ Actor boundary:
 
 The skill does not approve, merge, mark a PR ready, or replace human judgment.
 
-One run is one review pass. Passes on one PR run one after another: the findings of a pass are fixed and posted before the next
-pass starts, and the next pass first checks those fixes. `SKILL.md` has the rules under "One Pass At A Time".
+Only a fresh independent subagent can lead a counted pass. Author self-checks
+are advisory. The reviewer posts the findings or the lead relays them unchanged.
+The author or another non-reviewer chooses the repair and replies separately.
+See [One pass at a time](SKILL.md#one-pass-at-a-time).
 
 ## File Structure
 
@@ -47,7 +49,7 @@ pass starts, and the next pass first checks those fixes. `SKILL.md` has the rule
 ```
 
 - **SKILL.md** orchestrates the review: reads repo context, pins the comparison base, sizes the diff, gathers
-  governing context, determines spec availability, dispatches the two sub-agents in parallel, and aggregates their
+  governing context, determines spec availability, uses parallel delegates when available, and aggregates their
   findings.
 - **shared-rules.md** contains rules both sub-agents need: diff scope discipline, the geological finding-sizing
   taxonomy, security/data/operations escalation, output format, and boundaries.
@@ -103,7 +105,7 @@ The orchestrator starts small, then loads more context only when the diff needs 
 1. Governing context: deliverable specification, PR body, linked ticket, and ACs.
 1. **Determine spec availability** — full spec, lightweight spec, or no spec.
 1. `<DOCS_ROOT>/standards/index.yaml` — select only the standards matching the changed paths and activities.
-1. Dispatch both sub-agents with their respective briefs.
+1. Run both axes with their respective briefs.
 
 This keeps the skill generic while letting each repo provide its own standards.
 
@@ -191,12 +193,12 @@ the axis briefs handle review substance.
 The review leads with findings under two separate headings: **Standards Review** and **Spec Review**. Each axis reports
 independently — findings are not merged or reranked across axes.
 
-Each finding is a copy-paste-able PR-comment code block that **starts with its size tag** (`[boulder]` / `[rock]` /
-`[pebble]` / `[sand]`), then the `file:line` and a one-line problem statement, then why it matters (naming the violated
-standard or spec requirement) and a concrete remediation.
+Use the [finding format](shared-rules.md#output-format). Start with size and
+a stable ID, then show the problem, impact, evidence and check for success.
+A suggested solution is optional.
 
 `[boulder]`, `[rock]` and `[pebble]` block approval; only `[sand]` is the author's discretion. Any blocking finding
-from *either* axis means the PR is not approvable. An extension beyond the PR's scope is proposed as a Feature issue, not
+from *either* axis means the PR is not approvable. An extension beyond the PR's scope is listed under proposed extensions, not
 sized as a finding.
 
 If both axes flag the same `file:line`, the aggregator notes the overlap as a signal that the issue is particularly

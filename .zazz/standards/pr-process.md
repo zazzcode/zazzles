@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-27
+last_updated_at: 2026-12-28
 ---
 
 # PR process
@@ -7,7 +7,7 @@ last_updated_at: 2026-12-27
 This standard governs how PRs are titled, scoped, structured, and merged in this repository. It covers
 the bracketed scope-label format used in every PR title, the one-logical-change-per-PR rule, the
 prohibition on transitional cruft that lands dead on merge, and the CVE-prefix convention for security
-remediations.
+remediations. It also defines [who reviews and who fixes](#who-reviews-and-who-fixes).
 
 ## PR titles — bracketed scope labels
 
@@ -244,15 +244,57 @@ reflect actual risk.
 Before merge the human verifies approvals, current base or equivalent validation, resolution
 of blocking feedback and rollback or monitoring plans where relevant.
 
+## Who reviews and who fixes
+
+The [December review sample](../learnings/pr-review-fix-loop/README.md) shows why
+the fixer needs the original claim and room to choose a solution (owner, 2026-12-28).
+
+- The lead MUST assign a **fresh independent subagent** to each counted pass, even
+  on an unchanged head or after a restart. This excludes the lead, authors,
+  fixers and all earlier reviewers of this PR. The same exclusions apply to
+  delegates on either axis. Reviewers MAY reproduce failures and run checks.
+  They MUST NOT edit the change, title or body or become its fixer. Without an eligible reviewer,
+  keep the draft. An author self-check or a patch confirmation cannot count.
+- The reviewer MUST assess the approach, standards and contract. Give each finding
+  a stable ID, impact and evidence. For a blocker, state the expected result and
+  how to check it. A suggested solution is optional. Keep preferences and
+  extensions separate from defects.
+- Before any repair the reviewer or lead MUST post the review unchanged as its
+  own PR comment. Confirm it is visible on the intended comparison. The author
+  or another agent outside the review team MUST independently check the claims
+  and MAY choose a different in-scope fix even when the suggestion works.
+- The fixer or lead MUST post a separate outcome linked to the review. Account for each ID with the
+  decision, reason, commit when changed and evidence. Explain alternatives.
+  A rejection needs a separate challenge with evidence and the human owner's
+  decision before Ready. A pending rejection permits an otherwise due pass.
+  A scope conflict or an unresolved question blocking a fix holds the next pass.
+  Continue independent work. No agent can waive a blocker.
+
+### Desired ✅
+
+[PR #803](https://github.com/zazzcode/zazzles/pull/803#issuecomment-8125807227)
+has a numbered review and a [separate response](https://github.com/zazzcode/zazzles/pull/803#issuecomment-8126184116)
+with commits and checks. On [PR #781](https://github.com/zazzcode/zazzles/pull/781#issuecomment-8135208737)
+the reviewer verified a simpler alternative.
+
+### Not desired ❌
+
+```text
+| # | Size | Finding | Outcome |
+# The first review already contains completed repairs. PR #824, comment 8128868623.
+```
+
 ## Review passes run in series
 
 A pull request gets one review pass at a time (owner direction, 2026-12-15). A pass is one complete review of one head commit; the
 Standards and Spec axes of one pass may run side by side. Different pull requests may be reviewed at the same time.
 
-- **Finish a pass before the next one starts.** Its findings are posted on the pull request. Each one is fixed or rejected with evidence, or,
-  for `[sand]`, left with a reason; the fixes are committed and pushed, and the outcome is posted.
-- **The next pass starts from the fixed head.** Its reviewer reads the posted findings of all earlier passes, checks in the code that
-  each is really fixed, and then reviews what changed since the last pass and what earlier passes may have missed.
+- **Finish the [handoff](#who-reviews-and-who-fixes) before the next pass.**
+  Resolve findings, push any fixes and post the outcome, even for a clean pass.
+- **Review the current head.** Check earlier outcomes against the requirements and
+  evidence, then the delta and the full PR. Distinguish a failed repair from a
+  new defect or changed requirement. Link recurring cases by the assumption
+  they break, even if the files or examples differ.
 - **Every finding but sand MUST be fixed in the same pull request** (owner, 2026-12-17: the project is too young to carry
   review debt). A blocking finding is a `[boulder]`, `[rock]` or `[pebble]` of the
   [`pr-review` sizes](../../.agents/skills/pr-review/shared-rules.md#review-priorities--finding-sizing); only `[sand]` may stay, with one line of
@@ -269,9 +311,8 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   tells the owner in a few lines what is open and why, and proposes a way on: split the change, simplify it, or fix it and
   do one more pass. Fixes and further passes wait for the owner's word. A pull request with an open `[boulder]`, `[rock]`
   or `[pebble]` is never called ready, whatever the number of passes.
-- **A fresh independent agent reviews each pass.** It also says whether the approach is right, not only whether the code is.
-  [Models for each role](project-preferences.md#models-for-each-role) says which model reviews, builds and fixes. That table
-  takes precedence over a model named in an older specification.
+- [Models for each role](project-preferences.md#models-for-each-role) governs review, building
+  and fixes and takes precedence over older specifications.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
   simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
   what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the
@@ -303,8 +344,32 @@ Pass 3 at commit C: checks the fix and finds nothing that needs a change. Nothin
   says, every `[boulder]`, `[rock]` and `[pebble]` is fixed and checked or its rejection is accepted by the owner, each proposed
   extension has a linked issue, its gates passed and it has no conflict. Say which is missing.
 
-Only the lead completing the [review and fix loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#ready)
-may mark a verified draft Ready. A green check or a single review cannot do that alone.
+## Zazzles checks for the PR skills
+
+- Before opening or updating a draft, the author MUST give the [size summary](pr-slices.md#count-each-draft-against-its-pinned-base)
+  beside the planned estimate. Follow the [declaration rules](pr-slices.md#declare-generated-output-and-exceptions).
+  Reviewers MUST check [both counts](pr-slices.md#review-of-a-draft-pull-request).
+- For a language choice in shared code, trace flags and helpers. Check the
+  [rationale](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles),
+  [reader selection](code-structure.md#shared-decisions-and-readers) and
+  [equivalent inputs](testing.md#evidence-for-readers-and-shared-decisions).
+  Size by impact and list pending owner decisions and exit conditions.
+- For bugs check the [issue checkpoints](bug-fixes.md#issue-checkpoints) on both axes.
+  Report missing required evidence as a `[rock]`, even with a lightweight contract.
+  For tracing repairs, name each missing or unverified reader, unsupported exclusion
+  or missing [comparison](bug-fixes.md#compare-tracing-defects-across-readers)
+  and the control and evidence needed to clear the `[rock]`.
+  Verify the final issue update before Ready.
+- Apply the [test alert](#test-change-alert) and [test protection](testing.md#protect-existing-tests-during-a-repair)
+  independently. Hidden changes, unauthorized repair edits or a missing or
+  misleading required warning are a `[rock]`.
+- Only drafts from the [improvement loop](../specifications/agent/zazzles-improvement-loop.md)
+  require the coordinator's posted phase 8 comparison. Require it again if either
+  branch or commit moves, even when another review pass is unnecessary.
+
+The lead completing the [review and fix loop](../../.agents/skills/pr-review-fix-loop/SKILL.md#ready)
+MUST mark a verified draft Ready automatically after all conditions hold unless the owner asks to wait.
+No other agent may do so. A green check or a single review cannot do that alone.
 
 ## Codex contribution credit
 

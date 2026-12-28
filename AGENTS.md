@@ -57,7 +57,7 @@ For Go navigation, follow the [LSP and fallback rules](.zazz/standards/agent-exe
 | Use a coding tool that can create its own worktrees, branches, sessions or subagents | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine the delivery process or ownership | [Zazz methodology](.zazz/docs/zazz-methodology.md#section-guide) and the standard that owns the decision |
 | Edit documentation or standards | Matched [standards](.zazz/standards/index.yaml) and `doc-check` |
-| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md), [sizing](.zazz/standards/pr-slices.md) and matching `pr-builder`/`pr-review`/`pr-fix-findings` skill, or `pr-review-fix-loop` to take a draft through all passes; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
+| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) including [local checks](.zazz/standards/pr-process.md#zazzles-checks-for-the-pr-skills), [sizing](.zazz/standards/pr-slices.md) and [role models](.zazz/standards/project-preferences.md#models-for-each-role). Use `pr-builder`, `pr-review` or `pr-fix-findings` for one task. Start [pr-review-fix-loop](.agents/skills/pr-review-fix-loop/SKILL.md) on every draft. |
 
 Skills live in `.agents/skills/`; agents MUST load only the matching skill. Procedures belong in their
 owning guides so this entry point stays small and stable.

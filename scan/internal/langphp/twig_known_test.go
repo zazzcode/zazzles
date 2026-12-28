@@ -251,6 +251,13 @@ func TestTwigPHPLimits(t *testing.T) {
 		checkTwigField(t, twigValueMembers+"$request->query->set('z', $this->api->html());\n  return $this->render('page.html.twig', ['q' => $q, 'x' => $request->query->get('z')]);\n }",
 			map[string]string{"page.html.twig": "{{ x }}{{ q }}"}, true)
 	})
+	for _, name := range []string{"path", "url"} {
+		// Twig does not escape the result when it is marked safe, and the base URL
+		// and the host in it come from the request context, which is not read.
+		t.Run("limit: address of the function "+name, func(t *testing.T) {
+			checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q]);\n }", map[string]string{"page.html.twig": "{{ " + name + "('home') }}{{ q }}"}, true)
+		})
+	}
 	for name, tags := range map[string]string{"list": "{% include ['part.html.twig'] %}", "condition": "{% include a ? 'part.html.twig' : 'x.html.twig' %}",
 		"tag that is not read to its end": "{{ a # it's\n }}{% include 'part.html.twig' %}"} {
 		t.Run("template also included by a "+name, func(t *testing.T) {

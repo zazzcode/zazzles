@@ -23,7 +23,8 @@ type twigWrite struct {
 // markup. Without an entry such a result is not read. An entry counts only when
 // the project requires the package and declares no function of that name. The
 // general way to state such facts is proposed in pull request #850 (issue #849),
-// and this table is what it replaces.
+// and this table is what it replaces. A checked row would also decide path and
+// url, which callWrite counts as text although Twig can leave them unescaped.
 var twigMarkupFunctions = map[string]struct {
 	composer string // the package
 	writes   twigWrite

@@ -29,13 +29,15 @@ would pass on gets no record. The report has a gap `java_branch_not_walked` at e
 code was skipped.
 
 A local variable counts only when its declaration gives it such a value and nothing in the method assigns it again,
-not even the same value. Method parameters, fields, results of calls such as `"ABC".charAt(1)`, `null`, floating
-point, `var` and every file with a Unicode escape or a carriage return without a line feed are not worked out. In all these cases both branches are followed.
+not even the same value. The name counts, so a second declaration or a field of the same name can keep the test open. Method parameters, fields, results of calls such as `"ABC".charAt(1)`, `null`, floating
+point and `var` are not worked out. Nothing is worked out in a file with a Unicode escape, or in one whose comments and
+strings the reader does not find at the same places as Java does. In all these cases both branches are followed.
 The test of a loop is never worked out: the body of `while (false)` is followed, and so is the code behind `while (true)`.
 A string longer than 4,000 bytes is not worked out either.
 
 A record can go together with a branch that cannot run, although the value reaches the call: when it arrives only by a
-way that the reader does not follow, such as a later round of a loop, a field, a collection or `StringBuilder.append`.
+way that the reader does not follow. Examples are a later round of a loop, a field, a collection, `StringBuilder.append`
+or the message of a caught exception; there are more.
 The gap `java_branch_not_walked` marks the test, so check the code around it.
 
 A value that leaves the method through another class, a superclass,

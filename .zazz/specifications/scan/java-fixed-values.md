@@ -107,10 +107,11 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
    error, so it has its own check: the generated test runs every program for real and fails when a call that
    runs has no record (acceptance step 0). A person sees it too: each settled test leaves a note in the report (Decision 11).
    *Settled rightly, and a record goes all the same:* the branch that cannot run was the only reason why the parent
-   build had a record for a value that does arrive, by a way that the walk does not follow: a later round of a loop, a
-   field, a collection, `StringBuilder.append`. The same code without that branch has no record in the parent build
-   either. This is accepted ([stated limits](#stated-limits)): a record kept alive through a branch that cannot run is
-   the kind of false record that this step removes.
+   build had a record for a value that does arrive, by a way that the walk does not follow, for example in a later round
+   of a loop, through a field or as the message of a caught exception ([more examples](#stated-limits), and the list is not
+   complete). The same code without that branch has no record in the parent build either. This is accepted: a record kept
+   alive through a branch that cannot run is the kind of false record that this step removes.
+   The rule reads names and assignments, so it is only as right as the text that it reads: see Decision 2.
 
 ## Decisions
 
@@ -123,29 +124,56 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
      Floating point is left out because its text form and rounding are a second set of rules; nothing
      measured needs it.
 2. **Where a name gets one: at its declaration, and nowhere else.** A name is fixed when it is a local variable
-   declared with an initializer that `constant` can compute (Decision 3), converted to the declared type, and no
-   assignment operator (`=`, `op=`), `++` or `--` on that plain name stands anywhere in the text of its method.
-   The text is the whole body of the method, with the lambdas, local classes and anonymous classes in it. The set of
-   assigned names is made once for a method.
-   - *Why the text is enough.* A local variable in Java changes in three forms only: its declaration, an assignment
-     operator, `++` and `--`. It has no address, a called method cannot reach it, and a lambda or inner class can
-     read it only when nothing assigns it again (JLS 4.12.4, 8.1.3). When none of these forms names it, its value is
-     the one of its declaration in every place that can read it (definite assignment, JLS 16), in whatever order the
-     code runs, and also when the walk does not read some code or does not know how that code is left.
-   - *Names, not variables.* Another variable of the same name in a lambda or a local class counts too. Nothing looks
-     at scopes, because this can only leave a value open.
-   - **The text must be what the compiler reads.** Java turns a Unicode escape into its character before it reads
-     anything else, also inside a comment: `// \u000a n = 5;` is an assignment. The walk does not do that
-     translation. Java also ends a line at a carriage return without a line feed (JLS 3.4), and the grammar reads
-     on to the line feed: `// note<CR> n = 9;` is an assignment too. So in a file that has a backslash followed by `u`,
-     or a carriage return without a line feed, anywhere, no name is ever fixed and no test is settled. Line ends of
-     both characters (CRLF) change nothing. BenchmarkJava-test has no such file; WebGoat-test and VulnerableApp-test
-     have two with an escape together, and none with a lone carriage return.
-     - *Checked for more of the same,* on the control characters and on space and format characters, with the grammar
-       and with Java 25: none of the others ends a `//` comment for Java, also not form feed, Ctrl-Z, `U+0085`, `U+2028`
-       or `U+2029`. Java ignores some characters inside a name,
-       such as `U+200D`; the grammar does not read a file with one, so nothing is settled there.
-     - *Gives up:* every fixed value in such a file, wherever the character stands.
+   declared with an initializer that `constant` can compute (Decision 3), converted to the declared type, and nothing
+   else in the text of its method assigns the name. **Whether a name is assigned is decided from the tokens of Java, not
+   from the nesting of the grammar.** The text is the whole body of the method, with the lambdas, local classes and
+   anonymous classes in it. The tokens are read once for a file, the assigned names once for a method.
+   - *What counts as an assignment.* Parentheses aside, `++` or `--` stands next to the name on either side, or an
+     assignment operator follows it: `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`, `>>>=`. The longest
+     operator that fits is taken, as in Java, so `==`, `<=`, `>=` and `!=` are none. A declaration with a value is one too;
+     the declaration of the name itself must be the only one. Precedence plays no part.
+   - *Why this misses none.* Java has three forms that assign a local variable: `name op= …`, `name++` or `name--`, and
+     `++name` or `--name`, each also with parentheses around the name (JLS 15.14, 15.15, 15.26). In each the operator is
+     the next token beside the name and the parentheses. A sign or a cast in front, as in `-n++` or `(byte) n++`, does not
+     come between them. A local variable has no address, a called method cannot reach it, and a lambda or inner class can
+     read it only when nothing assigns it again (JLS 4.12.4, 8.1.3). So without another assignment its value is the one of its
+     declaration in every place that can read it (definite assignment, JLS 16), in whatever order the code runs.
+   - *Marking more is harmless.* A field `x.n = …`, another `n` in a lambda or a class, a second declaration of `n`, an
+     annotation element `n = …`, or `if (n) ++k;` can only leave a value open. Nothing looks at scopes.
+   - **The tokens must be those of Java.** No value is fixed in a file unless the comments and the string, text block and
+     character literals that the lexical rules of Java find in the raw text (JLS 3.4, 3.7, 3.10.4 to 3.10.7) stand at
+     exactly the places where the syntax tree has its comments and literals. Then code is code in both, and the ends of
+     methods, jumps and calls are where Java has them. A line end of two characters (CRLF) is no difference. When a
+     comment or literal does not end, or has an escape that Java does not know, nothing is fixed.
+     - *The one named check that stays:* a file with a backslash followed by `u`. Java turns such an escape into its
+       character before it reads anything else, and the reader does not translate it: `// \u000a n = 5;` is an assignment.
+     - *Why a comparison and not a list.* The same problem came in three forms, each found after the one before was
+       closed by name: the Unicode escape, a carriage return without a line feed that ends a `//` comment (review pass 4),
+       and a comment that the grammar opens inside a text block (review pass 5). By the stop rule the cause is asked for.
+     - *What was dropped before it was built.* The lead first proposed to count: every place where the word of the name
+       stands in the file must be an identifier of the tree. It does not hold, because the text around the name can differ.
+       A text block and a comment can bring the two readings out of step, so that the grammar takes the inside of a text
+       block for code. All forms ran on Java 25 and reached the sink:
+
+       | What the grammar makes of `n = 9` | Parent build | Every word an identifier | Also inside the method | Comparison |
+       |---|---:|---:|---:|---:|
+       | a declaration, `int n = 9` | 1 | **0** | **0** | 1 |
+       | a field, `port.n = 9` | 1 | **0** | **0** | 1 |
+       | an assignment in another method | 1 | **0** | 1 | 1 |
+       | the same through a lone carriage return, without the check of that time | 1 | **0** | 1 | 1 |
+
+     - *Cost:* none measured on the three samples. In copies of their 3,715 Java files only the two with a Unicode escape differ.
+   - **How the precedence form was found.** Until now the target of `++` was read from the nesting of the grammar, which
+     reads `-n++` as `(-n)++` and `(byte) n++` as `((byte) n)++`. The assignment was not seen, and a branch that runs was
+     dropped. The implementer found it between review passes 5 and 6, by comparing the syntax tree of the grammar with
+     Java's own. It was in the pull request since the first build and is a rock by the sizing of the passes before: six forms
+     (a cast, a cast in an index, `-`, `+`, `~`, a cast of a `char` before a `switch`) with one record in the parent build, none
+     here, and the call ran on Java 25.
+     - *Measured once, not a repeatable test:* 15,751 files that Java parses (3,715 of the samples, 79 of hand-made forms,
+       11,957 random ones); 14,834 could be compared. Java has 89,652 assignments of a plain name in them. The nesting missed
+       136, the tokens miss none. The tokens mark 989 places more: 705 names behind a dot, 261 words such as `return` or
+       `yield` in front of `++n`, 22 in parentheses in front of `++`, 1 array. The scratch is `two-trees/` under the
+       ignored records of this work.
    - The declared type is one of the eight above, written as the keyword, `String` or `java.lang.String`. `var`,
      `Object`, `Integer`, `CharSequence` and an array give none. The declaration converts as Java does
      (`byte b = (byte) 200` is -56).
@@ -154,7 +182,8 @@ model more"; the Java Language Specification, sections 5.1 (conversions), 5.6 (n
      limit), and the record of a call inside it is made only while both branches are walked.
    - A pattern variable, a `catch` parameter, a lambda parameter, the variable of an enhanced `for`, a resource,
      a field and a local declared without a value are never fixed.
-   - *Gives up:* a name that is assigned again, also when every way gives it the same value; `int n; n = 3;`.
+   - *Gives up:* a name that is assigned again, also when every way gives it the same value; `int n; n = 3;`; a name that
+     is declared with a value twice in one method, as in two blocks.
    - *Gives up:* the result of a call is never fixed, also of an entered method (`int n = limit();`). Adding it
      needs the rule that an overridable method gives none. It is the first form to add, and it is not needed
      for anything measured.
@@ -298,6 +327,8 @@ about 80 changed lines in six. The diff stays inside `scan/internal/langjava/`, 
 | Action | Files | What |
 |---|---|---|
 | Add | `scan/internal/langjava/flow_fixed.go`, `flow_fixed_test.go`, `constant_results_test.go` | Decisions 1, 2, 3, 5 and 11; the tables of acceptance steps 1 and 2 |
+| Add | `scan/internal/langjava/flow_text.go`, `flow_text_test.go` | The tokens of Decision 2: the comparison of the readings and the assigned names |
+| Add | `scan/internal/langjava/testdata/java-text/JavaText.java`, `texts.tsv`, `assignments.tsv` | The program of the second part of acceptance step 2 and what it printed |
 | Add | `scan/internal/langjava/testdata/constant-results/ConstantResults.java`, `results.tsv` | The program of acceptance step 2 and what it printed |
 | Edit | `source.go`, `values.go`, `flow.go`, `flow_expressions.go`, `flow_loops.go`, `flow_switch.go`, `flow_scopes.go` | The field; declarations; labels and `assert`; the leaf of a test; the test of a loop; the groups |
 | Edit | `flow_generator_test.go`, `flow_generator_statements_test.go`, `flow_writer_test.go`, `flow_interpreter_test.go`, `flow_generated_test.go` | Acceptance step 0 |
@@ -332,15 +363,18 @@ collections; the other languages; the questions to the decision model; any saved
      of the witness.
    - **It also generates:** `assert` with an assignment, run with assertions on and off; loops, blocks and `switch`
      statements with a label, and jumps to them from inside, also from a `switch` with a label; a marked call behind a
-     test on numbers in the update of a `for`; a method that calls itself with a number that counts.
-   - **Each of these broken rules makes it fail** (20,000 programs): the test of a loop is settled, 136 programs; no
+     test on numbers in the update of a `for`; a method that calls itself with a number that counts; `++` and `--`
+     behind a sign or a cast, in 5,850 of 20,000 programs.
+   - **Each of these broken rules makes it fail** (20,000 programs): assignments read from the nesting of the grammar, 37
+     programs; `++` in front of a name not seen, 12; the test of a loop is settled, 136; no
      folding at all, 1,410; a name that is assigned still counts as fixed, 99; `>` computed as `>=`, 120; a closed default
      arm, 3,163; a closed way past a `switch`, 240; `int` that does not wrap, 58; a shift count that is not cut, 74; a
      `switch` with a label skipped, 1,454; `assert` that always runs, 21; parameters fixed from arguments, 331; the
-     declarations of a group that is not entered lost, 35; the wrong state ended, 2,769.
+     declarations of a group that is not entered lost, 35; the wrong state ended, 2,769. The counts from the loop on are of
+     review pass 3.
    - **It does not generate, and step 1 holds these:** `long`, `byte`, `short`, `char` variables; strings as fixed
      values and two strings compared with `==`; lambdas; a label of a `switch` that is not fixed beside an equal one;
-     Unicode escapes; a comparison that is only stored; the statement text of an arm that cannot run.
+     Unicode escapes, comments, text blocks and carriage returns; a comparison that is only stored; the statement text of an arm that cannot run.
 1. **Table.** `TestJavaFixedValues`, one small handler per row, asserting record or no record. The prototype
    gave the stated result for 22 of 23 hand-made servlets, which are untracked and are rewritten as this
    table; the one other is `int j = i++;` of Decision 3, where the record stays:
@@ -349,8 +383,7 @@ collections; the other languages; the questions to the decision model; any saved
      `++` or a compound assignment, also to the same value; a local declared without a value; `2147483647 + 1 > 0`;
      division by zero; `a == b` on two strings; `(byte) 200 > 0`; a `switch` that falls from the equal label into the
      group with the input; a `switch` without default and without an equal label; two boxed `Integer`; a field in the
-     test; a Unicode escape in a comment, a string or a character of the file; a carriage return without a line feed
-     anywhere in the file; a guarded pattern above the equal label
+     test; a Unicode escape in a comment, a string or a character of the file; a guarded pattern above the equal label
      of a `switch`; the input in the arm of `?:` that runs.
    - *Record stays, the forms of review passes 1 and 2:* a fixed argument of an entered method, also in a recursion with
      a counter, past the depth limit, through `C.this`, a static name, `new C()`, an anonymous or local class and a
@@ -363,6 +396,14 @@ collections; the other languages; the questions to the decision model; any saved
      result of a method, for `do`, `while` and `for`; the body of `while (false)`; code behind `while (true)`; a fixed
      part of a longer loop test; a string above the length bound (`TestJavaFixedValuesStringBound`, also with 24 names
      that each double the one before).
+   - *Record stays, the forms of review passes 4 and 5 and of the search after them:* `++` and `--` behind a sign, a cast
+     or both, in an index, a sum, a lambda and before a `switch`; a carriage return that ends a `//` comment; an assignment
+     or a jump between two text blocks that the grammar takes for one comment; an assignment that the grammar takes for a
+     declaration, for a field, or for one in another method, by text blocks or by a carriage return.
+   - *Settled all the same:* a name in a comment, a javadoc or a string; the name of a label, a method or a part of a longer
+     name; a carriage return between statements or in a block comment; CRLF line ends; signs and comparisons beside the name.
+   - *Record stays, and it is only a cost:* a field of the same name that is assigned, a second declaration of the name,
+     and `if (n) ++k;`.
    - *No record inside a loop:* the branch of an `if`, a `?:` or a `switch` that cannot run, in each kind of loop, and
      in a `?:` in the test of a loop.
    - *No record:* the same sum as `long`; a computed `char`; a default arm that is not selected;
@@ -388,9 +429,23 @@ collections; the other languages; the questions to the decision model; any saved
    - A row that the grammar does not read is named in the test, and the test fails when that list changes. Today
      it is one row, `0_17`: the grammar takes no underscore directly after the leading zero. A file with such a
      literal is not walked at all, so `constant` is never asked.
+   - **The tokens, checked against Java the same way.** `JavaText.java` writes two files with the same image; the command
+     stands at its top. `texts.tsv` has 11,955 texts made of comment marks, quotes, backslashes and line ends, with the
+     places where the tokenizer of javac has comments and literals. Java refuses some; `TestJavaTextResults` holds the reader to
+     the other 7,291. The tokenizer does not tell of a `//` comment that ends with the text, which 433 rows have; nothing can follow it.
+     `assignments.tsv` has 5,894 pieces of code, of which javac reads 5,738, with the plain names that the syntax tree of javac assigns, with every
+     operator, sign, cast and parenthesis; `TestJavaAssignmentResults` fails when one is missed, or when a name is found that is
+     no field, element, declaration or cast in front of `++`.
+     - *What this proves:* on these texts the reader has Java's comments, literals and assigned names. *What it does not:* it
+       is no proof for every text, it says nothing of texts that Java refuses, and it does not check the syntax tree of the
+       grammar, which the comparison in Decision 2 does for each file.
+   - **Broken rules on the table** (`TestJavaFixedValues`): assignments read from the nesting, 12 rows fail; no comparison of
+     the readings, 9 rows; the escape alone asked for, 5 rows. The other text block rows hold without the comparison,
+     because the assignment is already found among the tokens. The comparison is needed for jumps and the ends of methods.
 3. **What is checked as not lost.** No sink of a weak case of a sample loses its record (step 4). No probe of review
-   passes 1 to 3 has a record in the parent build and none here. The exception is the one in
-   [stated limits](#stated-limits): a record that the parent build had only through a branch that cannot run.
+   passes 1 to 5, and none of the forms of Decision 2, has a record in the parent build and none here. The exception is the one in
+   [stated limits](#stated-limits): a record that the parent build had only through a branch that cannot run, for a value
+   that arrives by a way that the walk does not follow.
    Every existing test passes unchanged, except the five files of the generator. A report is
    compared with the report of the parent build on the same sample commit. VulnerableApp-test: byte-identical.
    WebGoat-test: identical once the entries of kind `java_branch_not_walked` are taken out of `gaps`; report
@@ -427,14 +482,17 @@ in a nested class 15 arithmetic, 6 `switch`, 11 list and 9 map cases; in the han
 of a fixed string (Decision 7). WebGoat-test: one note, at `challenge1/Assignment1.java:37`, and nothing else
 changes. VulnerableApp-test: byte-identical. The generated test passes 200,000 programs with 166,431 tests that
 the walk has to settle, 32,191 assertions, 26,820 `switch` statements with a label, 30,088 methods that call themselves,
-16,362 calls in an update, and 6,095 programs that run a loop with a fixed test, 3,209 of them its second round. All 12,902 rows of the results file that the grammar reads agree with Java. The rule of
+16,362 calls in an update, 6,095 programs that run a loop with a fixed test, 3,209 of them its second round, and 58,320 with
+`++` or `--` behind a sign or a cast. All 12,902 rows of the results file that the grammar reads agree with Java. The rule of
 review pass 2 changed no byte of the three reports.
 
 ## Stated limits
 
-- **A record can go with a branch that cannot run, although the value arrives.** The walk does not follow a value into a
-  later round of a loop, a field, a collection or `StringBuilder.append`. Where the parent build has a record for such a
-  call, it can be only because the branch that cannot run passes the same input on. That record goes:
+- **A record can go with a branch that cannot run, although the value arrives by a way that the walk does not follow.**
+  Known examples of such ways are a later round of a loop, a field, an element of a collection or an array,
+  `StringBuilder.append`, a method that a subclass replaces, the message of a caught exception, a lambda parameter and a
+  method of an anonymous class. **The list is not complete.** Where the parent build has a record for such a call, it can be
+  only because the branch that cannot run passes the same input on. That record goes:
 
   ```java
   String where = "id = 0"; boolean raw = false; int n = 0;
@@ -459,6 +517,11 @@ review pass 2 changed no byte of the three reports.
 - A settled test drops code, so it rests on the walk knowing every way to that code (Decision 4). Every kind of
   statement in the grammar is walked, or runs nothing where it stands (a local class). Parts of an expression that the
   walk does not evaluate, such as the qualifier of `x.new Inner()`, cannot jump, but a call in them has no record, as before.
+- The grammar groups code in two more ways that differ from Java, without an error. Both were found by the comparison with
+  Java's own tree, and a row of the table holds each. They cannot fix or settle anything wrongly:
+  - `(m) - 1 * 2` is read as a cast of `-1` to a type `m`. No name of a type but the eight of Decision 1 gives a value, so the
+    expression has none and the test stays open.
+  - `case K -> x -> e` is read with the label `K -> x`. Such a label has no value, so the group stays open, and `e` is walked.
 - A loop with a fixed test is walked like any loop. The body of `while (false)` is walked, and so is the code behind
   `while (true)` that nothing can reach. A record can stand there although the call never runs.
 - A string longer than 4,000 bytes is not fixed, so a test on it stays open.
@@ -505,10 +568,14 @@ bound", and a fourth review pass.
 2026-12-28: after review pass 4, "Fix and run pass 5": both findings are fixed, the first one by stating the limit and
 not by changing the rule. The fifth review pass exceeds the limit of four by the owner's word.
 
+2026-12-28: after review pass 5, "Build, run pass 6": a general check takes the place of the list of text differences, and a
+sixth pass is allowed. The word count that was proposed first was dropped before it was built (table in Decision 2). The lead
+chose the comparison of the readings and the reading of assignments from the tokens, and reports both to the owner.
+
 ## Review
 
-Review tier: Standard, by the owner, because a wrong fixed value hides a finding. At least two passes, at most four; a fifth is allowed by the owner
-(2026-12-28). A pass asks: can a branch that runs be dropped (a name that something assigns, a way that the walk does not know,
+Review tier: Standard, by the owner, because a wrong fixed value hides a finding. At least two passes, at most four; a fifth and a sixth are allowed by
+the owner (2026-12-28). A pass asks: can a branch that runs be dropped (a name that something assigns, a way that the walk does not know,
 overflow, conversion, `switch` with falling groups); is each fixed result what Java gives; does everything
 outside the stated types stay not fixed; does the generated test fail for each broken rule; are the other
 samples unchanged.
@@ -563,3 +630,10 @@ a way that the walk does not follow. The rule for a settled test is unchanged.
 
 2026-12-28. The owner confirmed the narrower rule of Decision 2 and the loop rule of Decision 6. The marks "for the owner
 to confirm" are gone. Nothing else changes.
+
+2026-12-28. After review pass 5 (one rock, one pebble), the stop rule, by the owner's decision. Decision 2: whether a name is
+assigned is decided from the tokens of Java. The comments and literals of the file must stand where Java has them, which
+replaces the check for a carriage return; the check for a Unicode escape stays. The tokens beside a name replace the
+target that the grammar gives, which hid `-n++` and `(byte) n++`; the implementer found that form between passes 5 and 6.
+Both readings are held to results from Java 25. The stated limit is worded as an open list. Question 5, acceptance steps 0 to 3,
+the file table and the stated limits follow.

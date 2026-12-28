@@ -190,9 +190,18 @@ A rule to build has to hold at least this, and this is not known to be enough:
    takes a name inside a member, an element or an argument as a plain read.
 3. Whether two reads of an input can be the same value is a fact that a reader has to state. Two
    different expressions are no such fact.
-4. The readers record the source of a path in different ways: Python records the container
-   (`request.args`) and the key as a later step, JavaScript and PHP record the keyed read. A rule
-   that compares "the source" needs one meaning for all readers.
+4. The recorded source of a path depends on the reader and on the form of the read. Scans on
+   `stage` show:
+
+   | Read | Recorded source | Recorded step for the key |
+   |---|---|---|
+   | Python `request.args["tool"]`, `request.args.get("tool")` | `request.args` | the keyed expression, then the bare key |
+   | JavaScript `const tool = req.query.tool` | `req.query.tool` | none |
+   | JavaScript `const { tool } = req.query` | `req.query` | the bare key |
+   | PHP `$_POST['x']` | `$_POST['x']` | none |
+   | PHP `$row = $_POST; … $row['x']` | `$_POST` | the keyed expression, then the bare key |
+
+   A rule that compares "the source" needs one meaning for every reader and every form.
 
 The parameter row and the test for a complete record are parts of the rule as tried. Whether a
 rule to build has a parameter row at all is open. The simplest version, which judges only locals
@@ -208,22 +217,36 @@ about a check:
 | The callables of a file | which function holds a place | built in pull request 853 for Python, JavaScript and TypeScript, PHP (`CallableIndex`); carried over |
 | The bindings of a name with their right sides, and its other writes | the declarations and assignments that give a plain name a value, and every other write to it | **Not supplied with this meaning today.** The trial used `GuardLang.Binding` and `GuardLang.Writes`, which `Derive` and the test for a reassignment use for Python and for JavaScript and TypeScript, and wrote such an adapter for PHP (about 30 lines). They list some forms only. Python: `Binding` reads an assignment to a plain name; `Writes` adds an augmented assignment, `for` and `:=`; `with … as`, `except … as`, `import` and a `case` capture are in neither. JavaScript and TypeScript: `Binding` reads a declarator with a plain name; `Writes` adds an assignment, without its right side; a destructuring declaration and `for (x of …)` are in neither. A write in another function is in neither. A rule that takes a check away needs a fact that fails toward "unknown" ([line 2 of the minimum](#no-corrected-rule-is-written-here)) |
 | The parameters of a callable | the names that a callable receives | a small function for each reader |
-| The places of a path | where the path binds, reads and enters, each with its span | the transfers of today. The source does not have one meaning yet: Python records the container and the key as a later step, JavaScript and PHP record the keyed read ([point 4 of the minimum](#no-corrected-rule-is-written-here)) |
+| The places of a path | where the path binds, reads and enters, each with its span | the transfers of today. The source does not have one meaning yet: it is the container in some forms and the keyed read in others ([the table in point 4 of the minimum](#no-corrected-rule-is-written-here)) |
 | Whether two reads of an input can be the same value | for two expressions that read request input: they cannot hold the same value (two different constant keys of one container, for example), or that is not known | **Not supplied today.** [Point 3 of the minimum](#no-corrected-rule-is-written-here) needs it. Every false form of [acceptance 1](#acceptance) compares two request inputs, so without this fact a rule that holds the minimum repairs none of them |
 
 Java reads no condition ([issue 814](https://github.com/zazzcode/zazzles/issues/814)) and supplies
 nothing here.
 
 **Language-specific conditionals.** One exists and is not settled. `CommandDepNames` has
-`strings.HasSuffix(d.Source.Span.File, ".py")`: the Python reader records the request container
-(`request.args`) as source and the field as a transfer, so its source text is no name of the value.
-The comparison "as today" uses it. The trial copied the same test into the code that sorts the
-names of a path into variables and expressions, so that the Python source text is no name of
-line 1 either. That is a second conditional on a file name in shared code, and it has no
-justification here. Before the build, one of two things is written into this contract: a fact of
-the reader that carries the difference (whether the source text names the value or a container of
-it), which removes both conditionals, or the
+`strings.HasSuffix(d.Source.Span.File, ".py")` and uses it for two decisions:
+
+1. **Whether the source text is a name of the path.** For a Python file it is not; for every other
+   file it is.
+2. **How the text of a field step is read.** For a Python file the whole text counts, and only
+   when it holds `(` or `[`, so the keyed expression counts and the bare key does not. For every
+   other file the first identifier of the text counts.
+
+The comparison "as today" uses both. The trial copied both into the code that sorts the names of a
+path into variables and expressions. So shared code would hold the test on a file name in two
+places, and neither has a justification here.
+
+The two decisions are different facts. The first asks whether the source text names the value or
+a container of it. The second asks what the text of a field step is: an expression, a name that
+the step binds, or a bare key. Neither follows the language: JavaScript records the container
+`req.query` with the bare key `tool` for `const { tool } = req.query`, and that key is the
+variable the check reads. Review pass 4 of pull request 859 read this source as the Python branch reads
+a container, in a build of its own: the path became `raw`, a true check lost.
+
+Before the build, this contract gets, for each of the two decisions, either a fact of the reader
+with one meaning for every language or the
 [justification that the standard asks for](../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
+Which of the two it is, is [open](#open-questions).
 
 ## The five questions
 
@@ -406,17 +429,15 @@ Its gate, all four:
 3. every `raw` to `guarded` change is a true check, listed;
 4. every other change is explained, and none is a lost true check.
 
-The result goes to issue 772 as a checkpoint: the counts, each failed line, and what the facts of
-the readers could not give. If the gate fails, the trial names the line of the rule that failed and
-what a simpler rule (question 4) reaches, and the owner decides. No code is built in the repository
-before the owner's word.
+The result went to issue 772 as checkpoints, and the [result](#phase-0-result) is below. No code is
+built in the repository before the owner's word.
 
 **Before slice 1,** in this order:
 
 1. Write the rule, starting with the simplest version, so that it holds
    [the minimum of the review](#no-corrected-rule-is-written-here). Decide how a reader states
    whether two reads of an input can be the same value; without that fact the simplest version
-   repairs nothing. Settle the conditional on the file name. Have the text reviewed against the
+   repairs nothing. Settle both decisions of the test on the file name. Have the text reviewed against the
    code before it is tried.
 2. Try it against the `stage` of that day, with the seven programs of the review in the set.
    The set, the trial code and the scripts of phase 0 are local files of the session that ran it.
@@ -507,7 +528,8 @@ The work is done when all of these hold. The state of the work is in the
    118. A path that is not complete has the argument written at the call
    (`go(request.args['x'])`) or comes from the JavaScript reader.
 4. What is a path with no recorded entry? The test for a complete record says nothing about it.
-5. Is the conditional on the file name replaced by a fact of the reader, or justified?
+5. Are the two decisions that the test on the file name makes each replaced by a fact of the
+   reader, or justified?
 6. Which of the 21 repaired folders stay repaired under the rule that is written, and does the simpler
    version of question 4 of [the five questions](#the-five-questions) reach the same?
 7. Does that rule give the same result on the `stage` of the day? The trial is measured
@@ -553,3 +575,6 @@ The owner merges."
 - 2026-12-28, third review: invariant 1 no longer names lines of the rule as tried; the table of
   facts has the fact on two reads of an input, which no reader supplies and without which the
   simplest version repairs nothing; question 5 names both causes of a wrong `raw`.
+- 2026-12-28, fourth review: the recorded source depends on the form of the read as well as on the
+  reader, shown as a table of scans; the test on the file name makes two decisions, and each needs
+  its own fact or justification.

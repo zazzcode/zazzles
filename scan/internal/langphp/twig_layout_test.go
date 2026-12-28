@@ -139,7 +139,7 @@ func TestTwigLayout(t *testing.T) {
 func TestTwigFieldAtTwoPlaces(t *testing.T) {
 	f := &twigField{}
 	for i, before := range []string{"<p>", "<script>", "<p>"} {
-		w := twigLayout{}
+		w := twigLayout{read: &twigRender{}}
 		w.place.Text(before)
 		if w.output(f); f.placed != (i == 0) {
 			t.Errorf("after place %d: placed %v", i+1, f.placed)

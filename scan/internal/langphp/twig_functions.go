@@ -77,6 +77,7 @@ func (t *twigScope) apply(node *twigNode, args []phpValue, at analysis.Evidence)
 				if !whole {
 					_, whole = twigMapNames(nodes[1])
 				}
+				t.includes++
 				t.included = t.include(args[0], vars, added, whole, at)
 				t.forget(slices.Collect(maps.Keys(t.included.assigned))) // the child shares the names
 			} else {

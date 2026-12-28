@@ -40,6 +40,7 @@ type twigScope struct {
 	imported bool                 // a function can be an imported macro
 	whole    *twigNode            // the expression whose result the current tag writes
 	included *twigTemplate        // the template that this expression includes
+	includes int                  // the include functions that were evaluated
 	template *twigTemplate        // the template that is read
 	render   *twigRender
 	visiting map[string]bool
@@ -50,11 +51,15 @@ type twigScope struct {
 type twigRender struct {
 	fields []*twigField
 	reused bool // a block function can write a block at a second place
+	// unread is set when an include, or a part that can hold one, was not read.
+	// It can write any template at a second place.
+	unread bool
+	inside map[string]bool // the files that are written inside themselves
 }
 
 func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue, index int) {
 	data, whole := f.twigGiven(call, index)
-	t := twigScope{flow: f, call: call, vars: maps.Clone(context.fields), data: data, render: &twigRender{}, visiting: map[string]bool{}, recorded: map[analysis.Span]int{}}
+	t := twigScope{flow: f, call: call, vars: maps.Clone(context.fields), data: data, render: &twigRender{inside: map[string]bool{}}, visiting: map[string]bool{}, recorded: map[analysis.Span]int{}}
 	// Repeated rendering of one template in this entry adds paths to the
 	// existing interpolation rather than duplicating its sink identity.
 	for i, use := range f.report.Uses {
@@ -92,7 +97,7 @@ func (f *phpFlow) renderTwig(call *sitter.Node, name phpValue, context phpValue,
 	f.context = append(f.context, f.module.evidence("render_binding", call))
 	page := t.scan(name, f.module.evidence("template_render", call))
 	if index == 1 { // a render of one block starts at a place that is not read here
-		layout := twigLayout{reused: t.render.reused}
+		layout := twigLayout{read: t.render}
 		layout.render(page)
 	}
 	for _, field := range t.render.fields {
@@ -105,12 +110,18 @@ func (t *twigScope) templateGap(at analysis.Evidence, detail string) {
 	t.flow.gaps = append(t.flow.gaps, analysis.Gap{Kind: "twig_template_unresolved", Detail: detail, At: at.Span})
 }
 
+// missing stands for a template that was not read.
+func (t *twigScope) missing() *twigTemplate {
+	t.render.unread = true
+	return &twigTemplate{unread: true}
+}
+
 func (t *twigScope) scan(name phpValue, at analysis.Evidence) *twigTemplate {
 	f := t.flow
 	file, ok := phpSQLText(name)
 	if !ok || file == "" || strings.Contains(file, "\\") {
 		t.templateGap(at, "Template name is not a literal path")
-		return &twigTemplate{unread: true}
+		return t.missing()
 	}
 	cfg := f.symfony.configs[path.Join(f.symfony.root, "config/packages/twig.yaml")]
 	dir := symfonyYAMLString(symfonyYAMLValue(symfonyYAMLValue(cfg.value, "twig"), "default_path"))
@@ -120,21 +131,24 @@ func (t *twigScope) scan(name phpValue, at analysis.Evidence) *twigTemplate {
 	dir = strings.TrimPrefix(dir, "%kernel.project_dir%/")
 	if !safePHPPath(dir) || !safePHPPath(strings.TrimPrefix(file, "/")) {
 		t.templateGap(at, "Template path is outside the project inventory")
-		return &twigTemplate{unread: true}
+		return t.missing()
 	}
 	file = path.Join(f.symfony.root, dir, strings.TrimPrefix(file, "/"))
 	if !f.set.twig.files[file] {
 		t.templateGap(at, "Template is absent from the walk inventory")
-		return &twigTemplate{unread: true}
+		return t.missing()
+	}
+	if t.visiting[file] {
+		t.render.inside[file] = true
 	}
 	if t.visiting[file] || len(t.visiting) >= phpHelperDepthLimit+1 {
 		t.templateGap(at, "Template expansion reaches a cycle or depth bound")
-		return &twigTemplate{unread: true}
+		return t.missing()
 	}
 	source, ok := f.set.twig.text.Read(file)
 	if !ok {
 		t.templateGap(at, "Template cannot be read inside the project")
-		return &twigTemplate{unread: true}
+		return t.missing()
 	}
 	t.visiting[file] = true
 	defer delete(t.visiting, file)

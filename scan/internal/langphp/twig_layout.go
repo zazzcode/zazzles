@@ -54,7 +54,7 @@ type twigLayout struct {
 	// of the source line of the first such field.
 	opened   bool
 	evidence int
-	reused   bool // a block function can write any block at a second place
+	read     *twigRender // what the reader found in the templates of this render
 	// tag is the text of the open tag that is written for sure. twigUnsure stands
 	// for a body that may write.
 	tag string
@@ -96,7 +96,11 @@ func (w *twigLayout) run(pieces []*twigPiece) {
 		case twigBlock:
 			w.block(p.text)
 		case twigInclude:
-			w.other(func(inner *twigLayout) { inner.render(p.template) })
+			w.other(func(inner *twigLayout) {
+				// An included template has a place only when every include was read.
+				inner.hidden = inner.hidden || w.read.unread
+				inner.render(p.template)
+			})
 		case twigBranches:
 			tag := w.tag
 			for _, body := range p.branches {
@@ -168,7 +172,7 @@ func (w *twigLayout) block(name string) {
 	w.active[name] = true
 	defer delete(w.active, name)
 	run := func(inner *twigLayout) {
-		inner.hidden = inner.hidden || w.reused
+		inner.hidden = inner.hidden || w.read.reused
 		inner.file = body.file
 		inner.run(body.pieces)
 	}
@@ -237,7 +241,7 @@ func (w *twigLayout) output(f *twigField) {
 func (w *twigLayout) context(f *twigField) (string, analysis.Evidence, bool) {
 	markup, place := f.line(), w.place
 	context, ok := place.Context()
-	if !ok || w.hidden {
+	if !ok || w.hidden || w.read.inside[f.at.Span.File] {
 		return "", markup, false
 	}
 	if !w.opened || w.evidence >= markup.Span.StartByte {

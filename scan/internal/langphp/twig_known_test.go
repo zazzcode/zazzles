@@ -258,11 +258,95 @@ func TestTwigPHPLimits(t *testing.T) {
 			checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q]);\n }", map[string]string{"page.html.twig": "{{ " + name + "('home') }}{{ q }}"}, true)
 		})
 	}
-	for name, tags := range map[string]string{"list": "{% include ['part.html.twig'] %}", "condition": "{% include a ? 'part.html.twig' : 'x.html.twig' %}",
-		"tag that is not read to its end": "{{ a # it's\n }}{% include 'part.html.twig' %}"} {
-		t.Run("template also included by a "+name, func(t *testing.T) {
-			checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'a' => $a]);\n }",
-				map[string]string{"page.html.twig": "{% include 'part.html.twig' %}<script>" + tags + "</script>", "part.html.twig": "{{ q }}"}, true)
+	t.Run("page that a computed name includes in itself", func(t *testing.T) {
+		checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'a' => $a, 'name' => 'page.html.twig']);\n }",
+			map[string]string{"page.html.twig": "{{ q }}{% if a %}<script>{% include name with {a: false} %}</script>{% endif %}"}, true)
+	})
+	t.Run("template that a function of the project renders", func(t *testing.T) {
+		checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q]);\n }",
+			map[string]string{"page.html.twig": "{% include 'part.html.twig' %}<script>{{ widget('part.html.twig') }}</script>", "part.html.twig": "{{ q }}"}, true)
+	})
+}
+
+// TestTwigUnreadIncludes checks {{ q }} in part.html.twig, which the page first
+// includes in plain text. It has a place only when every include of the render
+// was read: each of the other forms can write it at a second place.
+func TestTwigUnreadIncludes(t *testing.T) {
+	for _, tc := range []struct {
+		name, page string
+		credited   bool
+	}{
+		{"nothing else", "", true},
+		{"other template", "<script>{% include 'other.html.twig' %}</script>", true},
+		{"other template by the function", "{{ include('other.html.twig') }}", true},
+		{"the same template in text", "<b>{% include 'part.html.twig' %}</b>", true},
+		{"own macros", "{% import _self as m %}{% from _self import n %}{% macro n() %}x{% endmacro %}", true},
+		{"output that is not read", "{{ u|raw }}", true},
+		{"source of a template", "{{ source('part.html.twig') }}", true},
+
+		{"list", "<script>{% include ['part.html.twig'] %}</script>", false},
+		{"condition", "<script>{% include a ? 'part.html.twig' : 'other.html.twig' %}</script>", false},
+		{"variable", "<script>{% include name %}</script>", false},
+		{"function with a list", "<script>{{ include(['part.html.twig']) }}</script>", false},
+		{"function with a variable", "<script>{{ include(name) }}</script>", false},
+		{"name of a namespace", "<script>{% include '@App/part.html.twig' %}</script>", false},
+		{"name with an escape sequence", `<script>{% include 'p\x61rt.html.twig' %}</script>`, false},
+		{"tag with parentheses", "<script>{% include('part.html.twig') %}</script>", false},
+		{"unread include in another template", "{% include 'nested.html.twig' %}", false},
+		{"use in another template", "{% include 'blocks.html.twig' %}", false},
+		{"the same template in a script", "<script>{% include 'part.html.twig' %}</script>", false},
+		{"function in a changed text", "<script>{{ include('part.html.twig')|upper }}</script>", false},
+		{"function in an expression that is not read", "<script>{{ [1]|map(i => include('part.html.twig'))|join }}</script>", false},
+		{"function in the names of a with", "{% with {v: include('part.html.twig')} %}<script>{{ v }}</script>{% endwith %}", false},
+		{"function in a short block", "<script>{% block b include('part.html.twig') %}</script>", false},
+		{"function in a string", `<script>{{ "#{include('part.html.twig')}" }}</script>`, false},
+		{"captured", "{% set v %}{% include 'part.html.twig' %}{% endset %}<script>{{ v }}</script>", false},
+		{"own macro", "{% macro n() %}{% include 'part.html.twig' %}{% endmacro %}<script>{{ _self.n() }}</script>", false},
+		{"imported macros", "{% import 'macros.html.twig' as m %}<script>{{ m.n() }}</script>", false},
+		{"macros by name", "{% from 'macros.html.twig' import n %}<script>{{ n() }}</script>", false},
+		{"embed", "<script>{% embed 'part.html.twig' %}{% endembed %}</script>", false},
+		{"use", "{% use 'macros.html.twig' %}", false},
+		{"unknown tag", "<script>{% widget 'part.html.twig' %}</script>", false},
+		{"tag that is not read to its end", "<script>{{ a # it's\n }}{% include 'part.html.twig' %}</script>", false},
+		{"open tag", "{% if a %}<script>", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// A render that writes the template twice has one record with a path for each.
+			checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'a' => $a, 'u' => $this->api->html(), 'name' => 'part.html.twig']);\n }",
+				map[string]string{"page.html.twig": "{% include 'part.html.twig' %}" + tc.page, "part.html.twig": "{{ q }}", "other.html.twig": "x", "nested.html.twig": "<script>{% include name %}</script>", "blocks.html.twig": "{% use 'macros.html.twig' %}",
+					"macros.html.twig": "{% macro n() %}{% include 'part.html.twig' %}{% endmacro %}"}, tc.credited)
+		})
+	}
+	for _, tc := range []struct {
+		name, page, base string
+		credited         bool
+	}{
+		{"parent", "{% extends 'base.html.twig' %}{% block b %}{% include 'part.html.twig' %}{% endblock %}", "{% block b %}{% endblock %}", true},
+		{"parent with an unread include", "{% extends 'base.html.twig' %}{% block b %}{% include 'part.html.twig' %}{% endblock %}", "{% block b %}{% endblock %}<script>{% include name %}</script>", false},
+		{"replaced block with an unread include", "{% extends 'base.html.twig' %}{% block b %}{% include 'part.html.twig' %}{% endblock %}", "{% block b %}<script>{% include name %}{% endblock %}", false},
+		{"parent that is not read", "{% include 'part.html.twig' %}{% include 'child.html.twig' %}", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkTwigField(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'name' => 'part.html.twig']);\n }",
+				map[string]string{"page.html.twig": tc.page, "base.html.twig": tc.base, "part.html.twig": "{{ q }}", "child.html.twig": "{% extends name %}"}, tc.credited)
+		})
+	}
+	// Only included templates lose their place, and a raw field stays raw.
+	for name, tc := range map[string]struct{ page, sink, protection string }{
+		"field of the page":                {"{{ q }}<script>{% include name %}</script>", "{{ q }}", "encoded"},
+		"field of a block":                 {"{% block b %}{{ q }}{% endblock %}<script>{% include name %}</script>", "{{ q }}", "encoded"},
+		"raw field":                        {"{% include 'raw.html.twig' %}<script>{% include name %}</script>", "{{ q|raw }}", "raw"},
+		"page inside itself":               {"{{ q }}{% if a %}<script>{% include 'page.html.twig' with {a: false} %}</script>{% endif %}", "{{ q }}", "unknown"},
+		"page inside another one":          {"{{ q }}{% include 'back.html.twig' %}", "{{ q }}", "unknown"},
+		"page beside a template in itself": {"{{ q }}{% include 'tree.html.twig' %}", "{{ q }}", "encoded"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			uses := slices.DeleteFunc(twigUses(twigPageReport(t, twigValueMembers+"return $this->render('page.html.twig', ['q' => $q, 'a' => $a, 'name' => 'raw.html.twig']);\n }",
+				map[string]string{"page.html.twig": tc.page, "raw.html.twig": "{{ q|raw }}", "back.html.twig": "<script>{% include 'page.html.twig' %}</script>", "tree.html.twig": "<i>{% include 'tree.html.twig' %}</i>"})),
+				func(u analysis.CandidateUse) bool { return u.Sink.Text != tc.sink })
+			if len(uses) != 1 || uses[0].XSS.Protection != tc.protection {
+				t.Fatalf("got %d records, first %+v, want %s", len(uses), uses[0].XSS, tc.protection)
+			}
 		})
 	}
 }

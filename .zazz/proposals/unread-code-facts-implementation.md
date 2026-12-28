@@ -1,22 +1,33 @@
 # Declared facts: implementation plan
 
-**Implementation plan of a proposal · 2026-12-27, fourth version, after two independent
-reviews · Code Scan.** This plan belongs to the proposal [Declared facts](unread-code-facts.md). It is written for a session that builds
-the table and has none of the context of 2026-12-27. **Nothing here is approved until the
-proposal's [outcome](unread-code-facts.md#outcome) says so.** This page is an implementation
-plan, so it has no length target
+**Design reference of a proposal · 2026-12-27, fourth version, after two independent
+reviews · status updated 2026-12-28 · Code Scan.** This page belongs to the proposal
+[Declared facts](unread-code-facts.md). It has no length target
 ([Markdown structure](../standards/markdown-structure.md#proposals-specifications-and-implementation-plans)).
 
-**Where this plan goes after the approval.** New work of several slices lives in one initiative
-([where to put the work](../standards/implementation-planning.md#where-to-put-the-work)). So the
-first step after the approval is a move, with no change of content: this plan becomes
-`.zazz/specifications/initiatives/declared-facts/implementation-plan.md`, beside an `index.md`
-that names the outcome and the owner. The contract of each slice lives in the same directory,
-as `01-table-and-lock-proof.md` and so on
-([where the contract lives](../standards/spec-hygiene.md#where-the-contract-lives)). A contract
-does not go into `.zazz/specifications/scan/`.
+## Status on 2026-12-28
 
-**What was checked, and where.** Existing packages, types, functions and paths were checked on
+**The initiative governs now.** Build from its
+[implementation plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md)
+and its [contracts](../specifications/initiatives/scan-declared-facts/index.md#specifications),
+not from this page. Where they differ from it, they hold. They are written and not yet approved,
+and nothing is built.
+
+**The goals,** with their measures in [the proposal](unread-code-facts.md#goals): the names stand in one Go
+data structure, one rows file for each language, and no longer in the readers' code; a protection
+is credited only with a proven origin and a checked row; the findings hold or improve on the
+samples; and the general rule comes first, with the table as the last layer.
+
+| Part of this page | State |
+| --- | --- |
+| [The types](#the-types), [the ten kinds](#the-ten-kinds), [the lookup](#from-a-name-to-its-row), [the binding in each reader](#binding-in-each-reader), [the tests](#the-tests) | **Design reference.** The core builds [only a part](../specifications/initiatives/scan-declared-facts/implementation-plan.md#what-the-core-changes-in-the-contracts) |
+| [The proposed wording](#proposed-wording-for-standards-and-architecture-documents) | **Design reference,** as amended by [the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#s9--the-standards-wording) and [contract 02](../specifications/initiatives/scan-declared-facts/02-standard-and-known-exceptions.md) |
+| [The slices](#the-slices), their order, their files and the size of the first one | **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-core-to-build-now). The seven Twig rows and `composer.lock` are [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred). The PHP builtins come first |
+| Rows files by package family | **Superseded** by the owner's decision of 2026-12-28: one rows file for each language. [Files and names](#files-and-names) is corrected |
+| The move of this page into `initiatives/declared-facts/` | **Superseded.** The directory is `initiatives/scan-declared-facts/`, and this page stays here |
+| #788, #856 and #781 as open drafts | **Done.** All are merged ([what moved](../specifications/initiatives/scan-declared-facts/implementation-plan.md#what-moved-since-the-proposal)) |
+
+**What was checked on 2026-12-27, and where.** Existing packages, types, functions and paths were checked on
 `stage` at `3fe716b27`. [#786](https://github.com/zazzcode/zazzles/pull/786)
 (`parse.HTMLPlacement`) and [#779](https://github.com/zazzcode/zazzles/pull/779) are merged
 there. Two drafts are not on `stage`:
@@ -34,7 +45,7 @@ there. Two drafts are not on `stage`:
   field stands before each of them. It was read on the branch `fix-785-twig-strict-fixtures`
   at `f4b347c5c`.
 
-**Slice 1 starts only when #788 and #856 are both merged.** If #788 changed in its review in the
+**Slice 1 was to start only when #788 and #856 were both merged. They are, since 2026-12-28.** If #788 changed in its review in the
 meantime, read the functions that this plan cites again before the contract of the slice is
 written: `callWrite`, `twigMarkupFunctions`, `twigCombined`, `twigLayout.output`, `twigRender`,
 `settle`, `twigDeclared` and `symfonyProject.requires`. Every name that this plan **proposes**
@@ -43,6 +54,7 @@ code before you rely on it.
 
 ## Contents
 
+- [Status on 2026-12-28](#status-on-2026-12-28)
 - [Reading list, in order](#reading-list-in-order)
 - [Glossary](#glossary)
 - [Rules for the builder](#rules-for-the-builder)
@@ -548,63 +560,53 @@ Everything is in `scan/internal/analysispacks`. No package is new except one tes
 | File | Content |
 | --- | --- |
 | `declared_facts.go` | Shared by all languages: the kinds, the row type, `FactFor`, `DeclaredFacts`, the digest, the validation, and the list of row files |
-| `declared_facts_<group>_<family>.go` | The rows of one package family of one language group |
+| `declared_facts_<group>.go` | All rows of one language group |
 | `declared_facts_test.go` | `TestDeclaredFactsValid`, `TestDeclaredFactsCount`, `TestDeclaredFactsDocCurrent`, `TestDeclaredFactsExportCurrent` |
 | `factstest/` | The generators of the three programs for each row, which every reader's test uses |
 | `testdata/declared-facts.json` | The JSON export, written by the test under `-update` |
 
-**Two levels, both in the file name.** Go keeps one package in one directory, so the levels are
-parts of the name.
+**One rows file for each language group** (owner, 2026-12-28). JavaScript and TypeScript are one
+group, because they use the same npm packages. Nothing in a row is shared across languages except
+the vocabulary: a row of `flask` is never read by the PHP reader. This supersedes a second level
+of files by package family ([the proposal](unread-code-facts.md#the-files-their-size-and-the-lookup)).
 
-1. **The language group:** `js`, `php`, `python`, `java`. JavaScript and TypeScript are one
-   group, because they use the same npm packages. The reason for this level: nothing in a row is
-   shared across languages except the vocabulary. A row of `flask` is never read by the PHP
-   reader.
-2. **The package family:** the language's own library first, then one file for each family. The
-   reason for this level: a small file gives a small diff, and two authors do not collide.
-
-| Group | Ecosystems of its rows | Example files |
+| Group | Ecosystems of its rows | File |
 | --- | --- | --- |
-| `js` | `javascript`, `npm` | `declared_facts_js_builtins.go`, `declared_facts_js_express.go`, `declared_facts_js_templates.go`, `declared_facts_js_sanitizers.go` |
-| `php` | `php`, `composer` | `declared_facts_php_builtins.go`, `declared_facts_php_symfony.go`, `declared_facts_php_twig.go` |
-| `python` | `python`, `pypi` | `declared_facts_python_stdlib.go`, `declared_facts_python_flask.go`, `declared_facts_python_django.go` |
-| `java` | `java`, `maven` | `declared_facts_java_jdk.go`, `declared_facts_java_spring.go` |
+| `js` | `javascript`, `npm` | `declared_facts_js.go` |
+| `php` | `php`, `composer` | `declared_facts_php.go` |
+| `python` | `python`, `pypi` | `declared_facts_python.go` |
+| `java` | `java`, `maven` | `declared_facts_java.go` |
 
-**The family word** is short, in lower case, with letters and digits only: the framework or the
-concern, not the full package name. `declared_facts_php_symfony.go` holds `symfony/twig-bridge`
-and, after slice 3, `symfony/webpack-encore-bundle`. Split a file by area when it passes about
-40 rows: `declared_facts_php_builtins_strings.go`.
+A file is made with the first row of its language. Its rows stand by package, with the language's
+own library first.
 
-**The package name inside the row is the truth.** The file name is only a place. A package
+**The package name inside the row is the truth.** A package
 whose name has a slash or a scope, such as `symfony/twig-bridge` or `@scope/name`, is written in
 the row exactly as its manifest writes it. Each file declares one variable, and
 `declared_facts.go` lists the files once:
 
 ```go
-// in declared_facts_php_twig.go
-var factsPHPTwig = []DeclaredFact{ /* rows */ }
+// in declared_facts_php.go
+var factsPHP = []DeclaredFact{ /* rows */ }
 
-// in declared_facts.go: one line for each file, sorted
+// in declared_facts.go: one line for each language group, sorted
 var declaredFactFiles = []struct {
 	group string // analysis.Group…
-	name  string
 	rows  []DeclaredFact
 }{
-	{analysis.GroupJS, "builtins", factsJSBuiltins},
-	{analysis.GroupJS, "express", factsJSExpress},
-	{analysis.GroupPHP, "builtins", factsPHPBuiltins},
-	{analysis.GroupPHP, "twig", factsPHPTwig},
+	{analysis.GroupJS, factsJS},
+	{analysis.GroupPHP, factsPHP},
+	{analysis.GroupPython, factsPython},
 }
 ```
 
-`TestDeclaredFactsValid` checks that every row of a file has an ecosystem of its group. Two
-authors who each add a file meet only on that one line.
+`TestDeclaredFactsValid` checks that every row of a file has an ecosystem of its group.
 
 **How large the table can get.** The inventory counts 1,849 occurrences of names. That is not
 the number of different names: a name at two places counts twice. At 357 of the 390 places the
 count script holds the names, and their 1,604 occurrences are 1,005 different spellings. The
 other 33 places were counted by hand. So there are between 1,005 and 1,250 different names. At
-three to five lines for a row, 4,000 to 6,000 lines in a few dozen files is an upper bound, if
+three to five lines for a row, 4,000 to 6,000 lines over the four files is an upper bound, if
 every name moved. They do not: [no table moves as a whole](#moving-a-name-out-of-a-reader), and
 the 1,008 occurrences of operations move last or never. Three things keep the table small:
 
@@ -632,8 +634,8 @@ with the gap that asked for it. It is a proposal until its check is recorded.
 No reader code changes when the kind exists and the reader can prove where the name comes from.
 
 - [ ] Say which scan showed the gap, and why the general steps do not close it.
-- [ ] Find the file: the language group, then the family. Make a new file for a new family, and
-      add its line to `declaredFactFiles`.
+- [ ] Find the file of the language group, and the place of the package in it. Only the first row
+      of a language makes a new file and a line in `declaredFactFiles`.
 - [ ] Write the row: ecosystem, package as the manifest writes it, namespace, module as an
       import names it, symbol, kind, and the fields of that kind.
 - [ ] **An adding row** (`operation`, `render`, `trusted_markup`) needs no version, no source and
@@ -978,19 +980,20 @@ PHP has no row: `exit` and `die` are read as syntax.
 
 ## Example files
 
-Seven small files, as they would stand in `scan/internal/analysispacks`. Together they have a
+Seven excerpts of the rows files in `scan/internal/analysispacks`. Excerpts that name the same
+file are parts of its one variable. Together they have a
 row of each kind. A range has two ends only where two versions were checked. Where one version
 was checked, the range is that version. Widen a range only after both ends are checked.
 
 ```go
-// declared_facts_php_twig.go
+// declared_facts_php.go, the rows of Twig
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
 const twigSource = "https://github.com/twigphp/Twig/blob/v3.31.1/src/"
 
-var factsPHPTwig = []DeclaredFact{
+var factsPHP = []DeclaredFact{
 	// writes. Checked: twig/twig 3.21.1 and 3.31.1, src/Extension/CoreExtension.php. length
 	// returns int and has no is_safe option. Rendered with both versions.
 	{Ecosystem: analysis.EcosystemComposer, Package: "twig/twig", Versions: ">=3.21.1 <3.31.2",
@@ -1014,14 +1017,14 @@ var factsPHPTwig = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_php_symfony.go
+// declared_facts_php.go, the rows of the Symfony packages
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
 const twigBridgeSource = "https://github.com/symfony/twig-bridge/blob/v6.4.51/Extension/"
 
-var factsPHPSymfony = []DeclaredFact{
+var factsPHP = []DeclaredFact{
 	// writes. Checked: symfony/twig-bridge 6.4.22 and 6.4.51. The bridge registers the name
 	// twice, both without an is_safe option: in Extension/CsrfExtension.php as
 	// CsrfRuntime::getCsrfToken, and in Extension/FormExtension.php as
@@ -1045,14 +1048,14 @@ var factsPHPSymfony = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_php_builtins.go
+// declared_facts_php.go, the rows of the builtins
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
 const phpManual = "https://www.php.net/manual/en/function."
 
-var factsPHPBuiltins = []DeclaredFact{
+var factsPHP = []DeclaredFact{
 	// encodes. Checked by a run on PHP 8.6.0: 8,192 calls over the flags, the encodings and the
 	// last argument leave no <, no > and no bare &. So those three arguments are free.
 	{Ecosystem: analysis.EcosystemPHP, Namespace: analysis.NamespaceFunction, Symbol: "htmlspecialchars",
@@ -1090,12 +1093,12 @@ var factsPHPBuiltins = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_js_templates.go
+// declared_facts_js.go, the rows of the template and encoder packages
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
-var factsJSTemplates = []DeclaredFact{
+var factsJS = []DeclaredFact{
 	// encodes. Checked: escape-html 1.0.3, index.js. It replaces " & ' < and >.
 	{Ecosystem: analysis.EcosystemNPM, Package: "escape-html", Versions: "=1.0.3",
 		Namespace: analysis.NamespaceFunction, Module: "escape-html", Symbol: "default",
@@ -1117,12 +1120,12 @@ var factsJSTemplates = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_js_express.go
+// declared_facts_js.go, the rows of Express
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
-var factsJSExpress = []DeclaredFact{
+var factsJS = []DeclaredFact{
 	// contains. Checked: express 5.3.0, lib/response.js, and send 1.2.1, index.js. The check
 	// for ".." is in send, which has its own locked version: both must be inside their range.
 	{Ecosystem: analysis.EcosystemNPM, Package: "express", Versions: "=5.3.0",
@@ -1136,14 +1139,14 @@ var factsJSExpress = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_js_builtins.go
+// declared_facts_js.go, the rows of the builtins
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
 const nodeProcess = "https://nodejs.org/docs/latest-v24.x/api/process.html"
 
-var factsJSBuiltins = []DeclaredFact{
+var factsJS = []DeclaredFact{
 	// settled. Checked by a run on Node 24.21.0.
 	{Ecosystem: analysis.EcosystemJavaScript, Namespace: analysis.NamespaceFunction, Symbol: "process.cwd",
 		Kind:   FactSettled,
@@ -1160,14 +1163,14 @@ var factsJSBuiltins = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_python_flask.go
+// declared_facts_python.go, the rows of Flask
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
 
 const flaskSource = "https://github.com/pallets/flask/blob/3.1.3/src/flask/"
 
-var factsPythonFlask = []DeclaredFact{
+var factsPython = []DeclaredFact{
 	// contains. Checked: flask 3.1.3, helpers.py, and werkzeug 3.1.9, utils.py and security.py.
 	// safe_join was run with nine operands. The keyword arguments were not checked, so they
 	// are not free, and a call that passes one gets no fact.
@@ -1193,7 +1196,7 @@ var factsPythonFlask = []DeclaredFact{
 }
 ```
 
-The source addresses in these files were written from the package names and versions. They
+The source addresses in these excerpts were written from the package names and versions. They
 were not opened. Open each one when you add its row.
 
 ### What the checks found
@@ -1894,6 +1897,11 @@ the number of different ones. State that number in the pull request, not the num
 
 ## The slices
 
+**Superseded 2026-12-28** as an order and as scope. The
+[mapping of these slices to the plan's deliverables](unread-code-facts.md#the-first-slice-and-the-trial) is in the
+proposal. The [contracts](../specifications/initiatives/scan-declared-facts/index.md#specifications)
+cite the detail below for the parts that they keep.
+
 Each slice can be built, reviewed and judged alone. Each one needs its own implementation
 contract in the initiative's directory, with the five questions answered and every
 language-specific conditional justified
@@ -1993,7 +2001,7 @@ test is the reason: see [slice 2](#slice-2-the-twig-names-leave-the-reader).
 
 | File | Change |
 | --- | --- |
-| `scan/internal/analysispacks/declared_facts.go`, `declared_facts_php_twig.go`, `declared_facts_php_symfony.go`, `declared_facts_test.go`, `factstest/`, `testdata/declared-facts.json` | New |
+| `scan/internal/analysispacks/declared_facts.go`, `declared_facts_php.go`, `declared_facts_test.go`, `factstest/`, `testdata/declared-facts.json` | New |
 | `scan/internal/analysis/analysis.go`, a new file for the reference and the origin, `saved.go`, `saved_wire.go` | The types and the two fields |
 | `scan/internal/langphp/twig_write.go` | `callWrite` asks the lookup first |
 | `scan/internal/langphp/twig.go` | `twigRender` keeps the rows of a render, and `settle` writes them to the records |
@@ -2207,7 +2215,7 @@ and 3 raw ones, in 22 records. No record is lost in any state, and raw stays raw
 | # | Cause on this sample | Repaired by | What the table does and does not do |
 | ---: | --- | --- | --- |
 | 1 | The Encore function in the head of the base template is not read. Nothing after it has a place | The checked rows for the Encore functions, in slice 3, once the lock file of the project proves the package | It gives the fields after the function their place back, as far as cause 2 allows: 2 of 15, by the measurement of #788. In the sample as it is, it gives nothing, and that is right. The sample, or a copy, must declare and lock the package |
-| 2 | 13 fields come after another field of an entity, or stand in a loop with one. For 7 of them it is the only cause. Twig does not escape a `Twig\Markup` object, and the reader counts a PHP value as text only when it read every mention of it. A getter of an entity is a method of the project that is not read that far | **Not a row.** [#864](https://github.com/zazzcode/zazzles/issues/864) reads the project's own declarations: a value with a declared scalar type can never be a `Markup` object | Only one thing: the class `Twig\Markup` is declared once as trusted markup, so that the reader of #864 does not write the class name into its code. That row is in the example file `declared_facts_php_twig.go` of this plan, as a row of `trusted_markup`. It is an adding row and needs no version. No numbered slice builds it: it lands with #864 if #864 is built after slice 1, and with the later slice for `trusted_markup` otherwise |
+| 2 | 13 fields come after another field of an entity, or stand in a loop with one. For 7 of them it is the only cause. Twig does not escape a `Twig\Markup` object, and the reader counts a PHP value as text only when it read every mention of it. A getter of an entity is a method of the project that is not read that far | **Not a row.** [#864](https://github.com/zazzcode/zazzles/issues/864) reads the project's own declarations: a value with a declared scalar type can never be a `Markup` object | Only one thing: the class `Twig\Markup` is declared once as trusted markup, so that the reader of #864 does not write the class name into its code. That row is in the example rows of `declared_facts_php.go` in this plan, as a row of `trusted_markup`. It is an adding row and needs no version. No numbered slice builds it: it lands with #864 if #864 is built after slice 1, and with the later slice for `trusted_markup` otherwise |
 | 3 | Other output that is not read, on ordinary Symfony pages | Rows, where a check allows it | See the next table. The sample itself uses none of the first three |
 
 **Other unread output that a row could decide.**
@@ -2791,7 +2799,8 @@ every language.
 
 ```markdown
 - Declared facts live in `scan/internal/analysispacks`: the row type, the kinds and the lookup
-  in `declared_facts.go`, and the rows in `declared_facts_<group>_<family>.go`. What a reader
+  in `declared_facts.go`, and the rows in one file for each language group,
+  `declared_facts_<group>.go`. What a reader
   hands to the lookup, the origin of a name and the saved reference to a row live in
   `scan/internal/analysis`. `analysispacks` imports no language package and not `parse`. A
   language package MUST NOT add a table of names of its own for a kind that the table has, and
@@ -3008,10 +3017,10 @@ searched for there. The type for the classes of `independent` is `ResultClass`, 
 | Types in `analysispacks` | `DeclaredFact`, `FactKind`, `WritesOutput`, `ResultClass`, `TemplateForm`, `FactSlot`, `CheckHow`, `FactCheck`, `FactPackage` with `IfLocked`, `FactMiss` |
 | Constants in `analysispacks` | `FactOperation` to `FactStops`, `WritesText`, `WritesBalancedMarkup`, `ClassNumber` to `ClassRandom`, `TemplateName`, `TemplateText`, `CheckRun`, `CheckSource`, `MissNone` to `MissAmbiguous` |
 | Functions in `analysispacks` | `FactFor`, `DeclaredFacts`, `DeclaredFactsDigest`, `Arg`, `ArgNamed`, `OptionOf`, `Keywords`, `Receiver`, the methods `ID` and `Credits`, and `String` on `FactMiss` |
-| Variables in `analysispacks` | `declaredFactFiles`, `factsPHPTwig`, `factsPHPSymfony`, `factsPHPBuiltins`, `factsJSTemplates`, `factsJSExpress`, `factsJSBuiltins`, `factsPythonFlask`, and the constants for source addresses in the example files |
+| Variables in `analysispacks` | `declaredFactFiles`, `factsPHP`, `factsJS`, `factsPython`, and the constants for source addresses in the example excerpts |
 | Types and constants in `analysis` | `NameRef`, `NameOrigin`, `LockedPackage`, `PackageAt`, `DeclaredFactRef`, `DeclaredFactTable`, the constants `Group…`, `Ecosystem…`, `Namespace…` and `Proof…`, the fields `DeclaredFacts` and `DeclaredFactTable`, and `Misses` of the table |
 | Saved fields | `declared_facts`, `declared_fact_table` with `misses` |
-| Files | `declared_facts.go`, `declared_facts_<group>_<family>.go`, `declared_facts_test.go`, `factstest/`, `testdata/declared-facts.json`, `tools/factcheck/`, `docs/scan/declared-facts.md`, `.zazz/standards/declared-facts.md`, `.zazz/specifications/initiatives/declared-facts/` |
+| Files | `declared_facts.go`, `declared_facts_<group>.go`, `declared_facts_test.go`, `factstest/`, `testdata/declared-facts.json`, `tools/factcheck/`, `docs/scan/declared-facts.md`, `.zazz/standards/declared-facts.md`, `.zazz/specifications/initiatives/declared-facts/` |
 | Tests | `TestDeclaredFactsValid`, `TestDeclaredFactsCount`, `TestDeclaredFactsDocCurrent`, `TestDeclaredFactsExportCurrent` |
 | Names in the readers | The origin function of each reader, and `ref`, `written`, `lockedPackage` and `twigPackageOf` in the examples of "do and do not". They have no fixed name yet |
 | A project file | `.zazzles/policies/declared-facts.yaml` |

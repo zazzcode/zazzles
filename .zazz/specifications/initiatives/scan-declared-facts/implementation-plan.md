@@ -90,7 +90,7 @@ positive.
 | 08 | Records leave Protected for `md5` with raw output and `strip_tags` with allowed tags or in a quoted attribute | True positives: parts of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861). The other builtins keep their credit, now with a recorded check |
 | 09 | None. It is the measurement | The baseline of eight samples, the census of unread callees, and the first sample fixtures |
 | 10 | Records leave Protected where a local, a parameter or a destructured name hides a trusted name in JavaScript | True positives: the rows of [#808](https://github.com/zazzcode/zazzles/issues/808). Expected, not measured: the samples may have none |
-| 11 | Toward Protected: records whose gap names a builtin of JavaScript that the check allows a row for. Away: a package without a locked, checked version | The first reduction of false positives outside Twig. The census names the candidates: 15 records for `Number`, 11 for `JSON.parse`, on two samples (measured on saved reports) |
+| 11 | Toward Protected: records whose gap names a builtin of JavaScript that the check allows a row for. Away: a package without a locked, checked version | The first reduction of false positives outside Twig. The census names the candidates: `Number` on 10 records in Review. A fact for `JSON.parse` or an `Object` function keeps the structure of the request, so it can point toward Confirmed and not toward Protected (measured on saved reports) |
 | 12, 13 | New records from 13, and from 12 `raw` or `unknown` in place of a wrong `encoded`. Each new record is at most one more paid request for each scan, and it is a finding only where the model confirms it | True positives: [#801](https://github.com/zazzcode/zazzles/issues/801), [#804](https://github.com/zazzcode/zazzles/issues/804), [#819](https://github.com/zazzcode/zazzles/issues/819), [#300](https://github.com/zazzcode/zazzles/issues/300). Expected |
 | 14, 15 | Mostly none: the roots that a framework enforces credit today. Away from Protected without locked versions | The credits of today get a proof and a check. Expected |
 | 16 | Records leave Protected where a name `path` is no module | True positives: two rows of #808. Expected |
@@ -99,18 +99,31 @@ positive.
 The index has the same account by kind of gain, with its sources: [where it will improve
 findings](index.md#where-it-will-improve-findings).
 
-**Said plainly, with what was measured on 2026-12-28.** Moving a name that a reader credits today
-into a row changes no finding. The metrics move in three ways only: a new row for a name that
-gives `unknown` today, a wrong credit that is withdrawn, and an adding kind that gives a record
-that is missed today. A first [census](#the-gap-census) of the saved reports of seven samples shows
-that most records in Review name a function of the project or a call of an object-relational
-mapper in their gap, not a library of the proposal's list. None of `escape-html`, `he`,
-`entities`, `sanitize-html`, `dompurify`, `SafeString`, `ejs`, `sendFile`, `send_from_directory`,
-`Markup` or `PyYAML` is named in a gap of any of the seven. So the rows that the proposal
-identified mostly give today's credits a proof, and withdraw wrong ones. The reduction of false
-positives that this initiative can show on the samples comes from rows for builtins that the
-census names, from 06 together with #864, and from 17. The plan does not promise a size before
-09 has measured it.
+**Said plainly, with what was measured on 2026-12-28.** The numbers are of the saved judged
+reports of seven samples, of the scanner at `676776b3d`. An independent agent derived them again
+([the census](#the-gap-census)).
+
+- Moving a name that a reader credits today into a row changes no finding. The metrics move in
+  three ways only: a new row for a name that gives `unknown` today, a wrong credit that is
+  withdrawn, and an adding kind that gives a record that is missed today.
+- **The ceiling for fewer records in Review.** The seven reports have 1,775 records, and 985 are
+  in Review. 651 of those are records about input validation, outbound requests or the flow of a
+  rendering, which a fact about a callee should not move. Of the other 334, 61 name a library or
+  a builtin in a gap, and on 33 of them that callee is a listed blocker. So the rows of this
+  initiative can move a few dozen of 985 Review records on these samples, not hundreds.
+- **Where they are.** vuln-nextjs 29, vuln-django-play-plus 17, Juice Shop 11, vulnapp-python 3,
+  vuln-symfony 1, DVWA and ThreatByte 0. So the JavaScript samples gain most, by a small number.
+- **The libraries that the proposal identified** are nearly absent from the gaps, because the
+  readers credit them already: `DOMPurify.sanitize` on 2 records, `entities.encode` on 2. Their
+  rows give today's credits a proof.
+- **The credits that rest on a name today** are about 24 of 155 Protected records. The ones that
+  were looked at seemed right. So the withdrawals of 05, 07 and 08 are expected to move few
+  records on the samples, and a correct credit that is lost for a missing lock file is new noise.
+- **The larger numbers are elsewhere.** The [scanner comparison](../../../../docs/scan/scanner-comparison.md)
+  counts 256 known weaknesses that are missed on nine applications, and 181 of them are of a kind
+  that has no check in that language. No row repairs that.
+
+The plan does not promise a size before 09 has measured it at its base.
 
 ## Work bundle
 
@@ -230,7 +243,8 @@ allowed excerpts of the samples in the tests.
 | 31 | The standard says "Fixtures are synthetic" and that no name of a sample enters a test fixture. May it get one exception: a marked regression fixture cut from a sample, as [S12](#s12--sample-excerpts-as-regression-fixtures) gives it? And from which samples may code be copied? | Yes. Copy only from samples under the MIT or Apache licence and from our own: Juice Shop, ThreatByte, vuln-nextjs, vuln-django-play-plus, vuln-symfony. Do not copy DVWA, which is under the GPL, version 3: measure it from its checkout | S12, and the fixtures of 09 to 17 | The tests stay synthetic. The samples are measured from their checkouts only, and no test in CI shows the metric |
 | 32 | Shall the crediting rows of JavaScript and Python (11, 14) be built before the withdrawals of PHP (08, 05)? | Yes. The metrics then move in the owner's direction early. 08 and 05 take credits away, and their order among the later deliverables changes no result | The order of the stack above 04 | The numeric order: 05 to 08 before 09 to 17 |
 | 33 | Shall [#864](https://github.com/zazzcode/zazzles/issues/864) become a deliverable of this initiative? It is reading of the project's code and no row, and it is what brings about 7 of 15 escaped fields of vuln-symfony back | Yes, as a deliverable of its own after 06, with a contract that is not planned here | The largest known reduction of false positives in PHP | #864 stays an issue. On vuln-symfony the initiative alone shows at most 2 of 15 |
-| 34 | The census shows many records whose gap names a call of an object-relational mapper, such as `get_object_or_404` and `objects.filter` of Django. The proposal leaves data models of frameworks as code. Shall 17 take such names as rows of `operation`, where a check allows it? | Decide after 09, with the count for each name | 17 | 17 takes names of the languages and of the packages only |
+| 34 | The census shows records whose gap names a call of an object-relational mapper, such as `get_object_or_404` and `objects.filter` of Django: 23 and 24 records, 12 and 11 of them in Review, and a blocker on 4 and 1. The proposal leaves data models of frameworks as code. Shall 17 take such names as rows of `operation`, where a check allows it? | Decide after 09, with the count for each name | 17 | 17 takes names of the languages and of the packages only |
+| 35 | Which meaning of "fewer false positives" is the goal: fewer Confirmed records at safe places, which the scanner comparison counts and of which there are 22, or fewer safe records in Review, which nobody counts today? | Both, reported apart. The rows of this initiative work on the second. For the second, the evaluator labels the Review records of the three judged samples as safe or not, once, at the baseline | The pass rule of [the metrics](#findings-metrics) | Only the first is reported. Then a crediting row can show no gain, because it moves no Confirmed record |
 
 **Why decision 15 is asked.** The proposed text of the list says: "No place is added, and no name
 is added to a place. A new name that credits MUST be a row." The proposed text for general
@@ -868,15 +882,15 @@ in the initial set.
 
 | In | Row | Kind | Check status | Reason to be in the set |
 | --- | --- | --- | --- | --- |
-| 11 | `Number`, `parseInt`, `parseFloat`, `Boolean` of JavaScript | `independent` | `Number` run on Node 24.21.0. The others not checked | The census: 15 records name `Number` |
+| 11 | `Number`, `parseInt`, `parseFloat`, `Boolean` of JavaScript | `independent` | `Number` run on Node 24.21.0. The others not checked | The census: 15 records name `Number`, 10 of them in Review |
 | 11 | `String`, `decodeURI`, `decodeURIComponent` | `carries` | `decodeURIComponent` run | The census names `decodeURIComponent` once. They replace credits of `nativeCall` |
 | 11 | `encodeURI`, `encodeURIComponent` | `encodes`, for the contexts that a run shows | Run: it leaves `'`, so no attribute context | They replace credits |
-| 11 | `JSON.parse`, and `Object.entries`, `Object.fromEntries`, `Object.assign` | `carries` | Not checked | The census: 11, 5, 9 and 4 records on vuln-nextjs. `JSON.stringify` is no row of `independent` |
+| 11 | `JSON.parse`, and `Object.entries`, `Object.fromEntries`, `Object.assign` | `carries` | Not checked | The census: 11, 5, 9 and 4 records on vuln-nextjs, of which 5 of `JSON.parse` are Confirmed already. The result keeps the structure of the request, so the fact can point toward Confirmed. `JSON.stringify` is no row of `independent` |
 | 11 | `process.cwd`, `__dirname`, `__filename`, `path.sep` | `settled` | `process.cwd` run | They replace credits of `constantPathValue` |
 | 11 | `escape-html`, the default export | `encodes` | Source, 1.0.3 | It replaces a credit. No JavaScript sample that was counted imports it in its own code |
 | 11 | `sanitize-html` | `encodes`, only for the options that the check covers | Not checked. Needs the package | It replaces a credit. Juice Shop locks 1.4.2 |
-| 11 | `he.encodeHTML`, `he.escapeHTML`, `entities.escapeHTML` | None | The catalog's own text says that the packages do not export them | A wrong credit that is withdrawn |
-| 11 | `dompurify` | None. It stays with the reader | Its effect depends on where the code runs | vuln-nextjs uses it 12 times. Nothing changes |
+| 11 | `he.encodeHTML`, `he.escapeHTML`, `entities.escapeHTML` | None | The catalog's own text says that the packages do not export them | A wrong credit that is withdrawn. `entities.encode` is named on 2 records of Juice Shop, and is no blocker there |
+| 11 | `DOMPurify.sanitize`, imported from `isomorphic-dompurify` | Decided in the contract. The proposal left it with the reader, because its effect depends on where the code runs. A row must bind the package `isomorphic-dompurify` | Not checked. Needs the package | The census: 2 records of vuln-nextjs in Review, which have the protection `sanitized` already and the call as a blocker. The only identified library that blocks a record |
 | 12 | `SafeString` of `handlebars`, `Markup` of `MarkupSafe`, `Twig\Markup` of `twig/twig` | `trusted_markup` | Source 4.7.8, run 2.1.1, source 3.31.1 | An adding row: `raw` in place of `unknown` |
 | 13 | `ejs.render`, `flask.render_template_string`, `Twig\Environment::createTemplate` and `render` | `render` | Source: 3.1.10, 3.1.3, 3.31.1 | Adding rows. #801 |
 | 14 | `flask.send_from_directory`, also `werkzeug` | `contains` | Source 3.1.3, run of `safe_join` 3.1.9. The keyword arguments were not checked | It replaces a credit. ThreatByte calls it 3 times |
@@ -884,7 +898,7 @@ in the initial set.
 | 14 | `os.getcwd` | `settled` | Run on Python 3.14.7 | It replaces a credit |
 | 14 | `yaml.safe_load` of `PyYAML` | Decided in the contract: the reader has a version rule for it today | Not checked | It replaces a credit |
 | 15 | `response.sendFile` of `express`, also `send` | `contains` | Source, 5.3.0 and 1.2.1. Juice Shop locks express 4 | It replaces a credit. Juice Shop calls it 8 times |
-| 17 | `urldecode` of PHP | `carries` | Not checked | The census: 12 records on vuln-symfony. It is the first candidate of 17, and may join 08 if 08 is built after 09 |
+| 17 | `urldecode` of PHP | None in the initial set | Not checked | The census: 12 records on vuln-symfony, but 11 are Confirmed already, and on the one in Review it is no blocker. A row would move no record |
 | 17 | The other names of the census | By the check | Not checked | The census at 09 |
 
 ### What the plan settles, so that these are contracts and not outlines
@@ -964,9 +978,9 @@ Chosen by counting the names of the rows in the source of each sample, with `rg`
 | | vulnapp-python, 55 known rows and 36 safe places | `yaml` 2, an escape call 2, a template text 1 | A third application |
 
 **What the count also showed.** `escape-html` is imported by the own code of none of the five
-JavaScript applications that were counted. It stands in lock files and manifests only. `he`,
-`entities` and `SafeString` occur in none. So their rows are in the set for reason 2 or as a
-withdrawn credit, and the plan expects no moved record from them on the samples.
+JavaScript applications that were counted. It stands in lock files and manifests only. `he` and
+`SafeString` occur in none. vuln-nextjs imports `isomorphic-dompurify`, locked at 4.7.0, and
+Juice Shop uses `js-yaml`, which is not the Python package `PyYAML`.
 
 ### The gap census
 
@@ -981,26 +995,48 @@ A Twig field that loses its place has a gap that names no callee, so the census 
 04 to 06 are about: that count is arm T of [the trial](#the-trial). And the script cannot tell a
 function of the project from a function of a package: a person sorts the top of the list.
 
-**Measured on 2026-12-28,** on the saved judged reports at `676776b3d`. It is not the baseline:
-09 makes it again at its base.
+**Measured on 2026-12-28,** on the saved judged reports of the scanner at `676776b3d`, and
+verified independently on the same day by an agent that wrote its own scripts. It is not the
+baseline: 09 makes it again at its base. Review is `needs_review` and `needs_evidence` together,
+as [the guide](../../../../docs/scan/interpreting-results.md) shows them. A record counts once for
+each callee, so the callees overlap.
 
-| Sample | Records | Records in Review | The callees with the most records | What it says |
-| --- | ---: | ---: | --- | --- |
-| Juice Shop | 379 | 280 | `challenge.save` 72, `antiCheat.calculateCheatScore` 72, `totalCheatScore` 68, `utils.ctfFlag` 68, `req.header` 32, `path.resolve` 6, `crypto.createHmac` 4, `Number` 3, `yaml.load` 3, `hashids.decode` 3 | The top four are functions of the project. No row can help there |
-| vuln-nextjs | 447 | 279 | The project's own database helpers 48, 48, 24 and 23, `Number` 12, `JSON.parse` 11, `Object.fromEntries` 9, `JSON.stringify` 5, `Object.entries` 5, `Object.assign` 4 | Builtins of the language are the candidates |
-| vuln-symfony | 84 | 0 | `urldecode` 12 | One builtin |
-| DVWA | 435 | 34 | Three functions of the project, 1 each | The PHP reader names few callees. Most of its gaps are values that were not resolved |
-| ThreatByte | 66 | 3 | `hashlib.md5` 1, and methods of the project's own values | Nearly nothing |
-| vuln-django-play-plus | 207 | 92 | `Survey.objects.filter` 24, `get_object_or_404` 23, `Q` 9, `Path` 4 | Calls of the object-relational mapper. Decision 34 |
-| vulnapp-python | 157 | 113 | Query builders of the project's mapper 3, 2 and 2, `os.path.basename` 1, `base64.b64decode` 1, `subprocess.getoutput` 1 | Few |
+| Sample | Records | In Review | Review records that a callee fact could move | Of those, naming a library or a builtin | The callees with the most records |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Juice Shop | 379 | 309 | 121 | 11 | Four functions of the project and of its mapper, 68 to 72 each. `req.header` 32, `path.resolve` 6, `yaml.load` of `js-yaml` 3, `entities.encode` 2 |
+| vuln-nextjs | 447 | 337 | 70 | 29 | The project's own database helpers 48, 48, 24 and 23. `Number` 12, `JSON.parse` 11, `Object.fromEntries` 9, `DOMPurify.sanitize` 2 |
+| vuln-symfony | 84 | 3 | 3 | 1 | `urldecode` 12, of which 11 are Confirmed |
+| DVWA | 435 | 62 | 62 | 0 | The PHP reader names few callees. Most of its gaps are values that were not resolved |
+| ThreatByte | 66 | 13 | 9 | 0 | None of a library |
+| vuln-django-play-plus | 207 | 138 | 58 | 17 | `Survey.objects.filter` 24, of which 11 in Review and a blocker on 1. `get_object_or_404` 23, of which 12 in Review and a blocker on 4 |
+| vulnapp-python | 157 | 123 | 11 | 3 | `os.path.basename` 1, `subprocess.getoutput` 1 |
+| **All** | **1,775** | **985** | **334** | **61** | |
+
+- **Of the 985 records in Review,** 265 name any unread builtin, library or framework callee, 131
+  a library or a builtin, and 706 name no callee at all.
+- **651 of the 985 are not movable by a callee fact:** they are records about input validation,
+  outbound requests and the flow of a rendering. That leaves 334.
+- **Of the 334, 61 name a library or a builtin,** and on 33 that callee is a listed blocker of
+  the record.
+- **Protected records that rest on a name today:** about 24 of 155. DVWA 9, vuln-nextjs 9,
+  ThreatByte 3 (`send_from_directory`), vuln-symfony 2 (`asset`), Juice Shop 1. This was read from
+  the text of the recorded flow, so it is an inference. The ones that were looked at seemed right.
 
 **What the census decides.**
 
-- Of the libraries that the proposal identified, the census confirms none as a cause of a record
-  in Review. They stay in the set for reason 2.
-- It adds candidates that the proposal did not have: `Number`, `JSON.parse` and the `Object`
-  functions in JavaScript, `urldecode` in PHP, and the mapper calls of Django.
-- 09 ranks the candidates by affected records in each sample. 11 and 17 take them in that order.
+- **The ceiling.** On these samples the rows can move a few dozen Review records, most of them in
+  the JavaScript samples. The census sets no ceiling for the wrong credits that are withdrawn or
+  for the records that an adding kind creates: neither shows as a gap.
+- **The libraries that the proposal identified.** Two are named in a gap: `DOMPurify.sanitize`,
+  which blocks 2 records, and `entities.encode`, which blocks none. The others are credited
+  already, and stay in the set for reason 2.
+- **The candidates that it adds:** `Number`, and with a caution `JSON.parse` and the `Object`
+  functions. A fact that a result keeps the structure of the request helps the model to confirm
+  a weakness. It does not make a record safe.
+- **What it removes:** `urldecode`. And the mapper calls of Django are a blocker on 5 records
+  only, which is the number that [decision 34](#decisions-for-the-owner) is about.
+- 09 ranks the candidates again at its base, by records in Review on which the callee is a
+  blocker. 11 and 17 take them in that order.
 
 ### The metrics
 
@@ -1017,6 +1053,18 @@ For each sample and each family, at each checkpoint:
 | Protected, Review and Confirmed | The statuses of a judged scan | **Paid** |
 | Known weaknesses that are missed, and safe places that are Confirmed | The scoring script against the key | **Paid:** only a Confirmed record counts |
 | Known weaknesses that are wrongly Protected | The key against the Protected records | Offline for the facts, paid for the status |
+
+**Two meanings of "false positive".** Each number of this initiative says which one it uses.
+
+| Meaning | What counts | Where it is counted today | What a row can change |
+| --- | --- | --- | --- |
+| A wrong finding | A Confirmed record at a place that the key or a source review shows to be safe | The [scanner comparison](../../../../docs/scan/scanner-comparison.md): 22 on nine applications | Almost nothing. A record that goes from Review to Protected was no Confirmed record, so this number does not move |
+| A safe record that a person must still read | A record in Review at a place that is safe | Nowhere as one number. The census counts records in Review, not which of them are safe | This is what a crediting row reduces |
+
+The same comparison counts 256 known weaknesses that are missed, and 181 of them are of a kind
+with no check in that language. A missed weakness becomes a found one only through a new record
+that the model confirms, or through a wrong Protected that is withdrawn.
+[Decision 35](#decisions-for-the-owner) asks which meaning the owner's goal uses.
 
 ### The baseline, the checkpoints and the pass rule
 
@@ -1279,7 +1327,9 @@ initiative that most likely means a binding form. The answer is then to accept f
   this computer. The first search of this plan missed them. Decision 20 is the fallback if a
   version is missing.
 - **The census** was made on the saved reports under `docs/samples/`, which are of the scanner at
-  `676776b3d` and judged. It was not made at `fb85dfe7b`. 09 makes it again.
+  `676776b3d` and judged, and it was derived again by an independent agent. It was not made at
+  `fb85dfe7b`. 09 makes it again. The class of each callee was set by hand, and the basis of a
+  Protected record was read from text.
 - **No test and no scan was run for this plan.** One script was run over saved reports. The names were looked up. The claims that no
   existing expectation changes in 05, and that exactly two fixtures would change their report
   digest without the two lines, are the proposal's readings.

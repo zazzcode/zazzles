@@ -87,12 +87,15 @@ how the [baseline of deliverable 09](implementation-plan.md#findings-metrics) me
 - **Noise from unknown library calls, with a qualification.** #300 measured one thing: when a
   value from unread code is kept `unknown`, the Django sample goes from 122 to 212 records, and
   the 90 more are Review records, mostly from calls of the object-relational mapper. So the safe
-  rule costs noise, and rows for what those calls do can take it back. But a first
-  [census](implementation-plan.md#the-gap-census) of the saved reports of seven samples names
-  none of the libraries that the proposal identified in a gap: the readers credit them already.
-  The candidates that it does name are builtins such as `Number`, `JSON.parse` and `urldecode`,
-  and the mapper calls of Django. **How 09 measures it:** the census, before and after, as records
-  for each unread callee.
+  rule costs noise, and rows for what those calls do can take it back. **The measured ceiling is
+  small.** The saved reports of seven samples, of the scanner at `676776b3d`, have 985 records in
+  Review. A fact about a callee could move 334 of them, 61 of those name a library or a builtin in
+  a gap, and on 33 that callee is a listed blocker
+  ([the census](implementation-plan.md#the-gap-census), verified independently). Of the libraries
+  that the proposal identified, only `DOMPurify.sanitize` blocks a record, on 2 records: the
+  readers credit the others already. The candidates are builtins such as `Number`.
+  **How 09 measures it:** the census, before and after, as records in Review for each unread
+  callee that is a blocker.
 - **More requests to the decision model, and more findings only where the weakness is real.** The
   owner's thought: "missed records will send more requests to the judge so ideally that would
   result in more findings".
@@ -116,8 +119,12 @@ how the [baseline of deliverable 09](implementation-plan.md#findings-metrics) me
 The owner widened the deliverable on 2026-12-28: the first libraries of JavaScript and TypeScript,
 PHP and Python are a part of it, and the findings on samples of all three groups must improve in
 both directions. The plan fixes [the samples, the counts and the pass rule](implementation-plan.md#findings-metrics)
-before any code. A first census of saved reports says where the gain can come from, and where it
-cannot: most records in Review name a function of the project in their gap, not a library.
+before any code. A first census of saved reports says where the gain can come from, and how large it can be: of
+985 records in Review on seven samples, the rows can move a few dozen, most of them in the
+JavaScript samples. The [scanner comparison](../../../../docs/scan/scanner-comparison.md) counts
+22 wrong findings and 256 missed weaknesses on nine applications, and a row changes neither
+number directly. The plan says [which meaning of "false positive"](implementation-plan.md#the-metrics)
+each of its numbers uses.
 
 ## Limits
 
@@ -178,7 +185,7 @@ the branch, what each depends on, and the models.
 
 The plan lists [every decision that waits for the owner](implementation-plan.md#decisions-for-the-owner):
 the twelve of the proposal, each with the answer that the plan assumes, seven that the planning
-added, seven that the contracts added, and eight that the owner's direction of 2026-12-28 added. No deliverable starts before the owner has answered the ones that block it.
+added, seven that the contracts added, and nine that the owner's direction of 2026-12-28 added. No deliverable starts before the owner has answered the ones that block it.
 
 ## The combined check
 

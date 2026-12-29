@@ -158,6 +158,7 @@ checked as right.
 | # | Specification | State |
 | ---: | --- | --- |
 | 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | First. Written, not approved, not built. [Three amendments](implementation-plan.md#the-existing-contracts) follow from this plan |
+| 20 | [The first slice: the command calls of Python](20-python-command-calls.md) | Track 1, the first move. Written on 2026-12-28 with a prototype that gave equal output on eight samples. The owner asked for it to be built as soon as it was written |
 | 20 | The table, the lookup, the ratchet and the command calls of Python | Track 1, the first slice. An [outline in the plan](implementation-plan.md#the-first-slice-the-command-calls-of-python). Its contract is being written |
 | 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). The contract of 21 is being written |
 | 23 | The DOMPurify demonstration | Track 2. A trial comes first. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
@@ -195,5 +196,6 @@ equal output, and `DOMPurify.sanitize` from a row of a catalog for which the mod
 | --- | --- |
 | 2026-12-28 | Contract 07, the origin proof for a PHP function name (not in the tree; in git at `03968432d`; its work is a Feature issue) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
+| 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) (a contract; being built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; the second plan of the day, not approved) |
 | 2026-12-28 | Seven contracts of the first plan, 01 to 06 and 08 (not in the tree; in git at `75f739b9a`) |

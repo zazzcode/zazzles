@@ -359,6 +359,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Declared facts
 
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified, not approved, not built
+- 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Specified, being built
 - 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan; the second plan of 2026-12-28, not approved
 
 ### Dependency remediation framework

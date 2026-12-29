@@ -162,9 +162,10 @@ element or a field has the limit, also when the loop does not read it: a safe pa
 
 Where two objects meet in JavaScript, in a list, a condition, `a || b`, a call or a spread, a field can come from each of them.
 When one of them holds outside data and does not name the field, code that was not followed can still have set it. The page then
-has the protection `unknown` and is in Review. This includes safe pages such as `r = ok ? { t: escape(a) } : { error: b }`. A copy of
-an object that is written in place, as in `{ t: escape(a), ...{ x: b } }`, adds only the fields that it names. A field that the
-object names keeps the value that was read. A change of it in code that was not read, as in `list.push(…)`, is not seen.
+has the protection `unknown` and is in Review. This includes safe pages such as `r = ok ? { t: escape(a) } : { error: b }`, and
+one object of which only one branch sets the field: `o = { x: b }; if (ok) o.t = escape(a)`. A copy of an object that is written
+in place with all its parts, as in `{ t: escape(a), ...{ x: b } }`, adds only the fields that it names. A field that the object
+names keeps the value that was read. A change of it in code that was not read, as in `list.push(…)`, is not seen.
 
 The placement does not check the value itself: an escaped Handlebars field in a known place counts as encoded, also when its value
 comes from code that was not read and can be a SafeString ([issue 804](https://github.com/zazzcode/zazzles/issues/804)).

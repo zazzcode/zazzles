@@ -173,7 +173,7 @@ func (s *moduleSet) unreadWritesTo(key, context string) (out []analysis.Evidence
 func (f *flow) overlay(base, over value, at *sitter.Node) value {
 	out := combine(base, over)
 	out.takeModel(base)
-	out.object, out.opened = base.object, base.opened
+	out.opened = base.opened
 	if !over.allFields && !withoutOrigin(over) {
 		out.opened = wasSet
 	}
@@ -212,6 +212,9 @@ func writtenKey(n *sitter.Node, src []byte) string {
 		return n.ChildByFieldName("property").Utf8Text(src)
 	}
 	key, _ := stringLiteral(n.ChildByFieldName("index"), src)
+	if key == "__proto__" || strings.Contains(key, "\\") {
+		return ""
+	}
 	return key
 }
 
@@ -238,7 +241,6 @@ func (f *flow) storedResult(call, fn *sitter.Node, values []value, record value)
 	if record.read == nil && record.fields == nil && withoutOrigin(record) {
 		record.allFields = true // the model itself, not yet a record
 	}
-	record.object = new(int)
 	out := f.overlay(record, written, call)
 	if record.read != nil && written.allFields {
 		out.deps, out.gaps = record.deps, record.gaps // the row as a whole is still the stored one

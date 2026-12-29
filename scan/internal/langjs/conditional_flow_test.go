@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -234,13 +235,20 @@ func TestConditionalValueIsolation(t *testing.T) {
 		}
 	})
 	t.Run("object-field writes match straight-line sources", func(t *testing.T) {
+		// The branch that does not name the field adds its data as not established. The read sources match.
+		established := func(u analysis.CandidateUse) string {
+			u.Dependencies = slices.DeleteFunc(slices.Clone(u.Dependencies), func(d analysis.Dependency) bool {
+				return slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return e.Kind == fieldNotEstablished })
+			})
+			return sources(u)
+		}
 		for _, pair := range [][2]string{
 			{"const o={k:'s'};if(c()){o.x=req.query.a}db.query('S '+o.x)", "const o={k:'s'};o.x=req.query.a;db.query('S '+o.x)"},
 			{"const o={k:'s'};if(c()){o.x=req.query.a}else{o.y=req.query.b}db.query('S '+o.x)", "const o={k:'s'};o.x=req.query.a;o.y=req.query.b;db.query('S '+o.x)"},
 			{"const o={n:{k:'s'}};if(c()){o.n.x=req.query.a}else{o.n.y=req.query.b}db.query('S '+o.n.y)", "const o={n:{k:'s'}};o.n.x=req.query.a;o.n.y=req.query.b;db.query('S '+o.n.y)"},
 		} {
 			branch, straight := sql(t, "", pair[0]), sql(t, "", pair[1])
-			if len(branch) != len(straight) || len(branch) != 1 || sources(branch[0]) != sources(straight[0]) {
+			if len(branch) != len(straight) || len(branch) != 1 || established(branch[0]) != sources(straight[0]) {
 				t.Fatalf("%s: branch %+v straight %+v", pair[0], branch, straight)
 			}
 		}

@@ -638,7 +638,7 @@ func TestStoredObjectForms(t *testing.T) {
 		"const r = b.a ? await M.findOne({}) : b; await M.create(r)":                            false,
 		"const d = { o: 'x' }; Object.assign(d, b); await M.create(d)":                          false,
 		"const d = { o: 'x' }; d[b.k] = b.v; await M.create(d)":                                 false,
-		"const r = await M.create({ o: b.o }); if (b.a) { r.t = esc(b.t) } await r.save()":      true,
+		"const r = await M.create({ o: b.o }); if (b.a) { r.t = esc(b.t) } await r.save()":      false,
 		"const d = { o: b.o }; const r = new M(d); d.t = esc(b.t); await M.create(b.a ? r : d)": false,
 		"const d = await load(req); await M.create(d)":                                          false,
 		"await save(b)": false,

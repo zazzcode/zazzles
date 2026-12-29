@@ -91,7 +91,7 @@ func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
 		return value{}, false
 	}
 	v := f.eval(args.NamedChild(0))
-	v.model, v.modelAt, v.object = model, f.set.placeOf(model, def), new(int)
+	v.model, v.modelAt = model, f.set.placeOf(model, def)
 	return v, true
 }
 

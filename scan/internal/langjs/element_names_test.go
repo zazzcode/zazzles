@@ -344,7 +344,7 @@ func TestFieldsStayApart(t *testing.T) {
 	for body, want := range map[string]string{
 		"for (const r of [{ label: 'Name', v: req.query.a }, { label: 'Bio', v: req.query.b }]) { o += r.label + esc(r.v) }":        "sanitized",
 		"for (const { label, v } of [{ label: 'Name', v: req.query.a }, { label: 'Bio', v: req.query.b }]) { o += label + esc(v) }": "sanitized",
-		"const x = { n: { k: 's' } }; if (req.query.z) { x.n.a = req.query.a } else { x.n.b = esc(req.query.b) } o += x.n.b":        "sanitized",
+		"const x = { n: { k: 's' } }; if (req.query.z) { x.n.a = req.query.a } else { x.n.b = esc(req.query.b) } o += x.n.b":        "unknown",
 		"const r = { ...{ a: req.query.a }, b: esc(req.query.b) }; o += r.b":                                                        "sanitized",
 		"const r = { t: esc(req.query.t), ...(req.query.z && { s: req.query.s }) }; o += r.t":                                       "sanitized",
 		"const w = {}; w[req.query.k] = req.query.v; for (const r of [w, { t: esc(req.query.t) }]) { o += r.t }":                    "raw",
@@ -436,14 +436,30 @@ func TestChangedObject(t *testing.T) {
 		"const r = q.c ? { '\\u0074': q.b } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                              "raw",
 		"const r = q.c ? await { x: q.b } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                "unknown",
 		"const r = q.c ? Object.freeze({ x: q.b }) : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                       "unknown",
-		"const o = { n: { x: q.b } }; try { o.n.t = esc(q.a); lib.run() } catch (e) { o.y = 1 } res.send('<b>' + o.n.t)":                                           "sanitized",
+		"const o = { n: { x: q.b } }; try { o.n.t = esc(q.a); lib.run() } catch (e) { o.y = 1 } res.send('<b>' + o.n.t)":                                           "unknown",
 		"const r = q.c ? { n: { x: q.b } } : { n: { t: esc(q.a) } }; res.send('<b>' + r.n.t)":                                                                      "unknown",
 		"const p = { x: q.b }; const r = q.c ? p : { u: q.d }; p.t = esc(q.a); const s = q.e ? r : p; res.send('<b>' + s.t)":                                       "unknown",
 		"const p = { x: q.b }; let r = p; if (q.c) { r = { u: q.d } } p.t = esc(q.a); const s = q.e ? r : p; res.send('<b>' + s.t)":                                "unknown",
 		"const o = { x: q.b }; const r = { t: esc(q.a), ...(o || { y: q.d }) }; res.send('<b>' + r.t)":                                                             "unknown",
 		"const o = { x: q.b }; fix(o); for (const { t } of [o]) { res.send('<b>' + t) }":                                                                           "unknown",
 		"const r = q.c ? { a: { b: { c: { d: { e: { t: esc(q.a) } } } } } } : { a: { b: { c: { d: { e: { t: esc(q.b) } } } } } }; res.send('<b>' + r.a.b.c.d.e.t)": "unknown",
-		"const o = { x: q.b }; if (q.c) { o.y = 1 } if (q.d) { o.t = esc(q.a) } res.send('<b>' + o.t)":                                                             "sanitized",
+		"const o = { x: q.b }; if (q.c) { o.y = 1 } if (q.d) { o.t = esc(q.a) } res.send('<b>' + o.t)":                                                             "unknown",
+		"const o = { x: q.b }; fix(o); const r = { ...o, ...(q.c && { t: esc(q.a) }) }; res.send('<b>' + r.t)":                                                     "unknown",
+		"const o = { x: q.b }; const p = o; p.t = q.b; const r = { ...o, ...(q.c && { t: esc(q.a) }) }; res.send('<b>' + r.t)":                                     "unknown",
+		"const o = { x: q.b }; fix(o); const r = Object.assign({ ...o }, q.c && { t: esc(q.a) }); res.send('<b>' + r.t)":                                           "unknown",
+		"const o = { x: q.b }; fix(o); const r = Object.assign({}, { t: esc(q.a) }, { ...o }); res.send('<b>' + r.t)":                                              "unknown",
+		"const o = { x: q.b }; fix(o); const r = { t: esc(q.a), ...{ ...o } }; res.send('<b>' + r.t)":                                                              "unknown",
+		"const o = { x: q.b }; try { fix(o) } catch (e) { o.t = esc(q.a) } res.send('<b>' + o.t)":                                                                  "unknown",
+		"const o = { x: q.b }; fix(o); if (q.c) { o.t = esc(q.a) } res.send('<b>' + o.t)":                                                                          "unknown",
+		"const o = { x: q.b }; switch (q.c) { case 'a': fix(o); break; default: o.t = esc(q.a) } res.send('<b>' + o.t)":                                            "unknown",
+		"const o = { x: q.b }; const p = structuredClone(o); p.t = esc(q.a); const r = q.c ? o : p; o.t = q.b; res.send('<b>' + r.t)":                              "unknown",
+		"const o = { x: q.b }; o['y'] = q.d; if (q.c) { o.t = esc(q.a) } res.send('<b>' + o.t)":                                                                    "unknown",
+		"const r = { x: q.b, ...(q.c && { t: esc(q.a) }) }; res.send('<b>' + r.t)":                                                                                 "sanitized",
+		"const o = { x: q.b }; o['\\u0074'] = q.b; const r = q.c ? o : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                     "raw",
+		"const o = { x: q.b }; o['t'] = esc(q.a); res.send('<b>' + o.t)":                                                                                           "sanitized",
+		"const o = { t: esc(q.a) }; o['t'] = q.b; res.send('<b>' + o.t)":                                                                                           "raw",
+		"const o = { t: esc(q.a) }; o['t'] = q.b; res.send('<b>' + o['t'])":                                                                                        "raw",
+		"const o = { x: q.b }; o['__proto__'] = q; const r = q.c ? o : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                     "raw",
 		"const r = q.c ? q : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                               "raw",
 		"const r = q.c ? { x: q.b } : { t: esc(q.a) }; res.send('<b>' + esc(r.t))":                                                                                 "sanitized",
 		"const r = q.c ? { x: 's' } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                      "sanitized",
@@ -456,8 +472,8 @@ func TestChangedObject(t *testing.T) {
 		"const r = Object.assign({ t: esc(q.a) }, { x: q.b }); res.send('<b>' + r.t)":                                                                              "sanitized",
 		"const r = Object.assign({ t: esc(q.a) }, q); res.send('<b>' + r.t)":                                                                                       "unknown",
 		"const o = { x: q.b }; if (q.c) { o.t = esc(q.a) } else { o.t = '' } res.send('<b>' + o.t)":                                                                "sanitized",
-		"const o = { x: q.b }; if (q.c) { o.t = esc(q.a) } else { o.y = 1 } res.send('<b>' + o.t)":                                                                 "sanitized",
-		"const o = { x: q.b }; try { o.t = esc(q.a) } catch (e) { o.y = 1 } res.send('<b>' + o.t)":                                                                 "sanitized",
+		"const o = { x: q.b }; if (q.c) { o.t = esc(q.a) } else { o.y = 1 } res.send('<b>' + o.t)":                                                                 "unknown",
+		"const o = { x: q.b }; try { o.t = esc(q.a) } catch (e) { o.y = 1 } res.send('<b>' + o.t)":                                                                 "unknown",
 		"const r = { t: esc(q.a) } && q; res.send('<b>' + r.t)":                                                                                                    "raw",
 		"const r = q && { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                                    "sanitized",
 		"const r = lib.clean({ raw: q.b }, { t: 'x' }); res.send('<b>' + r.t)":                                                                                     "unknown",
@@ -467,7 +483,10 @@ func TestChangedObject(t *testing.T) {
 			t.Errorf("%s: want %s; got %s", body, want, got)
 		}
 	}
-	for _, body := range []string{"const o = { x: q.b }; const r = q.c ? o : { t: 'a' }; o.t = q.b; exec('ls ' + r.t)", "const w = { o: { x: q.b } }; fix(w); const r = q.c ? { t: 'a' } : w.o; exec('ls ' + r.t)"} {
+	for _, body := range []string{"const o = { x: q.b }; const r = q.c ? o : { t: 'a' }; o.t = q.b; exec('ls ' + r.t)", "const w = { o: { x: q.b } }; fix(w); const r = q.c ? { t: 'a' } : w.o; exec('ls ' + r.t)",
+		"const o = { x: q.b }; fix(o); const r = { ...o, ...(q.c && { t: 'a' }) }; exec('ls ' + r.t)",
+		"const o = { x: q.b }; try { fix(o) } catch (e) { o.t = 'a' } exec('ls ' + o.t)",
+		"const o = { x: q.b }; const p = structuredClone(o); p.t = 'a'; const r = q.c ? o : p; o.t = q.b; exec('ls ' + r.t)"} {
 		if !slices.ContainsFunc(analyzeFiles(t, files(body)).Uses, func(u analysis.CandidateUse) bool {
 			return strings.HasPrefix(u.Kind, "command") && len(u.Dependencies) > 0
 		}) {

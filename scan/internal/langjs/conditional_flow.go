@@ -312,7 +312,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 	}
 	out.outboundLiterals, out.outboundUnresolved = destinationAlternatives(values, conditions)
 	fieldNames := map[string]bool{}
-	object, one := false, !slices.ContainsFunc(values, func(v value) bool { return !sameObject(v, values[0]) })
+	object := false
 	for _, v := range values {
 		object = object || v.fields != nil
 		for name := range v.fields {
@@ -343,7 +343,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 				fields := make([]value, len(values))
 				same := true
 				for i, v := range values {
-					fields[i] = f.fieldOf(v, name, one, at)
+					fields[i] = f.fieldOf(v, name, false, at)
 					_, ok := v.fields[name]
 					_, first := values[0].fields[name]
 					same = same && ok == first && reflect.DeepEqual(fields[i], fields[0])
@@ -371,9 +371,6 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 	out.apiPath, out.apiMethod, out.responseField = "", "", ""
 	out.pathArchive, out.pathArchiveBinding = "", nil
 	out.pathObjectClosed = true
-	if one {
-		out.object = values[0].object
-	}
 	out.allFields = !slices.ContainsFunc(values, func(v value) bool { return !v.allFields })
 	if len(defined) == 0 {
 		out.gaps = uniqueGaps(out.gaps)

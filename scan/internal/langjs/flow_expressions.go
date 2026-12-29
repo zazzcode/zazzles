@@ -208,8 +208,8 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		}
 		return v
 	case "object":
-		v, object := value{fields: map[string]value{}, pathObjectClosed: true}, new(int)
-		all := true
+		v := value{fields: map[string]value{}, pathObjectClosed: true}
+		all, here := true, true
 		var spread value
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			p := n.NamedChild(i)
@@ -247,7 +247,9 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				spread = f.eval(p.NamedChild(0))
 				// `...(cond && { bio })` contributes its fields when present.
 				v.allFields = all
-				joined := f.join(v, spread, true, writtenHere(p.NamedChild(0)), p, 0)
+				copied := writtenHere(p.NamedChild(0))
+				joined := f.join(v, spread, here, copied, p, 0)
+				here = here && copied
 				v.pathObjectClosed = v.pathObjectClosed && spread.pathObjectClosed
 				v = combine(v, spread)
 				v.fields, all = joined.fields, joined.allFields
@@ -255,7 +257,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		}
 		// A spread row keeps its columns readable beside the listed overrides.
 		v.takeModel(spread)
-		v.allFields, v.object = all, object
+		v.allFields = all
 		return v
 	case "template_string":
 		v := f.templateString(n)
@@ -312,7 +314,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			case "||", "??":
 				v = f.either(l, r, n)
 			case "&&":
-				v.fields, v.allFields, v.object = r.fields, r.allFields, r.object // a false left side has no fields
+				v.fields, v.allFields = r.fields, r.allFields // a false left side has no fields
 			}
 		}
 		return f.transfer(v, "expression", n)
@@ -404,7 +406,7 @@ func (f *flow) members(n *sitter.Node) value {
 }
 
 func (f *flow) children(n *sitter.Node) value {
-	v, all, object := value{}, false, (*int)(nil)
+	v, all := value{}, false
 	var inner *sitter.Node // the object in ({ … }), in { … } as T and in key: { … }
 	if n.Kind() == "await_expression" {
 		inner = n.NamedChild(0)
@@ -416,11 +418,11 @@ func (f *flow) children(n *sitter.Node) value {
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		part := f.eval(n.NamedChild(i))
 		if inner != nil && sameNode(n.NamedChild(i), inner) {
-			all, object = part.allFields, part.object
+			all = part.allFields
 		}
 		v = combine(v, part)
 	}
-	v.allFields, v.object = all, object
+	v.allFields = all
 	return v
 }
 

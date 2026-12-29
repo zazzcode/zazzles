@@ -16,7 +16,6 @@ type value struct {
 	pathArchiveBinding *analysis.Evidence
 	pathObjectClosed   bool
 	allFields          bool // fields has every field that this object can have, beside those of a stored row
-	object             *int // which object it is, for one that the program makes in one place
 	opened             rowState
 	grpcInput          *grpcInput
 	grpcTransfers      []analysis.Evidence

@@ -57,8 +57,8 @@ func TestRecommend(t *testing.T) {
 		"fork: a tie, moderate against low":      {fork(a(1, 2, 3, 0), b(1, 2, 0, 3)), Recommendation{Rule: 6, Place: PlaceOptionA, OptionA: ptr(a(1, 2, 3, 0)), OptionB: ptr(b(1, 2, 0, 3))}},
 		"fork: one end is a sum of credits":      {creditedOnly, Recommendation{Rule: 7}},
 		"fork: one end has an open count":        {countOpen, Recommendation{Rule: 7}},
-		"fork: no severity":                      {noSeverity, Recommendation{Rule: 7}},
-		"fork: one severity is missing":          {noRow, Recommendation{Rule: 7}},
+		"fork: no severity":                      {noSeverity, Recommendation{Rule: 7, NoSeverities: true}},
+		"fork: one severity is missing":          {noRow, Recommendation{Rule: 7, NoSeverities: true}},
 		"fork: Option A was not evaluated":       {oneEnd, Recommendation{Rule: 7}},
 	} {
 		if got := Recommend(tc.p); !reflect.DeepEqual(got, tc.want) {
@@ -67,6 +67,11 @@ func TestRecommend(t *testing.T) {
 	}
 
 	// The shapes as Build makes them.
+	for _, name := range []string{"F1", "F2"} {
+		if !Recommend(rebuilt(t, name).Projects[0]).NoSeverities {
+			t.Errorf("%s: both options were judged, and the answer does not say that only the severities are missing", name)
+		}
+	}
 	for name, rules := range map[string][]int{"F1": {RuleNothingCompared}, "F2": {RuleNothingCompared}, "M2": {RuleMigrationAlone}, "N": {RuleNoPlan}} {
 		var got []int
 		for _, p := range rebuilt(t, name).Projects {

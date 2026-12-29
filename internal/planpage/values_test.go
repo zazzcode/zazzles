@@ -29,8 +29,8 @@ func TestStepShowsWhatItMoves(t *testing.T) {
 	}
 	row := rowsOf(t, bell, 0)[1]
 	has(t, "the row", row, "PR 2 Upgrades inside their line", "Moves: bell 2.0.0 to 2.0.4, clapper 1.4 to 2.0, across a version line",
-		"What it moves: not known before the package manager runs. Where to look: the lockfile.",
-		"For 1 of 2 steps: Not known before the package manager runs. This concerns what else moves. rope Where to look: the lockfile.")
+		"What it moves: not known before the package manager runs. Where to look: the lockfile",
+		"For 1 of 2 steps: Not known before the package manager runs. This concerns what else moves. rope Where to look: the lockfile")
 	lacks(t, "the row", row, "leaves its line")
 	has(t, "the warnings", firstPart(t, bell, "-warnings"), "1 package moves across a version line as part of a step: clapper 1.4 to 2.0 (by bell)")
 }
@@ -48,7 +48,8 @@ func TestRuntimeShowsLineAndPublisher(t *testing.T) {
 	has(t, "juice-shop, the first project", plain(part(t, shop, "p1-warnings")), twice)
 	has(t, "juice-shop, the second project", plain(part(t, shop, "p2-warnings")), twice)
 	lacks(t, "vuln-symfony", plain(drawn(t, symfony)), twice)
-	has(t, "a runtime that is not stated", plain(part(t, drawn(t, saved(t, "capital")), "p1-warnings")), "The project does not say which runtime it uses.")
+	has(t, "a runtime that is not stated", plain(part(t, drawn(t, saved(t, "capital")), "p1-warnings")),
+		"Which line of python the project uses today is not in the saved data. 4 files name python: .github/workflows/conduit.yml, ")
 }
 
 func TestReleaseAgeHasThreeResults(t *testing.T) {
@@ -66,7 +67,7 @@ func TestReleaseAgeHasThreeResults(t *testing.T) {
 	has(t, "none", applied, "90 minutes. Its source: oven.toml.", none, "Nobody checked the age of the packages that an upgrade newly brings in.")
 	has(t, "no minimum age", with(plan.ReleaseAge{State: plan.AgeNotApplied}), nobody)
 	unknown := with(plan.ReleaseAge{State: plan.AgeNotKnown})
-	has(t, "a state that is not known", unknown, "Whether Audit applied a minimum age is not known: nothing is saved about it. Where to look: remediation.json, the release age of project bakery.")
+	has(t, "a state that is not known", unknown, "Whether Audit applied a minimum age is not known: nothing is saved about it. Where to look: remediation.json, the release age of project bakery")
 	lacks(t, "a state that is not known", unknown, none, nobody)
 	has(t, "juice-shop", firstPart(t, saved(t, "juice-shop"), "-warnings"), "3 releases were passed over as too young: @ai-sdk/openai-compatible 3.0.111, ai 7.1.17, typescript-eslint 8.77.0")
 }
@@ -121,12 +122,14 @@ func TestJudgedOnNamesTheRuntime(t *testing.T) {
 	on := func(j plan.JudgedOn) string {
 		return firstPart(t, changed(t, noLines(t), func(b *plan.Beside) { b.JudgedOn = &j }), "-decide")
 	}
-	has(t, "another runtime", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayNo}), "Worked out on oven 5, not on the runtime that the project states today.")
+	has(t, "another runtime", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayNo}), "Worked out on oven 5, not on the runtime that the project states today. "+
+		"What the plan clears was worked out on that line only. It was not worked out for the runtime of today.")
 	lacks(t, "today's runtime", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayYes}), "Worked out on")
 	has(t, "a runtime of today that is not known", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayNotKnown}),
-		"Worked out on oven 5. Whether that is the runtime that the project uses today is not known: no runtime of today is saved. Where to look: remediation.json, the runtime of project bakery.")
+		"Worked out on oven 5. Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data. "+
+			"What the plan clears was worked out on that line only. Where to look: remediation.json, the runtime of project bakery")
 	has(t, "a line that is not known", on(plan.JudgedOn{Name: "oven", IsToday: plan.IsTodayNotKnown}),
-		"Worked out on oven, on a line that is not known: Audit saved no version for it. Where to look: remediation.json, the runtime of project bakery.")
+		"Worked out on oven, on a line that is not known: Audit saved no version for it. Where to look: remediation.json, the runtime of project bakery")
 }
 
 func TestExploitedSaysWhatBecomesOfIt(t *testing.T) {
@@ -135,7 +138,7 @@ func TestExploitedSaysWhatBecomesOfIt(t *testing.T) {
 			b.Exploited.Entries = []plan.ExploitedEntry{{ID: "SLATE-4", Package: "crumb", Version: "1.1", At: []plan.StateAt{{Place: plan.PlaceCommon, State: state}}}}
 		}), "-warnings")
 	}
-	const unknown = "Whether it is cleared is not known: the saved lists do not say whether this version stays open. Where to look: dependencies.jsonl, the rows of crumb."
+	const unknown = "Whether it is cleared is not known: the saved lists do not say whether this version stays open. Where to look: dependencies.jsonl, the rows of crumb"
 	has(t, "cleared", entry(plan.ExploitedCleared), "crumb 1.1, after everything: cleared. SLATE-4")
 	has(t, "open", entry(plan.ExploitedOpen), "crumb 1.1, after everything: still open. SLATE-4")
 	lacks(t, "open", entry(plan.ExploitedOpen), unknown)
@@ -153,7 +156,7 @@ func TestWhatStaysOpen(t *testing.T) {
 	b := *cut.Projects[0].Beside
 	b.StaysOpen[0].PackagesMore, b.StaysOpen[0].AdvisoriesMore = 3, 2
 	has(t, "a list that was cut", firstPart(t, cut, "-open"), "After everything, 2 affected packages stay open.",
-		"The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories. Where to look: the row of old-shard.",
+		"The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories. Where to look: the row of old-shard",
 		"old-shard-common 0.4 and 3 more, which the saved list left out", "1 advisory, and 2 more, which the saved list left out", "No release clears it.", "Replace it.")
 	lacks(t, "the warnings", firstPart(t, cut, "-warnings"), "The saved list")
 	const nothing = "Nothing, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
@@ -203,6 +206,14 @@ func TestRecommendationSaysWhatItIsAbout(t *testing.T) {
 	}
 	notCompared := fork(1, 2)
 	notCompared.Projects[0].Beside = nil
+	const noNumbers = "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them."
+	credited := madeProject("bay", madeStep("oar", leaves))
+	credited.Affected, credited.OptionA = count(9, plan.BasisEvaluated), ptr(planInput(madeStep("sail")))
+	oneCredited := made(t, credited)
+	openCredit := func(s *plan.Step) {
+		s.Clears = plan.Count{Of: plan.OfPackages, Basis: plan.BasisNotKnown, Open: &plan.Open{About: "clears", Reason: plan.ReasonCountNotWorkedOut, Look: "the plan"}}
+	}
+	notCredited := madeProject("bay", madeStep("mast"), madeStep("keel", leaves, openCredit))
 	alone := madeProject("bay", madeStep("keel", leaves, free))
 	for _, c := range []struct {
 		rule     int
@@ -218,7 +229,11 @@ func TestRecommendationSaysWhatItIsAbout(t *testing.T) {
 		{plan.RuleMigrationAlone, made(t, alone), "Do not merge the major upgrade. Audit credits it with nothing.", "", ofClears},
 		{plan.RuleFork, fork(1, 2), "Option B, if its trial holds. Option A if it does not.", "Option A leaves open 8 affected packages: 8 high. Option B leaves open 7 affected packages: 7 high.", ofFork},
 		{plan.RuleFork, fork(2, 2), "Option A, if its trial holds.", "Option A leaves open 7 affected packages: 7 high. Option B leaves open 7 affected packages: 7 high.", ofFork},
-		{plan.RuleNothingCompared, notCompared, "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out.", "", ofClears},
+		{plan.RuleNothingCompared, made(t, notCredited), "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out.", "", ofClears},
+		{plan.RuleNothingCompared, notCompared, noNumbers, "", ofFork},
+		{plan.RuleNothingCompared, oneCredited, "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out.", "", ofFork},
+		{plan.RuleNothingCompared, saved(t, "F1"), noNumbers, "", ofFork},
+		{plan.RuleNothingCompared, saved(t, "F2"), noNumbers, "", ofFork},
 	} {
 		if got := plan.Recommend(c.record.Projects[0]).Rule; got != c.rule {
 			t.Fatalf("the record gives rule %d, want %d", got, c.rule)

@@ -292,7 +292,8 @@ func forkWithValues(t *testing.T) plan.Record {
 func everyPage(t *testing.T) map[string]plan.Record {
 	out := map[string]plan.Record{"made-no-lines": noLines(t), "made-forced-leaves": forcedLeaves(t), "made-forced-only-in-A": forcedOnlyInA(t),
 		"made-400-steps": largePlan(t), "made-fork-with-values": forkWithValues(t), "made-nothing-affected": emptyProject(t, plan.NoPlanNothingAffected),
-		"made-not-audited": emptyProject(t, plan.NoPlanProjectNotAudited)}
+		"made-not-audited": emptyProject(t, plan.NoPlanProjectNotAudited),
+		"made-rich-stack":  richStack(t), "made-rich-fork": richFork(t), "made-one-affected": oneAffected(t)}
 	for _, check := range []string{plan.CheckInput, plan.CheckRuntime, plan.CheckUnits, plan.CheckNeeds, plan.CheckBalance} {
 		out["made-not-placed-"+check] = notPlaced(t, check)
 	}
@@ -300,4 +301,108 @@ func everyPage(t *testing.T) map[string]plan.Record {
 		out[name] = saved(t, name)
 	}
 	return out
+}
+
+func forge() plan.Runtime {
+	r := kiln()
+	r.ID, r.Name, r.Source, r.Line, r.LineStatus = "forge", "forge", "search:forge", "", plan.StatusUnknown
+	r.Open = append([]plan.Open{{About: "line", Reason: plan.ReasonRuntimeNotStated, Look: "the files of the project"}}, r.Open...)
+	return r
+}
+
+func needing(ids ...string) func(*plan.Step) {
+	return func(s *plan.Step) { s.Needs = ids }
+}
+
+func credited(n int) func(*plan.Step) {
+	return func(s *plan.Step) { s.Clears = count(n, plan.BasisCredited) }
+}
+
+func notCredited(s *plan.Step) {
+	s.Clears = plan.Count{Of: plan.OfPackages, Basis: plan.BasisNotKnown, Open: &plan.Open{About: "clears", Reason: plan.ReasonCountNotWorkedOut, Look: "the credit of " + s.ID}}
+}
+
+func taking(from string) func(*plan.Step) {
+	return func(s *plan.Step) {
+		s.Kind, s.Line, s.Moves = plan.KindRemove, plan.LineNoValue, nil
+		s.Edits = []plan.Edit{{File: from, Value: s.Name, Removes: true, Before: "2.0.0"}}
+		s.Open = append(s.Open, plan.Open{About: "moves", Reason: plan.ReasonPackageManagerDecides, Look: "the lockfile"})
+	}
+}
+
+// richStack is one stack with two places to stop. No two of its parts have the same number, some parts
+// have two rows, and each value beside the plan is there.
+func richStack(t *testing.T) plan.Record {
+	twoFiles := func(s *plan.Step) {
+		s.Edits = append(s.Edits, plan.Edit{File: "second.toml", Value: s.Name, Absent: true, After: "2.0.4", Target: "2.0.4"},
+			plan.Edit{File: "second.toml", Value: s.Name + "-core", Before: "1", After: "^2", Target: "2.1"})
+		s.Commands = []string{"mason set " + s.Name + " 2.0.4", "mason lock"}
+		s.Moves = append(s.Moves, plan.Move{Name: "grout", From: "1.0", To: "3.0", Line: plan.LineLeaves})
+	}
+	in := madeProject("yard", madeStep("weed", taking("ledger.toml"), credited(2)), madeStep("rubble", taking("third.toml"), credited(1)),
+		madeStep("brick", twoFiles, credited(4)), madeStep("mortar", needing("brick"), credited(3)), madeStep("slab", notCredited),
+		madeStep("nail", forced, credited(5)), madeStep("screw", notRead, credited(6)), madeStep("bolt", forced, leaves, credited(7)),
+		madeStep("vault", leaves, waits, needing("brick"), credited(8)), madeStep("arch", leaves, credited(9)), madeStep("beam", needing("arch"), credited(10)),
+		madeStep("rivet", forced, needing("vault"), credited(11)), madeStep("clamp", forced, needing("arch"), credited(12)),
+		madeStep("latch", forced, leaves, waits, credited(13)))
+	in.Runtimes = []plan.Runtime{kiln(), forge()}
+	r := made(t, in)
+	if r.Projects[0].NoPlan != nil {
+		t.Fatalf("the made-up stack has no plan: %+v", *r.Projects[0].NoPlan)
+	}
+	r.Identity.Revision, r.Identity.Evaluator = ptr("c0ffee"), ptr(7)
+	r.Identity.Build = plan.ToolBuild{AuditVersion: "0.0.1", VCSRevision: "beef", VCSModified: ptr(true)}
+	r.Run.AssessedAt, r.Run.Limits = ptr("2026-02-03T04:05:06Z"), []string{"One folder was skipped.", "One list was cut."}
+	r.Run.Sources = append(r.Run.Sources, plan.AdvisorySource{Name: "Chalk List", Statuses: []string{"cached", "not_applicable"}}, plan.AdvisorySource{Name: "Dust List", Statuses: []string{}})
+	return changed(t, r, func(b *plan.Beside) {
+		richValues(r.Projects[0], b)
+		b.Support = []plan.Support{
+			{Runtime: ptr("kiln"), Name: "kiln", Today: &plan.SupportLine{Line: "7", Status: plan.StatusEOL, End: ptr("2024-01")}, Suggested: &plan.SupportLine{Line: "9", Status: plan.StatusSupported, End: ptr("2031-05-06")},
+				Fallback: &plan.SupportLine{Line: "8", Status: plan.StatusSupported, End: ptr("2029-05")}, DeclaredIn: []string{"a", "b", "c", "d", "e"}, ScheduleRead: ptr("2026-01-01")},
+			{Name: "loom", Suggested: &plan.SupportLine{Line: "3", Status: plan.StatusUnknown}, Fallback: &plan.SupportLine{Line: "3", Status: plan.StatusSupported}, DeclaredIn: []string{"loom.cfg"}, ScheduleURL: ptr("https://loom.example/schedule")}}
+	})
+}
+
+func oneAffected(t *testing.T) plan.Record {
+	in := madeProject("stile", madeStep("post"))
+	in.Affected = count(1, plan.BasisEvaluated)
+	return made(t, in)
+}
+
+// richValues gives each step a time of its own, and limits, young releases and facts beside the plan.
+func richValues(p plan.Project, b *plan.Beside) {
+	for i, s := range p.Steps {
+		if s.Kind != plan.KindRemove {
+			b.Targets = append(b.Targets, plan.TargetRelease{Place: s.Place, Step: s.ID, Package: s.Name, Version: s.Edits[0].Target, Published: ptr(fmt.Sprintf("2026-01-%02dT10:20:30Z", i+1))})
+		}
+	}
+	b.Limits = &plan.PlannerLimits{State: plan.LimitsPartial, Reasons: []plan.Note{{Code: "one", Text: "one was late"}, {Code: "two", Text: "two was cut"}}}
+	b.ReleaseAge = plan.ReleaseAge{State: plan.AgeApplied, Minutes: ptr(90), Source: ptr("yard.toml"), PassedOver: []plan.PackageRelease{{Package: "slab", Version: "9"}}}
+	b.Fit = []plan.Note{{Code: "peer", Text: "grout wants sand 1"}}
+	for i := range b.StaysOpen {
+		b.StaysOpen[i].Severity = []string{plan.SeverityLow, plan.SeverityCritical}[i%2]
+	}
+}
+
+// richFork has two options that differ in every number, beside a project with one stack. One package
+// stays open whichever option is merged.
+func richFork(t *testing.T) plan.Record {
+	in := madeProject("barge", madeStep("rope", credited(2)), madeStep("mast", leaves, waits, credited(5)), madeStep("sail", leaves, credited(3)),
+		madeStep("hook", forced, needing("sail"), credited(1)), madeStep("ring", forced, credited(1)), madeStep("tiller", forced, credited(1)))
+	in.OptionA = ptr(planInput(madeStep("rope", credited(2)), madeStep("mast", credited(1)), madeStep("tar", forced, credited(2))))
+	in.Affected, in.Runtimes = count(20, plan.BasisEvaluated), []plan.Runtime{kiln(), forge()}
+	r := made(t, in, madeProject("pier", madeStep("plank")))
+	if shape := r.Projects[0].Shape; shape != plan.ShapeFork {
+		t.Fatalf("the made-up fork is %s", shape)
+	}
+	return changed(t, r, func(b *plan.Beside) {
+		richValues(r.Projects[0], b)
+		both := b.StaysOpen[0]
+		both.Source, both.Count, both.Severity, both.OpenAt = "left:both", 3, plan.SeverityModerate, []string{plan.PlaceOptionA, plan.PlaceOptionB}
+		both.Packages, both.Reason.Text, both.Way.Text = []plan.PackageCount{{Name: "gull", Version: "1", Count: 1}, {Name: "gull", Version: "2", Count: 2}}, "Nobody looked.", "Wait."
+		b.StaysOpen[0].Count, b.StaysOpen[1].Count = b.StaysOpen[0].Count-3, b.StaysOpen[1].Count-3
+		b.StaysOpen = append(b.StaysOpen, both)
+		b.Severity = []plan.SeverityRow{{At: plan.AtToday, Critical: 2, High: 6, Moderate: 7, Low: 4, Unknown: 1},
+			{At: plan.PlaceOptionA, Critical: 1, High: 5, Moderate: 5, Low: 4}, {At: plan.PlaceOptionB, High: 1, Moderate: 3, Low: 2, Unknown: 1}}
+	})
 }

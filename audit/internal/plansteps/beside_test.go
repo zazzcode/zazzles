@@ -328,6 +328,9 @@ func TestBesideOfTheEvaluation(t *testing.T) {
 			&remediationplan.PlannerLimits{State: "partial", Reasons: []remediationplan.Note{{Code: "recommendation_limit", Text: "search limit reached"}}},
 			remediationplan.ReleaseAge{State: "applied", Minutes: &seven, Source: known("a file"), PassedOver: []remediationplan.PackageRelease{{Package: "a", Version: "2.0.0"}}, NewUnchecked: true},
 			[]remediationplan.Pin{{Package: "a", Today: "1", Fixed: "2"}}},
+		"partial, and single pins are not the reason": {&facts.ProjectCandidates{Status: "partial", Groups: groups}, &remediationplan.Open{Reason: remediationplan.NoPlanNotPlaced},
+			&remediationplan.PlannerLimits{State: "partial", Reasons: []remediationplan.Note{}},
+			remediationplan.ReleaseAge{State: "not_applied", PassedOver: []remediationplan.PackageRelease{}}, []remediationplan.Pin{}},
 	} {
 		b := shown{Source: Source{Audited: true, Candidates: tc.candidates}, plan: remediationplan.Project{NoPlan: tc.noPlan}}
 		same(t, name+": limits", b.limits(), tc.limits)

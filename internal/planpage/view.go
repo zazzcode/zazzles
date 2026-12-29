@@ -16,7 +16,7 @@ import (
 type pageView struct {
 	Title    string
 	About    []string // the line below the title
-	Nav      []ref
+	Nav      []navItem
 	Agent    string
 	Several  bool // more than one project, so a table lists them
 	Projects []projectView
@@ -26,11 +26,17 @@ type pageView struct {
 // ref is a link inside the page, or to an outside address. Without an address it is text.
 type ref struct{ Text, URL string }
 
+// navItem leads to a section, or to a project when it has the folder of one.
+type navItem struct {
+	ref
+	Dir, Ecosystem string
+}
+
 // line is one statement: a text, the names that belong to it, its links, and where to look for what
 // is not known. The template folds long lists of names.
 type line struct {
 	Text  string
-	Names []string
+	Names names
 	Links []ref
 	Look  string
 }
@@ -59,10 +65,12 @@ type noPlanView struct {
 	Empty  bool
 	Reason []line
 	Today  string
+	Some   line // that the table of pins is not the whole list
 	Pins   []plan.Pin
 }
 
 type decideView struct {
+	Letters   string // what Option A and Option B are, when they are no two stacks
 	Sentence  string
 	Columns   []column
 	Question  *questionView
@@ -184,26 +192,30 @@ func (p *project) view(id string) projectView {
 }
 
 // navigation leads to the sections, or to the projects when there are several.
-func navigation(v pageView) []ref {
-	var out []ref
+func navigation(v pageView) []navItem {
+	var out []navItem
+	add := func(text, target string) { out = append(out, navItem{ref: ref{text, target}}) }
 	for _, p := range v.Projects {
 		switch {
 		case v.Several || p.NoPlan != nil && p.NoPlan.Empty:
-			out = append(out, ref{fmt.Sprintf("Project %s (%s)", p.Dir, p.Ecosystem), "#" + p.ID})
+			out = append(out, navItem{ref{"Project", "#" + p.ID}, p.Dir, p.Ecosystem})
 			continue
 		}
-		out = append(out, ref{"1 What you must decide", "#" + p.ID + "-decide"})
+		add("1 What you must decide", "#"+p.ID+"-decide")
 		if p.Picture != nil {
-			out = append(out, ref{"2 The picture of the plan", "#" + p.ID + "-picture"}, ref{"3 Each pull request", "#" + p.ID + "-requests"})
+			add("2 The picture of the plan", "#"+p.ID+"-picture")
+			add("3 Each pull request", "#"+p.ID+"-requests")
 		}
 		if len(p.Warnings) > 0 {
-			out = append(out, ref{"4 Warnings that need your eye", "#" + p.ID + "-warnings"})
+			add("4 Warnings that need your eye", "#"+p.ID+"-warnings")
 		}
 		if p.Stays != nil {
-			out = append(out, ref{"5 What stays open", "#" + p.ID + "-open"})
+			add("5 What stays open", "#"+p.ID+"-open")
 		}
 	}
-	return append(out, ref{"6 Where it came from", "#source"}, ref{"7 References", "#references"})
+	add("6 Where it came from", "#source")
+	add("7 References", "#references")
+	return out
 }
 
 func aboutRun(r plan.Record) []string {
@@ -233,8 +245,10 @@ func (p *project) noPlan() *noPlanView {
 		}
 		v.Today += "."
 	}
-	if p.Beside != nil {
+	if p.Beside != nil && len(p.Beside.Pins) > 0 {
 		v.Pins = p.Beside.Pins
+		v.Today += " This counts every " + p.noun.one + ", listed below or not."
+		v.Some = line{Text: pinsAreSome, Look: "findings.json"}
 	}
 	return v
 }

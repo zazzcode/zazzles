@@ -63,7 +63,7 @@ func (p *project) lastPlace() string {
 
 // stop is the pill at an end, with its count.
 func (p *project) stop(end plan.End) treeItem {
-	number, _ := p.result(end, nil)
+	number, unit := p.cleared(end)
 	name := p.stopName(end.Place)
 	if rest, ok := strings.CutPrefix(name, "the "); ok {
 		name = strings.ToUpper(rest[:1]) + rest[1:]
@@ -74,7 +74,7 @@ func (p *project) stop(end plan.End) treeItem {
 	if end.Place == plan.PlaceOptionB {
 		class = "b"
 	}
-	return treeItem{Stop: fmt.Sprintf("%s: %s %s cleared%s", name, number, p.noun.many, p.withForced(p.columnSteps(end.Place))), StopClass: class}
+	return treeItem{Stop: fmt.Sprintf("%s: %s %s cleared%s", name, number, unit, p.withForced(p.columnSteps(end.Place))), StopClass: class}
 }
 
 // chain follows the trunk upwards from a group. Where more than one group goes on, each is a branch.
@@ -154,7 +154,7 @@ func (p *project) box(g *group) *box {
 }
 
 func firstNames(steps []plan.Step) string {
-	names := stepNames(steps)
+	names := stepNames(steps).Items
 	if len(names) <= namesInBox {
 		return strings.Join(names, ", ")
 	}

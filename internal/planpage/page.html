@@ -13,7 +13,7 @@
 <div class="logo"><b aria-hidden="true">Z</b>Zazzles · Dependency Audit · Remediation Plan</div>
 <h1>{{.Title}}</h1>
 <p class="sub">{{join .About " · "}}</p>
-<nav aria-label="Sections"><ul>{{range .Nav}}<li><a href="{{.URL}}">{{.Text}}</a></li>{{end}}</ul></nav>
+<nav aria-label="Sections"><ul>{{range .Nav}}<li><a href="{{.URL}}">{{.Text}}{{if .Dir}} {{template "dir" .}}{{end}}</a></li>{{end}}</ul></nav>
 </header>
 <main>
 <div class="stage">
@@ -23,7 +23,7 @@
 {{if .Several}}<div class="scroll" role="region" aria-label="The projects of this page" tabindex="0"><table>
 <caption>The projects of this page. The numbers of two projects are not added up.</caption>
 <thead><tr><th scope="col">Project</th><th scope="col">Plan</th><th scope="col">Affected today</th><th scope="col">Cleared when every planned pull request is merged</th></tr></thead>
-<tbody>{{range .Projects}}<tr><th scope="row"><a href="#{{.ID}}">{{.Dir}} ({{.Ecosystem}})</a></th><td>{{.InTable}}</td><td>{{.Affected}}</td><td>{{.Cleared}}</td></tr>
+<tbody>{{range .Projects}}<tr><th scope="row"><a href="#{{.ID}}">{{template "dir" .}}</a></th><td>{{.InTable}}</td><td>{{.Affected}}</td><td>{{.Cleared}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
 {{range .Projects}}{{template "project" .}}{{end}}
 <h2 id="source"><span class="num">6</span>Where it came from</h2>
@@ -31,13 +31,13 @@
 <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
 <tbody>{{range .Source.Settings}}<tr><th scope="row">{{.What}}</th><td>{{template "lines" .Lines}}</td></tr>
 {{end}}</tbody></table></div>
-{{range .Projects}}<section class="card checked"><h3>What was checked for project {{.Dir}} ({{.Ecosystem}})</h3>
+{{range .Projects}}<section class="card checked"><h3>What was checked for project {{template "dir" .}}</h3>
 {{with .Checked}}{{with .Missing}}<p>{{template "line" .}}</p>{{else}}<div class="options"><div><h4>What was checked</h4>{{template "sentences" .Done}}</div><div><h4>What was not checked</h4>{{template "sentences" .NotDone}}</div></div>{{end}}{{end}}</section>
 {{end}}
 <h2 id="references"><span class="num">7</span>References</h2>
 <p>An address that the registry's rule gives was not opened.</p>
 <p>An advisory is linked where it is named. The list of known-exploited advisories is <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">the catalog of CISA</a>.</p>
-{{range .Projects}}<section class="card"><h3>References for project {{.Dir}} ({{.Ecosystem}})</h3>
+{{range .Projects}}<section class="card"><h3>References for project {{template "dir" .}}</h3>
 {{with .References}}{{with .Missing}}<p>{{template "line" .}}</p>{{else}}{{if .Releases}}<details><summary>The releases that the steps write: {{len .Releases}}</summary>
 <table><thead><tr><th scope="col">Release</th><th scope="col">Published</th></tr></thead>
 <tbody>{{range .Releases}}<tr><td>{{template "ref" .Release}}</td><td>{{.Published}}</td></tr>
@@ -48,13 +48,14 @@
 </body>
 </html>
 {{define "ref"}}{{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end -}}
-{{define "names"}}{{if le (len .) 4}}{{join . ", "}}{{else}}<details><summary>All {{len .}}</summary><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></details>{{end}}{{end -}}
-{{define "line"}}{{.Text}}{{range .Links}} {{template "ref" .}}{{end}}{{with .Names}} {{template "names" .}}{{end}}{{with .Look}} <span class="sub">Where to look: {{sentence .}}</span>{{end}}{{end -}}
+{{define "dir"}}<code>{{.Dir}}</code> ({{.Ecosystem}}){{end -}}
+{{define "names"}}{{if le (len .Items) 4}}{{join .Items ", "}}{{else}}<details><summary>{{.Title}}</summary><ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul></details>{{end}}{{end -}}
+{{define "line"}}{{.Text}}{{range .Links}} {{template "ref" .}}{{end}}{{if .Names.Items}} {{template "names" .Names}}{{end}}{{with .Look}} <span class="sub">Where to look: <code>{{.}}</code></span>{{end}}{{end -}}
 {{define "lines"}}{{if eq (len .) 1}}{{range .}}<p>{{template "line" .}}</p>{{end}}{{else}}<ul>{{range .}}<li>{{template "line" .}}</li>{{end}}</ul>{{end}}{{end -}}
 {{define "sentences"}}{{if .}}<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>Nothing.</p>{{end}}{{end -}}
 {{define "tags"}}{{range .}} <span class="tag {{.Class}}">{{.Text}}</span>{{end}}{{end -}}
 
-{{define "project"}}<h2 id="{{.ID}}">Project {{.Dir}} ({{.Ecosystem}})</h2>
+{{define "project"}}<h2 id="{{.ID}}">Project {{template "dir" .}}</h2>
 {{if .NoPlan}}{{template "no-plan" .}}{{else}}<p class="sub">Every number in this part counts {{.Unit}}, where it names nothing else.</p>
 <h3 id="{{.ID}}-decide"><span class="num">1</span>What you must decide</h3>
 {{template "decide" .}}
@@ -75,13 +76,15 @@
 <p>{{.Decide.Sentence}}</p>
 {{template "lines" .NoPlan.Reason}}<p>{{.NoPlan.Today}}</p>
 <p>{{.Decide.Recommend.Sentence}}</p>
-{{with .NoPlan.Pins}}<div class="scroll" role="region" aria-label="Pinned packages with a fixed release" tabindex="0"><table>
+{{with .NoPlan.Pins}}<p>{{template "line" $.NoPlan.Some}}</p>
+<div class="scroll" role="region" aria-label="Pinned packages with a fixed release" tabindex="0"><table>
 <thead><tr><th scope="col">Package</th><th scope="col">Pinned today</th><th scope="col">Release with a fix</th></tr></thead>
 <tbody>{{range .}}<tr><th scope="row">{{.Package}}</th><td>{{.Today}}</td><td>{{.Fixed}}</td></tr>
 {{end}}</tbody></table></div>{{end}}</div>{{end}}{{end -}}
 
 {{define "decide"}}<div class="card"><p class="form"><strong>{{.Form}}</strong></p>
-{{with .Decide}}<p>{{.Sentence}}</p>
+{{with .Decide}}{{with .Letters}}<p>{{.}}</p>
+{{end}}<p>{{.Sentence}}</p>
 {{range .JudgedOn}}<p>{{template "line" .}}</p>{{end}}</div>
 {{with .Question}}<div class="card question"><h4>What the two options decide differently</h4>
 {{with .Values}}<ul>{{range .}}<li><strong>{{.Value}}</strong> in {{.File}}: Option A writes {{.OptionA}}. Option B writes {{.OptionB}}.{{with .Today}} Today it is {{.}}.{{end}}{{if .ForcedNotDeclaration}} This is a forced version and not a declaration.{{end}}</li>{{end}}</ul>{{end}}
@@ -130,7 +133,7 @@
 {{end}}</tbody></table></div>{{end -}}
 
 {{define "step"}}<li class="step"><strong>{{.Name}}</strong>{{if .Leaves}} <span class="tag b">leaves its line</span>{{end}} <span class="sub">({{.Source}})</span>
-<ul>{{range .Edits}}<li>{{.}}</li>{{end}}<li>{{template "line" .Credit}}</li>{{with .NotKnown}}<li>{{.}}</li>{{end}}{{with .Needs}}<li>{{.}}</li>{{end}}{{with .Runtime}}<li>{{.}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{with .Moves}}<li>Moves: {{template "names" .}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br><code>{{.}}</code>{{end}}</li>{{end}}</ul></li>
+<ul>{{range .Edits}}<li>{{.}}</li>{{end}}<li>{{template "line" .Credit}}</li>{{with .NotKnown}}<li>{{.}}</li>{{end}}{{with .Needs}}<li>{{.}}</li>{{end}}{{with .Runtime}}<li>{{.}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{if .Moves.Items}}<li>Moves: {{template "names" .Moves}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br><code>{{.}}</code>{{end}}</li>{{end}}</ul></li>
 {{end -}}
 
 {{define "stays"}}{{range .Lines}}<p>{{template "line" .}}</p>{{end}}{{$unit := .Unit}}

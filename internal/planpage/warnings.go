@@ -34,12 +34,12 @@ func (p *project) warnings() []warning {
 
 // crossing lists the packages that move across a line as part of a step, apart from the package that
 // the step itself takes out of its line.
-func crossing(steps []plan.Step) []string {
-	var out []string
+func crossing(steps []plan.Step) names {
+	out := names{Of: packageNoun}
 	for _, s := range steps {
 		for _, m := range s.Moves {
 			if m.Line == plan.LineLeaves && (s.Line != plan.LineLeaves || m.Name != s.Name) {
-				out = append(out, strings.TrimSuffix(moveText(m), ", across a version line")+" (by "+s.Name+")")
+				out.Items = append(out.Items, strings.TrimSuffix(moveText(m), ", across a version line")+" (by "+s.Name+")")
 			}
 		}
 	}
@@ -68,10 +68,10 @@ func (p *project) acrossLine() (warning, bool) {
 			w.Lines = append(w.Lines, line{Text: fmt.Sprintf("%s %s version line%s", what.count(len(steps)), verb, more), Names: stepNames(steps)})
 		}
 	}
-	add(ordinary, stepNoun, ". Expect code changes:")
+	add(ordinary, stepNoun, ", so code changes are likely (a hint from the version numbers):")
 	add(forced, forcedNoun, ":")
-	if moved := crossing(p.Steps); len(moved) > 0 {
-		w.Lines = append(w.Lines, line{Text: packagesMove(len(moved)) + ":", Names: moved})
+	if moved := crossing(p.Steps); len(moved.Items) > 0 {
+		w.Lines = append(w.Lines, line{Text: packagesMove(len(moved.Items)) + ":", Names: moved})
 	}
 	return w, len(w.Lines) > 0
 }
@@ -149,15 +149,24 @@ func (p *project) supportLines(s plan.Support) []line {
 		out = append(out, line{Text: fmt.Sprintf("%s: %s, %s (end of support: %s).", label, at.Line, say(p.words, "status", statusWords, at.Status), end)})
 	}
 	add("Today", s.Today)
-	if s.Today == nil && s.Runtime == nil {
-		out = append(out, line{Text: openWords[plan.ReasonRuntimeNotStated]})
-	}
 	add("Suggested", s.Suggested)
 	if f := s.Fallback; f != nil && (s.Today == nil || s.Today.Line != f.Line) && (s.Suggested == nil || s.Suggested.Line != f.Line) {
 		add("Another supported line", f)
 	}
-	if len(s.DeclaredIn) > 0 {
-		out = append(out, line{Text: "Named in " + fileNoun.count(len(s.DeclaredIn)) + ":", Names: s.DeclaredIn})
+	// What a file names is not in the record, only that it names the runtime.
+	var said []string
+	if s.Today == nil && s.Runtime == nil {
+		said = append(said, "Which line of "+s.Name+" the project uses today is not in the saved data.")
+	}
+	if n := len(s.DeclaredIn); n > 0 {
+		verb := "name"
+		if n == 1 {
+			verb = "names"
+		}
+		said = append(said, fileNoun.count(n)+" "+verb+" "+s.Name+":")
+	}
+	if len(said) > 0 {
+		out = append(out, line{Text: strings.Join(said, " "), Names: names{fileNoun, s.DeclaredIn}})
 	}
 	return out
 }
@@ -173,7 +182,7 @@ func (p *project) limits() (warning, bool) {
 		if len(reasons) > 0 {
 			text += " Its reasons:"
 		}
-		w.Lines = append(w.Lines, line{Text: text, Names: reasons})
+		w.Lines = append(w.Lines, line{Text: text, Names: names{reasonNoun, reasons}})
 	}
 	for _, o := range p.Open {
 		if o.About == aboutStaysOpen { // section 5 says it, where the list stands
@@ -283,7 +292,7 @@ func (p *project) youngReleases() (warning, bool) {
 		w.Lines = append(w.Lines, line{Text: "Audit applies no minimum age here. Nobody checked the age of a target."})
 	case plan.AgeNotKnown:
 		w.Amber = true
-		w.Lines = append(w.Lines, line{Text: ageNotKnown, Look: "remediation.json, the release age of project " + p.Dir})
+		w.Lines = append(w.Lines, line{Text: ageNotKnown, Look: "remediation.json, the release age of " + projectAt(p.Dir)})
 	default:
 		text := "The minimum age of a release is not known"
 		if age.Minutes != nil {
@@ -302,7 +311,7 @@ func (p *project) youngReleases() (warning, bool) {
 		if len(passed) == 1 {
 			were = "release was"
 		}
-		w.Lines = append(w.Lines, line{Text: fmt.Sprintf("%d %s passed over as too young:", len(passed), were), Names: passed})
+		w.Lines = append(w.Lines, line{Text: fmt.Sprintf("%d %s passed over as too young:", len(passed), were), Names: names{releaseNoun, passed}})
 	case age.State == plan.AgeApplied:
 		w.Lines = append(w.Lines, line{Text: "No release was passed over as too young."})
 	}
@@ -347,7 +356,7 @@ func (p *project) otherVersions() (warning, bool) {
 		for _, n := range p.Beside.Fit {
 			facts = append(facts, n.Text)
 		}
-		w.Lines = append(w.Lines, line{Text: "What Audit saved about versions that do not fit together:", Names: facts})
+		w.Lines = append(w.Lines, line{Text: "What Audit saved about versions that do not fit together:", Names: names{factNoun, facts}})
 	}
 	return w, len(w.Lines) > 0
 }

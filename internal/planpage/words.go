@@ -18,8 +18,11 @@ const (
 	notAtThisTime = "Not known at this stage."
 	restNotKnown  = "The rest is not known at this stage."
 	noStatedLines = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
-	nothingOpen   = "Nothing, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
-	derivedStop   = "These are the steps of Audit's plan that stay inside their line. Audit did not search again with that limit, " +
+	codeHint      = ", so code changes are likely. That is a hint from the version numbers."
+	pinsAreSome   = "This table lists only the affected packages for which Audit's search found a release with a fix. " +
+		"An affected package without one is not in it, and it can be the most severe of all."
+	nothingOpen = "Nothing, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
+	derivedStop = "These are the steps of Audit's plan that stay inside their line. Audit did not search again with that limit, " +
 		"so a smaller or a forced step inside a line can be missing."
 	onlyIfYouStop = "Only if you stop here. Leave it out if you go on to the major upgrade."
 	mergeOnlyOne  = "Merge only one stack"
@@ -29,7 +32,9 @@ const (
 	noStepNeedsIt = "No step is known to need it, so it stands beside the stack."
 	// Four values that can be open without an entry of their own, or that say more than their reason.
 	exploitedNotKnown = "Whether it is cleared is not known: the saved lists do not say whether this version stays open."
-	todayNotKnown     = "Whether that is the runtime that the project uses today is not known: no runtime of today is saved."
+	todayNotKnown     = "Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data."
+	workedOutOnThat   = "What the plan clears was worked out on that line only."
+	notForToday       = "It was not worked out for the runtime of today."
 	judgedLineMissing = "on a line that is not known: Audit saved no version for it."
 	ageNotKnown       = "Whether Audit applied a minimum age is not known: nothing is saved about it."
 	staysOpenCut      = "The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories."
@@ -40,7 +45,7 @@ var openWords = map[string]string{
 	plan.ReasonPackageManagerDecides:      "Not known before the package manager runs.",
 	plan.ReasonValueNotRead:               "The text that stands in the file today is not in the saved data.",
 	plan.ReasonLineNotStated:              "Whether this leaves the line is not known from the two versions.",
-	plan.ReasonRuntimeNotStated:           "The project does not say which runtime it uses.",
+	plan.ReasonRuntimeNotStated:           "Which runtime the project uses today is not in the saved data.",
 	plan.ReasonRuntimeRequirementUnknown:  "The runtime that the release needs was not read.",
 	plan.ReasonRuntimeRequirementNotSaved: "Audit judged the release on the suggested runtime and saved nothing for today's.",
 	plan.ReasonRuntimeAboveTarget:         "The release needs a newer runtime than the suggested one.",
@@ -89,9 +94,9 @@ type markText struct {
 
 var markWords = map[string]markText{
 	plan.MarkRuntime: {"Needs your word", "word",
-		"Today the remediation Agent does not ask before it raises a runtime, and its pull request does not carry this mark.", true},
+		"Today the remediation Agent does not ask before it raises a runtime, unless stricter instructions apply. Its pull request does not carry this mark.", true},
 	plan.MarkForcedVersion: {"Needs your word", "word",
-		"Today the remediation Agent does not ask before it applies a forced version, and its pull request does not carry this mark.", true},
+		"Today the remediation Agent does not ask before it applies a forced version, unless stricter instructions apply. Its pull request does not carry this mark.", true},
 	plan.MarkMigration: {"Major upgrade", "b",
 		"A major upgrade: at least one step leaves its version line. You approve it by merging its pull requests.", false},
 }
@@ -117,6 +122,9 @@ var decideWords = map[string]string{
 
 const stackWithWord = "No option to choose: there is one stack."
 
+// lettersOfStops says what the two letters are where one stack has two places to stop.
+const lettersOfStops = "Option A and Option B name the two places to stop on this one stack, not two stacks."
+
 // ruleWords is the recommendation. Two rules give another sentence by what they found: majorAlone and
 // forkWords.
 var ruleWords = map[int]string{
@@ -133,6 +141,10 @@ var majorAlone = map[string]string{
 	plan.PlaceOptionA: "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing.",
 	"":                "Do not merge the major upgrade. Audit credits it with nothing.",
 }
+
+// noSeverities is the sentence of RuleNothingCompared for a fork whose two ends were judged.
+const noSeverities = "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, " +
+	"and this record does not hold them."
 
 // forkWords is the sentence of RuleFork by the place that it names.
 var forkWords = map[string]string{
@@ -188,10 +200,31 @@ var countWords = map[string]noun{
 
 var (
 	stepNoun    = noun{"step", "steps"}
+	everyStep   = noun{"step, forced versions included", "steps, forced versions included"}
 	forcedNoun  = noun{"forced version", "forced versions"}
 	requestNoun = noun{"planned pull request", "planned pull requests"}
 	fileNoun    = noun{"file", "files"}
+	packageNoun = noun{"package", "packages"}
+	releaseNoun = noun{"release", "releases"}
+	reasonNoun  = noun{"reason", "reasons"}
+	factNoun    = noun{"fact", "facts"}
 )
+
+// names are what a statement lists, with the noun that counts them when the list is folded.
+type names struct {
+	Of    noun
+	Items []string
+}
+
+func (n names) Title() string { return "All " + n.Of.count(len(n.Items)) }
+
+// projectAt names a project by its folder. The folder "." alone would read as a full stop.
+func projectAt(dir string) string {
+	if dir == "." {
+		return "the project at the top of the repository (.)"
+	}
+	return "project " + dir
+}
 
 // aboutWords names an open field for a person. The record does not close this set, so a field that is
 // not here is printed as the record has it.

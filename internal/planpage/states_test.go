@@ -159,7 +159,7 @@ func TestStateNoPlan(t *testing.T) {
 		}
 		doc := part(t, drawn(t, made(t, without("quarry", about, reason))), "p1")
 		text := plain(doc)
-		has(t, reason, text, sentence, "Where to look: the saved reasons of quarry.", "No plan.", "There is no plan to decide on.", "3 affected packages today: 3 high.", "No recommendation: there is no plan.")
+		has(t, reason, text, sentence, "Where to look: the saved reasons of quarry", "No plan.", "There is no plan to decide on.", "3 affected packages today: 3 high.", "No recommendation: there is no plan.")
 		for other, not := range sentences {
 			if other != reason && strings.Contains(text, not) {
 				t.Errorf("%s: the page also gives the reason %s", reason, other)
@@ -184,7 +184,7 @@ func TestStateNoPlan(t *testing.T) {
 
 	for _, reason := range []string{plan.NoPlanNothingAffected, plan.NoPlanProjectNotAudited} {
 		empty := part(t, drawn(t, emptyProject(t, reason)), "p1")
-		if text := plain(empty); text != "No plan. "+sentences[reason]+" Where to look: the saved reasons of empty." {
+		if text := plain(empty); text != "No plan. "+sentences[reason]+" Where to look: the saved reasons of empty" {
 			t.Errorf("an empty project says %q", text)
 		}
 	}
@@ -201,7 +201,7 @@ func TestStateNotPlaced(t *testing.T) {
 	for check, sentence := range checks {
 		doc := drawn(t, notPlaced(t, check))
 		text := plain(part(t, doc, "p1"))
-		has(t, check, text, sentence, "Where to look: the saved reasons of attic.")
+		has(t, check, text, sentence, "Where to look: the saved reasons of attic")
 		for other, not := range checks {
 			if other != check && strings.Contains(text, not) {
 				t.Errorf("%s: the page also names the check %s", check, other)
@@ -311,9 +311,9 @@ func TestEveryNumberNamesItsUnit(t *testing.T) {
 			if p.NoPlan != nil {
 				continue
 			}
-			has(t, name+" "+p.Dir, text, fmt.Sprintf("Base: %d %s today", *p.Affected.Value, unitOf(p)), "Every number in this part counts "+unitOf(p))
+			has(t, name+" "+p.Dir, text, "Base: "+unitText(p, *p.Affected.Value)+" today", "Every number in this part counts "+unitOf(p))
 			for _, end := range p.Ends {
-				has(t, name+" "+p.Dir, text, fmt.Sprintf("%d of %d %s cleared", *end.Cleared.Value, *p.Affected.Value, unitOf(p)))
+				has(t, name+" "+p.Dir, text, fmt.Sprintf("%d of %s cleared", *end.Cleared.Value, unitText(p, *p.Affected.Value)))
 			}
 			for _, credit := range regexp.MustCompile(`Audit credits [^.]*? with (\d+)([^,.]*)`).FindAllStringSubmatch(text, -1) {
 				if want := unitOf(p); credit[2] != " "+want && (credit[1] != "1" || credit[2] != " "+strings.Replace(strings.TrimSuffix(want, "s"), "copie", "copy", 1)) {

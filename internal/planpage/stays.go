@@ -24,7 +24,7 @@ type staysTable struct {
 }
 
 type staysRow struct {
-	Packages                []string
+	Packages                names
 	More                    string
 	Count                   int
 	Severity, SeverityClass string
@@ -109,14 +109,14 @@ func (p *project) staysTables() []staysTable {
 }
 
 func (p *project) staysRow(e plan.StaysOpen) staysRow {
-	r := staysRow{Count: e.Count, Severity: say(p.words, "severity", severityWords, e.Severity), SeverityClass: e.Severity,
+	r := staysRow{Packages: names{Of: packageNoun}, Count: e.Count, Severity: say(p.words, "severity", severityWords, e.Severity), SeverityClass: e.Severity,
 		Reason: cmp.Or(e.Reason.Text, "Not known."), Way: cmp.Or(e.Way.Text, "Not known.")}
 	for _, o := range e.Packages {
 		name := o.Name + " " + o.Version
 		if len(e.Packages) > 1 || o.Count != e.Count {
 			name += ", " + p.noun.count(o.Count)
 		}
-		r.Packages = append(r.Packages, name)
+		r.Packages.Items = append(r.Packages.Items, name)
 	}
 	if e.PackagesMore > 0 {
 		r.More = fmt.Sprintf("and %d more, which the saved list left out", e.PackagesMore)

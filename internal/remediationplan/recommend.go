@@ -22,6 +22,9 @@ type Recommendation struct {
 	Credit *Count
 	// OptionA and OptionB are what each option of a fork leaves open.
 	OptionA, OptionB *SeverityRow
+	// NoSeverities says why a fork has no answer although both options were judged: the severities of
+	// what each leaves open are not there.
+	NoSeverities bool
 }
 
 // Recommend says how far up to merge, or which option of a fork. It is worked out and never saved, so
@@ -56,9 +59,12 @@ func Recommend(p Project) Recommendation {
 // recommendOption compares what the two options of a fork leave open: critical first, then high, then
 // all. Option A is the answer to a tie, because it leaves no line.
 func recommendOption(p Project) Recommendation {
+	if !p.judgedAt(PlaceOptionA) || !p.judgedAt(PlaceOptionB) {
+		return Recommendation{Rule: RuleNothingCompared}
+	}
 	a, b := p.leftOpen(PlaceOptionA), p.leftOpen(PlaceOptionB)
 	if a == nil || b == nil {
-		return Recommendation{Rule: RuleNothingCompared}
+		return Recommendation{Rule: RuleNothingCompared, NoSeverities: true}
 	}
 	r := Recommendation{Rule: RuleFork, Place: PlaceOptionA, OptionA: a, OptionB: b}
 	if slices.Compare([]int{b.Critical, b.High, b.Total()}, []int{a.Critical, a.High, a.Total()}) < 0 {
@@ -67,10 +73,14 @@ func recommendOption(p Project) Recommendation {
 	return r
 }
 
-// leftOpen gives the severities at an end that was judged with its whole plan in place, or nil.
+// judgedAt says whether an end was judged with its whole plan in place.
+func (p Project) judgedAt(place string) bool {
+	return slices.ContainsFunc(p.Ends, func(e End) bool { return e.Place == place && e.Cleared.Basis == BasisEvaluated })
+}
+
+// leftOpen gives the severities at an end, or nil.
 func (p Project) leftOpen(place string) *SeverityRow {
-	judged := func(e End) bool { return e.Place == place && e.Cleared.Basis == BasisEvaluated }
-	if p.Beside == nil || !slices.ContainsFunc(p.Ends, judged) {
+	if p.Beside == nil {
 		return nil
 	}
 	i := slices.IndexFunc(p.Beside.Severity, func(r SeverityRow) bool { return r.At == place })

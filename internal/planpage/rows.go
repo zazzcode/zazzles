@@ -34,7 +34,7 @@ type stepView struct {
 	Release      []line
 	Needs        string
 	Runtime      string
-	Moves        []string
+	Moves        names
 	MovesNote    line
 	Commands     []string
 }
@@ -43,7 +43,7 @@ func (p *project) rows() []rowView {
 	var out []rowView
 	for _, g := range p.groups {
 		u := g.first()
-		r := rowView{Name: g.name, Title: g.title, Class: placeClass(u.Place), On: "on the base", Tags: p.tags(g), Sentences: p.sentences(g)}
+		r := rowView{Name: g.name, Title: g.title, Class: placeClass(u.Place), On: "on the base", Tags: p.tags(g), Sentences: p.sentences(g, everyMark)}
 		if g.on != nil {
 			r.On = "on " + g.on.name
 		}
@@ -174,8 +174,9 @@ func (p *project) step(u plan.Unit, s plan.Step) stepView {
 
 // movesOf lists the packages that a step moves, as far as that was worked out.
 func (p *project) movesOf(s plan.Step, v *stepView) {
+	v.Moves.Of = packageNoun
 	for _, m := range s.Moves {
-		v.Moves = append(v.Moves, moveText(m))
+		v.Moves.Items = append(v.Moves.Items, moveText(m))
 	}
 	i := slices.IndexFunc(s.Open, func(o plan.Open) bool { return o.About == "moves" })
 	if i < 0 || len(s.Moves) > 0 { // what else moves is said once, below the steps
@@ -300,6 +301,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			concerned = "For this " + what.one
 		}
 		l := line{Text: fmt.Sprintf("%s: %s This concerns %s.", concerned, say(p.words, "reason", openWords, e.reason), e.about)}
+		l.Names.Of = what
 		same := !slices.ContainsFunc(places, func(at place) bool { return at.look != places[0].look })
 		if same {
 			l.Look = places[0].look
@@ -310,7 +312,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 				if !same {
 					name += ": look at " + at.look
 				}
-				l.Names = append(l.Names, name)
+				l.Names.Items = append(l.Names.Items, name)
 			}
 		}
 		out = append(out, l)

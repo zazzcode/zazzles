@@ -315,8 +315,8 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Audit remediation planner
 
 - 2026-12-28 · [Audit remediation planner 01 — The record of a plan, and its order](initiatives/audit-remediation-planner/01-plan-record-and-order.md) · Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29. Decisions that block it confirmed by the owner on 2026-12-28
-- 2026-12-28 · [Audit remediation planner 02 — The record in the bundle](initiatives/audit-remediation-planner/02-record-in-the-bundle.md) · Built on `planner-02-bundle-record`, draft [#903](https://github.com/zazzcode/zazzles/pull/903). Decisions that block it confirmed by the owner on 2026-12-28
-- 2026-12-28 · [Audit remediation planner 03 — The plan's page, stage 1](initiatives/audit-remediation-planner/03-page-stage-1.md) · Specified, four review passes taken in, not built. Decisions that block it confirmed by the owner on 2026-12-28
+- 2026-12-28 · [Audit remediation planner 02 — The record in the bundle](initiatives/audit-remediation-planner/02-record-in-the-bundle.md) · Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged. Decisions that block it confirmed by the owner on 2026-12-28
+- 2026-12-28 · [Audit remediation planner 03 — The plan's page, stage 1](initiatives/audit-remediation-planner/03-page-stage-1.md) · Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928). Decisions that block it confirmed by the owner on 2026-12-28
 - 2026-12-28 · [Implementation plan](initiatives/audit-remediation-planner/implementation-plan.md) · A plan, merged; four review passes taken in
 - 2026-12-28 · [What the plan must hold for Java](initiatives/audit-remediation-planner/java-requirements.md) · Requirements; no contract
 - 2026-12-28 · [Dependency remediation: use cases and objectives](initiatives/audit-remediation-planner/use-cases-and-objectives.md) · Requirements and use cases; no contract

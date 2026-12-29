@@ -3,8 +3,11 @@ package planpage
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"html"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -91,11 +94,14 @@ func rowsOf(t *testing.T, r plan.Record, project int) []string {
 
 func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 	sentences := map[string]string{
-		plan.MarkRuntime:       "Today the remediation Agent does not ask before it raises a runtime, and its pull request does not carry this mark.",
-		plan.MarkForcedVersion: "Today the remediation Agent does not ask before it applies a forced version, and its pull request does not carry this mark.",
+		plan.MarkRuntime:       "Today the remediation Agent does not ask before it raises a runtime, unless stricter instructions apply. Its pull request does not carry this mark.",
+		plan.MarkForcedVersion: "Today the remediation Agent does not ask before it applies a forced version, unless stricter instructions apply. Its pull request does not carry this mark.",
 		plan.MarkMigration:     "A major upgrade: at least one step leaves its version line. You approve it by merging its pull requests.",
 	}
-	const fromRaise = "The mark comes from the runtime raise that it stands on."
+	const (
+		fromRaise = "The mark comes from the runtime raise that it stands on."
+		fromMajor = "The mark comes from the major upgrade that it stands on."
+	)
 	seen := map[string]bool{}
 	for name, r := range everyPage(t) {
 		doc := drawn(t, r)
@@ -106,9 +112,12 @@ func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 			asks := false
 			marks := map[string]bool{}
 			// A row has one unit, or the forced versions with one place and one parent.
-			units := slices.CompactFunc(slices.Clone(p.Units), func(a, b plan.Unit) bool {
-				return a.Kind == plan.UnitForced && b.Kind == plan.UnitForced && a.Place == b.Place && a.Parent == b.Parent
-			})
+			var units []plan.Unit
+			for _, u := range p.Units {
+				if u.Kind != plan.UnitForced || !slices.ContainsFunc(units, func(o plan.Unit) bool { return o.Kind == u.Kind && o.Place == u.Place && o.Parent == u.Parent }) {
+					units = append(units, u)
+				}
+			}
 			rows := rowsOf(t, r, i)
 			if len(rows) != len(units) {
 				t.Fatalf("%s %s: %d rows for %d groups of units", name, p.Dir, len(rows), len(units))
@@ -131,6 +140,11 @@ func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 					t.Errorf("%s %s: the row of %s says that the mark comes from the raise: %v, want %v", name, p.Dir, u.ID, got, inherited)
 				}
 				seen["raise"] = seen["raise"] || inherited
+				below := slices.Contains(u.Marks, plan.MarkMigration) && u.Kind != plan.UnitSteps
+				if got := strings.Contains(rows[j], fromMajor); got != below {
+					t.Errorf("%s %s: the row of %s says that the mark comes from the major upgrade: %v, want %v", name, p.Dir, u.ID, got, below)
+				}
+				seen["major below"] = seen["major below"] || below
 				asks = asks || word
 				for _, mark := range u.Marks {
 					marks[mark], seen[mark] = true, true
@@ -138,6 +152,14 @@ func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 			}
 			id := "p" + string(rune('1'+i))
 			decide, picture := plain(part(t, doc, id+"-decide")), plain(part(t, doc, id+"-picture"))
+			word, major := card(t, doc, id, "Needs your word"), card(t, doc, id, "Major upgrade")
+			lacks(t, name+" "+p.Dir+", Needs your word", word, "A major upgrade:", "Treated as a major upgrade", "You approve it", fromMajor)
+			lacks(t, name+" "+p.Dir+", Major upgrade", major, "Today the remediation Agent", fromMajor)
+			if got := strings.Contains(word, "Merged only with the major upgrade that"); got != slices.ContainsFunc(units, func(u plan.Unit) bool {
+				return slices.Contains(u.Marks, plan.MarkMigration) && u.Kind != plan.UnitSteps
+			}) {
+				t.Errorf("%s %s: \"Needs your word\" names a major upgrade below: %v", name, p.Dir, got)
+			}
 			for mark, sentence := range sentences {
 				if got := strings.Contains(decide, sentence); got != marks[mark] {
 					t.Errorf("%s %s: section 1 has the sentence of %s: %v, want %v", name, p.Dir, mark, got, marks[mark])
@@ -148,7 +170,7 @@ func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 			}
 		}
 	}
-	for _, what := range []string{plan.MarkRuntime, plan.MarkForcedVersion, plan.MarkMigration, "raise"} {
+	for _, what := range []string{plan.MarkRuntime, plan.MarkForcedVersion, plan.MarkMigration, "raise", "major below"} {
 		if !seen[what] {
 			t.Errorf("no record shows %s", what)
 		}
@@ -158,16 +180,8 @@ func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 // TestMajorUpgradeAsksForNoWord holds the split of section 1: a major upgrade stands under its own label.
 func TestMajorUpgradeAsksForNoWord(t *testing.T) {
 	cards := func(r plan.Record) (word, major string) {
-		doc := part(t, drawn(t, r), "p1-decide")
-		cut := func(label string) string {
-			_, rest, found := strings.Cut(doc, "<h4>"+label+"</h4>")
-			if !found {
-				return ""
-			}
-			card, _, _ := strings.Cut(rest, "</div>")
-			return plain(card)
-		}
-		return cut("Needs your word"), cut("Major upgrade")
+		doc := drawn(t, r)
+		return card(t, doc, "p1", "Needs your word"), card(t, doc, "p1", "Major upgrade")
 	}
 	alone := made(t, madeProject("shed", madeStep("nail"), madeStep("beam", leaves)))
 	word, major := cards(alone)
@@ -178,7 +192,21 @@ func TestMajorUpgradeAsksForNoWord(t *testing.T) {
 	word, major = cards(saved(t, "vuln-nextjs"))
 	has(t, "Needs your word", word, "1 forced version", "postcss", "minimatch", "not on this page yet.")
 	lacks(t, "Needs your word", word, "mongodb-memory-server")
+	if n := strings.Count(word, "Merged only with the major upgrade that it stands on: B, 1 of 1."); n != 1 {
+		t.Errorf("%d of the two forced versions say that they stand on the major upgrade, want the one: %s", n, word)
+	}
 	has(t, "Major upgrade", major, "2 steps leave their version line: next, mongodb-memory-server")
+}
+
+// card gives the text of a card of section 1 by its label, "" without one.
+func card(t *testing.T, doc, project, label string) string {
+	t.Helper()
+	_, rest, found := strings.Cut(part(t, doc, project+"-decide"), "<h4>"+label+"</h4>")
+	if !found {
+		return ""
+	}
+	text, _, _ := strings.Cut(rest, "</div>")
+	return plain(text)
 }
 
 // TestMajorUpgradeOfWhichTheLineIsNotKnown: a step can stand in Option B because nobody knows its line.
@@ -197,5 +225,60 @@ func TestMajorUpgradeOfWhichTheLineIsNotKnown(t *testing.T) {
 func TestPageSaysMajorUpgrade(t *testing.T) {
 	for name, r := range everyPage(t) {
 		lacks(t, name, strings.ToLower(plain(drawn(t, r))), "migration")
+	}
+}
+
+// TestAFolderDoesNotReadAsAFullStop: the folder of a project is often ".", so it stands in an element of
+// its own, and a sentence of the page does not end on it.
+func TestAFolderDoesNotReadAsAFullStop(t *testing.T) {
+	bare := regexp.MustCompile(`\s\.\.?\s*</(p|li|td|th|span|h\d|a|dd)>`)
+	for name, r := range everyPage(t) {
+		doc := drawn(t, r)
+		if found := bare.FindString(doc); found != "" {
+			t.Errorf("%s ends a text on a folder: %q", name, found)
+		}
+		for i, p := range r.Projects {
+			has(t, name, doc, fmt.Sprintf(`<h2 id="p%d">Project <code>%s</code> (%s)</h2>`, i+1, p.Dir, p.Ecosystem),
+				fmt.Sprintf(`<h3>What was checked for project <code>%s</code> (%s)</h3>`, p.Dir, p.Ecosystem))
+			if p.NoPlan != nil {
+				has(t, name, doc, `Where to look: <code>`+html.EscapeString(p.NoPlan.Look)+`</code></span>`)
+			}
+		}
+		if n, all := strings.Count(doc, "Where to look: <code>"), strings.Count(doc, "Where to look:"); n != all {
+			t.Errorf("%s: %d of %d places to look stand in an element of their own", name, n, all)
+		}
+	}
+	own := func(dir string) string {
+		return drawn(t, changed(t, made(t, madeProject(dir, madeStep("flour"))), func(b *plan.Beside) {
+			b.JudgedOn = &plan.JudgedOn{Name: "oven", IsToday: plan.IsTodayNotKnown}
+			b.ReleaseAge.State = plan.AgeNotKnown
+		}))
+	}
+	has(t, "the root", own("."), "<code>remediation.json, the runtime of the project at the top of the repository (.)</code>",
+		"<code>remediation.json, the release age of the project at the top of the repository (.)</code>")
+	has(t, "another folder", own("web"), "<code>remediation.json, the runtime of project web</code>")
+}
+
+// TestTheLettersAreTwoPlacesOnOneStack: only one stack with two places to stop says so.
+func TestTheLettersAreTwoPlacesOnOneStack(t *testing.T) {
+	const letters = "Option A and Option B name the two places to stop on this one stack, not two stacks."
+	seen := map[bool]int{}
+	for name, r := range everyPage(t) {
+		doc := drawn(t, r)
+		for i, p := range r.Projects {
+			text := plain(part(t, doc, fmt.Sprintf("p%d", i+1)))
+			two := p.Shape == plan.ShapeMigrationOnTop || p.Shape == plan.ShapeMigrationAlone && len(p.Ends) == 2
+			if got := strings.Count(text, letters); got != map[bool]int{true: 1}[two] {
+				t.Errorf("%s %s, %s: the sentence stands %d times", name, p.Dir, p.Shape, got)
+			}
+			seen[two]++
+		}
+	}
+	dock := madeProject("dock", madeStep("crane", leaves))
+	dock.OptionA = ptr(planInput(madeStep("buoy", forced)))
+	has(t, "a major upgrade alone with an evaluated Option A", firstPart(t, made(t, dock), "-decide"), "One recommended plan. "+letters)
+	has(t, "vuln-nextjs", firstPart(t, saved(t, "vuln-nextjs"), "-decide"), "a place to stop below the major upgrades. "+letters+" No option to choose")
+	if seen[true] < 3 || seen[false] < 3 {
+		t.Errorf("the records have the sentence %d times and lack it %d times", seen[true], seen[false])
 	}
 }

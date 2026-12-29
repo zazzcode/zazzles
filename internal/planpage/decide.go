@@ -9,7 +9,7 @@ import (
 )
 
 func (p *project) decide() decideView {
-	v := decideView{Sentence: say(p.words, "shape", decideWords, p.Shape), Columns: p.columns(), JudgedOn: p.judgedOn(),
+	v := decideView{Letters: p.letters(), Sentence: say(p.words, "shape", decideWords, p.Shape), Columns: p.columns(), JudgedOn: p.judgedOn(),
 		Recommend: p.recommend(), Word: p.needsWord(), Major: p.majorUpgrades()}
 	if p.Shape == plan.ShapeOneStack && p.asksForWord() {
 		v.Sentence = stackWithWord
@@ -18,6 +18,14 @@ func (p *project) decide() decideView {
 		v.Question = p.question()
 	}
 	return v
+}
+
+// letters says what Option A and Option B are where they are no two stacks.
+func (p *project) letters() string {
+	if p.twoStops() {
+		return lettersOfStops
+	}
+	return ""
 }
 
 func (p *project) columns() []column {
@@ -93,20 +101,24 @@ func (p *project) column(place, class, title string) column {
 
 // result is the count at an end. It includes the forced versions, so it always names them.
 func (p *project) result(end plan.End, steps []plan.Step) (number, rest string) {
-	cleared := *end.Cleared.Value
-	number = fmt.Sprint(cleared)
-	unit := p.noun.many
-	if p.Affected.Value != nil {
-		number = fmt.Sprintf("%d of %d", cleared, *p.Affected.Value)
-		if *p.Affected.Value == 1 {
-			unit = p.noun.one
-		}
-	}
+	number, unit := p.cleared(end)
 	upTo := "when every planned pull request is merged"
 	if len(p.Ends) > 1 {
 		upTo = "when every planned pull request up to here is merged"
 	}
 	return number, unit + " cleared " + upTo + p.withForced(steps)
+}
+
+// cleared gives the count at an end beside that of today, and the noun of the two.
+func (p *project) cleared(end plan.End) (number, unit string) {
+	if p.Affected.Value == nil {
+		return fmt.Sprint(*end.Cleared.Value), p.noun.many
+	}
+	unit = p.noun.many
+	if *p.Affected.Value == 1 {
+		unit = p.noun.one
+	}
+	return fmt.Sprintf("%d of %d", *end.Cleared.Value, *p.Affected.Value), unit
 }
 
 func (p *project) leavesOpen(end plan.End) []line {
@@ -207,13 +219,13 @@ func (p *project) risks(place string, steps []plan.Step) []line {
 		return "leave their"
 	}
 	ordinary, forced := split(steps)
-	moved := len(crossing(steps))
+	moved := len(crossing(steps).Items)
 	if !p.VersionsStateLines {
 		say(noStatedLines)
 	} else {
 		left, unknown := atLine(ordinary, plan.LineLeaves), atLine(steps, plan.LineNotStated)
 		if left > 0 {
-			say("%s %s version line. Expect code changes.", stepNoun.count(left), leaves(left))
+			say("%s %s version line%s", stepNoun.count(left), leaves(left), codeHint)
 		}
 		if n := atLine(forced, plan.LineLeaves); n > 0 {
 			say("%s %s version line.", forcedNoun.count(n), leaves(n))
@@ -276,17 +288,13 @@ func (p *project) question() *questionView {
 		v.Values = append(v.Values, written)
 	}
 	for _, place := range []string{plan.PlaceOptionA, plan.PlaceOptionB} {
-		var names []string
 		steps := slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return s.Place != place })
-		for _, s := range steps {
-			names = append(names, s.Name)
-		}
 		ordinary, forced := split(steps)
 		text := stepNoun.count(len(ordinary))
 		if len(forced) > 0 {
 			text += " and " + forcedNoun.count(len(forced))
 		}
-		v.Own = append(v.Own, line{Text: p.stopName(place) + " has " + text + " of its own:", Names: names})
+		v.Own = append(v.Own, line{Text: p.stopName(place) + " has " + text + " of its own:", Names: stepNames(steps)})
 	}
 	return v
 }
@@ -329,14 +337,14 @@ func (p *project) judgedOn() []line {
 		return nil
 	}
 	on := p.Beside.JudgedOn
-	look := "remediation.json, the runtime of project " + p.Dir
+	look := "remediation.json, the runtime of " + projectAt(p.Dir)
 	switch {
 	case on.Line == nil:
 		return []line{{Text: "Worked out on " + on.Name + ", " + judgedLineMissing, Look: look}}
 	case on.IsToday == plan.IsTodayNo:
-		return []line{{Text: "Worked out on " + on.Name + " " + *on.Line + ", not on the runtime that the project states today."}}
+		return []line{{Text: "Worked out on " + on.Name + " " + *on.Line + ", not on the runtime that the project states today. " + workedOutOnThat + " " + notForToday}}
 	case on.IsToday == plan.IsTodayNotKnown:
-		return []line{{Text: "Worked out on " + on.Name + " " + *on.Line + ". " + todayNotKnown, Look: look}}
+		return []line{{Text: "Worked out on " + on.Name + " " + *on.Line + ". " + todayNotKnown + " " + workedOutOnThat, Look: look}}
 	}
 	return nil
 }
@@ -344,13 +352,16 @@ func (p *project) judgedOn() []line {
 func (p *project) recommend() recommendView {
 	r := plan.Recommend(p.Project)
 	v := recommendView{Rule: ruleOfClears}
+	if p.Shape == plan.ShapeFork {
+		v.Rule = ruleOfFork
+	}
 	switch r.Rule {
 	case plan.RuleNoPlan:
 		v.Rule = ""
 	case plan.RuleMigrationAlone:
 		v.Sentence = say(p.words, "place of the recommendation", majorAlone, r.Place)
 	case plan.RuleFork:
-		v.Sentence, v.Rule = say(p.words, "place of the recommendation", forkWords, r.Place), ruleOfFork
+		v.Sentence = say(p.words, "place of the recommendation", forkWords, r.Place)
 		for _, option := range []struct {
 			name string
 			row  *plan.SeverityRow
@@ -361,6 +372,9 @@ func (p *project) recommend() recommendView {
 			}
 			v.Numbers = append(v.Numbers, option.name+" leaves open "+open+".")
 		}
+	}
+	if r.NoSeverities {
+		v.Sentence = noSeverities
 	}
 	if v.Sentence == "" {
 		v.Sentence = say(p.words, "rule of the recommendation", ruleWords, r.Rule)
@@ -383,7 +397,7 @@ func (p *project) needsWord() []matter {
 		if u.Kind != plan.UnitRuntime {
 			continue
 		}
-		m := matter{Title: runtimeTitle(p.runtime(u.Runtime)), Lines: p.runtimeLines(p.runtime(u.Runtime)), Sentences: p.sentences(g)}
+		m := matter{Title: runtimeTitle(p.runtime(u.Runtime)), Lines: p.runtimeLines(p.runtime(u.Runtime)), Sentences: p.sentences(g, asksForWord)}
 		if waiting := p.waitingFor(g); len(waiting) > 0 {
 			m.Lines = append(m.Lines, line{Text: waitFor(len(waiting)), Names: stepNames(waiting)})
 			var above []string
@@ -396,16 +410,30 @@ func (p *project) needsWord() []matter {
 		} else {
 			m.Lines = append(m.Lines, line{Text: noStepNeedsIt})
 		}
+		m.Lines = append(m.Lines, onlyWithMajor(g)...)
 		out = append(out, m)
 	}
 	for _, g := range p.groups {
 		if g.forced() {
 			steps := p.stepsOf(g)
-			out = append(out, matter{Title: g.title + ", " + strings.Replace(g.name, "Beside", "beside", 1), Sentences: p.sentences(g),
-				Lines: []line{{Names: stepNames(steps)}}})
+			out = append(out, matter{Title: g.title + ", " + strings.Replace(g.name, "Beside", "beside", 1), Sentences: p.sentences(g, asksForWord),
+				Lines: append([]line{{Names: stepNames(steps)}}, onlyWithMajor(g)...)})
 		}
 	}
 	return out
+}
+
+// onlyWithMajor says that a matter which stands on a major upgrade is not merged without it.
+func onlyWithMajor(g *group) []line {
+	major := majorBelow(g)
+	if major == nil {
+		return nil
+	}
+	it := "it stands"
+	if len(g.units) > 1 {
+		it = "they stand"
+	}
+	return []line{{Text: "Merged only with the major upgrade that " + it + " on: " + major.name + "."}}
 }
 
 func waitFor(steps int) string {
@@ -415,10 +443,16 @@ func waitFor(steps int) string {
 	return fmt.Sprintf("%d steps wait for it:", steps)
 }
 
-func stepNames(steps []plan.Step) []string {
-	var out []string
+func stepNames(steps []plan.Step) names {
+	out := names{Of: stepNoun}
+	switch ordinary, forced := split(steps); {
+	case len(ordinary) == 0:
+		out.Of = forcedNoun
+	case len(forced) > 0:
+		out.Of = everyStep
+	}
 	for _, s := range steps {
-		out = append(out, s.Name)
+		out.Items = append(out.Items, s.Name)
 	}
 	return out
 }
@@ -450,11 +484,11 @@ func (p *project) majorUpgrades() []matter {
 	if len(leaves) == 0 {
 		m.Sentences = []string{unstatedMajor}
 	}
-	add := func(names []string, one, many string) {
-		if len(names) == 1 {
-			m.Lines = append(m.Lines, line{Text: "1 step " + one, Names: names})
-		} else if len(names) > 1 {
-			m.Lines = append(m.Lines, line{Text: fmt.Sprintf("%d steps %s", len(names), many), Names: names})
+	add := func(steps []string, one, many string) {
+		if len(steps) == 1 {
+			m.Lines = append(m.Lines, line{Text: "1 step " + one, Names: names{stepNoun, steps}})
+		} else if len(steps) > 1 {
+			m.Lines = append(m.Lines, line{Text: fmt.Sprintf("%d steps %s", len(steps), many), Names: names{stepNoun, steps}})
 		}
 	}
 	add(leaves, "leaves its version line:", "leave their version line:")

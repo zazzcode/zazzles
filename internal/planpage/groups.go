@@ -201,11 +201,14 @@ func (p *project) tags(g *group) []tag {
 	return out
 }
 
-// sentences gives what is true today of each mark of a group, and where a mark comes from when it is
-// not the group's own.
-func (p *project) sentences(g *group) []string {
+// sentences gives what is true today of the marks of a group that fit, and where a mark comes from
+// when it is not the group's own.
+func (p *project) sentences(g *group, fits func(markText) bool) []string {
 	var out []string
 	for _, mark := range g.first().Marks {
+		if !fits(say(p.words, "mark", markWords, mark)) {
+			continue
+		}
 		text := say(p.words, "mark", markWords, mark).Sentence
 		from := ""
 		switch mark {
@@ -223,6 +226,20 @@ func (p *project) sentences(g *group) []string {
 		out = append(out, text)
 	}
 	return out
+}
+
+func everyMark(markText) bool { return true }
+
+func asksForWord(m markText) bool { return m.AsksForWord }
+
+// majorBelow gives the major upgrade that a group stands on, or nil.
+func majorBelow(g *group) *group {
+	for on := g.on; on != nil; on = on.on {
+		if own(on, plan.MarkMigration) && slices.Contains(on.first().Marks, plan.MarkMigration) {
+			return on
+		}
+	}
+	return nil
 }
 
 // leavesStated says whether an ordinary step of Option B is known to leave its line. Such a step can

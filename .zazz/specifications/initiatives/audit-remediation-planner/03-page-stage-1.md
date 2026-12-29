@@ -122,7 +122,7 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 | Path | | Reason |
 |---|---|---|
 | `internal/planpage/page.go`, `view.go`, `words.go`, `groups.go`, `decide.go`, `picture.go`, `rows.go`, `warnings.go`, `stays.go`, `page.html`, `page.css` | New | The page: `Write(w io.Writer, r remediationplan.Record) error`. `groups.go` names the pull requests; `decide.go`, `picture.go`, `rows.go` and `warnings.go` are sections 1 to 4; `stays.go` is section 5 and the references |
-| `internal/planpage/page_test.go`, `states_test.go`, `values_test.go`, `words_test.go`, `made_test.go`, `testdata/records/` | New | Section 7; one record for each sample. `made_test.go` has the made-up plans |
+| `internal/planpage/page_test.go`, `states_test.go`, `values_test.go`, `words_test.go`, `made_test.go`, `numbers_test.go`, `lists_test.go`, `recount_test.go`, `testdata/records/` | New | Section 7; one record for each sample. `made_test.go` has the made-up plans. `numbers_test.go` (sections 1 to 3) and `lists_test.go` (4 to 7) compare the page with `recount_test.go`, which works each number out a second time |
 | `internal/remediationplan/beside.go`, `beside_test.go` | New | The types of [D-2](#d-2--what-the-record-gets-for-the-page) and their check |
 | `internal/remediationplan/recommend.go`, `recommend_test.go` | New | The rule of [D-6](#d-6--the-recommendation) |
 | `internal/remediationplan/record.go`, `check.go` | Modified | The optional fields; `algorithm` 2; `Record.Check`, which the page asks before it draws |
@@ -340,6 +340,12 @@ The header, the box and sections 6 and 7 stand once. Sections 1 to 5 stand in ea
 "Project `dir` (ecosystem)" and the line "Every number in this part counts affected copies, where it names nothing else." (or "affected packages").
 With more than one project, a table under the box lists them: project, plan in words, affected, cleared. It has no sum.
 
+**The folder of a project** stands in a `code` element, and no sentence of the page ends on it. A place to look says "the project at
+the top of the repository (.)" for the folder `.`. A place to look that the record names is printed unchanged, in a `code` element and
+without a full stop.
+
+**A fold names what it counts:** "All 12 steps", "All 8 files".
+
 **Header.** "Zazzles · Dependency Audit · Remediation Plan"; the title is `identity.target` alone; then revision, "evidence
 assessed" with `run.assessed_at`, scope; links to the sections, or to the projects when there are several.
 
@@ -363,8 +369,8 @@ two marks, the page prints beside it what is true today, one sentence for each:
 
 | `marks` | The page prints | What the cards say today (`agent/assets/remediate/references/`, read and not changed) |
 |---|---|---|
-| `forced_version` | "Today the remediation Agent does not ask before it applies a forced version, and its pull request does not carry this mark." | `dependencies.md`, "Apply a plan row", at "Sets" and in the paragraph on overrides: they apply "without an owner decision". `strategy.md` says the same of the override set |
-| `runtime` | "Today the remediation Agent does not ask before it raises a runtime, and its pull request does not carry this mark." | `dependencies.md`, "Apply a plan row": the runtime row comes first. `runtimes.md`: "without waiting for owner approval" |
+| `forced_version` | "Today the remediation Agent does not ask before it applies a forced version, unless stricter instructions apply. Its pull request does not carry this mark." | `dependencies.md`, "Apply a plan row", at "Sets" and in the paragraph on overrides: "Unless stricter project instructions apply", they apply "without an owner decision". `strategy.md` says the same of the override set |
+| `runtime` | "Today the remediation Agent does not ask before it raises a runtime, unless stricter instructions apply. Its pull request does not carry this mark." | `dependencies.md`, "Apply a plan row": the runtime row comes first. `runtimes.md`: "without waiting for owner approval unless stricter instructions apply" |
 
 - **A major upgrade asks for no word.** A unit marked `migration` is tagged "Major upgrade", in violet, and its sentence is: "A
   major upgrade: at least one step leaves its version line. You approve it by merging its pull requests." It has no sentence on
@@ -372,10 +378,12 @@ two marks, the page prints beside it what is true today, one sentence for each:
 - **A mark can come from below.** A unit that stands on a marked raise has the raise's mark, as the record says. The page tags it
   "Needs your word" and adds: "The mark comes from the runtime raise that it stands on."
 - **Where:** in section 1 under each entry of "Needs your word", and in section 3 in the row of each unit with one of the two
-  marks, under the tag. The sentence of a major upgrade stands in the same two places, under its own label. When a unit asks for
-  a word, one line for the whole picture stands below the tree: "The remediation Agent does not know the mark "needs your word"
+  marks, under the tag. In section 1 the sentence of a major upgrade stands under the label "Major upgrade" only, and in section 3
+  in the row of each unit with that mark. When a unit asks for a word, one line for the whole picture stands below the tree: "The remediation Agent does not know the mark "needs your word"
   yet: see section 1."
-- A unit with several marks prints the sentence of each. An unmarked unit prints none, so a page without a mark has no such
+- **A unit with several marks** has all its tags and the sentence of each in section 3. Under "Needs your word" it has the sentences
+  of `runtime` and `forced_version` only, its own or inherited. When it stands on a major upgrade, one sentence of its own says so:
+  "Merged only with the major upgrade that it stands on: B, 1 of 1." An unmarked unit prints none, so a page without a mark has no such
   sentence.
 - The Agent merges nothing. The sentences do not say so, because it is no difference.
 - **The two sentences on what the Agent does today stay after slice 04.** Slice 04 gives the Agent the units and their order
@@ -393,6 +401,9 @@ two marks, the page prints beside it what is true today, one sentence for each:
 | `migration_on_top` | "One recommended plan with one option: a place to stop below the major upgrades." |
 | `fork` | "Two separate plans that share their first pull requests. You merge one of them." |
 | `none` | "No plan." |
+
+**One stack with two places to stop then says what the letters are:** "Option A and Option B name the two places to stop on this one
+stack, not two stacks." A fork does not have the sentence, because its letters are two stacks.
 
 Then the sentence on what to decide, and the columns:
 
@@ -415,7 +426,12 @@ Then the sentence on what to decide, and the columns:
   and what Option B writes; and for an entry with `forces`, that it is a forced version and not a declaration. Then what each
   plan has that the other lacks: the number of its own steps, with their names in a fold. A fork without such an entry has the
   second part only.
-- When `judged_on` is not today's runtime: "Worked out on *name line*, not on the runtime that the project states today."
+- When `judged_on` is not today's runtime: "Worked out on *name line*, not on the runtime that the project states today. What the plan
+  clears was worked out on that line only. It was not worked out for the runtime of today."
+- **Without an order,** the count of today says "This counts every affected package, listed below or not." when there are `pins`. Above
+  their table stands: "This table lists only the affected packages for which Audit's search found a release with a fix. An affected
+  package without one is not in it, and it can be the most severe of all. Where to look: `findings.json`". The record has neither the
+  names nor the number of the others.
 - Then the [recommendation](#d-6--the-recommendation).
 - **"Needs your word"** lists each matter with the mark `runtime` or `forced_version`, each with its
   [sentence on today](#what-the-agent-does-with-a-mark-today): a runtime with its line, status, end and the steps that wait for
@@ -433,7 +449,7 @@ size, state.
   each. The row says how many pull requests it stands for. This is always so, not above a number.
 - Names: "PR 1", "PR 2" on the common trunk; "A, 1 of 2" and "B, 1 of 2" in an option; "Beside" for a runtime on which
   nothing stands. Each names what it stands on.
-- The steps stand in a fold: value, version before and after, file, credit, "leaves its line", what it also moves, the
+- The steps stand in a fold: the step's name with its identifier from the saved files in brackets, value, version before and after, file, credit, "leaves its line", what it also moves, the
   command as Audit prints it. `after` that is open prints the release and "the package manager writes the text".
 - Open reasons are grouped below the steps: "For 45 of 52 steps: …", with the names in a fold.
 - Size: "At least N files", counted from the files that the edits name, and "The rest is not known at this stage."
@@ -450,8 +466,8 @@ size, state.
 
 | Label | At stage 1 |
 |---|---|
-| Across a line | Steps with `line: leaves`, and moves across a line by another step, named apart |
-| Runtime | Each runtime: line, status in words, end, suggested line. "The publisher of the build is not read" when open. When two projects raise the same runtime: "Two parts of this plan raise it. Whether that is one change is not in the saved data" |
+| Across a line | Steps with `line: leaves`, "so code changes are likely (a hint from the version numbers)", and moves across a line by another step, named apart |
+| Runtime | Each runtime: line, status in words, end, suggested line, and the files that name it ("2 files name python: …"). "The publisher of the build is not read" when open. When two projects raise the same runtime: "Two parts of this plan raise it. Whether that is one change is not in the saved data" |
 | Limits of this plan | `limits` is `partial`: the reasons in a fold |
 | What the plan cannot see | Always |
 | Tests | Always: "Audit did not look for tests" |
@@ -482,7 +498,7 @@ The page prints the sentence, then "Where to look:" with the entry's `look`.
 | `package_manager_decides` | Not known before the package manager runs. |
 | `value_not_read` | The text that stands in the file today is not in the saved data. |
 | `line_not_stated` | Whether this leaves the line is not known from the two versions. |
-| `runtime_not_stated` | The project does not say which runtime it uses. |
+| `runtime_not_stated` | Which runtime the project uses today is not in the saved data. |
 | `runtime_requirement_unknown` | The runtime that the release needs was not read. |
 | `runtime_requirement_not_saved` | Audit judged the release on the suggested runtime and saved nothing for today's. |
 | `runtime_above_target` | The release needs a newer runtime than the suggested one. |
@@ -496,12 +512,13 @@ The page prints the sentence, then "Where to look:" with the entry's `look`.
 | `command_covers_more` | The printed command changes more than this step. |
 | `count_not_worked_out` | Not worked out for this part alone. |
 
-Four values can be open without an entry of their own, or say more than their reason:
+Some values can be open without an entry of their own, or say more than their reason:
 
 | Value | Sentence | Where to look |
 |---|---|---|
 | An exploited entry with the state `not_known` | Whether it is cleared is not known: the saved lists do not say whether this version stays open. | `dependencies.jsonl`, the rows of the package |
-| `judged_on.is_today` is `not_known` | Worked out on *name line*. Whether that is the runtime that the project uses today is not known: no runtime of today is saved. | `remediation.json`, the runtime of the project |
+| `judged_on.is_today` is `not_known` | Worked out on *name line*. Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data. What the plan clears was worked out on that line only. | `remediation.json`, the runtime of the project |
+| `support[].today` is `null` and no raise is planned | Which line of *name* the project uses today is not in the saved data. 2 files name *name*: … | The files that it names |
 | `judged_on.line` is `null` | Worked out on *name*, on a line that is not known: Audit saved no version for it. | The same |
 | `release_age.state` is `not_known` | Whether Audit applied a minimum age is not known: nothing is saved about it. | `remediation.json`, the release age of the project |
 | An entry about `beside.stays_open` with `list_cut` | The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories. | The entry's `look` |
@@ -565,14 +582,14 @@ fits. It is a function and not a field, so that 10 can use it and no saved value
 | 4 | The same with a credit of 0 | "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing." |
 | 5 | `migration_alone` | "Merge the major upgrade, if its trial holds." With a credit of 0: "Do not merge the major upgrade. Audit credits it with nothing.", or the sentence of 4 when there is a first place to stop |
 | 6 | `fork`, with both ends evaluated and their severities known | The option that leaves fewer critical open; then fewer high; then fewer in all; else Option A, because it leaves no line. "Option B, if its trial holds. Option A if it does not.", or "Option A, if its trial holds." |
-| 7 | Anything else | "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out." |
+| 7 | Anything else | "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out." For a fork with both ends evaluated and no severities: "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them." |
 
 Under it stand the numbers that decided, and: "A fixed rule makes this sentence from the plan's numbers. It compares what
 clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know
 how much work a major upgrade is." Every sentence of 2 to 6 ends with "if its trial holds" or holds the same condition in its
 own words.
 
-**For rule 6 the sentence is another,** because an end includes its forced versions: "A fixed rule makes this sentence from the
+**For a fork the sentence is another,** with rule 6 and with rule 7, because an end includes its forced versions: "A fixed rule makes this sentence from the
 plan's numbers. It compares what stays open at the end of each plan, forced versions included. It does not count being on a
 newer version as a benefit, and it does not know how much work a major upgrade is." Rule 1 has no such sentence: there are no
 numbers.
@@ -816,6 +833,11 @@ that 01 made. A person compares each first record with its `digest.md`.
 
 **No saved HTML pages.** A test asks for a sentence, a number or an order. A saved page would change with every style edit,
 and nobody reads such a difference. The rendered look covers what a test cannot.
+
+**Every number twice.** `recount_test.go` works each number and each list of a page out straight from the record, with no function of
+the view, and `numbers_test.go` and `lists_test.go` compare it with the whole text of its place: the columns, rows, steps and bars, the
+warnings with a list, what stays open, sections 6 and 7. They do so for every sample, hand record and made-up record. Two made-up
+records have a value in every field and another number in every part. A new number on the page gets its second computation there.
 
 **Mutation checks.** Each is switched off once, alone, and the named test must fail:
 
@@ -1067,3 +1089,24 @@ corrections of the builder, model: Opus, where a sentence could not be built as 
 | K-3 | 3, 8 | `renderAt` calls `writePlanPage` for every command and gets the summary that the command prints. The notice joins the lines about the plan and sets the same mark for exit 3 | One call and one way to the console, so that no command can drop a notice. `main.go` and `digest_output.go` do not change |
 | K-4 | D-2, 3 | The severity of an advisory is `digest.NormalBand`, and `beside.go` has no mapping of its own. `TestSeveritiesAreThoseOfTheRows` holds the counts to those of the real digest | The two mappings differed for a word in capitals, such as "High": the counts then fell below 0 and the project lost its `beside` |
 | K-5 | 3 | The table names `severity_test.go` and the existing `build_test.go` | They are in the diff |
+
+**2026-12-29, verification** (verifier, model: Opus; guide follower, model: Sonnet; repaired by a fixer, model: Opus, that is neither
+builder, guide writer, verifier nor follower). The sections above say it already. **No field was added to the record.**
+
+| Finding | Section | Old words | New words, or what changed |
+|---|---|---|---|
+| V-1, G-4 | D-3, section 1 | "4 affected packages today: 1 critical and 3 moderate." and a table that did not say what it leaves out | After the count: "This counts every affected package, listed below or not." Above the table: "This table lists only the affected packages for which Audit's search found a release with a fix. An affected package without one is not in it, and it can be the most severe of all. Where to look: findings.json" **Open, halt condition 2:** the name, version, severity and advisories of a package without a pin are not in the record |
+| V-2 | D-4; D-3, section 4 | "The project does not say which runtime it uses." and "Named in 2 files: …" | "Which line of python the project uses today is not in the saved data. 2 files name python: …" For an entry with `runtime_not_stated`: "Which runtime the project uses today is not in the saved data." **Open, halt condition 2:** which line each file names, and its support |
+| V-2 | D-4, `judged_on` | "… is not known: no runtime of today is saved." | "… is not known: which line it uses today is not in the saved data." |
+| V-3 | D-3, marks | Under "Needs your word" also: "A major upgrade: … The mark comes from the major upgrade that it stands on." | That sentence stands under "Major upgrade" and in section 3 only. Under "Needs your word": "Merged only with the major upgrade that it stands on: B, 1 of 1." |
+| V-4 | D-3 | "Where to look: remediation.json, the groups of project ." | The same text of the record in a `code` element, without an added full stop. The page's own: "the project at the top of the repository (.)". The record keeps its text, because the existing `TestPlanOnRealBundles` asserts it |
+| V-5 | D-6 | Rule 7 for F1 and F2: "The rule compares what the parts clear, and Audit has not worked that out." | "The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them." Below it stands the sentence of a fork, not the one of rules 2 to 5 |
+| V-6 | 7 | Tests of single sentences | Every number twice, see section 7 |
+| V-8 | Both indexes | "not built" | The state of 02 and 03 |
+| V-9 | D-3, sections 1 and 4 | "2 steps leave their version line. Expect code changes." | In section 1: "2 steps leave their version line, so code changes are likely. That is a hint from the version numbers." In section 4, before the names: "2 steps leave their version line, so code changes are likely (a hint from the version numbers):" |
+| V-9 | D-3 | "All 12" | "All 12 steps", with the noun of the list |
+| V-9 | D-7 | "1 of 1 affected packages cleared" | "1 of 1 affected package cleared" |
+| V-9 | D-3, marks | "… does not ask before it raises a runtime, and its pull request does not carry this mark." The same for a forced version | "… does not ask before it raises a runtime, unless stricter instructions apply. Its pull request does not carry this mark." |
+| G-5 | D-3, section 1 | "Worked out on php 8.6.x, not on the runtime that the project states today." | The same, and: "What the plan clears was worked out on that line only. It was not worked out for the runtime of today." When today's runtime is not known, only the first of the two |
+| G-6 | D-3, section 1 | "No option to choose" above columns named Option A and Option B | Before it: "Option A and Option B name the two places to stop on this one stack, not two stacks." |
+| G-7 | D-3, section 3 | The list of what a step shows did not name its identifier | Named: the identifier is the row's name in the saved files, which "Where to look" names. The lead's decision; the page did not change |

@@ -335,6 +335,26 @@ func TestShapeAgreesWithPlaces(t *testing.T) {
 	}
 }
 
+func edit(file, value, after, target string) Edit {
+	return Edit{File: file, Value: value, Before: "1.0.0", After: after, Target: target}
+}
+
+func forces(file, value, after, target string) Edit {
+	e := edit(file, value, after, target)
+	e.Forces = true
+	return e
+}
+
+// of makes a step write one edit.
+// A step that writes an entry which forces is a forced version, so Option B has an ordinary step beside it.
+func of(e Edit) func(*Step) {
+	return func(s *Step) {
+		if s.Edits = []Edit{e}; e.Forces {
+			s.Forced = ForcedYes
+		}
+	}
+}
+
 func TestTwoPlansWriteOneValue(t *testing.T) {
 	for name, want := range map[string]struct{ parent, file, value string }{
 		"F1": {"common", "billing/versions.toml", "platform.version"},
@@ -359,22 +379,6 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 		}
 	}
 
-	edit := func(file, value, after, target string) Edit {
-		return Edit{File: file, Value: value, Before: "1.0.0", After: after, Target: target}
-	}
-	forces := func(file, value, after, target string) Edit {
-		e := edit(file, value, after, target)
-		e.Forces = true
-		return e
-	}
-	// A step that writes an entry which forces is a forced version, so Option B has an ordinary step beside it.
-	of := func(e Edit) func(*Step) {
-		return func(s *Step) {
-			if s.Edits = []Edit{e}; e.Forces {
-				s.Forced = ForcedYes
-			}
-		}
-	}
 	open := says("edits.after", ReasonPackageManagerDecides)
 	for _, tc := range []struct {
 		name string
@@ -402,7 +406,10 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 			}
 		}
 	}
+}
 
+func TestRemovedValueIsNotWrittenByBoth(t *testing.T) {
+	open := says("edits.after", ReasonPackageManagerDecides)
 	// A step that removes a value writes nothing. So the value is not listed, whatever is known of what the other
 	// option writes, in both directions, and when the two steps have one ID or two.
 	for _, writesIt := range []Edit{edit("f", "x", "2.0", "2.0"), edit("f", "x", "", "2.0"), edit("f", "x", "2.0", ""), edit("f", "x", "", "")} {
@@ -417,7 +424,9 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 			}
 		}
 	}
+}
 
+func TestWrittenByBothListsEachValueOnce(t *testing.T) {
 	// Each pair of a step of A and a step of B counts, not only the first or the last write of an option.
 	write := func(id, after string) Step { return step(id, writes(edit("f", "x", after, after)), leaves) }
 	for _, two := range [][]Step{{write("p", "1"), write("q", "2")}, {write("p", "2"), write("q", "1")}} {

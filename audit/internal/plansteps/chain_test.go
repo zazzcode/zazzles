@@ -222,7 +222,12 @@ func randomChained(r *rand.Rand) *chained {
 		c.hold(pick(names[1:]), pick([]string{"1.0.0", "^1.0.0"}))
 	}
 	if r.Intn(3) == 0 {
-		c.unused = append(c.unused, pick(declared))
+		// Best a declaration that another package asks for too: its copy stays, and that package can move it.
+		both := slices.DeleteFunc(slices.Clone(declared), func(name string) bool { return !asked[name] })
+		if len(both) == 0 {
+			both = declared
+		}
+		c.unused = append(c.unused, pick(both))
 	}
 	if r.Intn(4) == 0 {
 		c.raise = r
@@ -256,8 +261,28 @@ func (c *chained) account(p remediationplan.Project, seen map[string]int) []stri
 		a.say("no plan: %+v", *p.NoPlan)
 	default:
 		seen["no plan"]++
+		a.nothing()
 	}
 	return a.problems
+}
+
+// nothing asks that a project without a plan has nothing to do: no row or member with an action, and no
+// action but the raise. Where nothing is affected, a removal of the usage scan can still have a row.
+func (c *account) nothing() {
+	for _, r := range c.records {
+		if r.Kind == digest.KindPackage || r.Kind == digest.KindDependency && r.Action != nil && r.Action.Target != "" ||
+			removes(r) && c.plan.NoPlan.Reason != remediationplan.NoPlanNothingAffected {
+			c.say("%s: it has an action, and there is no plan: %+v", r.ID, *c.plan.NoPlan)
+		}
+	}
+	if c.candidates.Plan == nil {
+		return
+	}
+	for i, a := range c.candidates.Plan.Actions {
+		if a.Action != "runtime-upgrade" {
+			c.say("actions[%d] %s %s: there is no plan: %+v", i, a.Action, a.Package, *c.plan.NoPlan)
+		}
+	}
 }
 
 func removes(r digest.Record) bool { return r.Action != nil && r.Action.Class == digest.ClassRemove }
@@ -375,11 +400,23 @@ func (c *account) action(name string, a facts.PlanAction) {
 	case slices.ContainsFunc(c.plan.Steps, func(s remediationplan.Step) bool { return s.Name == a.Package && states(s, a) }):
 		c.seen["a step"]++
 	default:
-		c.seen["a move"]++
+		if c.seen["a move"]++; c.movesRemoved(a) {
+			c.seen["a move of what a removal leaves"]++
+		}
 		if r, asked := c.clearing(a); asked && !slices.ContainsFunc(c.plan.Steps, func(s remediationplan.Step) bool { return s.Source == r.ID && states(s, a) }) {
 			c.say("%s: %s states it, and %s clears the copy", name, c.plan.Steps[at].ID, r.ID)
 		}
 	}
+}
+
+// movesRemoved says whether an action moves the copy of a declaration that a removal row takes out. When
+// another step states it, that is the move of another declaration's recommendation.
+func (c *account) movesRemoved(a facts.PlanAction) bool {
+	return slices.ContainsFunc(c.records, func(r digest.Record) bool {
+		return removes(r) && slices.ContainsFunc(a.Selectors, func(e facts.Edge) bool {
+			return e.From == "" && e.Manifest == r.Project.Manifest && e.Name == r.Name
+		})
+	})
 }
 
 // replaced asks whether an action that nobody states is the one exception: an upgrade that a removal
@@ -431,6 +468,10 @@ func (c *chained) String() string {
 
 // Random projects run through the evaluator, the digest, the adapter and the shared package. Every action,
 // row and member is accounted for from the saved data and the record, without the adapter's own balance.
+//
+// The generator makes npm projects only, with npm's range rules, and every copy is installed in 1.0.0. So no
+// member has two versions. No planner gives an Option A here, and every project has rows: the source
+// plan_actions is tested with saved samples and with projects made by hand.
 func TestNothingIsLostFromTheEvaluatorToTheRecord(t *testing.T) {
 	seen := map[string]int{}
 	for _, seed := range []int64{11, 12, 13} {
@@ -446,7 +487,8 @@ func TestNothingIsLostFromTheEvaluatorToTheRecord(t *testing.T) {
 			}
 		}
 	}
-	for _, kind := range []string{"a step", "a move", "runtime", "replaced by a removal", "override removed in a change", "override removed in a remove"} {
+	for _, kind := range []string{"a step", "a move", "runtime", "replaced by a removal", "override removed in a change", "override removed in a remove",
+		"a move of what a removal leaves"} {
 		if seen[kind] == 0 {
 			t.Errorf("no action became %q: %v", kind, seen)
 		}
@@ -568,6 +610,31 @@ func TestOverrideIsRemovedByAnEdit(t *testing.T) {
 	p = c.record(t, "two copies")
 	if n := len(slices.DeleteFunc(c.words(), func(w string) bool { return w != "remove-override one" })); n != 2 || len(p.Steps) != 2 {
 		t.Errorf("%d steps, the plan has %v", len(p.Steps), c.words())
+	}
+}
+
+// The held package has a declaration of its own, and a next step changes that. Its row stands for what
+// moves the copy, and not for the removal of the override, which has the same name and file.
+func TestOverrideOfADeclaredPackageIsRemoved(t *testing.T) {
+	c := chainedOf(registry{
+		"owner": {"1.0.0": {"mid": "^1.0.0"}, "1.0.5": {"mid": "^1.0.5"}},
+		"mid":   {"1.0.0": {"held": "^1.0.0"}, "1.0.5": {"held": "^1.0.5"}},
+		"held":  {"1.0.0": {"kid": "1.0.0"}, "1.0.5": {"kid": "^1.0.5"}},
+		"kid":   {"1.0.0": {}, "1.0.5": {}},
+	}, map[string]string{"owner": "1.0.0", "held": ">=1.0.0"}, "owner", "held", "kid")
+	c.hold("held", "1.0.0")
+	p := c.record(t, "a declared package")
+	if words := c.words(); !slices.Equal(words, []string{"direct-upgrade owner", "intermediate-refresh mid", "remove-override held"}) {
+		t.Fatalf("the plan has %v", words)
+	}
+	for name, want := range map[string][]remediationplan.Edit{
+		"held": {{File: "package.json", Value: "held", Before: ">=1.0.0", Target: "1.0.5"}},
+		"owner": {{File: "package.json", Value: "owner", Before: "1.0.0", Target: "1.0.5"},
+			{File: "package.json", Value: "held", Before: "1.0.0", Removes: true, Forces: true}},
+	} {
+		if s := stepOf(t, p, "dep:package.json:"+name); s.Kind != remediationplan.KindChange || !slices.Equal(s.Edits, want) {
+			t.Errorf("%s: %s, %+v", name, s.Kind, s.Edits)
+		}
 	}
 }
 

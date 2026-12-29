@@ -258,7 +258,7 @@ missing often, this is the next step.
 | capital `frontend` | 67 | 52 | The project states no Node version. 15 more steps are met: their releases state no requirement, or one that every released line meets |
 | juice-shop | 13 | 0 | |
 | juice-shop `frontend` | 5 | 0 | 4 are met. **`vite` 8.4.5 needs a newer Node than 22.0.0** |
-| vuln-symfony | 2 | 2 | The run saved the requirement of both releases, among the answers of the registries. The step reads another place, where they are not |
+| vuln-symfony | 2 | 2 | The run saved the requirement of both releases, among the answers of the registries. The step reads another place, where they are not. [03f-0](03f-runtime-sources.md#what-a-release-needs-two-repairs) reads them: 0 |
 | DVWA | 1 | 1 | The project states no PHP version |
 | **Sum** | **88** | **55** | |
 
@@ -363,8 +363,8 @@ number.
 **Order:** the digest and the schema of its rows first, then the adapter.
 
 **What it does not cover** (found in the review): Composer and Python projects have no `package` rows, so this helps npm, pnpm and Yarn
-only. And a declared row whose requirement was not read is still called `met_by_current` (`audit/internal/digest/targets.go`), as
-before this slice. Both are taken up with the [sources of the runtime](03f-runtime-sources.md).
+only. And a declared row whose requirement was not read was still called `met_by_current` (`audit/internal/digest/targets.go`), as
+before this slice. Both are repaired with [03f-0](03f-runtime-sources.md#what-a-release-needs-two-repairs).
 
 **Built on 2026-12-29** (model: Opus). The table of D-6 holds: 88 became 55. Three things differ from the list:
 

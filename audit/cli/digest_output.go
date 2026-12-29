@@ -207,22 +207,25 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
-// candidateFacts reduces the saved candidate inputs to what target facts and pointers read.
+// candidateFacts reduces the saved candidate inputs to what target facts and pointers read, with
+// the keys of the inputs (freshness.CandidateKey).
 func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.PackageFacts {
 	out := map[string]depdigest.PackageFacts{}
-	for name, pkg := range snapshot.Packages {
-		pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
-		for version, release := range pkg.Releases {
-			// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
-			// inputs write it, so a live run and its replay agree on a release that is not deprecated.
-			deprecated := release.Deprecated
-			if deprecated == nil && release.Omitted("deprecated") {
-				no := false
-				deprecated = &no
+	for _, saved := range []map[string]freshness.CandidatePackage{snapshot.Packages, snapshot.Registries} {
+		for key, pkg := range saved {
+			pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
+			for version, release := range pkg.Releases {
+				// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
+				// inputs write it, so a live run and its replay agree on a release that is not deprecated.
+				deprecated := release.Deprecated
+				if deprecated == nil && release.Omitted("deprecated") {
+					no := false
+					deprecated = &no
+				}
+				pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.RuntimeNeed(), Deprecated: deprecated, Published: release.Published}
 			}
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: knownSelectors(release, "engines", release.Engines), Deprecated: deprecated, Published: release.Published}
+			out[key] = pf
 		}
-		out[name] = pf
 	}
 	return out
 }

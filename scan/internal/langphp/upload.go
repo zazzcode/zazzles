@@ -15,7 +15,7 @@ import (
 var (
 	phpContentSniff = regexp.MustCompile(`\b(getimagesize|finfo_file|finfo_buffer|mime_content_type|exif_imagetype)\s*\(`)
 	phpReEncode     = regexp.MustCompile(`\bimage(jpeg|png|gif|webp)\s*\(|\bimagecreatefrom\w+\s*\(`)
-	phpLiteralTest  = regexp.MustCompile(`(==|===|!=|!==)\s*['"][\w.+/-]{1,32}['"]|['"][\w.+/-]{1,32}['"]\s*(==|===|!=|!==)|\bin_array\s*\(`)
+	phpLiteralTest  = regexp.MustCompile(`(==|===|!=|!==)\s*['"][\w.+/-]{1,32}['"]|['"][\w.+/-]{1,32}['"]\s*(==|===|!=|!==)|\b` + analysispacks.PHPArrayMembership + `\s*\(`)
 	phpExtension    = regexp.MustCompile(`\.[A-Za-z0-9]{1,8}$`)
 )
 
@@ -395,7 +395,7 @@ func (f *phpFlow) symfonyUploadTypeTest(test *sitter.Node, truth bool, receiver,
 	if test.Kind() == "function_call_expression" {
 		callee := phpCallee(test)
 		args := phpArgs(test)
-		if strings.EqualFold(strings.TrimPrefix(phpText(m, callee), `\`), "in_array") && len(args) >= 2 &&
+		if strings.EqualFold(strings.TrimPrefix(phpText(m, callee), `\`), analysispacks.PHPArrayMembership) && len(args) >= 2 &&
 			f.set.phpDeserializationBuiltin(m, callee) && len(phpArrayLiteralStrings(m, args[1])) > 0 {
 			if f.symfonyUploadFinalExtension(args[0], name, test.StartByte()) {
 				if truth {

@@ -184,13 +184,15 @@ minimum beyond the saved schedule.
 When the plan moves Node.js or PHP, each package action's target
 release is matched against the current value with the eligibility matching
 (`engines.node` or the Packagist release's PHP and extension requirements against the
-pre-move Composer platform). An action whose target release declares no
-runtime requirement works on any runtime and stays independent, even when the current
+pre-move Composer platform). The requirement comes from the release evidence of the
+recommendation. When that states none, Audit reads the saved registry answers. A run that an older
+build made without them does not replay when its plan differs: run the audit again.
+An action whose target release declares no runtime requirement works on any runtime and stays independent, even when the current
 runtime is unbound. An action admitted on the current bound value stays independent; a
 floor is matched as its own release (18.0.0 for `>=18`), so a release that needs a later
 patch of the floor's line links. One admitted only on the moved line gets `basis: runtime`
-and `prerequisite: runtime-upgrade`; one whose release evidence is missing or whose
-requirement cannot be matched gets the same link with
+and `prerequisite: runtime-upgrade`; one whose requirement was not read or
+cannot be matched gets the same link with
 `prerequisite_reason: release_requirement_unknown`. An unbound current runtime links every
 other package action, with `prerequisite_reason: current_runtime_unknown`. Actions, their
 order and eligibility do not change.

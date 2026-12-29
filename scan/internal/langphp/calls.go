@@ -279,7 +279,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v := phpTransfer(phpProtect(all, "unknown"), f.module.evidence("string_transform", n))
 			return v
 		}
-	case "count", "sizeof", "strlen", "in_array", "array_key_exists", "array_search":
+	case "count", "sizeof", "strlen", "array_search":
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 	case "file_get_contents":
 		if len(values) >= 1 {
@@ -322,8 +322,6 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			f.uploadUse(n, nodes, values)
 			return phpValue{unknown: true}
 		}
-	case "is_uploaded_file", "is_file", "file_exists", "is_dir":
-		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 	case "template_from_string", "twig_template_from_string":
 		if f.builtin(qname) && len(values) >= 2 {
 			f.templateUse(n, qname, values[1], nodes[1])

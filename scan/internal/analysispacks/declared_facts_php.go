@@ -61,6 +61,9 @@ var PHPShellQuotes = declare(lang.PHP, TagCommand, map[string]PHPShellQuote{
 // PHPDigitsGuard is the branch label for a string of digits.
 const PHPDigitsGuard = "numeric_digits"
 
+// PHPArrayMembership is also used in syntax checks for membership in a list.
+const PHPArrayMembership = "in_array"
+
 // PHPValidator records how each consumer treats a predicate. Its boolean
 // result carries no content. Only a nonempty Guard describes its argument
 // on the true branch. The other consumers each use a different subset.
@@ -73,9 +76,15 @@ type PHPValidator struct {
 
 // PHPValidators maps each predicate name to the facts used by its readers.
 var PHPValidators = declare(lang.PHP, TagValidation, map[string]PHPValidator{
-	"is_numeric":  {Guard: "numeric", LogNonContent: true, TwigText: true},
-	"ctype_digit": {Guard: PHPDigitsGuard},
-	"is_int":      {LogNonContent: true},
-	"is_string":   {LogNonContent: true, PresenceOnly: true, TwigText: true},
-	"is_array":    {LogNonContent: true, PresenceOnly: true, TwigText: true},
+	"is_numeric":       {Guard: "numeric", LogNonContent: true, TwigText: true},
+	"ctype_digit":      {Guard: PHPDigitsGuard},
+	"is_int":           {LogNonContent: true},
+	"is_string":        {LogNonContent: true, PresenceOnly: true, TwigText: true},
+	"is_array":         {LogNonContent: true, PresenceOnly: true, TwigText: true},
+	"array_key_exists": {LogNonContent: true, PresenceOnly: true},
+	PHPArrayMembership: {LogNonContent: true, TwigText: true},
+	"is_uploaded_file": {},
+	"is_file":          {},
+	"file_exists":      {},
+	"is_dir":           {},
 })

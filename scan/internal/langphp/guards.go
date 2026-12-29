@@ -12,9 +12,9 @@ import (
 // of the condition (yes) and on the false branch (no). Only predicates whose
 // truth is implied by the branch contribute: `!` flips the branch, `&&`
 // implies both operands only when true, `||` implies both negations only when
-// false; any other operator implies nothing. A negated predicate such as
-// `!in_array($v, [...])` therefore lands in no, which conditional() applies
-// only when the rejecting branch terminates.
+// false. Other operators imply nothing. A negated membership test therefore
+// lands in no, which conditional() applies only when the rejecting branch
+// terminates.
 func (f *phpFlow) branchProtection(n *sitter.Node) (yes, no map[string]string) {
 	yes, no = map[string]string{}, map[string]string{}
 	f.impliedProtections(n, true, yes)
@@ -69,7 +69,7 @@ func (f *phpFlow) impliedProtections(c *sitter.Node, truth bool, out map[string]
 			} else if key := phpElementKey(m, args[0]); key != "" {
 				out[key] = row.Guard
 			}
-		} else if name == "in_array" {
+		} else if name == analysispacks.PHPArrayMembership {
 			if len(args) != 2 {
 				return
 			}

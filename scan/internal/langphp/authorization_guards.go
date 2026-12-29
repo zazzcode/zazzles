@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // dominatingGuards lists the checks that dominate n. A check that does not
@@ -174,7 +175,7 @@ func (f *phpFlow) addressGuard(n *sitter.Node) (analysis.AuthorizationGuard, boo
 		name := strings.TrimPrefix(f.callName(n), "\\")
 		args := phpArgs(n)
 		switch name {
-		case "in_array":
+		case analysispacks.PHPArrayMembership:
 			if len(args) >= 2 {
 				src, ok = f.addressExpr(args[0])
 				lits = f.stringLiterals(args[1])

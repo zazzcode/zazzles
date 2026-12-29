@@ -337,7 +337,8 @@ The contract of each step is in [the table of contracts](#the-contracts-and-thei
 [Contract 28](28-php-builtins.md) starts T1-4 with process calls, encoders, shell quoting
 and type predicates. It includes the matching shell quoting function that the original
 inventory omitted. [Contract 29](29-python-path-calls.md) starts T1-5 with directory
-and archive calls. [Contract 31](31-python-destinations.md) continues T1-5 with Python
+and archive calls. [Contract 30](30-php-predicates.md) continues T1-4 with six array
+and file predicates. [Contract 31](31-python-destinations.md) continues T1-5 with Python
 clients and redirects. Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -899,6 +900,7 @@ not used: the first plan gave them to outlines.
 | 27 | [The analyzer for reader names](#enforcement-by-an-analyzer) | — | None yet | None yet | To estimate in its contract | The first moves of two or three languages, merged. Its contract, with the new module dependency | Its `analysistest` cases, and a clean run on each reader package that it is turned on for |
 | 28 | T1-4 · PHP process calls, output transforms and validators | [28](28-php-builtins.md) | `scan-declared-facts-28-php-builtins` | `stage` | 18 | 20, 22 and 26 merged. Its reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 29 | T1-5 · Python directory and archive calls | [29](29-python-path-calls.md) | `scan-declared-facts-29-python-path-calls` | `stage` | 11 | 20 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 18 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 31 | T1-5 · Python clients and redirects | [31](31-python-destinations.md) | `scan-declared-facts-31-python-destinations` | `stage` | 14 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 

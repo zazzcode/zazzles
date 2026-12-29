@@ -133,8 +133,8 @@ usable, also when the next step is never built.
 | 7 | [05 · Records without a claim](#05--records-without-a-claim), small form | Records without a question stand beside real questions, and nothing says so | Contract, reviewed and reworked | Honest words and the measure above. No status changes | No status changes, so nothing leaves Review | The small form, another form, or not at all. Also the changed tests and the published samples ([decisions](#decisions-for-the-owner)) |
 | Last | [350 O](#350-o--tracked-not-planned) | Nobody asks who chooses an outbound address | Contract, not buildable as written | Not planned. 0 verdicts by its own table | — | Nothing now |
 
-01, 896, the log repair, 350 L and mass assignment do not need each other. 896 and the log repair both change the
-Python reader, so they go one after the other. Contracts 02, 03 and 04 are
+01, 896, the log repair, 350 L and mass assignment do not need each other. 896 and both drafts of the log repair change
+the Python reader. Their drafts started from `stage` independently, so none waits for another. Contracts 02, 03 and 04 are
 [not recommended](#the-alternative-route-contracts-02-03-and-04).
 
 ### 01 · The reason text
@@ -520,8 +520,11 @@ use the tool. Its whole protocol then applies.
 The implementer makes no paid call. The lead runs the judged step. The sizes follow from the request attempts of the
 baseline.
 
-**Standing approval:** judged scans with `gemini-decision-1` for baselines and checkpoints. Any other model
-needs the owner.
+**Standing approval:** one judged checkpoint for each built deliverable of this plan, with `gemini-decision-1`, on the
+samples whose requests change. Any other model needs the owner. This scope was put to the owner as
+[a question](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8172600819), and the
+[execution standard](../../../standards/agent-execution.md#credentials-and-live-model-calls) has a narrower rule: one
+judged scan when the owner asks for a live sample check.
 
 | Checkpoint | Samples | Requests |
 | --- | --- | ---: |
@@ -557,18 +560,20 @@ needs the owner.
 ## Pull requests
 
 Each slice is one branch and one draft pull request, with its contract beside the code or its issue linked. They are
-built one after the other in the assigned worktree `scan-issues-350-429`. The plan and the contracts go first, in one
+built one after the other in the assigned worktree `scan-issues-350-429`. The plan and the contracts are one
 documentation pull request. **01 is stacked on it:** its base is the branch `scan-issues-350-429`, and it is compared and
-counted against that branch. Its draft opens when the review passes of the plan have ended. When the plan is merged, the
-base of 01 becomes `stage`. Every later slice starts from the current `stage` after the plan is merged.
+counted against that branch. It cannot merge before the plan. When the plan is merged, the base of 01 becomes `stage`.
+**Issue 896 and drafts A and B do not wait for the plan:** each targets `stage` on its own, and their drafts were opened
+before the plan was merged. Every slice after them starts from the current `stage` after the plan is merged. The
+[initiative index](index.md#specifications) has the pull request and the state of each.
 
 | Slice | Branch | Base | Estimated counted files | Prerequisites | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
 | Plan and contracts | `scan-issues-350-429` | `stage` | 8 | The owner agrees to the plan | Links and `doc-check` pass | Nothing behaves differently |
-| 01 | `review-reduction-01-render-reason` | `scan-issues-350-429`, then `stage` | 5 | The review passes of the plan have ended. The plan is merged first | 12 records name the disagreement; no status differs | Reasons are consistent |
-| Issue 896 | `fix-896-python-sql-definition-source` | `stage` | About 9 | Plan merged. The [owner's answers](#decisions-for-the-owner) on the paid twins and the published samples | The issue's seven points | Two SQL injections are Vulnerable again |
-| Log repair, draft A | `fix-905-python-log-header-credential` | `stage`, after 896 is merged | About 10 | [Issue 905](https://github.com/zazzcode/zazzles/issues/905). The [owner's answer](#decisions-for-the-owner) on the published samples | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call, in the forms that the issue names |
-| Draft B | `fix-function-mentions-tests` | `stage` | 8 to 13, the issue settles the mechanism | [Issue 906](https://github.com/zazzcode/zazzles/issues/906). The [owner's answer](#decisions-for-the-owner) on the published samples | The 8 entries lose their test lines; no application line is lost; the three controls do not change; any other changed entry is listed and explained | The 8 entries show no line of a test file. The issue names what the rule does not reach |
+| 01 | `review-reduction-01-render-reason` | `scan-issues-350-429`, then `stage` | 5 | The plan is merged first | 12 records name the disagreement; no status differs | Reasons are consistent |
+| Issue 896 | `fix-896-python-sql-definition-source` | `stage` | About 9 | The [owner's answers](#decisions-for-the-owner) on the paid twins and the published samples | The issue's seven points | Two SQL injections are Vulnerable again |
+| Log repair, draft A | `fix-905-python-log-header-credential` | `stage` | About 10 | [Issue 905](https://github.com/zazzcode/zazzles/issues/905). The [owner's answer](#decisions-for-the-owner) on the published samples | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call, in the forms that the issue names |
+| Draft B | `fix-906-test-lines-in-mentions` | `stage` | 8 to 13, the issue settles the mechanism | [Issue 906](https://github.com/zazzcode/zazzles/issues/906). The [owner's answer](#decisions-for-the-owner) on the published samples | The 8 entries lose their test lines; no application line is lost; the three controls do not change; any other changed entry is listed and explained | The 8 entries show no line of a test file. The issue names what the rule does not reach |
 | 350 L, without L.11 | `report-log-address` | `stage` | About 46 | The contract is brought in line | Exactly the 43 records move; no request changes | One line has 43 Poor practice records. A line that logs only the host is Protected |
 | Mass assignment | `review-reduction-mass-assignment` | `stage` | Estimate needed | The owner's answer; a short contract | Exactly the 9 records move | The status says what the reason says |
 | 05, small form | `review-reduction-05-no-claim` | `stage` | About 33, and about 30 regenerated fixtures | Plan merged. The owner's answers on the form, the changed tests and the published samples | No status, id, saved key or request differs; 746 findings differ, in title and summary, and 3 of them also in one sentence of `blocking_evidence` | The report says which records have no question |

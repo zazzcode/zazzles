@@ -2,9 +2,9 @@
 
 [Specification history](../../index.md#scan-review-finding-reduction) · Code Scan · Started 2026-12-28
 
-**State:** planned on 2026-12-28. Deliverables 1 to 4 are started. Nothing is merged. The
-[implementation plan](implementation-plan.md)
-orders the work by correct verdicts and by how sure each is. Contract [01](#specifications) is ready. 05 is specified and
+**State:** planned on 2026-12-28. Deliverables 1 to 4 are started, and 1 to 3 are built. Nothing is merged. The
+[table below](#specifications) has the state of each. The [implementation plan](implementation-plan.md)
+orders the work by correct verdicts and by how sure each is. 05 is specified and
 reviewed: the review advises against its full form. The small form is recommended, and the contract now specifies it.
 Contracts 02, 03 and 04 are an alternative route that the plan does not recommend. The
 [decisions of the owner](implementation-plan.md#decisions-for-the-owner) say what is answered. Each other step waits for them.
@@ -47,9 +47,9 @@ The initiative does three things, in this order:
 
 | Order | Work | Contract | State |
 |---:|---|---|---|
-| 1 | The reason text | [01](01-render-reason.md), below | Started |
-| 2 | The lost SQL definition | [Issue 896](https://github.com/zazzcode/zazzles/issues/896), under the bug process. Ordered here | Open, started. The [paid twins](implementation-plan.md#paid-parts) of its point 7 are in the [decisions of the owner](implementation-plan.md#decisions-for-the-owner) |
-| 3 | [The Python log repair, and test lines in a request](implementation-plan.md#the-python-log-repair-and-test-lines-in-a-request) | [Issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906), under the bug process | Open, started |
+| 1 | The reason text | [01](01-render-reason.md), below | Built. [PR #912](https://github.com/zazzcode/zazzles/pull/912) is Ready, not merged |
+| 2 | The lost SQL definition | [Issue 896](https://github.com/zazzcode/zazzles/issues/896), under the bug process. Ordered here | Built. [PR #918](https://github.com/zazzcode/zazzles/pull/918) is a draft. The [paid twins](implementation-plan.md#paid-parts) of its point 7 are in the [decisions of the owner](implementation-plan.md#decisions-for-the-owner) |
+| 3 | [The Python log repair, and test lines in a request](implementation-plan.md#the-python-log-repair-and-test-lines-in-a-request) | [Issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906), under the bug process | Built. Two drafts: [PR #927](https://github.com/zazzcode/zazzles/pull/927) for issue 905 and [PR #932](https://github.com/zazzcode/zazzles/pull/932) for issue 906 |
 | 4 | A logged configured address | [350 L](../../report-shared-code-middleware/350-log-configured-address.md), in its own directory. Ordered here | Decided by the owner on 2026-12-21, started. The time of L.11 is in the [decisions of the owner](implementation-plan.md#decisions-for-the-owner). To be brought in line before it is built |
 | 5 | [Mass assignment without a sensitive field](implementation-plan.md#mass-assignment-without-a-sensitive-field) | Outline | Needs the owner's decision |
 | Beside | [Label study](implementation-plan.md#a-label-study-then-rules-only-where-it-passes) | Outline | Needs the pass marks |
@@ -57,11 +57,16 @@ The initiative does three things, in this order:
 | 7 | Records without a claim | [05](05-observed-records.md), below | Small form recommended |
 | Tracked | Who chooses an outbound address | [350 O](../../report-shared-code-middleware/350-outbound-destination.md), in its own directory | Not planned. It adds no verdict |
 
+**Follow-up log defects, not deliverables of this plan:**
+[issue 908](https://github.com/zazzcode/zazzles/issues/908) has the draft [PR #939](https://github.com/zazzcode/zazzles/pull/939).
+[Issue 936](https://github.com/zazzcode/zazzles/issues/936) and [issue 937](https://github.com/zazzcode/zazzles/issues/937)
+share the draft [PR #946](https://github.com/zazzcode/zazzles/pull/946).
+
 **The contracts of this directory.**
 
 | First recorded | Contract | Role | State |
 |---|---|---|---|
-| 2026-12-28 | [01 · A Review reason that does not contradict the saved answer](01-render-reason.md) | Recommended, first | Ready: specified, reviewed, corrected |
+| 2026-12-28 | [01 · A Review reason that does not contradict the saved answer](01-render-reason.md) | Recommended, first | Specified, reviewed, corrected. Built, see the table above |
 | 2026-12-28 | [05 · A Review record says when it has no claim to assess](05-observed-records.md) | Small form recommended, after the work that gives verdicts | Specified, reviewed, reworked to the small form. Pass 1 of the pull request read the rework. Needs the owner's decision |
 | 2026-12-28 | [02 · An outbound call to a fixed address is Not applicable](02-fixed-outbound-destination.md) | Alternative route, not recommended | Specified, reviewed, corrected. The corrected proof needs a fresh review |
 | 2026-12-28 | [03 · A JSON response is not an XSS claim by itself](03-json-response.md) | Alternative route, after 02, not recommended | Specified, reviewed, corrected. The corrected proof needs a fresh review |

@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -44,7 +45,7 @@ func (f *flow) storeSide(run func(child *flow)) {
 	}
 }
 
-// sideCopy is a copy of the flow whose records, limits and values stay its own. What it
+// sideCopy is a copy of the flow whose records, limits and names stay its own. What it
 // stores in the shared set has to be undone with sharedFlowState.
 func (f *flow) sideCopy() *flow {
 	child := *f
@@ -54,11 +55,12 @@ func (f *flow) sideCopy() *flow {
 	child.gaps = append([]analysis.Gap{}, f.gaps...)
 	child.uses, child.returns, child.heapWrites, child.conditions, child.witness, child.setterValue = nil, nil, nil, nil, nil, nil
 	child.facts = newInputFacts()
-	stack := map[string]bool{}
-	for key := range f.helpers.stack {
-		stack[key] = true
+	helpers := helperExpansion{}
+	if f.helpers != nil { // the first look at a function has none
+		helpers = *f.helpers
 	}
-	child.helpers = &helperExpansion{budget: 8, stack: stack, sideWalks: f.helpers.sideWalks, aliases: f.helpers.aliases, aliasWalk: f.helpers.aliasWalk}
+	child.helpers = &helperExpansion{budget: 8, stack: map[string]bool{}, sideWalks: helpers.sideWalks, aliases: helpers.aliases, aliasWalk: helpers.aliasWalk}
+	maps.Copy(child.helpers.stack, helpers.stack)
 	return &child
 }
 

@@ -2,9 +2,12 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // elementHeader is the file around each route of this page: line one of a route body
@@ -87,9 +90,15 @@ func TestElementNames(t *testing.T) {
 
 // TestElementNamesInFunction: the same in a function that the project exports for others.
 func TestElementNamesInFunction(t *testing.T) {
-	source := "const { exec } = require('child_process')\nexports.handler = async (event) => { for (const record of event.Records) { exec('run ' + record.body) } }\n"
-	if got := reached(t, source); got != "command_execution" {
-		t.Errorf("event reaches %q, want a command", got)
+	for name, body := range map[string]string{
+		"this round":       "for (const job of jobs) { exec('run ' + job.name) }",
+		"an earlier round": "let last = ''; for (const job of jobs) { exec('run ' + last); last = job.name }",
+		"a later function": "for (const job of jobs) { setTimeout(() => exec('run ' + job.name)) }",
+	} {
+		source := "const { exec } = require('child_process')\nexports.run = async function (jobs) { " + body + " }\n"
+		if got := reached(t, source); got != "command_execution" {
+			t.Errorf("%s: the caller reaches %q, want a command", name, got)
+		}
 	}
 }
 
@@ -116,6 +125,16 @@ func TestElementNamesProtection(t *testing.T) {
 		{"earlier round by index", "let o = '', last = ''; const l = req.query.l; for (let i = 0; i < l.length; i++) { o += '<b>' + last + esc(l[i]); last = l[i] } res.send(o)", false},
 		{"two rounds earlier", "let o = '', a = '', b = ''; for (const n of req.query.l) { o += '<b>' + a + esc(n); a = b; b = n } res.send(o)", false},
 		{"earlier round encoded", "let o = '', last = ''; for (const n of req.query.l) { o += '<b>' + last + esc(n); last = esc(n) } res.send(o)", true},
+		{"a name of the list that is set again", "var a = req.query.a; var [a, b] = [esc(a), a]; res.send('<b>' + a + b)", false},
+		{"four rounds earlier", "let o = ''; let a = '', b = '', c = '', d = ''; for (const n of req.query.l) { o += a + esc(n); a = b; b = c; c = d; d = n } res.send('<i>' + o)", false},
+		{"six rounds earlier", "let o = ''; let a = '', b = '', c = '', d = '', e = '', g = ''; for (const n of req.query.l) { o += a + esc(n); a = b; b = c; c = d; d = e; e = g; g = n } res.send('<i>' + o)", false},
+		{"field from an earlier round", "let o = ''; const st = { prev: '' }; for (const n of req.query.l) { o += st.prev + esc(n); st.prev = n } res.send('<i>' + o)", false},
+		{"inner name like the outer one", "let o = ''; let last = ''; for (const n of req.query.l) { o += last + esc(n); if (n.a) { const last = 'k'; o += last } last = n } res.send('<i>' + o)", false},
+		{"set in the head of an inner loop", "let o = ''; let last = ''; for (const n of req.query.l) { o += last + esc(n); for (last of n.items) { } } res.send('<i>' + o)", false},
+		{"var of the body", "let o = '';  for (const n of req.query.l) { if (last) { o += last } o += esc(n); var last = n } res.send('<i>' + o)", false},
+		{"set in the head of an index loop", "let o = '', last = ''; const l = req.query.l; for (let i = 0; i < l.length; last = l[i], i++) { o += '<b>' + last + esc(l[i]) } res.send(o)", false},
+		{"fixed element from an earlier round", "let o = ''; const st = ['']; for (const n of req.query.l) { o += st[0] + esc(n); st[0] = n } res.send('<b>' + o)", false},
+		{"set again before it is read", "let o = ''; let last = ''; for (const n of req.query.l) { last = ''; o += last + esc(n); last = n } res.send('<i>' + o)", true},
 		{"separator", "let o = '', sep = ''; for (const n of req.query.l) { o += sep + esc(n); sep = ', ' } res.send('<b>' + o)", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -128,17 +147,59 @@ func TestElementNamesProtection(t *testing.T) {
 	}
 }
 
-// TestElementNamesWork: patterns and loops inside each other do not multiply the work.
+// TestLoopWrites: which names of a loop can hold a value from an earlier round.
+func TestLoopWrites(t *testing.T) {
+	for _, tc := range []struct {
+		loop, still string
+		writes      int
+	}{
+		{"for (const n of l) { exec(n) }", "", 0},
+		{"for (const n of l) { const m = n; exec(m) }", "", 0},
+		{"for (const n of l) { out += n }", "out", 0},
+		{"for (const n of l) { out += n; exec(out) }", "", 1},
+		{"for (const n of l) { last = n }", "", 1},
+		{"for (const n of l) { var last = n }", "", 1},
+		{"for (const n of l) { st.last = n }", "", 1},
+		{"for (const n of l) { st[0] = n }", "", 1},
+		{"for (let i = 0; i < l.length; i++) { l[i].name = f(l[i].name) }", "l", 0},
+		{"for (let i = 0; i < l.length; i++) { l[i] = f(l[i]); l = l.slice(1) }", "", 1},
+		{"for (let i = 0; i < 9; last = i) { }", "", 1},
+	} {
+		root := t.TempDir()
+		writeSource(t, root, "loop.js", tc.loop)
+		set := &moduleSet{root: root, inputs: analysis.NewInputRecorder(root), modules: map[string]*sourceModule{}, allowed: map[string]bool{"loop.js": true}}
+		defer set.close()
+		m, err := set.load("loop.js")
+		if err != nil {
+			t.Fatal(err)
+		}
+		writes, still := loopWrites(m.tree.RootNode().NamedChild(0), m.src)
+		var names []string
+		for name, is := range still {
+			if is {
+				names = append(names, name)
+			}
+		}
+		slices.Sort(names)
+		if writes != tc.writes || strings.Join(names, " ") != tc.still {
+			t.Errorf("%s: %d writes and still %v, want %d and %q", tc.loop, writes, names, tc.writes, tc.still)
+		}
+	}
+}
+
+// TestElementNamesWork: lists, functions and loops inside each other do not multiply the
+// work. When a list was read twice, the functions took 3 s at 9 levels and 10 s at 10.
 func TestElementNamesWork(t *testing.T) {
 	skipUnderRace(t)
-	const depth = 16
-	pattern := strings.Repeat("[a, ", depth) + "z" + strings.Repeat("]", depth) + " = " + strings.Repeat("[req.query.a, ", depth) + "'x'" + strings.Repeat("]", depth)
+	const depth = 14
+	functions := "req.query.a"
 	loops := "let last = ''; let v0 = req.query.l; "
 	for i := range depth {
+		functions = fmt.Sprintf("items.map((q%d) => { const [a%[1]d] = [%s]; exec('x' + a%[1]d); return q%[1]d })", i, functions)
 		loops += fmt.Sprintf("for (const v%d of v%d) { exec('p ' + last); last = v%[1]d; ", i+1, i)
 	}
 	start := time.Now()
-	reached(t, elementHeader+"app.get('/x', (req, res) => {\nconst "+pattern+"\n"+loops+strings.Repeat("}", depth)+"\n})\n")
+	reached(t, elementHeader+"app.get('/x', (req, res) => {\nconst items = req.query.items\n"+functions+"\n"+loops+strings.Repeat("}", depth)+"\n})\n")
 	if took := time.Since(start); took > 20*time.Second {
 		t.Errorf("the scan took %s", took)
 	}

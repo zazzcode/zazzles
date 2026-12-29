@@ -438,15 +438,12 @@ func (b *projectBuilder) releaseNeeds(name, target string, groups []Move) []Pack
 	}
 	var out []PackageRelease
 	for _, version := range targets {
-		release := b.in.Packages[name].Releases[version]
+		release := b.saved(name).Releases[version]
 		if release.Engines == nil {
 			continue
 		}
-		need := PackageRelease{Version: version, RuntimeStatus: b.runtimeStatus(release.Engines)}
-		if len(release.Engines) > 0 {
-			need.Runtime = maps.Clone(release.Engines)
-		}
-		out = append(out, need)
+		need := statedNeed(release.Engines)
+		out = append(out, PackageRelease{Version: version, Runtime: need, RuntimeStatus: b.runtimeStatus(need)})
 	}
 	return out
 }

@@ -3,9 +3,9 @@
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** specified for later. The owner accepted the idea on 2026-12-29 and put the work
-near the end of the initiative. Not reviewed, not started
-**Follows:** [03c](03c-one-upgrade-one-request.md), [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** specified, not reviewed, not started. The owner accepted the idea on 2026-12-29 and
+put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
+**Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
 [Test](#what-the-test-showed) · [Decisions](#decisions) · [Tests that change](#existing-tests-and-saved-outputs-that-change) ·
 [Acceptance](#acceptance) · [For the owner](#decisions-for-the-owner) · [Not verified](#not-verified)
@@ -250,12 +250,14 @@ gives a wrong set, or when the search has to learn a rule for one named package.
 
 ## Decisions for the owner
 
+1 and 2 follow the owner's earlier words: Go code where it can do the work, and one pull request for the set.
+
 | # | Decision | Recommendation |
 |---:|---|---|
 | 1 | The accepted idea names Python's own resolver. May Audit search in Go instead? | Yes. pip gave a wrong move, stopped at old packages, and must be on the machine |
 | 2 | One pull request for the whole set, or large upgrades such as `urllib3` 2 apart? | One. That is point 3 of the accepted idea, and the parts were not checked alone. To split later, the search runs once for each part |
-| 3 | When one fix does not fit, a set with the other fixes, or no set? | The set with the others, and the one left out is named |
-| 4 | May Audit read small metadata files from `files.pythonhosted.org`, PyPI's own file server? | Yes. Without them, 4 pins of capital and 14 of Damn-Vulnerable-GraphQL-Application have needs that Audit does not know |
+| 3 | When one fix does not fit, a set with the other fixes, or no set? | The set with the others, and the one left out is named. **Yes,** the owner on 2026-12-29: "yes, build spec 13 with both rules" |
+| 4 | May Audit read small metadata files from `files.pythonhosted.org`, PyPI's own file server? | **Yes,** with the same words. Without them, 4 pins of capital and 14 of Damn-Vulnerable-GraphQL-Application have needs that Audit does not know |
 
 ## Not verified
 

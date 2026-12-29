@@ -259,6 +259,18 @@ func knownSelectors(release freshness.CandidateRelease, field string, value map[
 	return value
 }
 
+// savedNeed is what a release that the evaluation has looked up needs of the runtime, as RuntimeNeed
+// says; held is false for another release. It makes no request and adds nothing to the inputs.
+func (s *candidateEvidence) savedNeed(ecosystem, name, version string) (need map[string]string, held bool) {
+	snapshot := s.snapshot
+	if s.live != nil {
+		snapshot = s.live.Snapshot()
+	}
+	pkg, _ := snapshot.Package(ecosystem, name)
+	release, held := pkg.Releases[version]
+	return release.RuntimeNeed(), held
+}
+
 func (s *candidateEvidence) Inspect(node facts.Node, version string) facts.ArchiveSnapshot {
 	if !s.inspect || !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) || freshness.RegistryCandidateKey(node.Ecosystem, node.Name) != "" {
 		return facts.ArchiveSnapshot{Reason: "bundle_unverified"}

@@ -173,7 +173,7 @@ func (f *flow) webSource(n *sitter.Node, origin, typ, field string, keyNode *sit
 		if f.set != nil {
 			f.set.recordWebOrigin(source, webOrigin{origin: origin, initialType: typ, field: field})
 		}
-		v = value{web: kind, deps: []analysis.Dependency{{Source: source, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}}}
+		v = value{web: kind, deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
 	}
 	if keyNode != nil && field != "" {
 		v = f.transfer(v, "field_projection", keyNode)

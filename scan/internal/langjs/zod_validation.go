@@ -124,7 +124,7 @@ func (f *flow) validationHelperCall(n *sitter.Node, values []value) (value, bool
 		source := hm.evidence("input_source", h.reader)
 		f.rememberInput(source)
 		f.set.recordWebOrigin(source, webOrigin{origin: "http.body", initialType: map[string]string{"text": "string", "json": "unknown", "formData": "object"}[h.readerOp]})
-		data = value{deps: []analysis.Dependency{{Source: source, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}}}
+		data = value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
 	case len(input.deps) > 0:
 		data = input
 	default:

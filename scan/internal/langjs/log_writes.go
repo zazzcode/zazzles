@@ -1,315 +1,180 @@
 package langjs
 
 import (
-	"maps"
 	"slices"
+	"strconv"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// writtenBeforeLog reports a write to the name or field of a logged value (parse.LogWrites).
+// logWrites are the writes of the entry (parse.LogWrites), or nil for a flow that records no log.
+func (f *flow) logWrites() *parse.LogWrites {
+	if f.client != nil || f.facts == nil || f.set == nil {
+		return nil
+	}
+	return &f.facts.logWrites
+}
+
+// writtenBeforeLog reports a write to the name or field of a logged value.
 func (f *flow) writtenBeforeLog(d analysis.Dependency, container, key string) bool {
-	var w *parse.LogWrites
-	if f.facts != nil {
-		w = &f.facts.logWrites
-	}
-	return w.Between(d, parse.LogPlace{Container: container, Key: key})
+	return f.logWrites().Between(d, parse.LogPlace{Container: container, Key: key})
 }
 
-// noteLogWrite notes a write. It reports whether its target held a value.
-func (f *flow) noteLogWrite(w parse.LogWrite, inside bool) bool {
-	n := unwrapTS(w.Target)
-	if n == nil || f.client != nil || f.facts == nil {
-		return false
-	}
-	switch {
-	case w.Called:
-		return f.plainPath(n) && f.noteLogField(n, nil, w.Name)
-	case n.Kind() == "member_expression" || n.Kind() == "subscript_expression":
-		return f.noteLogFieldWrite(n)
-	}
-	name := n.Utf8Text(f.module.src)
-	if inside {
-		f.facts.logWrites.WriteInside(name)
-	}
-	return f.overwriteName(name)
+// logObject is a value as parse.LogWrites gets it.
+type logObject struct {
+	set *moduleSet
+	value
 }
 
-// overwriteName marks the values of a name. A name that this function does not know is one of
-// the function around it.
-func (f *flow) overwriteName(name string) bool {
+func (o logObject) LogValues() []parse.LogValue {
+	var out []parse.LogValue
+	for _, d := range o.deps {
+		if d.Source.Kind == "input_source" {
+			container, key := requestKey(d)
+			state, _ := o.set.logContent(d)
+			within := container == "" && slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return e.Kind == "property_read" })
+			out = append(out, parse.LogValue{At: parse.LogPlace{Container: container, Key: key}, Source: d.Source.Span, Held: d.Held, Within: within, Made: state != "content"})
+		}
+	}
+	return out
+}
+
+func (o logObject) LogField(name string) parse.LogObject {
+	if v, ok := o.fields[name]; ok {
+		return logObject{o.set, v}
+	}
+	return nil
+}
+
+func (o logObject) EachLogField(seen parse.SeenParts, do func(parse.LogObject)) {
+	if len(o.fields) > 0 && seen.First(o.fields) {
+		for _, v := range o.fields {
+			do(logObject{o.set, v})
+		}
+	}
+}
+
+// logRequest is the request, or a part of it, that a name stands for by itself.
+type logRequest struct {
+	logObject
+	at parse.LogPlace
+}
+
+func (r logRequest) LogValues() []parse.LogValue {
+	return append(r.logObject.LogValues(), parse.LogValue{At: r.at})
+}
+
+// logName is what a name holds: one of this function, or of the function around it.
+func (f *flow) logName(name string) parse.LogObject {
 	for g := f; g != nil; g = g.around {
-		if v, ok := g.env[name]; ok {
-			return overwriteValues(v, nil)
-		}
-		if part := g.parts[name]; part != "" {
-			g.facts.logWrites.Part(part, "")
-			return false
+		v, ok := g.env[name]
+		switch {
+		case name == g.request && name != "" || g.parts[name] != "":
+			return logRequest{logObject{f.set, v}, parse.LogPlace{Container: g.parts[name]}}
+		case ok:
+			return logObject{f.set, v}
 		}
 	}
-	return false
+	return nil
 }
 
-func (f *flow) noteLogFieldWrite(n *sitter.Node) bool {
-	obj, name := f.logField(n)
-	if !f.plainPath(obj) {
-		if at, ok := f.logPlace(obj); ok {
-			f.facts.logWrites.Field([]parse.LogValue{{At: at}}, nil, name, false)
-		}
-		f.noteLogWriteInto(obj)
-		return false
+// takeLogField is v as this field of an object.
+func takeLogField(v, of value, field string) value {
+	v.deps = slices.Clone(v.deps)
+	for i := range v.deps {
+		parse.TakeValue(&v.deps[i], field, of.deps...)
 	}
-	return f.noteLogField(obj, n, name)
+	return v
 }
 
-// logField returns the object that a target is a field of, and the field. A key that is no
-// fixed text can name any field, so nothing after it says more, and the field is "".
-func (f *flow) logField(n *sitter.Node) (obj *sitter.Node, name string) {
-	for at := n; at != nil && (at.Kind() == "member_expression" || at.Kind() == "subscript_expression"); at = unwrapTS(at.ChildByFieldName("object")) {
-		key := f.logKey(at)
-		if at.Id() == n.Id() || key == "" {
-			obj, name = unwrapTS(at.ChildByFieldName("object")), key
-		}
+// putLogField is the value for a field of an object.
+func putLogField(v value, field string) value {
+	v.deps = slices.Clone(v.deps)
+	for i := range v.deps {
+		parse.PutValue(&v.deps[i], field)
 	}
-	return obj, name
-}
-
-// logKey is the fixed text that names a field, or "".
-func (f *flow) logKey(n *sitter.Node) string {
-	index := n.ChildByFieldName("index")
-	if prop := n.ChildByFieldName("property"); prop != nil {
-		return prop.Utf8Text(f.module.src)
-	} else if index != nil && index.Kind() == "number" {
-		return index.Utf8Text(f.module.src)
-	}
-	key, _ := pathLiteral(index, f.module.src)
-	return key
-}
-
-// noteLogField notes a write to a field of the object that a plain path names. at is
-// the target, or nil for a call on the object.
-func (f *flow) noteLogField(obj, at *sitter.Node, name string) bool {
-	src := f.module.src
-	object := f.readQuietly(obj)
-	target, known := object.fields[name]
-	if at != nil && name != "" && (known || len(object.fields) == 0) {
-		target = f.readQuietly(at)
-	}
-	values := logValues(object.deps)
-	if at, ok := f.logPlace(obj); ok && !slices.ContainsFunc(values, func(v parse.LogValue) bool { return v.At == at }) {
-		values = append(values, parse.LogValue{At: at})
-	}
-	if name == "" {
-		known = len(object.fields) > 0
-	}
-	held := f.facts.logWrites.Note(at == nil, values, logValues(target.deps), name, known)
-	if len(held) == 0 {
-		return false
-	}
-	// What is behind a longer path, such as req.body.items, is not all that the name req holds.
-	root := f.env[logRoot(obj).Utf8Text(src)]
-	if obj.Kind() != "identifier" && len(root.fields) == 0 && f.facts.logWrites.Places(held) {
-		return false
-	}
-	return overwriteValues(root, held)
-}
-
-// noteLogWriteInto takes a write to a field of an expression, such as (req.headers || {}).x = 1,
-// as one to any field of each object that stands in it. The request itself does not count there:
-// what getUser(req) returns is rarely a part of it.
-func (f *flow) noteLogWriteInto(n *sitter.Node) {
-	switch n = unwrapTS(n); {
-	case n == nil || aFunction(n):
-	case f.plainPath(n):
-		f.noteLogField(n, nil, "")
-	case n.Kind() == "member_expression" || n.Kind() == "subscript_expression":
-		obj, _ := f.logField(n)
-		f.noteLogWriteInto(obj)
-	default:
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			f.noteLogWriteInto(n.NamedChild(i))
-		}
-	}
-}
-
-// logPlace is the part of the request that a path names, also through another name of the
-// request or of a part.
-func (f *flow) logPlace(n *sitter.Node) (parse.LogPlace, bool) {
-	n = unwrapTS(n)
-	if n == nil {
-		return parse.LogPlace{}, false
-	}
-	switch n.Kind() {
-	case "identifier", "member_expression", "subscript_expression":
-		root, keys := (logSyntax{f}).Path(n)
-		at, ok := f.namedLogPlace(root)
-		for _, key := range keys {
-			ok = ok && key != ""
-			at = at.Part(key)
-		}
-		return at, ok
-	case "binary_expression", "ternary_expression":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if at, ok := f.logPlace(n.NamedChild(i)); ok && at.Key == "" {
-				return at, true
-			}
-		}
-	}
-	return parse.LogPlace{}, false
-}
-
-func (f *flow) namedLogPlace(name string) (parse.LogPlace, bool) {
-	if name == f.request && name != "" {
-		return parse.LogPlace{}, true
-	}
-	if at, ok := f.logNames[name]; ok {
-		return at, true
-	}
-	for _, v := range logValues(f.env[name].deps) {
-		if v.At.Key == "" {
-			return v.At, true
-		}
-	}
-	return parse.LogPlace{Container: f.parts[name]}, f.parts[name] != ""
-}
-
-// leads gives each name that a pattern binds, and the keys that lead to it.
-func (f *flow) leads(pattern *sitter.Node, keys []string, do func(name string, keys []string)) {
-	if pattern == nil {
-		return
-	}
-	src := f.module.src
-	switch pattern.Kind() {
-	case "identifier":
-		do(pattern.Utf8Text(src), keys)
-	case "shorthand_property_identifier_pattern":
-		name := pattern.Utf8Text(src)
-		do(name, append(slices.Clip(keys), name))
-	case "assignment_pattern", "object_assignment_pattern":
-		f.leads(pattern.ChildByFieldName("left"), keys, do)
-	case "pair_pattern":
-		key := pattern.ChildByFieldName("key")
-		name, ok := stringLiteral(key, src)
-		if !ok {
-			name = key.Utf8Text(src)
-		}
-		f.leads(pattern.ChildByFieldName("value"), append(slices.Clip(keys), name), do)
-	case "object_pattern", "rest_pattern":
-		for i := uint(0); i < pattern.NamedChildCount(); i++ {
-			f.leads(pattern.NamedChild(i), keys, do)
-		}
-	}
-}
-
-// nameLogPlace notes the names in a pattern that lead to a part of the request: const q = req,
-// const { headers } = req, and the same for a parameter.
-func (f *flow) nameLogPlace(pattern *sitter.Node, from parse.LogPlace) {
-	f.leads(pattern, nil, func(name string, keys []string) {
-		at := from
-		for _, key := range keys {
-			at = at.Part(key)
-		}
-		if at.Key != "" {
-			return // a value of its own from here on
-		}
-		if f.logNames == nil {
-			f.logNames = map[string]parse.LogPlace{}
-		}
-		f.logNames[name] = at
-	})
-}
-
-// leadLogPlace is nameLogPlace for what an expression gives.
-func (f *flow) leadLogPlace(pattern, from *sitter.Node) {
-	if f.client != nil || f.facts == nil {
-		return
-	}
-	if at, ok := f.logPlace(from); ok {
-		f.nameLogPlace(pattern, at)
-	}
+	return v
 }
 
 // noteLogWritesUntil notes the writes up to this place that the walk did not meet.
 func (f *flow) noteLogWritesUntil(at uint) {
-	if f.client != nil || f.facts == nil {
-		return
-	}
-	for _, w := range f.logWriteList.Passed(f.module.file, at, &f.facts.logWrites) {
-		f.noteLogWrite(w.LogWrite, w.Inside)
-	}
-}
-
-// noteLogWritesOf notes the writes of a function of the project that gets these arguments and
-// that the flow does not enter.
-func (f *flow) noteLogWritesOf(m *sourceModule, fn, call *sitter.Node, args []value) {
-	if f.client != nil || f.facts == nil {
-		return
-	}
-	child := flow{module: m, set: f.set, facts: f.facts, env: map[string]value{}}
-	nodes, leads := call.ChildByFieldName("arguments"), false
-	for i, p := range parameterPatterns(fn) {
-		if i >= len(args) || p == nil {
-			break
-		}
-		if p.Kind() == "identifier" {
-			child.env[p.Utf8Text(m.src)] = child.transfer(args[i], "parameter_binding", p)
-		}
-		at, ok := f.logPlace(nodes.NamedChild(uint(i)))
-		if ok {
-			child.nameLogPlace(p, at)
-		}
-		leads = leads || ok || len(args[i].fields) > 0
-	}
-	if !leads {
-		return
-	}
-	for _, w := range f.facts.logWrites.Unread(parse.Span(m.file, fn), func() *parse.LogWriteList {
-		return parse.CollectLogWrites(m.file, fn.ChildByFieldName("body"), logSyntax{&child})
-	}) {
-		child.noteLogWrite(w.LogWrite, w.Inside)
-	}
-}
-
-// noteLocalCall does the same for a function that stands in the body that is read, when the call
-// was not followed.
-func (f *flow) noteLocalCall(call *sitter.Node, args []value) {
-	if fn := call.ChildByFieldName("function"); fn != nil && fn.Kind() == "identifier" {
-		if local := f.logFunctions[fn.Utf8Text(f.module.src)]; local != nil {
-			f.noteLogWritesOf(f.module, local, call, args)
-		}
-	}
+	f.logWrites().Passed(f.logWriteList, f.module.file, at, f.logName)
 }
 
 // openLogWrites lists the writes in the body of a function before it is read.
 func (f *flow) openLogWrites(body *sitter.Node) {
-	f.logWriteList, f.logNames = nil, maps.Clone(f.logNames)
-	if f.client != nil || f.facts == nil || body == nil {
-		return
+	if f.logWriteList = nil; f.logWrites() != nil {
+		f.logWriteList = f.set.logLists.Of(f.module.file, body, logSyntax{f.set, f.module})
 	}
-	if f.logFunctions == nil {
-		f.logFunctions = map[string]*sitter.Node{}
-	}
-	f.logWriteList = parse.CollectLogWrites(f.module.file, body, logSyntax{f})
 }
 
-// logSyntax reads JavaScript and TypeScript for parse.CollectLogWrites.
-type logSyntax struct{ f *flow }
+// aheadOfLogs notes the writes after a function that stands here, for the time in which it is read.
+func (f *flow) aheadOfLogs(end uint) (back func()) {
+	return f.logWrites().Ahead(f.logWriteList, end, f.logName)
+}
 
-func (s logSyntax) Part(field string) string { return field }
+// afterLogWrite notes the writes of a node, and gives the written value its mark.
+func (f *flow) afterLogWrite(n *sitter.Node, v value) {
+	for _, w := range f.logWriteList.Met(n) {
+		held := f.logWrites().Note(w, f.logName)
+		for i := range v.deps {
+			f.logWrites().Replaced(w, held, &v.deps[i])
+		}
+	}
+}
 
-func (s logSyntax) Outer(name string) (parse.LogPlace, bool) { return s.f.namedLogPlace(name) }
+// logSyntax reads JavaScript and TypeScript for parse.LogLists.
+type logSyntax struct {
+	set *moduleSet
+	m   *sourceModule
+}
+
+func (s logSyntax) Global(string) bool { return false }
+
+func (s logSyntax) Function(n *sitter.Node) (parse.LogFunction, bool) {
+	var m *sourceModule
+	var fn *sitter.Node
+	if n.Kind() == "call_expression" {
+		if root, _ := s.Path(n.ChildByFieldName("function")); root != "" {
+			m, fn = s.set.resolveCall(s.m, n)
+		}
+	} else if n.Kind() == "identifier" && !s.m.cachedShadowed(n, s.text(n)) {
+		m, fn = s.set.resolve(s.m, s.text(n))
+	}
+	if fn == nil || !aFunction(fn) {
+		return parse.LogFunction{}, false
+	}
+	return parse.LogFunction{File: m.file, Node: fn, Syntax: logSyntax{s.set, m}}, true
+}
+
+func (s logSyntax) text(n *sitter.Node) string { return n.Utf8Text(s.m.src) }
 
 func (s logSyntax) Path(n *sitter.Node) (root string, keys []string) {
 	for n = unwrapTS(n); n != nil && (n.Kind() == "member_expression" || n.Kind() == "subscript_expression"); n = unwrapTS(n.ChildByFieldName("object")) {
-		keys = append(keys, s.f.logKey(n))
+		keys = append(keys, s.key(n))
 	}
 	slices.Reverse(keys)
-	if n == nil || n.Kind() != "identifier" && n.Kind() != "shorthand_property_identifier_pattern" {
-		return "", nil
+	if n != nil {
+		switch n.Kind() {
+		case "identifier", "shorthand_property_identifier", "shorthand_property_identifier_pattern", "this":
+			return s.text(n), keys
+		}
 	}
-	return n.Utf8Text(s.f.module.src), keys
+	return "", nil
+}
+
+// key is the fixed text that names a field, or "".
+func (s logSyntax) key(n *sitter.Node) string {
+	index := n.ChildByFieldName("index")
+	if prop := n.ChildByFieldName("property"); prop != nil {
+		return s.text(prop)
+	} else if index != nil && index.Kind() == "number" {
+		return s.text(index)
+	}
+	key, _ := pathLiteral(index, s.m.src)
+	return key
 }
 
 func (s logSyntax) Runs(n *sitter.Node) (before, last *sitter.Node) {
@@ -321,41 +186,37 @@ func (s logSyntax) Runs(n *sitter.Node) (before, last *sitter.Node) {
 
 // Writes leaves out an addition: what was there stays in the value.
 func (s logSyntax) Writes(n *sitter.Node) []parse.LogWrite {
-	src, operator := s.f.module.src, n.ChildByFieldName("operator")
+	operator := n.ChildByFieldName("operator")
 	switch n.Kind() {
 	case "assignment_expression":
 		return logTargets(n.ChildByFieldName("left"))
 	case "augmented_assignment_expression":
-		if operator == nil || operator.Utf8Text(src) != "+=" {
+		if operator == nil || s.text(operator) != "+=" {
 			return logTargets(n.ChildByFieldName("left"))
 		}
 	case "update_expression":
 		return logTargets(n.ChildByFieldName("argument"))
 	case "unary_expression":
-		if operator != nil && operator.Utf8Text(src) == "delete" {
+		if operator != nil && s.text(operator) == "delete" {
 			return logTargets(n.ChildByFieldName("argument"))
 		}
 	case "for_in_statement":
-		if kind := n.ChildByFieldName("kind"); kind == nil || kind.Utf8Text(src) == "var" { // the loop sets a name that was there
+		if kind := n.ChildByFieldName("kind"); kind == nil || s.text(kind) == "var" { // the loop sets a name that was there
 			return logTargets(n.ChildByFieldName("left"))
 		}
 	case "variable_declarator":
 		if n.Parent().Kind() == "variable_declaration" && n.ChildByFieldName("value") != nil { // var sets a name of the function again
 			return logTargets(n.ChildByFieldName("name"))
 		}
-	case "expression_statement":
-		call := unwrapTS(n.NamedChild(0))
-		if call == nil || call.Kind() != "call_expression" {
-			return nil
-		}
+	case "call_expression":
 		w := parse.LogWrite{Called: true}
-		if fn := call.ChildByFieldName("function"); fn != nil {
+		if fn := n.ChildByFieldName("function"); fn != nil {
 			w.Target = fn.ChildByFieldName("object")
 		}
-		if args := call.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
-			w.Name, _ = pathLiteral(args.NamedChild(0), src)
+		if args := n.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
+			w.Name, _ = pathLiteral(args.NamedChild(0), s.m.src)
 		}
-		if w.Target != nil {
+		if w.Target != nil && parse.LogResultUnused(n) {
 			return []parse.LogWrite{w}
 		}
 	}
@@ -383,53 +244,95 @@ func logTargets(n *sitter.Node) (out []parse.LogWrite) {
 }
 
 func (s logSyntax) Leads(n *sitter.Node) (out []parse.LogLead) {
-	if n.Kind() == "variable_declarator" {
-		s.f.leads(n.ChildByFieldName("name"), nil, func(name string, keys []string) {
-			out = append(out, parse.LogLead{Name: name, From: n.ChildByFieldName("value"), Keys: keys})
+	target, from := n.ChildByFieldName("name"), n.ChildByFieldName("value")
+	switch n.Kind() {
+	case "variable_declarator":
+	case "assignment_expression", "for_in_statement":
+		target, from = unwrapTS(n.ChildByFieldName("left")), n.ChildByFieldName("right")
+	default:
+		return nil
+	}
+	if from != nil {
+		s.bound(target, nil, func(name string, keys []string) {
+			out = append(out, parse.LogLead{Name: name, From: from, Keys: keys, Item: n.Kind() == "for_in_statement"})
 		})
 	}
 	return out
 }
 
-func (s logSyntax) Scope(n *sitter.Node) (own map[string]*parse.LogName, function, skip bool) {
-	src := s.f.module.src
+// bound gives each name that a pattern binds, and the keys that lead to it.
+func (s logSyntax) bound(pattern *sitter.Node, keys []string, do func(name string, keys []string)) {
+	if pattern == nil {
+		return
+	}
+	switch pattern.Kind() {
+	case "identifier":
+		do(s.text(pattern), keys)
+	case "shorthand_property_identifier_pattern":
+		do(s.text(pattern), append(slices.Clip(keys), s.text(pattern)))
+	case "assignment_pattern", "object_assignment_pattern":
+		s.bound(pattern.ChildByFieldName("left"), keys, do)
+	case "pair_pattern":
+		s.bound(pattern.ChildByFieldName("value"), append(slices.Clip(keys), s.property(pattern)), do)
+	case "array_pattern":
+		for i := uint(0); i < pattern.NamedChildCount(); i++ {
+			s.bound(pattern.NamedChild(i), append(slices.Clip(keys), strconv.Itoa(int(i))), do)
+		}
+	case "object_pattern", "rest_pattern":
+		for i := uint(0); i < pattern.NamedChildCount(); i++ {
+			s.bound(pattern.NamedChild(i), keys, do)
+		}
+	}
+}
+
+// property is the fixed key of a pair, or "".
+func (s logSyntax) property(pair *sitter.Node) string {
+	key := pair.ChildByFieldName("key")
+	switch key.Kind() {
+	case "property_identifier", "number":
+		return s.text(key)
+	}
+	name, _ := stringLiteral(key, s.m.src)
+	return name
+}
+
+func (s logSyntax) Entry(n *sitter.Node) (key string, value *sitter.Node) {
+	switch {
+	case n.Kind() == "pair":
+		return s.property(n), n.ChildByFieldName("value")
+	case n.Kind() == "shorthand_property_identifier":
+		return s.text(n), n
+	case n.Parent().Kind() == "array":
+		return parse.LogIndex(n), n
+	}
+	return "", nil
+}
+
+func (s logSyntax) Scope(n *sitter.Node) parse.LogScope {
+	names := map[string]parse.LogName{}
+	own := func(pattern *sitter.Node, argument int) {
+		s.bound(pattern, nil, func(name string, keys []string) { names[name] = parse.LogName{Argument: argument, Keys: keys} })
+	}
 	if !aFunction(n) {
-		if init := n.ChildByFieldName("initializer"); n.Kind() == "for_statement" && init != nil && init.Kind() == "lexical_declaration" {
-			own = map[string]*parse.LogName{}
-			for _, name := range patternNamesOfDecl(init, src) {
-				own[name] = &parse.LogName{}
+		init := n.ChildByFieldName("initializer")
+		switch kind := n.ChildByFieldName("kind"); {
+		case n.Kind() == "for_statement" && init != nil && init.Kind() == "lexical_declaration":
+			for i := uint(0); i < init.NamedChildCount(); i++ {
+				own(init.NamedChild(i).ChildByFieldName("name"), 0)
 			}
+		case n.Kind() == "for_in_statement" && kind != nil && s.text(kind) != "var":
+			own(n.ChildByFieldName("left"), 0)
+		case n.Kind() == "catch_clause":
+			own(n.ChildByFieldName("parameter"), 0)
 		}
-		return own, false, false
-	}
-	name := n.ChildByFieldName("name")
-	if around := n.Parent(); name == nil && around.Kind() == "variable_declarator" {
-		name = around.ChildByFieldName("name")
-	}
-	if name != nil && s.f.logFunctions != nil {
-		s.f.logFunctions[name.Utf8Text(src)] = n
-	}
-	own = map[string]*parse.LogName{}
-	for _, p := range parameterPatterns(n) {
-		for _, name := range patternNames(p, src) {
-			own[name] = &parse.LogName{Parameter: true}
-		}
-		s.f.leads(p, nil, func(name string, keys []string) {
-			at := parse.LogPlace{}
-			for _, key := range keys {
-				at = at.Part(key)
-			}
-			own[name].At = &at
-		})
+		return parse.LogScope{Names: names}
 	}
 	var declared func(*sitter.Node)
 	declared = func(n *sitter.Node) {
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			child := n.NamedChild(i)
 			if child.Kind() == "variable_declarator" {
-				for _, name := range patternNames(child.ChildByFieldName("name"), src) {
-					own[name] = &parse.LogName{}
-				}
+				own(child.ChildByFieldName("name"), 0)
 			}
 			if !aFunction(child) {
 				declared(child)
@@ -437,111 +340,8 @@ func (s logSyntax) Scope(n *sitter.Node) (own map[string]*parse.LogName, functio
 		}
 	}
 	declared(n)
-	return own, true, false
-}
-
-// logRoot is the name in front of a path, or nil.
-func logRoot(n *sitter.Node) *sitter.Node {
-	for n = unwrapTS(n); n != nil && (n.Kind() == "member_expression" || n.Kind() == "subscript_expression"); {
-		n = unwrapTS(n.ChildByFieldName("object"))
+	for i, p := range parameterPatterns(n) {
+		own(p, i+1)
 	}
-	if n == nil || n.Kind() != "identifier" {
-		return nil
-	}
-	return n
-}
-
-// afterLogWrite gives the written value its mark, when a target held a value before.
-func (f *flow) afterLogWrite(n *sitter.Node, v value) {
-	if f.client != nil || f.facts == nil {
-		return
-	}
-	f.logWriteList.Met(n)
-	for _, w := range (logSyntax{f}).Writes(n) {
-		if f.noteLogWrite(w, false) {
-			writtenWith(v)
-		}
-		if w.Target.Kind() == "identifier" {
-			f.writtenInside(w.Target, v)
-		}
-	}
-}
-
-// writtenInside marks a value whose name an inner function writes to.
-func (f *flow) writtenInside(name *sitter.Node, v value) {
-	if f.facts != nil && f.facts.logWrites.WrittenInside(name.Utf8Text(f.module.src)) {
-		overwriteValues(v, nil)
-	}
-}
-
-// plainPath reports a name that can hold a value of the request, or a chain of its fields.
-// Reading it again enters no call: logField left out each key that the code computes.
-func (f *flow) plainPath(n *sitter.Node) bool {
-	root := logRoot(n)
-	if root == nil {
-		return false
-	}
-	name := root.Utf8Text(f.module.src)
-	_, local := f.env[name]
-	_, leads := f.logNames[name]
-	return local || leads || name == f.request || f.parts[name] != ""
-}
-
-// readQuietly reads a plain path once more and records nothing.
-func (f *flow) readQuietly(n *sitter.Node) value {
-	probe := *f
-	probe.pollutionRead, probe.work = true, 0
-	probe.facts, probe.helpers, probe.conditions, probe.outside = nil, nil, nil, nil
-	probe.logWriteList = nil
-	probe.context, probe.gaps, probe.uses, probe.returns, probe.heapWrites = nil, nil, nil, nil, nil
-	return probe.eval(n)
-}
-
-func logValues(deps []analysis.Dependency) []parse.LogValue {
-	var out []parse.LogValue
-	for _, d := range deps {
-		if d.Source.Kind != "input_source" {
-			continue
-		}
-		container, key := requestKey(d)
-		within := container == "" && slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return e.Kind == "property_read" })
-		if v := (parse.LogValue{At: parse.LogPlace{Container: container, Key: key}, Source: d.Source.Span, Within: within}); !slices.Contains(out, v) {
-			out = append(out, v)
-		}
-	}
-	return out
-}
-
-// overwriteValues marks the values of v and of its fields, or only those of the given sources.
-func overwriteValues(v value, only []parse.LogValue) bool {
-	held := false
-	eachLogValue(v, parse.SeenParts{}, func(d *analysis.Dependency) {
-		if only == nil || slices.ContainsFunc(only, func(v parse.LogValue) bool { return v.Source == d.Source.Span }) {
-			parse.OverwriteValue(d)
-			held = true
-		}
-	})
-	return held
-}
-
-func writtenWith(v value) { eachLogValue(v, parse.SeenParts{}, parse.OverwriteWith) }
-
-func eachLogValue(v value, seen parse.SeenParts, do func(*analysis.Dependency)) {
-	for i := range v.deps {
-		do(&v.deps[i])
-	}
-	if len(v.fields) > 0 && seen.First(v.fields) {
-		for _, field := range v.fields {
-			eachLogValue(field, seen, do)
-		}
-	}
-}
-
-// heldApart is the value for a field of an object, without a step of its own.
-func heldApart(v value) value {
-	v.deps = slices.Clone(v.deps)
-	for i := range v.deps {
-		parse.HoldValue(&v.deps[i])
-	}
-	return v
+	return parse.LogScope{Function: true, Early: n.Kind() == "function_declaration" || n.Kind() == "generator_function_declaration", Names: names}
 }

@@ -133,11 +133,11 @@ package parse
 //   - LogDataClass: classifies a logged request container and key.
 //   - FieldHint: classifies a key name as credential or personal data by the project's list.
 //   - AddFieldEntry: adds the entry that found a name to those of a record.
-//   - HoldValue, OverwriteValue, OverwriteWith: mark a value whose name the code writes to.
-//   - LogWrites (Field, Called, Note, Places, Part, WriteInside, WrittenInside, Unread, Between): the writes of an entry, and whether a logged value had a write.
-//   - CollectLogWrites, LogWriteList (Met, Passed, Clone), LogWriteNode, LogWrite: the writes that stand in a function body, also where the walk does not go.
-//   - LogWriteSyntax, LogName, LogLead: what the reader of a language tells about writes and names.
-//   - LogValue, LogPlace: where a logged value of the request comes from.
+//   - HoldValue, PutValue, TakeValue, IsWritten: what holds a value, a field that it enters or leaves, and whether one of them had a write.
+//   - LogWrites (Note, Replaced, Passed, Ahead, Around, Between): the writes of an entry, and whether a logged value had a write.
+//   - LogLists (Of), LogWriteList (Met, Clone), LogWriteNode, LogWriteTo: the writes that a function body can lead to, also where the walk does not go.
+//   - LogWriteSyntax, LogWrite, LogScope, LogName, LogLead, LogFunction, LogIndex, LogResultUnused: what the reader of a language tells about writes and names.
+//   - LogObject, LogNames, LogValue, LogPlace: what a name holds, and where a logged value of the request comes from.
 //   - LogWrittenGap, IsLogWritten: the claim gap of a value with a write before the log.
 //   - SeenParts (First): enters each map of fields of a value once.
 //   - NodeAt: the smallest named node that spans a byte range.

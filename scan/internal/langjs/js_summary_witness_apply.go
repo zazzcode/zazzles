@@ -48,9 +48,6 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 	for i, p := range plan.params {
 		if nodes := call.ChildByFieldName("arguments"); nodes != nil && uint(i) < nodes.NamedChildCount() {
 			arg := nodes.NamedChild(uint(i))
-			if at, ok := f.logPlace(arg); ok {
-				child.nameLogPlace(p.node, at)
-			}
 			if arg.Kind() == "identifier" {
 				name := arg.Utf8Text(f.module.src)
 				if f.request != "" && name == f.request {

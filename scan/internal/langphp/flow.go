@@ -260,7 +260,11 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 			} else {
 				allStrings = false
 			}
-			value := f.eval(valueNode)
+			index := key
+			if pair.NamedChildCount() == 1 {
+				index = parse.LogIndex(pair)
+			}
+			value := phpPutField(f.eval(valueNode), index)
 			v = phpCombine(v, value)
 			if key != "" {
 				v.fields[key] = f.held(value, valueNode)
@@ -426,6 +430,7 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 			name := phpVarName(m, obj)
 			if base, ok := f.env[name]; ok {
 				f.markDirty(name)
+				v := phpPutField(v, phpLogKey(m, left))
 				updated := base
 				if key != "" {
 					part := f.held(v, left)
@@ -522,8 +527,12 @@ func (f *phpFlow) projectValue(v phpValue, key string, n *sitter.Node) phpValue 
 			return f.regexCapture(v, group, n)
 		}
 	}
+	name := key
+	if n.Kind() == "subscript_expression" {
+		name = phpLogKey(f.module, n)
+	}
 	if field, ok := v.fields[key]; ok {
-		return phpTransfer(field, f.module.evidence("field_projection", n))
+		return phpTakeField(phpTransfer(field, f.module.evidence("field_projection", n)), v, name)
 	}
 	if v.binding == "db_row" && v.table != "" {
 		column := key
@@ -536,7 +545,7 @@ func (f *phpFlow) projectValue(v phpValue, key string, n *sitter.Node) phpValue 
 		e := f.module.evidence("storage_source", n)
 		return phpValue{deps: []phpDep{{dep: analysis.Dependency{Source: e, StorageKey: "php-sql:" + v.table + "." + column, Transfers: append([]analysis.Evidence{}, v.evidence...)}, protection: "raw"}}}
 	}
-	v = phpTransfer(v, f.module.evidence("field_projection", n))
+	v = phpTakeField(phpTransfer(v, f.module.evidence("field_projection", n)), v, name)
 	v.deps = append([]phpDep{}, v.deps...)
 	for i := range v.deps {
 		if v.deps[i].key == "" {

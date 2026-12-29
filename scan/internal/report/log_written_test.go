@@ -33,8 +33,10 @@ var writtenPlaces = map[string]struct{ file, code, decided string }{
 }
 
 const (
-	writtenJS     = "function seal(r) { r.headers.authorization = 'x'; }\nfunction tidy(v) { if (v) v = 'x'; console.log(v); }\nfunction note(v) { console.log(v); return v; }\nfunction wipe({ headers }) { delete headers.authorization; }\n"
-	writtenPython = "def seal(r):\n    r.headers['Authorization'] = 'x'\n\ndef tidy(v):\n    if v:\n        v = 'x'\n    return v\n\ndef note(v):\n    log.info(v)\n    return v\n\ndef wipe(*, r):\n    del r.headers['Authorization']\n\n"
+	writtenJS = "function seal(r) { r.headers.authorization = 'x'; }\nfunction tidy(v) { if (v) v = 'x'; console.log(v); }\nfunction note(v) { console.log(v); return v; }\nfunction wipe({ headers }) { delete headers.authorization; }\n" +
+		"function hide(q) { for (const k of Object.keys(q)) { if (names.includes(k)) q[k] = 'x'; } }\nfunction weighed(q) { q.size = 2; }\nfunction strip({ req }) { delete req.headers.authorization; }\n"
+	writtenPython = "def seal(r):\n    r.headers['Authorization'] = 'x'\n\ndef tidy(v):\n    if v:\n        v = 'x'\n    return v\n\ndef note(v):\n    log.info(v)\n    return v\n\ndef wipe(*, r):\n    del r.headers['Authorization']\n\n" +
+		"def hide(q):\n    for k in q:\n        if k in names:\n            q[k] = 'x'\n\ndef weighed(q):\n    q['size'] = 2\n\ndef strip(ctx):\n    del ctx['req'].headers['Authorization']\n\n"
 )
 
 // writtenCases are bodies by language. In open a write to the name or field stands between the
@@ -44,6 +46,30 @@ var writtenCases = []struct {
 	open, decided map[string]string
 }{
 	{[]string{"JavaScript, known route", "JavaScript, unread package", "JavaScript, function that nobody calls", "TypeScript"}, map[string]string{
+		// Another name of the object.
+		"object, changed in a helper":      "const crate = { pass: req.headers.authorization, size: 1 };\nhide(crate);\nconsole.log(JSON.stringify(crate));",
+		"object, changed by a second name": "const crate = { pass: req.headers.authorization };\nconst c2 = crate;\nif (size) c2.pass = 'x';\nconsole.log(crate);",
+		"second name of a changed object":  "const crate = { pass: req.headers.authorization };\nconst c2 = crate;\nif (size) crate.pass = 'x';\nconsole.log(c2);",
+		"list, changed in a loop":          "const rows = [{ pass: req.headers.authorization }];\nfor (const r of rows) r.pass = 'x';\nconsole.log(rows);",
+		"list, changed in a function":      "const rows = [{ pass: req.headers.authorization }];\nrows.forEach((r) => { r[size.name] = 'x'; });\nconsole.log(rows);",
+		"list, function by its name":       "const rows = [{ pass: req.headers.authorization }];\nrows.forEach(hide);\nconsole.log(rows);",
+		"object in an object":              "const crate = { pass: req.headers.authorization };\nconst all = { crate };\ndelete all.crate.pass;\nconsole.log(crate.pass);",
+		"field that is added":              "const crate = {};\ncrate.pass = req.headers.authorization;\nhide(crate);\nconsole.log(crate.pass);",
+		// The request in an object.
+		"request in an object":                    "const ctx = { req, size };\ndelete ctx.req.headers.authorization;\nconsole.log(req.headers.authorization);",
+		"request in an argument":                  "strip({ req, size });\nconsole.log(req.headers.authorization);",
+		"request in an argument, function inside": "const s = ({ req: r }) => { delete r.headers.authorization; };\ns({ req });\nconsole.log(req.headers.authorization);",
+		"request from an unknown call":            "run(({ req: r }) => { delete r.headers.authorization; });\nconsole.log(req.headers.authorization);",
+		"helper in a function inside":             "crates.forEach(() => { wipe(req); });\nconsole.log(req.headers.authorization);",
+		// A function inside runs later than it stands.
+		"log in a function inside":        "let pass = req.headers.authorization;\nconst say = () => console.log(pass);\nif (size) pass = 'x';\nsay();",
+		"log in a function inside, field": "const say = () => console.log(req.headers.authorization);\ndelete req.headers.authorization;\nsay();",
+		"log that runs later":             "let pass = req.headers.authorization;\nsetImmediate(() => console.log(pass));\npass = 'x';",
+		"function called before its text": "cover();\nconsole.log(req.headers.authorization);\nfunction cover() { delete req.headers.authorization; }",
+		// Nothing uses the result.
+		"call under a condition":            "size && req.headers.delete('authorization');\nconsole.log(req.headers.authorization);",
+		"call in a choice":                  "size ? void req.headers.delete('authorization') : stop();\nconsole.log(req.headers.authorization);",
+		"call after a comma":                "stop(), req.headers.delete('authorization');\nconsole.log(req.headers.authorization);",
 		"branch":                            "let pass = req.headers.authorization;\nif (pass) pass = 'x';\nconsole.log(pass);",
 		"branch on another value":           "let pass = req.headers.cookie;\nif (req.ip) { pass = other; }\nconsole.log('p ' + pass);",
 		"loop":                              "let pass = req.headers.authorization;\nfor (const c of crates) { pass = c; }\nconsole.log(pass);",
@@ -91,6 +117,15 @@ var writtenCases = []struct {
 		"helper with more arguments":        "seal(req, 1);\nconsole.log(req.headers.authorization);",
 		"call on an object":                 "const crate = { pass: req.headers.authorization };\ncrate.clear();\nconsole.log(crate);",
 	}, map[string]string{
+		"other field, in a helper":              "const crate = { pass: req.headers.authorization };\nweighed(crate);\nconsole.log(crate);",
+		"other field, second name":              "const crate = { pass: req.headers.authorization };\nconst c2 = crate;\nc2.size = 2;\nconsole.log(crate);",
+		"other field, in a loop":                "const rows = [{ pass: req.headers.authorization }];\nfor (const r of rows) r.size = 2;\nconsole.log(rows);",
+		"copied out of the object before":       "const crate = { pass: req.headers.authorization };\nconst pass = crate.pass;\ncrate.pass = 'x';\nconsole.log(pass);",
+		"field of a new object":                 "const crate = { pass: req.headers.authorization };\nconst safe = { pass: crate.pass };\nsafe.pass = 'x';\nconsole.log(crate);",
+		"other part of a request in an object":  "run(({ body }) => { body.x = 1; });\nconst ctx = { req };\nctx.req.body.x = 1;\nconsole.log(req.headers.authorization);",
+		"function inside, no write":             "let pass = req.headers.authorization;\nconst say = () => console.log(pass);\nsay();",
+		"own object with headers":               "const options = { headers: {} };\noptions.headers.authorization = req.headers.authorization;\nconsole.log(req.headers.authorization);",
+		"call as a condition":                   "req.headers.accepts('x') && stop();\nconsole.log(req.headers.authorization);",
 		"no write":                              "const pass = req.headers.authorization;\nconsole.log(pass);",
 		"after the log":                         "let pass = req.headers.authorization;\nconsole.log(pass);\npass = 'x';",
 		"after the log, loop":                   "let pass = req.headers.authorization;\nfor (const c of crates) { console.log(pass); pass = 'x'; }",
@@ -136,6 +171,17 @@ var writtenCases = []struct {
 		"logged by right": "let pass = req.headers.authorization;\npass = note(pass);",
 	}},
 	{[]string{"Flask", "Django"}, map[string]string{
+		"mapping, changed in a helper":  "    crate = {'key': request.headers['Authorization'], 'size': 1}\n    hide(crate)\n    log.info(crate)",
+		"mapping, second name":          "    crate = {'key': request.headers['Authorization']}\n    c2 = crate\n    if size:\n        c2['key'] = 'x'\n    log.info(crate)",
+		"list, changed in a loop":       "    rows = [{'key': request.headers['Authorization']}]\n    for r in rows:\n        r['key'] = 'x'\n    log.info(rows)",
+		"request in an argument":        "    strip({'req': request})\n    log.info(request.headers['Authorization'])",
+		"name in a condition":           "    if (every := request.headers):\n        every['Authorization'] = 'x'\n    log.info(request.headers['Authorization'])",
+		"log in a function inside":      "    key = request.headers['Authorization']\n    def say():\n        log.info(key)\n    if size:\n        key = 'x'\n    say()",
+		"log in a lambda":               "    say = lambda: log.info(request.headers['Authorization'])\n    del request.headers['Authorization']\n    say()",
+		"log in a function given away":  "    def say():\n        log.info(request.headers['Authorization'])\n    run(say)\n    del request.headers['Authorization']",
+		"call under a condition":        "    size and request.headers.pop('Authorization')\n    log.info(request.headers['Authorization'])",
+		"case with a rest":              "    key = request.headers['Authorization']\n    match size:\n        case [_, *key]:\n            pass\n    log.info(key)",
+		"case with a type":              "    key = request.headers['Authorization']\n    match size:\n        case str() as key:\n            pass\n    log.info(key)",
 		"branch":                        "    key = request.headers['Authorization']\n    if key:\n        key = 'x'\n    log.info(key)",
 		"branch, not None":              "    key = request.headers.get('Cookie')\n    if key is not None:\n        key = '-'\n    log.info('k %s', key)",
 		"loop":                          "    key = request.headers['Authorization']\n    for crate in crates:\n        key = crate\n    log.info(key)",
@@ -177,33 +223,40 @@ var writtenCases = []struct {
 		"call for the key":              "    crate = {'key': request.headers['Authorization']}\n    crate.pop('key', None)\n    log.info(crate)",
 		"call on a mapping":             "    crate = {'key': request.headers['Authorization']}\n    crate.update(key='x')\n    log.info(crate)",
 	}, map[string]string{
-		"no write":                      "    key = request.headers['Authorization']\n    log.info(key)",
-		"after the log":                 "    key = request.headers['Authorization']\n    log.info(key)\n    key = 'x'",
-		"after the log, loop":           "    key = request.headers['Authorization']\n    for crate in crates:\n        log.info(key)\n        key = 'x'",
-		"field, after the log":          "    log.info(request.headers['Authorization'])\n    del request.headers['Authorization']",
-		"copy is written":               "    key = request.headers['Authorization']\n    part = key\n    if part:\n        part = 'x'\n    log.info(key)",
-		"copied before":                 "    key = request.headers['Authorization']\n    raw = key\n    if key:\n        key = 'x'\n    log.info(raw)",
-		"local of an inner one":         "    key = request.headers['Authorization']\n    def other():\n        key = 'a'\n        return key\n    other()\n    log.info(key)",
-		"comprehension":                 "    key = request.headers['Authorization']\n    sizes = [key for key in crates]\n    log.info(key)",
-		"other field":                   "    request.headers['Host'] = 'x'\n    log.info(request.headers['Authorization'])",
-		"other field by a call":         "    request.headers.pop('Host')\n    log.info(request.headers['Authorization'])",
-		"other key of a mapping":        "    crate = {'key': request.headers['Authorization']}\n    crate['size'] = 1\n    log.info(crate['key'])",
-		"addition":                      "    line = 'k '\n    line += request.headers['Authorization']\n    line += '.'\n    log.info(line)",
-		"logged by right":               "    key = request.headers['Authorization']\n    key = note(key)",
-		"computed key of another part":  "    request.form[size.lower()] = 'x'\n    log.info(request.headers['Authorization'])",
-		"used as a key":                 "    key = request.headers['Authorization']\n    seen[key] = 1\n    log.info(key)",
-		"before the skipped part":       "    key = request.headers['Authorization']\n    log.info(key)\n    for z in crates:\n        pass\n    else:\n        key = 'x'",
-		"other name in an else":         "    key = request.headers['Authorization']\n    for z in crates:\n        pass\n    else:\n        other = 'x'\n    log.info(key)",
-		"other name in an except group": "    key = request.headers['Authorization']\n    try:\n        weigh()\n    except* ValueError:\n        other = 'x'\n    log.info(key)",
-		"set after a skipped part":      "    for z in crates:\n        pass\n    else:\n        key = 'a'\n    key = request.headers['Authorization']\n    log.info(key)",
-		"name of a class":               "    key = request.headers['Authorization']\n    class Crate:\n        key = 'x'\n    log.info(key)",
-		"other part under another name": "    r = request\n    r.form['key'] = 'x'\n    log.info(request.headers['Authorization'])",
-		"name in a mapping":             "    key = request.headers['Authorization']\n    crate = {'key': key}\n    crate['key'] = 'x'\n    log.info(key)",
-		"call for another key":          "    crate = {'key': request.headers['Authorization']}\n    crate.pop('size')\n    log.info(crate['key'])",
-		"call that adds":                "    crate = [request.headers['Authorization']]\n    crate.append('x')\n    log.info(crate)",
-		"call on a text":                "    key = request.headers['Authorization']\n    key.strip()\n    log.info(key)",
+		"other key, in a helper":         "    crate = {'key': request.headers['Authorization']}\n    weighed(crate)\n    log.info(crate)",
+		"other key, in a loop":           "    rows = [{'key': request.headers['Authorization']}]\n    for r in rows:\n        r['size'] = 2\n    log.info(rows)",
+		"copied out of a mapping":        "    crate = {'key': request.headers['Authorization']}\n    key = crate['key']\n    crate['key'] = 'x'\n    log.info(key)",
+		"function inside, called before": "    key = request.headers['Authorization']\n    def say():\n        log.info(key)\n    say()\n    key = 'x'",
+		"loop over a call":               "    crate = {'key': request.headers['Authorization']}\n    for k in crate.keys():\n        pass\n    log.info(crate)",
+		"no write":                       "    key = request.headers['Authorization']\n    log.info(key)",
+		"after the log":                  "    key = request.headers['Authorization']\n    log.info(key)\n    key = 'x'",
+		"after the log, loop":            "    key = request.headers['Authorization']\n    for crate in crates:\n        log.info(key)\n        key = 'x'",
+		"field, after the log":           "    log.info(request.headers['Authorization'])\n    del request.headers['Authorization']",
+		"copy is written":                "    key = request.headers['Authorization']\n    part = key\n    if part:\n        part = 'x'\n    log.info(key)",
+		"copied before":                  "    key = request.headers['Authorization']\n    raw = key\n    if key:\n        key = 'x'\n    log.info(raw)",
+		"local of an inner one":          "    key = request.headers['Authorization']\n    def other():\n        key = 'a'\n        return key\n    other()\n    log.info(key)",
+		"comprehension":                  "    key = request.headers['Authorization']\n    sizes = [key for key in crates]\n    log.info(key)",
+		"other field":                    "    request.headers['Host'] = 'x'\n    log.info(request.headers['Authorization'])",
+		"other field by a call":          "    request.headers.pop('Host')\n    log.info(request.headers['Authorization'])",
+		"other key of a mapping":         "    crate = {'key': request.headers['Authorization']}\n    crate['size'] = 1\n    log.info(crate['key'])",
+		"addition":                       "    line = 'k '\n    line += request.headers['Authorization']\n    line += '.'\n    log.info(line)",
+		"logged by right":                "    key = request.headers['Authorization']\n    key = note(key)",
+		"computed key of another part":   "    request.form[size.lower()] = 'x'\n    log.info(request.headers['Authorization'])",
+		"used as a key":                  "    key = request.headers['Authorization']\n    seen[key] = 1\n    log.info(key)",
+		"before the skipped part":        "    key = request.headers['Authorization']\n    log.info(key)\n    for z in crates:\n        pass\n    else:\n        key = 'x'",
+		"other name in an else":          "    key = request.headers['Authorization']\n    for z in crates:\n        pass\n    else:\n        other = 'x'\n    log.info(key)",
+		"other name in an except group":  "    key = request.headers['Authorization']\n    try:\n        weigh()\n    except* ValueError:\n        other = 'x'\n    log.info(key)",
+		"set after a skipped part":       "    for z in crates:\n        pass\n    else:\n        key = 'a'\n    key = request.headers['Authorization']\n    log.info(key)",
+		"name of a class":                "    key = request.headers['Authorization']\n    class Crate:\n        key = 'x'\n    log.info(key)",
+		"other part under another name":  "    r = request\n    r.form['key'] = 'x'\n    log.info(request.headers['Authorization'])",
+		"name in a mapping":              "    key = request.headers['Authorization']\n    crate = {'key': key}\n    crate['key'] = 'x'\n    log.info(key)",
+		"call for another key":           "    crate = {'key': request.headers['Authorization']}\n    crate.pop('size')\n    log.info(crate['key'])",
+		"call that adds":                 "    crate = [request.headers['Authorization']]\n    crate.append('x')\n    log.info(crate)",
+		"call on a text":                 "    key = request.headers['Authorization']\n    key.strip()\n    log.info(key)",
 	}},
 	{[]string{"PHP page"}, map[string]string{
+		"closure that logs":          "$key = $_SERVER['HTTP_AUTHORIZATION'];\n$say = function () use (&$key) { error_log($key); };\nif ($size) $key = 'x';\n$say();",
+		"reference of a closure":     "$crate = ['key' => $_SERVER['HTTP_AUTHORIZATION']];\n$hide = function (&$c) { $c['key'] = 'x'; };\n$hide($crate);\nerror_log(implode($crate));",
 		"branch":                     "$key = $_SERVER['HTTP_AUTHORIZATION'];\nif ($key) { $key = 'x'; }\nerror_log($key);",
 		"loop":                       "$key = $_SERVER['HTTP_COOKIE'];\nforeach ($crates as $c) { $key = $c; }\nerror_log('k ' . $key);",
 		"loop over the name":         "$key = $_SERVER['HTTP_AUTHORIZATION'];\nforeach ($crates as $key) { }\nerror_log($key);",
@@ -233,6 +286,7 @@ var writtenCases = []struct {
 		"closure, before":            "$key = '';\n$seal = function () use (&$key) { $key = 'x'; };\n$key = $_SERVER['HTTP_AUTHORIZATION'];\n$seal();\nerror_log($key);",
 		"skipped part of a function": "wipe();\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
 	}, map[string]string{
+		"other element, in a closure":  "$crate = ['key' => $_SERVER['HTTP_AUTHORIZATION']];\n$weighed = function (&$c) { $c['size'] = 2; };\n$weighed($crate);\nerror_log(implode($crate));",
 		"no write":                     "$key = $_SERVER['HTTP_AUTHORIZATION'];\nerror_log($key);",
 		"after the log":                "$key = $_SERVER['HTTP_AUTHORIZATION'];\nerror_log($key);\n$key = 'x';",
 		"after the log, loop":          "$key = $_SERVER['HTTP_AUTHORIZATION'];\nforeach ($crates as $c) { error_log($key); $key = 'x'; }",
@@ -252,6 +306,10 @@ var writtenCases = []struct {
 		"element that is added":        "$crate = ['key' => $_SERVER['HTTP_AUTHORIZATION']];\n$crate[] = 'x';\nerror_log($crate['key']);",
 	}},
 	{[]string{"Symfony"}, map[string]string{
+		"call under a condition":  "$size && $request->headers->remove('Authorization');\n$this->log->info($request->headers->get('Authorization'));",
+		"call with and":           "$size and $request->headers->remove('Authorization');\n$this->log->info($request->headers->get('Authorization'));",
+		"call without a warning":  "@$request->headers->remove('Authorization');\n$this->log->info($request->headers->get('Authorization'));",
+		"request in an array":     "$ctx = ['req' => $request];\n$ctx['req']->headers->remove('Authorization');\n$this->log->info($request->headers->get('Authorization'));",
 		"branch":                  "$key = $request->headers->get('Authorization');\nif ($key) { $key = 'x'; }\n$this->log->info($key);",
 		"field by a call":         "$request->headers->set('Authorization', 'x');\n$this->log->info($request->headers->get('Authorization'));",
 		"removed":                 "if ($size) $request->headers->remove('Cookie');\n$this->log->info($request->headers->get('Cookie'));",
@@ -334,6 +392,17 @@ func TestLogWriteIntoAValueThatHoldsItself(t *testing.T) {
 		at := writtenPlaces[place]
 		if got := writtenStatuses(t, at.file, strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{"needs_review"}) {
 			t.Errorf("%s: %v, want needs_review", place, got)
+		}
+	}
+}
+
+// A function that leads to more writes than the reader looks at can write to any field.
+func TestLogAfterMoreWritesThanTheReaderLooksAt(t *testing.T) {
+	at := writtenPlaces["JavaScript, known route"]
+	for want, writes := range map[string]int{"confirmed_data_exposure": 1000, "needs_review": 5000} {
+		body := "const crate = {};\ncrates.forEach(() => {\n" + strings.Repeat("crate.size = 1;\n", writes) + "});\nconsole.log(req.headers.authorization);"
+		if got := writtenStatuses(t, at.file, strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{want}) {
+			t.Errorf("%d writes: %v, want %s", writes, got, want)
 		}
 	}
 }

@@ -42,11 +42,13 @@ type Dependency struct {
 	Transforms []ValueTransform `json:"transforms,omitempty"`
 }
 
-// Holder says whether the reader met a write to the name or field that holds a value. From is
-// where the value came from.
+// Holder is a name, field or expression that holds a value, and From where the value came from.
+// Written says that the reader met a write to it. In is the field of the object that the value
+// stands in, when it stands in one, and Key the name of such a field, "" when that is not known.
 type Holder struct {
-	Written bool
-	From    *Holder
+	Written  bool
+	From, In *Holder
+	Key      string
 }
 
 // ValueTransform is one exactly stated transform on a dependency chain. For

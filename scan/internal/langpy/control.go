@@ -105,9 +105,10 @@ func (f *pythonFlow) readStmt(n *sitter.Node) bool {
 	case "function_definition":
 		f.readHeader(n)
 		made := f.clone()
-		closure := map[string]pythonValue{}
+		closure, own := map[string]pythonValue{}, pyLogSyntax{f.set, f.module}.Scope(n).Names
 		for k, v := range f.env {
-			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
+			_, local := own[k]
+			closure[k] = pyCaptured(v, local, f.module.evidence("closure_capture", n))
 		}
 		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, made: made}}
 		f.readRest(since, nil, n)

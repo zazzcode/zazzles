@@ -439,7 +439,7 @@ func phpMergeDeps(a, b []phpDep) []phpDep {
 				out[i].numeric = ""
 			}
 			// One value without a write before the log is enough for a log record.
-			if h := out[i].dep.Held; h != nil && h.Written {
+			if parse.IsWritten(out[i].dep.Held) {
 				out[i].dep.Held = d.dep.Held
 			}
 			continue

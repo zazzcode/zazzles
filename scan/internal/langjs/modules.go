@@ -107,6 +107,7 @@ type sourceModule struct {
 }
 
 type moduleSet struct {
+	logLists parse.LogLists // the writes in each function (log_writes.go)
 	// These find the pages of render calls, by package (page_templates.go).
 	pages        *parse.PageTemplates
 	pageSets     parse.PageSets[value]

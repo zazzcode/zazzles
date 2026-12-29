@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 func (f *flow) eval(n *sitter.Node) value {
@@ -76,7 +77,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		if f.parts[n.Utf8Text(src)] != "" && f.nodeFieldAvailable(n) {
 			source := f.module.evidence("input_source", n)
 			f.rememberInput(source)
-			return value{deps: []analysis.Dependency{{Source: source, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}}}
+			return value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
 		}
 		return value{configuration: f.configurationRead(f.module, n, 0), outboundLiterals: f.outboundLiteral(f.module, n),
 			gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: "+n.Utf8Text(src), n)}, routeResponse: f.responseName(n.Utf8Text(src))}
@@ -94,7 +95,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			}
 			source := f.module.evidence("input_source", sourceNode)
 			f.rememberInput(source)
-			v := value{deps: []analysis.Dependency{{Source: source, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}}}
+			v := value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
 			// A length read directly on the field is a derived fact, not its content.
 			if obj, prop := n.ChildByFieldName("object"), n.ChildByFieldName("property"); n.Kind() == "member_expression" && obj != nil && prop != nil &&
 				prop.Utf8Text(src) == "length" && obj.StartByte() == sourceNode.StartByte() && obj.EndByte() == sourceNode.EndByte() {
@@ -133,6 +134,11 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		v.deps = fieldDeps(v.deps, segment)
 		v.disclosureRows = f.disclosureProperty(n, base.disclosureRows)
 		v = f.transfer(v, "property_read", n)
+		field := segment
+		if n.Kind() == "subscript_expression" {
+			field = (logSyntax{f.set, f.module}).key(n)
+		}
+		v = takeLogField(v, base, field)
 		v.configuration = f.configurationProjection(n, base, segment)
 		v.outboundLiterals = nil
 		v.configuredURL = false
@@ -142,7 +148,6 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		f.pollutionAssignment(n, left)
 		v := f.transfer(f.eval(n.ChildByFieldName("right")), "assignment", n)
 		f.afterLogWrite(n, v)
-		f.leadLogPlace(left, n.ChildByFieldName("right"))
 		if f.client != nil {
 			text := left.Utf8Text(f.module.src)
 			if (text == "window.location" || text == "window.location.href" || text == "location.href") && browserGlobal(f.module, n, strings.Split(text, ".")[0]) && !bindingReassigned(f.module, strings.Split(text, ".")[0]) {
@@ -211,7 +216,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			p := n.NamedChild(i)
 			key, child := p.ChildByFieldName("key"), p.ChildByFieldName("value")
 			if key != nil && child != nil {
-				field := f.eval(p)
+				field := putLogField(f.eval(p), (logSyntax{f.set, f.module}).property(p))
 				part := field
 				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, disclosureKey(key, src))
 				v = combine(v, part)
@@ -221,11 +226,11 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			} else if p.Kind() == "method_definition" && f.outside != nil {
 				f.enterClosure(p, value{})
 			} else if p.Kind() == "shorthand_property_identifier" {
-				field := f.eval(p)
+				field := putLogField(f.eval(p), p.Utf8Text(src))
 				part := field
 				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, p.Utf8Text(src))
 				v = combine(v, part)
-				v.fields[p.Utf8Text(src)] = heldApart(field)
+				v.fields[p.Utf8Text(src)] = field
 			} else if p.Kind() == "spread_element" && p.NamedChildCount() == 1 {
 				spread = f.eval(p.NamedChild(0))
 				if f.web != nil {
@@ -374,7 +379,11 @@ func isRequestField(n *sitter.Node, src []byte, req string) bool {
 func (f *flow) children(n *sitter.Node) value {
 	v := value{}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		v = combine(v, f.eval(n.NamedChild(i)))
+		child := f.eval(n.NamedChild(i))
+		if n.Kind() == "array" {
+			child = putLogField(child, parse.LogIndex(n.NamedChild(i)))
+		}
+		v = combine(v, child)
 	}
 	return v
 }

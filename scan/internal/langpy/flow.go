@@ -253,6 +253,9 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	f.context = append(f.context, r.provenance...)
 	f.parameters(r.fn)
+	if r.function != nil {
+		f.aroundLogs(r.fn)
+	}
 	f.noteReads(r.fn)
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
 	if body := r.fn.ChildByFieldName("body"); r.fn.Kind() == "lambda" {

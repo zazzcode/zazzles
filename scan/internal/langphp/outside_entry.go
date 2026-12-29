@@ -72,6 +72,9 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 			f.invocation.Inputs = append(f.invocation.Inputs, parse.HTTPInput(v.deps[0].container, name, v.deps[0].dep.Source))
 		}
 	}
+	if entry.Function != nil && phpIsClosure(h.fn) {
+		f.aroundLogs(h.fn)
+	}
 	if body := phpField(h.fn, "body"); h.fn.Kind() == "arrow_function" {
 		f.returnedHTML(body, f.eval(body))
 	} else {
@@ -342,6 +345,7 @@ func (f *phpFlow) closure(n *sitter.Node) phpValue {
 	if f.set.handlers[key] {
 		return phpValue{}
 	}
+	defer f.logWrites.Ahead(f.logWriteList, n.EndByte(), f.logNameIn(n))()
 	return f.evalChildren(n)
 }
 

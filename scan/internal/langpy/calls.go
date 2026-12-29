@@ -361,7 +361,6 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 		if f.budget != nil && (f.depth >= 3 || *calls >= limit) {
 			f.budget.leaveOut(f.module, call, f.budget.functionLimit())
 		}
-		f.noteLogWritesOf(callable, values, call)
 		if f.closedSummaryCall(call, callable, values) {
 			return pythonValue{}
 		}
@@ -423,7 +422,6 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 		p := params.NamedChild(i)
 		if strings.Contains(p.Kind(), "splat") || strings.Contains(pyText(m, p), "*") {
 			f.configuredUnfollowed(call, values, named)
-			f.noteLogWritesOf(callable, values, call)
 			v := pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_parameter_unresolved", Detail: "variadic helper binding is not modeled", At: parse.Span(m.file, p)}}}
 			for _, arg := range values {
 				v = pyCombine(v, arg)

@@ -238,26 +238,29 @@ func (f *flow) assignLocalField(left *sitter.Node, v value) bool {
 	if !ok || base.model != "" || base.domNode || f.client != nil {
 		return false
 	}
-	f.env[name] = withField(base, path, v)
+	f.env[name], _ = withField(base, path, v)
 	return true
 }
 
-func withField(base value, path []string, v value) value {
+// withField is base with v at the path, and v as it stands in base.
+func withField(base value, path []string, v value) (out, put value) {
 	fields := map[string]value{}
 	for k, old := range base.fields {
 		fields[k] = old
 	}
-	child := v
-	if len(path) > 1 {
-		child = withField(fields[path[0]], path[1:], v)
+	key := strings.TrimSuffix(path[0], "[]")
+	child := putLogField(v, key)
+	if v = child; len(path) > 1 {
+		child, v = withField(fields[path[0]], path[1:], v)
+		v = putLogField(v, key)
 	}
 	if fieldTree(child, maxFieldTree) >= maxFieldTree {
 		child.fields = nil // its sources stay in child.deps
 	}
 	fields[path[0]] = child
-	out := combine(base, v)
+	out = combine(base, v)
 	out.fields = fields
-	return out
+	return out, v
 }
 
 // maxFieldTree bounds the values below one field. A read of an unknown field gives the whole

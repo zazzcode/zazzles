@@ -154,7 +154,11 @@ func pyProtect(v pythonValue, p string) pythonValue {
 func (f *pythonFlow) evalChildren(n *sitter.Node) pythonValue {
 	var v pythonValue
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		v = pyCombine(v, f.eval(n.NamedChild(i)))
+		child := f.eval(n.NamedChild(i))
+		if n.Kind() == "list" || n.Kind() == "tuple" {
+			child = pyPutField(child, parse.LogIndex(n.NamedChild(i)))
+		}
+		v = pyCombine(v, child)
 	}
 	return v
 }
@@ -268,6 +272,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	case "attribute", "subscript":
 		return f.project(n)
 	case "lambda":
+		defer f.logWrites.Ahead(f.logWriteList, n.EndByte(), f.logName)()
 		if !f.alone {
 			return f.evalChildren(n)
 		}
@@ -330,7 +335,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			} else if !ok {
 				f.readHere(pair.ChildByFieldName("key"))
 			}
-			value := f.eval(pair.ChildByFieldName("value"))
+			value := pyPutField(f.eval(pair.ChildByFieldName("value")), key)
 			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
 				// In a long table one more constant only adds the place where it stands.
 				constants = append(constants, value.evidence...)
@@ -560,14 +565,18 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 	return f.projectValue(v, key, n)
 }
 func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pythonValue {
+	name := key
+	if n.Kind() == "subscript" {
+		name = pyLogKey(f.module, n)
+	}
 	if field, ok := v.fields[key]; ok {
-		return pyTransfer(field, f.module.evidence("field_projection", n))
+		return pyTakeField(pyTransfer(field, f.module.evidence("field_projection", n)), v, name)
 	}
 	if v.binding == "db_row" && v.table != "" {
 		e := f.module.evidence("storage_source", n)
 		return pythonValue{deps: []pythonDep{{dep: analysis.Dependency{Source: e, StorageKey: "python-sql:" + v.table + "." + key, Transfers: append([]analysis.Evidence{}, v.evidence...)}, protection: "raw"}}}
 	}
-	v = pyTransfer(v, f.module.evidence("field_projection", n))
+	v = pyTakeField(pyTransfer(v, f.module.evidence("field_projection", n)), v, name)
 	if len(v.configuration) > 0 {
 		e := f.module.evidence("configuration_projection", n)
 		if v.fields != nil && key != "" {

@@ -45,7 +45,9 @@ func (f *flow) enterClosureAs(fn *sitter.Node, from value, errorFirst bool) {
 	if errorFirst {
 		child.withoutError(fn)
 	}
+	back := f.aheadOfLogs(fn.EndByte())
 	child.statements(body)
+	back()
 	f.uses = append(f.uses, child.uses...)
 	if x.ownRoot(f, fn) {
 		f.uses = append(f.uses, x.readOwnRoot(f, fn, from)...)
@@ -80,7 +82,9 @@ func (x *rootSearch) readOwnRoot(f *flow, fn *sitter.Node, from value) []analysi
 	// The limits of the entry are not those of the root.
 	child.gaps = append(slices.DeleteFunc(slices.Clone(f.gaps), func(g analysis.Gap) bool { return slices.Contains(f.entry.Gaps, g) || aroundGap(g) }), gaps...)
 	x.bind(&child, fn, from)
+	back := f.aheadOfLogs(fn.EndByte())
 	child.statements(fn.ChildByFieldName("body"))
+	back()
 	own := child.entry.ID
 	return slices.DeleteFunc(child.uses, func(u analysis.CandidateUse) bool {
 		return u.EntryID == own && !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool {
@@ -120,7 +124,9 @@ func (f *flow) enterHanded(call *sitter.Node, ref originRef, from value, errorFi
 	if errorFirst {
 		child.withoutError(ref.n)
 	}
+	back := f.aheadOfLogs(0)
 	child.statements(body)
+	back()
 	f.uses = append(f.uses, child.uses...)
 }
 

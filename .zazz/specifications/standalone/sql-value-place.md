@@ -19,6 +19,7 @@ Offline at `fb85dfe7b` the scanner states these places:
 | One branch builds the text with the value outside quotes, the later one inside. PHP, Python, JavaScript | inside a single-quoted literal | one path is outside quotes |
 | `/* don't cache */` stands before an unquoted value. PHP, Python, JavaScript | inside a single-quoted literal | outside quotes |
 | PHP: `$q = str_replace("'", "", $q)` after the text is built | inside a single-quoted literal | the quotes are gone |
+| `sql.add("SELECT … WHERE street = '" + v)`, then `sql.add("' ORDER BY " + s)`. All four languages, second call | inside a single-quoted literal | outside quotes |
 | PHP: `"SELECT a FROM shops WHERE city = \"$v\""` | three values, all outside quotes | one value inside double quotes |
 
 Causes: the readers follow a text through several steps and keep the last assignment in source order, or the older text when a later step is not read. The shared
@@ -57,11 +58,17 @@ in the text as written. What the value contains is not part of the statement, as
 
 All four conditions hold:
 
-1. **One expression.** The text is the argument of the call itself, or the only assignment of a variable that is local to the function that makes the
-   call. The function names this variable exactly twice: in the assignment and in the call. A third mention of any kind gives no place, also a
-   declaration without a value or a line that prints it. The top level of a script counts as a function.
-2. **Literals and one value.** The expression is a concatenation or an interpolation (template string, f-string, PHP string or heredoc) of string
-   literals and exactly one value. Two values, a format call, a join, a conditional or any other expression as the text give no place.
+1. **One expression.** The text is one of these two, and nothing else:
+   - the SQL text argument of the call itself, written there. An argument inside another call, such as `run(text("…"))`, does not count;
+   - the only assignment of a local variable of the function or method that makes the call. The variable is named exactly twice in that function, in
+     the assignment and in the call. Names in functions nested in it count. A third mention of any kind gives no place, also a declaration
+     without a value or a line that prints it.
+
+   A variable at the top level of a script or module gives no place, because code in another file can change it. Only the argument itself counts there.
+2. **A whole statement with one value.** The text is a statement, not a fragment, by the shared statement test (`SQLStatementText`, class
+   `statement`). The expression is a concatenation or an interpolation (template string, f-string, PHP string or heredoc) of string
+   literals and exactly one value. Two values, a format call, a join, a conditional, a tagged template or
+   any other expression as the text give no place.
 3. **Literal text before the value,** with the escapes of the programming language decoded.
 4. **A reading that databases share.** The text before the value has only these forms that touch quotes:
    - `'`, `"` or a backquote opens, the same character closes, and a doubled one inside is one character;
@@ -72,8 +79,8 @@ All four conditions hold:
 
 The text after the value cannot change its place and is not read for it.
 
-PHP can write a local variable without naming it: `include` and `require`, `extract`, `parse_str` and `$$name`. One of these in the same function gives
-no place when the text comes from a variable.
+Some code writes a local variable without naming it: `include`, `require`, `extract`, `parse_str`, `eval` and `$$name` in PHP, and `eval` in JavaScript.
+One of these in the same function gives no place when the text comes from a variable.
 
 The four labels stay: `outside quotes`, `inside a single-quoted literal`, `inside double quotes`, `inside backquotes`.
 
@@ -97,8 +104,15 @@ stay. The evidence version stays, because no fact, field or meaning is new and t
 
 **Gaps.** A missing place adds no gap. Today the Java reader adds `work_limit` when the place is refused, and that would bar Protected.
 
-**Languages.** Shared code has no conditional on a language. The unnamed writes of PHP are a matter of its syntax and stay in its reader, which
-then hands over nothing, as every reader does when condition 1 fails.
+**Languages.** Shared code has no conditional on a language. Which code writes a variable without naming it is a matter of the syntax of PHP and
+JavaScript. It stays in their readers, which then hand over nothing, as every reader does when condition 1 fails.
+
+**Saved reports.** [Scan design](../../standards/scan-design.md) asks that the change regenerates what it changes.
+
+- Pinned captures with a place today: `strategy-capture`, `data-exposure` and `registrations` in `scan/cli/testdata`, and `string-flow` in
+  `scan/internal/langjs/testdata`. The builder compares each and regenerates only those that differ, after the owner agrees.
+- Published reports with a place today: juice-shop, vulnapp-python and capital. The lead regenerates those that differ, not the builder, who does not
+  open that folder. A judged scan of capital is then part of criterion 4.
 
 ## Out of scope
 
@@ -126,17 +140,21 @@ Other names and tables than the samples. Every shape in PHP, Python and JavaScri
 | Text changed by a call, by reference or through an alias; printed before the call; a list that is changed and joined | no place |
 | Variable of the module that another handler changes; destructuring assignment to the variable | no place |
 | Text from a constant, a helper or another file; format call (`%`, `.format`, `sprintf`, `String.format`) | no place |
+| Two calls that each add a part of the statement, the second part starts with a closing quote | no place for the second |
+| Tagged template (JavaScript); text inside a wrapper call | no place |
 | Two values, also when a helper returns the first with its closing quote | no place |
-| PHP: `include`, `extract` or `$$name` in the function, text in a variable | no place |
+| PHP: `include`, `extract`, `eval` or `$$name` in the function, text in a variable; JavaScript: `eval` | no place |
+| Text in a variable at the top level: another file changes it through `$GLOBALS`, or an including file sets it first | no place |
+| The variable is changed in a nested function | no place |
 | `/* don't cache */`, or `-- don't cache` with a line end, then an unquoted value | `outside quotes` |
 | `#`, `[owner's name]`, `/*!`, nested comment, `--` without a space, dollar quote, `q'`, value in a comment, before the value | no place |
 | The same forms after the value | the true label |
 | PHP `\"$v\"`, and `\n` before the value | `inside double quotes`, and the true label |
 | Python `{v!r}` outside quotes | `outside quotes`: the value is the result of the conversion |
-| **Must have the true place:** concatenation, template string, f-string, PHP interpolation and heredoc, as the argument and through one local variable, with the value in each of the four places | the true label |
+| **Must have the true place:** concatenation, template string, f-string, PHP interpolation and heredoc, as the argument, also at the top level, and through one local variable of a function, with the value in each of the four places | the true label |
 | Java: `[` before the value | no place, and no new gap |
 
-Existing tests stay. The builder lists each pinned test or golden that must change, with its difference. The owner agrees before it is
+Existing tests stay. `TestJavaSQLTextLimits` pins the gap that goes away. The builder lists each pinned test or golden that must change, with its difference. The owner agrees before it is
 refreshed ([rule](../../standards/testing.md#protect-existing-tests-during-a-repair)).
 
 ## Acceptance
@@ -144,7 +162,7 @@ refreshed ([rule](../../standards/testing.md#protect-existing-tests-during-a-rep
 The eight samples are juice-shop, oss-oopssec-store, dvwa, vuln-symfony, vuln-nextjs, ThreatByte, vulnapp-python and
 vuln-django-play-plus, at the revisions of [the comparison](../../../docs/scan/scanner-comparison.md). The last one is scanned from its source export.
 
-1. The rows above pass, and the four rows of the problem table fail before the change. `go test ./scan/...` passes.
+1. The rows above pass, and the five rows of the problem table fail before the change. `go test ./scan/...` passes.
 2. Offline on the eight samples: number, order, ids, gaps and blockers of all records are equal to the base. Only `statement_shape` differs. Each place that
    is lost or changed is listed with the condition that caused it.
 3. A judged probe, before and after, three spellings each: every weak shape above, an escaped value outside quotes that loses its place because of a
@@ -162,9 +180,10 @@ Builders and reviewers do not open answer keys, `.zazz/evaluation/`, `docs/sampl
 
 ## Risks
 
-- Many true places are lost: every text with several values or from more than one step. In the fresh run of the eight samples 15 of the 53 records
+- Many true places are lost: every text with several values, from more than one step, or in a variable at the top level, which is common in PHP pages. In the fresh run of the eight samples 15 of the 53 records
   with a place have several values. How many more lose it by condition 1 is not known before criterion 2.
 - PHP is the weak point, because its answers for an escaped value outside quotes depend on the place most. Criterion 3 measures it.
+- A call that receives a whole statement is taken to receive it from its start. A program that sends an open quote in an earlier call is read wrongly.
 - A database can read a listed form in its own way. Then the label is wrong for that database only.
 
 ## Dropped

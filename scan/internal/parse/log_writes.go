@@ -15,7 +15,8 @@ import (
 //
 // A reader only reports what it meets: HoldValue when a step gives a value to another name or
 // expression, OverwriteValue for each value of a name that the code writes to, and
-// LogWrites.Field for a field. LogWrites.Between gives the answer for a record.
+// LogWrites.Field for a field. LogWriteList (log_write_list.go) gives it the writes in the parts
+// of the code that it does not walk through. LogWrites.Between gives the answer for a record.
 
 // logWritten says why a record is open after a write.
 const logWritten = "the code writes to the name or field that holds this value before the log, so another value can be logged"
@@ -74,37 +75,87 @@ type LogPlace struct{ Container, Key string }
 // LogWrites are the writes that the reader met in the code of one entry so far: the fields of the
 // request, and the names that a function inside another one writes to.
 type LogWrites struct {
+	unread unreadLogWrites
 	places map[LogPlace]bool
 	inside map[string]bool
+	any    map[analysis.Span]bool // by the parameter, or without a place for the request of the entry
 }
 
-// LogValue is one value of the request, and the place that it comes from.
+// LogValue is one value of the request, and the place that it comes from. Within says that it is
+// some part of that place that has no name here.
 type LogValue struct {
 	At     LogPlace
 	Source analysis.Span
+	Within bool
 }
 
 // Field notes a write to a field. object holds the values that the object has, and target those
-// that a read of the field gives. name is the field, or "" when the code computes it. known
-// says that the reader saw the object being built with this field. Field returns the sources of
-// the values that the object itself holds there, for OverwriteValue.
-func (w *LogWrites) Field(object, target []LogValue, name string, known bool) []analysis.Span {
-	var held []analysis.Span
+// that a read of the field gives. name is the field, or "" when it is not a fixed text: then any
+// field can be meant. known says that the reader saw the object being built with this field, or
+// with any field when there is no name.
+// Field returns the values that the object itself holds there, for OverwriteValue.
+func (w *LogWrites) Field(object, target []LogValue, name string, known bool) []LogValue {
+	var held []LogValue
 	for _, v := range object {
 		switch {
-		case v.At.Key == "":
+		case v.At == LogPlace{} && name == "" && !known:
+			if !v.Within {
+				w.anyOf(v.Source)
+			}
+		case v.At == LogPlace{} && name != "": // the whole request
+			w.add(LogPlace{Container: name})
+		case v.At.Key == "" && v.At.Container != "":
 			w.add(LogPlace{v.At.Container, name})
 		case name == "" || slices.ContainsFunc(target, func(t LogValue) bool { return t.Source == v.Source && (known || t.At == v.At) }):
-			held = append(held, v.Source)
+			held = append(held, v)
 		}
 	}
 	for _, t := range target {
 		// A read that gives what the object is selects no field.
-		if !slices.Contains(held, t.Source) && !slices.ContainsFunc(object, func(v LogValue) bool { return v.At == t.At }) {
+		if !slices.ContainsFunc(held, func(v LogValue) bool { return v.Source == t.Source }) && !slices.ContainsFunc(object, func(v LogValue) bool { return v.At == t.At }) {
 			w.add(t.At)
 		}
 	}
 	return held
+}
+
+// Called notes a call on an object whose result nothing uses: such a call is there for its
+// effect, so it counts as a write. name is the fixed text of its first argument, or "", and
+// known is as for Field. A call on the request itself, or on a plain value such as a text,
+// changes no field that is logged.
+func (w *LogWrites) Called(object, target []LogValue, name string, known bool) []LogValue {
+	object = slices.DeleteFunc(slices.Clone(object), func(v LogValue) bool { return !known && (v.At == LogPlace{} || v.At.Key != "") })
+	return w.Field(object, target, name, known)
+}
+
+// Note is Called for a call and Field for any other write.
+func (w *LogWrites) Note(called bool, object, target []LogValue, name string, known bool) []LogValue {
+	if called {
+		return w.Called(object, target, name, known)
+	}
+	return w.Field(object, target, name, known)
+}
+
+// Places notes a write to fields that no name of the code holds. It reports false when one of
+// them has no known place.
+func (w *LogWrites) Places(values []LogValue) bool {
+	known := true
+	for _, v := range values {
+		w.add(v.At)
+		known = known && v.At.Container != ""
+	}
+	return known
+}
+
+// anyOf notes a write to an unknown part of the request, or of the parameter that stands for it.
+func (w *LogWrites) anyOf(source analysis.Span) {
+	if w == nil {
+		return
+	}
+	if w.any == nil {
+		w.any = map[analysis.Span]bool{}
+	}
+	w.any[source] = true
 }
 
 // Part notes a write to a whole part of the request, or to one field of it.
@@ -142,5 +193,5 @@ func (w *LogWrites) Between(d analysis.Dependency, at LogPlace) bool {
 		return true
 	}
 	at = at.lower()
-	return w != nil && (w.places[at] || w.places[LogPlace{Container: at.Container}])
+	return w != nil && (w.places[at] || w.places[LogPlace{Container: at.Container}] || w.any[d.Source.Span] || w.any[analysis.Span{}])
 }

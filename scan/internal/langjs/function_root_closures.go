@@ -19,7 +19,6 @@ func (f *flow) enterClosureAs(fn *sitter.Node, from value, errorFirst bool) {
 	x, m, body := f.outside, f.module, fn.ChildByFieldName("body")
 	key := keyOf(m, fn)
 	if body == nil || x.all && x.seen[key] || !x.all && !x.way[key] {
-		f.noteLogWritesIn(fn)
 		return
 	}
 	x.seen[key] = true

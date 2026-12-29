@@ -101,6 +101,11 @@ type flow struct {
 	methodThis bool
 	// around is the flow of the function around this one, whose names it can write to.
 	around *flow
+	// logWriteList are the writes in the body that is read, logFunctions the functions in it, and
+	// logNames the names in it that lead to a part of the request (log_writes.go).
+	logWriteList *parse.LogWriteList
+	logNames     map[string]parse.LogPlace
+	logFunctions map[string]*sitter.Node
 	// pageClasses are the classes of a Next.js page whose render method is read.
 	pageClasses []originRef
 	// outside, set for a function that the project does not call, reads also the closures
@@ -134,6 +139,9 @@ func (f *flow) statements(body *sitter.Node) bool {
 	if body == nil {
 		return false
 	}
+	if around := body.Parent(); around == nil || aFunction(around) {
+		f.openLogWrites(body)
+	}
 	if body.Kind() != "statement_block" && body.Kind() != "program" {
 		// An expression-bodied function returns that expression. The route handler's
 		// own implicit return is recorded and then ignored by the caller.
@@ -149,6 +157,13 @@ func (f *flow) statements(body *sitter.Node) bool {
 }
 
 func (f *flow) statement(n *sitter.Node) bool {
+	f.noteLogWritesUntil(n.StartByte())
+	exits := f.readStatement(n)
+	f.noteLogWritesUntil(n.EndByte())
+	return exits
+}
+
+func (f *flow) readStatement(n *sitter.Node) bool {
 	switch n.Kind() {
 	case "statement_block":
 		return f.block(n)
@@ -181,9 +196,8 @@ func (f *flow) statement(n *sitter.Node) bool {
 				continue
 			}
 			v := f.eval(d.ChildByFieldName("value"))
-			if n.Kind() == "variable_declaration" && d.ChildByFieldName("value") != nil && f.noteLogWrite(name) {
-				writtenWith(v) // var sets a name of the function again
-			}
+			f.afterLogWrite(d, v)
+			f.leadLogPlace(name, d.ChildByFieldName("value"))
 			if name.Kind() == "identifier" {
 				v := f.transfer(v, "assignment", d)
 				f.writtenInside(name, v)
@@ -263,17 +277,12 @@ func (f *flow) statement(n *sitter.Node) bool {
 	case "expression_statement", "throw_statement":
 		if n.NamedChildCount() > 0 {
 			f.eval(n.NamedChild(0))
-			f.noteLogCall(n.NamedChild(0))
 		}
 		// The shared guard engine treats the Node global process.exit as an exit too.
 		return n.Kind() == "throw_statement" || (n.NamedChildCount() == 1 && (f.module.nodeProcessExit(n.NamedChild(0)) || nextNavigationExit(f.module, n.NamedChild(0))))
 	case "function_declaration", "generator_function_declaration", "comment", "empty_statement":
-		if aFunction(n) {
-			if f.outside != nil {
-				f.enterClosure(n, value{})
-			} else {
-				f.noteLogWritesIn(n)
-			}
+		if f.outside != nil && aFunction(n) {
+			f.enterClosure(n, value{})
 		}
 	case "for_in_statement":
 		if f.pathArchiveForOf(n) {

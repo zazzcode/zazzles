@@ -92,10 +92,12 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	}
 	params, ok := functionParameters(helper, hm.src)
 	if !ok || len(args) > len(params) {
+		f.noteLogWritesOf(hm, helper, call, args)
 		return value{}, false, false
 	}
 	key := fmt.Sprintf("%s:%d", hm.file, helper.StartByte())
 	if f.helpers.stack[key] {
+		f.noteLogWritesOf(hm, helper, call, args)
 		if f.closedSummaryCall(call, hm, helper, args) {
 			return value{}, true, true
 		}
@@ -104,6 +106,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		return value{}, false, false
 	}
 	if f.helpers.budget <= 0 || f.depth >= 3 {
+		f.noteLogWritesOf(hm, helper, call, args)
 		// A closed summary stands in for the refused expansion (spec §8b D-14).
 		if f.closedSummaryCall(call, hm, helper, args) {
 			return value{}, true, true
@@ -179,6 +182,9 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 			}
 		}
 		if i < len(args) {
+			if at, ok := f.logPlace(arg); ok {
+				child.nameLogPlace(p.node, at)
+			}
 			// Passing the request object into a helper rebinds the request name so
 			// req.path / req.file / … stay shared acquisition sources in the callee.
 			if f.request != "" && call.ChildByFieldName("arguments") != nil {

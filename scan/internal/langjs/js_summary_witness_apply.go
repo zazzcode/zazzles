@@ -48,6 +48,9 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 	for i, p := range plan.params {
 		if nodes := call.ChildByFieldName("arguments"); nodes != nil && uint(i) < nodes.NamedChildCount() {
 			arg := nodes.NamedChild(uint(i))
+			if at, ok := f.logPlace(arg); ok {
+				child.nameLogPlace(p.node, at)
+			}
 			if arg.Kind() == "identifier" {
 				name := arg.Utf8Text(f.module.src)
 				if f.request != "" && name == f.request {
@@ -60,6 +63,7 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 		}
 		child.env[p.name] = child.transfer(args[i], "parameter_binding", p.node)
 	}
+	child.openLogWrites(helper.ChildByFieldName("body"))
 	for _, stmt := range plan.statements {
 		if helper.ChildByFieldName("body").Kind() != "statement_block" {
 			child.returns = append(child.returns, child.transfer(child.eval(stmt), "return_value", stmt))

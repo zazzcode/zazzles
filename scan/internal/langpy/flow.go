@@ -144,6 +144,8 @@ type pythonFlow struct {
 	read        *readCalls
 	aloneBudget *methodBudget
 	logWrites   *parse.LogWrites
+	// logWriteList are the writes in the body that is read (log_writes.go).
+	logWriteList *parse.LogWriteList
 	// alone: this reads such a call. A lambda or a comprehension in it then has its own names.
 	alone  bool
 	budget *methodBudget // of the calls that followed_methods.go runs, else nil

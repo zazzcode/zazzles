@@ -183,19 +183,33 @@ a leak.
 | Counts as a write to the value | Does not count |
 | --- | --- |
 | An assignment to the name, also under a condition, in a loop, in `try`, or of a part of itself: `h = h.slice(7)` | A write after the log |
-| An assignment to the field, to the whole part (`req.headers = {}`) or with a key in a variable (`req.headers[name] = "x"`) | A write to another name or field, also to a copy of the value |
-| `delete`, `del` and `unset` | An addition that keeps what was there: `line += h`, `$line .= $h` |
-| In JavaScript and TypeScript a write in a function inside the handler. In Python the same for a field and for a name declared `nonlocal` | A new variable with the same name in an inner block or function |
-| A call on the headers, query or body whose result is not used: `$request->headers->remove("Authorization")` | Such a call that names another field |
+| An assignment to the field or to the whole part: `req.headers = {}`. With a key that is not a fixed text, one to every field of the object: `req.headers[name.toLowerCase()] = "x"` | A write to another name or field, also to a copy of the value |
+| `delete`, `del` and `unset` | An addition that keeps what was there: `line += h`, `$line .= $h`, `$list[] = $h` |
+| The same through another name of the request or of a part: `const { headers } = req`, then `delete headers.authorization` | The same through another object |
+| A write in a part of the function that the scanner does not follow for values, such as `finally` in PHP, the header of a `for` loop, or `else` of a loop in Python | A new variable with the same name in an inner block or function |
+| A write in a function inside the handler: to a field, or to a variable of the handler. In Python that is a name declared `nonlocal`, in PHP one taken by reference | A write in such a function that stands after the log |
+| A call whose result is not used, on the headers, query or body, or on an object or a dictionary that the code builds with named fields: `$request->headers->remove("Authorization")`, `data.pop("token")` | Such a call that names another field, or a call on a text, a list or the request itself |
 
 A name that was assigned a fixed value on every path gives no record, because nothing of the request is left in it.
 
-**A real leak can be in Review for this reason**, for example `token = token.slice(7)` before the log, or a header that is copied, then
-deleted, and the copy logged. The scanner also does not tell apart the two branches of one `if`: a write in the first counts for a log in the second.
+**A real leak can be in Review for this reason:**
 
-**Not seen as a write:** a function that changes the headers it gets as an argument and that the scanner does not read, such as
-`Object.assign(req.headers, other)`, and code that runs before the handler, such as middleware. The value is then reported as the
-request's value.
+- `token = token.slice(7)` before the log, or a header that is copied, then deleted, and the copy logged.
+- The code copies a whole part, changes the copy and logs the original: `safe = dict(request.headers)`, then `safe["Authorization"] = "x"`.
+  The scanner takes a change of `safe` as one of the headers. The same holds for `{ ...req.headers }`, and for `all()` in Symfony.
+- A write in one branch of an `if` counts for a log in the other branch, and after a branch that writes and returns.
+- A function inside the handler that writes to a field of its own parameter counts, because a call can give it the request.
+- In JavaScript and TypeScript a loop or `catch` whose own variable has the same name counts when its body writes to it.
+- An entry with calls of many functions that the scanner does not follow: beyond 4,096 writes in them every field counts as written.
+
+**Not seen as a write.** The value is then reported as the request's value:
+
+- a function that gets the headers or the object and that the scanner does not read, such as `Object.assign(req.headers, other)`, also what
+  a function gives back, such as `headersOf(req).authorization = "x"`
+- a method of a class in PHP that the scanner does not follow, and a function that only an unfollowed function calls
+- a call whose result is used or returned: `old = request.headers.pop("Authorization")`, `names.map((n) => req.headers.delete(n))`
+- a method that changes a list or an object of a class, such as `values.clear()` for a list
+- code that runs before the handler, such as middleware
 
 The Java reader follows a value only up to the first write or branch. After it there is no record.
 

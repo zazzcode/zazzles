@@ -51,6 +51,7 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 			// An unexpanded method may write any property.
 			callable.object.propsUnknown = true
 		}
+		f.noteLogWritesOf(callable, values)
 		if f.closedSummaryCall(call, callable, values) {
 			return phpValue{}
 		}

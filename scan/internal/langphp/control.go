@@ -104,6 +104,11 @@ func (f *phpFlow) block(n *sitter.Node) bool {
 	if n == nil {
 		return false
 	}
+	if around := n.Parent(); around == nil || phpIsFunction(around) {
+		before := f.logWriteList
+		f.openLogWrites(n)
+		defer func() { f.logWriteList = before }() // an included page is read in the flow of the other
+	}
 	var list []*sitter.Node
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		list = append(list, n.NamedChild(i))
@@ -160,6 +165,7 @@ func (f *phpFlow) stmts(list []*sitter.Node) bool {
 		var alternativeGaps []analysis.Gap
 		for _, t := range targets {
 			b := f.clone()
+			b.logWriteList = f.logWriteList.Clone() // each reads the rest for itself
 			b.narrow(t.bindings)
 			b.inlineInclude(include, t)
 			if !b.stmts(list[i+1:]) {
@@ -177,6 +183,13 @@ func (f *phpFlow) stmts(list []*sitter.Node) bool {
 }
 
 func (f *phpFlow) stmt(n *sitter.Node) bool {
+	f.noteLogWritesUntil(n.StartByte())
+	ended := f.readStmt(n)
+	f.noteLogWritesUntil(n.EndByte())
+	return ended
+}
+
+func (f *phpFlow) readStmt(n *sitter.Node) bool {
 	switch n.Kind() {
 	case "php_tag", "text_interpolation", "comment":
 		return false
@@ -184,7 +197,6 @@ func (f *phpFlow) stmt(n *sitter.Node) bool {
 		echo := phpShortEcho(f.module, n)
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			v := f.eval(n.NamedChild(i))
-			f.noteLogCall(n.NamedChild(i))
 			if echo {
 				f.render(n.NamedChild(i), v)
 			}
@@ -232,11 +244,6 @@ func (f *phpFlow) stmt(n *sitter.Node) bool {
 		return false
 	case "try_statement":
 		return f.tryStatement(n)
-	case "unset_statement":
-		f.evalChildren(n)
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			f.noteLogWrite(n.NamedChild(i))
-		}
 	default:
 		f.evalChildren(n)
 	}
@@ -387,11 +394,10 @@ func (f *phpFlow) foreachBindings(n, body *sitter.Node) {
 	}
 	v := f.eval(collection)
 	f.noteArrayUse(n, v)
+	f.afterLogWrite(n, phpValue{})
 	keyed := len(targets) == 2
 	for i, t := range targets {
-		f.noteLogWrite(t)
 		if t.Kind() == "by_ref" && t.NamedChildCount() == 1 {
-			f.noteLogWrite(collection) // the loop can write to its items
 			t = t.NamedChild(0)
 		}
 		if name := phpVarName(m, t); name != "" {

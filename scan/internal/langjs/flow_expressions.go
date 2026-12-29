@@ -142,6 +142,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		f.pollutionAssignment(n, left)
 		v := f.transfer(f.eval(n.ChildByFieldName("right")), "assignment", n)
 		f.afterLogWrite(n, v)
+		f.leadLogPlace(left, n.ChildByFieldName("right"))
 		if f.client != nil {
 			text := left.Utf8Text(f.module.src)
 			if (text == "window.location" || text == "window.location.href" || text == "location.href") && browserGlobal(f.module, n, strings.Split(text, ".")[0]) && !bindingReassigned(f.module, strings.Split(text, ".")[0]) {
@@ -200,7 +201,6 @@ func (f *flow) evalNode(n *sitter.Node) value {
 	case "unary_expression":
 		v := f.transfer(f.children(n), "expression", n)
 		if op := n.ChildByFieldName("operator"); op != nil && op.Utf8Text(src) == "delete" {
-			f.afterLogWrite(n, v)
 			v.gaps = append(v.gaps, f.heapWrite("heap/property delete is not modeled", n))
 		}
 		return v
@@ -218,18 +218,14 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				v.model, v.read = "", nil
 				v.fields[key.Utf8Text(src)] = field
 				f.noteTrustedField(key.Utf8Text(src), field)
-			} else if p.Kind() == "method_definition" {
-				if f.outside != nil {
-					f.enterClosure(p, value{})
-				} else {
-					f.noteLogWritesIn(p)
-				}
+			} else if p.Kind() == "method_definition" && f.outside != nil {
+				f.enterClosure(p, value{})
 			} else if p.Kind() == "shorthand_property_identifier" {
 				field := f.eval(p)
 				part := field
 				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, p.Utf8Text(src))
 				v = combine(v, part)
-				v.fields[p.Utf8Text(src)] = field
+				v.fields[p.Utf8Text(src)] = heldApart(field)
 			} else if p.Kind() == "spread_element" && p.NamedChildCount() == 1 {
 				spread = f.eval(p.NamedChild(0))
 				if f.web != nil {
@@ -273,6 +269,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		}
 		return v
 	case "call_expression":
+		f.noteLogWritesUntil(n.StartByte())
 		if f.module.awaitedCalls[n.StartByte()] {
 			return f.awaited(n, f.call(n))
 		}
@@ -312,7 +309,6 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			return value{}
 		}
 		f.enterQueryCallback(n)
-		f.noteLogWritesIn(n)
 		return value{gaps: []analysis.Gap{f.gap("unsupported_callback", "callback/closure body not traversed", n)}}
 	case "string":
 		return value{outboundLiterals: f.outboundLiteral(f.module, n)}

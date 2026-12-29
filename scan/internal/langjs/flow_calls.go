@@ -319,6 +319,9 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{} // a verified database client; its setup is not request flow
 	}
 	ret, entered, precise := f.enterHelper(n, name, values)
+	if !entered {
+		f.noteLocalCall(n, values)
+	}
 	if _, ok := f.pageCallee(n); ok && !entered {
 		f.notePageLimit(n)
 	}

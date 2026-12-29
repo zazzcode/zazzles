@@ -50,6 +50,23 @@ func TestLogWritesOfFields(t *testing.T) {
 		"field that an object holds": {func(w *LogWrites) int {
 			return len(w.Field([]LogValue{at("body", "token")}, []LogValue{at("body", "token")}, "key", true))
 		}, 1, map[LogPlace]bool{{"body", "token"}: false}},
+		"computed field of a parameter": {func(w *LogWrites) int { return len(w.Field([]LogValue{at("", "")}, nil, "", false)) },
+			0, map[LogPlace]bool{{"headers", "cookie"}: true}},
+		"computed field of some part": {func(w *LogWrites) int {
+			return len(w.Field([]LogValue{{Source: source, Within: true}}, nil, "", false))
+		}, 0, map[LogPlace]bool{{"headers", "cookie"}: false}},
+		"computed field of an object with the parameter": {func(w *LogWrites) int { return len(w.Field([]LogValue{at("", "")}, nil, "", true)) },
+			1, map[LogPlace]bool{{"headers", "cookie"}: false}},
+		"part of a parameter": {func(w *LogWrites) int { return len(w.Field([]LogValue{at("", "")}, nil, "headers", false)) },
+			0, map[LogPlace]bool{{"headers", "cookie"}: true, {"body", "cookie"}: false}},
+		"call on a part": {func(w *LogWrites) int { return len(w.Called([]LogValue{at("headers", "")}, nil, "", false)) },
+			0, map[LogPlace]bool{{"headers", "cookie"}: true}},
+		"call on the request": {func(w *LogWrites) int { return len(w.Called([]LogValue{at("", "")}, nil, "", false)) },
+			0, map[LogPlace]bool{{"headers", "cookie"}: false}},
+		"call on a text": {func(w *LogWrites) int { return len(w.Called([]LogValue{at("body", "token")}, nil, "", false)) },
+			0, map[LogPlace]bool{{"body", "token"}: false}},
+		"call on an object": {func(w *LogWrites) int { return len(w.Called([]LogValue{at("body", "token")}, nil, "", true)) },
+			1, map[LogPlace]bool{{"body", "token"}: false}},
 		"whole part": {func(w *LogWrites) int { w.Part("headers", ""); return 0 },
 			0, map[LogPlace]bool{{"Headers", "Cookie"}: true}},
 	} {
@@ -58,9 +75,27 @@ func TestLogWritesOfFields(t *testing.T) {
 			t.Errorf("%s: %d held values, want %d", name, got, tt.held)
 		}
 		for place, want := range tt.open {
-			if got := w.Between(analysis.Dependency{}, place); got != want {
+			if got := w.Between(analysis.Dependency{Source: analysis.Evidence{Span: source}}, place); got != want {
 				t.Errorf("%s, %v: written = %v, want %v", name, place, got, want)
 			}
 		}
+	}
+}
+
+func TestUnreadFunctionsHaveALimit(t *testing.T) {
+	token := LogPlace{"headers", "token"}
+	list := &LogWriteList{body: analysis.Span{EndByte: 1}, writes: []LogWriteNode{{field: &logField{object: LogPlace{Container: "body"}, name: "x"}}}}
+	w, collected := &LogWrites{}, 0
+	for i := range maxUnreadWrites + 1 {
+		if open := w.Between(analysis.Dependency{}, token); open {
+			t.Fatalf("open after %d functions", i)
+		}
+		w.Unread(analysis.Span{EndByte: 1}, func() *LogWriteList { collected++; return list })
+	}
+	if !w.Between(analysis.Dependency{}, token) {
+		t.Error("beyond the limit a write that was not looked at must count")
+	}
+	if !w.Between(analysis.Dependency{}, LogPlace{"body", "x"}) || collected != 1 {
+		t.Errorf("the function was listed %d times, want once", collected)
 	}
 }

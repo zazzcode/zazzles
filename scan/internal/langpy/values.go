@@ -276,6 +276,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		f.ownNames(n.ChildByFieldName("parameters"))
 		return f.eval(n.ChildByFieldName("body")) // readRest reads the default values
 	case "call":
+		f.noteLogWritesUntil(n.StartByte())
 		if v, ok := f.decodeCall(n); ok {
 			return v
 		}

@@ -128,13 +128,15 @@ package parse
 //   - TransformKind: one transfer's shape from its source text.
 //   - RequestOrigin: whether a dependency's source is a request input field.
 //
-// SSRF, logging and syntax helpers (ssrf_completeness.go, log_data_class.go, log_writes.go, check_context.go):
+// SSRF, logging and syntax helpers (ssrf_completeness.go, log_data_class.go, log_writes.go, log_write_list.go, check_context.go):
 //   - SSRFCompleteness: claim-scoped SSRF completeness shared by every adapter.
 //   - LogDataClass: classifies a logged request container and key.
 //   - FieldHint: classifies a key name as credential or personal data by the project's list.
 //   - AddFieldEntry: adds the entry that found a name to those of a record.
 //   - HoldValue, OverwriteValue, OverwriteWith: mark a value whose name the code writes to.
-//   - LogWrites (Field, Part, WriteInside, WrittenInside, Between): the writes of an entry, and whether a logged value had a write.
+//   - LogWrites (Field, Called, Note, Places, Part, WriteInside, WrittenInside, Unread, Between): the writes of an entry, and whether a logged value had a write.
+//   - CollectLogWrites, LogWriteList (Met, Passed, Clone), LogWriteNode, LogWrite: the writes that stand in a function body, also where the walk does not go.
+//   - LogWriteSyntax, LogName, LogLead: what the reader of a language tells about writes and names.
 //   - LogValue, LogPlace: where a logged value of the request comes from.
 //   - LogWrittenGap, IsLogWritten: the claim gap of a value with a write before the log.
 //   - SeenParts (First): enters each map of fields of a value once.

@@ -133,8 +133,8 @@ usable, also when the next step is never built.
 | 7 | [05 · Records without a claim](#05--records-without-a-claim), small form | Records without a question stand beside real questions, and nothing says so | Contract, reviewed and reworked | Honest words and the measure above. No status changes | No status changes, so nothing leaves Review | The small form, another form, or not at all. Also the changed tests and the published samples ([decisions](#decisions-for-the-owner)) |
 | Last | [350 O](#350-o--tracked-not-planned) | Nobody asks who chooses an outbound address | Contract, not buildable as written | Not planned. 0 verdicts by its own table | — | Nothing now |
 
-01, 896, the log repair, 350 L and mass assignment do not need each other. 896 and the log repair both change the
-Python reader, so they go one after the other. Contracts 02, 03 and 04 are
+01, 896, the log repair, 350 L and mass assignment do not need each other. 896 and both drafts of the log repair change
+the Python reader. Their drafts started from `stage` independently, so none waits for another. Contracts 02, 03 and 04 are
 [not recommended](#the-alternative-route-contracts-02-03-and-04).
 
 ### 01 · The reason text
@@ -177,7 +177,7 @@ record stayed in Review. No other record moved. That run was not repeated for th
 explained blocks the repair. In twin programs the bound value is never Confirmed, and the value in the text is never
 Protected. The change of file order is shared code, so JavaScript and TypeScript are measured too.
 
-**Paid.** The twins of point 7 are at least 4 requests, outside the standing approval ([paid parts](#paid-parts)). The
+**Paid.** The twins of point 7 are at least 4 requests, outside the proposed standing approval ([paid parts](#paid-parts)). The
 row **Paid requests** of the [decisions](#decisions-for-the-owner) covers them.
 
 ### The Python log repair, and test lines in a request
@@ -511,17 +511,22 @@ verdicts. They show that the policy gets the same input, or exactly which input 
 **01 and the small form of 05** change only texts and counts. They need the offline comparison, the replay and step 4.
 
 Steps 4 and 7 are the short form of the checks A2 and A4 of the Declared Facts baseline contract,
-`.zazz/specifications/initiatives/scan-declared-facts/09-findings-baseline.md` (unmerged, branch
-`scan-declared-facts-plan`, no PR yet). When that contract and its `compare` tool are on `stage`, this checkpoint can
-use the tool. Its whole protocol then applies.
+`.zazz/specifications/initiatives/scan-declared-facts/09-findings-baseline.md` (merged in
+[PR #894](https://github.com/zazzcode/zazzles/pull/894)). The contract is on `stage`. Its `compare` tool,
+`.zazz/evaluation/declared-facts-census.py`, is not there yet. When it is, this checkpoint can use the tool. Its whole
+protocol then applies.
 
 ### Paid parts
 
 The implementer makes no paid call. The lead runs the judged step. The sizes follow from the request attempts of the
 baseline.
 
-**Standing approval:** judged scans with `gemini-decision-1` for baselines and checkpoints. Any other model
-needs the owner.
+**Proposed standing approval, not answered by the owner on record:** one judged checkpoint for each built deliverable of
+this plan, with `gemini-decision-1`, on the samples whose requests change. Until it is answered, each judged
+checkpoint needs the owner's word. Any other model needs the owner in every case. This scope was put to the owner as
+[a question](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8172600819), and the
+[execution standard](../../../standards/agent-execution.md#credentials-and-live-model-calls) has a narrower rule: one
+judged scan when the owner asks for a live sample check.
 
 | Checkpoint | Samples | Requests |
 | --- | --- | ---: |
@@ -531,7 +536,7 @@ needs the owner.
 | Draft B | juice-shop 96, oss-oopssec-store 30, and every other sample whose request changes | 126 or more |
 | 02 · 03 · 04, only if chosen | juice-shop and oss-oopssec-store · vuln-nextjs and juice-shop · vulnapp-python | 126 · 264 · 45 |
 
-**Outside the standing approval.** Each needs the owner's word. The row **Paid requests** of the
+**Outside the proposed standing approval.** Each needs the owner's word. The row **Paid requests** of the
 [decisions](#decisions-for-the-owner) says which have it.
 
 | Part | Size |
@@ -548,7 +553,7 @@ needs the owner.
 | Work | Relation |
 | --- | --- |
 | [350 L](../../report-shared-code-middleware/350-log-configured-address.md) and [350 O](../../report-shared-code-middleware/350-outbound-destination.md) | Contracts of the owner's decisions of 2026-12-21, in their own directory. This plan [orders the first](#350-l--a-logged-configured-address) and [tracks the second](#350-o--tracked-not-planned) |
-| Declared Facts (branch `scan-declared-facts-plan`, unmerged) | Another mechanism on the same baseline. It owns the question which marker hands a parameter to a provider, which 04 answers for one framework. Edits to the same language reader go one after the other |
+| Declared Facts (its plan and first contracts are on `stage`, [PR #894](https://github.com/zazzcode/zazzles/pull/894)) | Another mechanism on the same baseline. It owns the question which marker hands a parameter to a provider, which 04 answers for one framework. Edits to the same language reader go one after the other |
 | The proposal on input validation without a field policy (`.zazz/proposals/input-validation-without-field-policy.md`, unmerged, no PR yet, not finished) | It classes all 530 field records. It proposes to show them apart with the status unchanged, which is the small form of 05 for these records. It counts all 59 injected parameters as removable; contract 04 found that 42 must stay. The probe is its next step |
 | [Issue 330](https://github.com/zazzcode/zazzles/issues/330), one record per sink and source | It would join the 72 outbound and the 43 log records of Juice Shop. Not done here. Places show today what it would show |
 | [Issue 429](https://github.com/zazzcode/zazzles/issues/429), a question about field validation | The source of the five known weaknesses. The proposal narrows it to the code's own tests first |
@@ -557,18 +562,20 @@ needs the owner.
 ## Pull requests
 
 Each slice is one branch and one draft pull request, with its contract beside the code or its issue linked. They are
-built one after the other in the assigned worktree `scan-issues-350-429`. The plan and the contracts go first, in one
+built one after the other in the assigned worktree `scan-issues-350-429`. The plan and the contracts are one
 documentation pull request. **01 is stacked on it:** its base is the branch `scan-issues-350-429`, and it is compared and
-counted against that branch. Its draft opens when the review passes of the plan have ended. When the plan is merged, the
-base of 01 becomes `stage`. Every later slice starts from the current `stage` after the plan is merged.
+counted against that branch. It cannot merge before the plan. When the plan is merged, the base of 01 becomes `stage`.
+**Issue 896 and drafts A and B do not wait for the plan:** each targets `stage` on its own, and their drafts were opened
+before the plan was merged. Every slice after them starts from the current `stage` after the plan is merged. The
+[initiative index](index.md#specifications) has the pull request and the state of each.
 
 | Slice | Branch | Base | Estimated counted files | Prerequisites | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
 | Plan and contracts | `scan-issues-350-429` | `stage` | 8 | The owner agrees to the plan | Links and `doc-check` pass | Nothing behaves differently |
-| 01 | `review-reduction-01-render-reason` | `scan-issues-350-429`, then `stage` | 5 | The review passes of the plan have ended. The plan is merged first | 12 records name the disagreement; no status differs | Reasons are consistent |
-| Issue 896 | `fix-896-python-sql-definition-source` | `stage` | About 9 | Plan merged. The [owner's answers](#decisions-for-the-owner) on the paid twins and the published samples | The issue's seven points | Two SQL injections are Vulnerable again |
-| Log repair, draft A | `fix-905-python-log-header-credential` | `stage`, after 896 is merged | About 10 | [Issue 905](https://github.com/zazzcode/zazzles/issues/905). The [owner's answer](#decisions-for-the-owner) on the published samples | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call, in the forms that the issue names |
-| Draft B | `fix-function-mentions-tests` | `stage` | 8 to 13, the issue settles the mechanism | [Issue 906](https://github.com/zazzcode/zazzles/issues/906). The [owner's answer](#decisions-for-the-owner) on the published samples | The 8 entries lose their test lines; no application line is lost; the three controls do not change; any other changed entry is listed and explained | The 8 entries show no line of a test file. The issue names what the rule does not reach |
+| 01 | `review-reduction-01-render-reason` | `scan-issues-350-429`, then `stage` | 5 | The plan is merged first | 12 records name the disagreement; no status differs | Reasons are consistent |
+| Issue 896 | `fix-896-python-sql-definition-source` | `stage` | About 9 | The [owner's answers](#decisions-for-the-owner) on the paid twins and the published samples | The issue's seven points | Two SQL injections are Vulnerable again |
+| Log repair, draft A | `fix-905-python-log-header-credential` | `stage` | About 10 | [Issue 905](https://github.com/zazzcode/zazzles/issues/905). The [owner's answer](#decisions-for-the-owner) on the published samples | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call, in the forms that the issue names |
+| Draft B | `fix-906-test-lines-in-mentions` | `stage` | 8 to 13, the issue settles the mechanism | [Issue 906](https://github.com/zazzcode/zazzles/issues/906). The [owner's answer](#decisions-for-the-owner) on the published samples | The 8 entries lose their test lines; no application line is lost; the three controls do not change; any other changed entry is listed and explained | The 8 entries show no line of a test file. The issue names what the rule does not reach |
 | 350 L, without L.11 | `report-log-address` | `stage` | About 46 | The contract is brought in line | Exactly the 43 records move; no request changes | One line has 43 Poor practice records. A line that logs only the host is Protected |
 | Mass assignment | `review-reduction-mass-assignment` | `stage` | Estimate needed | The owner's answer; a short contract | Exactly the 9 records move | The status says what the reason says |
 | 05, small form | `review-reduction-05-no-claim` | `stage` | About 33, and about 30 regenerated fixtures | Plan merged. The owner's answers on the form, the changed tests and the published samples | No status, id, saved key or request differs; 746 findings differ, in title and summary, and 3 of them also in one sentence of `blocking_evidence` | The report says which records have no question |
@@ -660,8 +667,9 @@ row is answered, and how. For the started deliverables, the other places name th
 - **The review of this plan.** A fifth pass may run, and the new limit is five
   ([record](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8172433540)).
 
-Two open rows also touch the started work: **The headline measure** and **Who reads the moved records**. Until they are
-answered, steps 4 and 5 of [the checkpoint](#the-checkpoint-of-every-deliverable) apply as written.
+Three open rows also touch the started work: **The headline measure**, **Who reads the moved records** and **Judged
+checkpoints**. Until they are answered, steps 4 and 5 of [the checkpoint](#the-checkpoint-of-every-deliverable) apply as
+written, and each judged checkpoint needs the owner's word.
 
 | Subject | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |
@@ -678,7 +686,8 @@ answered, steps 4 and 5 of [the checkpoint](#the-checkpoint-of-every-deliverable
 | **The proposal on field validation** | May the model be asked about the code's own tests ([issue 429](https://github.com/zazzcode/zazzles/issues/429))? | Decide on the finished proposal. The free count can run now | The probe, and 04 if it is chosen |
 | **The pass marks of the label study** | Are the [proposed marks](#a-label-study-then-rules-only-where-it-passes) right, with 20 or 60 pairs for a rule that protects? | The marks as proposed, and 60 pairs for Protected | The label study |
 | **The 0.95 floor** | May a measured floor replace it? | Only when the study shows one with no wrong Protected. Until then it stays | A rule on the NoSQL records |
-| **Paid requests** | Which of the [parts outside the standing approval](#paid-parts) may run? | Now: the twins of issue 896. The probe (149) after the proposal. The pairs (40 or 120 for each group) after the study. The refresh of the samples: when its own row says. L.11 and 350 O: not now | Each part that has no answer above |
+| **Judged checkpoints** | Do you give a [standing approval](#paid-parts) for one judged checkpoint for each built deliverable of this plan, with `gemini-decision-1`, on the samples whose requests change? ([asked here](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8172600819)) | Yes, this scope. Any other model needs you in every case | Each judged checkpoint. Until this is answered, each needs your word |
+| **Paid requests** | Which of the [parts outside the proposed standing approval](#paid-parts) may run? | Now: the twins of issue 896. The probe (149) after the proposal. The pairs (40 or 120 for each group) after the study. The refresh of the samples: when its own row says. L.11 and 350 O: not now | Each part that has no answer above |
 | **Who reads the moved records** | The owner, or an evaluator who did not build the rule? | The evaluator reads all. The owner reads the lines that the evaluator cannot confirm | Step 4 of the checkpoint |
 | **The two defects** | Open an issue for each of [them](#two-defects-that-this-work-found)? | Yes, now, apart from this initiative | Nothing that is recommended. 02, if it is chosen |
 | **The alternative route** | Does the work on 02, 03 and 04 stop? | Yes. Keep them as a record | 02 to 04 |

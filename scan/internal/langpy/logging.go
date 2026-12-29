@@ -212,16 +212,117 @@ func pyWholePart(d pythonDep) string {
 	return ""
 }
 
-// pyLogContainer names the part of a request that a logged value comes from with
+// pyStep is one step on the way of a value in which the code takes something out of
+// something else: by an "attribute", by a "key", also with get, by a "call" that is not
+// read, or one "item" of several. The way has it at the place at.
+type pyStep struct {
+	by, name string
+	at       int
+}
+
+// steps returns the way of a value and the steps on it, in their order. The source is the
+// first step when it is more than a name, as self.headers is.
+func (s *pythonSet) steps(d pythonDep) ([]analysis.Evidence, []pyStep) {
+	var out []pyStep
+	way := append([]analysis.Evidence{d.dep.Source}, d.dep.Transfers...)
+	for i, e := range way {
+		switch {
+		case i > 1 && e.Kind == "field_projection" && e.Kind == d.dep.Transfers[i-2].Kind && e.Span == d.dep.Transfers[i-2].Span:
+			out[len(out)-1].name = e.Text // the field that the step before it selects
+		case i == 0 || e.Kind == "field_projection":
+			m, n := s.nodeOf(e)
+			switch {
+			case n == nil:
+				return nil, nil
+			case n.Kind() == "attribute":
+				out = append(out, pyStep{"attribute", pyText(m, n.ChildByFieldName("attribute")), i})
+			case n.Kind() == "subscript", n.Kind() == "call" && pyText(m, pyField(n.ChildByFieldName("function"), "attribute")) == "get":
+				out = append(out, pyStep{by: "key", at: i})
+			case i > 0 || n.Kind() == "call": // a parameter is a source without a step
+				out = append(out, pyStep{by: "call", at: i})
+			}
+		case e.Kind == "loop_item" || e.Kind == "tuple_unpack":
+			out = append(out, pyStep{by: "item", at: i})
+		}
+	}
+	return way, out
+}
+
+func (s *pythonSet) nodeOf(e analysis.Evidence) (*pythonModule, *sitter.Node) {
+	m := s.modules[e.Span.File]
+	if m == nil {
+		return nil, nil
+	}
+	return m, parse.NodeAt(m.tree.RootNode(), e.Span.StartByte, e.Span.EndByte)
+}
+
+// pyHandsOn are the expressions that give one of their values on as it is. The value on
+// which a method is called, and the one from which an item is taken, are under the last three.
+var pyHandsOn = map[string]bool{"parenthesized_expression": true, "boolean_operator": true, "conditional_expression": true,
+	"assignment": true, "keyword_argument": true, "attribute": true, "call": true, "subscript": true}
+
+// handedOn reports whether the code gives a value on alone from one place of its way to the
+// next. A tuple, a list, a dictionary, a longer text or a call that is not read can hold
+// other values beside it, so any form that is not known here is not alone.
+func (s *pythonSet) handedOn(e, next analysis.Evidence) bool {
+	switch e.Kind {
+	case "tuple_unpack", "loop_item", "argument_to_parameter":
+		return true // the value has a name, and the next place reads it
+	}
+	_, n := s.nodeOf(e)
+	for n != nil && (e.Span.File != next.Span.File || int(n.StartByte()) != next.Span.StartByte || int(n.EndByte()) != next.Span.EndByte) {
+		if n = n.Parent(); n != nil && !pyHandsOn[n.Kind()] {
+			return strings.HasSuffix(n.Kind(), "_statement") || n.Kind() == "argument_list" && next.Kind == "argument_to_parameter" ||
+				n.Kind() == "for_in_clause" && next.Kind == "loop_item"
+		}
+	}
+	return n != nil
+}
+
+// partsOnly reports whether each step after the first takes a part of the value that the
+// first one selects. A step into something that the code built around the value can take what
+// stands beside it.
+func (s *pythonSet) partsOnly(way []analysis.Evidence, steps []pyStep) bool {
+	for at := steps[0].at; at < steps[len(steps)-1].at; at++ {
+		if !s.handedOn(way[at], way[at+1]) {
+			return false
+		}
+	}
+	return !slices.ContainsFunc(steps[1:], func(s pyStep) bool { return s.by == "attribute" || s.by == "call" })
+}
+
+// headerField reports the content of a field that is read from the headers of a value from
+// outside: message.headers.get('Cookie') or ctx.request.headers['Cookie']. Only attributes
+// lead to the headers, and none before them names another part, so the headers of
+// message.data, of message.json() and of event['request'] are not known to be those of
+// HTTP. The next step selects the field. A part of the field, such as a word or a slice, is
+// content too; an attribute or a call that takes something from it is not read, and an item
+// of a tuple, list or dictionary that the code puts the field into can be another value.
+// What the code did to the object before is not read either: a field that it set to
+// another value first is reported like any other.
+func (f *pythonFlow) headerField(d pythonDep) bool {
+	way, steps := f.set.steps(d)
+	at := slices.IndexFunc(steps, func(s pyStep) bool {
+		return s.by != "attribute" || pyWholeRequestPart[strings.ToLower(s.name)] != ""
+	})
+	return at >= 0 && at+1 < len(steps) && steps[at].by == "attribute" && strings.EqualFold(steps[at].name, "headers") &&
+		steps[at+1].by != "call" && steps[at+1].name == d.key &&
+		f.set.partsOnly(way, steps[at+1:])
+}
+
+// logContainer names the part of a request that a logged value comes from with
 // the words of LogDataClass. A field with an unknown name is not the whole part;
 // only a header or cookie of unknown name is recorded like all of them, as before.
-func pyLogContainer(d pythonDep) string {
+func (f *pythonFlow) logContainer(d pythonDep) string {
 	switch d.container {
 	case "body", "query", "headers", "cookies":
 		return d.container
 	case generalContainer:
 		if part := pyWholePart(d); part != "" {
 			return part
+		}
+		if f.headerField(d) {
+			return "headers"
 		}
 	}
 	part := map[string]string{"http.query": "query", "http.form": "body", "http.body": "body", "http.query_or_form": "body", "http.headers": "headers"}[pythonInputOrigin(d.container, d.key)]
@@ -259,7 +360,7 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 		if pyWholePart(d) != "" {
 			key = "" // the whole part, every field of it
 		}
-		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, f.logContainer(d), key)
 		if d.container == "session" {
 			class = "container"
 		}

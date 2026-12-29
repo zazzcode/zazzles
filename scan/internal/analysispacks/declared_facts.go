@@ -23,6 +23,14 @@ const TagCommand Tag = "command"
 // TagPath marks the file calls that make a record of the family "path".
 const TagPath Tag = "path"
 
+// These path member spellings are shared by language rows and the syntax
+// parser. Each consumer retains its own rules for matching a receiver.
+const (
+	PathResolveName      = "resolve"
+	PathRelativeToName   = "relative_to"
+	PathIsRelativeToName = "is_relative_to"
+)
+
 // TagXSS marks what an output library, a template engine and a class of markup do to a
 // value that a page shows: the family "xss".
 const TagXSS Tag = "xss"

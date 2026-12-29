@@ -63,6 +63,10 @@ Below, paths are relative to `scan/internal` and use `langpy` unless specified.
    this file in both indexes and the plan. Work only in the assigned checkout.
    Follow the [execution rules](../../../standards/agent-execution.md#authorization-and-delivery)
    and record commands and outcomes in the initiative run log.
+5. In the architecture guide linked above, illustrate how a reader uses a
+   path row and how to distinguish validation from a returned value. Link
+   the existing rules for tracking values and asking the decision model.
+   No new request or result format is part of this change.
 
 ## Acceptance and review
 
@@ -87,3 +91,10 @@ Below, paths are relative to `scan/internal` and use `langpy` unless specified.
 On 2026-12-29 Michael approved moving these four path tables next. The
 remaining PHP builtins, JavaScript tables, linter, Java, framework names and
 shared parser tables follow separately. No open decision blocks this move.
+
+The tests in `b75a33a15` passed twice with the original maps and twice
+unchanged with the three tables. The word inventory lost 38 Python words
+and three shared parser words. The HTTP use of `open` remains at the one
+declaration listed above. No words were added. Michael asked how input
+validation and sanitization can reuse this design. The architecture example
+uses the existing input facts and decision process.

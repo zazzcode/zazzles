@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pathGuardInfo records, while the syntax context is available, the kind of
@@ -47,7 +48,7 @@ var (
 	dotDotText      = regexp.MustCompile(`['"]\.\.['"]|\\\.\\\.|/\\\.\\\./|\.\.(?:/|\\\\)`)
 	boundaryText    = regexp.MustCompile(`(?:\bsep\b|\bpath\.sep\b|\bos\.sep\b|["'` + "`" + `][\\/]+["'` + "`" + `]|\+\s*["'` + "`" + `][\\/])`)
 	startsWithCall  = regexp.MustCompile(`(?:\.\s*(?:startsWith|startswith)\s*\(([^)]*)\))|(?:\.\s*indexOf\s*\(([^)]*)\)\s*===?\s*0)`)
-	relativeCall    = regexp.MustCompile(`\.\s*(?:relative|relpath|is_relative_to|relative_to)\s*\(`)
+	relativeCall    = regexp.MustCompile(`\.\s*(?:relative|relpath|` + analysispacks.PathIsRelativeToName + `|` + analysispacks.PathRelativeToName + `)\s*\(`)
 	commonPathCall  = regexp.MustCompile(`\.\s*commonpath\s*\(`)
 	membershipCall  = regexp.MustCompile(`([A-Za-z_$][\w$.]*|\[[^\]]*\])\s*\.\s*(?:has|includes|indexOf)\s*\(([^)]*)\)`)
 	inOperator      = regexp.MustCompile(`([A-Za-z_$][\w$.\[\]'"]*)\s+(not\s+)?in\s+([A-Za-z_$][\w$]*|\[[^\]]*\]|\([^)]*\)|\{[^}]*\})`)
@@ -279,7 +280,7 @@ func evalAtomicGuard(n *sitter.Node, src []byte, polarity GuardPolarity, names [
 	}
 	if relativeCall.MatchString(related) {
 		extractBaseIdentifier(related, names, baseConstIs)
-		if strings.Contains(related, "is_relative_to") {
+		if strings.Contains(related, analysispacks.PathIsRelativeToName) {
 			if polarity == GuardEnforcesWhenTrue {
 				return analysis.PathGuardRelative, false
 			}

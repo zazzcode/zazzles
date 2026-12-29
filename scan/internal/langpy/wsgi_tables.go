@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // wsgiTable is a module variable that a WSGI callable reads with a value of the
@@ -122,7 +123,7 @@ type wsgiFrame struct {
 
 // wsgiPassThrough are functions whose result still holds the parts of their argument.
 var wsgiPassThrough = map[string]bool{"str": true, "int": true, "list": true, "tuple": true, "sorted": true, "set": true, "reversed": true, "iter": true, "next": true, "filter": true, "dict": true,
-	"urllib.parse.unquote": true, "urllib.parse.unquote_plus": true, "posixpath.normpath": true, "os.path.normpath": true}
+	analysispacks.PythonUnquote: true, analysispacks.PythonUnquotePlus: true, analysispacks.PythonPosixNormpath: true, analysispacks.PythonPathNormpath: true}
 
 // wsgiStandardNames are the names that PEP 3333 defines: the second parameter and
 // the environment keys. HTTP_ starts the name of each request header.

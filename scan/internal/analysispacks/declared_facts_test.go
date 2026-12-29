@@ -26,7 +26,10 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"php/validation/PHPValidator":          11,
 		"php/xss/PHPOutputTransform":           5,
 		"python/command/PythonCommandCall":     28,
+		"python/path/PythonFileMethod":         6,
 		"python/path/PythonPathCall":           20,
+		"python/path/PythonPathMethod":         8,
+		"python/path/PythonPathTransform":      25,
 	}
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {

@@ -11,7 +11,8 @@ applicable, or drop it). The plan does not recommend that route; see the [plan](
 See also [risk](#risk-and-timing).
 **Project and deliverable owner:** the project owner.
 **Prerequisites:** the [plan and contracts](implementation-plan.md#pull-requests) are merged, the owner has answered the
-proposal on input validation, and the [open questions](#10-open-questions) are answered.
+proposal on input validation, the [open questions](#10-open-questions) are answered, and a fresh adversarial review of
+the corrected rule has ended.
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 04. No other tracker.
 **Drafted:** 2026-12-28
 
@@ -566,6 +567,7 @@ gives the evidence for AC1 to AC9. Do not merge.
 | --- | --- | --- |
 | 2026-12-28 | Independent review of the first draft, reviewer model opus: 2 blocking, 4 should fix, 3 minor. All nine taken in by a separate agent, model opus. Nothing is implemented | Offline scans with a throwaway build of the rule. No paid call |
 | 2026-12-28 | Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet) | The plan no longer gates on a release |
+| 2026-12-28 | The prerequisites name the fresh review of the corrected rule, as the plan does | Pass 3 of PR 901, model opus |
 
 What the review changed:
 

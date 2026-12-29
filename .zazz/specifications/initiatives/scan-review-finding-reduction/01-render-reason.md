@@ -4,13 +4,15 @@
 [Rule](#the-rule) · [Records](#the-records-of-the-baseline) · [Acceptance](#6-acceptance-criteria) ·
 [Tests](#7-test-strategy) · [Open questions](#10-open-questions)
 
-**Branch:** `review-reduction-01-render-reason`, from `stage`, in the assigned worktree `scan-issues-350-429`.
-**Review shape:** one draft PR against `stage`, a sibling of 02 to 04. One text rule in one function needs no split.
+**Branch:** `review-reduction-01-render-reason`, stacked on the plan's branch `scan-issues-350-429`, in the assigned worktree.
+**Review shape:** one draft PR against its parent `scan-issues-350-429`. When the plan is merged, its base becomes `stage`.
+One text rule in one function needs no split.
 **Order:** first in the plan's order. **Project and deliverable owner:** the project owner.
-**Prerequisite:** the [plan and contracts](implementation-plan.md#pull-requests) are merged and the owner has approved this one.
+**Prerequisite:** the owner's start ([decisions](implementation-plan.md#decisions-for-the-owner)). The draft opens when the review passes of the
+[plan's PR](implementation-plan.md#pull-requests) have ended, and it merges after that PR.
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 01. No other tracker.
 **Drafted:** 2026-12-28
-**State:** built on its branch on 2026-12-28. The independent check of the change and the draft PR are open.
+**State:** built on its branch on 2026-12-28, in review.
 
 ## 0. Capability
 
@@ -187,7 +189,8 @@ those. A repair in the reports would need the same rule in several places and le
   because this text exists only in judged records.
 - **AC6 · The gates pass.** `gofmt -l scan` prints nothing. `go vet ./...` and `go test ./...` pass with every
   existing test unchanged.
-- **AC7 · The scope is clean.** `git diff stage...HEAD --stat` lists only files of section 3.
+- **AC7 · The scope is clean.** `git diff <parent>...HEAD --stat` lists only files of section 3. The parent is
+  `scan-issues-350-429`, or `stage` once the plan is merged there. The files are counted against the same parent.
 
 ## 7. Test strategy
 
@@ -262,7 +265,7 @@ the text in a full report. Its answers can differ from the baseline, so its coun
 
 ## 10. Open questions
 
-**Answered on 2026-12-28:** yes, all three answers. The lead session passed on the owner's start with this scope.
+**Answered on 2026-12-28.** The answer is in the row named below.
 
 1. **May the rule cover `cleaned_before` and `not_written` as well as `made_safe`?** It then changes 12 records. A rule
    for `made_safe` alone changes 11 and leaves `contact.html` line 6 of vuln-django-play-plus as it is. Recommended:
@@ -277,11 +280,12 @@ result of the check on saved answers, deviations and review findings.
 
 ```text
 Implement .zazz/specifications/initiatives/scan-review-finding-reduction/01-render-reason.md on branch
-review-reduction-01-render-reason, from the current stage, in the assigned worktree. Read AGENTS.md,
+review-reduction-01-render-reason, stacked on scan-issues-350-429, in the assigned worktree. Read AGENTS.md,
 .zazz/standards/design-principles.md, .zazz/standards/agent-execution.md, the contract and section 01 of its run log
 first. Do not start while its open question has no answer from the owner. Write the test first and show it failing
 on the base. Change text only. Make no paid model call and edit no existing test. Stop on any condition of section 5.
-Finish with a draft PR against stage that gives the evidence for AC1 to AC7. Do not merge.
+Finish with a draft PR against scan-issues-350-429, or against stage once the plan is merged, that gives the evidence
+for AC1 to AC7. Do not merge.
 ```
 
 ## 13. Implementation and review change log
@@ -303,6 +307,10 @@ its status, its protection or its number of gaps.
 
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
 
+**2026-12-28.** The base is the plan's branch and not `stage`, in the header, AC7 and the prompt (pass 1 of PR 901, Opus).
+
+**2026-12-28.** The header and section 10 link to the owner's answers and do not repeat them (pass 4 of PR 901, Opus).
+
 ### 2026-12-28 — Implementation
 
 **Source.** The implementer (model: opus). The rule, the criteria and the tests did not change.
@@ -313,4 +321,4 @@ its status, its protection or its number of gaps.
 | AC4 | Replay with `-overlay`: the base gave the saved result for 28 of 28. With the rule the 12 listed records changed their text. No status, protection or gap kind changed. The other 966 judged records gave the same result on the base and on the branch |
 | AC5 | The offline reports of the eight samples are equal byte for byte. So are the digests of all requests that can be built for their 1,930 records (95 have none) |
 | AC6 | `gofmt -l scan` prints nothing and `go vet ./...` passes. In `go test ./...` only `TestManyFunctions` in `scan/internal/langjs` failed, on its time limit under load. That package passes when it runs alone |
-| AC7 | The commit holds only files of section 3. The planning commit below it holds the plan and the contracts, so `git diff stage...HEAD` lists those too until they are merged |
+| AC7 | `git diff scan-issues-350-429...HEAD --stat` lists the five files of section 3, after the plan's branch was merged in. Counted against the same parent: 5 files |

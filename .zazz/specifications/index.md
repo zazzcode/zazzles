@@ -20,7 +20,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |
-| 2026-12-28 | Code Scan | **[Scan review finding reduction](initiatives/scan-review-finding-reduction/index.md)** · [Documents](#scan-review-finding-reduction) | 01 built on its branch, not reviewed or merged; nothing else built. 05 specified and reviewed, fallback form recommended; 02, 03 and 04 are an alternative route, not recommended. Also orders [350 L](report-shared-code-middleware/350-log-configured-address.md) and [issue 896](https://github.com/zazzcode/zazzles/issues/896) |
+| 2026-12-28 | Code Scan | **[Scan review finding reduction](initiatives/scan-review-finding-reduction/index.md)** · [Documents](#scan-review-finding-reduction) | Planned; deliverables 1 to 4 started by the owner, nothing merged. 01 built, in review; 05 specified and reviewed, small form recommended; 02, 03 and 04 are an alternative route, not recommended. Also orders [350 L](report-shared-code-middleware/350-log-configured-address.md) and [issue 896](https://github.com/zazzcode/zazzles/issues/896) |
 | 2026-12-28 | Code Scan | [One shared analyzer for internal state and error text in a response](standalone/shared-data-exposure.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [State the purpose and scope of each skill](standalone/skill-purpose-and-scope.md) | In work |
 | 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Planned; 01, 02 and 03 specified, review passes 1 and 2 taken in, not approved, not built. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
@@ -550,8 +550,8 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Scan review finding reduction
 
 - 2026-12-28 · [Initiative](initiatives/scan-review-finding-reduction/index.md) · [Implementation plan](initiatives/scan-review-finding-reduction/implementation-plan.md) · Planned
-- 2026-12-28 · [01 · A Review reason that does not contradict the saved answer](initiatives/scan-review-finding-reduction/01-render-reason.md) · Built on its branch, not reviewed or merged
-- 2026-12-28 · [05 · Observed records](initiatives/scan-review-finding-reduction/05-observed-records.md) · Specified, reviewed, reworked to the small form (wording and measure only). Needs the owner's decision
+- 2026-12-28 · [01 · A Review reason that does not contradict the saved answer](initiatives/scan-review-finding-reduction/01-render-reason.md) · Built, in review, not merged
+- 2026-12-28 · [05 · A Review record says when it has no claim to assess](initiatives/scan-review-finding-reduction/05-observed-records.md) · Specified, reviewed, reworked to the small form (wording and measure only). Needs the owner's decision
 - 2026-12-28 · [02 · An outbound call to a fixed address is Not applicable](initiatives/scan-review-finding-reduction/02-fixed-outbound-destination.md) · Alternative route, not recommended. Specified, not built
 - 2026-12-28 · [03 · A JSON response is not an XSS claim by itself](initiatives/scan-review-finding-reduction/03-json-response.md) · Alternative route, not recommended. Specified, not built
 - 2026-12-28 · [04 · A parameter that the framework fills is not a request field](initiatives/scan-review-finding-reduction/04-framework-parameters.md) · Alternative route, not recommended. Specified, not built

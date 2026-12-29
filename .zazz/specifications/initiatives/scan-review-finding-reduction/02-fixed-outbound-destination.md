@@ -11,7 +11,8 @@ they are not split. If the owner chooses this route, it is built before [03](03-
 **State:** This contract belongs to the alternative route of the plan (prove a record harmless and show it as Not
 applicable, or drop it). The plan does not recommend that route; see the [plan](implementation-plan.md). The owner decides
 ([open question 1](#10-open-questions)). **Project and deliverable owner:** the project owner.
-**Prerequisite:** the [plan and contracts](implementation-plan.md#pull-requests) are merged and the owner has approved this one.
+**Prerequisite:** the [plan and contracts](implementation-plan.md#pull-requests) are merged, a fresh adversarial
+review of the corrected proof has ended, and the owner has approved this one.
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 02. No other tracker.
 **Drafted:** 2026-12-28. **Corrected after review:** 2026-12-28 ([log](#13-implementation-and-review-change-log))
 
@@ -341,8 +342,8 @@ environment and for `fetch`. A form that is missing from it costs a Review row, 
   the scanner saw the call and why it is harmless. Records would disappear, which the checkpoint forbids. It would also
   need the same proof, or it would hide the forms above without a trace.
 - **A separate list of observations outside the result columns.** It fits observations best. It changes the counts, both
-  readers, HTML, SARIF and the Agent together, and needs a new presentation version. The plan
-  [did not choose it](implementation-plan.md#not-applicable-by-a-scanner-rule).
+  readers, HTML, SARIF and the Agent together, and needs a new presentation version. That is too much for 75 records that
+  get no verdict from it, and `not_applicable` already exists in every view.
 - **Constants only, without the environment.** It needs no reading of `process.env`. It would settle 3 of the 75 records.
 
 **No language-specific conditional in shared code.** `FixedDestination` and its callers read evidence kinds and
@@ -581,3 +582,7 @@ Findings: 4 blocking, 8 should fix, 6 minor. All were checked against the code o
 - **Stop rule.** It is stricter: one more class ends the slice.
 
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
+
+**2026-12-28.** Section 4 gives the reason against a separate list itself. The linked section did not hold it (pass 1 of PR 901, Opus).
+
+**2026-12-28.** The prerequisite names the fresh review of the corrected proof, as the plan does (pass 3 of PR 901, Opus).

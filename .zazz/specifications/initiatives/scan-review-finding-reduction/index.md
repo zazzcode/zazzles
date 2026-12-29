@@ -2,11 +2,12 @@
 
 [Specification history](../../index.md#scan-review-finding-reduction) · Code Scan · Started 2026-12-28
 
-**State:** planned on 2026-12-28. 01 is built on its branch and not reviewed or merged. Nothing else is built. The [implementation plan](implementation-plan.md)
-orders the work by correct verdicts and by how sure each is. 05 is specified and
-reviewed: the review advises against its full form, the fallback form is recommended, and the contract now specifies that form.
-Contracts 02, 03 and 04 are an alternative route that the plan does not recommend. Each other step waits for the
-[decisions of the owner](implementation-plan.md#decisions-for-the-owner).
+**State:** planned on 2026-12-28. Deliverables 1 to 4 are started. Nothing is merged. The
+[implementation plan](implementation-plan.md)
+orders the work by correct verdicts and by how sure each is. Contract [01](#specifications) is built and in review. 05 is specified and
+reviewed: the review advises against its full form. The small form is recommended, and the contract now specifies it.
+Contracts 02, 03 and 04 are an alternative route that the plan does not recommend. The
+[decisions of the owner](implementation-plan.md#decisions-for-the-owner) say what is answered. Each other step waits for them.
 **Branch:** `scan-issues-350-429`, from `stage` at `fb85dfe7b`, holds the plan and the contracts.
 **Owner:** the project owner.
 
@@ -46,22 +47,22 @@ The initiative does three things, in this order:
 
 | Order | Work | Contract | State |
 |---:|---|---|---|
-| 1 | The reason text | [01](01-render-reason.md), below | Built on `review-reduction-01-render-reason`. Review and PR open |
-| 2 | The lost SQL definition | [Issue 896](https://github.com/zazzcode/zazzles/issues/896), under the bug process. Ordered here | Open. Needs the owner's start |
-| 3 | [The Python log repair, and test lines in a request](implementation-plan.md#the-python-log-repair-and-test-lines-in-a-request) | Two draft issues | Not filed. Needs the owner's word |
-| 4 | A logged configured address | [350 L](../../report-shared-code-middleware/350-log-configured-address.md), in its own directory. Ordered here | Decided by the owner on 2026-12-21. To be brought in line before it is built |
+| 1 | The reason text | [01](01-render-reason.md), below | Built, in review |
+| 2 | The lost SQL definition | [Issue 896](https://github.com/zazzcode/zazzles/issues/896), under the bug process. Ordered here | Open, started. The [paid twins](implementation-plan.md#paid-parts) of its point 7 are in the [decisions of the owner](implementation-plan.md#decisions-for-the-owner) |
+| 3 | [The Python log repair, and test lines in a request](implementation-plan.md#the-python-log-repair-and-test-lines-in-a-request) | [Issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906), under the bug process | Open, started |
+| 4 | A logged configured address | [350 L](../../report-shared-code-middleware/350-log-configured-address.md), in its own directory. Ordered here | Decided by the owner on 2026-12-21, started. The time of L.11 is in the [decisions of the owner](implementation-plan.md#decisions-for-the-owner). To be brought in line before it is built |
 | 5 | [Mass assignment without a sensitive field](implementation-plan.md#mass-assignment-without-a-sensitive-field) | Outline | Needs the owner's decision |
 | Beside | [Label study](implementation-plan.md#a-label-study-then-rules-only-where-it-passes) | Outline | Needs the pass marks |
 | 6 | [Validation probe](implementation-plan.md#the-validation-probe) | Outline | Waits for the proposal |
-| 7 | Observed records | [05](05-observed-records.md), below | Fallback form recommended |
+| 7 | Records without a claim | [05](05-observed-records.md), below | Small form recommended |
 | Tracked | Who chooses an outbound address | [350 O](../../report-shared-code-middleware/350-outbound-destination.md), in its own directory | Not planned. It adds no verdict |
 
 **The contracts of this directory.**
 
 | First recorded | Contract | Role | State |
 |---|---|---|---|
-| 2026-12-28 | [01 · A Review reason that does not contradict the saved answer](01-render-reason.md) | Recommended, first | Built on its branch. Review and PR open |
-| 2026-12-28 | [05 · Observed records](05-observed-records.md) | Fallback form recommended, after the work that gives verdicts | Specified, reviewed, reworked to the small form; the rework is not reviewed again. Needs the owner's decision |
+| 2026-12-28 | [01 · A Review reason that does not contradict the saved answer](01-render-reason.md) | Recommended, first | Built, in review |
+| 2026-12-28 | [05 · A Review record says when it has no claim to assess](05-observed-records.md) | Small form recommended, after the work that gives verdicts | Specified, reviewed, reworked to the small form. Pass 1 of the pull request read the rework. Needs the owner's decision |
 | 2026-12-28 | [02 · An outbound call to a fixed address is Not applicable](02-fixed-outbound-destination.md) | Alternative route, not recommended | Specified, reviewed, corrected. The corrected proof needs a fresh review |
 | 2026-12-28 | [03 · A JSON response is not an XSS claim by itself](03-json-response.md) | Alternative route, after 02, not recommended | Specified, reviewed, corrected. The corrected proof needs a fresh review |
 | 2026-12-28 | [04 · A parameter that the framework fills is not a request field](04-framework-parameters.md) | Alternative route, or a small correction of its own. Not recommended now | Specified, reviewed, corrected. The corrected rule needs a fresh review |

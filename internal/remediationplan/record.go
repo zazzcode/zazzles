@@ -5,11 +5,6 @@
 // of them.
 package remediationplan
 
-import (
-	"bytes"
-	"encoding/json"
-)
-
 const (
 	// Schema is the schema identifier of the record.
 	Schema = "zazzles.audit.remediation-plan/v1"
@@ -351,14 +346,4 @@ type Unit struct {
 	Steps   []string `json:"steps"`
 	Runtime string   `json:"runtime,omitempty"`
 	Marks   []string `json:"marks"`
-}
-
-// Encode gives the bytes of a record: compact JSON in the order of the fields,
-// without HTML escaping, with one line feed at the end.
-func Encode(r Record) ([]byte, error) {
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	err := encoder.Encode(r)
-	return buf.Bytes(), err
 }

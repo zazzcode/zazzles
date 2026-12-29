@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/zazzcode/zazzles/audit/internal/inventory"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // Size limits of the bundle files a reader accepts, the same the audit's own readers apply.
@@ -32,6 +33,8 @@ const (
 	ContextLimit = 4 << 20
 	// InventoryLimit bounds a project's inventory.
 	InventoryLimit = inventory.MaxSize
+	// RemediationPlanLimit bounds remediation-plan.json.
+	RemediationPlanLimit = remediationplan.FileLimit
 )
 
 // Results of a file check.

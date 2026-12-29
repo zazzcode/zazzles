@@ -23,6 +23,8 @@ const (
 	Usage           = "zazzles.audit.usage.v1.schema.json"
 	// Inventory describes the inventory Audit wrote for a project without a lockfile.
 	Inventory = "zazzles.audit.inventory.v1.schema.json"
+	// RemediationPlan describes remediation-plan.json, the record of the remediation plan.
+	RemediationPlan = "zazzles.audit.remediation-plan.v1.schema.json"
 	// Comparison, ComparisonObjective and ComparisonContext describe audit compare output, its
 	// objective, and the --comparison-context declaration and saved capture.
 	Comparison          = "zazzles.audit.comparison.v1.schema.json"
@@ -51,6 +53,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.dependency/v1":           Dependency,
 	"zazzles.audit.usage/v1":                Usage,
 	"zazzles.audit.inventory/v1":            Inventory,
+	"zazzles.audit.remediation-plan/v1":     RemediationPlan,
 	"zazzles.audit.comparison/v1":           Comparison,
 	"zazzles.audit.comparison-objective/v1": ComparisonObjective,
 	"zazzles.audit.comparison-context/v1":   ComparisonContext,

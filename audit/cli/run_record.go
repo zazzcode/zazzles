@@ -141,12 +141,14 @@ type runContext struct {
 	fetchedAt  time.Time
 	// recordCache is false for a raw replay, which consults no source.
 	recordCache bool
-	// digest is what finish prints about the digest the publish wrote.
+	// digest is what finish prints about the digest and the plan the publish wrote.
 	digest digestSummary
+	// build is the running program, which the record of the plan names as its writer.
+	build model.RunBuild
 }
 
 func newRunContext(env Env) *runContext {
-	return &runContext{clock: env.Now, started: env.Now(), phases: map[string]time.Duration{}, kind: cachedir.KindUser}
+	return &runContext{clock: env.Now, started: env.Now(), phases: map[string]time.Duration{}, kind: cachedir.KindUser, build: runBuild(env)}
 }
 
 func (rc *runContext) now() time.Time {

@@ -125,7 +125,7 @@ func runCommandLine(args []string, env Env, stdout, stderr io.Writer) int {
 	case "enrich":
 		return enrichCommand(args[1:], env, stdout, stderr)
 	case "report":
-		return reportCommand(args[1:], stdout, stderr)
+		return reportWith(args[1:], env, stdout, stderr)
 	case "query":
 		return queryCommand(args[1:], stdout, stderr)
 	case "compare":
@@ -255,7 +255,8 @@ func finishRun(f model.Findings, out string, rc *runContext, stdout, stderr io.W
 }
 
 // finishWith prints the existing lines, then the digest's verdict line and path, or the one
-// notice saying the digest was not written.
+// notice saying the digest was not written, and the lines about the plan. A plan that is missing
+// because it could not be written ends the command as an incomplete audit does.
 func finishWith(f model.Findings, out string, summary digestSummary, stdout, stderr io.Writer) int {
 	for _, p := range f.Projects {
 		if p.Status != "audited" && p.Status != "excluded" {
@@ -276,9 +277,15 @@ func finishWith(f model.Findings, out string, summary digestSummary, stdout, std
 	if summary.notice != "" {
 		fmt.Fprintln(stderr, summary.notice)
 	}
+	for _, line := range summary.plan {
+		fmt.Fprintln(stderr, line)
+	}
 	fmt.Fprintln(stdout, filepath.Join(out, "report.html"))
 	if summary.verdict != "" {
 		fmt.Fprintln(stdout, summary.verdict)
+	}
+	if summary.planMissing {
+		return exitNotClean
 	}
 	return f.ExitCode()
 }

@@ -34,9 +34,12 @@ type digestFile struct {
 }
 
 // digestSummary is what finish prints about the digest: the verdict line when it was written,
-// or one notice when it was not.
+// or one notice when it was not. plan has the lines about the remediation plan, and planMissing is
+// set when its record could not be written.
 type digestSummary struct {
 	verdict, notice string
+	plan            []string
+	planMissing     bool
 }
 
 // digestOutput is a built digest ready to publish.
@@ -62,8 +65,11 @@ func (d digestOutput) view() *report.Digest {
 }
 
 func withoutDigestLimit(limits []string) []string {
-	return slices.DeleteFunc(slices.Clone(limits), func(l string) bool { return l == digestUnbalanced || l == digestOverCap })
+	return slices.DeleteFunc(slices.Clone(limits), isDigestLimit)
 }
+
+// isDigestLimit reports whether a limit of run.json says why the digest was not written.
+func isDigestLimit(limit string) bool { return limit == digestUnbalanced || limit == digestOverCap }
 
 // digestInput gathers the builder's input from the published findings, the companion and the
 // saved raw evidence.

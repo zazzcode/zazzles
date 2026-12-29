@@ -19,9 +19,47 @@ import (
 type LogWriteList struct {
 	body   analysis.Span
 	writes []LogWriteNode // from the place of the walk on
-	params []string       // the names of the parameters
 	at     map[uintptr][]LogWriteNode
 	met    map[uintptr]bool
+
+	// What the lists of the functions that call this one are made of.
+	params []string // the names of the parameters
+	syntax LogWriteSyntax
+	gives  []logGiven // the writes that a call leads to
+	given  map[string]bool
+	calls  []*logCall
+	set    map[string]uint // where a name of the function gets its first value
+	by     []*LogWriteList // the functions that call this one
+	any    bool            // it leads to more writes than the limit
+	queued bool
+
+	// Functions that call each other have the same loop. number and low find it (Tarjan's algorithm).
+	number, low, loop int
+}
+
+// logGiven is a write that a call of a function leads to.
+type logGiven struct {
+	called bool
+	path   logPath
+}
+
+// logCall is a call of a function of the project, or one that gets such a function (handed). done is
+// how many of its writes are listed here, and seen are their paths, each listed once.
+type logCall struct {
+	to        *LogWriteList
+	object    bool
+	args      []logArg
+	handed    bool
+	in        []logPath // what stands in a call that gets the function
+	from, end uint
+	done      int
+	seen      map[string]bool
+}
+
+// logArg is an argument, and the name that it is given by, or "".
+type logArg struct {
+	name  string
+	paths []logPath
 }
 
 // LogWrite is what a node writes to: a name, a field, or the object of a call whose result nothing
@@ -113,37 +151,75 @@ type LogLead struct {
 // LogWriteTo is a write to a name that a reader finds itself.
 func LogWriteTo(name string) LogWriteNode { return LogWriteNode{paths: []logPath{{root: name}}} }
 
-// maxLogPaths is how many things a name can stand for. With more, any part of the request is meant.
-const maxLogPaths = 32
+// Where a list is cut, any field can be written, so the record stays open:
+//
+//   - maxLogPaths is how many things a name can stand for,
+//   - maxLogWrites how many writes stand in a function, and maxLogListed how many it leads to with
+//     those of the functions that it calls. A function that calls one above the limit is above it too,
+//   - maxLogKeys how many keys the path of a write in a called function has. logBelow stands for the
+//     others.
+const (
+	maxLogPaths  = 32
+	maxLogWrites = 4096
+	maxLogListed = 8192
+	maxLogKeys   = 8
+)
 
-// maxLogWrites is how many writes one function can lead to, with those of the functions that it
-// calls. With more, any part of the request can be written.
-const maxLogWrites = 4096
+// logBelow is a key that stands for any keys, one or more. No text of the code is equal to it.
+const logBelow = "\x00"
 
 // LogLists are the lists of the functions of a project, each read once.
 type LogLists struct {
 	lists map[analysis.Span]*LogWriteList
+	added []*LogWriteList // not finished
+	stack []*LogWriteList // those whose loop is not known yet
+	count int
 }
 
-// Of returns the writes in the body of a function, from its start on.
+// Of returns the writes in the body of a function, from its start on. Functions can call each other,
+// so the list and those of all functions behind it are finished together: no list is used before.
 func (ls *LogLists) Of(file string, body *sitter.Node, syntax LogWriteSyntax) *LogWriteList {
 	if body == nil {
 		return nil
 	}
+	l := ls.list(file, body, syntax)
+	added := ls.added
+	ls.added = nil
+	for i := len(added) - 1; i >= 0; i-- { // the called ones first
+		added[i].queued = true
+	}
+	for queue := added; len(queue) > 0; {
+		f := queue[len(queue)-1]
+		if queue = queue[:len(queue)-1]; f.take() {
+			for _, by := range f.by {
+				if !by.queued {
+					by.queued = true
+					queue = append(queue, by)
+				}
+			}
+		}
+	}
+	for _, f := range added {
+		f.calls, f.given, f.set, f.by = nil, nil, nil, nil
+		slices.SortStableFunc(f.writes, func(a, b LogWriteNode) int { return cmp.Compare(a.end, b.end) })
+	}
+	return l.Clone()
+}
+
+// list reads a function and those that it calls. The writes behind the calls are not listed yet.
+func (ls *LogLists) list(file string, body *sitter.Node, syntax LogWriteSyntax) *LogWriteList {
 	at := Span(file, body)
+	if l := ls.lists[at]; l != nil {
+		return l
+	}
 	if ls.lists == nil {
 		ls.lists = map[analysis.Span]*LogWriteList{}
 	}
-	if ls.lists[at] == nil {
-		ls.lists[at] = &LogWriteList{} // for a function that calls itself
-		ls.lists[at] = ls.collect(at, body, syntax)
-	}
-	return ls.lists[at].Clone()
-}
-
-func (ls *LogLists) collect(at analysis.Span, body *sitter.Node, syntax LogWriteSyntax) *LogWriteList {
-	l := &LogWriteList{body: at, at: map[uintptr][]LogWriteNode{}}
-	c := logWriteCollector{lists: ls, body: at, syntax: syntax, names: map[string][]*logName{}, calls: map[string][]*sitter.Node{}, set: map[string]uint{}}
+	l := &LogWriteList{body: at, syntax: syntax, at: map[uintptr][]LogWriteNode{}, given: map[string]bool{}, set: map[string]uint{}}
+	ls.count++
+	l.number, l.low = ls.count, ls.count
+	ls.lists[at], ls.added, ls.stack = l, append(ls.added, l), append(ls.stack, l)
+	c := logWriteCollector{lists: ls, list: l, syntax: syntax, names: map[string][]*logName{}, calls: map[string][]*sitter.Node{}}
 	c.callsIn(body)
 	if fn := body.Parent(); fn != nil {
 		if scope := syntax.Scope(fn); scope.Function || scope.Skip {
@@ -157,22 +233,156 @@ func (ls *LogLists) collect(at analysis.Span, body *sitter.Node, syntax LogWrite
 		}
 	}
 	c.collect(body, 0, 0)
-	if len(c.writes) > maxLogWrites {
-		c.writes = []LogWriteNode{{Inside: true, paths: []logPath{{root: logAnything}}}} // from the start on, so no other write says more
-	}
 	for _, w := range c.writes {
 		if !w.Inside {
 			l.at[w.node], l.writes = append(l.at[w.node], w), append(l.writes, w)
-			continue
 		}
 		for _, p := range w.paths {
-			one := w
-			one.paths, one.end = []logPath{p}, max(w.end, c.set[p.root]) // a function that stands before the value of the name
-			l.writes = append(l.writes, one)
+			l.add(w, p, w.Inside)
 		}
 	}
-	slices.SortStableFunc(l.writes, func(a, b LogWriteNode) int { return cmp.Compare(a.end, b.end) })
+	l.any = len(c.writes) > maxLogWrites
+	l.limit()
+	for l.low == l.number && l.loop == 0 {
+		last := len(ls.stack) - 1
+		ls.stack[last].loop, ls.stack = l.number, ls.stack[:last]
+	}
 	return l
+}
+
+// add lists a write to a path for the functions that call this one, and for the walk of this one.
+func (l *LogWriteList) add(w LogWriteNode, p logPath, walk bool) {
+	if p.root == "" { // the name of a part of the request decides (LogWrites.unknown)
+		if p.keys = p.keys[logPartAt(p.keys):]; len(p.keys) == 0 {
+			return
+		}
+	}
+	if p.root == logAnything {
+		p = logPath{root: logAnything}
+	}
+	argument := strings.HasPrefix(p.root, "#")
+	if argument || p.root == "" || p.root == logAnything || l.syntax.Global(p.root) {
+		if id := p.id(w.Called); !l.given[id] {
+			l.given[id], l.gives = true, append(l.gives, logGiven{w.Called, p})
+		}
+	}
+	if walk && !argument { // the walk knows a parameter by its name, and the write is listed for that too
+		w.paths, w.end = []logPath{p}, max(w.end, l.set[p.root]) // a function that stands before the value of the name
+		l.writes = append(l.writes, w)
+	}
+}
+
+// limit gives a function that leads to too many writes one to any field, from its start on.
+func (l *LogWriteList) limit() {
+	if l.any = l.any || len(l.writes) > maxLogListed; l.any {
+		l.writes, l.at, l.gives, l.calls = []LogWriteNode{{Inside: true, paths: []logPath{{root: logAnything}}}}, nil, nil, nil
+	}
+}
+
+// take lists the writes behind the calls that are not listed yet. It reports whether the functions
+// that call this one have something to take.
+func (l *LogWriteList) take() bool {
+	l.queued = false
+	if l.any {
+		return false // the functions that call it have seen that
+	}
+	before := len(l.gives)
+	for _, call := range l.calls {
+		l.any = l.any || call.to.any
+		for ; call.done < len(call.to.gives) && !l.any; call.done++ {
+			write := call.to.gives[call.done]
+			for _, p := range call.paths(write.path) {
+				p, called := p.short(write.called, call.to.loop == l.loop)
+				if id := p.id(called); !call.seen[id] {
+					call.seen[id] = true
+					l.add(LogWriteNode{Called: called, Inside: true, from: call.from, end: call.end}, p, true)
+				}
+			}
+			l.any = len(l.writes) > maxLogListed
+		}
+	}
+	l.limit()
+	return l.any || len(l.gives) > before
+}
+
+// paths gives what a path of the called function is in this one.
+func (k *logCall) paths(p logPath) (out []logPath) {
+	number, argument := strings.CutPrefix(p.root, "#")
+	if !argument {
+		return []logPath{p}
+	}
+	i, _ := strconv.Atoi(number)
+	name := k.to.params[i-1]
+	if k.object {
+		i--
+	}
+	if k.handed {
+		if len(p.keys) > 0 {
+			out = itemPaths(k.in, p.keys)
+		}
+	} else {
+		position := 0
+		for _, arg := range k.args {
+			if arg.name == "" {
+				position++
+			}
+			if arg.name == name && name != "" || arg.name == "" && position == i {
+				out = behind(arg.paths, p.keys)
+				break
+			}
+		}
+	}
+	out = slices.DeleteFunc(out, func(to logPath) bool { return len(to.under) > 0 })
+	for i := range out {
+		out[i].within = out[i].within || p.within
+	}
+	return out
+}
+
+// short cuts a path with too many keys. The last part of the request that it names stays, because it
+// decides when nothing is known about the name in front. In a loop of calls a path grows with each
+// round. There a fixed first key and the field stay, and any keys can stand between them.
+func (p logPath) short(called, loop bool) (logPath, bool) {
+	n := slices.Index(p.keys, logBelow)
+	if n > 0 && p.keys[n-1] == "" { // one of the keys that logBelow stands for
+		n--
+		p.keys = slices.Delete(slices.Clone(p.keys), n, n+1)
+	} else if n < 0 {
+		n = len(p.keys)
+	}
+	first, last := maxLogKeys-1, []string{""}
+	if loop && n > 1 {
+		if first, last = 1, p.keys[len(p.keys)-1:]; p.keys[0] == "" {
+			first = 0
+		}
+	}
+	if p.root == "" || n <= first+1 {
+		return p, called && n == len(p.keys)
+	}
+	if rest := p.keys[first:]; logPartAt(rest) < len(rest) {
+		if last = rest[logPartAt(rest):]; len(last) > 3 && last[1] == logBelow {
+			last = []string{last[0], logBelow, last[len(last)-1]}
+		} else if len(last) > 3 {
+			last = []string{last[0], last[1], logBelow, last[len(last)-1]}
+		}
+	}
+	p.keys = append(append(slices.Clone(p.keys[:first]), logBelow), last...)
+	return p, false
+}
+
+// logPartAt is the place of the last key that names a part of the request, or the number of keys.
+func logPartAt(keys []string) int {
+	for i := len(keys) - 1; i >= 0; i-- {
+		if class, _, _ := LogDataClass(nil, keys[i], ""); class == "container" {
+			return i
+		}
+	}
+	return len(keys)
+}
+
+// id is the same for two writes that say the same.
+func (p logPath) id(called bool) string {
+	return fmt.Sprintf("%t%t%t%t%q%q", called, p.within, p.part, p.block, p.root, p.keys)
 }
 
 // logArgument is the root that stands for an argument of a call, from 1, and logAnything the one
@@ -190,12 +400,11 @@ type logName struct {
 
 type logWriteCollector struct {
 	lists  *LogLists
-	body   analysis.Span
+	list   *LogWriteList
 	syntax LogWriteSyntax
 	writes []LogWriteNode
 	names  map[string][]*logName     // the innermost last
 	calls  map[string][]*sitter.Node // by the name of a function: calls of it, and calls that get it
-	set    map[string]uint           // where a name of the function that is read gets its first value
 }
 
 // callsIn finds the calls in which a function is named, for the values of its parameters.
@@ -233,13 +442,13 @@ func logArguments(n *sitter.Node) (out []*sitter.Node) {
 // number of functions around it.
 func (c *logWriteCollector) collect(n *sitter.Node, end uint, depth int) {
 	for _, l := range c.syntax.Leads(n) {
-		if depth == 0 && c.set[l.Name] == 0 {
-			c.set[l.Name] = n.EndByte()
+		if depth == 0 && c.list.set[l.Name] == 0 {
+			c.list.set[l.Name] = n.EndByte()
 		}
 		c.lead(l)
 	}
-	if strings.Contains(n.Kind(), "call") && len(c.writes) <= maxLogWrites {
-		c.called(n, end, depth)
+	if strings.Contains(n.Kind(), "call") {
+		c.called(n, end)
 	}
 	before, last := c.syntax.Runs(n)
 	for _, write := range c.syntax.Writes(n) {
@@ -290,99 +499,59 @@ func (c *logWriteCollector) collect(n *sitter.Node, end uint, depth int) {
 	}
 }
 
-// called lists the writes of the functions of the project that a call runs or gets. The walk enters
-// some of these calls itself, and to note a write twice changes nothing.
-func (c *logWriteCollector) called(call *sitter.Node, end uint, depth int) {
+// called notes the functions of the project that a call runs or gets. The walk enters some of these
+// calls itself, and to note a write twice changes nothing.
+func (c *logWriteCollector) called(call *sitter.Node, end uint) {
 	args := c.argumentsOf(call)
-	add := func(n *sitter.Node, given func(argument int, name string, keys []string) []logPath) {
+	add := func(n *sitter.Node, k logCall) *logCall {
 		fn, ok := c.syntax.Function(n)
-		if !ok || fn.File == c.body.File && fn.Node.StartByte() >= uint(c.body.StartByte) && fn.Node.EndByte() <= uint(c.body.EndByte) && !c.syntax.Scope(fn.Node).Skip {
-			return // listed where it stands
+		body := c.list.body
+		if !ok || fn.File == body.File && fn.Node.StartByte() >= uint(body.StartByte) && fn.Node.EndByte() <= uint(body.EndByte) && !c.syntax.Scope(fn.Node).Skip {
+			return nil // listed where it stands
 		}
-		l := c.lists.Of(fn.File, fn.Node.ChildByFieldName("body"), fn.Syntax)
-		if l == nil {
-			return
+		at := fn.Node.ChildByFieldName("body")
+		if at == nil {
+			return nil
 		}
-		seen := map[string]bool{} // many functions can write to one path
-		for _, write := range l.writes {
-			w := LogWriteNode{Called: write.Called, Inside: true, from: call.StartByte(), end: max(end, call.EndByte())}
-			if end == logEarly {
-				w.end = 0
+		k.to, k.object, k.seen = c.lists.list(fn.File, at, fn.Syntax), fn.Object, map[string]bool{}
+		if k.from, k.end = call.StartByte(), max(end, call.EndByte()); end == logEarly {
+			k.end = 0
+		}
+		if k.to.loop == 0 {
+			c.list.low = min(c.list.low, k.to.low)
+		}
+		k.to.by, c.list.calls = append(k.to.by, c.list), append(c.list.calls, &k)
+		return &k
+	}
+	if k := add(call, logCall{}); k != nil {
+		for _, arg := range args {
+			name, value := "", arg
+			if strings.HasPrefix(arg.Kind(), "keyword") {
+				name, value = c.syntax.Entry(arg)
 			}
-			for _, p := range write.paths {
-				number, argument := strings.CutPrefix(p.root, "#")
-				switch {
-				case argument:
-					i, _ := strconv.Atoi(number)
-					name := l.params[i-1]
-					if fn.Object {
-						i--
-					}
-					for _, to := range given(i, name, p.keys) {
-						if to.within = to.within || p.within; len(to.under) == 0 {
-							if len(to.keys) > maxLogKeys {
-								to.keys, w.Called = append(slices.Clone(to.keys[:maxLogKeys-1]), ""), false
-							}
-							w.paths = c.add(w.paths, to)
-						}
-					}
-				case p.root == "" || p.root == logAnything || c.syntax.Global(p.root):
-					w.paths = c.add(w.paths, p)
-				}
-			}
-			w.paths = slices.DeleteFunc(w.paths, func(p logPath) bool {
-				what := fmt.Sprintf("%t%t%t%t%q%q", w.Called, p.within, p.part, p.block, p.root, p.keys)
-				was := seen[what]
-				seen[what] = true
-				return was
-			})
-			if len(w.paths) > 0 && len(c.writes) <= maxLogWrites {
-				c.writes = append(c.writes, w)
-			}
+			k.args = append(k.args, logArg{name, c.values(value)})
 		}
 	}
-	add(call, func(argument int, name string, keys []string) (out []logPath) {
-		position := 0
-		for _, arg := range args {
-			key, value := "", arg
-			if strings.HasPrefix(arg.Kind(), "keyword") {
-				key, value = c.syntax.Entry(arg)
-			} else {
-				position++
-			}
-			if key == name && key != "" || key == "" && position == argument {
-				return c.from(value, keys)
-			}
-		}
-		return nil
-	})
 	for _, arg := range args {
 		if root, keys := c.syntax.Path(arg); root == "" || len(keys) > 0 {
 			continue
 		}
-		add(arg, func(_ int, _ string, keys []string) []logPath {
-			if len(keys) == 0 {
-				return nil
-			}
-			return c.anyOf(call, arg, keys)
-		})
+		if k := add(arg, logCall{handed: true}); k != nil {
+			k.in = c.pathsIn(call, arg)
+		}
 	}
 }
 
-// maxLogKeys is how many keys of a path the list keeps for a write of a called function. With more,
-// any field behind them is meant. A path grows with each function that it goes through.
-const maxLogKeys = 8
-
 // anyOf gives what stands behind these keys in any part of a call but one.
 func (c *logWriteCollector) anyOf(call, without *sitter.Node, keys []string) []logPath {
-	return c.item(c.pathsIn(call, without), keys)
+	return itemPaths(c.pathsIn(call, without), keys)
 }
 
-// item gives what stands behind these keys in any part of what the paths lead to.
-func (c *logWriteCollector) item(paths []logPath, keys []string) (out []logPath) {
+// itemPaths gives what stands behind these keys in any part of what the paths lead to.
+func itemPaths(paths []logPath, keys []string) (out []logPath) {
 	for _, p := range paths {
 		p.keys, p.under, p.within = append(slices.Clip(p.keys), keys...), nil, true
-		out = c.add(out, p)
+		out = addLogPaths(out, p)
 	}
 	return out
 }
@@ -451,11 +620,11 @@ func (c *logWriteCollector) given(fn *sitter.Node) func(int, string, []string) [
 		}
 		for _, args := range direct {
 			if argument <= len(args) {
-				out = c.add(out, c.from(args[argument-1], keys)...)
+				out = addLogPaths(out, c.from(args[argument-1], keys)...)
 			}
 		}
 		for _, call := range all {
-			out = c.add(out, c.anyOf(call, fn, keys)...)
+			out = addLogPaths(out, c.anyOf(call, fn, keys)...)
 		}
 		return out
 	}
@@ -468,17 +637,18 @@ func (c *logWriteCollector) argumentsOf(call *sitter.Node) (out []*sitter.Node) 
 	return out
 }
 
-// add joins paths and keeps each once.
-func (c *logWriteCollector) add(to []logPath, more ...logPath) []logPath {
+// addLogPaths joins paths and keeps each once.
+func addLogPaths(to []logPath, more ...logPath) []logPath {
 	for _, p := range more {
-		if len(to) == maxLogPaths {
-			p = logPath{root: logAnything}
-		}
-		if len(to) <= maxLogPaths && !slices.ContainsFunc(to, func(o logPath) bool {
+		if slices.ContainsFunc(to, func(o logPath) bool {
 			return o.root == p.root && o.within == p.within && o.part == p.part && slices.Equal(o.keys, p.keys) && slices.Equal(o.under, p.under)
 		}) {
-			to = append(to, p)
+			continue
 		}
+		if p.root == logAnything || len(to) == maxLogPaths {
+			return []logPath{{root: logAnything}}
+		}
+		to = append(to, p)
 	}
 	return to
 }
@@ -503,7 +673,7 @@ func (c *logWriteCollector) target(root string, keys []string) (out []logPath) {
 		out = append(out, logPath{root: root, block: own != nil && own.block})
 	}
 	if own != nil && own.reference {
-		out = c.add(out, own.paths...)
+		out = addLogPaths(out, own.paths...)
 	}
 	return out
 }
@@ -518,7 +688,7 @@ func (c *logWriteCollector) object(root string, keys []string) (out []logPath) {
 	if own.free || own.block || own.copy {
 		out = append(out, logPath{root: root, keys: keys, block: own.block})
 	}
-	return c.add(out, behind(own.paths, keys)...)
+	return addLogPaths(out, behind(own.paths, keys)...)
 }
 
 // own is the innermost name in the code that is listed, or nil.
@@ -533,7 +703,7 @@ func (c *logWriteCollector) own(name string) *logName {
 func (c *logWriteCollector) lead(l LogLead) {
 	var paths []logPath
 	if l.Item {
-		paths = c.item(c.pathsIn(l.From, nil), l.Keys)
+		paths = itemPaths(c.pathsIn(l.From, nil), l.Keys)
 	} else {
 		paths = c.from(l.From, l.Keys)
 	}
@@ -546,18 +716,23 @@ func (c *logWriteCollector) lead(l LogLead) {
 		to = &logName{free: true}
 		c.names[l.Name] = []*logName{to}
 	}
-	to.paths = c.add(to.paths, paths...)
+	to.paths = addLogPaths(to.paths, paths...)
 }
 
 // from gives what the part of an expression behind these keys can stand for.
 func (c *logWriteCollector) from(n *sitter.Node, keys []string) []logPath {
-	return behind(c.values(n, 0), keys)
+	return behind(c.values(n), keys)
 }
 
 // behind gives what the paths lead to behind these keys.
 func behind(paths []logPath, keys []string) (out []logPath) {
 	for _, p := range paths {
-		if n := len(p.under); n <= len(keys) && slices.EqualFunc(p.under, keys[:n], sameField) {
+		if cut := slices.Index(keys, logBelow); cut >= 0 && cut < len(p.under) { // it can be this path, and anything in it
+			if slices.EqualFunc(p.under[:cut], keys[:cut], sameField) {
+				p.keys, p.under = append(slices.Clip(p.keys), keys[cut:]...), nil
+				out = append(out, p)
+			}
+		} else if n := len(p.under); n <= len(keys) && slices.EqualFunc(p.under, keys[:n], sameField) {
 			p.keys, p.under = append(slices.Clip(p.keys), keys[n:]...), nil
 			out = append(out, p)
 		} else if n > len(keys) && slices.EqualFunc(p.under[:len(keys)], keys, sameField) {
@@ -569,8 +744,8 @@ func behind(paths []logPath, keys []string) (out []logPath) {
 }
 
 // values gives what an expression can stand for.
-func (c *logWriteCollector) values(n *sitter.Node, depth int) (out []logPath) {
-	if n == nil || depth > 8 {
+func (c *logWriteCollector) values(n *sitter.Node) (out []logPath) {
+	if n == nil {
 		return nil
 	}
 	if root, keys := c.syntax.Path(n); root != "" {
@@ -579,25 +754,25 @@ func (c *logWriteCollector) values(n *sitter.Node, depth int) (out []logPath) {
 	if strings.Contains(n.Kind(), "call") { // it can give back what it gets
 		for _, p := range c.pathsIn(n, nil) {
 			p.part = true
-			out = c.add(out, p)
+			out = addLogPaths(out, p)
 		}
 		return out
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		child := n.NamedChild(i)
 		if logChoices[n.Kind()] {
-			out = c.add(out, c.values(child, depth+1)...)
+			out = addLogPaths(out, c.values(child)...)
 		} else if logSpread[child.Kind()] { // the same keys, and other places of a list
-			for _, p := range c.values(child.NamedChild(0), depth+1) {
+			for _, p := range c.values(child.NamedChild(0)) {
 				if len(p.under) > 0 && isIndex(p.under[0]) {
 					p.under = append([]string{""}, p.under[1:]...)
 				}
-				out = c.add(out, p)
+				out = addLogPaths(out, p)
 			}
 		} else if key, value := c.syntax.Entry(child); value != nil {
-			for _, p := range c.values(value, depth+1) {
+			for _, p := range c.values(value) {
 				p.under = append([]string{key}, p.under...)
-				out = c.add(out, p)
+				out = addLogPaths(out, p)
 			}
 		}
 	}
@@ -615,10 +790,10 @@ func (c *logWriteCollector) pathsIn(n, without *sitter.Node) (out []logPath) {
 		return nil
 	}
 	if root, _ := c.syntax.Path(n); root != "" {
-		return c.values(n, 0)
+		return c.values(n)
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		out = c.add(out, c.pathsIn(n.NamedChild(i), without)...)
+		out = addLogPaths(out, c.pathsIn(n.NamedChild(i), without)...)
 	}
 	return out
 }

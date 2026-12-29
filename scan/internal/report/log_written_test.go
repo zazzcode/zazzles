@@ -455,6 +455,28 @@ func TestLogAfterAWriteBehindManyKeys(t *testing.T) {
 	}
 }
 
+// Where such a path is cut, the part of the request that it names still counts, and so does a request
+// that stands behind the cut.
+func TestLogAfterAWriteToThePartBehindManyKeys(t *testing.T) {
+	for _, place := range []string{"JavaScript, known route", "JavaScript, unread package", "TypeScript", "Flask"} {
+		at := writtenPlaces[place]
+		for keys := 4; keys < 13; keys++ {
+			bodies := []string{
+				"run((ctx) => { wipe(ctx" + strings.Repeat(".a", keys) + "); });\nconsole.log(req.headers.authorization);",
+				"const ctx = " + strings.Repeat("{ a: ", keys) + "req" + strings.Repeat(" }", keys) + ";\nwipe(ctx" + strings.Repeat(".a", keys) + ");\nconsole.log(req.headers.authorization);",
+			}
+			if place == "Flask" {
+				bodies = []string{"    def fill(ctx):\n        seal(ctx" + strings.Repeat(".a", keys) + ")\n    run(fill)\n    log.info(request.headers['Authorization'])"}
+			}
+			for _, body := range bodies {
+				if got := writtenRecords(t, at.file, strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{"needs_review"}) {
+					t.Errorf("%s, %d keys: %v, want one record that needs review:\n%s", place, keys, got, body)
+				}
+			}
+		}
+	}
+}
+
 // writtenWebs are functions that hand their arguments on to two others, with a function inside or a
 // loop that writes. In %[1]d, %[2]d and %[3]d stand the numbers of the function and of the two, and in
 // %[4]s the writes.
@@ -514,6 +536,97 @@ func TestLogAfterManyFunctionsThatWrite(t *testing.T) {
 // writtenHeads is where the handler starts.
 var writtenHeads = map[string]string{"JavaScript, known route": "app.post(", "JavaScript, unread package": "app.post(", "Flask": "@app.post(", "PHP page": "load0("}
 
+// writtenLoops are functions that call each other. first calls one of them, and log calls another one
+// and logs after it. In %s of the functions stands the write.
+var writtenLoops = map[string]struct {
+	ext, head, functions, share, use, route, first, log string
+	write, other                                        string
+}{
+	"JavaScript": {"js", "const express = require('express');\nconst app = express();\n",
+		"function clearCrate(c) { %s; (c.parts || []).forEach((p) => clearAny(p)); }\nfunction clearAny(c) { if (c) clearCrate(c); }\n",
+		"module.exports = { clearCrate, clearAny };\n", "const { clearCrate, clearAny } = require('./shared');\n", "app.post('/%s', (req, res) => {\n%s\n  res.end();\n});\n",
+		"  clearCrate(req.body);", "  const crate = { pass: req.headers.authorization, parts: [] };\n  for (const c of [crate, req.query]) clearAny(c);\n  console.log(crate);",
+		"delete c.pass", "c.size = 1"},
+	"JavaScript, unread package": {"js", "const { dock } = require('harbor-kit');\nconst app = dock();\n",
+		"function clearCrate(c) { %s; if (c.next) clearAny(c.next); }\nfunction clearAny(c) { return c && clearCrate(c); }\n",
+		"module.exports = { clearCrate, clearAny };\n", "const { clearCrate, clearAny } = require('./shared');\n", "app.post('/%s', (req, reply) => {\n%s\n  reply.send('ok');\n});\n",
+		"  clearCrate(req.body);", "  const crate = { pass: req.headers.authorization };\n  crates.forEach(() => clearAny(crate));\n  console.log(crate);",
+		"c.pass = 'x'", "c.size = 1"},
+	"TypeScript, three functions": {"ts", "import express from 'express';\nconst app = express();\n",
+		"function pack(c: any) { %s; load(c.next); }\nfunction load(c: any) { stow(c); }\nfunction stow(c: any) { if (c) pack(c); }\n",
+		"export { pack, load, stow };\n", "import { pack, load, stow } from './shared';\n", "app.post('/%s', (req: any, res: any) => {\n%s\n  res.end();\n});\n",
+		"  pack(req.body);", "  const crate = { pass: req.headers.authorization };\n  [crate].forEach(stow);\n  console.log(crate);",
+		"delete c.pass", "c.size = 1"},
+	"Flask": {"py", "import logging\nfrom flask import Flask, request\napp = Flask(__name__)\nlog = logging.getLogger(__name__)\n",
+		"def clear_crate(c):\n    %s\n    for p in c['parts']:\n        clear_any(p)\n\ndef clear_any(c):\n    if c:\n        clear_crate(c)\n\n",
+		"", "from shared import clear_crate, clear_any\n", "@app.post('/%s')\ndef %[1]s():\n%s\n    return 'ok'\n\n",
+		"    clear_crate(request.form)", "    crate = {'key': request.headers['Authorization'], 'parts': []}\n    def later():\n        clear_any(crate)\n    run(later)\n    log.info(crate)",
+		"del c['key']", "c['size'] = 1"},
+	"PHP page": {"php", "<?php\n",
+		"function clear_crate(&$c) { %s; foreach ($c['parts'] as &$p) clear_any($p); }\nfunction clear_any(&$c) { if ($c) clear_crate($c); }\n",
+		"", "", "/* %s */\n%s\n",
+		"clear_crate($_POST);", "array_map(function ($i) { clear_any($_SERVER); }, $crates);\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
+		"unset($c['HTTP_AUTHORIZATION'])", "$c['HTTP_HOST'] = 1"},
+}
+
+// Functions that call each other lead to the same writes, whichever of them is read first. So
+// neither the order of routes, files and functions nor another call changes the record.
+func TestLogAfterFunctionsThatCallEachOther(t *testing.T) {
+	for place, code := range writtenLoops {
+		decided := "confirmed_data_exposure"
+		if place == "JavaScript, unread package" {
+			decided = "poor_practice"
+		}
+		for want, write := range map[string]string{"needs_review": code.write, decided: code.other} {
+			functions := fmt.Sprintf(code.functions, write)
+			first, log := fmt.Sprintf(code.route, "first", code.first), fmt.Sprintf(code.route, "second", code.log)
+			shared := functions + code.share
+			if code.ext == "php" {
+				shared = code.head + shared
+			}
+			apart := func(before, after string) map[string]string {
+				return map[string]string{"shared." + code.ext: shared, "a_dock." + code.ext: code.head + code.use + before, "z_dock." + code.ext: code.head + code.use + after}
+			}
+			one := func(parts ...string) map[string]string {
+				return map[string]string{"depot." + code.ext: code.head + strings.Join(parts, "")}
+			}
+			for order, files := range map[string]map[string]string{
+				"log alone":                  one(functions, log),
+				"log after the other route":  one(functions, first, log),
+				"log before the other route": one(functions, log, first),
+				"both in one route":          one(functions, fmt.Sprintf(code.route, "second", code.first+"\n"+code.log)),
+				"log in the last file":       apart(first, log),
+				"log in the first file":      apart(log, first),
+			} {
+				if got := writtenProject(t, files); !slices.Equal(got, []string{want}) {
+					t.Errorf("%s, %s, %s: %v, want one record with %s", place, write, order, got, want)
+				}
+			}
+		}
+	}
+}
+
+// A helper that goes down a tree writes one field at any depth. Only a value in a field of that name
+// is open.
+func TestLogAfterAFunctionThatCallsItself(t *testing.T) {
+	at := writtenPlaces["JavaScript, known route"]
+	tree := "function trim(n) { %s; if (n.left) trim(n.left); if (n.right) trim(n.right); if (n.body) trim(n.body); if (n.next) trim(n.next); }\n"
+	down := "function trim(n) { %s; for (const k in n) if (n[k]) trim(n[k]); }\n"
+	for name, c := range map[string]struct{ function, write, crate, want string }{
+		"field":                {tree, "delete n.pass", "{ pass: req.headers.authorization }", "needs_review"},
+		"field, deep":          {tree, "delete n.pass", "{ left: { right: { next: { pass: req.headers.authorization } } } }", "needs_review"},
+		"any key":              {down, "delete n.pass", "{ box: { box: { pass: req.headers.authorization } } }", "needs_review"},
+		"other field":          {tree, "n.size = 1", "{ pass: req.headers.authorization }", "confirmed_data_exposure"},
+		"other field, deep":    {tree, "n.size = 1", "{ left: { right: { next: { pass: req.headers.authorization } } } }", "confirmed_data_exposure"},
+		"other field, any key": {down, "n.size = 1", "{ pass: req.headers.authorization }", "confirmed_data_exposure"},
+	} {
+		source := fmt.Sprintf(c.function, c.write) + strings.Replace(at.code, "%s", "trim(req.body);\nconst crate = "+c.crate+";\nfor (const c of [crate, req.query]) trim(c);\ncrates.forEach((c) => trim(c));\nconsole.log(crate);", 1)
+		if got := writtenRecords(t, at.file, source); !slices.Equal(got, []string{c.want}) {
+			t.Errorf("%s: %v, want one record with %s", name, got, c.want)
+		}
+	}
+}
+
 // writtenStatuses are the different statuses of the log records.
 func writtenStatuses(t *testing.T, file, source string) []string {
 	t.Helper()
@@ -524,16 +637,20 @@ func writtenStatuses(t *testing.T, file, source string) []string {
 
 func writtenRecords(t *testing.T, file, source string) []string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), file)
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	root := filepath.Dir(path)
-	if filepath.Dir(file) != "." {
-		root = filepath.Dir(root)
+	return writtenProject(t, map[string]string{file: source})
+}
+
+func writtenProject(t *testing.T, files map[string]string) []string {
+	t.Helper()
+	root := t.TempDir()
+	for file, source := range files {
+		path := filepath.Join(root, file)
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	r, err := pipeline.Analyze(root, "")
 	if err != nil {

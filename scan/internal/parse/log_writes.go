@@ -63,7 +63,10 @@ func TakeValue(d *analysis.Dependency, field string, of ...analysis.Dependency) 
 	}
 }
 
-func sameField(a, b string) bool { return a == b || a == "" || b == "" }
+func sameField(a, b string) bool { return a == b || anyField(a) || anyField(b) }
+
+// anyField reports a key that can be each field.
+func anyField(key string) bool { return key == "" || key == logBelow }
 
 // writtenWith marks the new value of a name or field that held one before: what it still has of
 // the old value went through the write.
@@ -187,6 +190,10 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 	}
 	every := func(field LogObject) { held = w.fields(field, marked) || held }
 	switch {
+	case len(rest) > 0 && rest[0] == logBelow:
+		held = w.write(at, logPath{keys: rest[1:], within: true}, false, SeenParts{}, marked) || held
+		w.below(at, SeenParts{})
+		return held
 	case called && len(rest) == 0 && name != "":
 		if field := at.LogField(name); field != nil {
 			every(field)
@@ -233,6 +240,18 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 	return held
 }
 
+// below notes a write to any field of the parts of the request that stand in an object.
+func (w *LogWrites) below(o LogObject, seen SeenParts) {
+	for _, v := range o.LogValues() {
+		if v.Made {
+			w.mark(v.Held)
+		} else {
+			w.place(v, []string{""})
+		}
+	}
+	o.EachLogField(seen, func(field LogObject) { w.below(field, seen) })
+}
+
 // isIndex reports the place of an item in a list.
 func isIndex(key string) bool { return key != "" && key[0] >= '0' && key[0] <= '9' }
 
@@ -257,6 +276,9 @@ func fieldAt(h *analysis.Holder, keys []string) *analysis.Holder {
 		return nil
 	}
 	for in := h.In; in != nil; in = in.In {
+		if keys[0] == logBelow {
+			keys = keys[1:]
+		}
 		if !sameField(in.Key, keys[0]) {
 			continue // the name can stand for an object further in
 		}
@@ -307,7 +329,7 @@ func (p LogPlace) Field(name string) LogPlace {
 func (p LogPlace) behind(keys []string) (at LogPlace, unknown bool) {
 	for _, key := range keys {
 		switch {
-		case key == "":
+		case anyField(key):
 			return p, true
 		case p.Container == "" || p.Key == "" && logPart(key) != "" && logPart(p.Container) == "":
 			if p.Container = key; logPart(key) != "" {
@@ -401,9 +423,6 @@ func (w *LogWrites) Ahead(l *LogWriteList, end uint, names LogNames) (back func(
 // look notes a write that the walk does not meet itself. Above the limit the entry looks at no more,
 // and each value counts as written (Between).
 func (w *LogWrites) look(n LogWriteNode, names LogNames) {
-	if len(n.paths) == 1 && strings.HasPrefix(n.paths[0].root, "#") {
-		return // the same write is listed with the name of the parameter
-	}
 	if w.work = min(w.work+1, maxLogWork+1); w.work <= maxLogWork {
 		w.note(n, names, false)
 	}

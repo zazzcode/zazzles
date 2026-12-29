@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // branchProtection returns variable protections that hold on the true branch
@@ -59,21 +60,16 @@ func (f *phpFlow) impliedProtections(c *sitter.Node, truth bool, out map[string]
 			return
 		}
 		args := phpArgs(c)
-		switch name {
-		case "is_numeric", "ctype_digit":
+		if row, ok := analysispacks.PHPValidators.Get(name); ok && row.Guard != "" {
 			if len(args) != 1 {
 				return
 			}
-			protection := "numeric"
-			if name == "ctype_digit" {
-				protection = phpDigitsGuard
-			}
 			if v := phpVarName(m, args[0]); v != "" {
-				out[v] = protection
+				out[v] = row.Guard
 			} else if key := phpElementKey(m, args[0]); key != "" {
-				out[key] = protection
+				out[key] = row.Guard
 			}
-		case "in_array":
+		} else if name == "in_array" {
 			if len(args) != 2 {
 				return
 			}

@@ -30,6 +30,9 @@ const TagXSS Tag = "xss"
 // TagCode marks the calls that make a record of the family "code".
 const TagCode Tag = "code"
 
+// TagValidation marks predicates of the validation family.
+const TagValidation Tag = "validation"
+
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.
 type Table[T any] struct {

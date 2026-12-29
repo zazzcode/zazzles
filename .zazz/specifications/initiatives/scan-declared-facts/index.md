@@ -64,9 +64,10 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [Implementation plan](implementation-plan.md) |
+| 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
+| 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) |
 | 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) |
 | 2026-12-28 | [21 — The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) |
 | 2026-12-28 | [22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows](22-js-module-operations.md) |
-| 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) |

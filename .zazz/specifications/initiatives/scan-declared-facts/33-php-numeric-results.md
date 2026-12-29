@@ -4,7 +4,7 @@
 
 ## Purpose and scope
 
-The PHP reader repeats six builtin names across five files. A conversion
+The PHP reader repeats six builtin names across six files. A conversion
 uses only the first argument. For a length or count the reader keeps the
 dependencies of all arguments. Treating either as a boolean guard
 would misdescribe its effect. Put each spelling in one place and preserve
@@ -29,6 +29,10 @@ The following files are in the PHP reader unless stated otherwise.
 | `sizeof` | Same call and logging behavior. Absent from `resultTest` and unary helpers. |
 | `strlen` | Same call and logging behavior. Also a unary helper. Absent from `resultTest`. |
 
+In addition, `phpTextFunctions` in `twig_given.go` lists exactly `intval`,
+`count` and `strlen` of the six in its multiline string. Record this subset
+with a `TwigText` field when building the existing text index at startup.
+
 Four other PHP matches of `count` refer to a Doctrine method in
 `phpFlow.lookupCriteria` in `account_enumeration.go`, `doctrineFinderName` in
 `doctrine_sql.go` and twice in `phpFlow.doctrineFinder` in `doctrine_storage.go`.
@@ -47,7 +51,7 @@ uses the word inside a longer expression. A SQL example in a comment in
   families. Introduce `TagNumericResult` in `declared_facts.go` and show the
   definition in the PR. The count test admits only this additional category,
   checks for collisions and retains the adapter checks for every family.
-- In the five consumer files extend the one startup index of
+- For calls, logging and summaries extend the one startup index of
   [contract 28](28-php-builtins.md). Keep one lookup each in call dispatch,
   unary summaries and logging. Preserve the current predicate logging subset.
   Keep binding and evidence in the reader. Follow the
@@ -64,7 +68,7 @@ uses the word inside a longer expression. A SQL example in a comment in
 1. Before changing production code add `declared_numbers_test.go` in the PHP
    reader. Run `TestPHPDeclaredNumbers` and its companion cases twice against
    the original reader and unchanged afterward. Pin the six results, transfers,
-   unary arity, logging, SQL and count subsets. Check which arguments contribute,
+   unary arity, logging, SQL, Twig and count subsets. Check which arguments contribute,
    empty calls, qualification, case and local names. Keep the original behavior
    even where two consumers take different decisions.
 2. In `declared_facts_php_test.go`, extend `TestPHPBuiltinNames` to include
@@ -85,3 +89,10 @@ uses the word inside a longer expression. A SQL example in a comment in
 
 The inventory distinguishes the builtin from the Doctrine method and the
 Prisma expression. Only the bare function belongs to this table.
+
+`TestReaderNames` caught three keys in the multiline Twig list missed in the
+first inventory. `TestPHPDeclaredNumberTwig` checks all six keys and adjacent
+names against the original production files via a Go overlay and again after
+the move. The architecture guide explains the distinction between a family
+tag and a result category. These two files bring the count from 14 to 16
+plus the CLI fixture.

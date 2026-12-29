@@ -136,3 +136,19 @@ func TestPHPDeclaredNumberCase(t *testing.T) {
 		}
 	}
 }
+
+func TestPHPDeclaredNumberTwig(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		want bool
+	}{
+		{"intval", true}, {"floatval", false}, {"doubleval", false},
+		{"count", true}, {"sizeof", false}, {"strlen", true},
+		{"\\STRLEN", true}, {"mb_strlen", true}, {"other_count", false},
+	} {
+		f, call, _ := declaredBuiltinCall(t, tc.name)
+		if got := f.textReader(call).textFunction(call); got != tc.want {
+			t.Errorf("%s in Twig text set %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

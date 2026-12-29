@@ -14,7 +14,7 @@ import (
 // reader asks its table where it would have compared strings. A row is the known answer for
 // a name; it is never needed to find a weakness (.zazz/standards/general-detection.md).
 
-// Tag is the category of a table: the name of a weakness family of Families.
+// Tag identifies a table's family or a result category shared across families.
 type Tag string
 
 // TagCommand marks the process calls that make a record of the family "command".
@@ -32,6 +32,10 @@ const TagCode Tag = "code"
 
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
+
+// TagNumericResult marks calls that return a number through conversion,
+// counting or measurement. This describes a result across families.
+const TagNumericResult Tag = "numeric_result"
 
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.

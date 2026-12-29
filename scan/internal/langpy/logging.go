@@ -236,15 +236,8 @@ func (s *pythonSet) steps(d pythonDep) ([]analysis.Evidence, []pyStep) {
 				return nil, nil
 			case n.Kind() == "attribute":
 				out = append(out, pyStep{"attribute", pyText(m, n.ChildByFieldName("attribute")), i})
-			case n.Kind() == "subscript":
-				key, _ := pyLiteral(m, n.ChildByFieldName("subscript"))
-				out = append(out, pyStep{"key", key, i})
-			case n.Kind() == "call" && pyText(m, pyField(n.ChildByFieldName("function"), "attribute")) == "get":
-				key := ""
-				if args := pyArgs(n); len(args) > 0 {
-					key, _ = pyLiteral(m, args[0])
-				}
-				out = append(out, pyStep{"key", key, i})
+			case n.Kind() == "subscript", n.Kind() == "call" && pyText(m, pyField(n.ChildByFieldName("function"), "attribute")) == "get":
+				out = append(out, pyStep{by: "key", at: i})
 			case i > 0 || n.Kind() == "call": // a parameter is a source without a step
 				out = append(out, pyStep{by: "call", at: i})
 			}
@@ -265,62 +258,37 @@ func (s *pythonSet) nodeOf(e analysis.Evidence) (*pythonModule, *sitter.Node) {
 
 // pyHandsOn are the expressions that give one of their values on as it is. The value on
 // which a method is called, and the one from which an item is taken, are under the last three.
-var pyHandsOn = map[string]bool{"parenthesized_expression": true, "boolean_operator": true, "conditional_expression": true, "await": true,
-	"assignment": true, "keyword_argument": true, "pair": true, "attribute": true, "call": true, "subscript": true}
+var pyHandsOn = map[string]bool{"parenthesized_expression": true, "boolean_operator": true, "conditional_expression": true,
+	"assignment": true, "keyword_argument": true, "attribute": true, "call": true, "subscript": true}
 
 // handedOn reports whether the code gives a value on alone from one place of its way to the
-// next, and in how many dictionaries it puts the value there. A tuple, a list, a longer text
-// or a call that is not read can hold other values beside it, so any other form is not alone.
-// When the next place reads a key by its name, the way goes up to the value of that key.
-func (s *pythonSet) handedOn(e, next analysis.Evidence, key string) (dictionaries int, alone bool) {
+// next. A tuple, a list, a dictionary, a longer text or a call that is not read can hold
+// other values beside it, so any form that is not known here is not alone.
+func (s *pythonSet) handedOn(e, next analysis.Evidence) bool {
 	switch e.Kind {
-	case "tuple_unpack", "loop_item", "argument_to_parameter", "closure_capture":
-		return 0, key == "" // the value has a name, and the next place reads it
+	case "tuple_unpack", "loop_item", "argument_to_parameter":
+		return true // the value has a name, and the next place reads it
 	}
-	m, n := s.nodeOf(e)
+	_, n := s.nodeOf(e)
 	for n != nil && (e.Span.File != next.Span.File || int(n.StartByte()) != next.Span.StartByte || int(n.EndByte()) != next.Span.EndByte) {
-		if n = n.Parent(); n == nil {
-			break
-		}
-		if n.Kind() == "pair" && key != "" {
-			if name, _ := pyLiteral(m, n.ChildByFieldName("key")); name == key {
-				return dictionaries, true
-			}
-		}
-		switch kind := n.Kind(); {
-		case kind == "dictionary":
-			dictionaries++
-		case kind == "argument_list":
-			return dictionaries, key == "" && (next.Kind == "argument_to_parameter" || next.Kind == "string_conversion")
-		case !pyHandsOn[kind]:
-			return dictionaries, key == "" && (strings.HasSuffix(kind, "_statement") || next.Kind == "loop_item" && kind == "for_in_clause")
+		if n = n.Parent(); n != nil && !pyHandsOn[n.Kind()] {
+			return strings.HasSuffix(n.Kind(), "_statement") || n.Kind() == "argument_list" && next.Kind == "argument_to_parameter" ||
+				n.Kind() == "for_in_clause" && next.Kind == "loop_item"
 		}
 	}
-	return dictionaries, n != nil && key == ""
+	return n != nil
 }
 
 // partsOnly reports whether each step after the first takes a part of the value that the
 // first one selects. A step into something that the code built around the value can take what
-// stands beside it. Only the named key of a dictionary is known to give the value back.
+// stands beside it.
 func (s *pythonSet) partsOnly(way []analysis.Evidence, steps []pyStep) bool {
-	dictionaries := 0
-	for i, step := range steps[1:] {
-		for at := steps[i].at + 1; at <= step.at; at++ {
-			key := ""
-			if at == step.at {
-				key = step.name
-			}
-			more, alone := s.handedOn(way[at-1], way[at], key)
-			if !alone {
-				return false
-			}
-			dictionaries += more
-		}
-		if step.by == "attribute" || step.by == "call" || step.name == "" && dictionaries > 0 {
+	for at := steps[0].at; at < steps[len(steps)-1].at; at++ {
+		if !s.handedOn(way[at], way[at+1]) {
 			return false
 		}
 	}
-	return true
+	return !slices.ContainsFunc(steps[1:], func(s pyStep) bool { return s.by == "attribute" || s.by == "call" })
 }
 
 // headerField reports the content of a field that is read from the headers of a value from
@@ -329,7 +297,7 @@ func (s *pythonSet) partsOnly(way []analysis.Evidence, steps []pyStep) bool {
 // message.data, of message.json() and of event['request'] are not known to be those of
 // HTTP. The next step selects the field. A part of the field, such as a word or a slice, is
 // content too; an attribute or a call that takes something from it is not read, and an item
-// of a tuple or list that the code puts the field into can be another value.
+// of a tuple, list or dictionary that the code puts the field into can be another value.
 // What the code did to the object before is not read either: a field that it set to
 // another value first is reported like any other.
 func (f *pythonFlow) headerField(d pythonDep) bool {

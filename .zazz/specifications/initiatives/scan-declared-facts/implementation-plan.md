@@ -338,7 +338,8 @@ The contract of each step is in [the table of contracts](#the-contracts-and-thei
 and type predicates. It includes the matching shell quoting function that the original
 inventory omitted. [Contract 29](29-python-path-calls.md) starts T1-5 with directory
 and archive calls. [Contract 30](30-php-predicates.md) continues T1-4 with six array
-and file predicates. Each remaining outline gets a fresh count at its base when its
+and file predicates. [Contract 32](32-python-path-tables.md) moves the remaining
+four path tables in T1-5. Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
 ### The answer for JavaScript and TypeScript
@@ -900,6 +901,7 @@ not used: the first plan gave them to outlines.
 | 28 | T1-4 · PHP process calls, output transforms and validators | [28](28-php-builtins.md) | `scan-declared-facts-28-php-builtins` | `stage` | 18 | 20, 22 and 26 merged. Its reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 29 | T1-5 · Python directory and archive calls | [29](29-python-path-calls.md) | `scan-declared-facts-29-python-path-calls` | `stage` | 11 | 20 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 18 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
+| 32 | T1-5 · Python path functions, constructors and methods | [32](32-python-path-tables.md) | `scan-declared-facts-32-python-path-tables` | `stage` | 27 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

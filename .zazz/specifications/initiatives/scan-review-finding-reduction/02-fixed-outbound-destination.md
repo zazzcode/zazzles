@@ -341,8 +341,8 @@ environment and for `fetch`. A form that is missing from it costs a Review row, 
   the scanner saw the call and why it is harmless. Records would disappear, which the checkpoint forbids. It would also
   need the same proof, or it would hide the forms above without a trace.
 - **A separate list of observations outside the result columns.** It fits observations best. It changes the counts, both
-  readers, HTML, SARIF and the Agent together, and needs a new presentation version. The plan
-  [did not choose it](implementation-plan.md#not-applicable-by-a-scanner-rule).
+  readers, HTML, SARIF and the Agent together, and needs a new presentation version. That is too much for 75 records that
+  get no verdict from it, and `not_applicable` already exists in every view.
 - **Constants only, without the environment.** It needs no reading of `process.env`. It would settle 3 of the 75 records.
 
 **No language-specific conditional in shared code.** `FixedDestination` and its callers read evidence kinds and
@@ -581,3 +581,5 @@ Findings: 4 blocking, 8 should fix, 6 minor. All were checked against the code o
 - **Stop rule.** It is stricter: one more class ends the slice.
 
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
+
+**2026-12-28.** Section 4 gives the reason against a separate list itself. The linked section did not hold it (pass 1 of PR 901, Opus).

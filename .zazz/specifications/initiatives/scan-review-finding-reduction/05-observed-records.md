@@ -1,14 +1,16 @@
-# Scan review finding reduction 05 · A record without a claim is Observed, not Review
+# Scan review finding reduction 05 · A Review record says when it has no claim to assess
 
 [Initiative](index.md) · [Plan](implementation-plan.md) · [Rule](#the-rule) · [Numbers](#the-numbers-of-the-baseline) ·
 [Texts](#the-texts) · [Views](#what-each-view-shows) · [Acceptance](#6-acceptance-criteria) ·
 [The full form](#option-the-full-form-with-a-seventh-result) · [Open questions](#10-open-questions)
 
-**This deliverable changes words and counts. It does not change a result.** The title names the first idea, a seventh
-result called Observed. A review showed that this idea takes real weaknesses out of Review. What is built now is
-smaller: a record for which Code Scan has no question stays in Review. It says that it has no claim to assess, why, and
-what would make it a claim. The report then counts the Review records with and without a claim. The seventh result is
-an [option at the end](#option-the-full-form-with-a-seventh-result), not recommended.
+**This deliverable changes words and counts. It does not change a result.** A record for which Code Scan has no question
+stays in Review. It says that it has no claim to assess, and why. The report then counts the Review records with and
+without a claim. The plan calls this **the small form**.
+
+The first idea was the **full form**: a seventh result called Observed, which gave this file its name. A review showed
+that it takes real weaknesses out of Review. It is an [option at the end](#option-the-full-form-with-a-seventh-result),
+not recommended.
 
 **Branch:** `review-reduction-05-no-claim`, from `stage`, in the assigned worktree `scan-issues-350-429`.
 **Review shape:** one draft PR against `stage`, about 33 counted files ([scope](#3-scope)).
@@ -30,8 +32,9 @@ values reach only headers or body", although the request chooses the host.
 
 ### What changes
 
-1. **The record says it.** Title and summary of such a record say that there is no claim to assess, what was read, what
-   was not judged, and what would make it a claim. Every sentence is true for every record that shows it.
+1. **The record says it.** Title and summary of such a record say that there is no claim to assess, what was read and
+   what was not judged. For JSON data and an outbound call they also say where a claim would come from. Every sentence is
+   true for every record that shows it.
 2. **The report counts it.** Beside the Review count stand the records and places without a claim, and those with one.
 3. **The reader can go to the claims.** In an entry, Review records with a claim come first. A filter, off when the page
    opens, hides the others.
@@ -98,8 +101,9 @@ What the 746 records save, which the texts must not contradict:
 **The measure, before and after.** Verdicts stay 787 (473), Review stays 1,128 (915), and the decided share stays 802 of
 1,930 (41.6%). New is the split: 746 (647) without a claim to assess, and 382 (268) with an open claim.
 
-The plan's third number leaves out 741 records and has the base 1,189. This rule counts 746, because Code Scan has no
-question for the five outbound records in the last row either. With this rule the base is 1,184 and the share 67.7%.
+The third number of the [plan's measure](implementation-plan.md#the-baseline-and-the-measure) uses the same split. It
+leaves out the 746 records, so its base is 1,184 and the share is 67.7%. The five outbound records in the last row above
+are among the 746, because Code Scan has no question for them either.
 
 ## 1. Required reading
 
@@ -174,10 +178,14 @@ its condition.
 
 | Kind | Title | Summary |
 | --- | --- | --- |
-| Field | Request field recorded; no claim to assess | Code Scan recorded this value as request input. It has no declared rule for it that it can check, so there is no claim to assess. This does not say that the value is validated, or that it needs no validation. What the code does with the value was not judged here. [Recorded about its use: `<details>`.] It becomes a claim when Code Scan reads a declared rule for the field. |
+| Field | Request field recorded; no claim to assess | Code Scan recorded this value as request input. It has no declared rule for it that it can check, so there is no claim to assess. This does not say that the value is validated, or that it needs no validation. What the code does with the value was not judged here. [Recorded about its use: `<details>`.] |
 | JSON | JSON data recorded; no claim to assess | A JSON call returns data that Code Scan recorded. The call itself renders nothing, so there is no claim to assess here. Whether the response is really sent as JSON was not checked: if its content type is HTML, a browser runs markup in this data. A browser output that renders the data has the claim, on a record of its own, when Code Scan finds one. |
 | Outbound | Outbound call recorded; no claim to assess | The code calls another system. `<origin>` [Values recorded at this call: `<values>`.] Code Scan has no question for this record, so there is no claim to assess. This does not say that the address is safe. Other arguments of the call, client-wide settings, redirects and the data that is sent were not judged. It becomes a claim when Code Scan establishes that a request value can choose the address. [`<destination evidence>`] |
 
+- **The field text names no way to a claim,** because most of these records have none. Only the Python reader reads a
+  declared rule from the code, and only for a form field (`fieldPolicy` in `scan/internal/langpy/validation.go`). A
+  check in the `--checks` file is about an SQL, NoSQL, account creation or logging operation. It adds no claim to the
+  field record.
 - **`<details>`** are the distinct details of the saved gaps `input_validation_unresolved` and
   `input_validation_middleware`, joined with "; ". They are quoted and never searched for a word. This is how the 210
   records say "a call receives `req.body.relay` before the sink, and that call is not a proven validator".
@@ -332,7 +340,8 @@ A throwaway build of the whole change ran on 2026-12-28, outside the checkout, o
 - The filter ran in a browser. juice-shop: 188 records hidden. vuln-nextjs: 267 hidden, 186 of 205 rows stay.
   oss-oopssec-store: 58 of 139 rows stay. Off again, everything is back.
 - The new texts on the 41 small programs of the reviewer were read. None contradicts the saved facts.
-- **Limit.** The findings were rebuilt from saved records, and request digests were not compared. AC9 does that.
+- **Limit.** The findings were rebuilt from saved records, and request digests were not compared. AC9 does that. The field
+  text of that build ended with one more sentence, which is now removed.
 
 ## 7. Test strategy
 
@@ -427,7 +436,7 @@ With the first, wider rule the entries were 293 and 156.
 
 All are for the owner. Nothing starts before they are answered.
 
-1. **Which form?** (a) This contract: words and counts, no result changes. (b) The
+1. **Which form?** (a) The small form, which this contract specifies: words and counts, no result changes. (b) The
    [full form](#option-the-full-form-with-a-seventh-result) with 351 or 425 records. (c) Nothing. Recommended: (a). It
    shows where the 382 open claims are and hides nothing.
 2. **May this PR change the [three test files and the fixtures](#existing-tests-that-change)?** The testing standard asks
@@ -462,3 +471,6 @@ AC1 to AC10. Do not merge.
   full form adds no verdict and hides weak code. The rule no longer reads the assessment. The texts were rewritten to be
   true on the reviewer's programs. The full form became an option with the corrected numbers. The estimate went from
   12 to about 33 files, counted on a build. This version has had no independent review yet.
+- **2026-12-28 · Pass 1 of PR 901, reviewer and fixer model opus.** The title says what is specified, and the form has one
+  name, the small form. The base of the plan's third number is 1,184 here too. The field text no longer promises a claim
+  when a rule is declared: no JavaScript or TypeScript record and no Python path parameter could get one that way.

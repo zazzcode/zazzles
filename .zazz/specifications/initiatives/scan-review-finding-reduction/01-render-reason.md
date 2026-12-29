@@ -4,10 +4,12 @@
 [Rule](#the-rule) · [Records](#the-records-of-the-baseline) · [Acceptance](#6-acceptance-criteria) ·
 [Tests](#7-test-strategy) · [Open questions](#10-open-questions)
 
-**Branch:** `review-reduction-01-render-reason`, from `stage`, in the assigned worktree `scan-issues-350-429`.
-**Review shape:** one draft PR against `stage`, a sibling of 02 to 04. One text rule in one function needs no split.
+**Branch:** `review-reduction-01-render-reason`, stacked on the plan's branch `scan-issues-350-429`, in the assigned worktree.
+**Review shape:** one draft PR against its parent `scan-issues-350-429`. When the plan is merged, its base becomes `stage`.
+One text rule in one function needs no split.
 **Order:** first in the plan's order. **Project and deliverable owner:** the project owner.
-**Prerequisite:** the [plan and contracts](implementation-plan.md#pull-requests) are merged and the owner has approved this one.
+**Prerequisite:** the owner started this contract on 2026-12-28. The draft opens when the review passes of the
+[plan's PR](implementation-plan.md#pull-requests) have ended, and it merges after that PR.
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 01. No other tracker.
 **Drafted:** 2026-12-28
 
@@ -186,7 +188,8 @@ those. A repair in the reports would need the same rule in several places and le
   because this text exists only in judged records.
 - **AC6 · The gates pass.** `gofmt -l scan` prints nothing. `go vet ./...` and `go test ./...` pass with every
   existing test unchanged.
-- **AC7 · The scope is clean.** `git diff stage...HEAD --stat` lists only files of section 3.
+- **AC7 · The scope is clean.** `git diff <parent>...HEAD --stat` lists only files of section 3. The parent is
+  `scan-issues-350-429`, or `stage` once the plan is merged there. The files are counted against the same parent.
 
 ## 7. Test strategy
 
@@ -276,11 +279,12 @@ result of the check on saved answers, deviations and review findings.
 
 ```text
 Implement .zazz/specifications/initiatives/scan-review-finding-reduction/01-render-reason.md on branch
-review-reduction-01-render-reason, from the current stage, in the assigned worktree. Read AGENTS.md,
+review-reduction-01-render-reason, stacked on scan-issues-350-429, in the assigned worktree. Read AGENTS.md,
 .zazz/standards/design-principles.md, .zazz/standards/agent-execution.md, the contract and section 01 of its run log
 first. Do not start while its open question has no answer from the owner. Write the test first and show it failing
 on the base. Change text only. Make no paid model call and edit no existing test. Stop on any condition of section 5.
-Finish with a draft PR against stage that gives the evidence for AC1 to AC7. Do not merge.
+Finish with a draft PR against scan-issues-350-429, or against stage once the plan is merged, that gives the evidence
+for AC1 to AC7. Do not merge.
 ```
 
 ## 13. Implementation and review change log
@@ -301,3 +305,5 @@ failed and 11 passed. With the rule, all 15 passed, 12 of the 28 saved records c
 its status, its protection or its number of gaps.
 
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
+
+**2026-12-28.** The base is the plan's branch and not `stage`, in the header, AC7 and the prompt (pass 1 of PR 901, Opus).

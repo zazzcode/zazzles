@@ -20,6 +20,9 @@ type Tag string
 // TagCommand marks the process calls that make a record of the family "command".
 const TagCommand Tag = "command"
 
+// TagPath marks the file calls that make a record of the family "path".
+const TagPath Tag = "path"
+
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.
 type Table[T any] struct {

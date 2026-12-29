@@ -996,8 +996,8 @@ its word file. It counts nothing itself.
 - It stops when a line of one of the five reader packages is missing, when a printed line has another form than
   `<package>: <n> words at <m> places`, or when a line of a word file is not a package, a tab and a word. So a
   change of what the test gives is seen at once and is repaired here, not guessed around.
-- It never turns a rise of C3 into a failure. Whether the count becomes a gate is decided after the launch
-  ([contract 20](20-python-command-calls.md#10-open-questions)).
+- It never turns a rise of C3 into a failure. How names in readers are enforced is
+  [in the plan](implementation-plan.md#enforcement-by-an-analyzer).
 - A failed test in either output is copied into the table as failed. The gate is the test in CI, not this script.
 
 **The baseline of the names.** The first line of the names section is the first commit that has the test. Before
@@ -1296,9 +1296,8 @@ four samples for cases, the one counter of names, and the decided share as the f
 2. **For the lead:** PHP has no held-out sample. A third PHP application would need a pin and a key.
 3. **For the owner:** the approval of this contract as a whole.
 
-A6 of the pass rule fails only on a row name until the printed count of the names test is a gate. Whether it
-becomes one is decided after the launch ([contract 20](20-python-command-calls.md#10-open-questions)), and it is
-not asked again here.
+A6 of the pass rule rests on `TestReaderNames`. How names in readers are enforced later is
+[in the plan](implementation-plan.md#enforcement-by-an-analyzer), and it is not asked here.
 
 ## 11. Run log
 
@@ -1369,3 +1368,4 @@ the folder of the reports. It is an Opus agent, and its description starts with 
 | 2026-12-28 | Review pass 2 of pull request #894, findings P2-Spec-1, P2-Spec-4, P2-Spec-5, P2-Spec-8, P2-Std-1 and P1-Std-4 | D-10: the short form of the checkpoint for track 1 has one list of commands and no script of this contract, and a seventh class of a moved record, "the request shows evidence". D-12 and criteria 41 to 43: what the two tests print and write, as they were run, and the rows copied from the source of the count test. D-3: the ceiling as a formula on the plan's count. D-4: the identity of a record. The heading of D-5 names no number of gains. The header holds no workflow state. |
 | 2026-12-28 | Review pass 3 of pull request #894, findings P3-Spec-1, P3-Spec-2 and P3-Std-1 | Whether a change waits for this contract is stated once, in the plan, and the header, the reason, invariant 1, section 3 and D-10 link to it: the rules bind every change of track 2, and the build comes before the first verdict for a language group. No acceptance criterion changes. Restatements of other documents are replaced by links: what the two tests do (contract 20), the totals of the fresh run and the trial (the plan), the plan's count of changes, and the question on the gate of the names test (contract 20). |
 | 2026-12-29 | Review pass 4 of pull request #894, the last, finding P4-Spec-5, and the owner's answers to the questions of contract 20 | D-6, D-9 and D-12 state their own rules without citing plan text that does not exist: the five gap kinds, at most three cases, what is cut, and the three numbers of the names page. The gate of the names test is named as decided after the launch. No criterion changes. |
+| 2026-12-29 | Review pass 2 of pull request #904, finding P2-Spec-1 | D-12 and section 10 no longer say that a gate on the count of the names test is still to be decided. They link to [the plan](implementation-plan.md#enforcement-by-an-analyzer), which is the place of record. No criterion changes. |

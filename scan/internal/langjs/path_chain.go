@@ -6,24 +6,31 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // sensitiveMiddlewareCallees are member/identifier names that justify analyzing a
 // nonfinal Express stage for any family (not only path).
-var sensitiveMiddlewareCallees = map[string]bool{
-	"sendFile": true, "sendfile": true, "download": true, "render": true,
-	"extractAllTo": true, "extractAllToAsync": true,
-	"query": true, "exec": true, "execSync": true, "execFile": true, "execFileSync": true,
-	"spawn": true, "spawnSync": true,
-	// XSS-shaped response bodies (not bare res.end()/write() which almost every mw uses).
-	"send": true, "json": true,
-	"find": true, "findOne": true, "findAll": true, "findById": true, "findByPk": true,
-	"info": true, "error": true, "warn": true, "debug": true, "verbose": true, "silly": true,
-	"createLogger": true,
-	// Outbound clients (not Express router verbs).
-	"fetch": true, "axios": true,
-}
+var sensitiveMiddlewareCallees = func() map[string]bool {
+	names := map[string]bool{
+		"sendFile": true, "sendfile": true, "download": true, "render": true,
+		"extractAllTo": true, "extractAllToAsync": true,
+		"query": true,
+		// XSS-shaped response bodies (not bare res.end()/write() which almost every mw uses).
+		"send": true, "json": true,
+		"find": true, "findOne": true, "findAll": true, "findById": true, "findByPk": true,
+		"info": true, "error": true, "warn": true, "debug": true, "verbose": true, "silly": true,
+		"createLogger": true,
+		// Outbound clients (not Express router verbs).
+		"fetch": true, "axios": true,
+	}
+	// A call of a process function by its last name, whatever it is a member of.
+	for _, name := range analysispacks.NodeCommandCalls.Names() {
+		names[name] = true
+	}
+	return names
+}()
 
 // mayContainPathSink checks whether a middleware function or its reachable local
 // callees contain a sensitive sink before running a full HTTP handler pass over

@@ -1,0 +1,57 @@
+package analysispacks
+
+import (
+	"maps"
+	"reflect"
+	"slices"
+
+	"github.com/zazzcode/zazzles/scan/internal/lang"
+)
+
+// Declared facts: the names of libraries, frameworks and builtins that a reader matches are
+// rows of one file for each language, declared_facts_<language>.go. A reader asks its table
+// where it would have compared strings. A row is the known answer for a name; it is never
+// needed to find a weakness (.zazz/standards/general-detection.md).
+
+// Tag is the category of a table: the name of a weakness family of Families.
+type Tag string
+
+// TagCommand marks the process calls that make a record of the family "command".
+const TagCommand Tag = "command"
+
+// Table holds the rows of one category of one language: the name as the reader matches it,
+// and what the reader holds beside it.
+type Table[T any] struct {
+	rows map[string]T
+}
+
+// Get returns the row of name. It is one map read and allocates nothing.
+func (t *Table[T]) Get(name string) (T, bool) {
+	row, ok := t.rows[name]
+	return row, ok
+}
+
+// Names returns the names of the table, sorted. It makes a new list: use it to build an
+// index once, not in a loop over scanned code.
+func (t *Table[T]) Names() []string { return slices.Sorted(maps.Keys(t.rows)) }
+
+// TableInfo is what the package list holds of a table. It has no row type, so tables of
+// every row type are in one list. The count and the names test read it; no reader does.
+type TableInfo struct {
+	Language lang.Language
+	Tag      Tag
+	Row      string // the name of the row type, one of its own for each table
+	Names    []string
+}
+
+var tables []TableInfo
+
+// DeclaredTables lists every table, in the order of declaration.
+func DeclaredTables() []TableInfo { return slices.Clone(tables) }
+
+// declare makes a table and enters it in the package list.
+func declare[T any](language lang.Language, tag Tag, rows map[string]T) *Table[T] {
+	t := &Table[T]{rows: rows}
+	tables = append(tables, TableInfo{Language: language, Tag: tag, Row: reflect.TypeFor[T]().Name(), Names: t.Names()})
+	return t
+}

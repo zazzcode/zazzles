@@ -2,7 +2,8 @@
 
 **Finding.** A request that carries nothing from a driver contract gave the same outcome as the contract request on 131 of 164
 records. It missed its pass rule by one lost true finding. Adding a sentence about the one missed case made things worse;
-later, evidence about where the value lands settled that form. This supports
+a later statement about where the value lands helped that form, but it was false for ordinary programs and was
+[removed on 2026-12-28](facts-in-requests.md). This supports
 [sending a reading limit as code](../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) and
 [a request for one purpose](../../standards/decision-model-requests.md#a-request-for-one-purpose).
 

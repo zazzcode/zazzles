@@ -127,7 +127,7 @@ func runCommandLine(args []string, env Env, stdout, stderr io.Writer) int {
 	case "report":
 		return reportWith(args[1:], env, stdout, stderr)
 	case "query":
-		return queryCommand(args[1:], stdout, stderr)
+		return queryCommand(args[1:], env, stdout, stderr)
 	case "compare":
 		return compareCommand(args[1:], stdout, stderr)
 	case "tools":

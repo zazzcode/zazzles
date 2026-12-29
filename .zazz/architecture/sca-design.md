@@ -135,6 +135,7 @@ any tool ([01 D-3](../specifications/audit/01-node.md#d-3----out-is-required-and
 ```text
 <out>/findings.json, report.html, summary.md
 <out>/evidence.json                         run evidence companion, rebuilt from the folder
+<out>/remediation-plan.json                 record of the remediation plan, rebuilt from the folder
 <out>/raw/run.json                          run manifest, project keys and evidence digests
 <out>/raw/projects/<key>/<tool>-<scope>.json raw output from each attempted audit pass
 <out>/raw/projects/<key>/<lockfile>          exact lockfile copy
@@ -155,6 +156,14 @@ evidence Audit does not observe. The manifest does not bind it, so adding it cha
 reason, never 0, and no figure adds two units. `report.html` and `summary.md` render the struct
 written to the file and compute nothing of their own. The run records an excluded member lock
 and a project's manifest drift in `raw/run.json` only when they occur.
+
+`remediation-plan.json` ([planner 02](../specifications/initiatives/audit-remediation-planner/02-record-in-the-bundle.md))
+holds the steps, places and planned pull requests of each project, or the reason why it has none. `run`, `ingest`,
+`enrich` and `report` make it through one function (`plan` in `audit/cli/plan_output.go`) from `raw/run.json`,
+`findings.json`, `remediation.json` and `dependencies.jsonl`. The manifest does not name it. `audit query validate` builds
+it again and compares the bytes, and asks which build wrote it only when they differ
+([the order of its checks](../specifications/initiatives/audit-remediation-planner/02-record-in-the-bundle.md#d-4--how-validate-proves-it)).
+`audit compare` does not read it.
 
 ## Network
 

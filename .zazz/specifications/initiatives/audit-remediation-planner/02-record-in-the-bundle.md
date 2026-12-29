@@ -8,7 +8,8 @@
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one deliverable, one branch, one pull request
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
-**Drafted:** 2026-12-28 (model: Opus)
+**Drafted:** 2026-12-28 (model: Opus) · **State:** built on 2026-12-28 on top of 01, whose pull request is not merged; the user
+guides, the verification and the draft pull request are to come
 **Run log:** `.zazz/ephemeral/audit-remediation-planner-run-log.md`, section "02" · **Tracking:** the run log only
 **Implementation:** one lead; [section 5](#5-agent-implementation-rules) says what it may delegate
 
@@ -107,6 +108,7 @@ and the 11 files of a copied folder. **37 counted, 42 fixtures, 1 mirror.**
 | Path | | Reason |
 |---|---|---|
 | `internal/remediationplan/saved.go`, `saved_test.go` | New | `Encode`, `Decode`, the size limit, the two errors for another version |
+| `internal/remediationplan/record.go` | Modified | `Encode` moved from here to `saved.go`, beside `Decode`; nothing else |
 | `audit/cli/plan_output.go`, `plan_output_test.go` | New | The one function and the writer |
 | `audit/cli/query_plan.go`, `query_plan_test.go` | New | `validatePlan` and the table of states |
 | `audit/cli/plan_samples_test.go` | New | Rows 4, 7 and 8 on real folders; the [guard of the number](#what-guards-the-number) |
@@ -147,7 +149,7 @@ reports, in the same publish as the reports.
 | `enrich` on a folder with `raw/` | The same | The same. **Without `--remediation-facts` the new record has no plan**, because this command drops the saved evaluation. *Trial:* seen on juice-shop |
 | `enrich` on a folder without `raw/` | `writeFindingsBundle` | None, and an older record is taken away. The command also removes `remediation.json` |
 | `report` | The saved folder, and the manifest and rows that this command is about to write (`planReportDigest`) | Always when the saved files can be read. So an old folder gets a record without a new audit |
-| `query`, `compare`, `tools` | — | Nothing. `validate` reads it |
+| `query`, `compare`, `tools` | — | Nothing. `validate` reads it, and nothing else does: `compare` and `query evidence --link` check a folder without its plan |
 
 **Why before the reports:** 03 draws its page from the written file. **Why `report` too:** it is the one offline command
 that repairs an old or stale folder in place, as it does for `evidence.json`.
@@ -261,7 +263,8 @@ stale, and a changed target would have the notice that every honest record has.
 
 An invalid record exits 3 and the report goes to standard error, as for any invalid file. The three notices each carry
 `fix`: "audit report writes it again". `plan_other_build` also carries `written_by`, the version and revision that the
-record names. The schema gives the revision its form, and the version passes `model.CleanText`.
+record names. The schema does not bound the two texts, so the version passes `model.CleanText`, and a revision is shown only
+when it has the form of one.
 
 **What a difference means.** `plan_mismatch` is said only when the same build, the same `algorithm` and the same named
 evidence give other bytes. A changed target in a record of another build gives `plan_other_build`: the record differs,
@@ -433,7 +436,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 1 | `run`, external `ingest`, `ingest --raw`, `enrich` and `report` each write a record that is valid against the published schema, before `renderAt`. `enrich` without `raw/` writes none and takes an older one away | `TestEveryCommandWritesThePlan` |
 | 2 | A run at one time and its `ingest --raw` at another give equal records, while `findings.json` differs. A moved folder and `report` give the same bytes | `TestPlanRecordReplays` |
 | 3 | The bytes follow D-3: compact, no HTML escape, one line feed, `[]` for an empty list. `--pretty` changes nothing. `Decode` of `Encode` gives the same record | `TestSavedForm` (shared package); case in `TestPlanRecordReplays` |
-| 4 | Each state of [the table](#the-states-of-a-bundle) has the result, reason or notice, text and exit code that stand there | `TestPlanStates` and the tests named there |
+| 4 | Each state of [the table](#the-states-of-a-bundle) has the result, reason or notice, text and exit code that stand there. No changed value of a record passes for the record of the folder | `TestPlanStates` and the tests named there; `TestPlanDamageIsSeen`, `TestPlanRebuildNamesTheFile`, `TestPlanNoticeShowsNoOtherText`, `TestPlanAndEvidenceAreBothChecked`, `TestPlanIsReadByValidateOnly` |
 | 5 | An old folder prints the same `validate` output as before; `report` then gives it a record with the evaluator that it names (10 for `legacy10`, 11 for `pre-target`) and the build that runs, and changes no byte of `dependencies.jsonl` | `TestOldBundlesGetARecord` |
 | 6 | **Two consumers disagree.** One target is changed in the saved record: `validate` refuses it. One target is changed in a row, with its digest in `run.json` corrected and the old record kept: it is `plan_stale`. With the digest in `inputs` corrected too: `plan_mismatch`. The stale case holds also when another build wrote the record. `report` repairs each | `TestPlanReadersDisagree` |
 | 7 | When `Build` returns an error, no record is there, an older one is gone, standard error has one line `plan: not written: …`, the command ends with 3, and all other files are those of the same run without the failure. In a run whose threshold is met it is 3 too | `TestPlanNotWrittenIsSaid` |
@@ -441,7 +444,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 9 | `AffectedCopies` equals the header's flag and count for each project whose digest was written, in every folder under `audit/testdata` that has one | `TestAffectedCopiesEqualTheHeader` |
 | 10 | `report` without `raw/` leaves the record's bytes and prints "not checked against the evidence". Without a record it prints what it printed before | `TestPlanWithoutRawIsNotChecked` |
 | 11 | A run with `--replace` over a folder with a changed record leaves only the new one | Case in `TestEveryCommandWritesThePlan` |
-| 12 | The published schema, its embedded copy and 01's draft are equal. `audit query schema remediation-plan` prints it byte for byte, and the message for an unknown kind names it | `TestPublishedSchemasMatchEmbedded` (exists), `TestPublishedPlanSchemaIsTheDraft` |
+| 12 | The published schema, its embedded copy and 01's draft are equal. `audit query schema remediation-plan` prints it byte for byte, and the message for an unknown kind names it | `TestPublishedSchemasMatchEmbedded` (exists), `TestPublishedPlanSchemaIsTheDraft`, `TestQueryPlanSchema` |
 | 13 | **Row 4.** Each step of DVWA has the form `lockfile`, the path `vulnerabilities/api/composer.lock` and an open digest | `TestPlanOnRealBundles` |
 | 14 | **Row 7.** DVWA counts 1 of `packages`. A repository made of an npm and a Python fixture has one record with two projects and a unit named at every count | `TestPlanOnRealBundles`, `TestTwoUnitsInOneRecord` |
 | 15 | **Row 8.** ThreatByte has no steps, shape `none`, the reason `pins_without_order` with its place to look, and `affected` 4 packages | `TestPlanOnRealBundles` |
@@ -739,3 +742,26 @@ the reviewer nor an earlier fixer). Before approval and before any build. The nu
 | 3 | Criterion 23 | A compressed file is unpacked before the search for a person's path | Each folder has `raw/remediation-inputs.json.gz`, and a search of its bytes finds nothing |
 | 5 | D-4 step 6, mutation checks, section 8 | This program builds the record, and only the field `identity.build` is copied. `plan` is given the build | It could be read as if an older program were needed, and the function had no way to get the build |
 | 7 | "What guards the number", real folders | What an edited folder is, and what to do when a repaired reader refuses one | The page said that the input never changes |
+
+**2026-12-28, the build** (builders A and B, model: Opus). Readings where the page was silent or differed from the code. No
+reason, notice, exit code or order of steps changed.
+
+| Section | Reading or change | Reason |
+|---|---|---|
+| 3 | `record.go` is in the table | `Encode` moved out of it |
+| D-1 | `compare` and `evidence --link` do not check the plan, although they use the code of `validate` | They judge what a folder found. A plan of a later version would otherwise stop a comparison |
+| D-1 | A named `dependencies.jsonl` that fails its digest leaves the record, although `report` can build the rows again | The table of D-1 names this case |
+| D-2 | A folder that names neither rows nor a limit, and whose rows `report` cannot build, has the reason `digest_unbalanced` | The page has a reason for a limit only |
+| D-2 | A failed project with findings has a plan; without findings it is not audited | One lockfile of two can fail |
+| D-2 | With several Python inputs the lockfile of a step is open | The saved data does not say which one a step changes |
+| D-4 | `inputs` are compared as a whole list: another path, a missing or an added file is other evidence too | A folder that lost or got its rows has other evidence, and no digest differs |
+| D-4 | The schema does not give the revision its form, as the page said; the code does | The published schema is 01's draft byte for byte |
+| D-4 | A wrong `evidence.json` does not hide a wrong record: both have their line | One command shows every fault that it can |
+| D-4 | A break of the schema is said in the words of the schema's reader; what only the types refuse, such as `1.0` for the algorithm, in those of `Decode` | Only the first names the place |
+| What guards the number | The case `another algorithm` changes the number of a record. No file of an older number exists yet | This is the first number |
+| 7 | `vuln-symfony` counts 30 packages in the fresh run, and 29 in the older one | New advisories |
+| 7 | `README.md` also names the owner's approval for a changed fixture | The last review of this page asked for it |
+| 8 | `writePlan` is given the build. `reportCommand` is `reportWith` and has the environment, and `plan_output_test.go` keeps the old form | `report` needs the build, and an existing test calls the old form |
+
+**Open, outside this slice's files:** `audit query validate --format table` has fixed columns (`audit/cli/query_table.go`) and
+shows no notice, neither these three nor those of `evidence.json`. Such a line says `valid` and nothing more.

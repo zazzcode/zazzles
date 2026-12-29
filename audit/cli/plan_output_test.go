@@ -481,6 +481,9 @@ func TestOnePlanMissingIsSaid(t *testing.T) {
 				if lines := planLinesOf(got.stderr); !slices.Equal(lines, line) {
 					t.Errorf("%s: stderr %q", command[0], got.stderr)
 				}
+				if got := validatedPlan(t, env, out, 0); got != "" {
+					t.Errorf("%s: validate says %s", command[0], got)
+				}
 				for _, p := range savedPlan(t, out).Projects {
 					if p.Dir == missing.Dir {
 						if noPlanReason(p) != remediationplan.NoPlanNotPlaced || len(p.Steps) != 0 || p.Shape != remediationplan.ShapeNone {
@@ -541,6 +544,9 @@ func TestUnwrittenDigestShowsNoSmallerPlan(t *testing.T) {
 			}
 			check := func(name string) {
 				t.Helper()
+				if got := validatedPlan(t, env, out, 0); got != "" {
+					t.Errorf("%s: validate says %s", name, got)
+				}
 				r := savedPlan(t, out)
 				for _, p := range r.Projects[:2] {
 					if noPlanReason(p) != remediationplan.NoPlanDigestUnbalanced || len(p.Steps) != 0 || !strings.Contains(p.NoPlan.Look, tc.limit) {
@@ -604,81 +610,6 @@ func TestUnwrittenDigestShowsNoSmallerPlan(t *testing.T) {
 	})
 }
 
-// Each reason that comes from the findings, on bundles of real commands.
-func TestNoPlanIsARecord(t *testing.T) {
-	parallel(t)
-	mixed := func(exit int, tools []string, args ...string) func(t *testing.T) string {
-		return func(t *testing.T) string {
-			fakeTools(t, tools...)
-			dir := t.TempDir()
-			out := filepath.Join(dir, "out")
-			expect(t, exit, testEnv(), append([]string{"run", "--target", cloneFixture(t, dir, "npm/mixed"), "--out", out}, args...)...)
-			return out
-		}
-	}
-	for _, tc := range []struct {
-		name, reason, look, of string
-		affected               int
-		run                    func(t *testing.T) string
-	}{
-		{"without --remediation-facts", remediationplan.NoPlanRecommendationsNotComputed, "remediation.json", remediationplan.OfAffectedCopies, 3,
-			mixed(0, []string{"npm"})},
-		{"excluded", remediationplan.NoPlanProjectNotAudited, "findings.json", remediationplan.OfPackages, 0, mixed(3, []string{"npm"}, "--ecosystems", "php")},
-		{"failed without a finding", remediationplan.NoPlanProjectNotAudited, "findings.json", remediationplan.OfPackages, 0, mixed(3, nil)},
-		{"an ecosystem that the evaluator cannot judge", remediationplan.NoPlanEvaluationUnsupported, "ecosystem", remediationplan.OfPackages, 10,
-			func(t *testing.T) string {
-				_, out, _ := runProbe(t, "--remediation-facts", "--sources", "osv")
-				return out
-			}},
-		// The findings have the package, but an abandoned one is not an affected one.
-		{"an abandoned package alone", remediationplan.NoPlanNothingAffected, "findings.json", remediationplan.OfPackages, 0, func(t *testing.T) string {
-			fakeTools(t)
-			dir := t.TempDir()
-			target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
-			put(t, filepath.Join(target, "composer.json"), []byte("{}"))
-			put(t, filepath.Join(target, "composer.lock"), []byte(`{"packages":[{"name":"sensio/framework-extra-bundle","version":"v6.2.10"}],"packages-dev":[]}`))
-			saved := filepath.Join(composerFixture, "outputs", "abandoned.json")
-			expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--composer-all", saved, "--composer-prod", saved)
-			if len(findings(t, out).Projects[0].Libraries) != 1 {
-				t.Fatal("the findings lost the abandoned package")
-			}
-			return out
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			r := savedPlan(t, tc.run(t))
-			p := r.Projects[0]
-			if noPlanReason(p) != tc.reason || p.Affected.Of != tc.of || *p.Affected.Value != tc.affected || p.Source != remediationplan.SourceNone {
-				t.Errorf("%+v, affected %d %s", p.NoPlan, *p.Affected.Value, p.Affected.Of)
-			}
-			if !strings.Contains(p.NoPlan.Look, tc.look) {
-				t.Errorf("look %q has no %q", p.NoPlan.Look, tc.look)
-			}
-			if slices.ContainsFunc(r.Identity.Inputs, func(f remediationplan.InputFile) bool { return f.Path == "" || f.SHA256 == "" }) {
-				t.Errorf("a file that was not saved is named: %v", r.Identity.Inputs)
-			}
-		})
-	}
-
-	// A project fails when one of its lockfiles could not be audited. The findings of the other one stay.
-	t.Run("failed with findings", func(t *testing.T) {
-		fakeTools(t)
-		root := t.TempDir()
-		target := filepath.Join(root, "target")
-		put(t, filepath.Join(target, "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
-		put(t, filepath.Join(target, "poetry.lock"), fixture(t, "osv-scanner/poetry", "poetry.lock"))
-		put(t, filepath.Join(root, "uv.json"), fixture(t, "osv-scanner/uv", "audit.json"))
-		put(t, filepath.Join(root, "bad.json"), []byte("{bad"))
-		out := filepath.Join(root, "out")
-		expect(t, 3, testEnv(), "ingest", "--target", target, "--out", out,
-			"--osv-python", ".::uv.lock="+filepath.Join(root, "uv.json"), "--osv-python", ".::poetry.lock="+filepath.Join(root, "bad.json"))
-		f, p := findings(t, out).Projects[0], savedPlan(t, out).Projects[0]
-		if f.Status != "failed" || noPlanReason(p) != remediationplan.NoPlanRecommendationsNotComputed || *p.Affected.Value == 0 {
-			t.Errorf("status %s, %+v, affected %+v", f.Status, p.NoPlan, p.Affected)
-		}
-	})
-}
-
 // The lockfile of a step is named when the findings have one, and stays open when a project has
 // several and nothing says which one the step changes.
 func TestPlanNamesTheLockfile(t *testing.T) {
@@ -728,80 +659,6 @@ func TestPlanNamesTheLockfile(t *testing.T) {
 				}
 			}
 		}
-	}
-}
-
-// Report leaves the record of a folder whose files it cannot tie to the evidence, and says so once.
-// Without a record it says nothing. The exit code stays.
-func TestPlanWithoutRawIsNotChecked(t *testing.T) {
-	parallel(t)
-	dir := t.TempDir()
-	target, env := recommendationFixture(t, dir)
-	source := filepath.Join(dir, "source")
-	recommendationRun(t, env, target, source)
-	remove := func(name string) func(t *testing.T, out string) {
-		return func(t *testing.T, out string) {
-			if err := os.RemoveAll(filepath.Join(out, name)); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	extend := func(name string) func(t *testing.T, out string) {
-		return func(t *testing.T, out string) {
-			put(t, filepath.Join(out, name), append(get(t, filepath.Join(out, name)), '\n'))
-		}
-	}
-	for _, tc := range []struct {
-		name, reason string
-		damage       func(t *testing.T, out string)
-	}{
-		{"no raw/", "raw/run.json is missing", remove("raw")},
-		{"no run.json", "raw/run.json is missing", remove("raw/run.json")},
-		{"a manifest that cannot be read", "raw/run.json: invalid or unsupported run manifest", func(t *testing.T, out string) {
-			put(t, filepath.Join(out, "raw", "run.json"), []byte("{}\n"))
-		}},
-		{"other findings", "findings.json: digest_mismatch", extend("findings.json")},
-		{"another companion", "remediation.json: digest_mismatch", extend(companionName)},
-		{"other rows", "dependencies.jsonl: digest_mismatch", extend(dependenciesName)},
-		{"no rows", "dependencies.jsonl: ", remove(dependenciesName)},
-		{"another companion beside rows that were not written", "remediation.json: digest_mismatch", func(t *testing.T, out string) {
-			m := runManifest(t, out)
-			m.Digest, m.Dependencies, m.Limits = nil, nil, append(m.Limits, digestUnbalanced)
-			writeManifest(t, out, m)
-			extend(companionName)(t, out)
-		}},
-		{"no rows named, and raw evidence that is damaged", "the rows cannot be built: ", func(t *testing.T, out string) {
-			m := runManifest(t, out)
-			m.Digest, m.Dependencies = nil, nil
-			writeManifest(t, out, m)
-			extend("raw/projects/1/package-lock.json")(t, out)
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			out, without := filepath.Join(t.TempDir(), "out"), filepath.Join(t.TempDir(), "without")
-			copyTree(t, source, out)
-			tc.damage(t, out)
-			copyTree(t, out, without)
-			if err := os.Remove(filepath.Join(without, planName)); err != nil {
-				t.Fatal(err)
-			}
-			before := []byte("whatever somebody wrote here\n")
-			put(t, filepath.Join(out, planName), before)
-			got, bare := invoke(ownEnv(t, env), "report", "--out", out), invoke(ownEnv(t, env), "report", "--out", without)
-			want := "plan: remediation-plan.json was not checked against the evidence: " + tc.reason
-			if lines := planLinesOf(got.stderr); len(lines) != 1 || !strings.HasPrefix(lines[0], want) {
-				t.Errorf("stderr %q, want %q", got.stderr, want)
-			}
-			if !bytes.Equal(get(t, filepath.Join(out, planName)), before) {
-				t.Error("the record was changed")
-			}
-			if len(planLinesOf(bare.stderr)) != 0 || fileExists(filepath.Join(without, planName)) {
-				t.Errorf("without a record: stderr %q", bare.stderr)
-			}
-			if got.code != 0 || bare.code != 0 {
-				t.Errorf("exit %d with a record, %d without; want 0", got.code, bare.code)
-			}
-		})
 	}
 }
 

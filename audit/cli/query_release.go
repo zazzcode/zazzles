@@ -198,14 +198,22 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 	if invalid {
 		return nil, &queryError{exit: exitNotClean, report: lines}
 	}
-	line, failed, err := q.validateEvidence()
-	if err != nil {
-		return nil, err
+	// Two files are proven by building them again. A fault of one does not hide that of the other.
+	checks := []func() (object, bool, error){q.validateEvidence}
+	if o.build != nil {
+		checks = append(checks, func() (object, bool, error) { return q.validatePlan(*o.build) })
 	}
-	if line != nil {
-		lines = append(lines, outLine{obj: line})
+	for _, check := range checks {
+		line, failed, err := check()
+		if err != nil {
+			return nil, err
+		}
+		if line != nil {
+			lines = append(lines, outLine{obj: line})
+		}
+		invalid = invalid || failed
 	}
-	if failed {
+	if invalid {
 		return nil, &queryError{exit: exitNotClean, report: lines}
 	}
 	return lines, nil

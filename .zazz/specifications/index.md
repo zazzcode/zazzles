@@ -361,6 +361,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
 - 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Specified. Built in draft [#899](https://github.com/zazzcode/zazzles/pull/899), in review, not merged
 - 2026-12-28 · [Declared facts 21 — The import and the version of a package, shown to the decision model](initiatives/scan-declared-facts/21-package-evidence-in-requests.md) · Specified and reviewed in #894, not approved, not built
+- 2026-12-28 · [Declared facts 22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows](initiatives/scan-declared-facts/22-js-module-operations.md) · Specified and reviewed. Built in draft [#904](https://github.com/zazzcode/zazzles/pull/904), in review, not merged
 - 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan, the second of 2026-12-28. In review in draft #894, not approved
 
 ### Dependency remediation framework

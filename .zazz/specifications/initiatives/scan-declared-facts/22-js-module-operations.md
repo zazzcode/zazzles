@@ -1,6 +1,6 @@
 # Declared facts 22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows
 
-**Status:** written on 2026-12-28 and reviewed once; the findings of that review are taken in. Not built. A track 1 contract: it changes no finding.
+**State:** in [the specification history](../../index.md#declared-facts). A track 1 contract: it changes no finding.
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-22-js-module-operations` (*new*)
 **Initiative:** [Declared facts](index.md), item T1-2 of [track 1](implementation-plan.md#track-1--the-roadmap)
@@ -89,7 +89,7 @@ knew of three of the seven files.
 - **Where today's reading is odd, it stays odd.** [D-2](#d-2--the-test-that-is-green-on-the-base-first) pins what the
   reader does, not what Node does. Three such places are named in [section 10](#10-open-questions).
 - **`exec` and `open` stay quoted in `langjs`,** at 12 places with another meaning, and each is one line of the file of
-  other meanings. `fs` and `child_process` stay in one list of the 40 modules of Node.
+  other meanings. `fs` and `child_process` stay in one list of the modules of Node.
   [D-6](#d-6--the-names-test-and-a-name-of-one-word) gives the lines.
 - **Not every name of `fs` leaves.** Five member names that are no row of the two tables stay quoted, with the modules
   `zlib`, `crypto`, `timers` and `path`. [D-9](#d-9--what-stays-in-the-reader-named) names each.
@@ -834,7 +834,8 @@ type NodeCommandCall struct {
 }
 
 // NodeCommandCalls are the functions of child_process that start a process, by the name of
-// the member. The reader asks only after it bound the call to the module.
+// the member. A name makes a record only when the reader also bound the call to the module.
+// sensitiveMiddlewareCallees takes the names alone, as a member of anything.
 var NodeCommandCalls = declare(lang.JavaScript, TagCommand, map[string]NodeCommandCall{
 	"exec":         {Contract: NodeShellContract, Shell: true},
 	"execSync":     {Contract: NodeShellContract, Shell: true},
@@ -888,7 +889,7 @@ type NodeFSCall struct {
 }
 
 // NodeFSCalls are the functions of fs that read, write or delete a file, by the name of the
-// member. The reader asks only after it bound the call to the module.
+// member. A name makes a record only when the reader also bound the call to the module.
 var NodeFSCalls = declare(lang.JavaScript, TagPath, map[string]NodeFSCall{
 	"readFile":          {Role: "read", Promises: true, Content: NodeFSContentLater},
 	"readFileSync":      {Role: "read", Content: NodeFSContentReturned},
@@ -1299,14 +1300,17 @@ The comment of `TestReaderNames` says the same, in the diff below.
  // TestReaderNames fails when one string literal of a reader holds the whole name of a row, and
 -// when a reader names a table of another language. It does not see a name in a pattern, a
 -// prefix, a name in parts or an import of analysispacks under another name. It also prints,
+-// with -v, how many words each reader quotes. That count fails nothing: a library name that is
+-// no row yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path>
+-// the test writes the counted words to that file, so that two commits can be compared.
 +// when a reader names a table of another language. A name with a dot is looked for in every
 +// reader. A name of one word is looked for in the reader of the language of its table and in
 +// parse: in the reader of another language it is a word of that language. It does not see a
-+// name in a pattern, a prefix, a name in parts, a name of one word inside a longer literal,
-+// or an import of analysispacks under another name. It also prints,
- // with -v, how many words each reader quotes. That count fails nothing: a library name that is
- // no row yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path>
- // the test writes the counted words to that file, so that two commits can be compared.
++// name in a pattern, a prefix, a name in parts, a name of one word joined to other text in a
++// longer literal, or an import of analysispacks under another name. It also prints, with -v,
++// how many words each reader quotes. That count fails nothing: a library name that is no row
++// yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path> the test
++// writes the counted words to that file, so that two commits can be compared.
  func TestReaderNames(t *testing.T) {
  	internal := filepath.Join(scanModuleRoot, "internal")
  	grammar := grammarWords()
@@ -1402,8 +1406,8 @@ the reader of its language or in `parse`". The fields are separated by tabs.
 | `langjs` | `code_redirect.go` | `flow.interpreterCall` | `open` | window.open of a browser |
 | `langjs` | `command_claims.go` | `jsRegexCall` | `exec` | the method exec of a regular expression |
 | `langjs` | `command_node.go` | `flow.nodeShellOption` | `exec` | a word of the saved text of the gap command_shell_option_ignored |
-| `langjs` | `page_calls.go` | `nodeStandard` | `child_process` | one of the 40 modules of Node itself, in a list with another meaning: a module that renders no page |
-| `langjs` | `page_calls.go` | `nodeStandard` | `fs` | one of the 40 modules of Node itself, in a list with another meaning: a module that renders no page |
+| `langjs` | `page_calls.go` | `nodeStandard` | `child_process` | a module of Node itself, in a list with another meaning: a module that renders no page |
+| `langjs` | `page_calls.go` | `nodeStandard` | `fs` | a module of Node itself, in a list with another meaning: a module that renders no page |
 | `langjs` | `pglite.go` | `moduleSet.pgliteCall` | `exec` | the method exec of a PGlite database |
 | `langjs` | `pglite_storage.go` | `flow.pgliteModelCall` | `exec` | the method exec of a PGlite database |
 | `langjs` | `pollution_path_parts.go` | `pollutionExecParts` | `exec` | the method exec of a regular expression |
@@ -1453,7 +1457,8 @@ package analysispacks
 import "testing"
 
 // TestNodeModuleNames holds the three names that a record shows to the spellings of the
-// modules: each is a row, and only "fs/promises" and its node: form are the promises object.
+// modules: each is a row, with node: and without it, and "fs/promises" is the promises object
+// in both forms. TestDeclaredFactsCount holds the number of the rows.
 func TestNodeModuleNames(t *testing.T) {
 	for _, prefix := range []string{"", "node:"} {
 		if _, ok := NodeCommandModules.Get(prefix + NodeChildProcess); !ok {
@@ -1465,9 +1470,6 @@ func TestNodeModuleNames(t *testing.T) {
 		if row, ok := NodeFSModules.Get(prefix + NodeFSPromises); !ok || !row.Promises {
 			t.Errorf("%s%s: row %+v, found %v", prefix, NodeFSPromises, row, ok)
 		}
-	}
-	if len(NodeCommandModules.Names()) != 2 || len(NodeFSModules.Names()) != 4 {
-		t.Errorf("spellings: %q and %q", NodeCommandModules.Names(), NodeFSModules.Names())
 	}
 	for _, name := range NodeFSCalls.Names() {
 		if row, _ := NodeFSCalls.Get(name); row.Role != "read" && row.Role != "write" && row.Role != "delete" {
@@ -1591,7 +1593,7 @@ Each is a name of Node that `langjs` or `parse` still quotes after this slice. N
 | `realpath`, `realpathSync` | `nodeRealpathCall` in `path_modeled.go` | Members of `fs` that are no operation of `nodeFSOps`: a row in `NodeFSCalls` would make a path record | A next move of this reader: a table of the members of `fs` that change a path |
 | `watch`, `watchFile` | `nodeCompletion` in `node_builtins.go` | The same: members that are named to be left out | The same |
 | `zlib`, `crypto`, `timers`, `setTimeout`, `setInterval`, `setImmediate` | `node_builtins.go` | Modules and functions of Node of no family | T1-6, with a category of their own |
-| `nodeStandard`, the 40 modules of Node | `page_calls.go` | A list with another meaning. Two of its words are rows | T1-6, with a category of its own |
+| `nodeStandard`, the 42 modules of Node | `page_calls.go` | A list with another meaning. Two of its words are rows | T1-6, with a category of its own |
 | `path`, `node:path` and the members of `pathModuleOps` | `path_modeled.go` | A module by an import, of the form of this slice. The plan did not list it for T1-2, and the search for its names was not made | The next move of this reader, with its own count |
 | The 23 other names of `sensitiveMiddlewareCallees` | `path_chain.go` | Names by the last member on any receiver | [T1-7](implementation-plan.md#track-1--the-roadmap) |
 | `sendFile`, `download`, `sendfile` and `express` | `expressSendBinding` in `path_node.go` | Framework names | T1-10 |
@@ -1816,9 +1818,7 @@ branch was made.
 **For the lead: where this page differs from the plan,** so that the plan is corrected with it.
 
 - **The number.** The plan numbers this slice 22, the output libraries 26, and the positions of `subprocess.Popen` 25.
-  This page agrees. `index.md` and the [root index](../../index.md#declared-facts) do not list this page yet.
-- **Stale in [the table of contracts](implementation-plan.md#the-contracts-and-their-slices), row 22:** the title
-  "and the key of two parts", the estimate of 8 counted files, which is 19, and the missing link to this page.
+  This page agrees.
 - **[The roadmap](implementation-plan.md#track-1--the-roadmap), T1-2.** It names `nodeCommandOps` "at three places"
   and `nodeFSOps` "at two", with `path_chain.go` and `next_practice.go`. There are 73 literals in 7 files. The plan
   and its review missed `xss_template_flow.go` with 9, `node_builtins.go` with 12 and `rendered_document.go` with 1.
@@ -1958,3 +1958,25 @@ gives at the merge, and asked for a search result that the command does not prin
 **Verification Impact.** The prototype was built again on `9c4e0b98e`. The names test, its collector tests and the
 tests of `analysispacks` pass, and the search prints the stated lines. The first test, its golden file, the rows and
 the edits of the reader did not change.
+
+### 2026-12-28 21:45 EST — What the build changed on this page
+
+**Source.** The build of this contract (Opus), and the findings of the review passes of the first slice, which the lead
+asked the builder not to repeat.
+
+**Changed Sections.** The header, [0](#0-capability), [D-4](#d-4--the-rows), [D-6](#d-6--the-names-test-and-a-name-of-one-word),
+[D-7](#d-7--the-count-and-the-cost-of-a-lookup), [D-9](#d-9--what-stays-in-the-reader-named) and [10](#10-open-questions).
+
+**Rationale.** Two comments, one count and one number did not match the code.
+
+**Summary.**
+
+- D-4: the comments of `NodeCommandCalls` and `NodeFSCalls` said that the reader asks only after it bound the call to the
+  module. `nodeCommandBinding` asks for the member first, and `sensitiveMiddlewareCallees` takes the names with no module.
+  The comments now say so. No row and no type changed.
+- D-7: `TestNodeModuleNames` no longer repeats the number of the spellings. `TestDeclaredFactsCount` holds it.
+- `nodeStandard` lists 42 modules, not 40. The two lines of other meanings give no number.
+- D-6: the comment of `TestReaderNames` is wrapped again.
+- 10: the points about the table of contracts and the indexes are done. The other points for the plan are open.
+
+**Verification Impact.** None on the criteria. The first test and its golden file are the bytes that this page gives.

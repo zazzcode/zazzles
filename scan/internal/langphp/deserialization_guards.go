@@ -130,7 +130,7 @@ func phpPresenceOnly(m *phpModule, n *sitter.Node) bool {
 			return true
 		}
 		switch name {
-		case "isset", "empty", "is_null", "is_scalar", "array_key_exists", "key_exists":
+		case "isset", "empty", "is_null", "is_scalar", "key_exists":
 			return true
 		}
 	case "binary_expression":

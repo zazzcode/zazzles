@@ -41,7 +41,7 @@ The work has two tracks.
 
 | Track | What it does | What changes in a scan |
 | --- | --- | --- |
-| 1 · Centralize | Moves the existing names into the rows files, as they are. A test stops a moved name from coming back into a reader | Nothing. The output is byte-identical |
+| 1 · Centralize | Moves the existing names into the rows files, as they are. A test fails when a reader quotes the whole name of a row again | Nothing. The output is byte-identical |
 | 2 · Tighten | One small change at a time: a row checked against the real library, a binding by origin, a repair of a wrong credit | The records that the change lists, measured at a judged checkpoint |
 
 ## Two examples
@@ -66,7 +66,7 @@ cheap trial of the changed request.
 | --- | --- |
 | A person who adds support for a library | A few lines of data in one file, in place of reader code |
 | A reviewer | One list of every name, and for each whether it was ever checked. The unverified rows are the list of what still rests on a spelling |
-| The owner | A name that was moved into a table cannot come back into a reader, by a test. Records are decided where one checked row is what was missing |
+| The owner | A test fails when a reader quotes the whole name of a row in one literal. A pattern, a prefix, a name in parts and a library name that is no row yet pass it, and a reviewer looks for them. Records are decided where one checked row is what was missing |
 | A person who reads a report | Fewer safe records in Review, and no wrong Protected from a name that was never checked |
 
 ## What it delivers, and what it does not

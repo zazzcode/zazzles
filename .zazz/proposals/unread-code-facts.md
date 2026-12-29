@@ -148,7 +148,7 @@ not read: a function of a package, a class of a framework, a builtin of the lang
   quoting rules have to be built and kept right.
 - **Where the rows live.** One file is shared by all languages: `declared_facts.go` holds the
   kinds, the row type and the lookup. The rows stand beside it in one file for each language:
-  `declared_facts_php.go`, `declared_facts_js.go`, `declared_facts_python.go` and
+  `declared_facts_php.go`, `declared_facts_javascript.go`, `declared_facts_python.go` and
   `declared_facts_java.go`. The owner decided this on 2026-12-28.
 - **What a row holds.** The package as the manifest writes it, the module as an import names it,
   the version range that was checked, the namespace and the symbol, one of ten kinds with the
@@ -495,7 +495,7 @@ structure) for each language").
 
 | File | Rows of |
 | --- | --- |
-| `declared_facts_js.go` | JavaScript and TypeScript, which are one group: they use the same npm packages |
+| `declared_facts_javascript.go` | JavaScript and TypeScript, which are one group: they use the same npm packages |
 | `declared_facts_php.go` | PHP and its Composer packages |
 | `declared_facts_python.go` | Python and its PyPI packages |
 | `declared_facts_java.go` | Java and its Maven packages |

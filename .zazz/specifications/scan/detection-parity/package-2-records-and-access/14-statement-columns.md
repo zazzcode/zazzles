@@ -15,7 +15,7 @@ family that needs a column has to write a fourth. Access to a record, written fi
 
 ## 3. Required reading
 
-[Shared contract](../contract.md) · [scan design, facts](../../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [SQL calls with no driver contract](../../../../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract) · [when a fact may be sent](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record). Code: `parse/sql_text.go` (whole file: pieces, recognition, placement), `langjs/sql_text_pieces.go`, `langpy/sql_text_follow.go`, `langphp/sql_text_follow.go`, and the three readers above.
+[Shared contract](../contract.md) · [scan design, facts](../../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [SQL calls with no driver contract](../../../../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract) · [when a fact may be sent](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record). Code: `parse/sql_text.go` (whole file: pieces, recognition), `langjs/sql_text_pieces.go`, `langpy/sql_text_follow.go`, `langphp/sql_text_follow.go`, and the three readers above.
 
 ## 4. Behavior
 

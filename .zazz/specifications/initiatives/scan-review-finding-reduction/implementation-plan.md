@@ -123,10 +123,10 @@ usable, also when the next step is never built.
 
 | Order | Deliverable | Why we need this | What it is | Result after merge | Proof that no real weakness is hidden | What the owner must say |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | [01 · The reason text](01-render-reason.md) | A record says that the output is safe while its saved answer is `vulnerable` | Contract, ready | 12 reasons name both answers. No status changes | Replay on 28 saved records: 12 texts change, no status | Start, and [the scope of 01](#decisions-for-the-owner) |
-| 2 | [Issue 896](#issue-896--the-lost-sql-definition) | Two real SQL injections are shown as Poor practice since PR 672 | The issue is the contract | 2 records are Vulnerable again. The number of verdicts stays | The issue's points 6 and 7: judged before and after, and twins in both directions | Start |
-| 3 | [The Python log repair, and test lines in a request](#the-python-log-repair-and-test-lines-in-a-request) | A logged `Authorization` header is only a hint in some functions. Lines of test files reach the model | Two draft issues, not filed | 3 records become Poor practice. No request holds a line of a test file | Paired cases: the length of a header, an ordinary header and a body field stay as they are | File both issues, then start |
-| 4 | [350 L](#350-l--a-logged-configured-address) | One line has 43 Review records for a decision that was made on 2026-12-21 | Contract, to be brought in line first | 43 records at 1 place become Poor practice | Its rows L.2 to L.4 and L.8: a part, a cut or an unread helper stays as it is, and exactly the 43 move | Start, and L.11 later |
+| 1 | [01 · The reason text](01-render-reason.md) | A record says that the output is safe while its saved answer is `vulnerable` | Contract, ready | 12 reasons name both answers. No status changes | Replay on 28 saved records: 12 texts change, no status | Nothing. [Started on 2026-12-28](#decisions-for-the-owner) |
+| 2 | [Issue 896](#issue-896--the-lost-sql-definition) | Two real SQL injections are shown as Poor practice since PR 672 | The issue is the contract | 2 records are Vulnerable again. The number of verdicts stays | The issue's points 6 and 7: judged before and after, and twins in both directions | Nothing. Started on 2026-12-28 |
+| 3 | [The Python log repair, and test lines in a request](#the-python-log-repair-and-test-lines-in-a-request) | A logged `Authorization` header is only a hint in some functions. Lines of test files reach the model | Two draft issues, not filed | 3 records become Poor practice. No request holds a line of a test file | Paired cases: the length of a header, an ordinary header and a body field stay as they are | Nothing. Started on 2026-12-28 |
+| 4 | [350 L](#350-l--a-logged-configured-address) | One line has 43 Review records for a decision that was made on 2026-12-21 | Contract, to be brought in line first | 43 records at 1 place become Poor practice | Its rows L.2 to L.4 and L.8: a part, a cut or an unread helper stays as it is, and exactly the 43 move | Nothing. Started on 2026-12-28, without L.11 |
 | 5 | [Mass assignment](#mass-assignment-without-a-sensitive-field) | 9 records say "poor practice" in their reason and stand in Review | Outline. A short contract after the answer | 9 records at 1 place become Poor practice | The confirmed records keep their status; only the answer `no_sensitive_field` moves | Is it a Poor practice? |
 | Beside 1 to 5 | [Label study](#a-label-study-then-rules-only-where-it-passes) and the free count for the probe | Nobody knows which held-back answers were right | Outline, no product code, no request | A count for each group | The labels are filed before the answers are joined | The pass marks |
 | 6 | [Validation probe](#the-validation-probe) | Five known weaknesses of Juice Shop have a field record that was never asked | Outline. Waits for the proposal | A measured question, or the end of the idea | The pass rule of the proposal, fixed before the first request | The answer on the proposal, and at most 149 requests |
@@ -179,8 +179,8 @@ Protected. The change of file order is shared code, so JavaScript and TypeScript
 
 ### The Python log repair, and test lines in a request
 
-These are two defects with one issue each. Both are drafted and neither is filed. When the owner agrees to file them,
-each issue is the contract, under the [bug process](../../../standards/bug-fixes.md).
+These are two defects with one issue each. Both are drafted and neither is filed. The lead files
+them before the work starts. Then each issue is the contract, under the [bug process](../../../standards/bug-fixes.md).
 
 **Draft A · A logged `Authorization` header is only a hint.** `log.info('client %s', header)` writes a credential. The
 [logging guide](../../../../docs/scan/analysis/sensitive-data-logging.md) says that HTTP gives this header its meaning.
@@ -226,7 +226,7 @@ Its prerequisite, step 07, is merged (PRs 518 and 591).
 
 **L.11 later.** L.11 adds a question to the model for an address that passes a call that was not read. None of the 15
 applications of its measurement had such a record. The recommendation is to build everything else first. This changes the
-order inside the owner's decision and not the decision, so [the owner confirms it](#decisions-for-the-owner).
+order inside the owner's decision and not the decision, and [the owner agreed on 2026-12-28](#decisions-for-the-owner).
 
 **Proof.** Its rows L.2 to L.4 and L.8: a part, a cut and an unread helper stay as they are, a record with the fact is
 never Protected, and exactly the 43 records move. L.10 gives Protected to a line that writes only the host, so it needs
@@ -540,11 +540,11 @@ slice starts.
 | Slice | Branch | Base | Estimated counted files | Prerequisites | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
 | Plan and contracts | `scan-issues-350-429` | `stage` | 8 | The owner agrees to the plan | Links and `doc-check` pass | Nothing behaves differently |
-| 01 | `review-reduction-01-render-reason` | `stage` | 5 | Plan merged; answer on its scope | 12 records name the disagreement; no status differs | Reasons are consistent |
-| Issue 896 | `fix-896-python-sql-definition` | `stage` | Estimate needed | The owner's start | The issue's seven points | Two SQL injections are Vulnerable again |
+| 01 | `review-reduction-01-render-reason` | `stage` | 5 | Plan merged | 12 records name the disagreement; no status differs | Reasons are consistent |
+| Issue 896 | `fix-896-python-sql-definition` | `stage` | Estimate needed | None | The issue's seven points | Two SQL injections are Vulnerable again |
 | Log repair, draft A | `fix-python-log-header` | `stage`, after 896 is merged | Estimate needed | Issue filed | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call |
 | Draft B | `fix-function-mentions-tests` | `stage` | Estimate needed | Issue filed | No line of a test file in a request; other lines stay | The judged answers rest on application code only |
-| 350 L, without L.11 | `report-log-address` | `stage` | Estimate needed | The contract is brought in line; the owner's start | Exactly the 43 records move; no request changes | One line has 43 Poor practice records. A line that logs only the host is Protected |
+| 350 L, without L.11 | `report-log-address` | `stage` | Estimate needed | The contract is brought in line | Exactly the 43 records move; no request changes | One line has 43 Poor practice records. A line that logs only the host is Protected |
 | Mass assignment | `review-reduction-mass-assignment` | `stage` | Estimate needed | The owner's answer; a short contract | Exactly the 9 records move | The status says what the reason says |
 | 05, small form | `review-reduction-05-no-claim` | `stage` | About 33, and about 30 regenerated fixtures | The owner's choice | No status, id, saved key or request differs; 746 findings differ in title and summary only | The report says which records have no question |
 
@@ -604,6 +604,9 @@ implement.
 ### Decisions for the owner
 
 A contract refers to a row by its subject. Nothing starts without an answer in its row.
+
+**Answered on 2026-12-28.** The owner started deliverables 1 to 4: 01 for all three answers, issue 896, the log repair
+with draft B, and 350 L without L.11. This answers the first four rows. The other rows are open.
 
 | Subject | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |

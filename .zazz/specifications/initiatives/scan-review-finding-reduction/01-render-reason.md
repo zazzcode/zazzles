@@ -253,13 +253,15 @@ the text in a full report. Its answers can differ from the baseline, so its coun
 
 ## 9. Definition of done
 
-- [ ] The open question is answered and logged.
+- [x] The open question is answered and logged.
 - [ ] AC1 to AC7 pass, with commands and results in the PR.
 - [ ] The PR lists the 12 records with old and new text, and says that all 12 stay in Review.
 - [ ] The temporary test was never in the checkout.
 - [ ] A fresh agent that did not write the change has verified each criterion.
 
 ## 10. Open questions
+
+**Answered on 2026-12-28:** yes, all three answers. The lead session passed on the owner's start with this scope.
 
 1. **May the rule cover `cleaned_before` and `not_written` as well as `made_safe`?** It then changes 12 records. A rule
    for `made_safe` alone changes 11 and leaves `contact.html` line 6 of vuln-django-play-plus as it is. Recommended:

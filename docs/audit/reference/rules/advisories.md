@@ -49,11 +49,16 @@ The verdict and the run conditions say how far the check came:
 |---|---|
 | Complete | Every installed package was checked and every advisory could be decided |
 | Not complete | Some were checked. The rest is listed with a reason |
-| Stopped by GitHub's rate limit | A later run goes on from the shared cache |
+| Stopped by GitHub's rate limit, or by the npm registry's | A later run goes on from the shared cache |
 | Failed | The network was allowed, but no package could be checked |
 | Offline | `--offline`, and at least one package had no saved answer |
 | Nobody to ask | No installed package is proven to come from a public registry. This is no failure |
 | Not checked | The flag was not used, or the results are from before the check existed |
+
+**When a server limits the requests.** The report names the server: the npm registry, GitHub or both.
+When the server says how long to wait (HTTP 429 with `Retry-After`), Audit waits once for each server and
+goes on, if the wait ends within the three minutes that the check can take. Otherwise it asks that server
+no more, and the line at the end of the check says in how many minutes to run Audit again.
 
 **When GitHub refuses the token.** An expired or wrong `ZAZZLES_AUDIT_GITHUB_TOKEN` gets HTTP 401,
 also for a public repository. That is worse than no token, because GitHub then answers no request; only
@@ -79,7 +84,9 @@ tool's own fix is an upgrade of a parent package, that version is shown with the
 leaves open.
 
 **What leaves the machine.** Public package names go to `registry.npmjs.org` and `pypi.org` to find the
-repository. Public repository names, and for some packages the public package name, go to
+repository. With `--remediation-facts` or `--package-freshness`, Audit reads the full npm documents that
+those need first and takes the repository from them, so npm is asked once for each of these packages.
+Public repository names, and for some packages the public package name, go to
 `api.github.com`. This check sends no versions, no private names, none of your code and not your
 project's name. A package that is not proven public is never asked about.
 When one requirements file of a Python project names another index, none of that project's packages are.

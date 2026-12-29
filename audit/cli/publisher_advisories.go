@@ -2,11 +2,13 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -30,7 +32,7 @@ const (
 // capturePublisherAdvisories asks the publishers of the installed public packages for their
 // advisories and saves the answers. The captured declarations prove which packages are public, so
 // it runs after them. It derives the findings again, now with the publishers' advisories.
-func (b *bundle) capturePublisherAdvisories(f *model.Findings, detail enrichmentFlags, env Env, rc *runContext, stderr io.Writer) error {
+func (b *bundle) capturePublisherAdvisories(f *model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext, stderr io.Writer) error {
 	if !detail.publisher {
 		return nil
 	}
@@ -51,6 +53,7 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, detail enrichment
 	}
 	// The lookups run at the same time and share the run's one registry client.
 	registry := sync.OnceValue(func() *freshness.Registry { return rc.packageRegistry(env, detail.offline) })
+	held := b.readFullDocuments(*f, target, detail, packages, env, rc)
 	var saved publisher.Saved
 	rc.measure("advisories", func() {
 		saved = publisher.Fetch(env.Context, publisher.Options{
@@ -59,6 +62,7 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, detail enrichment
 			PyPI: func(ctx context.Context, name string) ([]string, string, string) {
 				return registry().PyPIAddresses(ctx, name)
 			},
+			NPM: held,
 		}, installed, gaps)
 	})
 	data, err := saved.Encode()
@@ -71,12 +75,57 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, detail enrichment
 	b.Raw[publisherAdvisoriesPath] = data
 	b.Manifest.PublisherAdvisories = &model.File{Path: publisherAdvisoriesPath, SHA256: digest(data)}
 	*f = b.normalize()
-	fmt.Fprintln(stderr, publisherNotice(*f.PublisherAdvisories, saved.Keyed))
+	fmt.Fprintln(stderr, publisherNotice(*f.PublisherAdvisories, saved))
 	return nil
 }
 
+// readFullDocuments reads the full npm documents that the recommendations and the maintenance table
+// of this run need for installed packages. They state each package's repository too, so npm is not
+// asked for those addresses once more. A document that is not needed in the end still costs no
+// request more, as its package would be asked for its address. It returns the lookup in the documents
+// that are held, or nil for a run that reads none.
+func (b *bundle) readFullDocuments(f model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext) func(string) (json.RawMessage, time.Time, bool) {
+	if detail.offline || !detail.remediationFacts && !packages.enabled {
+		return nil
+	}
+	registry := rc.packageRegistry(env, false)
+	if detail.remediationFacts {
+		var names []string
+		rc.measure("copy_graph", func() {
+			for i, p := range f.Projects {
+				if copies, graph := b.assessProjectCopies(i, p, f.Scope); graph != nil {
+					names = append(names, candidatePackages(copies, b.recommendationNodeGraph(i, p, *graph))...)
+					names = append(names, broughtPackages(copies, *graph)...)
+				}
+			}
+		})
+		slices.Sort(names)
+		names = slices.Compact(names)
+		names = names[:min(len(names), freshness.CandidateLookups)]
+		rc.measure("candidate_capture", func() { registry.ReadNPM(env.Context, names) })
+	}
+	if packages.enabled {
+		rc.measure("freshness", func() {
+			var names []string
+			for i, p := range f.Projects {
+				if p.Status == "excluded" || !model.NodeEcosystem(p.Ecosystem) {
+					continue
+				}
+				rows, _ := b.maintenanceInventory(i, p, f.Scope, target, packages, env)
+				for _, row := range rows {
+					if row.Public {
+						names = append(names, row.Name)
+					}
+				}
+			}
+			registry.ReadNPM(env.Context, names)
+		})
+	}
+	return registry.NPMRepository
+}
+
 // publisherNotice says how far the check came.
-func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
+func publisherNotice(c model.PublisherAdvisories, saved publisher.Saved) string {
 	text := fmt.Sprintf("Publisher advisories: %s, %d of %s checked", c.State, c.PackagesChecked, plural(c.Packages, "public package"))
 	if c.State == publisher.NothingToAsk {
 		text = "Publisher advisories: nothing to ask"
@@ -111,8 +160,15 @@ func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
 		text += " " + strings.ReplaceAll(refused, "`", "")
 	}
 	if c.State == publisher.RateLimited {
+		github, npm := depdigest.PublisherLimitedBy(c)
+		if npm {
+			text += " The npm registry's rate limit was reached."
+		}
+		if saved.RetryAfter > 0 {
+			text += " Run Audit again in " + plural(int((saved.RetryAfter+time.Minute-1)/time.Minute), "minute") + "."
+		}
 		text += " A later run continues from the shared cache."
-		if !keyed {
+		if github && !saved.Keyed {
 			text += " Without " + publisher.TokenVar + " GitHub answers 60 requests an hour."
 		}
 	}

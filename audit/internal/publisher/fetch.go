@@ -180,6 +180,7 @@ func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Sa
 			strings.Compare(a.Name, b.Name), strings.Compare(a.Version, b.Version))
 	})
 	saved.NotPublic = slices.Compact(saved.NotPublic)
+	saved.RetryAfter = c.retryAfter()
 	return saved
 }
 

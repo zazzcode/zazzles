@@ -17,6 +17,8 @@ import (
 )
 
 const (
+	// CandidateLookups is how many packages one run looks up for its recommendations.
+	CandidateLookups       = 2000
 	candidateSchema        = "zazzles.audit.candidate-inputs/v1"
 	CandidateEvidenceBytes = 256 << 20
 )
@@ -146,7 +148,7 @@ func NewCandidateClient(now time.Time, offline bool, transport http.RoundTripper
 		now: now.UTC(), offline: offline, client: registryClient(transport),
 		registry: NewRegistry(transport, nil, now, offline, 0), clock: time.Now,
 		used: CandidateSnapshot{Schema: candidateSchema, Packages: map[string]CandidatePackage{}, Artifacts: map[string]CandidateArchive{}},
-		limits: candidateLimits{lookups: 2000, archives: 50, entries: 20_000, metadata: 1 << 30,
+		limits: candidateLimits{lookups: CandidateLookups, archives: 50, entries: 20_000, metadata: 1 << 30,
 			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20, advisories: advisoryTotalBytes},
 	}
 }

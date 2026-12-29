@@ -8,7 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/internal/planpage"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
@@ -133,6 +135,30 @@ func TestReportDrawsTheWork(t *testing.T) {
 			}
 			if !fileExists(filepath.Join(out, "report.html")) {
 				t.Error("the report was not written")
+			}
+		})
+	}
+
+	// Opening a named pipe waits for a writer, so neither file is opened when it is one.
+	for _, name := range []string{planWorkName, planName} {
+		t.Run("a named pipe as "+name, func(t *testing.T) {
+			out := t.TempDir()
+			put(t, filepath.Join(out, planWorkName), encodedWork(t, sound))
+			if err := os.RemoveAll(filepath.Join(out, name)); err != nil {
+				t.Fatal(err)
+			}
+			if err := syscall.Mkfifo(filepath.Join(out, name), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			got := make(chan *planWork, 1)
+			go func() { got <- readPlanWork(out) }()
+			select {
+			case w := <-got:
+				if w == nil || w.problem == nil || w.problem.Error() != name+" is not a regular file" {
+					t.Errorf("got %+v", w)
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatal("it waits for the pipe")
 			}
 		})
 	}

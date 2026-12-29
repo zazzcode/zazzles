@@ -244,7 +244,8 @@ func (p *project) openRow(place string) cardRow {
 
 func (p *project) opening() openingView {
 	v := openingView{Bars: p.bars(), BarsName: barOfPlan}
-	if !p.decided(p.Units) {
+	oneMissing := p.Shape == plan.ShapeFork && p.finished() && p.withoutRequest() != ""
+	if !p.decided(p.Units) && !oneMissing {
 		v.Recommend = p.recommend()
 	}
 	switch {

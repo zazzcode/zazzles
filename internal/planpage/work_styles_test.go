@@ -102,6 +102,53 @@ func TestWorkColors(t *testing.T) {
 	}
 }
 
+// TestWorkStylesFollowTheChoice: each choice shows its own parts, hides those of the other one, and grays the other side.
+func TestWorkStylesFollowTheChoice(t *testing.T) {
+	_, follows, _ := strings.Cut(commentForm.ReplaceAllString(workStyles, ""), "@supports selector(:has(*)){")
+	form := regexp.MustCompile(`^\.choice:has\(\.pick-([ab]):checked\) \.(when|not|side)-(a|b|none)( \.\w+)?$`)
+	other := map[string]string{"a": "b", "b": "a"}
+	seen := map[string]int{}
+	for _, rule := range ruleForm.FindAllStringSubmatch(follows, -1) {
+		for _, selector := range strings.Split(rule[1], ",") {
+			if !strings.Contains(selector, ".pick-") {
+				continue
+			}
+			m := form.FindStringSubmatch(strings.TrimSpace(selector))
+			if m == nil {
+				t.Errorf("%s has another form", selector)
+				continue
+			}
+			picked, kind, of, hides := m[1], m[2], m[3], strings.Contains(rule[2], "display:none")
+			right := false
+			switch kind {
+			case "when":
+				right = of == picked && strings.TrimSpace(rule[2]) == "display:revert" || of == "none" && hides
+			case "not":
+				right = of == picked && hides
+			case "side":
+				right = of == other[picked] && hides == (m[4] == " .ask")
+			}
+			if !right {
+				t.Errorf("the choice of %s has the rule %s {%s}", picked, selector, rule[2])
+			}
+			if kind == "when" && of != "none" {
+				of = "own"
+			}
+			seen[picked+" "+kind+" "+strings.Replace(of, other[picked], "other", 1)+m[4]]++
+		}
+	}
+	for _, picked := range []string{"a", "b"} {
+		for _, part := range []string{"when own", "when none", "not " + picked, "side other", "side other .ask", "side other .step", "side other .request"} {
+			if seen[picked+" "+part] != 1 {
+				t.Errorf("the choice of %s has %d rules for %q", picked, seen[picked+" "+part], part)
+			}
+		}
+	}
+	if !strings.Contains(workStyles, "\n.tag{white-space:nowrap}\n") {
+		t.Error("a label can break inside")
+	}
+}
+
 // TestWorkHostileText: a reason, an address and a time cannot become a part of the page.
 func TestWorkHostileText(t *testing.T) {
 	r := noLines(t)

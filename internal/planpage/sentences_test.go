@@ -82,7 +82,7 @@ func TestSentencesAfterTheWork(t *testing.T) {
 		"all made and tested": {forcedPlan, but(plan.WorkReady, nil), []string{allTested + " " + youDecide, prepared, "Recommended:", required, "Merge: fixed, and the tests passed."}, []string{worksOn, finished, eachDecided, notPrepared, nothingLeft, fewer, seeBox}},
 		"all decided":         {forcedPlan, but(plan.WorkMerged, nil), []string{allTested + " " + eachDecided, nothingLeft}, []string{youDecide, required, "Recommended:", "The trade:", "No recommendation yet."}},
 		"one not made":        {stack, but(plan.WorkReady, each(plan.WorkNotMade, "tests")), []string{finished + "1 of 2 pull requests were made. The box of the other one says why. " + youDecide}, []string{allTested}},
-		"none made":           {stack, but(plan.WorkNotMade, nil), []string{finished + "0 of 2 pull requests were made. The boxes of the others say why. " + eachDecided}, []string{allTested, youDecide, "Recommended:"}},
+		"none made":           {stack, but(plan.WorkNotMade, nil), []string{"No pull request of this plan was made. The boxes say why. The states"}, []string{allTested, finished, youDecide, eachDecided, "Recommended:"}},
 		"tests of one not run": {stack, func(plan.Project, plan.Unit) *plan.Request {
 			return &plan.Request{State: plan.WorkMerged, Tests: plan.TestsNotRun}
 		}, []string{finished + "2 of 2 pull requests were made. " + eachDecided}, []string{allTested, "say why"}},
@@ -93,6 +93,10 @@ func TestSentencesAfterTheWork(t *testing.T) {
 		"options, one not made":    {java, but(plan.WorkReady, each(plan.WorkNotMade, "option_a")), []string{mergeOne, "17 of 33 planned to be fixed. 1 of its pull requests was " + fewer}, []string{bothPrepared, "31 of 33 planned to be fixed."}},
 		"two of a common closed":   {java, but(plan.WorkReady, each(plan.WorkClosed, unitsBy(java.Projects[0], plan.UnitForced, plan.PlaceCommon)...)), []string{"17 of 33 planned to be fixed. 2 of its pull requests were " + fewer, "31 of 33 planned to be fixed. 2 of its pull requests were " + fewer}, nil},
 		"options half done":        {java, but("", nil), []string{mergeOne, "Choose one option. Merge its pull requests, and close those of the other."}, []string{bothPrepared, "Which option do you choose?"}},
+		"an option not made":       {java, but(plan.WorkReady, each(plan.WorkNotMade, unitsBy(java.Projects[0], "", plan.PlaceOptionB)...)), []string{"Option B has no pull request, so there is nothing to choose.", youDecide}, []string{"Recommended:", "The trade:", "No recommendation yet."}},
+		"no forced one made":       {java, but(plan.WorkReady, each(plan.WorkNotMade, unitsBy(java.Projects[0], plan.UnitForced, "")...)), []string{"Merge or close? The application", nothingLeft}, []string{"Merge: fixed", "Merge: the forced", "Merge or close? Another"}},
+		"all forced ones closed":   {java, but(plan.WorkReady, each(plan.WorkClosed, unitsBy(java.Projects[0], plan.UnitForced, "")...)), []string{"Merge: fixed, and the tests passed.", nothingLeft}, nil},
+		"a runtime not made":       {java, but(plan.WorkReady, each(plan.WorkNotMade, "runtime:java")), []string{"Merge or close? Another"}, []string{"Merge or close? The application"}},
 		"a forced one that failed": {forcedPlan, failing(forcedFirst[0]), []string{seeBox, "Merge: fixed, and the tests passed."}, nil},
 		"one of Phase 1 closed":    {forcedPlan, but(plan.WorkReady, each(plan.WorkClosed, forcedFirst[0])), []string{"You can stop here: 36 of the plan's 51 fixes. 1 of its pull requests was " + fewer, "End of the plan: 51 of 58 planned to be fixed. 1 of its pull requests was " + fewer}, nil},
 		"one step decided":         {forcedPlan, but(plan.WorkReady, each(plan.WorkClosed, forcedFirst...)), []string{required, nothingLeft, "Recommended:"}, nil},
@@ -114,6 +118,41 @@ func TestSentencesAfterTheWork(t *testing.T) {
 	cards := strings.Split(doc, `<section class="card`)
 	has(t, "the card of Phase 1", cards[1], nothingLeft)
 	has(t, "the card of Phase 2", cards[2], required)
+}
+
+// TestExploitedAfterTheWork: a red line that names a fix says when a pull request on the way to it is missing.
+func TestExploitedAfterTheWork(t *testing.T) {
+	java, _ := worked(t, "verademo")
+	npm, _ := worked(t, "juice-shop")
+	front := npm.Projects[1]
+	say := func(name string) string {
+		return "At least one pull request of " + name + " was closed or not made, so it may not be fixed there."
+	}
+	for name, c := range map[string]struct {
+		r    plan.Record
+		gone map[string]string
+		want string // what follows the fix on each red line
+	}{
+		"nothing missing":    {java, nil, ""},
+		"the tests":          {java, each(plan.WorkClosed, "tests"), ""},
+		"both options":       {java, each(plan.WorkNotMade, "common", "option_b"), " " + say("Option A") + " " + say("Option B")},
+		"only Option B":      {java, each(plan.WorkClosed, "runtime:java"), " " + say("Option B")},
+		"nothing of npm":     {npm, nil, ""},
+		"Phase 1 of npm":     {npm, each(plan.WorkClosed, unitsBy(front, plan.UnitForced, plan.PlaceCommon)...), " " + say("Phase 1")},
+		"only Phase 2 of it": {npm, each(plan.WorkClosed, unitsBy(front, "", plan.PlaceOptionB)...), ""},
+	} {
+		doc := drawnWork(t, c.r, workOf(c.r, but(plan.WorkReady, c.gone)))
+		lines := slices.DeleteFunc(look(t, doc, "none").all(), func(l string) bool { return !strings.HasPrefix(l, "Attackers already use this one:") })
+		plain := slices.DeleteFunc(look(t, drawn(t, c.r), "none").all(), func(l string) bool { return !strings.HasPrefix(l, "Attackers already use this one:") })
+		if len(lines) == 0 || len(lines) != len(plain) {
+			t.Fatalf("%s: %d red lines, and the plan has %d", name, len(lines), len(plain))
+		}
+		for i, line := range lines {
+			if line != plain[i]+c.want {
+				t.Errorf("%s: %q, want %q", name, line, plain[i]+c.want)
+			}
+		}
+	}
 }
 
 // TestNothingIsFixedAfterTheWork: "fixed" stands on no page as a result, and "merged" as a state only in a box.

@@ -90,8 +90,8 @@
 {{define "path"}}{{template "chain" .Items}}{{with .Split}}<div class="cards">{{range .}}<div{{with .Side}} class="side-{{.}}"{{end}}>{{template "chain" .Items}}</div>{{end}}</div>{{end}}{{end -}}
 
 {{define "chain"}}<ol class="path">{{range .}}<li>{{if .Dot}}<p class="dot {{.Class}}">{{.Dot}}</p>{{else if .Phase}}<h4 class="phase {{.Class}}">{{.Phase}}</h4>{{with .LeftOut}}<p class="left-out when-{{.When}}">{{template "lead" .}}{{template "requests" .List}}</p>{{end}}{{else if .Choice}}{{template "choice" .Choice}}{{else}}{{$class := .Class}}{{with .Step}}<div class="step {{$class}}{{if .Optional}} optional{{end}}"><p><span class="no">{{.Number}}</span> <strong>{{template "text" .Title}}</strong>{{range .Notes}} <span class="sub">{{template "text" .}}</span>{{end}}</p>
-{{with .Ask}}<div class="ask"><details><summary>{{.Label}}</summary><div id="{{.ID}}"><p><strong>Merge or close?</strong> {{template "text" .Trade}}</p>
-<ul><li><strong>Merge:</strong> {{template "text" .Merge}}</li><li><strong>Close without merging:</strong> {{template "text" .Close}}</li></ul></div></details></div>
+{{with .Ask}}<div class="ask"><details><summary>{{.Label}}</summary><div id="{{.ID}}"><p>{{if .Merge}}<strong>Merge or close?</strong> {{end}}{{template "text" .Trade}}</p>{{if .Merge}}
+<ul><li><strong>Merge:</strong> {{template "text" .Merge}}</li><li><strong>Close without merging:</strong> {{template "text" .Close}}</li></ul>{{end}}</div></details></div>
 {{end}}<div class="requests">{{range .Boxes}}<div class="request"><p><strong>{{.Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}<span class="tag planned">{{.State}}</span> <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
 {{end}}</ol>{{end -}}
 
@@ -101,7 +101,7 @@
 
 {{define "choice"}}<p class="dot no-choice">{{.Mark}}</p><fieldset class="choose"><legend>Which option do you choose?</legend><label><input class="pick-none" type="radio" name="{{.ID}}-option" autocomplete="off"{{if .Open}} checked{{end}}> Not decided yet</label>{{range .Options}}<label class="{{.Class}}"><input class="pick-{{.Class}}" type="radio" name="{{$.ID}}-option" autocomplete="off"{{if .First}} checked{{end}}> {{.Title}}</label>{{end}}
 {{range .Options}}<div class="when-{{.Class}}"><p><strong>{{.Made}}</strong></p><ol>{{with .Review}}<li><strong>Review and merge</strong>, in this order:{{template "requests" .}}</li>{{end}}{{with .Check}}<li><strong>Check first</strong>, because one below was closed or not made:{{template "requests" .}}</li>{{end}}{{with .Close}}<li><strong>Close</strong> without merging:{{template "requests" .}}</li>{{end}}<li>Run Audit again to confirm.</li></ol>{{with .Still}}<p class="sub">{{.}}</p>{{end}}</div>
-{{end}}<p class="sub">Your choice only changes what this page shows. It is not saved, and it changes nothing on GitHub: you merge and close there.</p></fieldset>{{end -}}
+{{end}}<p class="sub">Your choice only changes what this page shows. It is not saved, and it changes no pull request: you merge and close them yourself.</p></fieldset>{{end -}}
 
 {{define "many"}}{{if le (len .Items) 30}}{{range $i, $name := .Items}}{{if $i}}, {{end}}{{template "text" $name}}{{end}}{{else}}{{template "names" .}}{{end}}{{end -}}
 

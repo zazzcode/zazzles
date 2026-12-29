@@ -181,7 +181,7 @@ remediation writes the record is planned as
   "review and merge" for those of the chosen option and of both, "close this one" for those of the other. The page lists
   both in order. The choice stands where the path splits, directly above the two options. The other option turns grey, but
   its links and "close this one" keep their color, and a line above it says to close its pull requests, to clean up.
-  "What stays open" follows the choice: it shows only what stays open with the chosen option, with its number. It MUST work without a script, and it MUST say that the choice is not saved and changes nothing on GitHub.
+  "What stays open" follows the choice: it shows only what stays open with the chosen option, with its number. It MUST work without a script, and it MUST say that the choice is not saved and changes no pull request. The sentence names no host.
 - Only a plain HTTPS address is a link. A number without a saved address is text.
 - A planned pull request can be "not made" only when the work itself failed, never for a missing answer. It keeps its box
   and says why. A pull request MUST NOT take the

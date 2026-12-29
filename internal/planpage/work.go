@@ -104,6 +104,10 @@ func top(r plan.Record, work *plan.Work) *topView {
 		v.Said = workGoesOn.of(finished, finished, all)
 		return v
 	}
+	if made == 0 {
+		v.Said = workNoneMade.of(all)
+		return v
+	}
 	said, others, decide := workAllTested, "", workDecided
 	if tested < all {
 		said = fmt.Sprintf(workFinished, made, all)
@@ -150,16 +154,36 @@ func (p *project) notPassed(u plan.Unit) bool {
 }
 
 // missingAt counts the pull requests on the way to an end that were closed or not made. One that is known to fix nothing
-// does not count.
+// does not count, and a runtime counts when something on that way stands on it.
 func (p *project) missingAt(place string) int {
 	n := 0
+	onWay := func(u plan.Unit) bool { return u.Place == plan.PlaceCommon || u.Place == place }
 	for _, u := range p.Units {
-		fixes := slices.ContainsFunc(p.stepsOfUnit(u), func(s plan.Step) bool { return s.Clears.Value == nil || *s.Clears.Value != 0 })
-		if (u.Place == plan.PlaceCommon || u.Place == place) && p.requests[u.ID].Gone() && fixes {
+		needed := slices.ContainsFunc(p.stepsOfUnit(u), func(s plan.Step) bool { return s.Clears.Value == nil || *s.Clears.Value != 0 }) ||
+			u.Kind == plan.UnitRuntime && slices.ContainsFunc(p.Units, func(above plan.Unit) bool { return above.Parent == u.ID && onWay(above) })
+		if onWay(u) && p.requests[u.ID].Gone() && needed {
 			n++
 		}
 	}
 	return n
+}
+
+// wayName names the pull requests on the way to an end: all of them on the way to the last one.
+func (p *project) wayName(place string) string {
+	if p.Shape != plan.ShapeFork && place == p.Ends[len(p.Ends)-1].Place {
+		return thePlan
+	}
+	return p.stopName(place)
+}
+
+// mayMiss adds to what the plan fixes at some ends that a pull request on the way to one of them is missing.
+func (p *project) mayMiss(text string, places ...string) string {
+	for _, place := range places {
+		if p.missingAt(place) > 0 {
+			text = sentences(text, fmt.Sprintf(exploitedMayMiss, p.wayName(place)))
+		}
+	}
+	return text
 }
 
 // planned is the mark of an end with a count, which is no result: only a new audit says what is fixed.
@@ -344,19 +368,16 @@ func (p *project) follow(v *staysView) {
 			lines = append(lines, line{Text: p.openWhenChosen(end), When: placeClass(end.Place)})
 		}
 	}
-	for i, end := range p.Ends {
+	for _, end := range p.Ends {
 		n := p.missingAt(end.Place)
 		if n == 0 {
 			continue
 		}
-		name, statement := p.stopName(end.Place), moreOpen
-		if p.Shape != plan.ShapeFork && i == len(p.Ends)-1 {
-			name = thePlan
-		}
-		if len(v.Tables) > 0 {
+		statement := moreOpen
+		if slices.ContainsFunc(v.Tables, func(t staysTable) bool { return t.option == "" || t.option == end.Place }) {
 			statement = moreOpenThanList
 		}
-		lines = append(lines, line{Text: statement.of(n, n, name), option: end.Place})
+		lines = append(lines, line{Text: statement.of(n, n, p.wayName(end.Place)), option: end.Place})
 	}
 	v.Lines = append(lines, v.Lines...)
 	if !choosing {

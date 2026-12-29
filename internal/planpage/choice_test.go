@@ -302,6 +302,7 @@ func TestAMissingPullRequestLeavesMoreOpen(t *testing.T) {
 		"none":                     {java, plan.WorkClosed, nil, map[string][]string{"none": nil, "a": nil, "b": nil}},
 		"one of A closed":          {java, plan.WorkClosed, []string{"option_a"}, map[string][]string{"none": {says(1, "Option A")}, "a": {says(1, "Option A")}, "b": nil}},
 		"one of B not made":        {java, plan.WorkNotMade, []string{"option_b-on-runtime"}, map[string][]string{"none": {says(1, "Option B")}, "a": nil, "b": {says(1, "Option B")}}},
+		"the runtime of B":         {java, plan.WorkClosed, []string{"runtime:java"}, map[string][]string{"none": {says(1, "Option B")}, "a": nil, "b": {says(1, "Option B")}}},
 		"two of both":              {java, plan.WorkClosed, common, map[string][]string{"none": {says(2, "Option A"), says(2, "Option B")}, "a": {says(2, "Option A")}, "b": {says(2, "Option B")}}},
 		"the tests":                {java, plan.WorkClosed, []string{"tests"}, map[string][]string{"none": nil, "a": nil, "b": nil}},
 		"the plan":                 {symfony, plan.WorkClosed, unitsBy(symfony.Projects[0], plan.UnitSteps, ""), map[string][]string{"none": {says(1, "the plan")}}},
@@ -321,6 +322,31 @@ func TestAMissingPullRequestLeavesMoreOpen(t *testing.T) {
 			if got := missing("none"); len(got) != 2 || !strings.HasPrefix(got[0], "1 pull request of Phase 1 was") || !strings.HasPrefix(got[1], "1 pull request of the plan was") {
 				t.Errorf("%s: %q", name, got)
 			}
+		}
+	}
+}
+
+// TestNoListOfAnEnd: a list that only the other option has is not "this list".
+func TestNoListOfAnEnd(t *testing.T) {
+	left := plan.StaysOpen{Severity: plan.SeverityHigh, Source: "left:0", Count: 1, OpenAt: []string{plan.PlaceOptionB}, Packages: []plan.PackageCount{{Name: "gull", Version: "1", Count: 1}},
+		Advisories: []plan.Advisory{{ID: "SLATE-1"}}, Reason: plan.Note{Code: "none", Text: "Nobody looked."}, Way: plan.Way{Action: plan.WayNone}}
+	r := forkThatLeaves(t, []plan.StaysOpen{left})
+	var gone []string
+	for _, u := range r.Projects[0].Units {
+		if u.Kind == plan.UnitSteps && u.Place == plan.PlaceCommon {
+			gone = append(gone, u.ID)
+		}
+	}
+	if len(gone) == 0 {
+		t.Fatal("the fork has no common steps")
+	}
+	doc := drawnWork(t, r, workOf(r, but(plan.WorkReady, each(plan.WorkClosed, gone...))))
+	for chosen, want := range map[string]string{
+		"a": "of Option A was closed or not made, so more can stay open. Run",
+		"b": "of Option B was closed or not made, so more can stay open than this list shows. Run",
+	} {
+		if text := strings.Join(openPart(t, doc, chosen), "\n"); !strings.Contains(text, want) {
+			t.Errorf("choice %s: %q lacks %q", chosen, text, want)
 		}
 	}
 }

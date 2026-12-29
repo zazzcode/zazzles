@@ -47,7 +47,8 @@ type box struct {
 	Made        *madeView // what became of it, nil when it was not begun
 }
 
-// askView is a decision: whether it is still to be made, the trade, and what follows from each answer.
+// askView is a decision: whether it is still to be made, the trade, and what follows from each answer, "" when no pull
+// request was made.
 type askView struct{ ID, Label, Trade, Merge, Close string }
 
 func (p *project) path() pathView {
@@ -348,6 +349,9 @@ func (p *project) askOf(g *group) *askView {
 	}
 	v := a(g)
 	v.ID, v.Label = g.ask, p.askLabel(g.units)
+	if !slices.ContainsFunc(g.units, func(u plan.Unit) bool { return p.stateOf(u) != plan.WorkNotMade }) {
+		v.Merge, v.Close = "", "" // there is nothing to merge or to close
+	}
 	return v
 }
 

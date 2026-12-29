@@ -37,7 +37,7 @@ func readPlanWork(out string) *planWork {
 }
 
 func drawPlanWork(out string, page io.Writer) error {
-	data, err := boundedRawFile(out, planWorkName, remediationplan.WorkLimit)
+	data, err := savedPlanFile(out, planWorkName, remediationplan.WorkLimit)
 	if err != nil {
 		return err
 	}
@@ -45,7 +45,7 @@ func drawPlanWork(out string, page io.Writer) error {
 	if err != nil {
 		return err
 	}
-	plan, err := boundedRawFile(out, planName, remediationplan.FileLimit)
+	plan, err := savedPlanFile(out, planName, remediationplan.FileLimit)
 	if err != nil {
 		return err
 	}
@@ -57,6 +57,14 @@ func drawPlanWork(out string, page io.Writer) error {
 		return err
 	}
 	return planpage.WriteWork(page, record, work)
+}
+
+// savedPlanFile asks for a regular file before it opens one: opening a named pipe waits for a writer.
+func savedPlanFile(out, name string, limit int64) ([]byte, error) {
+	if info, err := os.Lstat(filepath.Join(out, name)); err == nil && !info.Mode().IsRegular() {
+		return nil, errors.New(name + " is not a regular file")
+	}
+	return boundedRawFile(out, name, limit)
 }
 
 // names are the files that report replaces when the plan has a record of its work: the page, and never the plan.

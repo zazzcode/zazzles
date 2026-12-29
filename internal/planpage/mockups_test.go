@@ -33,6 +33,8 @@ var allowedDifferences = []allowed{
 	{"the details are the plan", ``, `\+ This is the plan as Audit wrote it before the work\. The pull requests show what became of it\.`},
 	{"what the plan was made from", `\+ Audit's saved data alone\. The pull requests are made up\.`, `\+ Audit's saved data alone\. Audit itself installed, built and tested nothing\.`},
 	{"where the pull requests come from", ``, `\+ (The pull requests|remediation-work\.json, read on 2026-12-29 10:59 UTC\. The remediation wrote it, and Audit did not check it\.)`},
+	{"the choice names no host", `\+ Your choice only changes what this page shows\. It is not saved, and it changes nothing on GitHub: you merge and close there\.`,
+		`\+ Your choice only changes what this page shows\. It is not saved, and it changes no pull request: you merge and close them yourself\.`},
 	{"the mark for a browser that cannot follow the choice", `- Choose one option\. Merge its pull requests, and close those of the other\.`, ``},
 }
 

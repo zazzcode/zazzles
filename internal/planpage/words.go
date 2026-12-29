@@ -729,8 +729,9 @@ const (
 )
 
 var (
-	workGoesOn  = plural{"The remediation still works on this plan: %d of %d pull requests is finished.", "The remediation still works on this plan: %d of %d pull requests are finished."}
-	workNotMade = plural{"The box of the other one says why.", "The boxes of the others say why."}
+	workGoesOn   = plural{"The remediation still works on this plan: %d of %d pull requests is finished.", "The remediation still works on this plan: %d of %d pull requests are finished."}
+	workNoneMade = plural{"The pull request of this plan was not made. Its box says why.", "No pull request of this plan was made. The boxes say why."}
+	workNotMade  = plural{"The box of the other one says why.", "The boxes of the others say why."}
 )
 
 // Sentences of the plan that are no longer true after the work.
@@ -750,6 +751,9 @@ var sourceRequestsRead = code("remediation-work.json") + ", read on %s. The reme
 
 // fewerFixed goes on from the mark of an end that lacks a pull request.
 var fewerFixed = plural{"%s. %d of its pull requests was closed or not made, so fewer can be fixed.", "%s. %d of its pull requests were closed or not made, so fewer can be fixed."}
+
+// exploitedMayMiss goes on from what fixes an exploited package.
+const exploitedMayMiss = "At least one pull request of %s was closed or not made, so it may not be fixed there."
 
 // What a box says of its pull request.
 const (

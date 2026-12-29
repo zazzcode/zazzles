@@ -251,14 +251,17 @@ func (p *project) fixOf(e plan.ExploitedEntry) string {
 	case is(plan.ExploitedOpen):
 		return exploitedStays
 	case is(plan.ExploitedCleared) && p.Shape == plan.ShapeFork:
-		return exploitedFixedBoth
+		return p.mayMiss(exploitedFixedBoth, plan.PlaceOptionA, plan.PlaceOptionB)
 	case is(plan.ExploitedCleared):
 	case len(e.At) > 1:
-		var at []string
+		var at, fixed []string
 		for _, s := range e.At {
 			at = append(at, fmt.Sprintf(exploitedAt, capital(p.stopName(s.Place)), say(p.words, setState, exploitedWords, s.State)))
+			if s.State == plan.ExploitedCleared {
+				fixed = append(fixed, s.Place)
+			}
 		}
-		return sentences(at...)
+		return p.mayMiss(sentences(at...), fixed...)
 	default:
 		return exploitedNoState
 	}
@@ -272,9 +275,9 @@ func (p *project) fixOf(e plan.ExploitedEntry) string {
 		}
 	}
 	if len(by) != 1 || !p.phases() || by[0].Place == plan.PlaceOptionA { // the way to Phase 2 leaves out what is there
-		return exploitedFixed
+		return p.mayMiss(exploitedFixed, p.Ends[len(p.Ends)-1].Place)
 	}
-	return fmt.Sprintf(exploitedFixIn, p.stopName(by[0].Place), move)
+	return p.mayMiss(fmt.Sprintf(exploitedFixIn, p.stopName(by[0].Place), move), by[0].Place)
 }
 
 func (p *project) exploited() (warning, bool) {

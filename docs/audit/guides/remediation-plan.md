@@ -80,7 +80,8 @@ the other lacks.
 
 A plan with one option is one stack with two places to stop. The page says: "Option A and
 Option B name the two places to stop on this one stack, not two stacks." A plan without an
-option has one column, headed "One stack", and names no place to stop.
+option has one column, headed "One stack", or "Option B" when the plan is a major upgrade
+alone, and names no place to stop.
 
 ## The seven sections
 

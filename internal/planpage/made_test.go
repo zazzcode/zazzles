@@ -580,7 +580,9 @@ func richFork(t *testing.T) plan.Record {
 		both := b.StaysOpen[0]
 		both.Source, both.Count, both.Severity, both.OpenAt = "left:both", 3, plan.SeverityModerate, []string{plan.PlaceOptionA, plan.PlaceOptionB}
 		both.Packages, both.Reason.Text, both.Way.Text = []plan.PackageCount{{Name: "gull", Version: "1", Count: 1}, {Name: "gull", Version: "2", Count: 2}}, "Nobody looked.", "Wait."
-		b.StaysOpen[0].Count, b.StaysOpen[1].Count = b.StaysOpen[0].Count-3, b.StaysOpen[1].Count-3
+		for i := range b.StaysOpen {
+			b.StaysOpen[i].Count, b.StaysOpen[i].Packages[0].Count = b.StaysOpen[i].Count-3, b.StaysOpen[i].Packages[0].Count-3
+		}
 		b.StaysOpen = append(b.StaysOpen, both)
 		b.Severity = []plan.SeverityRow{{At: plan.AtToday, Critical: 2, High: 6, Moderate: 7, Low: 4, Unknown: 1},
 			{At: plan.PlaceOptionA, Critical: 1, High: 5, Moderate: 5, Low: 4}, {At: plan.PlaceOptionB, High: 1, Moderate: 3, Low: 2, Unknown: 1}}

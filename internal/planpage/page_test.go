@@ -173,7 +173,7 @@ func TestPageStructure(t *testing.T) {
 			}
 		}
 		// What stands above the text that told reads, and the parts of a page that a reader can jump to.
-		for _, once := range []string{`<html lang="en">`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, "<header>", "<main>", "<footer>"} {
+		for _, once := range []string{`<html lang="en">`, `<meta charset="utf-8">`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, "<header>", "<main>", "<footer>"} {
 			if n := strings.Count(doc, once); n != 1 {
 				t.Errorf("%s has %s %d times", name, once, n)
 			}

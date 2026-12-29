@@ -588,7 +588,13 @@ func (b *shown) checks() remediationplan.Checks {
 	}
 	done, notDone := []string{"The installed versions were compared with the advisories."}, []string{}
 	if b.FailedInPart {
-		done, notDone = []string{"Installed versions were compared with the advisories."}, []string{"That every installed version was compared: a part of this project's audit failed."}
+		notDone = append(notDone, "That every installed version was compared: a part of this project's audit failed.")
+	}
+	for _, text := range b.NotCompared {
+		notDone = append(notDone, strings.ToUpper(text[:1])+text[1:]+".")
+	}
+	if len(notDone) > 0 {
+		done[0] = "Installed versions were compared with the advisories."
 	}
 	switch {
 	case b.Affected == 0:

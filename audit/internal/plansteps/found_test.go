@@ -356,6 +356,12 @@ func TestChecksAreThoseThatWereMade(t *testing.T) {
 		"failed in part": {changed(func(s *Source) { s.FailedInPart = true }), "", []string{inPart, together, after}, []string{rest, runsNew, alone, build}},
 		"failed in part, without recommendations": {changed(func(s *Source) { s.FailedInPart, s.Candidates = true, nil }), remediationplan.NoPlanRecommendationsNotComputed,
 			[]string{inPart}, []string{rest, "Which releases clear them.", runs}},
+		"the run names what is not checked": {changed(func(s *Source) {
+			unlisted := "app (made-up): " + model.LimitUnlisted
+			s.NotCompared = FoundIn(model.Findings{Scope: "all", Limits: []string{unlisted, "other (made-up): 1" + model.LimitNotLocked, "app (made-up): " + model.LimitNoScopeSplit, unlisted, "app (made-up): 2" + model.LimitUnread}},
+				model.Project{Dir: "app", Ecosystem: "made-up"}).NotCompared
+		}), "", []string{inPart, together, after}, []string{"The packages that the listed ones bring in, if the requirements files do not list them.",
+			"2 locked packages whose source Audit does not read.", runsNew, alone, build}},
 		"no recommendations": {evaluated(nil), remediationplan.NoPlanRecommendationsNotComputed, []string{compared},
 			[]string{"Which releases clear them.", runs}},
 		"it cannot be evaluated": {evaluated(&facts.ProjectCandidates{Status: "unsupported", Reasons: []string{"ecosystem"}}), remediationplan.NoPlanEvaluationUnsupported,
@@ -376,6 +382,11 @@ func TestChecksAreThoseThatWereMade(t *testing.T) {
 			[]string{order, runsNew, alone, build}},
 		"a plan of rows": {rowsProject(), "", []string{compared, together, after}, []string{runsNew, alone, build}},
 		"a plan of rows that leaves nothing with a step": {changed(func(s *Source) { s.Candidates.Plan.Remaining = nil }), "", []string{compared, together}, []string{runsNew, alone, build}},
+		"a plan of rows that leaves copies without a step": {changed(func(s *Source) {
+			for i := range s.Candidates.Plan.Remaining {
+				s.Candidates.Plan.Remaining[i].NextSteps = nil
+			}
+		}), "", []string{compared, together}, []string{runsNew, alone, build}},
 		"a removal alone":   {removal, "", []string{compared, looked}, []string{runsNew, alone, build}},
 		"a plan of actions": {actionsProject(), "", []string{compared, together}, []string{runsNew, alone, build}},
 	} {

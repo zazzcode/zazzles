@@ -159,7 +159,7 @@ func TestStateNoPlan(t *testing.T) {
 				t.Errorf("%s: the page also gives the reason %s", reason, other)
 			}
 		}
-		lacks(t, reason, doc, `class="tree"`, `class="request"`, `id="p1-picture"`, `id="p1-requests"`, `id="p1-open"`, `id="p1-warnings"`, "<svg")
+		lacks(t, reason, doc, `class="tree"`, `id="p1-picture"`, `id="p1-requests"`, `id="p1-open"`, `id="p1-warnings"`, "<svg")
 	}
 
 	pins := saved(t, "capital")

@@ -169,14 +169,14 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 ### Run and beside
 
 A record can have these two optional objects. When the saved data does not have a value, it is
-`null`.
+`null`. A list is empty instead.
 
 | Field of `run` | Contents |
 |---|---|
 | `assessed_at` | When the evidence for the recommendations was assessed. `null` when the run had none |
 | `audit_version` | The version of Audit that made the run. The build that wrote the record is `identity.build` |
 | `scope` | The scope of the run: `all`, `prod` or `dev` |
-| `sources` | The advisory sources, each with its `name` and the saved `statuses` |
+| `sources` | The advisory sources, each with its `name` and `statuses`: the states saved for the run's advisories, each once. The list is empty when none is saved |
 | `limits` | The limits of the run, in Audit's words |
 
 | Field of `beside` | Contents |

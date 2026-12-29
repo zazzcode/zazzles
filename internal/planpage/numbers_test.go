@@ -212,7 +212,7 @@ var rareSentences = []string{onlyInA, onlyInB, noneNeeds, " Stands on ", "Open a
 	"judged with all their steps in place, and here", "this record does not hold them", "Audit has not worked that out", "Do not merge the major upgrade.", "Stop at the first place",
 	"Merge the major upgrade", "Go up as far", "passed over as too young: ", "parts of this page raise it", "in no plan, so", "with changes that are not in that revision", "its address is not known",
 	"No step writes a release.", "None is saved.", "no state is saved", "Not in this record.", "their sums did not hold", "at least one step leaves", "is not known from the versions",
-	"none of its steps leaves", "Common pull requests: 1 step waits", "Only for Option A: 2 steps wait", "This is a forced version", "Section 5 has no package", "None of the advisories that Audit found",
+	"it stands in Option B alone.", "Common pull requests: 1 step waits", "Only for Option A: 2 steps wait", "This is a forced version", "Section 5 has no package", "None of the advisories that Audit found",
 	"nothing of what Audit found", "Nothing of what Audit found", "so there is no bar", "Not known: " + noCount, "Not known: " + tooMany, "not known, because " + tooMany}
 
 // ---- the second computation of a page ----
@@ -393,12 +393,12 @@ func majorCardText(p plan.Project) string {
 	}
 	add := func(one, more string, fits func(line string) bool) {
 		if steps := where(ordinary, func(s plan.Step) bool { return fits(s.Line) }); len(steps) > 0 {
-			text += " " + many(len(steps), "step "+one, "steps "+more) + " " + namesText(steps)
+			text += " " + many(len(steps), one, more) + " " + namesText(steps)
 		}
 	}
-	add("leaves its version line:", "leave their version line:", func(line string) bool { return line == plan.LineLeaves })
-	add("of which it is not known whether it leaves its line:", "of which it is not known whether they leave their line:", func(line string) bool { return line == plan.LineNotStated })
-	add("does not leave its version line:", "do not leave their version line:", func(line string) bool { return line != plan.LineLeaves && line != plan.LineNotStated })
+	add("step leaves its version line:", "steps leave their version line:", func(line string) bool { return line == plan.LineLeaves })
+	add("step of which it is not known whether it leaves its line:", "steps of which it is not known whether they leave their line:", func(line string) bool { return line == plan.LineNotStated })
+	add("other step:", "other steps:", func(line string) bool { return line != plan.LineLeaves && line != plan.LineNotStated })
 	return text + " " + majorText(p)
 }
 

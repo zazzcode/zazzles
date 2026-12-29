@@ -33,7 +33,7 @@ const (
 	markOfRaise   = "The mark comes from the change of the runtime that it stands on."
 	markOfUpgrade = "The mark comes from the major upgrade that it stands on."
 	unstatedMajor = "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests."
-	insideMajor   = "Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version line. You approve it by merging its pull requests."
+	insideMajor   = "Treated as a major upgrade only because it stands in Option B alone. You approve it by merging its pull requests."
 	noStepNeedsIt = "No step is known to need it, so it stands beside the stack."
 	// listNotWhole holds when nobody asked the list, when it answered for some advisories only, and when nothing
 	// that is saved shows that it answered.

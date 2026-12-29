@@ -128,7 +128,7 @@ func TestAWordWithoutASentenceIsAnError(t *testing.T) {
 	}
 }
 
-// rowOf cuts the row of a pull request out of section 3 by the ID of one of its units.
+// rowsOf gives the text of each row of the pull requests in section 3 of a project.
 func rowsOf(t *testing.T, r plan.Record, project int) []string {
 	t.Helper()
 	return rowsIn(t, drawn(t, r), project)
@@ -277,9 +277,14 @@ func TestMajorUpgradeOfWhichTheLineIsNotKnown(t *testing.T) {
 	inside := made(t, in)
 	text = plain(drawn(t, inside))
 	has(t, "a fork inside its lines", text, "No step leaves its version line, so no code change is expected.",
-		"Major upgrade 1 step does not leave its version line: mast Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version line.")
+		"Major upgrade 1 other step: mast Treated as a major upgrade only because it stands in Option B alone. You approve it by merging its pull requests.")
 	lacks(t, "a fork inside its lines", text, treated, "at least one step leaves its version line")
 	is(t, "the whole page", told(drawn(t, inside)), pageText(inside))
+
+	// A package can move across a line with a step whose own line has no value, so the card names such a step and says nothing of its line.
+	across := drawn(t, saved(t, "M1"))
+	has(t, "a step that is moved across a line", plain(across), "1 package moves across a version line as part of a step: parser 6.0.1 to 7.2.0 (by parser)")
+	is(t, "its card", card(t, across, "p2", "Major upgrade"), "Only for Option B 1 step leaves its version line: forms 1 other step: parser A major upgrade: at least one step leaves its version line. You approve it by merging its pull requests.")
 }
 
 func TestPageSaysMajorUpgrade(t *testing.T) {
@@ -357,6 +362,7 @@ func TestIdentifiersStandInCode(t *testing.T) {
 		if found := identifier.FindAllString(plain(body), -1); len(found) > 0 {
 			t.Errorf("%s has outside of code: %q", at.name, found)
 		}
+		lacks(t, at.name, at.doc, "<code>Audit credits") // a sentence is no identifier
 	}
 	if strings.Contains(allPages(t)[0].doc, identifierMark) {
 		t.Error("a mark of the view stands on the page")

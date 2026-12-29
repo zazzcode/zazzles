@@ -471,7 +471,7 @@ func majorText(p plan.Project) string {
 	case lines[plan.LineNotStated] > 0:
 		return "Treated as a major upgrade: whether its steps leave their version line is not known from the versions." + approved
 	}
-	return "Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version line." + approved
+	return "Treated as a major upgrade only because it stands in Option B alone." + approved
 }
 
 // stateText is the cell with the tags of a row and the sentence of each mark.

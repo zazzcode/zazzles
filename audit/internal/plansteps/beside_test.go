@@ -372,7 +372,7 @@ func TestFoundInTheFindings(t *testing.T) {
 	shown := advisory("GHSA-first", "low", "", nil)
 	shown.IDs, shown.URL = append(shown.IDs, "GHSA-linked"), model.GitHubAdvisoryURL+"GHSA-linked"
 	same(t, "the ID that a reader sees", FoundIn(model.Findings{}, model.Project{Libraries: []model.Library{{Name: "a", Advisories: []model.Advisory{shown}}}}).Packages[0].Advisories[0].ID, "GHSA-linked")
-	p := model.Project{Dir: "app", Ecosystem: "made-up", Libraries: []model.Library{{Name: "clean"},
+	p := model.Project{Dir: "app", Ecosystem: "made-up", Lockfile: &model.File{}, Libraries: []model.Library{{Name: "clean"},
 		{Name: "a", Version: "1", Advisories: []model.Advisory{advisory("X-1", "low", "medium", kev("fetched", true)), advisory("X-2", "critical", "info", withoutCVE("OSV-2"))}},
 		{Name: "b", Version: "2", Advisories: []model.Advisory{advisory("X-3", "strange", "", kev("cached", false))}}}}
 	f := model.Findings{Run: asking("kev", "osv"), Runtimes: &model.Runtimes{Declarations: []model.RuntimeDeclaration{{Project: "app", Runtime: "engine", File: "a"}, {Project: "app", Runtime: "engine", File: "a"},
@@ -426,6 +426,7 @@ func TestRunIsWhatWasSaved(t *testing.T) {
 		"an advisory without state": {[]model.Project{saved("")}, nil},
 		"one state":                 {[]model.Project{saved("fetched", "fetched")}, []string{"fetched"}},
 		"states of two projects":    {[]model.Project{saved("not_found", "fetched"), saved("failed", "fetched"), saved("cached")}, []string{"cached", "unavailable (failed)", "fetched", "unavailable (not_found)"}},
+		"a project that failed":     {[]model.Project{{Status: "failed", Libraries: saved("fetched").Libraries}}, []string{"fetched"}},
 		"the other words":           {[]model.Project{saved("skipped", "sleeping\x07", "not_applicable")}, []string{"not_applicable", "unavailable (skipped)", "sleeping"}},
 	} {
 		for _, details := range []string{"enabled", "cached", "partial", "offline", ""} {

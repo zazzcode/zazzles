@@ -301,7 +301,7 @@ Nor is one that only the record of an alias names: Audit reads that record for i
 | `exploited.list` | Concluded | [The proofs above](#when-the-list-counts-as-read) |
 | `limits.state` | Saved | `candidates[].status`: only `computed` is `complete`. `null` when nothing was evaluated |
 | `release_age.state` | `applied` is saved, the others are concluded | `applied`: `candidates[].release_age`. `not_applied`: the project was evaluated and has no such record. The evaluator writes one whenever it applies a minimum, since the first version that has a minimum. `not_known`: nothing was evaluated |
-| `checks` | Concluded | [The table below](#what-checks-says). "The installed versions were compared" needs a project that did not fail |
+| `checks` | Concluded | [The table below](#what-checks-says). "The installed versions were compared" needs a project that did not fail and of which no limit of the run leaves something unchecked |
 
 #### How a finding is joined
 
@@ -336,6 +336,8 @@ runs or passes its tests, except for a project that was not audited.
 
 A project can fail and keep the findings of a part of its audit. "Compared" is then "Installed versions were compared with the
 advisories.", and "Not done" begins with "That every installed version was compared: a part of this project's audit failed."
+The same limited sentence stands when a limit of the run leaves something of the project unchecked. "Not done" then names it in the
+words of the digest, before the rest: "The packages that the listed ones bring in, if the requirements files do not list them."
 
 "Judged together" needs a plan that moves a package, and "judged after that plan" a next step for a copy that stays open. With
 `digest_unbalanced` and no such plan, the search is said as for the two reasons above it.
@@ -352,7 +354,7 @@ advisories.", and "Not done" begins with "That every installed version was compa
 | `release_age` | `candidates[].release_age`, `evaluated[].held` with `release_too_new` |
 | `targets` | `target.published` of a declared row; the pattern of [D-9](#d-9--references) |
 | `fit` | `unmet_peers`; the `conflicting_dependency` of a blocked step |
-| `pins`, `checks` | `candidates[].groups`; fixed sentences of Audit's planner |
+| `pins`, `checks` | `candidates[].groups`; fixed sentences of Audit's planner; the project's limits in `findings.json`, in the words of the digest |
 
 **One project, written by hand.** Four affected copies, three of them cleared at the end; the names are made up.
 
@@ -478,9 +480,9 @@ two marks, the page prints beside it what is true today, one sentence for each:
   major upgrade: at least one step leaves its version line. You approve it by merging its pull requests." It has no sentence on
   what the Agent does today, because the Agent's cards and the page agree on it. **Two other sentences stand in its place** when no
   ordinary step of Option B is known to leave its line. For at least one step it is not known: "Treated as a major upgrade: whether its steps
-  leave their version line is not known from the versions. You approve it by merging its pull requests." It is known that none does, which
-  only a given Option A can show: "Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version
-  line. You approve it by merging its pull requests." It holds for a step that Option A lacks and for one that Option A writes in another way.
+  leave their version line is not known from the versions. You approve it by merging its pull requests." For no step is that open, which
+  only a given Option A can show: "Treated as a major upgrade only because it stands in Option B alone. You approve it by merging its pull
+  requests." It holds for a step that Option A lacks and for one that Option A writes in another way.
 - **A mark can come from below.** A unit that stands on a marked raise has the raise's mark, as the record says. The page tags it
   "Needs your word" and adds: "The mark comes from the change of the runtime that it stands on." For an inherited mark `migration` it adds:
   "The mark comes from the major upgrade that it stands on."
@@ -557,7 +559,7 @@ Then the sentence on what to decide, and the columns:
   Its last line is "How to answer in a file, and what happens without an answer: not on this page yet."
 - **"Major upgrade"** stands beside it under its own label, when a unit has the mark `migration`. It says "Only for Option B" (not above the
   sentence on a step that stands in Option B alone, which says it itself) and counts
-  the steps that leave their version line, those of which that is not known, and those that do not leave it, each with their names. Then
+  the steps that leave their version line, those of which that is not known, and the others ("1 other step: parser"), each with their names. Then
   the [sentence of a major upgrade](#what-the-agent-does-with-a-mark-today).
 
 **2 The picture of the plan:** the tree and the bars ([D-7](#d-7--the-pictures)).
@@ -814,7 +816,8 @@ is one blue in its bars; amber marks its warnings, while a flag in a report keep
   [one table of ecosystems](../../../../audit/internal/model/ecosystems.go), and an empty cell gives no link. No
   condition on a name is needed. Proposed: `https://www.npmjs.com/package/{name}/v/{version}` for npm, pnpm and Yarn;
   `https://pypi.org/project/{name}/{version}/` for Python; `https://packagist.org/packages/{name}#{version}` for PHP.
-  **From memory, not opened.** The build opens one of each by hand (criterion 23).
+  The pattern of npm was opened on 2026-12-29, with a release of `next`. **Those of PyPI and Packagist are from memory and were not
+  opened** (criterion 23). No page prints an address of either today.
 - **Only for a package of the public registry.** The rows know it from the saved copy (`public`). For another source, or
   when it is not known, there is no link: a private package can share a name with a public one.
 - **A support page** only where the saved data names one: the schedule of a runtime, with the day on which it was read.
@@ -1018,7 +1021,8 @@ that `random_test.go` makes at random, with values beside them.** So nothing can
 - **Every condition of the page is decided by a record.** A program changed each condition, number and text of the page's code once
   ([the result](#13-implementation-and-review-change-log), 3b-2).
 - **The adapter's values are counted twice too:** `TestRandomProjectsAreCountedTwice` in `audit/internal/plansteps/random_test.go` makes projects at random and
-  counts severities, what stays open and the exploited advisories a second time, copy by copy.
+  counts severities, what stays open with the texts of `reason` and `way`, the exploited advisories, `judged_on`, `support`, `fit`, `pins`
+  and `targets` a second time, copy by copy.
 
 A new sentence, link, color or number on the page fails until the second computation has it too.
 
@@ -1078,7 +1082,7 @@ func (r Record) Check() error                 // asked by planpage.Write
 func Recommend(p Project) Recommendation      // Rule, Place, Credit, OptionA, OptionB, NotJudged, NoSeverities
 
 // audit/internal/plansteps
-func RunOf(f model.Findings, candidates []facts.ProjectCandidates, assessedAt string) remediationplan.Run
+func RunOf(f model.Findings, assessedAt string) remediationplan.Run
 func FoundIn(f model.Findings, p model.Project) Found
 func WithBeside(r remediationplan.Record, run remediationplan.Run, sources []Source) remediationplan.Record
 
@@ -1125,6 +1129,7 @@ None of these has an answer yet. Pull request [#928](https://github.com/zazzcode
 | Sentences | The sentences of D-3 to D-6 that were corrected at the build, the verification and the reviews. [Section 13](#13-implementation-and-review-change-log) has the old and the new words | [Section 5](#5-agent-implementation-rules): an agent may not adapt them |
 | Decision 2 | A forced version and a raise of a runtime ask for the owner's word | Taken as the lead recommends ([list](use-cases-and-objectives.md#decisions-for-the-owner)) |
 | Decision 4 | What the rule of [D-6](#d-6--the-recommendation) prefers | The same |
+| Criterion 23 | The rest of the rendered look: a print preview, a real 200 % zoom, a full keyboard walk and a screen reader. [The table of the look](https://github.com/zazzcode/zazzles/pull/928#issuecomment-8184197466) has what was done | A person does it |
 
 **The other files that the first table did not name need no word.** `build_test.go` and `safety_test.go` have the owner's approval for names in
 lists. `docs/audit/findings-schema.md`, `docs/audit/query.md` and `docs/audit/reference/manifest.md` are guides that the search of [section 3](#3-scope) finds.
@@ -1279,7 +1284,7 @@ corrections of the builder, model: Opus, where a sentence could not be built as 
 | B-6 | D-3 | "up to here" in the count of an end when there are two ends | "Every planned pull request" was false for Option A |
 | B-7 | D-3, S8 | Forced versions share a row and a box when they are of one part and stand on the same pull request | One row for two parents would give a false parent and false marks. In every sample it is one row for a part |
 | B-8 | D-3 | An inherited mark `migration` adds "The mark comes from the major upgrade that it stands on." | A runtime or a forced version has no step that is the major upgrade |
-| B-9 | D-3 | When no ordinary step of Option B is known to leave its line: "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests." Where it is known that none leaves, 3b-3 below holds | "At least one step leaves its version line" would say more than the record |
+| B-9 | D-3 | When no ordinary step of Option B is known to leave its line: "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests." Where that is open for no step, 4b-1 below holds | "At least one step leaves its version line" would say more than the record |
 | B-10 | D-3, section 4 | "N packages move across a version line as part of a step", each with the step | "By another step" was false for a package that comes with its own upgrade |
 | B-11 | D-3, section 4 | A project without a plan has only the labels Runtime, Limits, and Known to be exploited, each when it has something to say. A list of exploited advisories that was not read counts as something | The others speak of a plan; no empty section (S4) |
 | B-12 | D-5, S11 | An empty project also has the line "No plan." | C-5 |
@@ -1444,3 +1449,25 @@ record changed.
 | 3a-3 | D-2, [when the list counts as read](#when-the-list-counts-as-read) | The limit names a CVE that only the record of an alias has | Such a CVE is not saved, so nobody asks the list about it |
 | 3a-4 | None | The test writes out the rule that an empty text is `null` | Its comment said that it calls no function of the adapter |
 | 3a-5 | None | Stays | The second reading of the document finds the two nulls, and costs nothing that counts |
+
+**2026-12-29, review pass 4** (three reviewers, model: Opus; repaired once, as the owner allowed for this slice, by a fixer, model:
+Opus, that is neither builder, verifier, earlier fixer nor reviewer). No field, type, required key or closed set changed, and
+`algorithm` stays 2. The records of three of the nine real folders changed: two sentences of `checks`, and `facts_sha256` with them.
+
+| Finding | Section | Old words | New words, or what changed |
+|---|---|---|---|
+| 4a-1 | D-2, [what `checks` says](#what-checks-says) | "The installed versions were compared with the advisories." for each project that did not fail | "Installed versions were compared with the advisories." where a limit of the run leaves something of the project unchecked. "Not done" names it: "The packages that the listed ones bring in, if the requirements files do not list them." The words are those of the digest |
+| 4a-2 | None | No case for copies that stay open and have no next step | One case in `TestChecksAreThoseThatWereMade`. Two more rows: a failed project with a lockfile, and one with a saved state |
+| 4a-3 | None | Stays | It errs on the safe side, and the saved status does not tell the two cases apart |
+| 4a-4 | None | Stays | A file of its own for the generator would add to the counted files |
+| 4b-1 | D-3, section 1 | "1 step does not leave its version line: parser", "2 steps do not leave their version line: …" | "1 other step: parser", "2 other steps: …". The step's own package can move across a line |
+| 4b-1 | D-3, marks; B-9 | "Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version line. You approve it by merging its pull requests." | "Treated as a major upgrade only because it stands in Option B alone. You approve it by merging its pull requests." |
+| 4b-2 | None | No test for a sentence in `code`, nor for the character set | One line each in `TestIdentifiersStandInCode` and `TestPageStructure` |
+| 4b-3 | None | Two texts that no page can have, a comment on another function, and a count of 12 beside 15 packages | The texts are gone, the comment says what `rowsOf` does, and the two numbers agree |
+| 4b-4 | None | Stays | The title speaks of the lines of the steps as 01 defines them, and the amber warning names the package |
+| 4c-1 | None | Stays here | It is about the description of the pull request, which the lead writes |
+| 4c-2 | 7, 8 | `RunOf` with `candidates`; the random test "counts severities, what stays open and the exploited advisories" | `RunOf` as built; the sentence names all that the test counts |
+| 4c-3 | None | `records.md`: "each with its `name` and the saved `statuses`" | The states saved for the run's advisories, each once, and an empty list when none is saved |
+| 4c-4 | None | The guide: "A plan without an option has one column, headed "One stack", and names no place to stop." | It also names the heading "Option B", for a plan that is a major upgrade alone |
+| 4c-5 | 10, D-9 | "From memory, not opened. The build opens one of each by hand" | D-9 says which pattern was opened, and section 10 lists the rest of the look |
+| 4c-6 | None | Stays | The contents line leads a later builder to D-2, D-3 and D-10 |

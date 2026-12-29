@@ -529,11 +529,11 @@ func (p *project) majorUpgrades() []matter {
 	}
 	add := func(steps []string, one, many string) {
 		if len(steps) > 0 {
-			m.Lines = append(m.Lines, line{Text: noun{"step " + one, "steps " + many}.count(len(steps)), Names: names{stepNoun, steps}})
+			m.Lines = append(m.Lines, line{Text: noun{one, many}.count(len(steps)), Names: names{stepNoun, steps}})
 		}
 	}
-	add(leaves, "leaves its version line:", "leave their version line:")
-	add(notKnown, "of which it is not known whether it leaves its line:", "of which it is not known whether they leave their line:")
-	add(with, "does not leave its version line:", "do not leave their version line:")
+	add(leaves, "step leaves its version line:", "steps leave their version line:")
+	add(notKnown, "step of which it is not known whether it leaves its line:", "steps of which it is not known whether they leave their line:")
+	add(with, "other step:", "other steps:")
 	return []matter{m}
 }

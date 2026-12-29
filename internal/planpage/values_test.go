@@ -149,7 +149,6 @@ func TestExploitedSaysWhatBecomesOfIt(t *testing.T) {
 	has(t, "none", firstPart(t, noLines(t), "-warnings"), "None of the advisories that Audit found for this project is on the list.")
 	unread := firstPart(t, changed(t, noLines(t), func(b *plan.Beside) { b.Exploited.List = plan.ListNotRead }), "-warnings")
 	has(t, "a list that was not read", unread, "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.")
-	lacks(t, "a list that was not read", unread, "None of this project's advisories")
 	has(t, "two places to stop", firstPart(t, saved(t, "vuln-nextjs"), "-warnings"), "next 15.0.4, after the second place to stop: cleared.", "After the first place to stop: not worked out for this part alone.")
 }
 

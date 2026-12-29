@@ -23,6 +23,8 @@ type Found struct {
 	// FailedInPart says that the project failed, so that its findings can be those of a part. It is left
 	// out for every other project.
 	FailedInPart bool `json:"failed_in_part,omitempty"`
+	// NotCompared has what the limits of the run say that Audit did not check in the project.
+	NotCompared []string `json:"not_compared,omitempty"`
 }
 
 // FoundPackage is an installed version with its advisories, and the worst severity of them.
@@ -68,6 +70,13 @@ func FoundIn(f model.Findings, p model.Project) Found {
 	}
 	out.ExploitedRead = asked > 0 && read == asked
 	out.FailedInPart = p.Status == "failed" && len(out.Packages) > 0
+	for _, limit := range f.Limits {
+		if own, ok := strings.CutPrefix(limit, p.Dir+" ("+p.Ecosystem+"): "); ok {
+			if _, text, ok := model.NotChecked(own, f.Scope); ok && !slices.Contains(out.NotCompared, text) {
+				out.NotCompared = append(out.NotCompared, text)
+			}
+		}
+	}
 	if f.Runtimes != nil {
 		for _, d := range f.Runtimes.Declarations {
 			file := RuntimeFile{Runtime: d.Runtime, File: model.CleanTextUnbounded(d.File)}

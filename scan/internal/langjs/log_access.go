@@ -160,7 +160,7 @@ func (f *flow) noteCredentialDestination(pair *sitter.Node, v value) {
 		if d.Source.Kind != "input_source" {
 			continue
 		}
-		container, field := requestKey(d)
+		container, field := f.inputKey(d)
 		id := container + "\x00" + field
 		if _, ok := f.facts.credentialDest[id]; !ok {
 			f.facts.credentialDest[id] = credentialDestination{dep: d, pair: f.module.evidence("credential_destination", pair), entry: entry}
@@ -199,7 +199,7 @@ func (f *flow) noteCredentialComparison(n, left *sitter.Node, l value, right *si
 			if d.Source.Kind != "input_source" {
 				continue
 			}
-			container, field := requestKey(d)
+			container, field := f.inputKey(d)
 			id := container + "\x00" + field
 			if _, ok := f.facts.credentialDest[id]; !ok {
 				f.facts.credentialDest[id] = credentialDestination{dep: d, pair: f.module.evidence("credential_comparison", n), entry: entry}
@@ -232,7 +232,7 @@ func (s *moduleSet) requestLineLogs(f *flow, m *sourceModule, route *sitter.Node
 	sort.Strings(keys)
 	for _, k := range keys {
 		dest := f.facts.credentialDest[k]
-		container, field := requestKey(dest.dep)
+		container, field := f.inputKey(dest.dep)
 		if container != "query" || field == "" {
 			continue
 		}

@@ -37,7 +37,7 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out
 		if d.Source.Kind != "input_source" {
 			continue
 		}
-		container, key := requestKey(d)
+		container, key := f.inputKey(d)
 		class, hint, entry := parse.LogDataClass(f.sensitiveFields(), container, key)
 		if class == "" {
 			continue
@@ -81,13 +81,39 @@ func (f *flow) sensitiveFields() *sensitivefields.List {
 var identifierText = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
 
 func requestKey(d analysis.Dependency) (string, string) {
+	return requestKeyAs(d, d.Source.Text)
+}
+
+// inputKey is requestKey for a parameter under the name that the caller gives it. A field
+// that the function can have replaced before is not named: only the container is known.
+func (f *flow) inputKey(d analysis.Dependency) (string, string) {
+	parameter := f.parameterName(d.Source)
+	container, key := requestKeyAs(d, parameter)
+	if container == parameter {
+		written := f.env[d.Source.Text].fields
+		_, named := written[key]
+		_, unnamed := written["[]"] // a write with a key in brackets
+		if named || unnamed {
+			key = ""
+		}
+	}
+	return container, key
+}
+
+func requestKeyAs(d analysis.Dependency, parameter string) (string, string) {
 	text := d.Source.Text
 	container, key := "", ""
 	if identifierText.MatchString(text) {
-		names := namesRead(text, d.Transfers)
-		for i, name := range names[:min(2, len(names))] {
-			if requestContainers[name] {
-				container = name
+		reads := namesRead(text, d.Transfers)
+		if len(reads) == 0 && requestContainers[text] {
+			return text, projectedKey("", d.Transfers)
+		}
+		// The parameter can itself be the container: ({ headers }, reply). A container
+		// that is read from it comes first: payload.headers.cookie.
+		names := append([]string{parameter}, reads...)
+		for _, i := range []int{1, 2, 0} {
+			if i < len(names) && requestContainers[names[i]] {
+				container = names[i]
 				if i+1 < len(names) {
 					key = names[i+1]
 				}
@@ -115,10 +141,43 @@ func requestKey(d analysis.Dependency) (string, string) {
 	return container, projectedKey(key, d.Transfers)
 }
 
+// parameterName is the name under which the caller passes a parameter: the property that
+// a pattern takes, headers in ({ headers: h }), or the name of a plain parameter. An
+// element or a rest has none, whatever the function calls it.
+func (f *flow) parameterName(source analysis.Evidence) string {
+	if !identifierText.MatchString(source.Text) {
+		return source.Text
+	}
+	m := f.module
+	if f.set != nil {
+		m = f.set.modules[source.Span.File]
+	}
+	if m == nil {
+		return ""
+	}
+	n := m.tree.RootNode().NamedDescendantForByteRange(uint(source.Span.StartByte), uint(source.Span.EndByte))
+	if n == nil {
+		return ""
+	}
+	p := n.Parent()
+	if p != nil && p.Kind() == "assignment_pattern" { // a default value
+		p = p.Parent()
+	}
+	if p != nil {
+		switch p.Kind() {
+		case "pair_pattern":
+			key, _ := propertyKey(p.ChildByFieldName("key"), m.src)
+			return key
+		case "rest_pattern", "array_pattern":
+			return ""
+		}
+	}
+	return source.Text
+}
+
 // namesRead returns the names that the reads after a parameter select. A route that is
 // known by its shape only has the whole parameter as its source, and the reads after it
 // name the field: ctx.query.password, ctx.query["password"], c.req.query('password').
-// Without such a read it is the name of the parameter itself.
 func namesRead(parameter string, transfers []analysis.Evidence) []string {
 	var names []string
 	read := parameter
@@ -135,9 +194,6 @@ func namesRead(parameter string, transfers []analysis.Evidence) []string {
 			break
 		}
 		read = t.Text
-	}
-	if names == nil {
-		return []string{parameter}
 	}
 	return names
 }

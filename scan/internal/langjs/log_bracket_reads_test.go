@@ -26,9 +26,16 @@ var logPlaces = map[string]string{
 // loggedClasses returns what the log records of a body say about the logged value.
 func loggedClasses(t *testing.T, place, body string) string {
 	t.Helper()
+	return loggedClassesOf(t, place, "parcel", body)
+}
+
+// loggedClassesOf is loggedClasses for a function with another first parameter.
+func loggedClassesOf(t *testing.T, place, parameter, body string) string {
+	t.Helper()
+	source := strings.Replace(logPlaces[place], "(parcel", "("+parameter, 1)
 	name := "trace" + place[strings.LastIndexByte(place, '.'):]
 	var out []string
-	for _, u := range scanAll(t, map[string]string{name: fmt.Sprintf(logPlaces[place], body)}).Uses {
+	for _, u := range scanAll(t, map[string]string{name: fmt.Sprintf(source, body)}).Uses {
 		for _, g := range u.Gaps {
 			if u.Kind == "log_sink_candidate" && slices.Contains([]string{credential, fieldHint, container, nonContent, unresolved}, g.Kind) {
 				out = append(out, g.Kind)
@@ -39,7 +46,7 @@ func loggedClasses(t *testing.T, place, body string) string {
 }
 
 // TestLoggedFieldInBrackets: a field whose name stands in brackets has the class of the
-// same field after a dot..
+// same field after a dot.
 func TestLoggedFieldInBrackets(t *testing.T) {
 	for _, tt := range []struct{ name, bracket, dot, want string }{
 		{"header", `console.log(parcel.headers["cookie"])`, `console.log(parcel.headers.cookie)`, credential},
@@ -129,5 +136,112 @@ func TestLoggedBracketControls(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestLoggedFieldOfAContainerParameter: the parameter can itself be the container. Its
+// field has the class that it has when it is read from the request.
+func TestLoggedFieldOfAContainerParameter(t *testing.T) {
+	for _, tt := range []struct{ parameter, field, inRoute, uncalled string }{
+		{"{ headers }", "headers['authorization']", credential, credential},
+		{"{ headers }", "headers.authorization", credential, credential},
+		{"{ headers }", "headers?.['cookie']", credential, credential},
+		{"headers", `headers["cookie"]`, credential, credential},
+		{"headers", "headers.cookie", credential, credential},
+		{"{ headers = {} }", "headers['cookie']", credential, credential},
+		{"{ headers: sent }", "sent['cookie']", credential, credential},
+		{"{ headers: sent = {} }", "sent.cookie", credential, credential},
+		{"{ body }", "body['password']", fieldHint, fieldHint},
+		{"{ body }", "body.password", fieldHint, fieldHint},
+		{"body", "body['password']", fieldHint, fieldHint},
+		{"{ query }", "query['email']", fieldHint, fieldHint},
+		{"{ params }", "params.email", fieldHint, fieldHint},
+		{"{ body: headers }", "headers['password']", fieldHint, fieldHint},
+		{"{ headers }", "headers['authorization'].length", nonContent, ""},
+		{"{ headers }", "headers['authorization']['length']", nonContent, ""},
+		{"{ headers }", "cover(headers['authorization'])", unresolved, ""},
+	} {
+		for place := range logPlaces {
+			t.Run(tt.parameter+"/"+tt.field+"/"+place, func(t *testing.T) {
+				want := tt.inRoute
+				if strings.HasPrefix(place, "uncalled") {
+					want = tt.uncalled
+				}
+				if got := loggedClassesOf(t, place, tt.parameter, "console.log("+tt.field+")"); got != want {
+					t.Errorf("%q, want %q", got, want)
+				}
+			})
+		}
+	}
+}
+
+// TestLoggedContainerParameterControls: the whole container stays in Review, a container
+// read from the parameter comes first, a field that the function can have replaced is no
+// credential, and the name that a function chooses is no evidence.
+func TestLoggedContainerParameterControls(t *testing.T) {
+	for _, tt := range []struct{ parameter, body, inRoute, uncalled string }{
+		{"{ headers }", "console.log(headers)", container, ""},
+		{"{ headers }", "console.log(headers[authorization])", container, ""},
+		{"{ body }", "console.log(body[0])", container, ""},
+		{"{ headers }", "console.log(headers['accept-language'])", "", ""},
+		{"{ body }", "console.log(body.title)", "", ""},
+		{"{ headers }", "let kept = headers['cookie']; kept = '***'; console.log(kept)", "", ""},
+		{"{ headers }", "headers['cookie'] = '***'; console.log(headers['cookie'])", container, ""},
+		{"{ headers }", "headers['cookie'] = '***'; console.log(headers.cookie)", container, ""},
+		{"{ headers }", "headers.cookie = '***'; console.log(headers['cookie'])", container, ""},
+		{"{ headers }", "headers.cookie = '***'; console.log(headers.cookie)", "", ""},
+		{"{ headers: sent }", "sent['cookie'] = '***'; console.log(sent['cookie'])", container, ""},
+		{"{ headers }", "headers[name] = '***'; console.log(headers['cookie'])", container, ""},
+		{"{ headers }", "if (quiet) headers['cookie'] = '***'; console.log(headers['cookie'])", container, ""},
+		{"{ headers }", "headers.host = 'none'; console.log(headers['cookie'])", credential, credential},
+		{"{ headers }", "console.log(headers['cookie']); headers['cookie'] = '***'", credential, credential},
+		{"body", "console.log(body.headers['cookie'])", credential, credential},
+		{"{ payload }", "console.log(payload.origin.headers.cookie)", credential, credential},
+		{"{ note: headers }", "console.log(headers['cookie'])", "", ""},
+		{"{ note: headers = {} }", "console.log(headers.cookie)", "", ""},
+		{"{ ...headers }", "console.log(headers['cookie'])", "", ""},
+		{"[headers]", "console.log(headers['cookie'])", "", ""},
+		{"{ note: headers }", "console.log(headers)", container, ""},
+		{"{ payload: body }", "console.log(body)", container, ""},
+	} {
+		for place := range logPlaces {
+			t.Run(tt.parameter+"/"+tt.body+"/"+place, func(t *testing.T) {
+				want := tt.inRoute
+				if strings.HasPrefix(place, "uncalled") {
+					want = tt.uncalled
+				}
+				if got := loggedClassesOf(t, place, tt.parameter, tt.body); got != want {
+					t.Errorf("%q, want %q", got, want)
+				}
+			})
+		}
+	}
+}
+
+// TestLoggedParameterOfAKnownRoute: a credential is Confirmed there, so a local name must
+// not make one.
+func TestLoggedParameterOfAKnownRoute(t *testing.T) {
+	const route = "const express = require('express');\nconst app = express();\napp.get('/parcels', (%s, res) => {\n  console.log(%s);\n  res.send('done');\n});\n"
+	for _, tt := range []struct{ parameter, field, want string }{
+		{"{ headers }", "headers['cookie']", credential},
+		{"{ headers: sent }", "sent['cookie']", credential},
+		{"{ headers = {} }", "headers.cookie", credential},
+		{"{ note: headers }", "headers.cookie", ""},
+		{"{ note: headers = {} }", "headers['cookie']", ""},
+		{"{ ...headers }", "headers.cookie", ""},
+	} {
+		t.Run(tt.parameter, func(t *testing.T) {
+			got := ""
+			for _, u := range scanAll(t, map[string]string{"app.js": fmt.Sprintf(route, tt.parameter, tt.field)}).Uses {
+				for _, g := range u.Gaps {
+					if u.Kind == "log_sink_candidate" && g.Kind == credential {
+						got = g.Kind
+					}
+				}
+			}
+			if got != tt.want {
+				t.Errorf("%q, want %q", got, tt.want)
+			}
+		})
 	}
 }

@@ -26,6 +26,7 @@ The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh ou
 | `page.html` | The template: the order of the page, and the headings and sentences that do not depend on the plan |
 | `words.go` | The catalog: every statement that depends on the plan. It has no function |
 | `text.go` | The mechanics: one or several, a list of names, a capital letter. The marks between the names of a list stand here |
+| `page.css`, `work.css` | The styles. `work.css` stands only on a page [after the work](#after-the-work), so a plan's page does not change with it |
 | The other Go files | The rules. They choose a statement and give the names and numbers for its places |
 
 - A new statement MUST go into the catalog. `TestWordsStandInTheCatalog` refuses words in any other Go file.
@@ -154,9 +155,10 @@ A major upgrade has no such mark. Its phase or option already states the trade.
 
 ## After the work
 
-These rules hold when the remediation reports back. That is planned as
-[slice 09](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications)
-and not built.
+These rules hold when a [record of the work](../../docs/audit/reference/records.md#the-record-of-the-work) stands beside the
+plan. The page is built ([09a](../specifications/initiatives/audit-remediation-planner/09a-page-after-the-work.md)). That the
+remediation writes the record is planned as
+[slice 09](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications) and not built.
 
 - The remediation writes which planned pull request became which real one, in a record of its own. The
   page is then drawn again from both records.
@@ -172,6 +174,8 @@ and not built.
   | "ready for your decision" | The remediation has finished it, and its tests passed |
   | "merged" or "closed" | The owner decided |
   | "not made" | The work itself failed. The box says why |
+
+  A planned pull request that the record does not name was not begun and keeps "planned".
 - **With two options the owner can choose one on the page** (owner decision, 2026-12-29). The choice stands there only when
   the work is finished and the pull requests exist, never on a plan. After it, each pull request says what to do:
   "review and merge" for those of the chosen option and of both, "close this one" for those of the other. The page lists
@@ -185,6 +189,10 @@ and not built.
 - The counts of the plan are then called "planned". The page MUST NOT say that something is fixed whose pull request was
   not made or was closed. What is fixed is known from a new audit.
 - The page says when the states were read, because a file does not follow the pull requests.
+- **Without `:has()` in the browser** the choice MUST be hidden and both options stay in full. No rule may hide a list there.
+- **The approved pages are checked by a test.** `TestApprovedPagesAfterTheWork` compares what the work changes on the three
+  approved plans with the [mockups](../specifications/initiatives/audit-remediation-planner/mockups/README.md). Its table names each allowed
+  difference. `go test ./internal/planpage -run TestApprovedPages -update` writes them anew. You MUST NOT run it before the owner approved the pages.
 
 ## Style
 

@@ -18,6 +18,7 @@ const (
 // staysView is what stays open, at every end or at one end only.
 type staysView struct {
 	In     string // the project, for the names of the regions
+	ID     string // the place of the project, when the lists follow a choice
 	Title  string
 	Lines  []line
 	Tables []staysTable
@@ -26,6 +27,9 @@ type staysView struct {
 type staysTable struct {
 	Caption string // "" when the plan has one end
 	Rows    []staysRow
+	Chosen  []line // the captions when an option is chosen, when they are others
+	Not     string // the class of the option without which the list stands
+	option  string // the end at which alone the rows are open, "" for every end
 }
 
 type staysRow struct {
@@ -39,6 +43,12 @@ type staysRow struct {
 }
 
 func (p *project) stays() *staysView {
+	v := p.staysOnPlan()
+	p.follow(v)
+	return v
+}
+
+func (p *project) staysOnPlan() *staysView {
 	v := &staysView{In: p.in, Title: staysWhole}
 	if len(p.Ends) > 1 {
 		v.Title = staysTitle
@@ -109,7 +119,7 @@ func (p *project) judgedBeforeRuntime() []line {
 			}
 		}
 		if len(moved.Items) > 0 {
-			out = append(out, line{Text: fmt.Sprintf(staysWaitsRuntime, part.says, runtimeName(on.Name)), Names: moved})
+			out = append(out, line{Text: fmt.Sprintf(staysWaitsRuntime, part.says, runtimeName(on.Name)), Names: moved, option: part.place})
 		}
 	}
 	if len(out) == 0 {
@@ -139,12 +149,12 @@ func (p *project) staysTables() []staysTable {
 	}
 	var out []staysTable
 	if rows := open(everywhere); len(rows) > 0 {
-		out = append(out, staysTable{title, rows})
+		out = append(out, staysTable{Caption: title, Rows: rows})
 	}
 	for _, end := range p.Ends {
 		rows := open(func(e plan.StaysOpen) bool { return !everywhere(e) && slices.Contains(e.OpenAt, end.Place) })
 		if len(rows) > 0 {
-			out = append(out, staysTable{fmt.Sprintf(staysOnlyAfter, p.stopName(end.Place)), rows})
+			out = append(out, staysTable{Caption: fmt.Sprintf(staysOnlyAfter, p.stopName(end.Place)), Rows: rows, option: end.Place})
 		}
 	}
 	return out

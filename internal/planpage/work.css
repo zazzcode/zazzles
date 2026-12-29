@@ -1,0 +1,30 @@
+/* The styles that only a page after the work has. Without :has() nothing here hides a list, and the choice does not stand. */
+.tag.pr{background:none;padding:0;font-size:15px;color:var(--a)}
+a.tag.pr{text-decoration:underline;text-underline-offset:3px}
+.tag.merged{background:var(--b-bg);color:var(--b)}
+.tag.ready{background:var(--a-bg);color:var(--a)}
+.tag.go{background:var(--a);color:#fff}
+.tag.stop{background:var(--warn-bg);color:#182d38;border:1px solid var(--warn-line)}
+.tag.failed{background:var(--warn-bg);color:#182d38;border-color:var(--warn-line)}
+.tag.not_run{color:var(--muted);border-color:var(--muted)}
+.choose{border:2px solid var(--ink);border-radius:10px;background:var(--paper);padding:8px 18px 12px;margin:0;min-width:0}
+.choose legend{font-weight:700;font-size:17px;padding:0 6px}
+.choose label{display:inline-block;margin:4px 10px 4px 0;padding:7px 14px;border:1px solid var(--line);border-radius:8px;font-weight:650;cursor:pointer}
+.choose label:has(:checked){outline:3px solid var(--ink)}
+.choose label.a{color:var(--a)}
+.choose label.b{color:var(--b)}
+.choose ol{margin:4px 0;padding-left:22px}
+.path .left-out{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:8px 14px;margin:8px 0 0;color:#182d38}
+.choose,.when-a,.when-b,.path .left-out{display:none}
+@supports selector(:has(*)){
+ .no-choice{display:none}
+ .choose{display:block}
+ .choice:has(.pick-a:checked) .when-a,.choice:has(.pick-b:checked) .when-b{display:revert}
+ .choice:has(.pick-a:checked) .when-none,.choice:has(.pick-b:checked) .when-none{display:none}
+ .choice:has(.pick-a:checked) .not-a,.choice:has(.pick-b:checked) .not-b{display:none}
+ .choice:has(.pick-a:checked) .side-b,.choice:has(.pick-b:checked) .side-a{--a:#5a666b;--b:#5a666b;--ink:#5a666b;--muted:#5a666b;--a-bg:#eceff0;--b-bg:#eceff0;color:#5a666b}
+ .choice:has(.pick-a:checked) .side-b .ask,.choice:has(.pick-b:checked) .side-a .ask{display:none}
+ .choice:has(.pick-a:checked) .side-b .step,.choice:has(.pick-b:checked) .side-a .step{background:#eceff0;border-color:#c3cccf}
+ .choice:has(.pick-a:checked) .side-b .request,.choice:has(.pick-b:checked) .side-a .request{background:#f6f8f8}
+ .choice .left-out a,.choice .tag.pr{color:#1d5747}
+}

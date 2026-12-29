@@ -699,6 +699,7 @@ const (
 // What Write says when it refuses a record.
 const (
 	recordDoesNotHold = "the record does not hold: %w"
+	workDoesNotFit    = "the record of the work does not fit the plan: %w"
 	noWordsFor        = "the page has no words for the %s %q"
 
 	setUnit      = "unit of a count"
@@ -712,4 +713,95 @@ const (
 	setStatus    = "status"
 	setState     = "state"
 	setSeverity  = "severity"
+	setWork      = "state of a pull request"
+	setTests     = "result of the tests"
+)
+
+// ---- after the work ----
+
+// What the top says after the work.
+const (
+	workAllTested = "Every pull request of this plan was made and tested."
+	workFinished  = "The work on this plan is finished: %d of %d pull requests were made."
+	workYouDecide = "You decide which ones to merge."
+	workDecided   = "Each of them is decided."
+	workRead      = "The states were read on %s, and this page does not follow the pull requests by itself. All counts are planned, and “today” is the day of the audit. Run Audit again to see what is fixed."
+)
+
+var (
+	workGoesOn  = plural{"The remediation still works on this plan: %d of %d pull requests is finished.", "The remediation still works on this plan: %d of %d pull requests are finished."}
+	workNotMade = plural{"The box of the other one says why.", "The boxes of the others say why."}
+)
+
+// Sentences of the plan that are no longer true after the work.
+const (
+	leadPhasesAfter   = "Phase 2 builds on Phase 1. You decide how far to merge."
+	leadForkAfter     = "Two separate plans. You merge one of them."
+	fixedPlanned      = "%s planned to be fixed"
+	dotEndPlanned     = "End of %s: %s planned to be fixed"
+	barPlanned        = "planned"
+	labelDecided      = "Nothing left to decide"
+	mergeForcedTested = "the forced version is in place. Its box shows the result of its tests."
+	sourceMadeAfter   = "Audit's saved data alone. Audit itself installed, built and tested nothing."
+	sourceRequests    = "The pull requests"
+)
+
+var sourceRequestsRead = code("remediation-work.json") + ", read on %s. The remediation wrote it, and Audit did not check it."
+
+// fewerFixed goes on from the mark of an end that lacks a pull request.
+var fewerFixed = plural{"%s. %d of its pull requests was closed or not made, so fewer can be fixed.", "%s. %d of its pull requests were closed or not made, so fewer can be fixed."}
+
+// What a box says of its pull request.
+const (
+	statePlanned  = "planned"
+	requestReal   = "PR #%d"
+	requestShort  = "#%d"
+	boxMerge      = "review and merge"
+	boxClose      = "close this one"
+	boxNotMade    = "Not made: %s"
+	boxOnClosed   = "Stands on %s, which was closed. Check whether it still holds without it."
+	boxOnNotMade  = "Stands on %s, which was not made. Check whether it still holds without it."
+	choiceMade    = "You chose %s."
+	choiceNothing = "%s has no pull request, so there is nothing to choose."
+	notChosen     = "Not chosen."
+	closeThisOne  = "Close this pull request without merging, to clean up:"
+	closeTheseAll = "Close these %d pull requests without merging, to clean up:"
+)
+
+// Which decisions the chosen option still has.
+const (
+	stillForced  = "Each forced version is still a decision of its own: see \"Decision required\" at its step."
+	stillRuntime = "The %s change is still a decision of its own: see \"Decision required\" at its step."
+	stillBoth    = "Each forced version and the %s change is still a decision of its own: see \"Decision required\" at its step."
+)
+
+// stateWords is what became of a planned pull request.
+var stateWords = map[string]string{
+	plan.WorkOpen:    "open",
+	plan.WorkReady:   "ready for your decision",
+	plan.WorkMerged:  "merged",
+	plan.WorkClosed:  "closed",
+	plan.WorkNotMade: "not made",
+}
+
+var testWords = map[string]string{
+	plan.TestsPassed: "tests passed",
+	plan.TestsFailed: "tests failed",
+	plan.TestsNotRun: "tests not run",
+}
+
+// What stays open with the chosen option.
+const (
+	chosenOpen         = "After all its pull requests are merged, so many stay open: %s"
+	chosenNothingOpen  = "Nothing of what Audit found stays open after all its pull requests are merged. Run Audit again to confirm."
+	chosenOpenNotKnown = "How much stays open after all its pull requests are merged is not known: %s."
+	staysAfterOne      = "Open after %s"
+)
+
+var (
+	chosenOpenListed = plural{"This stays open after all its pull requests are merged: %s", "These stay open after all its pull requests are merged: %s"}
+	moreOpenThanList = plural{"%d pull request of %s was closed or not made, so more can stay open than this list shows. Run Audit again for the exact number.",
+		"%d pull requests of %s were closed or not made, so more can stay open than this list shows. Run Audit again for the exact number."}
+	moreOpen = plural{"%d pull request of %s was closed or not made, so more can stay open. Run Audit again for the exact number.",
+		"%d pull requests of %s were closed or not made, so more can stay open. Run Audit again for the exact number."}
 )

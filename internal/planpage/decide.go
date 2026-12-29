@@ -167,6 +167,9 @@ func (p *project) firstText() string {
 	case share:
 		return p.shareOf(*fixes, plan.PlaceCommon)
 	default:
+		if p.requests != nil {
+			return fmt.Sprintf(fixedPlanned, p.ofToday(*fixes))
+		}
 		return fmt.Sprintf(fixedCount, p.ofToday(*fixes))
 	}
 }
@@ -240,13 +243,21 @@ func (p *project) openRow(place string) cardRow {
 // ---- the opening ----
 
 func (p *project) opening() openingView {
-	v := openingView{Recommend: p.recommend(), Bars: p.bars(), BarsName: barOfPlan}
+	v := openingView{Bars: p.bars(), BarsName: barOfPlan}
+	if !p.decided(p.Units) {
+		v.Recommend = p.recommend()
+	}
 	switch {
 	case p.Shape == plan.ShapeFork:
 		v.Lead, v.BarsName = words2{leadFork, p.whyOneOnly()}, barsOfOptions
+		if !p.prepared() {
+			v.Lead.Strong = leadForkAfter
+		}
 		v.Cards = []card{p.optionCard(plan.PlaceOptionA), p.optionCard(plan.PlaceOptionB)}
 	case p.phases():
-		v.Lead = leadPhases
+		if v.Lead = leadPhases; !p.prepared() {
+			v.Lead.Text = leadPhasesAfter
+		}
 		v.Cards = []card{p.firstCard(), p.secondCard()}
 	default:
 		v.Lead = leadPlan
@@ -354,7 +365,13 @@ func (p *project) costRows(places []string, review string) []cardRow {
 	}
 	rows := []cardRow{{Label: labelRework, words2: work}, {Label: labelRuntime, words2: p.runtimeRow(places, steps)}, {Label: labelReview, words2: words2{Text: review}}}
 	if text, target := p.decisions(places, steps); text != "" {
-		rows = append(rows, cardRow{Label: labelDecision, URL: target, words2: words2{Text: text}})
+		var units []plan.Unit
+		for _, g := range p.groupsIn(places...) {
+			if g.ask != "" {
+				units = append(units, g.units...)
+			}
+		}
+		rows = append(rows, cardRow{Label: p.askLabel(units), URL: target, words2: words2{Text: text}})
 	}
 	return rows
 }

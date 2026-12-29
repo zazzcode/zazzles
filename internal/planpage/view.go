@@ -15,6 +15,7 @@ import (
 type pageView struct {
 	Title    string
 	About    []string   // the line below the title
+	Work     *topView   // nil on the page of a plan
 	Parts    *partsView // what the repository has, when that is more than one part
 	Projects []projectView
 	Source   sourceView
@@ -36,6 +37,9 @@ type line struct {
 	Names names
 	Links []ref
 	Look  string
+	// With a choice between two options, the class of the option with which alone the line stands, or of that without which.
+	When, Not string
+	option    string // the place that the line is about, "" for all
 }
 
 // projectView is one part of the repository: its opening and its path, and below them the details.
@@ -54,6 +58,7 @@ type projectView struct {
 	Warnings        []warning
 	Checked         *checksView
 	References      referencesView
+	AfterWork       bool
 }
 
 // noPlanView is a project without an ordered plan. Empty says that nothing is counted as affected, or
@@ -92,6 +97,9 @@ type project struct {
 	groups  []*group
 	names   map[string]string // the name of each planned pull request, by its ID
 	raising map[string]int    // how many projects have a planned raise of a runtime, by its name
+	id      string            // its place on the page
+	// requests has what became of each planned pull request that was begun, by its ID. It is nil before the work.
+	requests map[string]plan.Request
 }
 
 type stepKey struct{ place, id string }
@@ -102,10 +110,10 @@ type stepsLike struct {
 	forced bool
 }
 
-// view makes the page of a record that passed its check.
-func view(r plan.Record) (pageView, error) {
+// view makes the page of a record that passed its check. Without the work it is the page of a plan.
+func view(r plan.Record, work *plan.Work) (pageView, error) {
 	w := &words{}
-	v := pageView{Title: r.Identity.Target, About: aboutRun(r), Source: w.source(r)}
+	v := pageView{Title: r.Identity.Target, About: aboutRun(r), Work: top(r, work), Source: w.source(r, work)}
 	raising := map[string]int{}
 	for _, p := range r.Projects {
 		for _, rt := range p.Runtimes {
@@ -114,7 +122,8 @@ func view(r plan.Record) (pageView, error) {
 	}
 	shares := map[bool]bool{} // by whether an option has them
 	for i, p := range r.Projects {
-		in := project{words: w, Project: p, noun: say(w, setUnit, countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, counts: map[stepsLike]int{}, raising: raising}
+		in := project{words: w, Project: p, noun: say(w, setUnit, countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, counts: map[stepsLike]int{}, raising: raising,
+			id: fmt.Sprintf("p%d", i+1), requests: requestsOf(work, p)}
 		if len(r.Projects) > 1 {
 			in.in = fmt.Sprintf(", %s (%s)", p.Dir, p.Ecosystem)
 		}
@@ -122,10 +131,9 @@ func view(r plan.Record) (pageView, error) {
 			in.steps[stepKey{s.Place, s.ID}] = s
 			in.counts[stepsLike{s.Place, isForced(s)}]++
 		}
-		id := fmt.Sprintf("p%d", i+1)
 		in.groups = in.group()
-		in.name(id)
-		v.Projects = append(v.Projects, in.view(id))
+		in.name(in.id)
+		v.Projects = append(v.Projects, in.view(in.id))
 		if in.hasShares() {
 			shares[p.Shape == plan.ShapeFork] = true
 		}
@@ -148,6 +156,7 @@ func (p *project) view(id string) projectView {
 		p.missing(setShape, p.Shape)
 	}
 	v.Opening, v.Path, v.Stays, v.JudgedOn, v.Both, v.Rows = p.opening(), p.path(), p.stays(), p.judgedOn(), p.writtenByBoth(), p.rows()
+	v.AfterWork = p.requests != nil
 	return v
 }
 
@@ -430,7 +439,7 @@ func linked(text string, address *string) ref {
 	return ref{Text: text, URL: at.String()}
 }
 
-func (w *words) source(r plan.Record) sourceView {
+func (w *words) source(r plan.Record, work *plan.Work) sourceView {
 	build := cmp.Or(code(r.Identity.Build.AuditVersion), notKnownInText)
 	if r.Identity.Build.VCSRevision != "" {
 		build = fmt.Sprintf(buildRevision, build, code(r.Identity.Build.VCSRevision))
@@ -447,6 +456,10 @@ func (w *words) source(r plan.Record) sourceView {
 		{sourceRecord, []line{{Text: fmt.Sprintf(sourceRecordText, code(recordFile), build)}}},
 		{sourceRules, []line{{Text: fmt.Sprintf(sourceRulesText, evaluator)}}},
 	}}
+	if work != nil {
+		v.Settings[0].Lines[0].Text = sourceMadeAfter
+		v.Settings = slices.Insert(v.Settings, 2, sourceRow{sourceRequests, []line{{Text: fmt.Sprintf(sourceRequestsRead, moment(work.ReadAt))}}})
+	}
 	if r.Run == nil {
 		v.Settings = append(v.Settings, sourceRow{sourceNoRun, []line{{Text: notInRecord}}})
 		return v

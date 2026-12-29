@@ -9,7 +9,7 @@ merge, and what stays open. The examples here are from the audit of
 [Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
 [Cards](#the-cards) · [Path](#the-path-step-by-step) · [Decision required](#decision-required) ·
 [Counts](#how-to-read-the-counts) · [What stays open](#what-stays-open) · [Details](#the-details) ·
-[Several directories, or no plan](#several-directories-or-no-plan)
+[After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
 
 ## Get the page
 
@@ -47,7 +47,7 @@ The page opens with two sentences:
 > The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.
 
 So read what each real pull request says it stands on before you merge it. The page is a file and does not change
-when you merge. [Run Audit again](#get-the-page) to see what is still open.
+when you merge. It can [show the real pull requests](#after-the-work) once somebody recorded them. [Run Audit again](#get-the-page) to see what is still open.
 
 ## Phases and options
 
@@ -183,6 +183,52 @@ phrase up with underscores for spaces. A detail can follow a colon, as in
 | "removed by the target" | `removed_by_target` |
 | "conflicts with an earlier pick" | `conflict` |
 | "adds no coverage" | `no_added_coverage` |
+
+## After the work
+
+The page can show what became of each planned pull request. It needs a second file in the run folder,
+[`remediation-work.json`](../reference/records.md#the-record-of-the-work). Nothing in Zazzles writes that file yet, so you
+or your own tool write it. The [record's page](../reference/records.md#write-it-by-hand) shows how. Then draw the page again:
+
+```bash
+./bin/audit report --out ./audit-results
+```
+
+Each box then has the number of its pull request as a link, its tests ("tests passed", "tests failed" or "tests not run") and its state:
+
+| State | What it means |
+|---|---|
+| "open" | The work on it goes on |
+| "ready for your decision" | It is finished and its tests passed. Merge it or close it |
+| "merged", "closed" | It is decided |
+| "not made" | The work failed, and the box says why |
+| "planned" | Nobody began it |
+
+**With two options, choose one on the page.** The choice stands directly above the two options when the work of that
+directory is finished and both options have pull requests. Then:
+
+- The page lists which pull requests to merge, in order, and which to close.
+- The other option turns grey. Its links keep their color, because you still have to close its pull requests.
+- "What stays open" shows what stays open with the option that you chose.
+
+The choice only changes what you see. It is not saved, and it merges and closes nothing. A browser that cannot follow the
+choice shows both options in full, as before the work.
+
+**The numbers are still the plan's.** The page says "planned to be fixed", because a merge is no proof. When a pull
+request was closed or not made, the page says that fewer can be fixed, and that more can stay open. Run Audit again to
+see what is fixed. **Put that audit into a new folder**: with `--replace` it writes a new plan, and the record of the work is
+about the old one.
+
+**After a merge,** the page is as old as the time that it names. Change the states and `read_at` in the file, and run
+`audit report` again.
+
+**While the file is there, `audit report` does not write the plan again.** The record names the exact plan that it
+follows. When the two do not fit, or the file has a fault, `report` leaves the plan and the page as they are, writes
+its other files, and exits 3 with one line, such as:
+
+```text
+work: remediation-work.json was not used: it is about plan 1a2b3c4d5e6f, and remediation-plan.json is 6f5e4d3c2b1a
+```
 
 ## Several directories, or no plan
 

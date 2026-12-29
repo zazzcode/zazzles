@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>{{.Title}} · Dependency Remediation Plan</title>
 {{template "icon"}}<style>
-{{styles}}</style>
+{{styles}}{{with .Work}}{{.Styles}}{{end}}</style>
 </head>
 <body>
 <header>
@@ -15,9 +15,11 @@
 <p class="sub">{{range $i, $about := .About}}{{if $i}} · {{end}}{{template "text" $about}}{{end}}</p>
 </header>
 <main>
-<p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
+{{with .Work}}<p>{{.Said}}</p>
+<p class="sub">{{.Read}}</p>
+{{else}}<p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
 <p class="sub" id="agent-is-behind">The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.</p>
-{{with .Parts}}<p class="lead">{{template "lead" .}}{{range $i, $part := .Links}}{{if $i}},{{end}} {{template "ref" $part}}{{end}}.</p>{{end}}
+{{end}}{{with .Parts}}<p class="lead">{{template "lead" .}}{{range $i, $part := .Links}}{{if $i}},{{end}} {{template "ref" $part}}{{end}}.</p>{{end}}
 {{range .Projects}}{{template "project" .}}{{end}}
 <h2 id="source">About this page</h2>
 {{range .Notes}}<p>{{template "text" .}}</p>
@@ -42,13 +44,15 @@
 {{define "project"}}<h2 id="{{.ID}}">{{template "text" .Name}} <small>{{.Today}}</small></h2>
 {{range .Exploited}}<p class="alarm"><strong>Attackers already use this one:</strong> {{template "text" .Package}} ({{template "ref" .Advisory}}).{{with .Fix}} {{template "text" .}}{{end}}</p>
 {{end}}{{if .NoPlan}}{{template "no-plan" .}}{{else}}{{template "opening" .}}
-<h3 id="{{.ID}}-path">The path, step by step</h3>
+{{if .Stays.ID}}<div class="choice">
+{{end}}<h3 id="{{.ID}}-path">The path, step by step</h3>
 <p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
 {{template "path" .Path}}
 <h3 id="{{.ID}}-open">{{.Stays.Title}}</h3>
-{{template "stays" .Stays}}{{range .JudgedOn}}<p class="sub">{{template "line" .}}</p>{{end}}{{end}}
+{{template "stays" .Stays}}{{range .JudgedOn}}<p class="sub">{{template "line" .}}</p>{{end}}{{if .Stays.ID}}</div>{{end}}{{end}}
 <h3 id="{{.ID}}-details">Details</h3>
-{{if .Rows}}<details><summary>Every pull request, with its version changes and commands</summary>
+{{if .AfterWork}}<p class="sub">This is the plan as Audit wrote it before the work. The pull requests show what became of it.</p>
+{{end}}{{if .Rows}}<details><summary>Every pull request, with its version changes and commands</summary>
 {{template "rows" .}}</details>
 {{end}}{{with .Both}}<details><summary>{{.Title}}</summary>
 <ul>{{range .Values}}<li>{{template "lead" .}}</li>{{end}}</ul></details>
@@ -81,15 +85,23 @@
 <p class="big">{{.Fixes}}</p>
 <dl>{{range .Rows}}<dt>{{if .URL}}<a href="{{.URL}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</dt><dd>{{template "lead" .}}</dd>{{end}}</dl></section>
 {{end}}</div>
-{{with .Recommend}}<div class="note"><p>{{template "lead" .}}{{with .Trade}} <strong>The trade:</strong> {{.}}{{end}}</p>{{with .Rule}}<p class="sub">{{.}}</p>{{end}}</div>{{end}}{{end}}{{end -}}
+{{with .Recommend}}{{if .Strong}}<div class="note"><p>{{template "lead" .}}{{with .Trade}} <strong>The trade:</strong> {{.}}{{end}}</p>{{with .Rule}}<p class="sub">{{.}}</p>{{end}}</div>{{end}}{{end}}{{end}}{{end -}}
 
-{{define "path"}}{{template "chain" .Items}}{{with .Split}}<div class="cards">{{range .}}<div>{{template "chain" .Items}}</div>{{end}}</div>{{end}}{{end -}}
+{{define "path"}}{{template "chain" .Items}}{{with .Split}}<div class="cards">{{range .}}<div{{with .Side}} class="side-{{.}}"{{end}}>{{template "chain" .Items}}</div>{{end}}</div>{{end}}{{end -}}
 
-{{define "chain"}}<ol class="path">{{range .}}<li>{{if .Dot}}<p class="dot {{.Class}}">{{.Dot}}</p>{{else if .Phase}}<h4 class="phase {{.Class}}">{{.Phase}}</h4>{{else}}{{$class := .Class}}{{with .Step}}<div class="step {{$class}}{{if .Optional}} optional{{end}}"><p><span class="no">{{.Number}}</span> <strong>{{template "text" .Title}}</strong>{{range .Notes}} <span class="sub">{{template "text" .}}</span>{{end}}</p>
-{{with .Ask}}<div class="ask"><details><summary>Decision required</summary><div id="{{.ID}}"><p><strong>Merge or close?</strong> {{template "text" .Trade}}</p>
+{{define "chain"}}<ol class="path">{{range .}}<li>{{if .Dot}}<p class="dot {{.Class}}">{{.Dot}}</p>{{else if .Phase}}<h4 class="phase {{.Class}}">{{.Phase}}</h4>{{with .LeftOut}}<p class="left-out when-{{.When}}">{{template "lead" .}}{{template "requests" .List}}</p>{{end}}{{else if .Choice}}{{template "choice" .Choice}}{{else}}{{$class := .Class}}{{with .Step}}<div class="step {{$class}}{{if .Optional}} optional{{end}}"><p><span class="no">{{.Number}}</span> <strong>{{template "text" .Title}}</strong>{{range .Notes}} <span class="sub">{{template "text" .}}</span>{{end}}</p>
+{{with .Ask}}<div class="ask"><details><summary>{{.Label}}</summary><div id="{{.ID}}"><p><strong>Merge or close?</strong> {{template "text" .Trade}}</p>
 <ul><li><strong>Merge:</strong> {{template "text" .Merge}}</li><li><strong>Close without merging:</strong> {{template "text" .Close}}</li></ul></div></details></div>
-{{end}}<div class="requests">{{range .Boxes}}<div class="request"><p><strong>{{.Name}}</strong> <span class="tag planned">planned</span> <span class="tag tests">{{.Tests}}</span></p>{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
+{{end}}<div class="requests">{{range .Boxes}}<div class="request"><p><strong>{{.Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}<span class="tag planned">{{.State}}</span> <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
 {{end}}</ol>{{end -}}
+
+{{define "requests"}}{{range .}} {{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}{{end -}}
+
+{{define "made"}}{{with .Request}}{{if .URL}}<a class="tag pr" href="{{.URL}}">{{.Text}}</a> {{else if .Text}}<span class="tag pr">{{.Text}}</span> {{end}}{{end}}<span class="tag {{.State}}{{if .Told}} when-none{{end}}">{{.Says}}</span>{{range .Told}}<span class="tag {{if .Merge}}go{{else if .Close}}stop{{else}}ready{{end}} when-{{.When}}">{{.Says}}</span>{{end}}{{if .Tests}} <span class="tag tests{{with .Result}} {{.}}{{end}}">{{.Tests}}</span>{{end}}{{end -}}
+
+{{define "choice"}}<p class="dot no-choice">{{.Mark}}</p><fieldset class="choose"><legend>Which option do you choose?</legend><label><input class="pick-none" type="radio" name="{{.ID}}-option" autocomplete="off"{{if .Open}} checked{{end}}> Not decided yet</label>{{range .Options}}<label class="{{.Class}}"><input class="pick-{{.Class}}" type="radio" name="{{$.ID}}-option" autocomplete="off"{{if .First}} checked{{end}}> {{.Title}}</label>{{end}}
+{{range .Options}}<div class="when-{{.Class}}"><p><strong>{{.Made}}</strong></p><ol>{{with .Review}}<li><strong>Review and merge</strong>, in this order:{{template "requests" .}}</li>{{end}}{{with .Check}}<li><strong>Check first</strong>, because one below was closed or not made:{{template "requests" .}}</li>{{end}}{{with .Close}}<li><strong>Close</strong> without merging:{{template "requests" .}}</li>{{end}}<li>Run Audit again to confirm.</li></ol>{{with .Still}}<p class="sub">{{.}}</p>{{end}}</div>
+{{end}}<p class="sub">Your choice only changes what this page shows. It is not saved, and it changes nothing on GitHub: you merge and close there.</p></fieldset>{{end -}}
 
 {{define "many"}}{{if le (len .Items) 30}}{{range $i, $name := .Items}}{{if $i}}, {{end}}{{template "text" $name}}{{end}}{{else}}{{template "names" .}}{{end}}{{end -}}
 
@@ -105,9 +117,10 @@
 <ul>{{range .Edits}}<li>{{template "text" .}}</li>{{end}}<li>{{template "line" .Credit}}</li>{{with .NotKnown}}<li>{{.}}</li>{{end}}{{with .Needs}}<li>{{template "text" .}}</li>{{end}}{{with .Runtime}}<li>{{template "text" .}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{if .Moves.Items}}<li>Moves: {{template "names" .Moves}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br>{{template "code" .}}{{end}}</li>{{end}}</ul></li>
 {{end -}}
 
-{{define "stays"}}{{range .Lines}}<p>{{template "line" .}}</p>{{end}}{{$in := .In}}{{$title := .Title}}
-{{range .Tables}}<div class="scroll" role="region" aria-label="{{or .Caption $title}}{{$in}}" tabindex="0"><table class="wide">
-{{with .Caption}}<caption>{{.}}</caption>
-{{end}}<thead><tr><th scope="col">Package</th><th scope="col">Severity</th><th scope="col">Why</th><th scope="col">What could be done</th></tr></thead>
+{{define "stays"}}{{$id := .ID}}{{range .Lines}}<p{{with .When}} class="when-{{.}}"{{end}}{{with .Not}} class="not-{{.}}"{{end}}>{{template "line" .}}</p>{{end}}{{$in := .In}}{{$title := .Title}}
+{{range $i, $table := .Tables}}<div class="scroll{{with .Not}} not-{{.}}{{end}}" role="region"{{if $id}} aria-labelledby="{{$id}}-open-{{$i}}{{if $in}} {{$id}}{{end}}"{{else}} aria-label="{{or .Caption $title}}{{$in}}"{{end}} tabindex="0"><table class="wide">
+{{if $id}}<caption id="{{$id}}-open-{{$i}}">{{if .Chosen}}<span class="when-none">{{.Caption}}</span>{{range .Chosen}}<span class="when-{{.When}}">{{.Text}}</span>{{end}}{{else}}{{.Caption}}{{end}}</caption>
+{{else}}{{with .Caption}}<caption>{{.}}</caption>
+{{end}}{{end}}<thead><tr><th scope="col">Package</th><th scope="col">Severity</th><th scope="col">Why</th><th scope="col">What could be done</th></tr></thead>
 <tbody>{{range .Rows}}<tr><th scope="row">{{template "names" .Packages}}{{with .More}} {{.}}{{end}}</th><td><span class="tag sev-{{.SeverityClass}}">{{.Severity}}</span><details><summary>{{.AdvisoriesTitle}}</summary>{{range .Advisories}}{{template "ref" .}}<br>{{end}}</details></td><td>{{.Reason}}{{with .Exact}}<details><summary>Audit's own words</summary>{{.}}</details>{{end}}</td><td>{{.Way}}</td></tr>
 {{end}}</tbody></table></div>{{end}}{{end -}}

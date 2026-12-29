@@ -1,9 +1,9 @@
 # Audit remediation planner 09a — The page after the work
 
-**Worktree / branch:** `audit-remediation-planner` · `planner-page-after-work` · **Base:** `planner-page-form`
-([03b](03b-page-form.md), unmerged)
+**Worktree / branch:** `audit-remediation-planner` · `planner-page-after-work` · **Base:** `planner-audit-data-evaluator`
+([03d-2](03d-audit-data.md#03d-2--what-audit-knew-and-did-not-save), unmerged, which changes no page and no saved record)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** draft, not reviewed. The owner gave the go on 2026-12-29
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** built, not reviewed. The mockups wait for the owner ([step 6](#order-of-work)). The owner gave the go on 2026-12-29
 **Belongs to:** [slice 09](implementation-plan.md#the-page-after-the-work). 09a is its page. The Agent's part stays in 09
 
 [Capability](#capability) · [Scope](#scope) · [Decisions](#decisions) · [Sentences](#the-sentences-that-change) ·
@@ -204,7 +204,8 @@ not compute it.
 
 ## The sentences that change
 
-Every new sentence stands in `words.go`. Words of the template that now have two forms move there.
+Every new sentence that depends on the plan or the work stands in `words.go`. Fixed text of the choice stands in `page.html`, as the
+[standard](../../../standards/remediation-plan-page.md#the-words-of-the-page) has it.
 
 ### At the top
 
@@ -229,7 +230,7 @@ Every new sentence stands in `words.go`. Words of the template that now have two
 | "Two separate plans. Both are prepared, and you merge one of them." | The same | "Two separate plans. You merge one of them." |
 | "Recommended: …" with its trade | Each pull request of the project is decided | Left out |
 | "End of the plan: 51 of 58 fixed", "9 of 20 fixed" for Phase 1, "fixed" in the bar | Always. Nobody knows that it is fixed | "51 of 58 planned to be fixed", "9 of 20 planned to be fixed", "planned" |
-| The same marks | One on the way to that end was closed or not made | Added: "1 of its pull requests was closed or not made, so fewer can be fixed." |
+| The same marks, and "You can stop here: 36 of the plan's 51 fixes" | One on the way to that end was closed or not made | Added: "1 of its pull requests was closed or not made, so fewer can be fixed." |
 | "Decision required" at a step and on a card | Each pull request of it is merged, closed or not made | "Nothing left to decide" |
 | "Merge: fixed, and the tests passed.", "… is in place, and the tests passed. …" | A pull request of the step has tests that are not `passed` | "the forced version is in place. Its box shows the result of its tests." |
 | "Choose one option. …" | The choice stands | [The choice](#d-3--the-choice) |

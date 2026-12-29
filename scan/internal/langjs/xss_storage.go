@@ -231,14 +231,8 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 		default:
 			return
 		}
-		if f.set.storageWrites == nil {
-			f.set.storageWrites = map[string][]storageWrite{}
-		}
 		for field, v := range fields {
-			if len(v.deps) > 0 {
-				key := receiver.model + "." + field
-				f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
-			}
+			f.storeWrite(receiver.model+"."+field, v, call)
 		}
 		return
 	}
@@ -252,17 +246,23 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 	default:
 		return
 	}
+	for field, v := range fields {
+		if !withoutOrigin(v) {
+			f.storeWrite(receiver.model+"."+field, f.applyModelSetter(receiver.model, field, v), call)
+		}
+	}
+}
+
+// storeWrite notes a value that is stored, for the outputs that read it back. Every kind of
+// storage notes it here.
+func (f *flow) storeWrite(key string, v value, at *sitter.Node) {
+	if withoutOrigin(v) {
+		return
+	}
 	if f.set.storageWrites == nil {
 		f.set.storageWrites = map[string][]storageWrite{}
 	}
-	for field, v := range fields {
-		if len(v.deps) == 0 {
-			continue
-		}
-		key := receiver.model + "." + field
-		v = f.applyModelSetter(receiver.model, field, v)
-		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
-	}
+	f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", at)})
 }
 
 func (s *moduleSet) modelIdentity(m *sourceModule, name string, depth int) string {

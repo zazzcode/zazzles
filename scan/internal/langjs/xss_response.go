@@ -95,14 +95,20 @@ func (f *flow) responseCall(call, fn, args *sitter.Node, values []value) bool {
 		f.recordXSSData(call, values[0], "api_json", "cross_tier")
 		return true
 	}
-	if method == "json" && len(values) > 0 && hasModelRows(values[0], 0) {
+	if method == "json" && len(values) > 0 && (hasModelRows(values[0], 0) || !withoutOrigin(values[0])) {
 		f.recordProducer(call, values[0])
 		return true
 	}
 	if method != "send" && method != "write" && method != "end" {
 		return method == "json" || method == "status" || method == "redirect" || method == "sendStatus"
 	}
-	if len(values) == 0 || len(values[0].deps) == 0 {
+	if len(values) == 0 {
+		return true
+	}
+	if len(values[0].deps) == 0 {
+		if method == "send" && !withoutOrigin(values[0]) && firstArg(args) != nil && firstArg(args).Kind() == "object" {
+			f.recordProducer(call, values[0])
+		}
 		return true
 	}
 	// Express serializes an object argument as JSON, not HTML.

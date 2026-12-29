@@ -57,9 +57,6 @@ func (f *flow) prismaRawStorage(call, args *sitter.Node) {
 		return
 	}
 	schema := f.set.prismaSchemaFields(f.module.file)
-	if f.set.storageWrites == nil {
-		f.set.storageWrites = map[string][]storageWrite{}
-	}
 	for i, column := range columns {
 		physical := "sql:" + strings.ToLower(table) + "." + strings.ToLower(strings.Trim(strings.TrimSpace(column), `"`))
 		key := ""
@@ -94,9 +91,6 @@ func (f *flow) prismaRawStorage(call, args *sitter.Node) {
 			continue
 		}
 		v := f.eval(operand)
-		if len(v.deps) == 0 {
-			continue
-		}
-		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
+		f.storeWrite(key, v, call)
 	}
 }

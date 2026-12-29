@@ -178,8 +178,8 @@ func (f *flow) statement(n *sitter.Node) bool {
 			if f.reactState(d, name) {
 				continue
 			}
-			if _, set := f.env[name.Utf8Text(f.module.src)]; set && n.Kind() == "variable_declaration" && d.ChildByFieldName("value") == nil {
-				continue // var a does not change an a that has a value
+			if _, set := f.env[name.Utf8Text(f.module.src)]; set && n.Kind() == "variable_declaration" && d.ChildByFieldName("value") == nil && namedBefore(d, name, f.module.src) {
+				continue // var a does not change an a that the function has already
 			}
 			if name.Kind() == "array_pattern" {
 				if f.serverReactState(d, name) {

@@ -54,12 +54,12 @@ func openFields(fields map[string]value, a, b value) map[string]value {
 	if a.fields != nil {
 		open = b
 	}
-	if len(fields) == 0 || (a.fields == nil) == (b.fields == nil) || len(open.deps) == 0 {
+	if len(fields) == 0 || (a.fields == nil) == (b.fields == nil) || withoutOrigin(open) {
 		return fields
 	}
 	out := make(map[string]value, len(fields))
 	for name, field := range fields {
-		out[name] = combine(field, value{deps: open.deps})
+		out[name] = combine(field, originsOf(open))
 	}
 	return out
 }

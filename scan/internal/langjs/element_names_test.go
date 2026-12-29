@@ -165,7 +165,18 @@ func TestElementNamesProtection(t *testing.T) {
 // never protected. The same value without an earlier round stays protected.
 func TestLoopLimitReachesTheOutput(t *testing.T) {
 	const server = "const express = require('express')\nconst esc = require('escape-html')\nconst jwt = require('jsonwebtoken')\nconst mongoose = require('mongoose')\nconst app = express()\nconst Note = mongoose.model('Note', new mongoose.Schema({ text: String }))\n"
-	const packages = `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0","dompurify":"3.0.0","@angular/core":"17.0.0","@angular/platform-browser":"17.0.0"}}`
+	const packages = `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0","dompurify":"3.0.0","sequelize":"6.0.0","finale-rest":"1.0.0","@angular/core":"17.0.0","@angular/common":"17.0.0","@angular/platform-browser":"17.0.0"}}`
+	client := func(path, field string) map[string]string {
+		return map[string]string{
+			"src/o.service.ts":     "import { HttpClient } from '@angular/common/http'\nimport { Injectable, inject } from '@angular/core'\n@Injectable() export class OService { private readonly http = inject(HttpClient); private readonly host = '" + path + "'; find(id: any) { return this.http.get(`${this.host}/${id}`) } }\n",
+			"src/a.component.ts":   "import { Component, inject } from '@angular/core'\nimport { DomSanitizer } from '@angular/platform-browser'\nimport { OService } from './o.service'\n@Component({ templateUrl: './a.component.html' })\nexport class A { private items = inject(OService); private s = inject(DomSanitizer); public r: any = {}; run() { this.items.find(1).subscribe((d) => { this.r.o = this.s.bypassSecurityTrustHtml(`<b>${d." + field + "}</b>`) }) } }\n",
+			"src/a.component.html": "<div [innerHTML]=\"r.o\"></div>",
+		}
+	}
+	with := func(files map[string]string, name, text string) map[string]string {
+		files[name] = text
+		return files
+	}
 	loops := map[bool]string{
 		false: "let o = '', last = ''; for (const n of LIST) { o += last + CLEAN(n); last = n } ",
 		true:  "let o = '', last = ''; for (const n of LIST) { o += '<b>' + CLEAN(n); last = n } ",
@@ -191,6 +202,11 @@ func TestLoopLimitReachesTheOutput(t *testing.T) {
 			"server.ts":            "import express from 'express'\nimport esc from 'escape-html'\nimport jwt from 'jsonwebtoken'\nimport { User } from './note'\nconst app = express()\napp.get('/save', async (req, res) => { LOOP const u = await User.findByPk(1); const saved = await u.update({ ip: o }); const t = jwt.sign({ data: saved }, 'k'); res.json({ t }) })\n",
 			"src/a.component.ts":   "import { Component } from '@angular/core'\nimport { DomSanitizer } from '@angular/platform-browser'\nimport { jwtDecode } from 'jwt-decode'\n@Component({ selector: 'a-a', templateUrl: './a.component.html' })\nexport class A { h: any; constructor(private s: DomSanitizer) {}\n ngOnInit() { const p: any = jwtDecode(localStorage.getItem('token')); this.h = this.s.bypassSecurityTrustHtml(p.data.ip) } }\n",
 			"src/a.component.html": "<div [innerHTML]=\"h\"></div>"}},
+		{"sent as JSON, trusted by Angular", "req.query.l", "esc",
+			with(client("/api/a", "o"), "server.js", server+"app.get('/api/a/:id', (req, res) => { LOOP res.json({ o }) })\n")},
+		{"stored, then sent by a REST resource", "req.query.l", "esc", with(with(client("/api/Notes", "data.o"),
+			"note.ts", "import { Model, DataTypes } from 'sequelize'\nimport esc from 'escape-html'\nexport class Note extends Model {}\nexport const init = (sequelize: any) => { Note.init({ o: { type: DataTypes.STRING, set (v) { this.setDataValue('o', esc(v)) } } }, { tableName: 'Notes', sequelize }) }\n"),
+			"server.ts", "import express from 'express'\nimport esc from 'escape-html'\nimport * as finale from 'finale-rest'\nimport { Note } from './note'\nconst app = express()\nfinale.resource({ model: Note, endpoints: ['/api/Notes', '/api/Notes/:id'] })\napp.post('/w', async (req, res) => { LOOP await Note.create({ o }); res.end() })\n")},
 		{"trusted by Angular", "new URLSearchParams(location.search).getAll('l')", "DOMPurify.sanitize", map[string]string{
 			"src/a.component.ts":   "import { Component } from '@angular/core'\nimport { DomSanitizer } from '@angular/platform-browser'\nimport DOMPurify from 'dompurify'\n@Component({ selector: 'a-a', templateUrl: './a.component.html' })\nexport class A { h: any; constructor(private s: DomSanitizer) {}\n ngOnInit() { LOOP this.h = this.s.bypassSecurityTrustHtml(o) } }\n",
 			"src/a.component.html": "<div [innerHTML]=\"h\"></div>"}},
@@ -212,6 +228,85 @@ func TestLoopLimitReachesTheOutput(t *testing.T) {
 					t.Errorf("protection %q, limited %v: %s", u.XSS.Protection, limited, u.XSS.ProtectionReason)
 				}
 			})
+		}
+	}
+}
+
+// TestLoopLimitMeetsACleanValue: a value from an earlier round has no origin in the one reading
+// of the body. Where it meets a protected value, the output must not take the protected one alone.
+// ROW and OLD stand for the two values. They are an earlier round with its limit, or the request
+// itself as the control, or protected values.
+func TestLoopLimitMeetsACleanValue(t *testing.T) {
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst mongoose = require('mongoose')\nconst initSqlJs = require('sql.js')\nconst { PrismaClient } = require('@prisma/client')\nconst { PGlite } = require('@electric-sql/pglite')\nlet db; async function init() { const SQL = await initSqlJs(); db = new SQL.Database() }\nfunction all(sql) { const s = db.prepare(sql); const rows = []; while (s.step()) { rows.push(s.getAsObject()) } return rows }\nconst prisma = new PrismaClient()\nconst app = express()\nconst N = mongoose.model('N', new mongoose.Schema({ t: String }))\n"
+	const packages = `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0","sql.js":"1.10.0","@prisma/client":"5.0.0","@electric-sql/pglite":"0.2.0"}}`
+	const read = "app.get('/r', async (req, res) => { const r = await N.findOne({}); res.send('<b>' + r.t) })"
+	const show = "fetch('/w').then(r => r.json()).then(d => { document.getElementById('x').innerHTML = d.o })\n"
+	for name, tc := range map[string]struct{ body, end, reader, page string }{
+		"two writes":                 {"await N.create({ t: OLD }); await N.create({ t: esc(n.a) });", "res.end()", read, ""},
+		"two writes, Prisma":         {"await prisma.note.create({ data: { t: OLD } }); await prisma.note.create({ data: { t: esc(n.a) } });", "res.end()", "app.get('/r', async (req, res) => { const r = await prisma.note.findFirst({}); res.send('<b>' + r.t) })", ""},
+		"two writes, SQL":            {"db.run('INSERT INTO notes (t) VALUES (?)', [OLD]); db.run('INSERT INTO notes (t) VALUES (?)', [esc(n.a)]);", "res.end()", "app.get('/r', (req, res) => { const rows = all('SELECT t FROM notes'); res.send(`<div>${rows.map(r => `<b>${r.t}</b>`).join('')}</div>`) })", ""},
+		"two writes, PGlite":         {"const pg = await PGlite.create(); await pg.query('INSERT INTO notes (t) VALUES ($1)', [OLD]); await pg.query('INSERT INTO notes (t) VALUES ($1)', [esc(n.a)]);", "res.end()", "app.get('/r', async (req, res) => { const pg = await PGlite.create(); const { rows } = await pg.query('SELECT t FROM notes'); res.send(`<div>${rows.map(r => `<b>${r.t}</b>`).join('')}</div>`) })", ""},
+		"two responses":              {"if (n.x) { return res.json({ o: OLD }) } if (n.y) { return res.json({ o: esc(n.a) }) }", "res.end()", "", show},
+		"two responses, send":        {"if (n.x) { return res.send({ o: OLD }) } if (n.y) { return res.send({ o: esc(n.a) }) }", "res.end()", "", show},
+		"row or object, stored":      {"const row = n.x ? ROW : { t: esc(n.a) }; await N.create(row);", "res.end()", read, ""},
+		"row under an if, stored":    {"let row = { t: esc(n.a) }; if (n.x) { row = ROW } await N.create(row);", "res.end()", read, ""},
+		"row or object, shown":       {"const row = n.x ? ROW : { t: esc(n.a) }; o += row.t;", "res.send('<b>' + o)", "", ""},
+		"row under an if, shown":     {"let row = { t: esc(n.a) }; if (n.x) { row = ROW } o += row.t;", "res.send('<b>' + o)", "", ""},
+		"row or object, sent":        {"const row = n.x ? ROW : { t: esc(n.a) }; o += row.t;", "res.json({ o })", "", show},
+		"an object inside another":   {"const row = { a: n.x ? ROW : { t: esc(n.a) } }; o += row.a.t;", "res.send('<b>' + o)", "", ""},
+		"an array of the two values": {"o += [OLD, esc(n.a)].join('');", "res.send('<b>' + o)", "", ""},
+	} {
+		for kind, in := range map[string]struct{ start, old, row, end string }{
+			"limit":     {"let o = '', last = '', prev = null; for (const n of req.query.l) { ", "last", "prev", " last = n.a; prev = n } "},
+			"raw":       {"let o = ''; const n = req.query; ", "req.query.p", "req.query", " "},
+			"protected": {"let o = ''; for (const n of req.query.l) { ", "esc(n.b)", "{ t: esc(n.b) }", " } "},
+		} {
+			t.Run(name+", "+kind, func(t *testing.T) {
+				body := in.start + strings.NewReplacer("OLD", in.old, "ROW", in.row).Replace(tc.body) + in.end + tc.end
+				uses := xssUses(analyzeFiles(t, map[string]string{"package.json": packages, "public/a.js": tc.page,
+					"server.js": head + "app.get('/w', async (req, res) => { " + body + " })\n" + tc.reader + "\n"}))
+				if len(uses) != 1 {
+					t.Fatalf("want one output; got %+v", uses)
+				}
+				want := map[string]string{"limit": "unknown", "raw": "raw", "protected": "sanitized"}[kind]
+				if got := uses[0].XSS.Protection; got != want {
+					t.Errorf("protection %q, want %q: %s", got, want, uses[0].XSS.ProtectionReason)
+				}
+			})
+		}
+	}
+}
+
+// TestOnlyLimitedWrites: when only values from an earlier round are stored, the output keeps the
+// read of the store, and no write counts as a fixed text.
+func TestOnlyLimitedWrites(t *testing.T) {
+	uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`,
+		"server.js": "const express = require('express')\nconst mongoose = require('mongoose')\nconst app = express()\nconst N = mongoose.model('N', new mongoose.Schema({ t: String }))\napp.get('/w', async (req, res) => { let last = ''; for (const n of req.query.l) { await N.create({ t: last }); last = n } res.end() })\napp.get('/r', async (req, res) => { const r = await N.findOne({}); res.send('<b>' + r.t) })\n"}))
+	if len(uses) != 1 || len(uses[0].Dependencies) != 1 || uses[0].Dependencies[0].StorageKey == "" || uses[0].XSS.OriginResolved || uses[0].XSS.Protection == "sanitized" {
+		t.Fatalf("want one output with the read of the store; got %+v, %+v", uses, uses[0].XSS)
+	}
+	if o := uses[0].StoredOrigin; o == nil || len(o.Stores) != 1 || len(o.Stores[0].Writes) != 1 || o.Stores[0].Writes[0].Literal {
+		t.Errorf("want one write that is not a literal; got %+v", o)
+	}
+}
+
+// TestVarWithoutAValue: `var a` keeps the value that a has in the same function, and is a new
+// name in a function inside it.
+func TestVarWithoutAValue(t *testing.T) {
+	for body, sources := range map[string]int{
+		"var a = req.query.a; var a; res.send('<b>' + a)":                                                                             1,
+		"a = req.query.a; var a; res.send('<b>' + a)":                                                                                 1,
+		"var { a } = req.query; var a; res.send('<b>' + a)":                                                                           1,
+		"var a = req.query.a; if (req.query.z) { var a } res.send('<b>' + a)":                                                         1,
+		"var a = req.query.a; N.find({}).then(function () { var a; if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) })": 1,
+		"var a = req.query.a; setTimeout(() => { var a; if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) }, 1)":         1,
+		"var a = req.query.a; N.find({}).then(function () { if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) })":        2,
+		"var a = req.query.a; N.find({}).then(function () { const f = () => a; var a; res.send('<b>' + a + req.query.t) })":           1,
+	} {
+		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`,
+			"server.js": "const express = require('express')\nconst mongoose = require('mongoose')\nconst app = express()\nconst N = mongoose.model('N', new mongoose.Schema({ t: String }))\napp.get('/x', (req, res) => { " + body + " })\n"}))
+		if len(uses) != 1 || len(uses[0].Dependencies) != sources {
+			t.Errorf("%s: want one output with %d sources; got %+v", body, sources, uses)
 		}
 	}
 }

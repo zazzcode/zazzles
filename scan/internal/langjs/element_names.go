@@ -3,6 +3,7 @@ package langjs
 import (
 	"maps"
 	"slices"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -172,8 +173,15 @@ func withLimit(v value, limit analysis.Gap) value {
 	return v
 }
 
-// loopLimits lists the limits that a loop left on a value. A record that takes the origins of
-// a stored or a sent value takes these too: the value that was not followed has no origin.
+// originsOf is what one value takes over from another that it can come from: the origins, and
+// the limits that stand for an origin that was not followed.
+func originsOf(v value) value { return value{deps: v.deps, gaps: loopLimits(v)} }
+
+// withoutOrigin reports a value that comes from nowhere outside, as far as the code was read.
+// A value with the limit of a loop is not one of them.
+func withoutOrigin(v value) bool { return len(v.deps) == 0 && len(loopLimits(v)) == 0 }
+
+// loopLimits lists the limits that a loop left on a value.
 func loopLimits(v value) (limits []analysis.Gap) {
 	for _, g := range v.gaps {
 		if g.Kind == loopValueGap {
@@ -285,4 +293,34 @@ func writtenNames(place *sitter.Node) (names []*sitter.Node) {
 		}
 	}
 	return names
+}
+
+// namedBefore reports whether the function of a declaration uses the declared name before it:
+// earlier in the text, or in the same loop, which runs again.
+func namedBefore(declaration, name *sitter.Node, src []byte) bool {
+	scope, from, to := enclosingFunction(declaration), name.StartByte(), name.StartByte()
+	for p := declaration.Parent(); p != nil && !sameNode(p, scope); p = p.Parent() {
+		switch p.Kind() {
+		case "for_statement", "for_in_statement", "while_statement", "do_statement":
+			to = p.EndByte()
+		case "program":
+			scope = p
+		}
+	}
+	var mentions func(n *sitter.Node) bool
+	mentions = func(n *sitter.Node) bool {
+		if n.StartByte() >= to {
+			return false
+		}
+		if (n.Kind() == "identifier" || strings.HasPrefix(n.Kind(), "shorthand_property_identifier")) && n.StartByte() != from && n.Utf8Text(src) == name.Utf8Text(src) {
+			return true
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if c := n.NamedChild(i); sameNode(enclosingFunction(c), enclosingFunction(name)) && mentions(c) {
+				return true
+			}
+		}
+		return false
+	}
+	return scope != nil && mentions(scope)
 }

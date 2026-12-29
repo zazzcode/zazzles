@@ -333,8 +333,10 @@ is what [the analyzer](#enforcement-by-an-analyzer) needs before it is turned on
 each row name in the package and lists every place. And where no fixture and no sample runs the
 code that a move replaces, a test that is green on the base pins that code first.
 
-The contract of each step is in [the table of contracts](#the-contracts-and-their-slices). T1-4 to T1-8 are outlines: each becomes a contract when
-its turn comes, with the count made again at its base. T1-9 to T1-11 are outlines whose order
+The contract of each step is in [the table of contracts](#the-contracts-and-their-slices).
+[Contract 29](29-python-path-calls.md) starts T1-5 with the directory and archive
+calls. Each remaining outline gets a fresh count at its base when its turn comes.
+T1-9 to T1-11 are outlines whose order
 the count of names decides.
 
 ### The answer for JavaScript and TypeScript
@@ -881,7 +883,8 @@ not used: the first plan gave them to outlines.
 | 23 | T2-1 · The checked rows of DOMPurify, the rewritten sentences and the download rule | — | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | 21, 24 | [The records that move](#what-a-change-needs-from-contract-09): the two of vuln-nextjs, and no other |
 | 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As its contract states | The approval of the plan and of its contract. For its names section only: the names test in its base | As its contract states |
 | 27 | [The analyzer for reader names](#enforcement-by-an-analyzer) | — | None yet | None yet | To estimate in its contract | The first moves of two or three languages, merged. Its contract, with the new module dependency | Its `analysistest` cases, and a clean run on each reader package that it is turned on for |
-| — | T2-6, the PHP rows; T1-4 to T1-11; T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
+| 29 | T1-5 · Python directory and archive calls | [29](29-python-path-calls.md) | `scan-declared-facts-29-python-path-calls` | `stage` | 11 | 20 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| — | T2-6, the PHP rows, T1-4, remaining T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
 

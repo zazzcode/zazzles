@@ -12,9 +12,9 @@ vulnerable or protected".
 [centralize first, tighten second](implementation-plan.md#the-approach-centralize-first-tighten-second).
 The first plan is in git at commit `e5306342e`. The new plan is written and not approved.
 The owner answered every open decision of the plan on 2026-12-28, and wants all of it worked on
-over the next days: "do cheap items first but we will do all". Contract 09 is written. Contract
-07 was written new and adopted, and is held since its second review: it is not built before the
-launch. The seven other contracts of the first plan are not in the tree. The contracts of the
+over the next days: "do cheap items first but we will do all". Contract 09 is written. The
+proof of where a PHP function name comes from is no part of this initiative any more: the owner
+moved it to a Feature issue. The eight other contracts of the first plan are not in the tree. The contracts of the
 first slices are being written. Nothing is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull
@@ -85,7 +85,8 @@ cheap trial of the changed request.
 - **The launch of version 1.0.0.** Nothing waits for it.
   [The order of work](implementation-plan.md#the-order-of-work): two cheap items first, then the
   first slice, then the next moves of track 1 and the items of track 2 as their trials justify
-  them. Contract 07 is [held](implementation-plan.md#contract-07-is-held) until after the launch.
+  them. The PHP builtin proof is [a Feature issue](implementation-plan.md#the-php-function-lookup-is-a-feature-issue)
+  of its own.
 - **A checked row with a proven origin may credit a protection**
   ([the rule](implementation-plan.md#the-rule-on-crediting); owner, 2026-12-28). No such row
   ships before the report says [what the Protected rests on](implementation-plan.md#what-a-protected-rests-on).
@@ -161,13 +162,15 @@ checked as right.
 | 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). The contract of 21 is being written |
 | 23 | The DOMPurify demonstration | Track 2. A trial comes first. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
 | 24 | What a Protected rests on: the saved reference on a record and the line of the report | Track 2. Required by the owner before the first checked crediting row. No contract is written |
-| 07 | [The origin proof for a PHP function name](07-php-builtin-proof.md) | Track 2. **Held on 2026-12-28** after its second review, and not built before the launch. [It reopens with a changed approach](implementation-plan.md#contract-07-is-held) |
 
 **Seven contracts of the first plan are not in the tree:** 01 the table and the lookup, 02 the
 standard and the list of known exceptions, 03 the saved fields, 04 to 06 the Twig path, and 08
 the PHP builtins as rows. They were written for the replaced design, and were removed so that a
 reviewer reads what is being built. Each can be read in git at `75f739b9a`, under
-`.zazz/specifications/initiatives/scan-declared-facts/`. The plan says
+`.zazz/specifications/initiatives/scan-declared-facts/`. **Contract 07, the proof for a PHP
+function name, is not in the tree either:** the owner moved its work to
+[a Feature issue](implementation-plan.md#the-php-function-lookup-is-a-feature-issue) on
+2026-12-28. Its last version is in git at `03968432d`. The plan says
 [what replaces each](implementation-plan.md#the-existing-contracts).
 
 ## Open decisions
@@ -190,7 +193,7 @@ equal output, and `DOMPurify.sanitize` from a row of a catalog for which the mod
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [07 — The origin proof for a PHP function name](07-php-builtin-proof.md) (a contract; written new and adopted on the same day, then held; not built) |
+| 2026-12-28 | Contract 07, the origin proof for a PHP function name (not in the tree; in git at `03968432d`; its work is a Feature issue) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; the second plan of the day, not approved) |
 | 2026-12-28 | Seven contracts of the first plan, 01 to 06 and 08 (not in the tree; in git at `75f739b9a`) |

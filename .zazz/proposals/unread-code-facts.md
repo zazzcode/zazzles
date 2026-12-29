@@ -747,7 +747,7 @@ the tree and can be read in git at `75f739b9a`. The second plan says
 | --- | --- | --- |
 | 1 | 01, 02 and 03, with PHP builtins as the first rows. 04 has the Twig rows and `composer.lock` | 01 to 03 superseded. 04 deferred |
 | 2, 3 | 05, 06 | Deferred |
-| 4 | 07, 08 | 07 held until after the launch. 08 waits for track 2 |
+| 4 | 07, 08 | 07 moved to a Feature issue on the PHP function lookup, and is in git at `03968432d`. 08 waits for it and for track 2 |
 | 5 | 10, 11 | Deferred |
 | 6 | 14, 15 | Deferred |
 | 7 | 16 | Deferred |

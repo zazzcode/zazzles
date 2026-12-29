@@ -549,8 +549,8 @@ column says how each number is known.
 | **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Not known. 29 Review records of vuln-nextjs and 11 of Juice Shop **name** such a call. That is no count of records that it blocks: by the reviewer's count, of 30 NoSQL records with such a gap 19 stopped at "Protection would rest on code the scanner did not follow itself" and 11 at a weak answer. A row removes neither by itself. The first is what the rule on crediting now allows for a checked row | The naming is measured on saved reports. What a row would do to a record was not tried | The trial of T2-1, contract 24, and the proof that a name is the builtin | New |
 | **T2-3** | The control helpers: `nodeControlHelperGaps` skips a gap for `JSON.parse`, `includes` and `indexOf`, which can lead to Protected for a Mongoose `findById` | Unknown. If it is real, it is a wrong Protected, which is worse than a Review | Read in code by a reviewer. **Not reproduced by a scan.** The first step is a fixture that reproduces it | T1-7 for the names | New |
 | **T2-4** | Hidden names in JavaScript ([#808](https://github.com/zazzcode/zazzles/issues/808)): six forms of a name that is bound again and still trusted | None known on a sample. It repairs wrong credits | Stated by the issue. No sample is known to have a case | T2-2 uses its proof | New |
-| **T2-5** | The origin proof for a PHP function name ([#809](https://github.com/zazzcode/zazzles/issues/809)): is this name PHP's own at this call? **Held, not before the launch** | It withdraws wrong credits. No Review record | The cases of the issue and of two reviews | Nothing from track 1, and not 09 | [07](07-php-builtin-proof.md), [held](#contract-07-is-held) after its second review. It reopens after the launch with a changed approach |
-| **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4, T2-5 | To write anew when it starts. The first plan's 08 is in git at `75f739b9a` |
+| **T2-5** | **Not in this plan.** The proof of where a PHP function name comes from ([#809](https://github.com/zazzcode/zazzles/issues/809)) follows the rework of the PHP reader's function lookup, which the owner moved to a Feature issue on 2026-12-28 | It withdraws wrong credits. No Review record | [Why](#the-php-function-lookup-is-a-feature-issue) | That issue | None here |
+| **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4. It waits for the Feature issue on the PHP function lookup and for #809, which is built after it | To write anew when it starts. The first plan's 08 is in git at `75f739b9a` |
 | **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [Deferred](#deferred). To write anew |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
@@ -599,38 +599,32 @@ reads what is being built. Each can be read in git at `75f739b9a`, under
 | 04, 05, 06 · The Twig path | `04-twig-lock-proof.md`, `05-twig-names-leave-the-reader.md`, `06-encore-rows.md` | Deferred | Nothing yet. If the Twig path reopens, its contracts are written anew from this plan |
 | 08 · The builtins of PHP that credit, as rows | `08-php-builtin-rows.md` | Waits for track 2: T2-6 | Written anew from this plan when it starts. T1-4 moves the 33 names first with no change of behavior, so the new contract only checks rows and repairs the two issues |
 
-Two contracts are in the tree.
+One contract of the first plan is in the tree.
 
 | Contract | State now |
 | --- | --- |
 | [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | **Stays.** Its pass rule D-5 is the only pass rule, and the owner approved its two parts. Three amendments are decided: the names page is produced from `TestReaderNames`; the decided share is reported first and a fourth gain is added; and its text follows this plan where it still describes the first one |
-| [07 · The origin proof for a PHP function name](07-php-builtin-proof.md) | **Held on 2026-12-28. Not built before the launch.** [Why](#contract-07-is-held) |
 
-### Contract 07 is held
+### The PHP function lookup is a Feature issue
 
-The lead decided it on 2026-12-28, and the owner confirms it.
+The proof of where a PHP function name comes from, the first plan's contract 07, is no deliverable
+of this initiative any more. The owner moved the work to a GitHub issue of the type Feature on
+2026-12-28 and removed it from this plan. The lead adds the issue number here.
 
-- **What happened.** The contract was written new on 2026-12-28 and the owner adopted it: "adopt
-  the fresh 07 and include it before launch". The second independent review of its corrected
-  prototype did not come back clean. Its two repairs of the function index remove records in
-  some forms, for example a path record after `use function file_get_contents;` and a real file
-  disclosure through `highlight_file`. Records appear at arms where a recorder writes only when
-  a value is not encoded. Right credits of an outer PHP function are lost when an inner hidden
-  name gains the blocker. Three statements in the questions for the owner are untrue.
-- **The stop rule applies.** This was the fourth review of this deliverable, over two contracts,
-  and each found one more form of the same problem
-  ([nothing fragile](../../../standards/design-principles.md#4-nothing-fragile)). The approach
-  changes. The forms are not repaired one by one.
-- **The owner's acceptance of its four questions** rested on a clean second review. That
-  condition is not met, so the questions are asked anew when the contract reopens.
-- **What holding it costs.** It changes no record on any of 26 real PHP trees, so it does not
-  move the published comparison. As written it can lose a record on a project that imports PHP
-  functions.
-- **How it reopens, after the launch.** The starting point is the variant that the reviewer
-  tried: only `builtinFunction` reads the two repairs, and the 13 older call sites keep today's
-  index. It gave no difference from the base in 48,400 programs. The routes for names that are
-  not listed, the contract's issue I-1, probably come first. Every class of records that moves
-  is listed for the owner before a build.
+**Why.** Four independent reviews of two contracts each found one more form in which a record was
+lost or a right credit was withdrawn. The cause is in the PHP reader itself: it looks a function
+up by its bare name, without PHP's rules for resolving a name in a namespace and through its
+imports. Every version of the contract ran into that routine. So the stop rule was applied
+([nothing fragile](../../../standards/design-principles.md#4-nothing-fragile)): the routine is
+reworked first, as work of its own, and it is larger than a change before the launch should be.
+
+**What waits for it.** [#809](https://github.com/zazzcode/zazzles/issues/809) is built after that
+issue. T2-6, the PHP builtins as checked rows, waits for both. T1-4 does not wait: it moves the
+names with no change of behavior.
+
+**Where the contract is.** It is not in the tree. Its last version is in git at `03968432d`, as
+`.zazz/specifications/initiatives/scan-declared-facts/07-php-builtin-proof.md`, with the record
+of its reviews.
 
 ## Deferred
 
@@ -881,14 +875,13 @@ sample is scanned and counted, and never cut.
 | N-6 · The records that were never sent to the model | Yes: they are an effort of their own beside this one: the owner created the worktree `scan-issues-350-429`. 2026-12-28 |
 | N-7 · The decisions of contract 09 | "yes, agree to all of these": both meanings of "false positive" are reported; a separate evaluator on Opus reads the keys; the list of judged scans with its ceiling: the baseline, a repeat of three samples for the noise, one small scan for each change of track 2 that moves records, and none for track 1; `input_helper_unresolved` joins the gap kinds of the census; the pass rule in two parts. 2026-12-28 |
 | N-8 and N-9 · The order, and the trial | "do cheap items first but we will do all, we have a couple of days and this will run over night". The six requests of the trial are approved. Track 1 does not wait for the launch. 2026-12-28 |
-| Contract 07 | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review. The review was not clean, so [the contract is held](#contract-07-is-held) and the questions are asked anew when it reopens |
+| The PHP builtin proof | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review, which was not met. Then, on 2026-12-28: the owner moved this work to [a Feature issue](#the-php-function-lookup-is-a-feature-issue) and removed it from this plan. The lead adds the issue number |
 | The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28 |
 
 ### Needed now
 
 Nothing is open today. The owner answered N-1 to N-9 on 2026-12-28. The next questions come
-with a contract: the open questions of contract 20, the confirmation that
-[contract 07 is held](#contract-07-is-held), and each [decision that waits for track 2](#waiting-for-track-2).
+with a contract: the open questions of contract 20, and each [decision that waits for track 2](#waiting-for-track-2).
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
 the spelling of a name said and one flag for the second list, so that all 28 names leave. No
@@ -919,7 +912,6 @@ Each is asked when its item starts, with the count that the baseline gives.
 | 22 | T1-3 · The output libraries and template engines of JavaScript | To write |
 | 24 | The saved reference on a record and the line of the report: what a Protected rests on | To write as a new, slim contract. Before the first checked crediting row |
 | 23 | T2-1 · The DOMPurify demonstration, the rewritten sentences and the download rule | To write, after its trial |
-| 07 | T2-5 | Held. Reopened after the launch with a changed approach |
 | — | T2-6, the PHP rows | To write anew from this plan when it starts |
 | — | T1-4 to T1-11, T2-2 to T2-4, T2-7, T2-8 | Outlines. Each needs the count at its base before it is a contract |
 
@@ -938,8 +930,8 @@ this will run over night".
 
 1. **The two cheap items, now:** the trial of T2-1 and the fixture that reproduces T2-3.
 2. **Contract 20, the first slice:** written, reviewed, then built.
-3. **Contract 07 is not in this order.** It is [held](#contract-07-is-held) until after the
-   launch.
+3. **The PHP builtin proof is not in this order.** It is
+   [a Feature issue](#the-php-function-lookup-is-a-feature-issue) of its own.
 4. **The next moves of track 1** in the order of [the roadmap](#track-1--the-roadmap): one
    reviewed pull request at a time, each with its proof that the output is byte-identical.
 5. **Items of track 2** as their trials justify them. The slim contract for what a Protected
@@ -963,7 +955,6 @@ comparison of two offline runs, which `TestCompareApplications` gives today.
   ([review before stacking](../../../standards/pr-process.md#review-before-stacking)).
 - **20 owns the shared types.** Later slices add tables and at most one method, and never change
   the meaning of `Get`.
-- **Contract 07 has no branch in this stack** while it is held.
 - **Backing out** a slice of track 1 is a revert of one pull request: the reader's own table
   comes back, and no saved output ever differed.
 
@@ -1115,7 +1106,7 @@ The first plan numbered 45 decisions. Their text is in git at `e5306342e`.
 | 6, 17 | Asked again with contract 24 |
 | 22, 45 | No longer needed: T1-4 moves the saved word as data, with equal output |
 | 23, 44 | Waiting for track 2, with T2-6 |
-| 24, 36, 37 | Replaced by the open questions of the rewritten 07, which are asked anew when it reopens |
+| 24, 36, 37 | No longer in this plan: they go with the Feature issue on the PHP function lookup |
 | 38 | Waiting for track 2: the meaning of the check of an encoding row |
 | 5, 7, 8, 9, 20 | Deferred with the Twig path |
 | 11 | Later, as before |

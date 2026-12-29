@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"path/filepath"
+	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -152,7 +153,7 @@ func (f *flow) templateCall(call, fn, args *sitter.Node) (value, bool) {
 			return f.readFileValue(call, args), true
 		}
 	}
-	if (library == "pug" || library == "ejs" || library == "handlebars") && (method == "compile" || method == "render") && args.NamedChildCount() > 0 {
+	if compiler, _ := analysispacks.NodePageCompilers.Get(library); slices.Contains(compiler.Methods, method) && args.NamedChildCount() > 0 {
 		v := f.eval(args.NamedChild(0))
 		v.outputHTML = true
 		v.outputContext = "template_code"

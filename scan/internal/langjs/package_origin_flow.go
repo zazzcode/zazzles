@@ -25,20 +25,9 @@ func (f *flow) storeSide(run func(child *flow)) {
 		return
 	}
 	f.helpers.sideWalks++
-	child := *f
-	child.report = nil
-	child.env = copyValues(f.env)
-	child.context = append([]analysis.Evidence{}, f.context...)
-	child.gaps = append([]analysis.Gap{}, f.gaps...)
-	child.uses, child.returns, child.heapWrites, child.conditions, child.witness, child.setterValue = nil, nil, nil, nil, nil, nil
-	child.facts = newInputFacts()
-	stack := map[string]bool{}
-	for key := range f.helpers.stack {
-		stack[key] = true
-	}
-	child.helpers = &helperExpansion{budget: 8, stack: stack, sideWalks: f.helpers.sideWalks, aliases: f.helpers.aliases, aliasWalk: f.helpers.aliasWalk}
+	child := f.sideCopy()
 	restore := f.set.sharedFlowState()
-	run(&child)
+	run(child)
 	restore()
 	f.helpers.sideWalks = child.helpers.sideWalks
 	for _, u := range child.uses {
@@ -53,6 +42,24 @@ func (f *flow) storeSide(run func(child *flow)) {
 			f.uses = append(f.uses, u)
 		}
 	}
+}
+
+// sideCopy is a copy of the flow whose records, limits and values stay its own. What it
+// stores in the shared set has to be undone with sharedFlowState.
+func (f *flow) sideCopy() *flow {
+	child := *f
+	child.report = nil
+	child.env = copyValues(f.env)
+	child.context = append([]analysis.Evidence{}, f.context...)
+	child.gaps = append([]analysis.Gap{}, f.gaps...)
+	child.uses, child.returns, child.heapWrites, child.conditions, child.witness, child.setterValue = nil, nil, nil, nil, nil, nil
+	child.facts = newInputFacts()
+	stack := map[string]bool{}
+	for key := range f.helpers.stack {
+		stack[key] = true
+	}
+	child.helpers = &helperExpansion{budget: 8, stack: stack, sideWalks: f.helpers.sideWalks, aliases: f.helpers.aliases, aliasWalk: f.helpers.aliasWalk}
+	return &child
 }
 
 // storeKinds are the candidate kinds of the database packages.

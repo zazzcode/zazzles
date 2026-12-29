@@ -96,6 +96,8 @@ type flow struct {
 	// conditions, when set, collects the modeled conditionals of a helper body so
 	// the helper keeps its precision policy for tests that may guard content.
 	conditions *[]modeledCondition
+	// sideRound marks a copy that reads a loop only for the values that a round leaves.
+	sideRound bool
 	// methodThis marks the flow of an entered object method, where this is the
 	// object it was called on and is not modeled.
 	methodThis bool
@@ -178,6 +180,14 @@ func (f *flow) statement(n *sitter.Node) bool {
 			if f.reactState(d, name) {
 				continue
 			}
+			if name.Kind() == "array_pattern" {
+				if f.serverReactState(d, name) {
+					f.eval(d.ChildByFieldName("value")) // the hook is still a call that receives the value
+				} else {
+					f.bindArray(name, d.ChildByFieldName("value"))
+				}
+				continue
+			}
 			v := f.eval(d.ChildByFieldName("value"))
 			if name.Kind() == "identifier" {
 				f.env[name.Utf8Text(f.module.src)] = f.transfer(v, "assignment", d)
@@ -229,9 +239,7 @@ func (f *flow) statement(n *sitter.Node) bool {
 							f.gaps = append(f.gaps, f.gap("unsupported_binding", "destructuring alias/default not modeled", binding))
 						}
 					}
-				} else if name.Kind() == "array_pattern" && !f.serverReactState(d, name) {
-					f.bindArrayPattern(name, d.ChildByFieldName("value"), v)
-				} else if !f.serverReactState(d, name) {
+				} else {
 					f.gaps = append(f.gaps, f.gap("unsupported_binding", "binding not modeled", d))
 				}
 			}
@@ -383,6 +391,7 @@ func (f *flow) branches(n *sitter.Node) {
 		f.eval(condition)
 	}
 	items := f.loopItems(n)
+	f.earlierRounds(n, items)
 	type exit struct {
 		env               map[string]value
 		branch            *analysis.Evidence

@@ -1,17 +1,21 @@
 package langjs
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 // elementHeader is the file around each route of this page: line one of a route body
-// is line 6.
+// is line 8.
 const elementHeader = `const express = require('express')
 const { exec } = require('child_process')
 const fs = require('fs')
 const ALL = ['a', 'b']
 const app = express()
+function hostsOf(r) { return r.query.hosts.split(',') }
+function fixedOf(r) { return ['a'] }
 `
 
 // reached lists the operations that a request value reaches, by the part of the family
@@ -62,6 +66,14 @@ func TestElementNames(t *testing.T) {
 		{"hole", "const [, b] = ['ok', req.query.x]; exec('ping ' + b)", command},
 		{"rest", "const [a, ...b] = req.query.x; exec('ping ' + b)", command},
 		{"default", "const [a = 'b'] = req.query.x; exec('ping ' + a)", command},
+		{"nested position", "const [a, [b, c]] = [req.query.x, ['ok', req.query.y]]; exec('ping ' + c)", command},
+		{"other nested position", "const [a, [b, c]] = [req.query.x, ['ok', req.query.y]]; exec('ping ' + b)", none},
+		{"list in parentheses", "const [a, b] = ([req.query.x, 'ok']); exec('ping ' + b)", none},
+		{"more names than values", "const [a, b] = [req.query.x]; exec('ping ' + b)", none},
+		{"default from the request", "const [a, b = req.query.x] = ['ok']; exec('ping ' + b)", command},
+		{"function in the head", "for (const h of hostsOf(req)) exec('ping ' + h)", command},
+		{"function in the head that gives constants", "for (const h of fixedOf(req)) exec('ping ' + h)", none},
+		{"function at a position", "const [a, b] = ['ok', hostsOf(req)]; exec('ping ' + b)", command},
 		{"pattern that hides", "const h = req.query.h; { const [h] = ['a']; exec('ping ' + h) }", none},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -88,4 +100,64 @@ func TestLoopHeadRecordsNothingNew(t *testing.T) {
 	if got := reached(t, source); got != "" {
 		t.Errorf("a call in the head of a loop has the records %q", got)
 	}
+}
+
+// TestElementNamesProtection: a page is protected only when every value that reaches it is
+// encoded, whichever name, position or round of a loop it comes from.
+func TestElementNamesProtection(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		protected  bool
+	}{
+		{"every element encoded", "let o = ''; for (const n of req.query.l) { o += '<b>' + esc(n) } res.send(o)", true},
+		{"one position not encoded", "const [a, b] = [esc(req.query.a), nameOf(req)]; res.send('<b>' + a + b)", false},
+		{"every position encoded", "const [a, b] = [esc(req.query.a), esc(nameOf(req))]; res.send('<b>' + a + b)", true},
+		{"earlier round", "let o = '', last = ''; for (const n of req.query.l) { o += '<b>' + last + esc(n); last = n } res.send(o)", false},
+		{"earlier round by index", "let o = '', last = ''; const l = req.query.l; for (let i = 0; i < l.length; i++) { o += '<b>' + last + esc(l[i]); last = l[i] } res.send(o)", false},
+		{"two rounds earlier", "let o = '', a = '', b = ''; for (const n of req.query.l) { o += '<b>' + a + esc(n); a = b; b = n } res.send(o)", false},
+		{"earlier round encoded", "let o = '', last = ''; for (const n of req.query.l) { o += '<b>' + last + esc(n); last = esc(n) } res.send(o)", true},
+		{"separator", "let o = '', sep = ''; for (const n of req.query.l) { o += sep + esc(n); sep = ', ' } res.send('<b>' + o)", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3"}}`, "server.js": "const express = require('express')\nconst esc = require('escape-html')\nconst app = express()\nfunction nameOf(r) { return r.query.n }\napp.get('/x', (req, res) => {\n" + tc.body + "\n})\n"})
+			uses := xssUses(r)
+			if len(uses) != 1 || (uses[0].XSS.Protection == "sanitized" || uses[0].XSS.Protection == "encoded") != tc.protected {
+				t.Fatalf("want protected=%v; got %+v", tc.protected, uses)
+			}
+		})
+	}
+}
+
+// TestElementNamesWork: patterns and loops inside each other do not multiply the work.
+func TestElementNamesWork(t *testing.T) {
+	skipUnderRace(t)
+	const depth = 16
+	pattern := strings.Repeat("[a, ", depth) + "z" + strings.Repeat("]", depth) + " = " + strings.Repeat("[req.query.a, ", depth) + "'x'" + strings.Repeat("]", depth)
+	loops := "let last = ''; let v0 = req.query.l; "
+	for i := range depth {
+		loops += fmt.Sprintf("for (const v%d of v%d) { exec('p ' + last); last = v%[1]d; ", i+1, i)
+	}
+	start := time.Now()
+	reached(t, elementHeader+"app.get('/x', (req, res) => {\nconst "+pattern+"\n"+loops+strings.Repeat("}", depth)+"\n})\n")
+	if took := time.Since(start); took > 20*time.Second {
+		t.Errorf("the scan took %s", took)
+	}
+}
+
+// TestStateHookStaysCall: the call that gives a pattern of React state its value is still
+// a call that receives the request value.
+func TestStateHookStaysCall(t *testing.T) {
+	r := analyzeFiles(t, map[string]string{
+		"package.json":  `{"dependencies":{"next":"14.2.0","react":"18.3.0"}}`,
+		"pages/note.js": "import { useState } from 'react'\nexport default function Note({ text }) {\n  const [draft, setDraft] = useState(text)\n  return <div><i>{draft}</i><p dangerouslySetInnerHTML={{ __html: text }} /></div>\n}\nexport function getServerSideProps({ query }) {\n  return { props: { text: query.text } }\n}\n",
+	})
+	for _, u := range r.Uses {
+		if u.Kind == "input_validation_candidate" {
+			if !gapKind(u.Gaps, "input_validation_unresolved") {
+				t.Errorf("the hook is no call that receives the value: %+v", u.Gaps)
+			}
+			return
+		}
+	}
+	t.Fatal("no input validation record")
 }

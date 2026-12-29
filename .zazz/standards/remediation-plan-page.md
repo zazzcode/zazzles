@@ -66,7 +66,7 @@ trade by merging the pull request or by closing it without a merge. The page MUS
 "Decision required" marks a step with a trade that a normal update does not have: a forced version or a
 change of the runtime. It MUST open and show:
 
-1. The trade, in plain words. A term such as "forced version" is explained where it is used.
+1. The trade, in plain words and at most three short sentences. A term such as "forced version" is explained by them.
 2. What follows from a merge.
 3. What follows from closing it: what stays open, and which later pull requests must be closed with it.
 

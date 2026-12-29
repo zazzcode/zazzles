@@ -85,7 +85,8 @@ type PackageFacts struct {
 	Releases   map[string]ReleaseFacts
 }
 
-// ReleaseFacts is one release's runtime requirement, deprecation and publish time.
+// ReleaseFacts is one release's runtime requirement, deprecation and publish time. Engines is empty
+// for a release that states no requirement, and nil when it was not read.
 type ReleaseFacts struct {
 	Engines    map[string]string
 	Deprecated *bool

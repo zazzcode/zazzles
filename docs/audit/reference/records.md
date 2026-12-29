@@ -31,7 +31,7 @@ counts its advisories instead ([what is open](../guides/results.md#what-was-foun
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `support`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `fallback`, `fallback_eol`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
-| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
+| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id`, `releases` |
 | `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `controllers_more`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more`, `members` |
 
 No ID holds a version. Check `kind` before reading action or ordering fields.
@@ -43,6 +43,11 @@ Any kind can also carry `advisories`, `notes` and `ecosystem_detail`.
 | `dependency`, `runtime`, `set` | `order`, `action`, `standalone_clears`, `clears`, `leaves`, `open_after` and `basis`, plus the kind-specific fields above |
 | `package` | `action`, `clears`, `basis` and `package` |
 | `residual-group` | Only `group`. These records describe copies left open and have no action or position in the plan. |
+
+`package.releases` says what each different target release needs of the runtime. An entry has
+`version`, `runtime` (the requirement by runtime name, left out when the release states none) and
+`runtime_status`, with the words of `target.runtime_status`: `met_by_current`, `needs_recommended`,
+`exceeds_recommended` or `unknown`. A release whose requirement Audit did not read has no entry.
 
 Action records can also include `other_members` when a workspace selection applies.
 
@@ -77,7 +82,7 @@ the end of a list. The order depends on the record kind.
 | Kind | Order of cuts |
 |---|---|
 | `dependency` | `ecosystem_detail.vendored_owners`, `residual[].packages`, `residual[].refs`, `leaves.refs`, `joint_clears.refs`, then `clears.refs`. For residual packages and references, start with the longest list. Fold the last residual entry into `other` as for the eight-entry cap. Once folded, trim `usage.mentions`, then the last `usage.surfaces[*].where` location on the last surface in `Used` order. |
-| `package` | `clears.refs`, `ecosystem_detail.locations`, `package.controllers`, then `package.moves` |
+| `package` | `package.releases` as a whole and without a count, then `clears.refs`, `ecosystem_detail.locations`, `package.controllers`, then `package.moves` |
 | `set` | `clears.refs`, then `set.members` |
 | `runtime` | `runtime.impact` |
 | `residual-group` | `group.packages`, then `group.controllers` |

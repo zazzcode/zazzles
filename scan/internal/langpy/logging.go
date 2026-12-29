@@ -214,38 +214,113 @@ func pyWholePart(d pythonDep) string {
 
 // pyStep is one step on the way of a value in which the code takes something out of
 // something else: by an "attribute", by a "key", also with get, by a "call" that is not
-// read, or one "item" of several.
-type pyStep struct{ by, name string }
+// read, or one "item" of several. The way has it at the place at.
+type pyStep struct {
+	by, name string
+	at       int
+}
 
-// steps returns the steps of a value in their order. The source is the first one when it
-// is more than a name, as self.headers is.
-func (s *pythonSet) steps(d pythonDep) []pyStep {
+// steps returns the way of a value and the steps on it, in their order. The source is the
+// first step when it is more than a name, as self.headers is.
+func (s *pythonSet) steps(d pythonDep) ([]analysis.Evidence, []pyStep) {
 	var out []pyStep
-	for i, e := range append([]analysis.Evidence{d.dep.Source}, d.dep.Transfers...) {
+	way := append([]analysis.Evidence{d.dep.Source}, d.dep.Transfers...)
+	for i, e := range way {
 		switch {
 		case i > 1 && e.Kind == "field_projection" && e.Kind == d.dep.Transfers[i-2].Kind && e.Span == d.dep.Transfers[i-2].Span:
 			out[len(out)-1].name = e.Text // the field that the step before it selects
 		case i == 0 || e.Kind == "field_projection":
-			m := s.modules[e.Span.File]
-			if m == nil {
-				return nil
-			}
-			n := parse.NodeAt(m.tree.RootNode(), e.Span.StartByte, e.Span.EndByte)
+			m, n := s.nodeOf(e)
 			switch {
 			case n == nil:
-				return nil
+				return nil, nil
 			case n.Kind() == "attribute":
-				out = append(out, pyStep{"attribute", pyText(m, n.ChildByFieldName("attribute"))})
-			case n.Kind() == "subscript", n.Kind() == "call" && pyText(m, pyField(n.ChildByFieldName("function"), "attribute")) == "get":
-				out = append(out, pyStep{by: "key"})
+				out = append(out, pyStep{"attribute", pyText(m, n.ChildByFieldName("attribute")), i})
+			case n.Kind() == "subscript":
+				key, _ := pyLiteral(m, n.ChildByFieldName("subscript"))
+				out = append(out, pyStep{"key", key, i})
+			case n.Kind() == "call" && pyText(m, pyField(n.ChildByFieldName("function"), "attribute")) == "get":
+				key := ""
+				if args := pyArgs(n); len(args) > 0 {
+					key, _ = pyLiteral(m, args[0])
+				}
+				out = append(out, pyStep{"key", key, i})
 			case i > 0 || n.Kind() == "call": // a parameter is a source without a step
-				out = append(out, pyStep{by: "call"})
+				out = append(out, pyStep{by: "call", at: i})
 			}
 		case e.Kind == "loop_item" || e.Kind == "tuple_unpack":
-			out = append(out, pyStep{by: "item"})
+			out = append(out, pyStep{by: "item", at: i})
 		}
 	}
-	return out
+	return way, out
+}
+
+func (s *pythonSet) nodeOf(e analysis.Evidence) (*pythonModule, *sitter.Node) {
+	m := s.modules[e.Span.File]
+	if m == nil {
+		return nil, nil
+	}
+	return m, parse.NodeAt(m.tree.RootNode(), e.Span.StartByte, e.Span.EndByte)
+}
+
+// pyHandsOn are the expressions that give one of their values on as it is. The value on
+// which a method is called, and the one from which an item is taken, are under the last three.
+var pyHandsOn = map[string]bool{"parenthesized_expression": true, "boolean_operator": true, "conditional_expression": true, "await": true,
+	"assignment": true, "keyword_argument": true, "pair": true, "attribute": true, "call": true, "subscript": true}
+
+// handedOn reports whether the code gives a value on alone from one place of its way to the
+// next, and in how many dictionaries it puts the value there. A tuple, a list, a longer text
+// or a call that is not read can hold other values beside it, so any other form is not alone.
+// When the next place reads a key by its name, the way goes up to the value of that key.
+func (s *pythonSet) handedOn(e, next analysis.Evidence, key string) (dictionaries int, alone bool) {
+	switch e.Kind {
+	case "tuple_unpack", "loop_item", "argument_to_parameter", "closure_capture":
+		return 0, key == "" // the value has a name, and the next place reads it
+	}
+	m, n := s.nodeOf(e)
+	for n != nil && (e.Span.File != next.Span.File || int(n.StartByte()) != next.Span.StartByte || int(n.EndByte()) != next.Span.EndByte) {
+		if n = n.Parent(); n == nil {
+			break
+		}
+		if n.Kind() == "pair" && key != "" {
+			if name, _ := pyLiteral(m, n.ChildByFieldName("key")); name == key {
+				return dictionaries, true
+			}
+		}
+		switch kind := n.Kind(); {
+		case kind == "dictionary":
+			dictionaries++
+		case kind == "argument_list":
+			return dictionaries, key == "" && (next.Kind == "argument_to_parameter" || next.Kind == "string_conversion")
+		case !pyHandsOn[kind]:
+			return dictionaries, key == "" && (strings.HasSuffix(kind, "_statement") || next.Kind == "loop_item" && kind == "for_in_clause")
+		}
+	}
+	return dictionaries, n != nil && key == ""
+}
+
+// partsOnly reports whether each step after the first takes a part of the value that the
+// first one selects. A step into something that the code built around the value can take what
+// stands beside it. Only the named key of a dictionary is known to give the value back.
+func (s *pythonSet) partsOnly(way []analysis.Evidence, steps []pyStep) bool {
+	dictionaries := 0
+	for i, step := range steps[1:] {
+		for at := steps[i].at + 1; at <= step.at; at++ {
+			key := ""
+			if at == step.at {
+				key = step.name
+			}
+			more, alone := s.handedOn(way[at-1], way[at], key)
+			if !alone {
+				return false
+			}
+			dictionaries += more
+		}
+		if step.by == "attribute" || step.by == "call" || step.name == "" && dictionaries > 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // headerField reports the content of a field that is read from the headers of a value from
@@ -253,17 +328,18 @@ func (s *pythonSet) steps(d pythonDep) []pyStep {
 // lead to the headers, and none before them names another part, so the headers of
 // message.data, of message.json() and of event['request'] are not known to be those of
 // HTTP. The next step selects the field. A part of the field, such as a word or a slice, is
-// content too; an attribute or a call that takes something from it is not read.
+// content too; an attribute or a call that takes something from it is not read, and an item
+// of a tuple or list that the code puts the field into can be another value.
 // What the code did to the object before is not read either: a field that it set to
 // another value first is reported like any other.
 func (f *pythonFlow) headerField(d pythonDep) bool {
-	steps := f.set.steps(d)
+	way, steps := f.set.steps(d)
 	at := slices.IndexFunc(steps, func(s pyStep) bool {
 		return s.by != "attribute" || pyWholeRequestPart[strings.ToLower(s.name)] != ""
 	})
 	return at >= 0 && at+1 < len(steps) && steps[at].by == "attribute" && strings.EqualFold(steps[at].name, "headers") &&
 		steps[at+1].by != "call" && steps[at+1].name == d.key &&
-		!slices.ContainsFunc(steps[at+2:], func(s pyStep) bool { return s.by == "attribute" || s.by == "call" })
+		f.set.partsOnly(way, steps[at+1:])
 }
 
 // logContainer names the part of a request that a logged value comes from with

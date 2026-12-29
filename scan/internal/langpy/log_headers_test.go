@@ -59,6 +59,15 @@ func TestPythonCredentialHeaderOfAnUnknownObject(t *testing.T) {
 		"first letters, by format": "log.info(f\"{parcel.headers['Authorization']:.4}\")",
 		"first letters, by log":    "log.info('%.4s', parcel.headers['Authorization'])",
 		"rest, by slice":           "log.info(parcel.headers['Authorization'][7:])",
+		"part, through names":      "found = parcel.headers['Authorization']\nwords = found.strip().split(' ')\nrest = words[1]\nlog.info(rest[:4])",
+		"part, or empty":           "log.info((parcel.headers.get('Authorization') or '')[7:])",
+		"part, on a condition":     "found = parcel.headers['Authorization'] if other else ''\nlog.info(found[:4])",
+		"part, as text":            "log.info(str(parcel.headers['Authorization'])[:4])",
+		"each part, by one line":   "[log.info(word) for word in parcel.headers['Authorization'].split(' ')]",
+		"named key":                "kept = {'who': parcel.owner, 'key': parcel.headers['Authorization']}\nlog.info(kept['key'])",
+		"part of a named key":      "kept = {'key': parcel.headers['Authorization'].split(' ')}\nlog.info(kept['key'][1])",
+		"named key in a named key": "kept = {'in': {'who': parcel.owner, 'key': parcel.headers['Authorization']}}\nlog.info(kept['in']['key'][:4])",
+		"whole list":               "log.info([parcel.owner, parcel.headers['Authorization']])",
 
 		// What the code did to the object before is not read, in whatever form it stands.
 		"set before, by key":         "parcel.headers['Authorization'] = '***'\nlog.info(parcel.headers['Authorization'])",
@@ -91,6 +100,7 @@ func TestPythonCredentialHeaderOfAnUnknownObject(t *testing.T) {
 // The object of a class from a package offers the headers as self.request.headers or, as the
 // server of the language does, as self.headers. The headers can also go to a function.
 func TestPythonCredentialHeaderOfTheOwnObject(t *testing.T) {
+	// The name form makes the reader look at the function, as in headerLogs.
 	const method = "class Trace(Hook):\n    def enter(self, parcel):\n        "
 	for name, tt := range map[string]struct {
 		source string
@@ -99,6 +109,12 @@ func TestPythonCredentialHeaderOfTheOwnObject(t *testing.T) {
 		"request of the object":    {method + "log.info(self.request.headers.get('Authorization'))\n", true},
 		"headers of the object":    {method + "log.info(self.headers['Authorization'])\n", true},
 		"handed to a function":     {"def note(kept):\n    log.info(kept.headers['Authorization'])\n" + method + "note(parcel)\n", true},
+		"part from a function":     {"def cut(kept):\n    return kept.headers['Authorization'].split(' ')\n" + method + "form = parcel\n        kind, rest = cut(parcel)\n        log.info(rest)\n", true},
+		"part in a function":       {"def note(form):\n    log.info(form[:4])\n" + method + "note(parcel.headers['Authorization'])\n", true},
+		"named key in a function":  {"def note(form):\n    log.info(form['key'])\n" + method + "note({'key': parcel.headers['Authorization']})\n", true},
+		"control: function of two": {"def cut(kept):\n    return kept.owner, kept.headers['Authorization']\n" + method + "form = parcel\n        who, key = cut(parcel)\n        log.info(who)\n", false},
+		"control: two by a name":   {"def cut(kept):\n    both = [kept.owner, kept.headers['Authorization']]\n    return both\n" + method + "form = parcel\n        log.info(cut(parcel)[0])\n", false},
+		"control: two handed on":   {"def note(form):\n    log.info(form[0])\n" + method + "note((parcel.owner, parcel.headers['Authorization']))\n", false},
 		"control: called body":     {method + "log.info(self.json().headers['Authorization'])\n", false},
 		"control: name of a type":  {"import kit\nclass Trace(Hook):\n    def enter(self, parcel: kit.headers):\n        log.info(parcel['Authorization'])\n", false},
 		"control: name of default": {"import kit\nclass Trace(Hook):\n    def enter(self, parcel=kit.headers):\n        log.info(parcel['Authorization'])\n", false},
@@ -150,7 +166,33 @@ func TestPythonHeaderControls(t *testing.T) {
 		"unknown read of the headers":   {"log.info(parcel.headers.has('Authorization'))", hint},
 		"unknown call on the field":     {"log.info(parcel.headers['Authorization'].redacted())", hint},
 		"unknown call on a part":        {"log.info(parcel.headers['Authorization'].split(' ')[1].redacted())", hint},
-		"object that the code makes":    {"import kit\nreply = kit.Reply()\nreply.headers['Authorization'] = 'none'\nlog.info(reply.headers['Authorization'])", ""},
+
+		// An item of what the code builds around the header can be the value beside it.
+		"beside, unpacked":               {"who, key = parcel.owner, parcel.headers['Authorization']\nlog.info(who)", hint},
+		"beside another header":          {"agent, key = parcel.headers.get('User-Agent'), parcel.headers.get('Authorization')\nlog.info(agent)", hint},
+		"beside, unpacked by a name":     {"both = (parcel.owner, parcel.headers['Authorization'])\nwho, key = both\nlog.info(who)", hint},
+		"beside, with the rest":          {"who, *more = parcel.owner, parcel.headers['Authorization']\nlog.info(who)", hint},
+		"beside, by index":               {"both = (parcel.owner, parcel.headers['Authorization'])\nlog.info(both[0])", hint},
+		"beside, by index of a list":     {"log.info([parcel.owner, parcel.headers['Authorization']][0])", hint},
+		"beside, by slice":               {"log.info([parcel.owner, parcel.headers['Authorization']][:1])", hint},
+		"beside, nested":                 {"both = (parcel.kind, (parcel.owner, parcel.headers['Authorization']))\nlog.info(both[1][0])", hint},
+		"beside the words":               {"both = [parcel.owner, parcel.headers['Authorization'].split(' ')]\nlog.info(both[0])", hint},
+		"beside, in a loop":              {"for one in (parcel.owner, parcel.headers['Authorization']):\n    log.info(one)", hint},
+		"beside, pairs in a loop":        {"for who, key in [(parcel.owner, parcel.headers['Authorization'])]:\n    log.info(who)", hint},
+		"beside, by an unknown key":      {"kept = {'who': parcel.owner, 'key': parcel.headers['Authorization']}\nlog.info(kept[other])", hint},
+		"beside, in a named key":         {"kept = {'both': (parcel.owner, parcel.headers['Authorization'])}\nlog.info(kept['both'][0])", hint},
+		"beside, unknown key in a named": {"kept = {'in': {'who': parcel.owner, 'key': parcel.headers['Authorization']}}\nlog.info(kept['in'][other])", hint},
+		"beside, added":                  {"both = [parcel.owner]\nboth.append(parcel.headers['Authorization'])\nlog.info(both[0])", hint},
+		"beside, on a condition":         {"both = (parcel.owner, parcel.headers['Authorization']) if other else ('', '')\nlog.info(both[0])", hint},
+		"beside, one for each word":      {"log.info([parcel.owner for word in parcel.headers['Authorization'].split(' ')][0])", hint},
+		"beside, in a text":              {"line = f\"{parcel.owner} {parcel.headers['Authorization']}\"\nwho, key = line.split(' ', 1)\nlog.info(who)", hint},
+		"beside, in a sum":               {"line = parcel.owner + ' ' + parcel.headers['Authorization']\nlog.info(line[:4])", hint},
+		"beside, in a joined text":       {"line = ' '.join([parcel.owner, parcel.headers['Authorization']])\nlog.info(line.split(' ')[0])", hint},
+		// Which item it is stays open in the same way when it is the header itself.
+		"the header beside, unpacked": {"who, key = parcel.owner, parcel.headers['Authorization']\nlog.info(key)", hint},
+		"the header beside, by index": {"both = (parcel.owner, parcel.headers['Authorization'])\nlog.info(both[1])", hint},
+
+		"object that the code makes": {"import kit\nreply = kit.Reply()\nreply.headers['Authorization'] = 'none'\nlog.info(reply.headers['Authorization'])", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, place := range []string{"function that nobody calls", "route known by its form"} {

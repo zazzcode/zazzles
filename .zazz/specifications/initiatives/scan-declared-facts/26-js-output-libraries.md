@@ -1739,11 +1739,11 @@ nothing. `<base>` is the tip from which the branch was made.
    that left, the search, the benchmarks, the scan time with `scan-head`, the cases of criterion 8.
 7. **The documents.** Update the state in `index.md`, in the plan and in the root index, with what
    [section 10](#10-open-questions) asks of the plan, and the change log of this page with every number that the
-   build found different. In [the plan's list of track 2](implementation-plan.md#the-ordered-list) add item **T2-13**:
+   build found different. In [the plan's list of track 2](implementation-plan.md#the-ordered-list) add item **T2-14**:
    "Wrong facts of the JavaScript reader that contract 26 kept", with the five readings of the first group of OQ-3,
    the records that it can decide "Not known. Each can give a wrong Protected today", the evidence "Run by the
    writer and the reviewer of contract 26", "An issue for each" as what it needs, and "Outline" as its contract. Add
-   the five readings of the second group to item T2-12. T2-13 can move a record, so the sentence of the plan that
+   the five readings of the second group to item T2-12. T2-14 can move a record, so the sentence of the plan that
    counts the changes that can each need a judged scan gains it, and its number goes from nine to ten. Run `mdlint` and `docguard`. Commit:
    `[DOC] Record contract 26 as built in the plan and the indexes`.
 8. **The draft pull request** against `<base>`'s branch, with the body of
@@ -1784,7 +1784,7 @@ confirms or changes each in the review of the pull request.
   [D-7](#d-7--the-names-test-and-the-name-of-a-package), and each makes the test see less.
 - **OQ-3 · The odd readings that this slice keeps.** Ten were found, by the writer and by the reviewer of this page,
   each shown by a program (*prototype*). Track 1 repairs none: the first test pins each as it is.
-  **Recommended:** the five that can give a wrong Protected today become item T2-13 of
+  **Recommended:** the five that can give a wrong Protected today become item T2-14 of
   [the plan's list of track 2](implementation-plan.md#the-ordered-list), and the five that cannot join item T2-12, so
   that all outlive the slice. The owner says whether a reading of the first group is an issue of its own, as the
   wrong facts of T2-11 are. The answer changes nothing in this build.
@@ -2001,3 +2001,28 @@ reports would have passed.
   the same 7 words, the same 13 lines and the same 32 and 16 lines of the search.
 
 **Verification Impact.** None. The first test and its golden file are the bytes that this page gives.
+
+### 2026-12-29 — Review pass 1 of the pull request
+
+**Source.** [Review pass 1 of #931](https://github.com/zazzcode/zazzles/pull/931#issuecomment-8178976182) (Opus),
+P1-Standards-1, P1-Standards-2 and P1-Spec-1. It found no difference of behavior.
+
+**Changed Sections.** [2](#2-invariants), [3](#3-scope), [D-2](#d-2--the-test-that-is-green-on-the-base-first),
+[D-5](#d-5--the-rows), [5](#5-agent-implementation-rules), criteria 2, 13 and 14 of [6](#6-acceptance-criteria),
+[7](#7-test-strategy), [8](#8-execution-sequence) and [10](#10-open-questions).
+
+**Rationale.** The first test took about a quarter of the time of `langjs` under the race detector, and the next slice
+of this size would not fit in the time that CI allows. Comments of the rows file said less than the reader accepts.
+
+**Summary.**
+
+- P1-Standards-1, **an exception to invariant 7, decided by the lead** under the owner's delegation of 2026-12-29: the
+  first test calls `skipUnderRace` first. The reader starts no goroutine, so the race detector finds nothing there, and
+  the proof is the comparison of the output, which is the same without it. CI runs the test in the job `test (scan)`, in
+  the step without the race detector. `TestNodeModuleCallShapes` of the second slice gets the same line. The helper gives
+  both reasons for a skip. Both golden files are the bytes of the commits that added them.
+- P1-Standards-2: the comments of `Itself` say which imports the reader accepts. The two comments of `Methods` had the
+  same gap, by readings 2 and 4 of section 10, and are corrected too. No row and no reader line changed.
+- P1-Spec-1: the item of the five readings is T2-14. T2-13 is an item of the pull request of contract 25.
+
+**Verification Impact.** The first test runs without `-race` only. If the reader ever starts a goroutine, the line goes.

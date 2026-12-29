@@ -1,7 +1,7 @@
 # Audit remediation planner 04 — The proposed text of the Agent's cards
 
 [Specification 04](04-agent-reads-the-record.md) · [Initiative](index.md) · 2026-12-29 · By the author of 04 (model: Opus),
-repaired after review passes 1 and 2 by two fixers (model: Opus)
+repaired after review passes 1 to 3 by three fixers (model: Opus)
 
 **Proposed, and not approved. No file under `agent/` was changed.** The build of 04 puts these texts into the cards after the
 owner approved them, word for word. A text that is not approved stops the build
@@ -13,8 +13,8 @@ cards. 43 passages in eleven cards. **Two passages have two proposed texts,** on
 J](04-agent-reads-the-record.md#decision-j-how-many-drafts-for-forced-versions). The owner's answer picks one, and nothing
 else in the cards depends on it.
 
-**Read [passage 5 of `stack.md`](#stackmd-5-what-a-draft-stands-on) first.** It is the only text that says what a draft stands
-on. 16 other passages point to it, and five more only lose a sentence of that kind (`dependencies.md` 4, `stack.md` 3 and 6,
+**Read [passage 5 of `stack.md`](#stackmd-5-what-a-draft-stands-on) first.** It is the only text that says what a dependency
+draft of the plan stands on. 16 other passages point to it, and five more only lose a sentence of that kind (`dependencies.md` 4, `stack.md` 3 and 6,
 `runtimes.md` 1 and 2).
 
 | Card, under `agent/assets/remediate/` | Passages |
@@ -302,8 +302,14 @@ removals come first. The unit `tests` never has steps: it is the place of the [w
 - **With a held step, hold only what needs it:** the steps that name it in `needs`, directly or through
   others. With a runtime raise that failed, hold the steps whose `runtime.state` is `needed`, and what
   needs them. Go on with everything else, also with units that the plan puts above the failed one.
-- **When a step turns out to need the new runtime** and the plan does not say so, do not move its draft.
-  Hold it in the same way, and list the step, the runtime and what failed on the old one.
+  `needs` has only what Audit knows. So try each step that stood above the held one again on its new base,
+  above all one whose `open` has `judged_with_whole_plan`. If that trial fails, the point above holds for it too.
+- **A step that turns out to need the new runtime,** although the plan does not say so, has failed its
+  trial on the old one. The same ways on come first: another class or target can run on the old runtime and
+  clear the finding too. Only then hold it. Do not move its draft, and list the step, the runtime and what
+  failed on the old one.
+- **A package without which the raise itself does not build or run** is no such step. The raise's draft
+  takes it in, with the steps that it needs.
 
 Apply the steps of a unit in their order, and steps that need each other together. Run a
 step's commands in order from the project's folder (`dir`), relative to the repository
@@ -315,7 +321,9 @@ without a command, or hold the step. Use each kind this way:
 ```
 
 **Why:** The record's units are the drafts. `runtime_layer` still says whether to raise a runtime, because a project
-without a finding has no unit (D-6 of the specification). A failure holds only what needs the failed work. A step's
+without a finding has no unit (D-6 of the specification). A failure holds only what needs the failed work, and a trial
+finds a need that the record does not name. Whether a step that needs the new runtime is held or planned again is [open
+question 6](04-agent-reads-the-record.md#hold-or-plan-again-open-question-6). A step's
 commands run in the project's folder, because the record has no `cwd` (D-5).
 
 ### dependencies.md 9: Apply a plan row: packages without a step, and changed declarations
@@ -663,11 +671,12 @@ in `remediation_plan` too. A package with an `unknown` assessment, such as
   read: then every step is `dependent`.
 - A step whose `runtime.state` is `not_verified` stays in its unit. Its `open` says why nobody
   knows whether today's runtime is enough. Measure the runtime, then try the step on it. If
-  the step needs the newer runtime, [hold it](dependencies.md#apply-a-plan-row).
+  the step needs the newer runtime, [the plan card](dependencies.md#apply-a-plan-row) says what to try before you hold it.
 ```
 
 **Why:** `layer` is no longer a field of the output, and a guidance test pins the word. `dependent` and `independent`
-stand in other cards and keep their meaning. A step that needs a newer runtime than the plan says is held and not moved.
+stand in other cards and keep their meaning. What to do with a step that needs a newer runtime than the plan says stands in
+one card.
 
 ### recommendations.md 7: New section, before "Check the evaluated runtime"
 
@@ -691,7 +700,7 @@ Always plan from the record that the tool returns.
 | `saved` is `proven` or `absent` | Go on |
 | `saved` is `not_proven`, with a `notice` | Go on. Write the notice in the work record: the owner's page can show another plan than yours |
 | `plan_record_mismatch`, `plan_record_invalid` or `plan_record_missing` | The bundle is refused. Capture again into a new folder. If the new one is refused too, record a capability hold with the message |
-| `no_ordered_plan:REASON` | Hold the upgrades of this project and name it with `no_plan.look` under "Not fixed, and why". Build no order from other files. Go on with the other projects |
+| `no_ordered_plan:REASON` | Hold the package upgrades of this project and name it with `no_plan.look` under "Not fixed, and why". Build no order from other files. Its tests, the removal of unused packages and its runtime go on, and so do the other projects |
 | `no_plan` with `nothing_affected` | Nothing to upgrade |
 | `no_plan` with `no_step_found` | Affected packages remain, and no step repairs them. Read them as below |
 | `no_plan` with `pins_without_order` | Use the `groups`, as above |
@@ -838,43 +847,38 @@ projects of one repository can both have a unit `common`. A later run can match 
 ```text
 ### What a draft stands on
 
-Only this section says what a draft stands on. Every other card points here. The base is the commit of
-step 0, or the one with a first lockfile. On it stand the tests and removals drafts, each on the one
-before: the [working tests](tests.md), then the [removal of unused packages](dependencies.md#find-out-whether-anything-uses-a-package).
-Where there is none of them, "the last of them" means the base.
+This section alone says what the dependency drafts of a project's [plan](dependencies.md#apply-a-plan-row) stand on, also
+those that you add. Code Scan drafts, the integration branch, the installation and the prepared text have their place
+in their own cards.
 
-**The project's [plan](dependencies.md#apply-a-plan-row) has units:**
+On the commit of step 0, or the one with a first lockfile, stands **the line**, each draft on the one before: the
+[working tests](tests.md), then the [removal of unused packages](dependencies.md#find-out-whether-anything-uses-a-package),
+also those you found. Without any, that commit is its end. A runtime raise is its new end when the test tool has to
+move with it, two projects set it in one file, or it takes in a package of `common`. The removals stand on that raise
+if no test runs on the old runtime.
 
-- The draft of a unit stands on the draft of the unit's `parent`. For `tests` and `removals`, that is
-  the last of the tests and removals drafts.
-- A unit with nothing to change gets no draft. That is so too when its steps are held, its raise of a
-  runtime failed, or its change already stands further down. What stands on it stands on its parent.
-- When you split a draft, each part stands on the one before, and what stands on the draft stands on its
-  last part. Parts that can be integrated in either order may stand side by side when nothing stands on
-  the draft.
-- When units share a draft, it stands on the highest of their parents outside it. An early runtime, below, is
-  the exception.
+Above the line, a project whose [manager's card](ecosystems/index.md) has an order follows it for every draft. In any other:
 
-**The plan has no units:** the runtime draft and the `independent` actions stand on the last of the tests
-and removals drafts, and only `dependent` actions stand on the runtime draft. When the
-[manager's card](ecosystems/index.md) has an order for such a project, that order holds instead.
+| Draft | Stands on |
+|---|---|
+| A unit | The draft of its `parent`, or the end of the line if that is `tests` or `removals`. A parent without a draft in its place (nothing to change, held, failed, done further down) passes it on to its own `parent` |
+| A raise that takes in a package of an option, and none of `common` | What that option's first unit stood on. The rest of the option begins on the raise |
+| Units that share a draft | What the lowest stands on. Only units with one `parent`, or one directly on the other, can share |
+| A part of a split draft | The part before it. What stood on the draft stands on the last part. If nothing did, parts may be siblings |
+| Any other, such as a raise without a unit, a [replaced library](substitution.md#choose-the-replacement) or a pin to a commit | The end of the line, or the draft whose change it needs |
 
-**The plan has no unit for the draft, or its unit comes too late:**
-
-- A removal that you found is one of the tests and removals drafts.
-- A runtime that must come earlier than its unit, because the test tool moves with it or two projects set
-  it in one file, is one of them too. It stands on the removals, or below them when no test runs on the old
-  runtime. What stood on its unit stands on that unit's `parent`.
-- Any other draft, such as a runtime without a unit or a package pinned to a commit, stands on the last
-  of the tests and removals drafts, and no unit stands on it. One that needs what another draft brings,
-  such as the new runtime for a [replaced library](substitution.md#choose-the-replacement), stands on that draft.
+**In every project, nothing stands on a draft that may not be merged as it is:** a
+[young release](cooldown.md#when-the-only-fix-is-younger), or one of two [options](#compare-mutually-exclusive-options), but for
+that option's own drafts. Its step leaves the unit and stands on what is left there. What needs it waits. The rest
+stands as if it were not there.
 
 ## Size review units
 ```
 
-**Why:** One place says it, and every other card points here. The record has no unit for what the Agent finds itself. A
-removal keeps the place that the record gives to removals. Everything else without a unit stands beside the plan, so
-that merging the plan never waits for it.
+**Why:** One place says it, and every other card points here. It speaks of dependency drafts only, because the others have
+their place in their own cards. The record has no unit for what the Agent finds itself. A removal keeps the place that the
+record gives to removals. Everything else without a unit stands beside the plan, so that merging the plan never waits for it.
+The last rule holds for a young release, for two options and for any other draft that nobody may merge yet.
 
 ### stack.md 6: Changes that work on both runtimes
 
@@ -1145,10 +1149,11 @@ is one of them.
 
 ```text
 version, write down the full installed list, then upgrade packages. Each section below
-is one of them. A project that is read from requirements files has no units in the plan: its drafts stand
-in this order too, each on the one before. For every other project,
+is one of them. A project that is read from requirements files has no units in the plan: every draft of it stands
+in this order, each on the one before. A replaced library and a package pinned to a commit count as package
+upgrades here. For every other project,
 [one rule](../stack.md#what-a-draft-stands-on) gives the order of the drafts.
 ```
 
 **Why:** A project that is read from requirements files never has units, so the order of today holds there, the full
-lists with it. The sentence on the lists does not change. With units, the plan can put an upgrade below the new Python.
+lists with it, for every draft: the image and CI install from the lists. The sentence on the lists does not change. With units, the plan can put an upgrade below the new Python.

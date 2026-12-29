@@ -70,15 +70,19 @@ change of the runtime. It MUST open and show:
 2. What follows from a merge.
 3. What follows from closing it: what stays open, and which later pull requests must be closed with it.
 
+**Every pull request includes tests** (owner, 2026-12-29). They cover the code that its change affects, run before and after
+the change, and the pull request shows the result. When a test that exists already covers that code, the pull request
+names it and shows its result. The first pull request makes the tests of the application work; it does not replace the
+tests of the later ones. Each box says "with tests" before the work, and "tests passed" or "tests failed" after it.
+
 **Only a tested pull request is offered** (owner, 2026-12-29). The remediation first looks for an upgrade of the library
 that asks for the old version. It forces a version only when that does not fix it, and only when tests that run the
 affected code pass. The [rules for the proof](../../agent/assets/remediate/references/dependencies.md#prove-an-override) belong to the
 remediation. When the tests fail there is nothing to merge: the package stays open, with the reason and what else
 could be done. The page MUST NOT offer a fix with a general warning in place of a test result.
 
-- Before the work, the page says that the pull request comes only if its tests pass.
+- Before the work, the page says that the pull request of a forced version comes only if its tests pass.
 - Each forced version names the library that asks for the old one and what it asks for, such as "`hbs` asks for 4.7.9".
-- After the work, the box shows the result of its tests.
 - The page says that its counts assume that every planned pull request passes.
 
 A major upgrade has no such mark. Its phase or option already states the trade.

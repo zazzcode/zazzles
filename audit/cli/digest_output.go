@@ -220,7 +220,7 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 				no := false
 				deprecated = &no
 			}
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published}
+			pf.Releases[version] = depdigest.ReleaseFacts{Engines: knownSelectors(release, "engines", release.Engines), Deprecated: deprecated, Published: release.Published}
 		}
 		out[name] = pf
 	}

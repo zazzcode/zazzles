@@ -312,6 +312,13 @@ number.
 
 **Order:** the digest and the schema of its rows first, then the adapter.
 
+**Built on 2026-12-29** (model: Opus). The table of D-6 holds: 88 became 55. Three things differ from the list:
+
+- `audit/cli/digest_output.go` changes too. It gave the digest the same empty value for "states no requirement" and "was not read",
+  and the second would have become "met". A requirement that was not read now has no entry.
+- `waits` in `plansteps.go` names the requirement of the release that decides the state, and not the first one that was read.
+- A third new test, `audit/cli/release_need_test.go`, replays the samples.
+
 ## Existing tests and saved outputs that change
 
 A throwaway build of D-1, D-2, D-3, D-5 and D-6 without the page ran all tests under `audit/`, `internal/` and `tools/`. Only the

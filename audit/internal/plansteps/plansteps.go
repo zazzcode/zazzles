@@ -244,12 +244,14 @@ type need struct{ state, reason string }
 var needRank = []string{remediationplan.RuntimeMet, remediationplan.RuntimeNotVerified, remediationplan.RuntimeNeeded}
 
 // waits adds what is known about the runtime of a release that the step installs. The step waits
-// when one of its releases does. Requires is the text that was read.
+// when one of its releases does. Requires is the text that was read, of the release that decides the
+// state where it has one.
 func (p *planner) waits(s *made, n need, requires, release string) {
-	if slices.Index(needRank, n.state) > slices.Index(needRank, s.Runtime.State) {
+	decides := slices.Index(needRank, n.state) > slices.Index(needRank, s.Runtime.State)
+	if decides {
 		s.Runtime.State = n.state
 	}
-	if s.Runtime.Requires == "" {
+	if s.Runtime.Requires == "" || decides && requires != "" {
 		s.Runtime.Requires = requires
 	}
 	registry := "release " + release + " in its registry"

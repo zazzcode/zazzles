@@ -295,6 +295,17 @@ type PackageMove struct {
 	Controllers     []string `json:"controllers"`
 	ControllersMore int      `json:"controllers_more,omitempty"`
 	SetID           string   `json:"set_id"`
+	// Releases says what each different target release needs. A release whose requirement was not
+	// read has no entry.
+	Releases []PackageRelease `json:"releases,omitempty"`
+}
+
+// PackageRelease is a target release of a package record: its runtime requirement, absent when it
+// states none, and how the project's runtime meets it, in the words of Target.RuntimeStatus.
+type PackageRelease struct {
+	Version       string            `json:"version"`
+	Runtime       map[string]string `json:"runtime,omitempty"`
+	RuntimeStatus string            `json:"runtime_status"`
 }
 
 // Move is one installed version of a package moved to one target, and at how many locations.

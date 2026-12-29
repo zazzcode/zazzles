@@ -34,7 +34,7 @@ func (f *flow) seedInvocation() {
 			v := value{}
 			for _, source := range input.Origin.Evidence {
 				source.Kind = "input_source"
-				v.deps = append(v.deps, analysis.Dependency{Source: source})
+				v.deps = append(v.deps, analysis.Dependency{Source: source, Held: &analysis.Holder{}})
 			}
 			if input.Origin.Kind == "unknown" {
 				v.gaps = append(v.gaps, analysis.Gap{Kind: "input_origin_unknown", Detail: input.Role})
@@ -55,7 +55,7 @@ func (f *flow) seedRequestFields(bindings map[string]*sitter.Node) {
 	for _, name := range names {
 		source := f.module.evidence("input_source", bindings[name])
 		f.rememberInput(source)
-		f.env[name] = value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
+		f.env[name] = value{deps: []analysis.Dependency{{Source: source, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}}}
 	}
 }
 

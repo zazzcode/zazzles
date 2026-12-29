@@ -66,9 +66,20 @@ trade by merging the pull request or by closing it without a merge. The page MUS
 "Decision required" marks a step with a trade that a normal update does not have: a forced version or a
 change of the runtime. It MUST open and show:
 
-1. The trade, in one sentence.
+1. The trade, in plain words. A term such as "forced version" is explained where it is used.
 2. What follows from a merge.
 3. What follows from closing it: what stays open, and which later pull requests must be closed with it.
+
+**Only a tested pull request is offered** (owner, 2026-12-29). The remediation first looks for an upgrade of the library
+that asks for the old version. It forces a version only when that does not fix it, and only when tests that run the
+affected code pass. The [rules for the proof](../../agent/assets/remediate/references/dependencies.md#prove-an-override) belong to the
+remediation. When the tests fail there is nothing to merge: the package stays open, with the reason and what else
+could be done. The page MUST NOT offer a fix with a general warning in place of a test result.
+
+- Before the work, the page says that the pull request comes only if its tests pass.
+- Each forced version names the library that asks for the old one and what it asks for, such as "`hbs` asks for 4.7.9".
+- After the work, the box shows the result of its tests.
+- The page says that its counts assume that every planned pull request passes.
 
 A major upgrade has no such mark. Its phase or option already states the trade.
 
@@ -86,6 +97,8 @@ and not built.
 - A planned pull request can be "not made" only when the work itself failed, never for a missing answer. It keeps its box
   and says why. A pull request MUST NOT take the
   box of another one.
+- The counts of the plan are then called "planned". The page MUST NOT say that something is fixed whose pull request was
+  not made or was closed. What is fixed is known from a new audit.
 - The page says when the states were read, because a file does not follow the pull requests.
 
 ## Style

@@ -52,15 +52,26 @@ const maxJoinDepth = 4
 
 // either is a value that can be a or b: an alternative of a condition, or a member of a list.
 // Each field can come from both sides, so neither side decides a field alone.
-func (f *flow) either(a, b value, at *sitter.Node) value { return f.join(a, b, at, 0) }
+func (f *flow) either(a, b value, at *sitter.Node) value {
+	same := sameObject(a, b)
+	return f.join(a, b, same, same, at, 0)
+}
 
-func (f *flow) join(a, b value, at *sitter.Node, depth int) value {
+// sameObject reports two states of one object, for example after the branches of a condition.
+func sameObject(a, b value) bool { return a.object != nil && a.object == b.object }
+
+// join joins two values field by field. exactA and exactB say how a side answers for a field
+// that it does not name, see fieldOf.
+func (f *flow) join(a, b value, exactA, exactB bool, at *sitter.Node, depth int) value {
 	out := combine(a, b)
 	if a.fields == nil && b.fields == nil {
 		return out
 	}
 	if out.fields = nil; depth == maxJoinDepth {
-		return out
+		return f.notEstablished(out, at)
+	}
+	if depth == 0 && fieldTree(a, maxFieldTree)+fieldTree(b, maxFieldTree) >= maxFieldTree {
+		depth = maxJoinDepth - 1
 	}
 	out.fields = make(map[string]value, len(a.fields)+len(b.fields))
 	for _, side := range []map[string]value{a.fields, b.fields} {
@@ -68,20 +79,13 @@ func (f *flow) join(a, b value, at *sitter.Node, depth int) value {
 			if _, done := out.fields[name]; done {
 				continue
 			}
-			x, y := f.fieldOf(a, name, at), f.fieldOf(b, name, at)
-			field := f.join(x, y, at, depth+1)
-			field.absent = x.absent || y.absent || a.lacks(name) || b.lacks(name)
-			out.fields[name] = field
+			x, y := f.fieldOf(a, name, exactA, at), f.fieldOf(b, name, exactB, at)
+			same := sameObject(x, y)
+			out.fields[name] = f.join(x, y, same, same, at, depth+1)
 		}
 	}
 	out.allFields = a.allFields && b.allFields
 	return out
-}
-
-// lacks reports an object that holds outside data and was read not to have a field.
-func (v value) lacks(name string) bool {
-	_, known := v.fields[name]
-	return v.allFields && !known && !withoutOrigin(v)
 }
 
 // anyOf is one of several values.
@@ -90,7 +94,7 @@ func (f *flow) anyOf(values []value, at *sitter.Node) value {
 	for i, next := range values {
 		if i == 0 {
 			v = combine(v, next)
-			v.allFields = next.allFields
+			v.allFields, v.object = next.allFields, next.object
 		} else {
 			v = f.either(v, next, at)
 		}
@@ -98,22 +102,61 @@ func (f *flow) anyOf(values []value, at *sitter.Node) value {
 	return v
 }
 
-// fieldOf is a field of one side: its known value, a read of the stored row, nothing when all
-// fields of the object are known, and otherwise all that the side can hold.
-func (f *flow) fieldOf(v value, name string, at *sitter.Node) value {
+// fieldOf is a field of one side: its known value, a read of the stored row, or all that the side
+// can hold. An object that was written out without the field gives nothing when the answer is
+// exact: a copy of an object that stands right there, or one object before and after a branch.
+// Otherwise code that was not followed can have set the field, before or after this place. What
+// the object holds is then kept, as a value whose way into the field is not established.
+func (f *flow) fieldOf(v value, name string, exact bool, at *sitter.Node) value {
 	field, known := v.fields[name]
 	switch {
-	case known || v.allFields:
+	case known || v.allFields && exact:
 		return field
+	case v.allFields:
+		return f.notEstablished(originsOf(v), at)
 	case v.model != "" && v.read != nil:
 		return f.storedField(v, name, at)
 	}
 	return originsOf(v)
 }
 
+// notEstablished marks origins that can be in a value, with no step of the code that puts them
+// there. No output of it is protected or confirmed by them.
+func (f *flow) notEstablished(v value, at *sitter.Node) value {
+	if withoutOrigin(v) {
+		return v
+	}
+	v = f.transfer(v, fieldNotEstablished, at)
+	v.gaps = append(v.gaps, f.gap("unknown_transfer", "an object here does not name the field that is read; code that was not followed can have set it", at))
+	return v
+}
+
+// fieldNotEstablished is the kind of the step that notEstablished adds.
+const fieldNotEstablished = "field_not_established"
+
+// writtenHere reports an expression that makes its object in this place, so that no other code
+// can have changed it before it is copied.
+func writtenHere(n *sitter.Node) bool {
+	n = unwrapTS(n)
+	switch n.Kind() {
+	case "object":
+		return true
+	case "parenthesized_expression":
+		return writtenHere(n.NamedChild(n.NamedChildCount() - 1))
+	case "binary_expression":
+		return writtenHere(n.ChildByFieldName("right")) && (n.ChildByFieldName("operator").Kind() == "&&" || writtenHere(n.ChildByFieldName("left")))
+	case "ternary_expression":
+		return writtenHere(n.ChildByFieldName("consequence")) && writtenHere(n.ChildByFieldName("alternative"))
+	}
+	return false
+}
+
 func combine(a, b value) value {
 	if len(b.disclosureRows) > 0 {
 		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
+	}
+	if a.object != b.object {
+		a.object = nil
 	}
 	a.allFields = false // only a join that looks at the fields can say so, see either
 	// An expression may transform a literal. Only a direct alias or a modeled
@@ -306,7 +349,7 @@ func withField(base value, path []string, v value) value {
 	}
 	fields[path[0]] = child
 	out := combine(base, v)
-	out.fields, out.allFields = fields, base.allFields && path[0] != "[]"
+	out.fields, out.object, out.allFields = fields, base.object, base.allFields && path[0] != "[]"
 	return out
 }
 

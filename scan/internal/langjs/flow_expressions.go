@@ -72,7 +72,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		return value{}
 	case "identifier", "shorthand_property_identifier":
 		if v, ok := f.env[n.Utf8Text(src)]; ok {
-			return f.closedAt(v, n.Utf8Text(src), n)
+			return v
 		}
 		if f.parts[n.Utf8Text(src)] != "" && f.nodeFieldAvailable(n) {
 			source := f.module.evidence("input_source", n)
@@ -208,7 +208,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		}
 		return v
 	case "object":
-		v := value{fields: map[string]value{}, pathObjectClosed: true}
+		v, object := value{fields: map[string]value{}, pathObjectClosed: true}, new(int)
 		all := true
 		var spread value
 		for i := uint(0); i < n.NamedChildCount(); i++ {
@@ -242,14 +242,14 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				spread = f.eval(p.NamedChild(0))
 				// `...(cond && { bio })` contributes its fields when present.
 				v.allFields = all
-				joined := f.either(v, spread, p)
+				joined := f.join(v, spread, true, writtenHere(p.NamedChild(0)), p, 0)
 				v.pathObjectClosed = v.pathObjectClosed && spread.pathObjectClosed
 				v = combine(v, spread)
 				v.fields, all = joined.fields, joined.allFields
 			}
 		}
 		// A spread row keeps its columns readable beside the listed overrides.
-		v.model, v.read, v.allFields = spread.model, spread.read, all
+		v.model, v.read, v.allFields, v.object = spread.model, spread.read, all, object
 		return v
 	case "template_string":
 		v := f.templateString(n)
@@ -306,7 +306,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			case "||", "??":
 				v = f.either(l, r, n)
 			case "&&":
-				v.allFields = r.allFields // a false left side has no fields
+				v.fields, v.allFields, v.object = r.fields, r.allFields, r.object // a false left side has no fields
 			}
 		}
 		return f.transfer(v, "expression", n)
@@ -398,7 +398,7 @@ func (f *flow) members(n *sitter.Node) value {
 }
 
 func (f *flow) children(n *sitter.Node) value {
-	v, all := value{}, false
+	v, all, object := value{}, false, (*int)(nil)
 	var inner *sitter.Node // the object in ({ … }), in { … } as T and in key: { … }
 	if n.Kind() == "await_expression" {
 		inner = n.NamedChild(0)
@@ -409,10 +409,12 @@ func (f *flow) children(n *sitter.Node) value {
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		part := f.eval(n.NamedChild(i))
-		all = all || inner != nil && part.allFields && sameNode(n.NamedChild(i), inner)
+		if inner != nil && sameNode(n.NamedChild(i), inner) {
+			all, object = part.allFields, part.object
+		}
 		v = combine(v, part)
 	}
-	v.allFields = all
+	v.allFields, v.object = all, object
 	return v
 }
 

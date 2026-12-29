@@ -382,14 +382,18 @@ func TestLimitIsKept(t *testing.T) {
 	}
 }
 
-// TestChangedObject: CHANGE does something to an object o that has the field x and not t. It can
-// give o the field t where this reading does not see it, so o is not an object without t.
+// TestChangedObject: CHANGE does something to an object o that has the field x and not t, before
+// or after o meets an object with a protected t. It can give o the field t where this reading does
+// not see it, so the page is never protected. The same without a change is Review and not Confirmed.
 func TestChangedObject(t *testing.T) {
-	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst lib = require('some-lib')\nconst app = express()\nfunction fix(o) { o.t = o.x }\nfunction mk(v) { return { x: v } }\n"
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst lib = require('some-lib')\nconst { exec } = require('child_process')\nconst app = express()\nfunction fix(o) { o.t = o.x }\nfunction mk(v) { return { x: v } }\n"
+	files := func(body string) map[string]string {
+		return map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3"}}`,
+			"server.js": head + "app.get('/x', async (req, res) => { const q = req.query; " + body + " })\n"}
+	}
 	output := func(body string) string {
 		t.Helper()
-		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3"}}`,
-			"server.js": head + "app.get('/x', async (req, res) => { const q = req.query; " + body + " })\n"}))
+		uses := xssUses(analyzeFiles(t, files(body)))
 		if len(uses) != 1 {
 			t.Errorf("%s: want one output; got %+v", body, uses)
 			return ""
@@ -397,56 +401,89 @@ func TestChangedObject(t *testing.T) {
 		return uses[0].XSS.Protection
 	}
 	joins := []string{
-		"const o = { x: q.b }; CHANGE; const r = q.c ? o : { t: esc(q.a) }; res.send('<b>' + r.t)",
-		"const o = { x: q.b }; CHANGE; const r = q.c ? { t: esc(q.a) } : o; res.send('<b>' + r.t)",
-		"const o = { x: q.b }; CHANGE; for (const r of [o, { t: esc(q.a) }]) { res.send('<b>' + r.t) }",
-		"let o = { x: q.b }; if (q.c) { CHANGE } else { o = { t: esc(q.a) } } res.send('<b>' + o.t)",
-		"const w = { o: { x: q.b } }; const o = w.o; CHANGE; const r = q.c ? w.o : { t: esc(q.a) }; res.send('<b>' + r.t)",
-		"const r = q.c ? { x: q.b } : { t: esc(q.a) }; { const o = r; CHANGE } res.send('<b>' + r.t)",
-		"const o = q.c ? { t: esc(q.a) } : { x: q.b }; CHANGE; res.send('<b>' + o.t)",
-		"const o = q.c ? (q.d ? { x: q.b } : { t: esc(q.a) }) : { t: esc(q.e) }; CHANGE; res.send('<b>' + o.t)",
+		"const o = { x: q.b }; CHANGE; const r = q.c ? o : { t: esc(q.a) }; AFTER; SHOW(r.t)",
+		"const o = { x: q.b }; CHANGE; const r = q.c ? { t: esc(q.a) } : o; AFTER; SHOW(r.t)",
+		"const o = { x: q.b }; CHANGE; const r = q.c && o || { t: esc(q.a) }; AFTER; SHOW(r.t)",
+		"const o = { x: q.b }; CHANGE; const l = [o, { t: esc(q.a) }]; AFTER; for (const r of l) { SHOW(r.t) }",
+		"let r = { t: esc(q.a) }; const o = { x: q.b }; CHANGE; if (q.c) { r = o } AFTER; SHOW(r.t)",
+		"let r = { t: esc(q.a) }; const o = { x: q.b }; CHANGE; try { r = o; lib.run() } catch (e) { } AFTER; SHOW(r.t)",
+		"const w = { o: { x: q.b } }; const o = w.o; CHANGE; const r = q.c ? w.o : { t: esc(q.a) }; AFTER; SHOW(r.t)",
+		"const o = mk(q.b); CHANGE; const r = q.c ? o : { t: esc(q.a) }; AFTER; SHOW(r.t)",
+		"const o = { x: q.b }; CHANGE; const r = { t: esc(q.a), ...o }; AFTER; SHOW(r.t)",
+		"const o = { x: q.b }; CHANGE; const r = Object.assign({ t: esc(q.a) }, o); AFTER; SHOW(r.t)",
+		"const o = { x: q.b }; CHANGE; const { t } = q.c ? o : { t: esc(q.a) }; AFTER; SHOW(t)",
 	}
+	changes := []string{"", "Object.assign(o, q)", "fix(o)", "lib.fill(o, q)", "const p = o; p.t = q.b", "['t'].forEach(k => { o[k] = q.b })", "o.t ??= q.b", "({ b: o.t } = q)",
+		"[o.t] = [q.b]", "Object.defineProperty(o, 't', { value: q.b })", "for (o.t of [q.b]) { }", "o[q.k] = q.b", "o.t = ''; o.t += q.b", "o.t = q.b", "if (q.d) { o.t = q.b }"}
 	for _, join := range joins {
-		for _, change := range []string{"Object.assign(o, q)", "fix(o)", "lib.fill(o, q)", "const p = o; p.t = q.b", "['t'].forEach(k => { o[k] = q.b })", "o.t ??= q.b", "({ b: o.t } = q)",
-			"[o.t] = [q.b]", "Object.defineProperty(o, 't', { value: q.b })", "for (o.t of [q.b]) { }", "o[q.k] = q.b", "o.t = ''; o.t += q.b"} {
-			if body := strings.Replace(join, "CHANGE", change, 1); output(body) == "sanitized" {
-				t.Errorf("%s: protected", body)
+		for _, change := range changes {
+			for _, place := range [][2]string{{change, ""}, {"", change}} {
+				body := strings.Replace(strings.Replace(join, "CHANGE", place[0], 1), "AFTER", place[1], 1)
+				if got := output(strings.Replace(body, "SHOW(", "res.send('<b>' + ", 1)); got == "sanitized" || got == "encoded" || change == "" && got != "unknown" && !strings.Contains(join, "const { t }") {
+					t.Errorf("%s: %s", body, got)
+				}
 			}
 		}
 	}
 	for body, want := range map[string]string{
-		"const o = { x: q.b }; const r = q.c ? o : { t: esc(q.a) }; res.send('<b>' + r.t)":                                "sanitized",
-		"const o = { x: q.b }; o.y = q.c; const r = q.c ? o : { t: esc(q.a) }; res.send('<b>' + r.t)":                     "sanitized",
-		"const r = q.c ? mk(q.b) : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                "sanitized",
-		"const r = q.c ? { x: q.b, m() { return 1 } } : { t: esc(q.a) }; res.send('<b>' + r.t)":                           "sanitized",
-		"const r = q.c ? { x: q.b, m() { this.t = this.x } } : { t: esc(q.a) }; if (r.m) { r.m() } res.send('<b>' + r.t)": "raw",
-		"const r = q.c ? { x: q.b, get t() { return this.x } } : { t: esc(q.a) }; res.send('<b>' + r.t)":                  "raw",
-		"const w = { o: { x: q.b } }; w[q.k].t = q.b; const r = q.c ? w.o : { t: esc(q.a) }; res.send('<b>' + r.t)":       "raw",
-		"const w = { o: { x: q.b } }; w.o.y = q.c; const r = q.c ? w.o : { t: esc(q.a) }; res.send('<b>' + r.t)":          "sanitized",
-		"const r = q.c ? await mk(q.b) : { t: esc(q.a) }; res.send('<b>' + r.t)":                                          "sanitized",
-		"const r = q.c ? await { x: q.b } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                       "sanitized",
-		"const r = q.c ? Object.freeze({ x: q.b }) : { t: esc(q.a) }; res.send('<b>' + r.t)":                              "sanitized",
-		"const r = Object.assign({ t: esc(q.a) }, { x: q.b }); res.send('<b>' + r.t)":                                     "sanitized",
-		"const r = Object.assign({ t: esc(q.a) }, q); res.send('<b>' + r.t)":                                              "unknown",
-		"const r = q.c ? { x: q.b, __proto__: q } : { t: esc(q.a) }; res.send('<b>' + r.t)":                               "raw",
-		"const r = q.c ? { '\\u0074': q.b } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                     "raw",
-		"const r = lib.clean({ raw: q.b }, { t: 'x' }); res.send('<b>' + r.t)":                                            "unknown",
-		"const r = lib.clean(q.b, { t: 'x' }); res.send('<b>' + r.t)":                                                     "unknown",
+		"const o = { x: q.b, set y(v) { this.t = v } }; o.y = q.b; const r = q.c ? o : { t: esc(q.a) }; res.send('<b>' + r.t)":                                     "unknown",
+		"const w = { o: { x: q.b } }; fix(w); const r = q.c ? w.o : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                        "unknown",
+		"const w = { o: { x: q.b } }; const p = { ...w }; p.o.t = q.b; const r = q.c ? w.o : { t: esc(q.a) }; res.send('<b>' + r.t)":                               "unknown",
+		"const l = [{ x: q.b }, { t: esc(q.a) }]; fix(l[0]); for (const r of l) { res.send('<b>' + r.t) }":                                                         "unknown",
+		"const r = q.c ? { t: esc(q.a) } : { err: q.b }; if (r.err) { return res.json(r) } res.send('<b>' + r.t)":                                                  "unknown",
+		"const r = q.c ? { x: q.b, get t() { return this.x } } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                           "raw",
+		"const r = q.c ? { x: q.b, __proto__: q } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                        "raw",
+		"const r = q.c ? { '\\u0074': q.b } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                              "raw",
+		"const r = q.c ? await { x: q.b } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                "unknown",
+		"const r = q.c ? Object.freeze({ x: q.b }) : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                       "unknown",
+		"const o = { n: { x: q.b } }; try { o.n.t = esc(q.a); lib.run() } catch (e) { o.y = 1 } res.send('<b>' + o.n.t)":                                           "sanitized",
+		"const r = q.c ? { n: { x: q.b } } : { n: { t: esc(q.a) } }; res.send('<b>' + r.n.t)":                                                                      "unknown",
+		"const p = { x: q.b }; const r = q.c ? p : { u: q.d }; p.t = esc(q.a); const s = q.e ? r : p; res.send('<b>' + s.t)":                                       "unknown",
+		"const p = { x: q.b }; let r = p; if (q.c) { r = { u: q.d } } p.t = esc(q.a); const s = q.e ? r : p; res.send('<b>' + s.t)":                                "unknown",
+		"const o = { x: q.b }; const r = { t: esc(q.a), ...(o || { y: q.d }) }; res.send('<b>' + r.t)":                                                             "unknown",
+		"const o = { x: q.b }; fix(o); for (const { t } of [o]) { res.send('<b>' + t) }":                                                                           "unknown",
+		"const r = q.c ? { a: { b: { c: { d: { e: { t: esc(q.a) } } } } } } : { a: { b: { c: { d: { e: { t: esc(q.b) } } } } } }; res.send('<b>' + r.a.b.c.d.e.t)": "unknown",
+		"const o = { x: q.b }; if (q.c) { o.y = 1 } if (q.d) { o.t = esc(q.a) } res.send('<b>' + o.t)":                                                             "sanitized",
+		"const r = q.c ? q : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                               "raw",
+		"const r = q.c ? { x: q.b } : { t: esc(q.a) }; res.send('<b>' + esc(r.t))":                                                                                 "sanitized",
+		"const r = q.c ? { x: 's' } : { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                      "sanitized",
+		"const r = { t: esc(q.a), ...{ x: q.b } }; res.send('<b>' + r.t)":                                                                                          "sanitized",
+		"const r = { t: esc(q.a), ...(q.c && { x: q.b }) }; res.send('<b>' + r.t)":                                                                                 "sanitized",
+		"const r = { t: esc(q.a), ...(q.c ? { x: q.b } : {}) }; res.send('<b>' + r.t)":                                                                             "sanitized",
+		"const o = { x: q.b }; const r = { t: esc(q.a), ...(q.c || o) }; res.send('<b>' + r.t)":                                                                    "raw",
+		"const o = { x: q.b }; const r = { t: esc(q.a), ...(q.c ? o : {}) }; res.send('<b>' + r.t)":                                                                "unknown",
+		"const o = { x: q.b }; const r = { ...o, t: esc(q.a) }; res.send('<b>' + r.t)":                                                                             "sanitized",
+		"const r = Object.assign({ t: esc(q.a) }, { x: q.b }); res.send('<b>' + r.t)":                                                                              "sanitized",
+		"const r = Object.assign({ t: esc(q.a) }, q); res.send('<b>' + r.t)":                                                                                       "unknown",
+		"const o = { x: q.b }; if (q.c) { o.t = esc(q.a) } else { o.t = '' } res.send('<b>' + o.t)":                                                                "sanitized",
+		"const o = { x: q.b }; if (q.c) { o.t = esc(q.a) } else { o.y = 1 } res.send('<b>' + o.t)":                                                                 "sanitized",
+		"const o = { x: q.b }; try { o.t = esc(q.a) } catch (e) { o.y = 1 } res.send('<b>' + o.t)":                                                                 "sanitized",
+		"const r = { t: esc(q.a) } && q; res.send('<b>' + r.t)":                                                                                                    "raw",
+		"const r = q && { t: esc(q.a) }; res.send('<b>' + r.t)":                                                                                                    "sanitized",
+		"const r = lib.clean({ raw: q.b }, { t: 'x' }); res.send('<b>' + r.t)":                                                                                     "unknown",
+		"const r = lib.clean(q.b, { t: 'x' }); res.send('<b>' + r.t)":                                                                                              "unknown",
 	} {
 		if got := output(body); got != want {
 			t.Errorf("%s: want %s; got %s", body, want, got)
+		}
+	}
+	for _, body := range []string{"const o = { x: q.b }; const r = q.c ? o : { t: 'a' }; o.t = q.b; exec('ls ' + r.t)", "const w = { o: { x: q.b } }; fix(w); const r = q.c ? { t: 'a' } : w.o; exec('ls ' + r.t)"} {
+		if !slices.ContainsFunc(analyzeFiles(t, files(body)).Uses, func(u analysis.CandidateUse) bool {
+			return strings.HasPrefix(u.Kind, "command") && len(u.Dependencies) > 0
+		}) {
+			t.Errorf("%s: no command record with a source", body)
 		}
 	}
 }
 
 // TestChangedBrowserObject: the same for an object of a browser file with fetched data.
 func TestChangedBrowserObject(t *testing.T) {
-	for change, want := range map[string]string{"": "sanitized", "o.t = d.t;": "raw", "Object.assign(o, d);": "raw"} {
+	for _, change := range []string{"", "o.t = d.t;", "Object.assign(o, d);"} {
 		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0","dompurify":"3.0.0"}}`,
 			"server.js":   "const express = require('express')\nconst mongoose = require('mongoose')\nconst app = express()\nconst N = mongoose.model('N', new mongoose.Schema({ t: String, u: String }))\napp.get('/w', async (req, res) => { res.json(await N.find({})) })\napp.post('/n', async (req, res) => { await N.create({ t: req.body.t, u: req.body.u }); res.end() })\n",
 			"public/a.js": "import DOMPurify from 'dompurify'\nfetch('/w').then(r => r.json()).then(d => { const el = document.getElementById('x'); const o = { x: d.u }; " + change + " const r = d.u ? o : { t: DOMPurify.sanitize(d.t) }; el.innerHTML = r.t })\n"}))
-		if len(uses) != 1 || uses[0].XSS.Protection != want {
-			t.Errorf("%q: want one output, %s; got %+v", change, want, uses)
+		if len(uses) != 1 || uses[0].XSS.Protection == "sanitized" {
+			t.Errorf("%q: want one output, not protected; got %+v", change, uses)
 		}
 	}
 }

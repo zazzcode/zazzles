@@ -63,6 +63,10 @@ func (f *flow) dependencyProtection(dependency analysis.Dependency, context stri
 	protection := "raw"
 	jsonSeen := false
 	for _, transfer := range dependency.Transfers {
+		if transfer.Kind == fieldNotEstablished {
+			protection = "unknown"
+			continue
+		}
 		if transfer.Kind != "call_argument_dependency" {
 			continue
 		}

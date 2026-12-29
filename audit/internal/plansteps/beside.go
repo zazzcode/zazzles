@@ -137,17 +137,10 @@ func FoundIn(f model.Findings, p model.Project) Found {
 	return out
 }
 
-// severityOf gives the severity by which Audit orders an advisory, in the words of the record.
+// severityOf gives the severity by which Audit orders an advisory, in the words of the record. They are
+// those of the rows, and the digest owns the mapping: what a row clears is taken from this count.
 func severityOf(a model.Advisory) string {
-	switch band := cmp.Or(model.AdvisoryBand(a), a.Severity); band {
-	case remediationplan.SeverityCritical, remediationplan.SeverityHigh, remediationplan.SeverityModerate, remediationplan.SeverityLow:
-		return band
-	case "medium":
-		return remediationplan.SeverityModerate
-	case "info", "none":
-		return remediationplan.SeverityLow
-	}
-	return remediationplan.SeverityUnknown
+	return digest.NormalBand(cmp.Or(model.AdvisoryBand(a), a.Severity))
 }
 
 func worse(a, b string) string {

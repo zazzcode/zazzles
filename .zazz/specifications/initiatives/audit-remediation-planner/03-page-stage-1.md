@@ -9,7 +9,7 @@
 **Delivery topology:** one deliverable, one branch, one pull request
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
 **Drafted:** 2026-12-28 (model: Opus) · **State:** being built since 2026-12-29 on top of 02, which is not merged yet
-([#903](https://github.com/zazzcode/zazzles/pull/903)); no draft pull request yet
+([#903](https://github.com/zazzcode/zazzles/pull/903)); draft pull request [#928](https://github.com/zazzcode/zazzles/pull/928)
 **Run log:** `.zazz/ephemeral/audit-remediation-planner-run-log.md`, section "03" · **Tracking:** the run log only
 **Implementation:** one lead; [section 5](#5-agent-implementation-rules) says what it may delegate
 
@@ -127,19 +127,22 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 | `internal/remediationplan/recommend.go`, `recommend_test.go` | New | The rule of [D-6](#d-6--the-recommendation) |
 | `internal/remediationplan/record.go`, `check.go` | Modified | The optional fields; `algorithm` 2; `Record.Check`, which the page asks before it draws |
 | `internal/remediationplan/testdata/records/` | Modified | One number in each of five files, only if [OQ-3](#10-open-questions) allows it and does not avoid it |
+| `internal/remediationplan/build_test.go` | **Modified, existing test** | Thirteen names in the list of closed sets of `TestDraftSchemaHasTheFieldsOfTheTypes`; no expectation |
 | `internal/remediationplan/testdata/`, 01's draft schema | Modified | The optional fields. 02's `TestPublishedPlanSchemaIsTheDraft` keeps it equal to the published schema ([OQ-3](#10-open-questions)) |
 | `audit/testdata/remediation-plan/expected/2/` | New | The record's bytes under algorithm 2, beside those of 1 ([02, D-4](02-record-in-the-bundle.md#what-guards-the-number)). No file of 02 changes |
-| `audit/internal/plansteps/beside.go`, `beside_test.go` | New | Fills the values from the rows, `remediation.json` and `findings.json` |
+| `audit/internal/plansteps/beside.go`, `beside_test.go`, `severity_test.go` | New | Fills the values from the rows, `remediation.json` and `findings.json`. `severity_test.go` holds the record's severities to those of the rows |
 | `audit/internal/plansteps/plansteps.go`, `audit/cli/plan_output.go` | Modified | Calls it; one more typed fact of the ecosystem, `ReleasePage` |
 | `audit/internal/model/ecosystems.go` | Modified | One column, `ReleasePage` ([D-9](#d-9--references)) |
 | `audit/internal/model/reason_text.go`, `audit/internal/report/recommendations.go` | New, modified | `candidateReasonLabel` moves to `model`, so that the record and the report use one text. Same output |
-| `audit/cli/plan_page.go`, `plan_page_test.go` | New | Decodes the written record and draws |
-| `audit/cli/evidence_output.go`, `output.go`, `manifest.go`, `enrich.go`, `report.go` | Modified | The call, the new name in the lists, and the notice on its way to `finishWith`: `renderAt` returns only an error today, and `publishWith` in `manifest.go` is its caller for `run`, `ingest` and `enrich` |
+| `audit/cli/plan_page.go`, `plan_page_test.go` | New | Decodes the written record, draws, and says why a page is missing |
+| `audit/cli/evidence_output.go`, `output.go`, `manifest.go`, `enrich.go`, `report.go` | Modified | The call, the new name in the lists, and the notice on its way to `finishWith`: `renderAt` gets the summary that the command prints and adds the notice to its lines about the plan. `publishWith` in `manifest.go` is its caller for `run`, `ingest` and `enrich` |
 | `audit/schema/zazzles.audit.remediation-plan.v1.schema.json` and its copy in `docs/audit/schema/` | Modified | The optional fields |
 | `docs/audit/guides/remediation-plan.md` | New | [The guide](#the-user-guide) |
 | `docs/audit/guides/results.md`, `recommendations.md`, `docs/audit/README.md`, `docs/remediation/README.md`, `docs/audit/reference/records.md` | Modified | A pointer each; the new fields |
 | `.zazz/standards/html-reports.md`, `index.yaml` | Modified | The rule of [D-8](#d-8--styling-and-accessibility); the path `internal/planpage/` |
 | `.zazz/architecture/README.md`, this page, both indexes | Modified | Package map; state |
+| `.zazz/architecture/sca-design.md`, `audit/cli/digest_output.go` | Modified | One line each: the list of a run's files gets the page, and a comment says that a missing page sets the same flag as a missing record. Found at the build and added by the lead |
+| `audit/cli/safety_test.go` | Modified | One added name, `internal/planpage`, in the list of packages that Audit may import (`TestNoForbiddenImports`), under the owner's approval of names in lists |
 
 The diff touches these paths and nothing else.
 
@@ -183,6 +186,11 @@ each project in the record's order.
   ([02, D-1](02-record-in-the-bundle.md#when-it-cannot-be-made), with what the commands do today). *Why:* the page is the
   least of the outputs. A sentence that is missing for one code must not cost the findings of a run that took a minute and
   the network. *Rejected:* an error of the command, as for `report.html`.
+- **The line about the page is the last on standard error,** directly after 02's lines about the plan. When the record itself
+  is missing there is no page either, and only the record's line is said.
+- **A page that was drawn and that the disk refuses ends the command,** as every other staged file does
+  ([02, D-1](02-record-in-the-bundle.md#when-it-cannot-be-made)): `audit: operation failed: `, exit 3, and nothing is
+  published. An older folder stays whole, with its older page.
 - **The console stays as it is otherwise.** It prints the path of `report.html` only, until 05 changes that line.
 
 **Why read the file back:** the page in the run and the page from the file are then one path, and cannot differ.
@@ -860,11 +868,20 @@ func Write(w io.Writer, r remediationplan.Record) error
 
 // internal/remediationplan
 type Beside struct{ … } // the tables of D-2, with these JSON names, types and closed sets
-func Recommend(p Project) Recommendation // Rule, Place, and the counts that decided
+func (p Project) WithBeside(b Beside) Project // no Beside and an open entry when the sums do not hold
+func (r Record) Check() error                 // asked by planpage.Write
+func Recommend(p Project) Recommendation      // Rule, Place, Credit, OptionA, OptionB
+
+// audit/internal/plansteps
+func RunOf(f model.Findings, candidates []facts.ProjectCandidates, assessedAt string) remediationplan.Run
+func FoundIn(f model.Findings, p model.Project) Found
+func WithBeside(r remediationplan.Record, run remediationplan.Run, sources []Source) remediationplan.Record
 
 // audit/cli
-// writePlanPage reads remediation-plan.json in stage. No file, no page. The notice says why a page is missing.
+// writePlanPage reads remediation-plan.json in stage. No file, no page. The notice says why a page is
+// missing; the error is that of a page that the disk refuses.
 func writePlanPage(stage string) (notice string, err error)
+func renderAt(…, said *digestSummary) error // calls it last, and adds the notice to said
 ```
 
 ## 9. Definition of done
@@ -1040,3 +1057,13 @@ corrections of the builder, model: Opus, where a sentence could not be built as 
 | B-14 | D-7 | A fork has three bars | An end is Option A or Option B, so a fourth place never has a row |
 | B-15 | Criterion 16 | For every project with an ordered plan | S4 and S11 leave the label out |
 | B-16 | D-3, section 3; C-10 | Above the table: "All are planned. No pull request exists yet, so the column "State" has no link." The box is as D-3 has it | The place is named, and nothing is announced |
+
+**2026-12-29, the build of the commands** (builder, model: Opus). The sections above say it already.
+
+| # | Section | Change | Reason |
+|---:|---|---|---|
+| K-1 | D-1 | The line about the page is the last on standard error, after the lines about the plan. Without a record only the record's line is said | The lead's choice. One cause has one line |
+| K-2 | D-1 | A page that the disk refuses while it is staged ends the command, and nothing is published. One that cannot be read back or drawn is a notice | The rule of 02 for every staged file |
+| K-3 | 3, 8 | `renderAt` calls `writePlanPage` for every command and gets the summary that the command prints. The notice joins the lines about the plan and sets the same mark for exit 3 | One call and one way to the console, so that no command can drop a notice. `main.go` and `digest_output.go` do not change |
+| K-4 | D-2, 3 | The severity of an advisory is `digest.NormalBand`, and `beside.go` has no mapping of its own. `TestSeveritiesAreThoseOfTheRows` holds the counts to those of the real digest | The two mappings differed for a word in capitals, such as "High": the counts then fell below 0 and the project lost its `beside` |
+| K-5 | 3 | The table names `severity_test.go` and the existing `build_test.go` | They are in the diff |

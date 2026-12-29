@@ -136,6 +136,7 @@ any tool ([01 D-3](../specifications/audit/01-node.md#d-3----out-is-required-and
 <out>/findings.json, report.html, summary.md
 <out>/evidence.json                         run evidence companion, rebuilt from the folder
 <out>/remediation-plan.json                 record of the remediation plan, rebuilt from the folder
+<out>/remediation-plan.html                 page of the remediation plan, drawn from that record alone
 <out>/raw/run.json                          run manifest, project keys and evidence digests
 <out>/raw/projects/<key>/<tool>-<scope>.json raw output from each attempted audit pass
 <out>/raw/projects/<key>/<lockfile>          exact lockfile copy

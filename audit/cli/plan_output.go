@@ -324,12 +324,12 @@ func (p reportPlan) close() {
 	}
 }
 
-// names are the files that report replaces for the plan: none when the record is left.
+// names are the files that report replaces for the plan: none when the record is left, and its page with it.
 func (p reportPlan) names() []string {
 	if p.unbound != nil {
 		return nil
 	}
-	return []string{planName}
+	return []string{planName, planPageName}
 }
 
 // write writes the record into the staged folder and adds to the summary what finish prints.

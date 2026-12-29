@@ -609,7 +609,7 @@ One contract of the first plan is in the tree.
 
 The proof of where a PHP function name comes from, the first plan's contract 07, is no deliverable
 of this initiative any more. The owner moved the work to a GitHub issue of the type Feature on
-2026-12-28 and removed it from this plan. The lead adds the issue number here.
+2026-12-28 and removed it from this plan. It is [#892](https://github.com/zazzcode/zazzles/issues/892).
 
 **Why.** Four independent reviews of two contracts each found one more form in which a record was
 lost or a right credit was withdrawn. The cause is in the PHP reader itself: it looks a function
@@ -875,7 +875,7 @@ sample is scanned and counted, and never cut.
 | N-6 · The records that were never sent to the model | Yes: they are an effort of their own beside this one: the owner created the worktree `scan-issues-350-429`. 2026-12-28 |
 | N-7 · The decisions of contract 09 | "yes, agree to all of these": both meanings of "false positive" are reported; a separate evaluator on Opus reads the keys; the list of judged scans with its ceiling: the baseline, a repeat of three samples for the noise, one small scan for each change of track 2 that moves records, and none for track 1; `input_helper_unresolved` joins the gap kinds of the census; the pass rule in two parts. 2026-12-28 |
 | N-8 and N-9 · The order, and the trial | "do cheap items first but we will do all, we have a couple of days and this will run over night". The six requests of the trial are approved. Track 1 does not wait for the launch. 2026-12-28 |
-| The PHP builtin proof | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review, which was not met. Then, on 2026-12-28: the owner moved this work to [a Feature issue](#the-php-function-lookup-is-a-feature-issue) and removed it from this plan. The lead adds the issue number |
+| The PHP builtin proof | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review, which was not met. Then, on 2026-12-28: the owner moved this work to [a Feature issue](#the-php-function-lookup-is-a-feature-issue) and removed it from this plan. It is [#892](https://github.com/zazzcode/zazzles/issues/892) |
 | The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28 |
 
 ### Needed now

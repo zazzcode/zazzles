@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
@@ -115,6 +116,70 @@ func TestSQLTextRequestShowsACalledMethod(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestSQLTextRequestKeepsWhatTheHandlerReads: the file of the call does not fit its size limit.
+// A large definition of a name in the SQL text, in that file, does not take the place of the
+// allowlist and the two checks that the handler reads, and does not make the request too
+// large. Also when another file leads back to the definition. Synthetic.
+func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
+	lines := func(indent, form string, size int) string {
+		var b strings.Builder
+		for i := 0; b.Len() < size; i++ {
+			fmt.Fprintf(&b, indent+form+"\n", i)
+		}
+		return b.String()
+	}
+	const start = "import os\nfrom functools import wraps\nfrom flask import Flask, abort, request, session\nimport kilns\n%sapp = Flask(__name__)\nGLAZES = ('ash', 'celadon', 'tenmoku')\n\n" +
+		"def members_only(view):\n    @wraps(view)\n    def inner(*args):\n        if 'member' not in session:\n            abort(401)\n        return view(*args)\n    return inner\n\n" +
+		"def short_only(view):\n    @wraps(view)\n    def inner(*args):\n        if len(request.args.get('glaze', '')) > 40:\n            abort(413)\n        return view(*args)\n    return inner\n\n"
+	const handler = "\n@app.get('/firings')\n@members_only\n@short_only\ndef firings():\n    glaze = request.args.get('glaze', '')\n    if glaze not in GLAZES:\n        abort(422)\n%s" +
+		"    return kilns.find(\"SELECT id FROM firings WHERE glaze = '\" + glaze + \"' ORDER BY id \" + %s)\n"
+	unread := lines("", "def unread_%d():\n    return 'a function that nothing here reads'\n", 9000)
+	step := func(size int) string { return lines("    ", "print('step %d of the listing')", size) }
+	class := func(size int) string {
+		return "class Sorting:\n    def other(self):\n" + lines("        ", "print('line %d of the class')", size) + "\n    @staticmethod\n    def tail():\n        return 'DESC' if os.name == 'nt' else 'ASC'\n"
+	}
+	function := func(size int) string {
+		return "def tail():\n" + lines("    ", "print('line %d of the function')", size) + "    return 'DESC' if os.name == 'nt' else 'ASC'\n"
+	}
+	table := func(size int) string {
+		return "TAIL = {\n" + lines("    ", "'key %d': 'a value of the table',", size) + "}.get(os.name)\n"
+	}
+	for _, c := range []struct{ name, imports, definition, steps, use, rules string }{
+		{"class of 4 KB, long handler", "", class(4000), step(12500), "Sorting.tail()", ""},
+		{"class of 20 KB", "", class(20000), "", "Sorting.tail()", ""},
+		{"table of 10 KB", "", table(10000), step(7000), "TAIL", ""},
+		{"literal text of 10 KB", "", "TAIL = (\n" + lines("    ", "'id + %d, '", 10000) + "    'id')\n", step(7000), "TAIL", ""},
+		{"list of 10 KB", "", "TAIL = [\n" + lines("    ", "'id + %d',", 10000) + "]\n", step(7000), "', '.join(TAIL)", ""},
+		{"function of 20 KB behind a constant of another file", "from rules import TAIL\n", function(20000), "", "TAIL", "from main import tail\nTAIL = tail()\n"},
+		{"table of 58 KB", "", table(58000), "", "TAIL", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			main := fmt.Sprintf(start, c.imports) + unread + c.definition + fmt.Sprintf(handler, c.steps, c.use)
+			if len(main) <= parse.SQLTextExcerptWholeFileLimit {
+				t.Fatalf("the file of the call has %d bytes and fits", len(main))
+			}
+			files := map[string]string{"main.py": main}
+			if c.rules != "" {
+				files["rules.py"] = c.rules
+			}
+			use, _, source := definitionRequest(t, files)
+			for _, want := range []string{"GLAZES = (", "abort(401)", "abort(413)", "abort(422)"} {
+				if !strings.Contains(source["main.py"], want) {
+					t.Errorf("%s is not in the request", want)
+				}
+			}
+			client, err := New("openai", "fixture-model", "offline-no-key")
+			if err != nil {
+				t.Fatal(err)
+			}
+			payload, omitted, err := client.budgetedPayload(use)
+			if err != nil || len(payload) > requestLimit || len(omitted) != 0 {
+				t.Errorf("request of %d bytes, %d items left out, %v", len(payload), len(omitted), err)
+			}
+		})
 	}
 }
 

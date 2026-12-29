@@ -16,6 +16,7 @@ import (
 // sqlTextWork bounds the reading of one text argument and records the
 // definitions the reading followed, so the record can carry their source.
 type sqlTextWork struct {
+	module *pythonModule // of the call that takes the text
 	budget int
 	refs   []sqlRef
 }
@@ -43,8 +44,13 @@ func (f *pythonFlow) sqlIn(m *pythonModule) *pythonFlow {
 	return &c
 }
 
-// sqlRef records the definition n in module m. Whoever finds a definition calls it before
-// reading it, so that what the scanner cannot read is shown as well.
+// sqlRef records the definition n in module m, so that its source is sent whole. A constant
+// or class attribute (sqlModuleValue, sqlClassAttr) and a function of another file are
+// recorded before they are read, so that what the scanner cannot read is shown as well. A
+// function in the file of the call is recorded only when its text is read, and what a scope
+// of the file being read assigns is not recorded (sqlAssigned, sqlListVariable): the source
+// already follows the names that the code reads, as far as they fit, and a definition that
+// is sent whole could take the place of a check there.
 func (f *pythonFlow) sqlRef(m *pythonModule, n *sitter.Node) {
 	if f.sqlWork == nil || n == nil {
 		return
@@ -144,7 +150,6 @@ func (f *pythonFlow) sqlListVariable(id *sitter.Node, hops, level int) []*sitter
 		if last >= 0 {
 			var out []*sitter.Node
 			for _, s := range steps[last:] {
-				f.sqlRef(f.module, s.value)
 				switch s.op {
 				case "set", "add", "extend":
 					out = append(out, f.sqlListElements(s.value, hops, level+1)...)
@@ -294,7 +299,9 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 	if fn == nil {
 		return nil, false, false
 	}
-	f.sqlRef(mod, fn)
+	if f.sqlWork != nil && mod != f.sqlWork.module {
+		f.sqlRef(mod, fn)
+	}
 	rets := f.sqlReturnsOf(fn)
 	c := f.sqlIn(mod)
 	c.sqlDepth = f.sqlDepth + 1
@@ -304,6 +311,7 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 		}
 		p, d := c.sqlReturnPieces(r)
 		if parse.SQLStatementText(p).Matched || (len(rets) == 1 && !sqlAllHole(p)) {
+			f.sqlRef(mod, fn)
 			return p, d, true
 		}
 	}

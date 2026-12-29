@@ -109,57 +109,6 @@ func TestPythonSQLTextShowsAFunctionBehindAConstant(t *testing.T) {
 	checkShown(t, shown["third.py"], []string{definition}, []string{"def padding_0"})
 }
 
-// TestPythonSQLTextShowsADefinitionOfItsOwnFile: a definition in the file that reads it is a
-// place of the record too, so it is shown when that file does not fit: beside a function that
-// is larger than the limit, and when it is larger itself. Then the checks stay. Synthetic.
-func TestPythonSQLTextShowsADefinitionOfItsOwnFile(t *testing.T) {
-	const checks = 12
-	lines := func(indent string, n int) (all string) {
-		for i := range n {
-			all += fmt.Sprintf("%sprint('step %d of a long function')\n", indent, i)
-		}
-		return all
-	}
-	site := ""
-	for i := range checks {
-		site += fmt.Sprintf("\n@app.before_request\ndef check_%d():\n    if request.headers.get('x-part-%d') is None:\n        abort(%d)\n", i, i, 400+i)
-	}
-	const head = "import os\nfrom flask import Flask, abort, request\nimport crates\n"
-	const value = "'DESC' if os.name == 'nt' else 'ASC'"
-	entry := func(indent, before, use string) string {
-		return "\n" + indent + "@app.get('/crates')\n" + indent + "def listing():\n" + indent + "    label = request.args.get('label')\n" + before +
-			indent + "    return crates.find(\"SELECT id FROM crates WHERE label = '\" + label + \"' ORDER BY id \" + " + use + ")\n"
-	}
-	module := func(definition, use string) string {
-		return head + definition + "\napp = Flask(__name__)\n" + entry("", lines("    ", 500), use)
-	}
-	table := "SUFFIX = {\n"
-	for i := range 600 {
-		table += fmt.Sprintf("    'key %d': 'a value of the table',\n", i)
-	}
-	table += "}.get(os.name)"
-	for _, c := range []struct {
-		name, main string
-		want       []string
-		checks     int
-	}{
-		{"conditional", module("SUFFIX = "+value, "SUFFIX"), []string{"SUFFIX = " + value}, 0},
-		{"added to", module("SUFFIX = 'x'\nSUFFIX += "+value, "SUFFIX"), []string{"SUFFIX = 'x'", "SUFFIX += " + value}, 0},
-		{"list", module("PARTS = ['x']\nPARTS.append("+value+")", "' '.join(PARTS)"), []string{"PARTS = ['x']", "PARTS.append(" + value + ")"}, 0},
-		{"method", module("class Terms:\n    @staticmethod\n    def order():\n        return "+value, "Terms.order()"), []string{"return " + value}, 0},
-		{"enclosing function", head + "\ndef create():\n    app = Flask(__name__)\n    suffix = " + value + "\n" + lines("    ", 500) + entry("    ", "", "suffix") + "    return app\n", []string{"suffix = " + value}, 0},
-		{"large", head + table + "\napp = Flask(__name__)\n" + site + entry("", "", "SUFFIX"), []string{"SUFFIX = {", "}.get(os.name)"}, checks},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			_, shown := relevantRecord(t, map[string]string{"main.py": c.main})
-			for i := range c.checks {
-				c.want = append(c.want, fmt.Sprintf("abort(%d)", 400+i))
-			}
-			checkShown(t, shown["main.py"], c.want, nil)
-		})
-	}
-}
-
 // TestPythonSQLTextShowsNoOtherDefinition: a name of a package that the project does not
 // hold, and a parameter or a local that hides an import, bring no file. In a call known by
 // its name only the argument that holds the SQL brings its definitions. Synthetic.

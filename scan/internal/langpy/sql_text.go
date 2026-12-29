@@ -36,7 +36,7 @@ func (f *pythonFlow) sqlTextArgument(nodes []*sitter.Node, values []pythonValue,
 		if node == nil {
 			continue
 		}
-		f.sqlWork = &sqlTextWork{budget: 400}
+		f.sqlWork = &sqlTextWork{module: f.module, budget: 400}
 		pieces, dynamic := f.sqlPieces(node, 0)
 		if len(pieces) == 0 && v.constant {
 			pieces = parse.SQLTextLiteral(v.literal)
@@ -537,7 +537,6 @@ func (f *pythonFlow) sqlAssigned(id *sitter.Node, name string, scope *sitter.Nod
 	var pieces []parse.SQLTextPiece
 	dynamic := false
 	for _, s := range steps[last:] {
-		f.sqlRef(f.module, s.value)
 		p, d := f.sqlPieces(s.value, hops+1)
 		pieces = append(pieces, p...)
 		dynamic = dynamic || d

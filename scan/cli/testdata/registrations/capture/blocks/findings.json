@@ -12571,21 +12571,6 @@
               },
               "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: inside a single-quoted literal",
-              "kind": "statement_shape",
-              "text": "SELECT id FROM users WHERE name = '{1}'",
-              "span": {
-                "file": "node/server.js",
-                "start_line": 11,
-                "end_line": 11,
-                "start_byte": 365,
-                "end_byte": 425
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -12870,7 +12855,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "1d45f68beebf34069028fec78ebcec72bb1f5e49d50dda65294296bebe963826",
+        "request_digest": "b020cff0204baf49d4b4bcbb893db8db4b23f4c16381ff8cf78680ffb5914baa",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
@@ -14120,21 +14105,6 @@
               },
               "sha256": "eda1278ac3dd68fdb65a37515eb44c26b1fbd3b957c2dadc4f5c2c810cf5e021"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: inside a single-quoted literal",
-              "kind": "statement_shape",
-              "text": "SELECT id FROM users WHERE name = '{1}'",
-              "span": {
-                "file": "node/server.js",
-                "start_line": 11,
-                "end_line": 11,
-                "start_byte": 365,
-                "end_byte": 425
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -14431,7 +14401,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "255e8d6cab2cb1f17db268ddc6b606e962cbebf8894f9d1e856d69295c79d1c7",
+        "request_digest": "10b44638c71e999f3490bbc5a8b0eb2b2c659719037e9746cf23f0d49e9775ed",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",

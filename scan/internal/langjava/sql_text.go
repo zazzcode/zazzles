@@ -221,14 +221,6 @@ func (r *sqlRecord) build() (analysis.CandidateUse, bool) {
 			evidence["input_source"] = append(evidence["input_source"], dep.Source)
 		}
 	}
-	query, text := evidence["query_text"][0], r.args[r.statement]
-	if shape, ok := parse.SQLTextPlacementEvidence(text.pieces, query.Span); ok {
-		evidence[parse.SQLTextPlacementKind] = []analysis.Evidence{shape}
-	} else if len(text.deps) > 0 && text.pieces != nil {
-		gap := analysis.Gap{Kind: "work_limit", Detail: "SQL statement placement exceeds the evidence limit.", At: query.Span}
-		c.Coverage = append(c.Coverage, gap)
-		c.Judged = append(c.Judged, gap)
-	}
 	src.attachSQLSource(&use)
 	return use, true
 }

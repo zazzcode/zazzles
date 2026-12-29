@@ -386,31 +386,17 @@ func TestSQLTextOperationEquivalence(t *testing.T) {
 	}
 }
 
-// TestSQLTextOperationStatementAndTag: the recorder's reading of the statement
-// text and the tagged template mark each add one field or sentence, and a record
-// with neither keeps its request as it was.
-func TestSQLTextOperationStatementAndTag(t *testing.T) {
+// TestSQLTextOperationTag: the tagged template mark adds one sentence, and a
+// record without it keeps its request as it was.
+func TestSQLTextOperationTag(t *testing.T) {
 	plain := sqlTextUse(false)
 	_, _, base := sqlTextBuild(t, "openai", plain)
-	if _, ok := base["statement"]; ok || strings.Contains(string(base["task"]), "tagged template") || strings.Contains(string(base["task"]), "statement is") {
-		t.Fatalf("a plain record carries the additions: %s", base["task"])
-	}
-	shaped := sqlTextUse(false)
-	shaped.Completeness.Evidence["statement_shape"] = []analysis.Evidence{{Kind: "statement_shape", Text: "SELECT * FROM t WHERE id = {1}", ModelText: "{1}: outside quotes"}}
-	_, _, in := sqlTextBuild(t, "openai", shaped)
-	var st struct {
-		Text  string   `json:"text"`
-		Parts []string `json:"parts"`
-	}
-	if err := json.Unmarshal(in["statement"], &st); err != nil || st.Text != "SELECT * FROM t WHERE id = {1}" || len(st.Parts) != 1 || st.Parts[0] != "{1}: outside quotes" {
-		t.Fatalf("statement %s %v", in["statement"], err)
-	}
-	if !strings.Contains(string(in["task"]), "statement is the statement text as the scanner read it") {
-		t.Fatalf("task %s", in["task"])
+	if strings.Contains(string(base["task"]), "tagged template") {
+		t.Fatalf("a plain record carries the addition: %s", base["task"])
 	}
 	tagged := sqlTextUse(false)
 	tagged.Completeness.Evidence["template_tag"] = []analysis.Evidence{{Kind: "template_tag", Text: "sql"}}
-	_, _, in = sqlTextBuild(t, "openai", tagged)
+	_, _, in := sqlTextBuild(t, "openai", tagged)
 	if !strings.Contains(string(in["task"]), "The call is a tagged template") {
 		t.Fatalf("task %s", in["task"])
 	}

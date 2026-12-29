@@ -112,7 +112,7 @@ No new request. All `data_only` answers of the driver-free request for a record 
 
 | Step, 2026-11-26 | State, 2026-12-15 |
 |---|---|
-| The escaped, unquoted case needs evidence, not wording: record whether the value sits inside quotes in the statement text and send that, on the six `sqli` medium records | Done and kept: [where the value lands](facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-kept) |
+| The escaped, unquoted case needs evidence, not wording: record whether the value sits inside quotes in the statement text and send that, on the six `sqli` medium records | Done and kept: [where the value lands](facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-removed-2026-12-28) |
 | Set the Protected floor from the answers collected (the weight below 0.95 goes to `statement_text` on plain bound values) | Not done. The floor is still 0.95 |
 | The loop gap that withholds records | Done in [specification 20](../../specifications/scan/detection-generalization/20-sql-flow-wide-limits.md): the two real findings are Confirmed by the contract request, with one new false finding on Gemini. Its pull request was closed; the change reached `stage` with PR #56 |
 | Build the recorder for drivers with no contract | Done: [records made with no contract](sql-driver-independence.md#records-made-with-no-contract-judged) |

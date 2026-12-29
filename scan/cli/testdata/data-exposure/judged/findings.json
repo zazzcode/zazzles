@@ -4349,21 +4349,6 @@
               },
               "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: outside quotes",
-              "kind": "statement_shape",
-              "text": "SELECT name FROM item WHERE id = {1}",
-              "span": {
-                "file": "server.js",
-                "start_line": 13,
-                "end_line": 13,
-                "start_byte": 622,
-                "end_byte": 672
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -4588,7 +4573,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "1bcf64a20d9232b6209a741932d6c1b061b3e18724ab36c1be757c33646a60b1",
+        "request_digest": "352a59215e3e07789db090a7f49df00aa61d0d1a503dec6e72fe1c38e74bc70e",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",

@@ -231,7 +231,7 @@ Also learned from the follow-up:
 - **Hooks reading more text added nothing on the twelve samples.** None of them builds SQL by join, helper or another
   module in a call no contract records. The forms are proven on fixtures only.
 - **Where the value lands in the text** is sent as evidence since the follow-up:
-  [facts in a request](facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-kept).
+  [facts in a request](facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-removed-2026-12-28).
 
 ## What this means
 

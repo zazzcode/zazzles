@@ -65,14 +65,14 @@ func TestJavaSQLValueWalk(t *testing.T) {
 	renamed := strings.NewReplacer("query", "zeile", "id;", "nummer;", "String id)", "String nummer)", "injectableQuery", "sucheKonto", "accountName", "konto", "statement", "befehl", "connection", "leitung", "dataSource", "quelle")
 	invented := strings.NewReplacer("executeQuery", "ask", "prepareStatement", "shape", "createStatement", "line", "Connection", "Wire", "PreparedStatement", "Shape", "Statement", "Line")
 	for _, tc := range []struct {
-		name, src, shape string
-		inputs           []string
-		path             int
-		limits           []string
+		name, src string
+		inputs    []string
+		path      int
+		limits    []string
 	}{
-		{"resource", sqlBlindArticle, "SELECT name FROM articles WHERE in_stock = true AND article_id = {1}", []string{"id"}, 0, nil},
-		{"protected method", sqlProtectedMethod, "SELECT * FROM user_data WHERE last_name = '{1} {2}'", []string{"account", "operator"}, 1, []string{"java_method_overridable"}},
-		{"after returns", sqlPreparedText, "select password from users where userid = '{1}' and password = '{2}'", []string{"user", "password"}, 0, nil},
+		{"resource", sqlBlindArticle, []string{"id"}, 0, nil},
+		{"protected method", sqlProtectedMethod, []string{"account", "operator"}, 1, []string{"java_method_overridable"}},
+		{"after returns", sqlPreparedText, []string{"user", "password"}, 0, nil},
 	} {
 		for form, change := range map[string]*strings.Replacer{"original": strings.NewReplacer(), "renamed": renamed, "invented driver": invented} {
 			t.Run(tc.name+" "+form, func(t *testing.T) {
@@ -95,9 +95,6 @@ func TestJavaSQLValueWalk(t *testing.T) {
 							t.Errorf("transfer without its source: %+v", e)
 						}
 					}
-				}
-				if shape := u.Completeness.Evidence[parse.SQLTextPlacementKind]; len(shape) != 1 || shape[0].Text != tc.shape {
-					t.Errorf("statement %+v", shape)
 				}
 				var limits []string
 				for _, g := range u.Completeness.Judged {
@@ -193,9 +190,6 @@ func TestJavaSQLValueWalkForms(t *testing.T) {
 			}
 			if !slices.Equal(slots, tc.slots) || !slices.Equal(limits, tc.limits) {
 				t.Fatalf("slots %v limits %v", slots, limits)
-			}
-			if shown := len(u.Completeness.Evidence[parse.SQLTextPlacementKind]) > 0; shown && (tc.name == "escape in the text" || tc.name == "text differs") {
-				t.Fatal("placement claims text that was not read")
 			}
 		})
 	}

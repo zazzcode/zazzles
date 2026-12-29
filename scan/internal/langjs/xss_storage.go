@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -299,7 +301,7 @@ func (s *moduleSet) modelDefinition(m *sourceModule, name string) (string, origi
 }
 
 func (s *moduleSet) findModel(m *sourceModule, name string) (string, originRef) {
-	if name == "" || strings.Contains(name, ".") || bindingReassigned(m, name) {
+	if name == "" || strings.Contains(name, ".") || setAgain(m, name) {
 		return "", originRef{}
 	}
 	open := s.resolveOpen
@@ -307,10 +309,6 @@ func (s *moduleSet) findModel(m *sourceModule, name string) (string, originRef) 
 	s.resolveOpen = 0
 	var refs []originRef
 	if imp, ok := m.imports[name]; ok {
-		target := s.importModule(m, imp.module)
-		if target == nil || choosesExport(target) {
-			return "", originRef{}
-		}
 		for _, r := range s.importRefs(m, imp.module, imp.name, nil) {
 			found := s.resolveRefs(r.m, r.n, r.fields, 0)
 			if len(found) == 0 {
@@ -328,7 +326,7 @@ func (s *moduleSet) findModel(m *sourceModule, name string) (string, originRef) 
 	var def originRef
 	for _, r := range refs {
 		switch r.n.Kind() {
-		case "interface_declaration", "type_alias_declaration", "internal_module", "ambient_declaration":
+		case "interface_declaration", "type_alias_declaration", "internal_module", "module", "ambient_declaration":
 			continue
 		}
 		if def.n != nil && (def.m != r.m || def.n.Id() != r.n.Id()) {
@@ -336,7 +334,7 @@ func (s *moduleSet) findModel(m *sourceModule, name string) (string, originRef) 
 		}
 		def = r
 	}
-	if def.n == nil || s.resolveOpen > 0 || choosesExport(def.m) || bindingReassigned(def.m, boundName(def)) {
+	if def.n == nil || s.resolveOpen > 0 || setAgain(def.m, boundName(def)) {
 		return "", originRef{}
 	}
 	var id string
@@ -372,26 +370,11 @@ func boundName(def originRef) string {
 	return ""
 }
 
-// choosesExport reports a file that sets module.exports or a member of it inside a
-// condition or a function: which value it has is decided when the program runs.
-func choosesExport(m *sourceModule) bool {
-	if m.choosesExport == nil {
-		found := false
-		var walk func(n *sitter.Node, inside bool)
-		walk = func(n *sitter.Node, inside bool) {
-			if inside && n.Kind() == "assignment_expression" {
-				left := strings.Join(strings.Fields(n.ChildByFieldName("left").Utf8Text(m.src)), "")
-				found = found || left == "module.exports" || strings.HasPrefix(left, "module.exports.") || strings.HasPrefix(left, "exports.")
-			}
-			for i := uint(0); i < n.NamedChildCount() && !found; i++ {
-				c := n.NamedChild(i)
-				walk(c, inside || n.Kind() == "program" && c.Kind() != "expression_statement" || isFunction(c))
-			}
-		}
-		walk(m.tree.RootNode(), false)
-		m.choosesExport = &found
-	}
-	return *m.choosesExport
+// setAgain reports a name that a file gives another value, plainly or in a pattern.
+func setAgain(m *sourceModule, name string) bool {
+	return bindingReassigned(m, name) || slices.ContainsFunc(m.bindingWrites().targets, func(n *sitter.Node) bool {
+		return (n.Kind() == "object_pattern" || n.Kind() == "array_pattern") && slices.Contains(patternNames(n, m.src), name)
+	})
 }
 
 // mongooseDefinitions lists the calls in a file that define a Mongoose model with its schema
@@ -404,7 +387,7 @@ func mongooseDefinitions(m *sourceModule) []modelDef {
 			return
 		}
 		if n.Kind() == "call_expression" && len(namedArgs(n.ChildByFieldName("arguments"))) > 1 {
-			if id, _ := mongooseModel(m, n); id != "" {
+			if id, _ := mongooseModel(m, n); id != "" && !shadowed(n, summaryCalleeRoot(n.ChildByFieldName("function"), m.src), m.src) {
 				out = append(out, modelDef{id: id, def: originRef{m: m, n: n}})
 			}
 		}
@@ -416,17 +399,65 @@ func mongooseDefinitions(m *sourceModule) []modelDef {
 	return out
 }
 
-// mongooseLabels maps the identity of each Mongoose model of the files to its first definition.
-func (s *moduleSet) mongooseLabels(files []string) map[string]originRef {
-	labels := map[string]originRef{}
+// accountRefs visits each attribute of a Mongoose model that refers to a model with a
+// credential (ref: 'Member'). A label can have several definitions, because a script or a test
+// can define a model again for itself: each of them counts.
+func (s *moduleSet) accountRefs(files []string, visit func(id string, m *sourceModule, a modelAttribute)) {
+	labels := map[string][]originRef{}
 	for _, file := range files {
 		for _, d := range mongooseDefinitions(s.modules[file]) {
-			if _, seen := labels[d.id]; !seen {
-				labels[d.id] = d.def
+			labels[d.id] = append(labels[d.id], d.def)
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(labels)) {
+		for _, def := range labels[id] {
+			info, _ := s.attributesOf(id, def)
+			for _, a := range info.attrs {
+				spec := unwrapTS(a.node.ChildByFieldName("value"))
+				if spec == nil || spec.Kind() != "object" {
+					continue
+				}
+				ref, ok := stringLiteral(property(spec, "ref", info.module.src), info.module.src)
+				if ok && slices.ContainsFunc(labels["mongoose:"+ref], func(d originRef) bool { return s.credentialModel("mongoose:"+ref, d) }) {
+					visit(id, info.module, a)
+				}
 			}
 		}
 	}
-	return labels
+}
+
+// loadedFrom returns the one of several definitions of a label that a file works with: the one
+// in the file itself or in the nearest file that it imports, and none when that is not clear.
+func (s *moduleSet) loadedFrom(from *sourceModule, defined []*sourceModule) int {
+	if len(defined) == 1 {
+		return 0
+	}
+	seen := map[*sourceModule]bool{from: true}
+	for ring := []*sourceModule{from}; len(ring) > 0; {
+		found, count := -1, 0
+		var next []*sourceModule
+		for i, m := range defined {
+			if slices.Contains(ring, m) {
+				found, count = i, count+1
+			}
+		}
+		if count > 0 {
+			if count > 1 {
+				return -1
+			}
+			return found
+		}
+		for _, m := range ring {
+			for _, name := range slices.Sorted(maps.Keys(m.imports)) {
+				if to := s.importModule(m, m.imports[name].module); to != nil && !seen[to] {
+					seen[to] = true
+					next = append(next, to)
+				}
+			}
+		}
+		ring = next
+	}
+	return -1
 }
 
 // mongooseModel reads mongoose.model('Label', ...) or model('Label', ...) with the

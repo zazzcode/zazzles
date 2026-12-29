@@ -154,7 +154,7 @@ func (f *flow) disclosureFinder(call *sitter.Node, id string) []disclosureRow {
 		}
 		return f.sequelizeDisclosureRows(id, read, opts, nil, false, 0)
 	}
-	if info := f.set.mongooseDisclosureModel(id); info != nil {
+	if info := f.set.mongooseDisclosureModel(f.module, id); info != nil {
 		return []disclosureRow{{model: info.id, read: read, query: mongooseHidden(info)}}
 	}
 	return nil

@@ -53,7 +53,6 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 		}
 		s.owner[id] = append(s.owner[id], ref)
 	}
-	labels := s.mongooseLabels(files)
 	for _, file := range files {
 		m := s.modules[file]
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
@@ -82,30 +81,9 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 			add(id, ownerRef{field: name, evidence: ev, unresolved: !ok})
 		})
 	}
-	ids := make([]string, 0, len(labels))
-	for id := range labels {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		info, ok := s.attributesOf(id, labels[id])
-		if !ok {
-			continue
-		}
-		for _, a := range info.attrs {
-			spec := unwrapTS(a.node.ChildByFieldName("value"))
-			if spec == nil || spec.Kind() != "object" {
-				continue
-			}
-			ref, ok := stringLiteral(property(spec, "ref", info.module.src), info.module.src)
-			if !ok {
-				continue
-			}
-			if target, known := labels["mongoose:"+ref]; known && s.credentialModel("mongoose:"+ref, target) {
-				add(id, ownerRef{field: a.name, evidence: info.module.evidence("owner_association", a.node)})
-			}
-		}
-	}
+	s.accountRefs(files, func(id string, m *sourceModule, a modelAttribute) {
+		add(id, ownerRef{field: a.name, evidence: m.evidence("owner_association", a.node)})
+	})
 	return s.owner
 }
 

@@ -305,7 +305,6 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 		files = append(files, file)
 	}
 	sort.Strings(files)
-	labels := s.mongooseLabels(files)
 	for _, file := range files {
 		m := s.modules[file]
 		// Sequelize: Owned.belongsTo(Account, …).
@@ -331,32 +330,11 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 		})
 	}
 	// Mongoose: a schema path with ref: '<Account model>'.
-	ids := make([]string, 0, len(labels))
-	for id := range labels {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		info, ok := s.attributesOf(id, labels[id])
-		if !ok {
-			continue
+	s.accountRefs(files, func(id string, m *sourceModule, a modelAttribute) {
+		if _, seen := s.owned[id]; !seen {
+			s.owned[id] = m.evidence("owner_association", a.node)
 		}
-		for _, a := range info.attrs {
-			spec := unwrapTS(a.node.ChildByFieldName("value"))
-			if spec == nil || spec.Kind() != "object" {
-				continue
-			}
-			ref, ok := stringLiteral(property(spec, "ref", info.module.src), info.module.src)
-			if !ok {
-				continue
-			}
-			if target, known := labels["mongoose:"+ref]; known && s.credentialModel("mongoose:"+ref, target) {
-				if _, seen := s.owned[id]; !seen {
-					s.owned[id] = info.module.evidence("owner_association", a.node)
-				}
-			}
-		}
-	}
+	})
 	return s.owned
 }
 

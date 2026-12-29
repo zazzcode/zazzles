@@ -18,8 +18,8 @@ type importBinding struct {
 	declaration  *sitter.Node
 }
 type sourceModule struct {
-	// choosesExport keeps the answer of the function of the same name (xss_storage.go).
-	choosesExport        *bool
+	// lateExports keeps the answer of otherExports (origin_resolution.go).
+	lateExports          map[string]bool
 	shadowQueries        map[shadowQuery]bool
 	interpreterMutations map[string]bool
 	// names is the lazily built index of the names that the file binds; see constant.
@@ -126,7 +126,7 @@ type moduleSet struct {
 	disclosurePending       []disclosureEmission
 	disclosureCredentials   map[string]map[string][]analysis.Evidence
 	disclosurePrisma        map[string]*disclosureSchema
-	disclosureMongoose      map[string]*disclosureModel
+	disclosureMongoose      map[string][]*disclosureModel
 	disclosureSequelize     map[string]*disclosureModel
 	disclosureRelations     map[string][]disclosureRelation
 	// sqlText holds the SQL statement text records' state (sql_text_record.go).

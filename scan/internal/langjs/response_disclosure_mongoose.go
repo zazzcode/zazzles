@@ -8,11 +8,11 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-func (s *moduleSet) disclosureMongooseModels() map[string]*disclosureModel {
+func (s *moduleSet) disclosureMongooseModels() map[string][]*disclosureModel {
 	if s.disclosureMongoose != nil {
 		return s.disclosureMongoose
 	}
-	models := map[string]*disclosureModel{}
+	models := map[string][]*disclosureModel{}
 	for _, file := range s.disclosureModelFiles() {
 		m, err := s.load(file)
 		if err != nil {
@@ -40,15 +40,11 @@ func (s *moduleSet) disclosureMongooseModels() map[string]*disclosureModel {
 			if len(schemaArgs) == 0 || schemaArgs[0].Kind() != "object" {
 				continue
 			}
-			if _, exists := models[id]; exists {
-				models[id] = nil // ambiguous literal registry name
-				continue
-			}
 			info := &disclosureModel{id: id + ":" + file + ":" + name, module: m, fields: schemaArgs[0]}
 			if len(schemaArgs) > 1 {
 				info.options = schemaArgs[1]
 			}
-			models[id] = info
+			models[id] = append(models[id], info)
 		}
 	}
 	s.disclosureMongoose = models
@@ -65,8 +61,16 @@ func disclosureMongooseSchema(m *sourceModule, at, ctor *sitter.Node) bool {
 	return ok && memberName(m, ctor) == "Schema"
 }
 
-func (s *moduleSet) mongooseDisclosureModel(id string) *disclosureModel {
-	return s.disclosureMongooseModels()[id]
+func (s *moduleSet) mongooseDisclosureModel(from *sourceModule, id string) *disclosureModel {
+	models := s.disclosureMongooseModels()[id]
+	var defined []*sourceModule
+	for _, info := range models {
+		defined = append(defined, info.module)
+	}
+	if i := s.loadedFrom(from, defined); len(models) > 0 && i >= 0 {
+		return models[i]
+	}
+	return nil
 }
 
 func mongooseHidden(info *disclosureModel) []disclosureProjection {
@@ -110,7 +114,7 @@ func mongooseSerializer(row *disclosureRow, info *disclosureModel) {
 
 func (f *flow) disclosurePopulate(call *sitter.Node, receiver value) []disclosureRow {
 	m := f.module
-	info := f.set.mongooseDisclosureModel(receiver.model)
+	info := f.set.mongooseDisclosureModel(f.module, receiver.model)
 	args := namedArgs(call.ChildByFieldName("arguments"))
 	if len(args) == 0 || info == nil || receiver.read == nil {
 		return receiver.disclosureRows
@@ -134,7 +138,7 @@ func (f *flow) disclosurePopulate(call *sitter.Node, receiver value) []disclosur
 	if !ok {
 		return receiver.disclosureRows
 	}
-	target := f.set.mongooseDisclosureModel("mongoose:" + label)
+	target := f.set.mongooseDisclosureModel(f.module, "mongoose:"+label)
 	if target == nil {
 		return receiver.disclosureRows
 	}

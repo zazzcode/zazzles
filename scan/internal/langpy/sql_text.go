@@ -36,7 +36,7 @@ func (f *pythonFlow) sqlTextArgument(nodes []*sitter.Node, values []pythonValue,
 		if node == nil {
 			continue
 		}
-		f.sqlWork = &sqlTextWork{module: f.module, budget: 400}
+		f.sqlWork = &sqlTextWork{budget: 400}
 		pieces, dynamic := f.sqlPieces(node, 0)
 		if len(pieces) == 0 && v.constant {
 			pieces = parse.SQLTextLiteral(v.literal)
@@ -227,7 +227,7 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	binding := []analysis.Evidence{f.module.evidence("sink_binding", fn)}
 	u.Context = append(u.Context, binding...)
 	u.APIModel = analysispacks.SQLContract(analysispacks.SQLTextContract)
-	notWhole := f.sqlTextSource(u)
+	notWhole := f.sqlTextSource(u, named)
 	if named {
 		u.Gaps = append(u.Gaps, f.sqlNamedGap(fn))
 	}

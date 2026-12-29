@@ -16,7 +16,6 @@ import (
 // sqlTextWork bounds the reading of one text argument and records the
 // definitions the reading followed, so the record can carry their source.
 type sqlTextWork struct {
-	module *pythonModule // of the call that takes the text
 	budget int
 	refs   []sqlRef
 }
@@ -24,6 +23,7 @@ type sqlTextWork struct {
 type sqlRef struct {
 	module *pythonModule
 	node   *sitter.Node
+	read   bool
 }
 
 const sqlListLimit = 64
@@ -44,21 +44,18 @@ func (f *pythonFlow) sqlIn(m *pythonModule) *pythonFlow {
 	return &c
 }
 
-// sqlRef records the definition n in module m, so that its source is sent whole. read says
-// that some of its text could be read. A definition of another file is recorded in any case,
-// so that what the scanner cannot read is shown as well. One in the file of the call is
-// recorded only when it was read, and what a scope of the file being read assigns is never
-// recorded (sqlAssigned, sqlListVariable): the source already follows the names that the code
-// reads, as far as they fit, and a definition that is sent whole could take the place of a
-// check there.
+// sqlRef records the definition n in module m. read says that some of its text could be
+// read. sqlTextSource decides which definitions are added. What a scope of the file being
+// read assigns is not recorded (sqlAssigned, sqlListVariable): the source of a file follows
+// the names that its code reads.
 func (f *pythonFlow) sqlRef(m *pythonModule, n *sitter.Node, read bool) {
-	if f.sqlWork == nil || n == nil || !read && m == f.sqlWork.module {
+	if f.sqlWork == nil || n == nil {
 		return
 	}
 	if p := n.Parent(); p != nil && p.Kind() == "assignment" {
 		n = p
 	}
-	f.sqlWork.refs = append(f.sqlWork.refs, sqlRef{m, n})
+	f.sqlWork.refs = append(f.sqlWork.refs, sqlRef{m, n, read})
 }
 
 // sqlJoinPieces reads sep.join(parts): the pieces of each element in order with
@@ -522,11 +519,19 @@ func (f *pythonFlow) sqlAttributePieces(n *sitter.Node, hops int) ([]parse.SQLTe
 }
 
 // sqlTextSource attaches the source that the judge reads (parse.AttachSQLTextSource),
-// also that of the definitions that the reading of the text followed.
-func (f *pythonFlow) sqlTextSource(u *analysis.CandidateUse) []analysis.Gap {
+// also that of the definitions that the reading of the text followed. What is added here is
+// sent whole. A definition of another file is always added, so that what the scanner cannot
+// read is shown as well. The source of the file of the call already follows the names that
+// its code reads, and a definition that is added can take the place of a check there. So of
+// that file only a definition that was read is added, and none for SQL that is known by the
+// name of the call (named).
+func (f *pythonFlow) sqlTextSource(u *analysis.CandidateUse, named bool) []analysis.Gap {
 	var definitions []analysis.Span
 	if f.sqlWork != nil {
 		for _, r := range f.sqlWork.refs {
+			if r.module == f.module && (named || !r.read) {
+				continue
+			}
 			definitions = append(definitions, parse.Span(r.module.file, r.node))
 		}
 	}

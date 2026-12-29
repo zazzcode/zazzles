@@ -60,7 +60,7 @@ func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, val
 		return slices.ContainsFunc(words, func(x string) bool { return slices.Contains(w, x) })
 	}
 	pieces := func(n *sitter.Node) ([]parse.SQLTextPiece, string) {
-		f.sqlWork = &sqlTextWork{module: f.module, budget: 400}
+		f.sqlWork = &sqlTextWork{budget: 400}
 		p, _ := f.sqlPieces(n, 0)
 		text := ""
 		for _, x := range p {

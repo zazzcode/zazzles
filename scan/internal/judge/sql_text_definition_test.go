@@ -122,8 +122,9 @@ func TestSQLTextRequestShowsACalledMethod(t *testing.T) {
 // TestSQLTextRequestKeepsWhatTheHandlerReads: the file of the call does not fit its size limit.
 // A large definition of a name in the SQL text, in that file, does not take the place of the
 // allowlist and the two checks that the handler reads, and does not make the request too
-// large. Also when another file leads back to the definition. A handler that is a method of
-// the class that holds the definition is sent without the three. Synthetic.
+// large. Also when another file leads back to the definition, and in SQL that is known by the
+// name of the call. A handler that is a method of the class that holds the definition is sent
+// without the three. Synthetic.
 func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 	lines := func(indent, form string, size int) string {
 		var b strings.Builder
@@ -135,14 +136,18 @@ func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 	const start = "import os\nfrom functools import wraps\nfrom flask import Flask, abort, request, session\nimport kilns\n%sapp = Flask(__name__)\nGLAZES = ('ash', 'celadon', 'tenmoku')\n\n" +
 		"def members_only(view):\n    @wraps(view)\n    def inner(*args):\n        if 'member' not in session:\n            abort(401)\n        return view(*args)\n    return inner\n\n" +
 		"def short_only(view):\n    @wraps(view)\n    def inner(*args):\n        if len(request.args.get('glaze', '')) > 40:\n            abort(413)\n        return view(*args)\n    return inner\n\n"
-	const handler = "\n@app.get('/firings')\n@members_only\n@short_only\ndef firings():\n    glaze = request.args.get('glaze', '')\n    if glaze not in GLAZES:\n        abort(422)\n%s" +
-		"    return kilns.find(\"SELECT id FROM firings WHERE glaze = '\" + glaze + \"' ORDER BY id \" + %s)\n"
+	const view = "\n@app.get('/firings')\n@members_only\n@short_only\ndef firings():\n    glaze = request.args.get('glaze', '')\n    if glaze not in GLAZES:\n        abort(422)\n%s" +
+		"    return kilns."
+	const handler = view + "find(\"SELECT id FROM firings WHERE glaze = '\" + glaze + \"' ORDER BY id \" + %s)\n"
 	const method = "\n    @members_only\n    @short_only\n    def get(self):\n        glaze = request.args.get('glaze', '')\n        if glaze not in GLAZES:\n            abort(422)\n" +
 		"        return kilns.find(\"SELECT id FROM firings WHERE glaze = '\" + glaze + \"' ORDER BY id \" + self.ORDER)\n\napp.add_url_rule('/firings', view_func=Sorting.as_view('firings'))\n"
 	unread := lines("", "def unread_%d():\n    return 'a function that nothing here reads'\n", 9000)
 	step := func(size int) string { return lines("    ", "print('step %d of the listing')", size) }
+	classWith := func(size int, member string) string {
+		return "class Sorting:\n    def other(self):\n" + lines("        ", "print('line %d of the class')", size) + "\n    " + member + "\n"
+	}
 	class := func(size int) string {
-		return "class Sorting:\n    def other(self):\n" + lines("        ", "print('line %d of the class')", size) + "\n    @staticmethod\n    def tail():\n        return 'DESC' if os.name == 'nt' else 'ASC'\n"
+		return classWith(size, "@staticmethod\n    def tail():\n        return 'DESC' if os.name == 'nt' else 'ASC'")
 	}
 	function := func(size int) string {
 		return "def tail():\n" + lines("    ", "print('line %d of the function')", size) + "    return 'DESC' if os.name == 'nt' else 'ASC'\n"
@@ -150,10 +155,11 @@ func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 	table := func(name string, size int) string {
 		return name + " = {\n" + lines("        ", "'key %d': 'a value of the table',", size) + "    }.get(os.name)\n"
 	}
-	for _, c := range []struct {
+	type program struct {
 		name, imports, definition, handler, rules string
 		sizeOnly                                  bool
-	}{
+	}
+	programs := []program{
 		{"class of 4 KB, long handler", "", class(4000), fmt.Sprintf(handler, step(12500), "Sorting.tail()"), "", false},
 		{"class of 20 KB", "", class(20000), fmt.Sprintf(handler, "", "Sorting.tail()"), "", false},
 		{"table of 10 KB", "", table("TAIL", 10000), fmt.Sprintf(handler, step(7000), "TAIL"), "", false},
@@ -167,7 +173,25 @@ func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 		{"table of 58 KB behind a constant of another file", "from rules import TAIL\n", table("BASE", 58000), fmt.Sprintf(handler, "", "TAIL"), "from main import BASE\nTAIL = BASE\n", false},
 		{"class attribute of 10 KB behind a constant of another file", "from rules import TAIL\n", "class Sorting:\n    " + table("ORDER", 10000), fmt.Sprintf(handler, step(7000), "TAIL"), "from main import Sorting\nTAIL = Sorting.ORDER\n", false},
 		{"attribute of 58 KB of the class of the handler", "from flask.views import MethodView\n", "class Sorting(MethodView):\n    " + table("ORDER", 58000), method, "", true},
+	}
+	const literal = "@staticmethod\n    def tail():\n        return 'glaze = '"
+	text := func(name string, size int) string {
+		return name + " = (\n" + lines("        ", "'glaze <> %d and '", size) + "        'glaze = ')\n"
+	}
+	for form, handler := range map[string]string{
+		"raw":   view + "raw(%s + glaze)\n",
+		"where": view + "extra(where=[\"glaze = '\" + glaze + \"' and \" + %s])\n",
 	} {
+		programs = append(programs,
+			program{form + ", line of text in a class of 20 KB", "", classWith(20000, "ORDER = 'glaze = '"), fmt.Sprintf(handler, "", "Sorting.ORDER"), "", false},
+			program{form + ", literal return in a class of 20 KB", "", classWith(20000, literal), fmt.Sprintf(handler, "", "Sorting.tail()"), "", false},
+			program{form + ", literal return in a class of 4 KB, long handler", "", classWith(4000, literal), fmt.Sprintf(handler, step(12500), "Sorting.tail()"), "", false},
+			program{form + ", text attribute of 10 KB", "", "class Sorting:\n    " + text("ORDER", 10000), fmt.Sprintf(handler, step(7000), "Sorting.ORDER"), "", false},
+			program{form + ", text attribute of 58 KB", "", "class Sorting:\n    " + text("ORDER", 58000), fmt.Sprintf(handler, "", "Sorting.ORDER"), "", false},
+			program{form + ", text of 10 KB behind a constant of another file", "from rules import TAIL\n", text("BASE", 10000), fmt.Sprintf(handler, step(7000), "TAIL"), "from main import BASE\nTAIL = BASE\n", false},
+		)
+	}
+	for _, c := range programs {
 		t.Run(c.name, func(t *testing.T) {
 			main := fmt.Sprintf(start, c.imports) + unread + c.definition + c.handler
 			if len(main) <= parse.SQLTextExcerptWholeFileLimit {

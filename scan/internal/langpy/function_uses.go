@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -78,10 +79,11 @@ func (s *pythonSet) functionUses() *functionGraph {
 	family, names := s.methodFamily()
 	methodUnclear := map[string]bool{}
 	// unresolvedLines keeps the first lines of the calls that are not resolved, by name. They
-	// go to the functions of that name at the end: x.get stands in many places.
+	// go to the functions of that name at the end: x.get stands in many places. A line of a
+	// test file is never a mention (analysis.AddFunctionMentions), so it takes no place here.
 	unresolvedLines := map[string][]analysis.Evidence{}
 	keepLine := func(name string, m *pythonModule, n *sitter.Node) {
-		if len(unresolvedLines[name]) < maxUnresolvedLines {
+		if len(unresolvedLines[name]) < maxUnresolvedLines && !lang.TestFile(m.file) {
 			at := n
 			if p := n.Parent(); p != nil && p.Kind() == "call" {
 				at = p

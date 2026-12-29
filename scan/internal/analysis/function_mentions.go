@@ -38,6 +38,11 @@ const maxMentionBytes = 400
 // of the function and the lines that are already listed with it are left out, and so are
 // files of another language; a file of no known language can name any function. Mentions
 // that the entry already has stay first.
+//
+// A line of a test file (lang.TestFile) is never a mention, also when the entry already has
+// it: a test calls the function with values of its own and could tell the model what to
+// answer. Such a file still counts for the choice and the order of the names, so that a
+// name does not gain or lose its place by it.
 func AddFunctionMentions(entries []EntryPoint, paths []string, read func(path string) ([]byte, error)) {
 	var functions []*EntryPoint
 	for i := range entries {
@@ -67,7 +72,7 @@ func AddFunctionMentions(entries []EntryPoint, paths []string, read func(path st
 		}
 		text, hash := string(data), fmt.Sprintf("%x", sha256.Sum256(data))
 		masked := MaskComments(p, text)
-		seen := map[mentionTerm]bool{}
+		seen, test := map[mentionTerm]bool{}, lang.TestFile(p)
 		start := 0
 		for number := 1; start <= len(text); number++ {
 			end := strings.IndexByte(text[start:], '\n')
@@ -82,7 +87,7 @@ func AddFunctionMentions(entries []EntryPoint, paths []string, read func(path st
 					seen[t] = true
 					h.files++
 				}
-				if len(h.lines) < maxTermLines {
+				if !test && len(h.lines) < maxTermLines {
 					h.lines = append(h.lines, mentionLine(p, hash, text, masked, start, end, number))
 				}
 			}
@@ -94,7 +99,12 @@ func AddFunctionMentions(entries []EntryPoint, paths []string, read func(path st
 		declared := declarationStart(e)
 		// Lines that the reader of the language gave come first: calls that it did not
 		// resolve, the route of a class.
-		out := e.Function.Mentions[:min(len(e.Function.Mentions), maxFunctionLines):min(len(e.Function.Mentions), maxFunctionLines)]
+		var out []Evidence
+		for _, line := range e.Function.Mentions {
+			if len(out) < maxFunctionLines && !lang.TestFile(line.Span.File) {
+				out = append(out, line)
+			}
+		}
 		for _, t := range terms[i] {
 			for _, line := range hits[t].lines {
 				if len(out) < maxFunctionLines && !otherFunctionLine(e, out, line.Span) && (declared == "" || !strings.HasPrefix(line.Text, declared)) {

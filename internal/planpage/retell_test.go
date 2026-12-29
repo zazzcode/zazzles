@@ -1,30 +1,22 @@
 package planpage
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-// The second computation of whole texts: every sentence that depends on a value, in the order in which
-// the page has it. As in recount_test.go, nothing here calls a function of the view.
+// The second computation of the path, of what stays open and of the table of pull requests. As in recount_test.go,
+// nothing here calls a function of the view.
 
-const (
-	onlyInA    = "Only if you stop here. Leave it out if you go on to the major upgrade."
-	onlyInB    = "Belongs to the second place to stop (Option B). Leave it out if you stop at the first."
-	agentRaise = "Today the remediation Agent does not ask before it raises a runtime, unless stricter instructions apply. Its pull request does not carry this mark."
-	agentForce = "Today the remediation Agent does not ask before it applies a forced version, unless stricter instructions apply. Its pull request does not carry this mark."
-	fromChange = "The mark comes from the change of the runtime that it stands on."
-	noneNeeds  = "No step is known to need it, so it stands beside the stack."
-	tooMany    = "more is counted as cleared than is affected today."
-	noCount    = "how many are affected today was not worked out."
-)
-
-func openText(o plan.Open) string { return openSaid[o.Reason] + lookText(o.Look) }
+const onlyInA = "Only if you stop after Phase 1. Leave it out if you go on to Phase 2."
 
 // missingText stands where the values beside the plan would be.
 func missingText(p plan.Project) string {
@@ -34,6 +26,545 @@ func missingText(p plan.Project) string {
 		}
 	}
 	return "Not in this record."
+}
+
+func lowerNo(text string) string { return regexp.MustCompile(`^N`).ReplaceAllString(text, "n") }
+
+// ---- the path ----
+
+func pathText(p plan.Project, id string) string {
+	names, stretches := boxNames(p), pathOf(p)
+	today := "how many are affected today was not worked out"
+	if p.Affected.Value != nil {
+		today = fmt.Sprintf("%d open", *p.Affected.Value)
+	}
+	text := " {ol} {path} {dot} Today: " + today
+	draw := func(steps []*toldStep, class string) {
+		for _, s := range steps {
+			text += pathStepText(p, s, id, class, names)
+		}
+	}
+	reached := func(place string) string {
+		if e := endAt(p, place); e != nil && e.Cleared.Value != nil {
+			return ": " + ofToday(p, *e.Cleared.Value) + " fixed"
+		}
+		return ""
+	}
+	cards := cardsOf(p)
+	switch {
+	case p.Shape == plan.ShapeFork:
+		draw(stretches[0], "a")
+		text += " {dot} Choose one option. Merge its pull requests, and close those of the other. {cards}"
+		for i, c := range cards {
+			text += " {ol} {path} {h4} {phase " + c.class + "} " + c.title
+			draw(stretches[i+1], c.class)
+			text += " {dot " + c.class + "} End of " + c.name + reached(c.end)
+		}
+	case twoPhases(p):
+		text += " {h4} {phase a} " + cards[0].title
+		draw(stretches[0], "a")
+		text += " {dot a} You can stop here"
+		if n, known := firstFixes(p); known && endAt(p, plan.PlaceOptionA) != nil {
+			text += ": " + ofToday(p, n) + " fixed"
+		} else if known {
+			text += ": " + cmp.Or(when(n == 0, "Audit credits Phase 1 with no fix."), shareText(p, plan.PlaceCommon, n))
+		}
+		text += " {h4} {phase b} " + cards[1].title
+		draw(stretches[1], "b")
+		text += " {dot b} End of the plan" + reached(plan.PlaceOptionB)
+	default:
+		draw(stretches[0], cards[0].class)
+		text += " {dot " + cards[0].class + "} End of the plan" + reached(cards[0].end)
+	}
+	return text
+}
+
+func pathStepText(p plan.Project, s *toldStep, id, class string, names map[string]string) string {
+	mark := "Optional"
+	if s.number > 0 {
+		mark = fmt.Sprintf("Step %d", s.number)
+	}
+	text := " {step" + when(s.kind() != plan.UnitTests, " "+class) + when(s.number == 0, " optional") + "} {no} " + mark + " " + titleText(p, s)
+	for _, note := range notesOf(p, s) {
+		text += " {sub} " + note
+	}
+	if asks(s) {
+		trade, merge, closed := tradeOf(p, s)
+		text += fmt.Sprintf(" {ask} {details} Decision required {#%s-decision-%d} Merge or close? %s Merge: %s Close without merging: %s", id, s.link, trade, merge, closed)
+	}
+	text += " {requests}"
+	for _, u := range s.units {
+		tests, body := boxText(p, u)
+		text += " {request} " + names[u.ID] + " {tag planned} planned {tag tests} " + tests + " " + body
+		if u.Kind == plan.UnitForced && unitAt(p, u.Parent).Kind == plan.UnitForced {
+			text += " Stands on " + insideText(names[u.Parent]) + "."
+		}
+	}
+	return text
+}
+
+// insideText writes the name of a pull request as it stands inside a sentence. An option keeps its capital.
+func insideText(name string) string { return strings.Replace(name, "Pull", "pull", 1) }
+
+// carriedOn names each pull request that stands on a forced version of a step, and that one. on has the other steps in
+// which they are.
+func carriedOn(p plan.Project, s *toldStep) (upper, below []string, on []*toldStep) {
+	names := boxNames(p)
+	for _, other := range slices.Concat(pathOf(p)...) {
+		for _, u := range other.units {
+			if !slices.ContainsFunc(s.units, func(o plan.Unit) bool { return o.ID == u.Parent }) {
+				continue
+			}
+			upper, below = append(upper, insideText(names[u.ID])), append(below, insideText(names[u.Parent]))
+			if other.link != s.link && !slices.Contains(on, other) {
+				on = append(on, other)
+			}
+		}
+	}
+	return upper, below, on
+}
+
+// leftOutLater holds for what the last end of a plan with two phases does not have.
+func leftOutLater(p plan.Project, place string) bool {
+	return twoPhases(p) && place == plan.PlaceOptionA
+}
+
+// notesOf says how much a step fixes, who needs it and on what it stands.
+func notesOf(p plan.Project, s *toldStep) []string {
+	var out []string
+	if fixesAddUp(p) && len(s.units[0].Steps) > 0 && !leftOutLater(p, s.place()) {
+		n, _ := creditOf(unitSteps(p, s.units...))
+		out = append(out, map[bool]string{true: "Audit credits it with no fix.", false: upper(shareText(p, s.place(), n)) + "."}[n == 0])
+	}
+	switch {
+	case s.kind() == plan.UnitForced:
+		above, below, on := carriedOn(p, s)
+		switch {
+		case len(on) > 0:
+			if len(s.units) > 1 { // which of them is needed
+				for i := range above {
+					out = append(out, strings.Replace(above[i], "pull", "Pull", 1)+" needs "+below[i]+".")
+				}
+			} else if len(on) == 1 {
+				out = append(out, upper(stepName(p, on[0]))+" needs it.")
+			} else {
+				out = append(out, upper(groupedSteps(p, on))+" need it.")
+			}
+		case len(s.units) == 1:
+			out = append(out, "You can take or leave it: no later step needs it.")
+		case len(above) == 0:
+			out = append(out, "You can take or leave each one: no later step needs them.")
+		default:
+			text := "No later step needs them."
+			for i := range above {
+				text += " " + strings.Replace(above[i], "pull", "Pull", 1) + " needs " + below[i] + "."
+			}
+			out = append(out, text)
+		}
+	case s.number == 0:
+		out = append(out, "No step is known to need it.")
+		if p.Beside != nil {
+			for _, line := range p.Beside.Support {
+				if line.Runtime != nil && *line.Runtime == s.units[0].Runtime && line.Today != nil && line.Today.End != nil {
+					ends := map[bool]string{true: "ended", false: "ends"}[line.Today.Status == plan.StatusEOL]
+					out = append(out, "Support of "+titled(line.Name)+" "+line.Today.Line+" "+ends+" on "+*line.Today.End+".")
+				}
+			}
+		}
+	case s.kind() == plan.UnitRuntime:
+		who, many := waitingSteps(p, s)
+		out = append(out, upper(who)+map[bool]string{true: " need it.", false: " needs it."}[many])
+	}
+	if leftOutLater(p, s.place()) {
+		out = append(out, onlyInA)
+	}
+	if s.apart {
+		out = append(out, "Stands on "+stepName(p, s.on)+".")
+	}
+	return out
+}
+
+// stepName names a step. The options of a fork count alike, so there the option is named too.
+func stepName(p plan.Project, s *toldStep) string {
+	return fmt.Sprintf("step %d", s.number) + when(p.Shape == plan.ShapeFork, map[string]string{plan.PlaceOptionA: " of Option A", plan.PlaceOptionB: " of Option B"}[s.place()])
+}
+
+// waitingSteps names the steps that stand on a change of the runtime, also through others.
+func waitingSteps(p plan.Project, s *toldStep) (who string, several bool) {
+	var on []*toldStep
+	next := false
+	for _, steps := range pathOf(p) {
+		for i, other := range steps {
+			for at := other.on; at != nil; at = at.on {
+				if at.link == s.link {
+					on = append(on, other)
+					next = i > 0 && steps[i-1].link == s.link
+				}
+			}
+		}
+	}
+	if len(on) == 1 {
+		return map[bool]string{true: "the next step", false: stepName(p, on[0])}[next], false
+	}
+	return groupedSteps(p, on), true
+}
+
+func groupedSteps(p plan.Project, on []*toldStep) string {
+	var groups []string // the common ones, then those of each option
+	for _, option := range []string{"", " of Option A", " of Option B"} {
+		var numbers []string
+		for _, other := range on {
+			if stepName(p, other) == fmt.Sprintf("step %d", other.number)+option {
+				numbers = append(numbers, strconv.Itoa(other.number))
+			}
+		}
+		if len(numbers) > 0 {
+			groups = append(groups, map[bool]string{true: "step ", false: "steps "}[len(numbers) == 1]+andText(numbers)+option)
+		}
+	}
+	return andText(groups)
+}
+
+// tradeOf gives the three sentences of a decision.
+func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
+	steps := unitSteps(p, s.units...)
+	if s.kind() == plan.UnitForced {
+		trade, closed = "Whether a library accepts the fixed version is not known. We force it and test it. No pull request if the tests fail.", "it stays open."
+		if len(where(steps, func(s plan.Step) bool { return s.Forced == plan.ForcedYes })) > 0 {
+			trade = "Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail."
+		}
+		merge = "the forced version is in place, and the tests passed."
+		none, open := 0, 0
+		for _, s := range steps {
+			unsure := slices.ContainsFunc(s.Open, func(o plan.Open) bool { return o.Reason == plan.ReasonClearsUnconfirmed })
+			if n := s.Clears.Value; n != nil && *n == 0 {
+				none++
+			} else if n == nil || unsure {
+				open++
+			}
+		}
+		switch len(steps) {
+		case none:
+			closed = "no fix is missing."
+		case open:
+			merge, closed = merge+" A new audit shows whether it is fixed.", "the old version stays."
+		default:
+			if none+open > 0 {
+				merge, closed = merge+" A new audit shows which ones are fixed.", "the old version stays."
+			} else {
+				merge = "fixed, and the tests passed."
+			}
+		}
+		upper, below, elsewhere := carriedOn(p, s)
+		for i := range upper {
+			closed += " With " + below[i] + ", close " + upper[i] + " too."
+		}
+		if missing := missingShare(p, steps); missing != "" && len(steps) > 1 && len(elsewhere) == 0 && !leftOutLater(p, s.place()) {
+			closed += " All of them closed: " + missing
+		}
+		return trade, merge, closed
+	}
+	r := runtimeOf(p, s.units[0].Runtime)
+	trade = "The application is then built and run on " + newText(r) + "."
+	if s.number == 0 {
+		closed = "no step is known to need it."
+		if p.Beside != nil && p.Beside.JudgedOn != nil {
+			if on := p.Beside.JudgedOn; on.Name == r.Name && on.Line != nil && on.IsToday != plan.IsTodayYes {
+				closed += " Audit worked the counts of this part out for " + titled(on.Name) + " " + *on.Line +
+					when(on.IsToday == plan.IsTodayNotKnown, " and does not know the version of today") + ", so they can differ."
+			}
+		}
+		return trade, "build servers and production need " + newText(r) + ".", closed
+	}
+	who, _ := waitingSteps(p, s)
+	above := waitingFor(p, s.units[0].ID)
+	closed = "close " + who + " too, because " + fewText(above) + " cannot move without it."
+	if missing := missingShare(p, above); missing != "" {
+		closed += " " + upper(missing)
+	}
+	return trade, who + " can be merged too.", closed
+}
+
+// boxText says which tests run on a pull request and what it changes.
+func boxText(p plan.Project, u plan.Unit) (tests, body string) {
+	steps := unitSteps(p, u)
+	switch u.Kind {
+	case plan.UnitTests:
+		return "tests of the application", "Makes the tests of the application work, before anything changes."
+	case plan.UnitRuntime:
+		return "new tests if code changes", raiseText(runtimeOf(p, u.Runtime))
+	case plan.UnitForced:
+		body = arrows(steps[0])
+		if body == "" {
+			body = " " + strings.Join(editsText(steps[0]), " ")
+		}
+		return "new tests", steps[0].Name + body + when(steps[0].Forced == plan.ForcedNotKnown, " Whether a library accepts it is not known.")
+	}
+	tests = "existing tests"
+	unread := func(m plan.Move) bool { return m.Line == plan.LineNotStated }
+	if len(where(steps, func(s plan.Step) bool {
+		return s.Line != plan.LineInside && s.Line != plan.LineNoValue || slices.ContainsFunc(s.Moves, unread)
+	})) > 0 {
+		tests = "new tests if code changes"
+	}
+	if len(steps) > 30 {
+		return tests, "{details} All " + many(len(steps), "step", "steps") + " " + strings.Join(namesOf(steps), " ")
+	}
+	body = strings.Join(namesOf(steps), ", ")
+	if u.Kind == plan.UnitSteps && len(steps) == 1 { // one step alone has room for its versions
+		body += arrows(steps[0])
+	}
+	return tests, body
+}
+
+// arrows shows how a step moves the package that it is named after.
+func arrows(s plan.Step) (text string) {
+	for _, m := range s.Moves {
+		if m.Name == s.Name && m.From != "" && m.To != "" {
+			text += " " + m.From + " → " + m.To
+		}
+	}
+	return text
+}
+
+// ---- what stays open ----
+
+// openPartText lists what stays open: at one end, or what is open at both and at each one alone.
+func openPartText(r plan.Record, p plan.Project, id string) string {
+	title := map[bool]string{true: "What the whole plan leaves open", false: "What stays open"}[len(p.Ends) == 1]
+	text := headText("h3", id+"-open", title)
+	open := func(e plan.End) bool {
+		return e.Cleared.Value == nil || p.Affected.Value == nil || *e.Cleared.Value != *p.Affected.Value
+	}
+	if !slices.ContainsFunc(p.Ends, open) {
+		merged := map[bool]string{true: "every pull request of the option that you choose", false: "every planned pull request"}[p.Shape == plan.ShapeFork]
+		text += "Nothing of what Audit found, when " + merged + " is merged and holds. Run Audit again after the work to confirm."
+	}
+	if p.Beside == nil {
+		if slices.ContainsFunc(p.Ends, open) {
+			text += "Which packages stay open, and why: " + lowerNo(missingText(p))
+		}
+		return text + judgedText(p)
+	}
+	if looks := cutLooks(p); len(looks) > 0 {
+		text += " The counts have all that Audit found, but the list does not: a package that stays open can be missing by name, or without its advisories." + lookText(strings.Join(looks, "; "))
+	}
+	text += waitText(p)
+	table := func(caption string, fits func(plan.StaysOpen) bool) {
+		var rows [][]string
+		for _, severity := range []string{"critical", "high", "moderate", "low", "unknown"} { // the worst first
+			for _, e := range p.Beside.StaysOpen {
+				if e.Severity == severity && fits(e) {
+					rows = append(rows, openRow(p, e))
+				}
+			}
+		}
+		if len(rows) > 0 {
+			text += regionText(cmp.Or(caption, title), r, p) + "{wide} " + when(caption != "", "{caption} "+caption) +
+				tableText([]string{"Package", "Severity", "Why", "What could be done"}, rows...)
+		}
+	}
+	if len(p.Ends) == 1 {
+		table("", func(plan.StaysOpen) bool { return true })
+		return text + judgedText(p)
+	}
+	table("Open after "+endName(p, plan.PlaceOptionA)+" and after "+endName(p, plan.PlaceOptionB), func(e plan.StaysOpen) bool { return len(e.OpenAt) == 2 })
+	for _, end := range p.Ends {
+		table("Open only after "+endName(p, end.Place), func(e plan.StaysOpen) bool { return slices.Equal(e.OpenAt, []string{end.Place}) })
+	}
+	return text + judgedText(p)
+}
+
+// cutLooks says where to look for what the list of what stays open lacks.
+func cutLooks(p plan.Project) []string {
+	var looks []string
+	for _, o := range p.Open {
+		if o.About == "beside.stays_open" && !slices.Contains(looks, o.Look) {
+			looks = append(looks, o.Look)
+		}
+	}
+	return looks
+}
+
+// waitText names what is listed as open although a step of the plan moves it: Audit judged on the runtime of today,
+// and that step waits for the new one.
+func waitText(p plan.Project) string {
+	on := p.Beside.JudgedOn
+	if on == nil || on.Line == nil || on.IsToday != plan.IsTodayYes {
+		return ""
+	}
+	waits := where(p.Steps, func(s plan.Step) bool {
+		return s.Runtime.State == plan.RuntimeNeeded && runtimeOf(p, s.Runtime.Runtime).Name == on.Name
+	})
+	said := byParts(p, waits, func(begin string, part plan.Part, steps []plan.Step) string {
+		var moved []string
+		for _, e := range p.Beside.StaysOpen {
+			for _, o := range e.Packages {
+				name := o.Name + " " + o.Version
+				for _, s := range steps {
+					for _, m := range s.Moves {
+						if m.Name+" "+m.From == name && !slices.Contains(moved, name) && (part.Place == plan.PlaceCommon || slices.Contains(e.OpenAt, part.Place)) {
+							moved = append(moved, name)
+						}
+					}
+				}
+			}
+		}
+		if len(moved) == 0 {
+			return ""
+		}
+		return begin + "For these the plan also has a step that waits for the change of " + titled(on.Name) + ": " + listText(moved, "package", "packages")
+	})
+	if said == "" {
+		return ""
+	}
+	return " What stays open was worked out for " + titled(on.Name) + " " + *on.Line + ", the version of today." + said
+}
+
+// judgedText says for which runtime the numbers hold, when that is not known to be the one of today.
+func judgedText(p plan.Project) string {
+	if p.Beside == nil || p.Beside.JudgedOn == nil {
+		return ""
+	}
+	on := p.Beside.JudgedOn
+	look := lookText("remediation.json, the runtime of " + map[bool]string{true: "the project at the top of the repository (.)", false: "project " + p.Dir}[p.Dir == "."])
+	begin := " {sub} Audit worked these numbers out for " + titled(on.Name)
+	switch {
+	case on.Line == nil:
+		return begin + ", on a line that is not known: Audit saved no version for it." + look
+	case on.IsToday == plan.IsTodayNo:
+		return begin + " " + *on.Line + ", and not for the version that the project states today."
+	case on.IsToday == plan.IsTodayNotKnown:
+		return begin + " " + *on.Line + ". Which version the project uses today is not known." + look
+	}
+	return ""
+}
+
+// whySaid has the reasons that the page says in its own sentence.
+var whySaid = map[string]string{
+	"no_clearing_release":            "The package has no release with a fix.",
+	"no_clearing_release_deprecated": "The package has no release with a fix, and it is no longer maintained.",
+	"higher_step_available":          "The planned version still brings it in. A higher version would not.",
+	"selected_again":                 "A planned upgrade installs it again.",
+	"requires_resolution":            "Which version the package manager then installs is not known.",
+	"conflicting_dependency":         "Another installed package does not accept the fixed version.",
+	"runtime_unbound":                "Whether the runtime of the project is enough for the fixed version is not known.",
+	"peer_context_unbound":           "Whether the packages beside it accept the fixed version is not known.",
+	"child_routes_unverified":        "What the fixed version brings in was not verified.",
+}
+
+// whyText says why something stays open. What Audit wrote is there too when it names more than the reason.
+func whyText(reason plan.Note) string {
+	own, known := whySaid[reason.Code]
+	if !known {
+		return cmp.Or(reason.Text, "Not known.")
+	}
+	return own + when(strings.Contains(reason.Text, ": "), " {details} Audit's own words "+reason.Text)
+}
+
+func openRow(p plan.Project, e plan.StaysOpen) []string {
+	var packages, advisories []string
+	for _, o := range e.Packages {
+		packages = append(packages, o.Name+" "+o.Version+when(o.Count > 1, ", "+unitText(p, o.Count)))
+	}
+	for _, a := range e.Advisories {
+		advisories = append(advisories, linkText(a.ID, a.URL))
+	}
+	name, title := listText(packages, "package", "packages"), many(len(advisories), "advisory", "advisories")
+	if e.PackagesMore > 0 {
+		name += fmt.Sprintf(" and %d more, which the saved list left out", e.PackagesMore)
+	}
+	if e.AdvisoriesMore > 0 {
+		title += fmt.Sprintf(", and %d more, which the saved list left out", e.AdvisoriesMore)
+	}
+	way := "No known step. Left for a follow-up."
+	if e.Way.Action != "none" {
+		way = e.Way.Text
+	}
+	return []string{flat(name), "{tag sev-" + e.Severity + "} " + upper(e.Severity) + " " + flat("{details} "+title+" "+strings.Join(advisories, " ")), whyText(e.Reason), way}
+}
+
+// ---- the table of pull requests ----
+
+func requestsText(r plan.Record, p plan.Project) string {
+	names := boxNames(p)
+	var rows [][]string
+	for _, steps := range pathOf(p) {
+		for _, s := range steps {
+			for _, u := range s.units {
+				rows = append(rows, requestRow(p, s, u, names))
+			}
+		}
+	}
+	return " {details} Every pull request, with its version changes and commands {sub} Every number here counts " + unitsText(p) +
+		" that Audit found, where it names nothing else." + regionText("Each pull request", r, p) + "{wide}" +
+		tableText([]string{"{w20} Pull request", "What it changes", "{w20} What it fixes", "{w12} Size"}, rows...)
+}
+
+func requestRow(p plan.Project, s *toldStep, u plan.Unit, names map[string]string) []string {
+	steps := unitSteps(p, u)
+	what := map[bool]string{true: "forced version", false: "step"}[u.Kind == plan.UnitForced]
+	title, on := titleText(p, s), "On the code of today"
+	if u.Kind == plan.UnitForced {
+		title = "Forced version of " + steps[0].Name
+	}
+	if u.Parent != "" {
+		on = "On " + insideText(names[u.Parent])
+	}
+	tag := map[string]string{plan.PlaceOptionA: " a", plan.PlaceOptionB: " b"}[u.Place]
+	first := "{tag" + tag + "} " + names[u.ID] + " " + title + " {sub} " + on + when(leftOutLater(p, u.Place), " "+onlyInA)
+	switch u.Kind {
+	case plan.UnitTests:
+		return []string{first, "Working tests for the application, so that a later pull request can fail them. Audit did not look for tests.", "Nothing by itself.", "Not known until they are written."}
+	case plan.UnitRuntime:
+		waits := " No step is known to need it."
+		if carries(p, u.ID) {
+			waits = byParts(p, waitingFor(p, u.ID), func(begin string, _ plan.Part, steps []plan.Step) string {
+				return begin + many(len(steps), "step waits", "steps wait") + " for it: " + namesText(steps)
+			})
+		}
+		return []string{first, flat(changeText(p, runtimeOf(p, u.Runtime)) + waits), "Nothing by itself.", "Not known at this stage."}
+	}
+	text := "{details} " + when(len(steps) <= 3, "{open} ") + many(len(steps), what, what+"s") + " {ol} {steps}"
+	for _, step := range steps {
+		text += " {step} " + stepText(p, step)
+	}
+	return []string{first, flat(text + openLines(steps, what)), creditText(p, u, steps, what), filesText(steps)}
+}
+
+// creditText adds the credits of a pull request, when no count was judged for all of its place.
+func creditText(p plan.Project, u plan.Unit, steps []plan.Step, what string) string {
+	part := partOf(p, u.Place)
+	judged := map[bool]plan.Count{true: part.ForcedClears, false: part.Clears}[u.Kind == plan.UnitForced]
+	alone := len(steps) == len(where(p.Steps, func(s plan.Step) bool { return s.Place == u.Place && forcedStep(s) == (u.Kind == plan.UnitForced) }))
+	if alone && judged.Value != nil && judged.Basis == plan.BasisEvaluated {
+		return unitText(p, *judged.Value) + " fixed, judged with all steps of the plan in place."
+	}
+	if alone && judged.Open != nil {
+		return flat(openText(*judged.Open))
+	}
+	for _, s := range steps {
+		if s.Clears.Value == nil {
+			return flat(openText(*s.Clears.Open))
+		}
+	}
+	sum, _ := creditOf(steps)
+	return fmt.Sprintf("Audit credits %s with %s, in Audit's own order.", map[bool]string{true: "this " + what, false: "these " + what + "s"}[len(steps) == 1], unitText(p, sum))
+}
+
+func filesText(steps []plan.Step) string {
+	var files []string
+	for _, s := range steps {
+		for _, e := range s.Edits {
+			if e.File != "" && !slices.Contains(files, e.File) {
+				files = append(files, e.File)
+			}
+		}
+	}
+	if len(files) == 0 {
+		return "Not known at this stage."
+	}
+	return "At least " + many(len(files), "file", "files") + ". The rest is not known at this stage."
 }
 
 // openLines says each reason once for the steps that have it about the same fields. The steps are named
@@ -51,10 +582,7 @@ func openLines(steps []plan.Step, what string) string {
 		for _, reason := range reasons {
 			var fields, looks []string
 			for _, o := range s.Open {
-				field := aboutSaid[o.About]
-				if field == "" {
-					field = o.About
-				}
+				field := cmp.Or(aboutSaid[o.About], o.About)
 				if o.Reason == reason && !slices.Contains(fields, field) {
 					fields = append(fields, field)
 				}
@@ -95,573 +623,199 @@ func openLines(steps []plan.Step, what string) string {
 	return out
 }
 
-func lowerNo(text string) string { return regexp.MustCompile(`^N`).ReplaceAllString(text, "n") }
-
-func hasTwoStops(p plan.Project) bool {
-	return p.Shape == plan.ShapeMigrationOnTop || p.Shape == plan.ShapeMigrationAlone && len(p.Ends) == 2
-}
-
-func endAt(p plan.Project, place string) *plan.End {
-	for _, e := range p.Ends {
-		if e.Place == place {
-			return &e
+// stepText is everything that the page says of one step, in its order.
+func stepText(p plan.Project, s plan.Step) string {
+	out := []string{s.Name + when(s.Line == plan.LineLeaves, " {tag b} leaves its line"), "{sub} (" + s.Source + ")"}
+	out = append(out, editsText(s)...)
+	switch {
+	case s.Clears.Value == nil:
+		out = append(out, openText(*s.Clears.Open))
+	case s.Clears.Basis == plan.BasisEvaluated:
+		out = append(out, unitText(p, *s.Clears.Value)+" fixed, judged with all steps of the plan in place.")
+	default:
+		out = append(out, "Audit credits it with "+unitText(p, *s.Clears.Value)+", in Audit's own order.")
+	}
+	if s.Forced == plan.ForcedNotKnown {
+		out = append(out, "Whether a library accepts this version is not known: its range could not be read.")
+	}
+	var needs []string
+	for _, id := range s.Needs {
+		need := where(p.Steps, func(o plan.Step) bool { return o.ID == id && o.Place == s.Place })
+		need = append(need, where(p.Steps, func(o plan.Step) bool { return o.ID == id && o.Place == plan.PlaceCommon })...)
+		needs = append(needs, need[0].Name)
+	}
+	if len(needs) > 0 {
+		out = append(out, "Needs "+andText(needs)+".")
+	}
+	if s.Runtime.State == plan.RuntimeNeeded {
+		out = append(out, "Needs the change of "+titled(runtimeOf(p, s.Runtime.Runtime).Name)+" first.")
+	}
+	if s.Runtime.Requires != "" {
+		out = append(out, "The release asks for the runtime "+s.Runtime.Requires+".")
+	}
+	if p.Beside != nil {
+		for _, target := range p.Beside.Targets {
+			if target.Place == s.Place && target.Step == s.ID && target.Published != nil {
+				out = append(out, "Published "+timeSaid(*target.Published)+":"+linkText(target.Package+" "+target.Version, target.URL))
+			}
 		}
 	}
-	return nil
+	var moves []string
+	for _, m := range s.Moves {
+		moves = append(moves, flat(m.Name+" "+m.From)+" to "+cmp.Or(m.To, "a version that is not known")+when(m.Line == plan.LineLeaves, ", across a version line"))
+	}
+	if len(moves) > 0 {
+		out = append(out, "Moves: "+listText(moves, "package", "packages"))
+	} else if i := slices.IndexFunc(s.Open, func(o plan.Open) bool { return o.About == "moves" }); i >= 0 {
+		out = append(out, "What it moves: "+lowerNo(openSaid[s.Open[i].Reason])+lookText(s.Open[i].Look))
+	}
+	if len(s.Commands) > 0 {
+		out = append(out, "As Audit prints it: "+strings.Join(s.Commands, " "))
+	}
+	return strings.Join(out, " ")
 }
 
-// ofText is a count at an end beside that of today.
-func ofText(p plan.Project, cleared int) string {
-	if p.Affected.Value == nil || cleared > *p.Affected.Value {
-		return unitText(p, cleared)
+// editsText tells what a step writes, and how often when it writes the same several times.
+func editsText(s plan.Step) []string {
+	var out []string
+	times := map[string]int{}
+	for _, e := range s.Edits {
+		text := editSaid(e)
+		if times[text]++; times[text] == 1 {
+			out = append(out, text)
+		}
 	}
-	return fmt.Sprintf("%d of %s", cleared, unitText(p, *p.Affected.Value))
+	for i, text := range out {
+		out[i] += when(times[text] > 1, fmt.Sprintf(" (%d entries)", times[text]))
+	}
+	return out
 }
 
-// ---- section 1 ----
+// writesText is what an edit writes: the text in the file, the release that it names, or both.
+func writesText(e plan.Edit) string {
+	switch {
+	case e.After == "" && e.Target == "":
+		return "a release that is not known"
+	case e.After == "":
+		return "release " + e.Target + "; the package manager writes the text"
+	}
+	return e.After + when(e.Target != "" && e.Target != e.After, " (release "+e.Target+")")
+}
 
-func decisionText(p plan.Project) string {
-	const letters = "Option A and Option B name the two places to stop on this one stack, not two stacks. "
-	asks := slices.ContainsFunc(p.Units, func(u plan.Unit) bool {
-		return slices.Contains(u.Marks, plan.MarkRuntime) || slices.Contains(u.Marks, plan.MarkForcedVersion)
-	})
-	two := map[bool]string{true: letters}[hasTwoStops(p)]
-	text := formSaid[p.Shape] + " " + two
-	switch p.Shape {
-	case plan.ShapeOneStack:
-		text += map[bool]string{true: "No option to choose: there is one stack.", false: "Nothing to decide: there is one stack."}[asks]
-	case plan.ShapeMigrationAlone:
-		text += "One decision: whether the major upgrade is merged."
-	case plan.ShapeMigrationOnTop:
-		text += "You decide how far up to merge."
-	case plan.ShapeFork:
-		text += "One decision: which option stack is merged."
-	}
-	if p.Beside == nil || p.Beside.JudgedOn == nil {
-		return text
-	}
-	on, only := p.Beside.JudgedOn, "What the plan clears was worked out on that line only."
-	look := lookText("remediation.json, the runtime of project " + p.Dir)
-	if p.Dir == "." {
-		look = lookText("remediation.json, the runtime of the project at the top of the repository (.)")
+func editSaid(e plan.Edit) string {
+	value, file := e.Value, cmp.Or(e.File, "a file that is not known")
+	if e.Forces {
+		value = "the entry that forces " + e.Value
 	}
 	switch {
-	case on.Line == nil:
-		return text + " Worked out on " + on.Name + ", on a line that is not known: Audit saved no version for it." + look
-	case on.IsToday == plan.IsTodayNo:
-		return text + " Worked out on " + on.Name + " " + *on.Line + ", not on the runtime that the project states today. " + only + " It was not worked out for the runtime of today."
-	case on.IsToday == plan.IsTodayNotKnown:
-		return text + " Worked out on " + on.Name + " " + *on.Line + ". Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data. " + only + look
+	case e.Removes:
+		return "Removes " + value + when(e.Before != "", " (today "+e.Before+")") + " from " + file
+	case e.Absent:
+		return "Adds " + value + " to " + file + ": " + writesText(e)
 	}
-	return text
+	return strings.Replace(value, "the entry", "The entry", 1) + " in " + file + ": " + when(e.Before != "", e.Before+" ") + "to " + writesText(e)
 }
 
-func writtenBy(p plan.Project, place string, v plan.Value) string {
-	var out []string
-	for _, s := range p.Steps {
-		for _, e := range s.Edits {
-			if s.Place != place || e.Removes || e.File != v.File || e.Value != v.Value || e.Forces != v.Forces {
-				continue
-			}
-			text := "release " + e.Target + "; the package manager writes the text"
-			switch {
-			case e.After == "" && e.Target == "":
-				text = "a release that is not known"
-			case e.After == e.Target || e.After != "" && e.Target == "":
-				text = e.After
-			case e.After != "":
-				text = e.After + " (release " + e.Target + ")"
-			}
-			if !slices.Contains(out, text) {
-				out = append(out, text)
-			}
-		}
+// timeSaid gives a saved time to the minute, in UTC.
+func timeSaid(saved string) string {
+	at, err := time.Parse("2006-01-02T15:04:05Z07:00", saved)
+	if err != nil {
+		return saved
 	}
-	return andText(out)
-}
-
-func questionText(p plan.Project) string {
-	text := ""
-	for _, v := range p.WrittenByBoth {
-		text += v.Value + " in " + v.File + ": Option A writes " + writtenBy(p, plan.PlaceOptionA, v) + ". Option B writes " + writtenBy(p, plan.PlaceOptionB, v) + "."
-		today := ""
-		for _, s := range p.Steps {
-			for _, e := range s.Edits {
-				if !e.Removes && e.File == v.File && e.Value == v.Value && e.Forces == v.Forces && e.Before != "" {
-					today = " Today it is " + e.Before + "."
-				}
-			}
-		}
-		text += today + map[bool]string{true: " This is a forced version and not a declaration."}[v.Forces] + " "
-	}
-	for _, place := range []string{plan.PlaceOptionA, plan.PlaceOptionB} {
-		own := where(p.Steps, func(s plan.Step) bool { return s.Place == place })
-		text += placeText(p, place) + " has " + stepsAndForced(own) + " of its own: " + namesText(own) + " "
-	}
-	return text
-}
-
-// adviceText is the recommendation, by the table of the rules.
-func adviceText(p plan.Project) string {
-	const (
-		clears = " {sub} A fixed rule makes this sentence from the plan's numbers. It compares what clears advisories. It does not count being on a newer version as a benefit, " +
-			"it counts no forced version, and it does not know how much work a major upgrade is."
-		opens = " {sub} A fixed rule makes this sentence from the plan's numbers. It compares what stays open at the end of each plan, forced versions included. " +
-			"It does not count being on a newer version as a benefit, and it does not know how much work a major upgrade is."
-		none = "No recommendation at this stage. "
-	)
-	if p.Shape == plan.ShapeOneStack {
-		return "Merge the stack from the bottom, as far as its trials hold." + clears
-	}
-	if p.Shape == plan.ShapeFork {
-		for _, e := range p.Ends {
-			if e.Cleared.Basis != plan.BasisEvaluated {
-				return none + "The rule for two plans compares two ends that were each judged with all their steps in place, and here at least one was not." + opens
-			}
-		}
-		if p.Beside == nil || len(p.Beside.Severity) != 3 {
-			return none + "The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them." + opens
-		}
-		a, b := p.Beside.Severity[1], p.Beside.Severity[2]
-		left := func(name string, r plan.SeverityRow) string {
-			n := r.Critical + r.High + r.Moderate + r.Low + r.Unknown
-			return " " + name + " leaves open " + unitText(p, n) + map[bool]string{true: ": " + severityText(r)}[n > 0] + "."
-		}
-		all := func(r plan.SeverityRow) int { return r.High + r.Moderate + r.Low + r.Unknown }
-		text := "Option A, if its trial holds."
-		if b.Critical < a.Critical || b.Critical == a.Critical && (b.High < a.High || b.High == a.High && all(b) < all(a)) {
-			text = "Option B, if its trial holds. Option A if it does not."
-		}
-		return text + left("Option A", a) + left("Option B", b) + opens
-	}
-	credit := partOf(p, plan.PlaceOptionB).Clears
-	if credit.Value == nil {
-		return none + "The rule compares what the parts clear, and Audit has not worked that out." + clears
-	}
-	if *credit.Value == 0 {
-		if p.Shape == plan.ShapeMigrationAlone && endAt(p, plan.PlaceOptionA) == nil {
-			return "Do not merge the major upgrade. Audit credits it with nothing." + clears
-		}
-		return "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing." + clears
-	}
-	number := " Audit credits the major upgrade with " + unitText(p, *credit.Value) + ", in Audit's own order."
-	if credit.Basis == plan.BasisEvaluated {
-		number = " The major upgrade: " + unitText(p, *credit.Value) + " cleared, judged with all steps of the plan in place."
-	}
-	if p.Shape == plan.ShapeMigrationAlone {
-		return "Merge the major upgrade, if its trial holds." + number + clears
-	}
-	return "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade." + number + clears
+	y, m, d := at.UTC().Date()
+	return fmt.Sprintf("%04d-%02d-%02d %02d:%02d UTC", y, m, d, at.UTC().Hour(), at.UTC().Minute())
 }
 
 // changeText is what the page says of a planned change of a runtime.
 func changeText(p plan.Project, r plan.Runtime) string {
-	status := map[string]string{plan.StatusSupported: "supported", plan.StatusEnding: "support ends soon", plan.StatusEOL: "no longer supported", plan.StatusUnknown: "support not known"}
 	text, supported := "", false
 	if r.Change == plan.ChangeBuild {
-		text = "Change the build, keep the line" + map[bool]string{true: ": line " + r.Line + " of " + r.Name + " is " + status[r.LineStatus]}[r.Line != ""] + "."
+		text = "Change the build, keep the line" + when(r.Line != "", ": line "+r.Line+" of "+titled(r.Name)+", "+statusSaid[r.LineStatus]) + "."
 	}
 	if p.Beside != nil {
 		for _, s := range p.Beside.Support {
 			if s.Runtime != nil && *s.Runtime == r.ID {
 				supported = true
-				text += " " + runtimeText(s)
+				text += " " + supportedText(s)
 			}
 		}
 	}
 	if !supported && r.Change == plan.ChangeRaise {
-		if r.Line != "" {
-			text += " Today: " + r.Line + ", " + status[r.LineStatus] + "."
+		text += when(r.Line != "", " Today: "+r.Line+", "+statusSaid[r.LineStatus]+".") + " The end of its support: "
+		if p.Beside != nil {
+			text += "not known."
+		} else {
+			text += lowerNo(missingText(p))
 		}
-		text += " The end of its support: " + map[bool]string{true: "not known.", false: lowerNo(missingText(p))}[p.Beside != nil]
 	}
-	if r.Publisher != "" {
-		text += " Its build today is from " + r.Publisher + ", " + status[r.PublisherStatus] + "."
-	}
-	if r.TargetPublisher != "" {
-		text += " The new build is from " + r.TargetPublisher + "."
-	}
+	text += when(r.Publisher != "", " Its build today is from "+r.Publisher+", "+statusSaid[r.PublisherStatus]+".") + when(r.TargetPublisher != "", " The new build is from "+r.TargetPublisher+".")
 	for _, o := range r.Open {
 		text += " " + openText(o)
 	}
 	return flat(text)
 }
 
-func runtimeOf(p plan.Project, id string) plan.Runtime {
-	return p.Runtimes[slices.IndexFunc(p.Runtimes, func(r plan.Runtime) bool { return r.ID == id })]
-}
-
-// majorUnder names the pull request of the major upgrade that a unit stands on, "" without one.
-func majorUnder(p plan.Project, u plan.Unit) string {
-	for u.Parent != "" {
-		if u = unitAt(p, u.Parent); u.Kind == plan.UnitSteps && u.Place == plan.PlaceOptionB {
-			for _, row := range rowsOfRecord(p) {
-				if row.units[0].ID == u.ID {
-					return row.name
-				}
-			}
+// supportedText is what the page says of the support of a runtime.
+func supportedText(s plan.Support) string {
+	line := func(name string, l *plan.SupportLine) string {
+		if l == nil {
+			return ""
 		}
+		return " " + name + ": " + l.Line + ", " + statusSaid[l.Status] + " (end of support: " + deref(l.End, "not known") + ")."
 	}
-	return ""
+	text := line("Today", s.Today) + line("Suggested", s.Suggested)
+	same := func(l *plan.SupportLine) bool { return l != nil && s.Fallback != nil && l.Line == s.Fallback.Line }
+	if !same(s.Today) && !same(s.Suggested) {
+		text += line("Another supported line", s.Fallback)
+	}
+	if s.Today == nil && s.Runtime == nil {
+		text += " Which line of " + titled(s.Name) + " the project uses today is not in the saved data."
+	}
+	if n := len(s.DeclaredIn); n > 0 {
+		text += " " + many(n, "file names", "files name") + " " + titled(s.Name) + ": " + listText(s.DeclaredIn, "file", "files")
+	}
+	return flat(text)
 }
 
-// placeNote says in words to which of two places to stop a row belongs.
-func placeNote(p plan.Project, u plan.Unit) string {
-	if !hasTwoStops(p) || u.Kind == plan.UnitSteps && u.Place == plan.PlaceOptionB {
-		return ""
-	}
-	if u.Place == plan.PlaceOptionB && majorUnder(p, u) == "" {
-		return " " + onlyInB
-	}
-	return map[bool]string{true: " " + onlyInA}[u.Place == plan.PlaceOptionA]
-}
-
-func matterNote(p plan.Project, row madeRow) string {
-	if major := majorUnder(p, row.units[0]); major != "" {
-		return " Merged only with the major upgrade that " + map[bool]string{true: "it stands", false: "they stand"}[len(row.units) == 1] + " on: " + major + "."
-	}
-	return placeNote(p, row.units[0])
-}
-
-// wordText is the card of what asks for the owner's word.
-func wordText(p plan.Project) string {
-	rows := rowsOfRecord(p)
-	text := ""
-	for _, row := range rows {
-		u := row.units[0]
-		if u.Kind != plan.UnitRuntime {
-			continue
-		}
-		if !carries(p, u.ID) {
-			text += " " + raiseText(p, u.Runtime) + " " + changeText(p, runtimeOf(p, u.Runtime)) + " " + noneNeeds
-		} else {
-			text += " " + raiseText(p, u.Runtime) + " (" + row.name + ") " + changeText(p, runtimeOf(p, u.Runtime)) + " " + waitsText(p, u, "", namesText) +
-				byParts(p, p.Steps, func(begin string, part plan.Part, _ []plan.Step) string {
-					var marked []string
-					for _, other := range rows {
-						if o := other.units[0]; o.Place == part.Place && o.Kind != plan.UnitRuntime && slices.Contains(o.Marks, plan.MarkRuntime) {
-							marked = append(marked, other.name)
-						}
-					}
-					if len(marked) == 0 {
-						return ""
-					}
-					return begin + andText(marked) + ": " + fromChange
-				})
-		}
-		text += matterNote(p, row) + " " + agentRaise
-	}
-	for _, row := range rows {
-		if u := row.units[0]; u.Kind == plan.UnitForced {
-			text += " " + titleText(p, row) + ", " + strings.Replace(row.name, "Beside", "beside", 1) + " " + namesText(unitSteps(p, row.units...)) + matterNote(p, row)
-			if slices.Contains(u.Marks, plan.MarkRuntime) {
-				text += " " + agentRaise + " " + fromChange
-			}
-			text += " " + agentForce
-		}
-	}
-	if text != "" {
-		text += " How to answer in a file, and what happens without an answer: not on this page yet."
-	}
-	return text
-}
-
-// waitsText lists the steps that wait for a runtime, those of each part for themselves, each after mark.
-func waitsText(p plan.Project, runtime plan.Unit, mark string, list func([]plan.Step) string) string {
-	if !carries(p, runtime.ID) {
-		return mark + noneNeeds
-	}
-	return byParts(p, unitSteps(p, over(p, runtime.ID)...), func(begin string, _ plan.Part, steps []plan.Step) string {
-		return mark + begin + many(len(steps), "step waits", "steps wait") + " for it: " + list(steps)
-	})
-}
-
-// noPlanText is all that a part without a plan says above its warnings.
-func noPlanText(r plan.Record, p plan.Project, id string) string {
-	text := noPlanSaid[p.NoPlan.Reason]
-	if p.NoPlan.Reason == plan.NoPlanNotPlaced {
-		text += " " + checkSaid[p.NoPlan.About]
-	}
-	text = "No plan. " + text + lookText(p.NoPlan.Look)
-	var pins []plan.Pin
-	if p.Beside != nil {
-		pins = p.Beside.Pins
-	}
-	if noNumbers(p) {
-		return text
-	}
-	text = unitLine(p) + headText("h3", id+"-decide", "1 What you must decide ") + "{card} " + text
-	switch {
-	case p.Affected.Value == nil:
-		text += " Not known: " + noCount
-	case p.Beside != nil && *p.Affected.Value > 0:
-		text += " " + unitText(p, *p.Affected.Value) + " today: " + severityText(p.Beside.Severity[0]) + "."
-	default:
-		text += " " + unitText(p, *p.Affected.Value) + " today."
-	}
-	if len(pins) == 0 {
-		return text
-	}
-	if p.Affected.Value != nil {
-		text += " This counts every " + unitText(p, 1)[2:] + " that Audit found, listed below or not."
-	}
-	text += " This table lists only the affected packages for which Audit's search found a release with a fix. " +
-		"An affected package without one is not in it, and it can be the most severe of all. {sub} Where to look: findings.json {scroll}" + regionText("Pinned packages with a fixed release", r, p)
-	var rows [][]string
-	for _, pin := range pins {
-		rows = append(rows, []string{pin.Package, pin.Today, pin.Fixed})
-	}
-	return text + tableText([]string{"Package", "Pinned today", "Release with a fix"}, rows...)
-}
-
-func titleText(p plan.Project, row madeRow) string {
-	u := row.units[0]
-	switch u.Kind {
-	case plan.UnitTests:
-		return "Tests that can fail"
-	case plan.UnitRemovals:
-		return "Removals"
-	case plan.UnitRuntime:
-		return raiseText(p, u.Runtime)
-	case plan.UnitForced:
-		return forcedText(len(row.units)) + map[string]string{plan.PlaceOptionA: ", only for Option A", plan.PlaceOptionB: ", only for Option B"}[u.Place]
-	}
-	inside := func(s plan.Step) bool { return s.Line == plan.LineInside || s.Line == plan.LineNoValue }
-	title := "Upgrades"
-	if steps := unitSteps(p, u); p.VersionsStateLines && len(where(steps, inside)) == len(steps) {
-		title = "Upgrades inside their line"
-	}
-	if p.Shape == plan.ShapeFork {
-		title = "Common upgrades"
-	}
-	if own := map[string]string{plan.PlaceOptionA: "Upgrades of Option A", plan.PlaceOptionB: "Major upgrade"}[u.Place]; own != "" {
-		title = own
-	}
-	if under := unitAt(p, u.Parent); under.Kind == plan.UnitRuntime {
-		title += ", on the new " + runtimeOf(p, under.Runtime).Name
-	}
-	return title
-}
-
-// ---- section 2 ----
-
-func tagsText(u plan.Unit) string {
-	text := "{tag planned} planned"
-	if slices.Contains(u.Marks, plan.MarkRuntime) || slices.Contains(u.Marks, plan.MarkForcedVersion) {
-		text += " {tag word} Needs your word"
-	}
-	if slices.Contains(u.Marks, plan.MarkMigration) {
-		text += " {tag b} Major upgrade"
-	}
-	return text
-}
-
-// majorText is the sentence of a major upgrade, by what the record says of the lines of its steps.
-func majorText(p plan.Project) string {
-	const approved = " You approve it by merging its pull requests."
-	lines := map[string]int{}
-	for _, s := range p.Steps {
-		if s.Place == plan.PlaceOptionB && s.Forced == plan.ForcedNo {
-			lines[s.Line]++
-		}
-	}
-	switch {
-	case lines[plan.LineLeaves] > 0:
-		return "A major upgrade: at least one step leaves its version line." + approved
-	case lines[plan.LineNotStated] > 0:
-		return "Treated as a major upgrade: whether its steps leave their version line is not known from the versions." + approved
-	}
-	return "Treated as a major upgrade only because it stands in Option B alone." + approved
-}
-
-// stateText is the cell with the tags of a row and the sentence of each mark.
-func stateText(p plan.Project, u plan.Unit) string {
-	text := tagsText(u)
-	if slices.Contains(u.Marks, plan.MarkRuntime) {
-		text += " " + agentRaise + map[bool]string{true: " " + fromChange}[u.Kind != plan.UnitRuntime]
-	}
-	if slices.Contains(u.Marks, plan.MarkForcedVersion) {
-		text += " " + agentForce
-	}
-	if slices.Contains(u.Marks, plan.MarkMigration) {
-		text += " " + majorText(p) + map[bool]string{true: " The mark comes from the major upgrade that it stands on."}[u.Kind != plan.UnitSteps]
-	}
-	return text
-}
-
-func fewNames(steps []plan.Step) string {
-	names := namesOf(steps)
-	if len(names) > 4 {
-		return strings.Join(names[:4], ", ") + fmt.Sprintf(" and %d more", len(names)-4)
-	}
-	return strings.Join(names, ", ")
-}
-
-func boxText(p plan.Project, row madeRow) string {
-	u, steps := row.units[0], unitSteps(p, row.units...)
-	tagged := row.name + " · " + titleText(p, row) + " " + tagsText(u)
-	text := tagged + " {sub} "
-	switch u.Kind {
-	case plan.UnitTests:
-		return text + "Audit did not look for tests."
-	case plan.UnitForced:
-		return text + requestText(len(steps)) + ": " + fewNames(steps)
-	case plan.UnitRuntime:
-		return tagged + waitsText(p, u, " {sub} ", fewNames)
-	}
-	return text + stepsText(len(steps)) + ": " + fewNames(steps)
-}
-
-// treeText tells the tree: the rows of each place in their order, what is beside one after it, and the
-// place to stop after the last, each with its color.
-func treeText(p plan.Project) string {
-	rows, drawn := rowsOfRecord(p), ""
-	color := map[string]string{plan.PlaceOptionA: " a", plan.PlaceOptionB: " b"}
-	base := strings.TrimSuffix(noCount, ".")
-	if p.Affected.Value != nil {
-		base = unitText(p, *p.Affected.Value) + " today"
-	}
-	text := " {fig} {base} Base: " + base + " {ol} {tree}"
-	idle := func(row madeRow) bool {
-		u := row.units[0]
-		return u.Kind == plan.UnitForced || u.Kind == plan.UnitRuntime && !carries(p, u.ID)
-	}
-	add := func(row madeRow, on string) {
-		text += " {unit" + color[row.units[0].Place] + "} " + boxText(p, row) + on + placeNote(p, row.units[0])
-	}
-	// beside draws in one side column what stands on a row.
-	beside := func(in []madeRow, on string) {
-		first := " {side}"
-		for _, side := range in {
-			if idle(side) && side.on == on {
-				text += first
-				first = ""
-				add(side, "")
-			}
-		}
-	}
-	stretch := func(places ...string) {
-		in := slices.DeleteFunc(slices.Clone(rows), func(row madeRow) bool { return !slices.Contains(places, row.units[0].Place) })
-		var done []string
-		for _, row := range in {
-			if idle(row) {
+// TestACardLeadsToItsDecision reads only the page: "Decision required" on a card leads to the first step of its own
+// part that asks, and there the trade stands with both answers.
+func TestACardLeadsToItsDecision(t *testing.T) {
+	linkForm := regexp.MustCompile(`Decision required \[→ #([^\]]+)\]`)
+	askForm := regexp.MustCompile(`\{(?:phase [ab]|#p\d+-decision-\d+)\}`)
+	seen := 0
+	eachPlan(t, func(t *testing.T, p plan.Project, doc, id string) {
+		page := told(doc)
+		path := between(page, "{#"+id+"-path}", "{#"+id+"-open}")
+		for i, card := range strings.Split(between(page, "{#"+id+"}", "{#"+id+"-path}"), "{card ")[1:] {
+			link := linkForm.FindStringSubmatch(card)
+			if link == nil {
 				continue
 			}
-			on := ""
-			if row.on != drawn && drawn != "" {
-				on = " Stands on " + row.on + "."
-			}
-			text += " {level}"
-			add(row, on)
-			drawn = row.name
-			beside(in, row.name)
-			done = append(done, row.name)
-		}
-		for _, side := range in { // these stand on a row of an earlier part
-			if idle(side) && !slices.Contains(done, side.on) {
-				text += " {level}"
-				beside(in, side.on)
-				done = append(done, side.on)
-			}
-		}
-	}
-	stop := func(place, name string) {
-		text += " {end " + map[bool]string{true: "b", false: "a"}[place == plan.PlaceOptionB] + "} " + name
-		if e := endAt(p, place); e != nil && e.Cleared.Value != nil {
-			text += ": " + ofText(p, *e.Cleared.Value) + " cleared" + withText(upTo(p, place))
-		}
-	}
-	switch {
-	case p.Shape == plan.ShapeFork:
-		stretch(plan.PlaceCommon)
-		below := drawn
-		text += " {options}"
-		for _, option := range []struct{ place, name string }{{plan.PlaceOptionA, "Option A"}, {plan.PlaceOptionB, "Option B"}} {
-			text += " {branch" + color[option.place] + "} " + option.name + " · Merge only one stack {ol} {tree}"
-			drawn = below
-			stretch(option.place)
-			stop(option.place, "After "+option.name)
-		}
-	case hasTwoStops(p):
-		stretch(plan.PlaceCommon, plan.PlaceOptionA)
-		stop(plan.PlaceOptionA, "First place to stop")
-		stretch(plan.PlaceOptionB)
-		stop(plan.PlaceOptionB, "Second place to stop")
-	default:
-		stretch(plan.PlaceCommon, plan.PlaceOptionB)
-		stop(p.Ends[0].Place, "After everything")
-	}
-	if strings.Contains(text, "{tag word}") {
-		text += ` The remediation Agent does not know the mark "needs your word" yet: see section 1.`
-	}
-	return text
-}
-
-// TestPictureShowsWhatIsMergedUpToEachStop reads only the page: up to each place to stop the picture has
-// as many planned pull requests as the column of that place counts, and it has every unit once.
-func TestPictureShowsWhatIsMergedUpToEachStop(t *testing.T) {
-	seen := 0
-	number := func(text string) int {
-		n := 0
-		fmt.Sscan(text, &n)
-		return n
-	}
-	eachPlan(t, func(t *testing.T, p plan.Project, doc, id string) {
-		names := map[string]bool{}
-		for _, title := range regexp.MustCompile(`(?s)<div class="unit[^>]*><p><strong>(.*?)</strong>`).FindAllStringSubmatch(part(t, doc, id+"-picture"), -1) {
-			if name := plain(title[1]); names[name] {
-				t.Errorf("two boxes are %q", name)
-			} else {
-				names[name] = true
-			}
-		}
-		if len(names) == 0 {
-			t.Error("the picture has no box")
-		}
-		if !hasTwoStops(p) {
-			return
-		}
-		seen++
-		picture := part(t, doc, id+"-picture")
-		stretches := regexp.MustCompile(`<p class="end [ab]">(First|Second) place to stop`).Split(picture, -1)
-		if len(stretches) != 3 || !strings.Contains(picture, `"end a">First`) || !strings.Contains(picture, `"end b">Second`) {
-			t.Fatalf("the picture has %d places to stop", len(stretches)-1)
-		}
-		requests := func(tree string, fits func(class string) bool) int {
-			n := 0
-			for _, box := range regexp.MustCompile(`(?s)<div class="unit([ ab]*)">(.*?)</div>`).FindAllStringSubmatch(tree, -1) {
-				if !fits(strings.TrimSpace(box[1])) {
-					continue
-				}
-				if several := regexp.MustCompile(`(\d+) planned pull requests?: `).FindStringSubmatch(plain(box[2])); several != nil {
-					n += number(several[1])
-				} else {
-					n++
+			first, part := "", "" // a fork begins with steps of both options
+			for _, mark := range askForm.FindAllString(path, -1) {
+				if strings.HasPrefix(mark, "{phase") {
+					part = mark
+				} else if first == "" && (part == "" || part == []string{"{phase a}", "{phase b}"}[i]) {
+					first = mark
 				}
 			}
-			return n
-		}
-		any := func(string) bool { return true }
-		if got := requests(stretches[0]+stretches[1], any); got != len(p.Units) {
-			t.Errorf("the picture has %d pull requests, and the record %d", got, len(p.Units))
-		}
-		costs := regexp.MustCompile(`<dt>Costs</dt><dd>(.*?)</dd>`).FindAllStringSubmatch(strings.ReplaceAll(part(t, doc, id+"-decide"), "\n", ""), -1)
-		counted := func(i int) int {
-			n := 0
-			for _, m := range regexp.MustCompile(`(\d+) (?:planned pull requests?, with|more for a runtime)`).FindAllStringSubmatch(plain(costs[i][1]), -1) {
-				n += number(m[1])
+			if seen++; first != "{#"+link[1]+"}" {
+				t.Errorf("card %d leads to %s, and its first decision is %s", i+1, link[1], first)
 			}
-			return n
-		}
-		if got := requests(stretches[0], any); got != counted(0) {
-			t.Errorf("up to the first place to stop the picture has %d pull requests, and its column %d", got, counted(0))
-		}
-		notA := func(class string) bool { return class != "a" }
-		if got := requests(stretches[0]+stretches[1], notA); got != counted(1) {
-			t.Errorf("up to the second place to stop the picture has %d pull requests, and its column %d", got, counted(1))
+			has(t, link[1], between(path, first, "{requests}"), "Merge or close? ", " Merge: ", " Close without merging: ")
 		}
 	})
 	if seen < 100 {
-		t.Errorf("only %d plans have two places to stop", seen)
+		t.Errorf("only %d cards ask for a decision", seen)
 	}
+}
+
+// between gives what stands after one text and before the next other one.
+func between(text, from, to string) string {
+	_, text, found := strings.Cut(text, from)
+	if !found {
+		return ""
+	}
+	text, _, _ = strings.Cut(text, to)
+	return text
 }

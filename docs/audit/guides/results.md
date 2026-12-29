@@ -120,8 +120,8 @@ with `--bundle ./audit-results --id <ID>`. Full references and source evidence a
 
 ## Read the plan as a page
 
-`remediation-plan.html` beside the report shows the plan in pull requests, with what to decide and,
-when the plan has a place to stop, where you can stop. [Read the remediation plan](remediation-plan.md).
+`remediation-plan.html` beside the report shows the plan in pull requests, with what to decide
+and, when the plan has two phases, where you can stop. [Read the remediation plan](remediation-plan.md).
 
 ## Read the digest
 

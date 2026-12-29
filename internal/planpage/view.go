@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
-	"strings"
 	"time"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
@@ -15,22 +14,20 @@ import (
 // and not in the template.
 type pageView struct {
 	Title    string
-	About    []string // the line below the title
-	Nav      []navItem
-	Agent    string
-	Several  bool // more than one project, so a table lists them
+	About    []string   // the line below the title
+	Parts    *partsView // what the repository has, when that is more than one part
 	Projects []projectView
 	Source   sourceView
+	Notes    []string // what the counts and words of the page mean
+}
+
+type partsView struct {
+	words2
+	Links []ref
 }
 
 // ref is a link inside the page, or to an outside address. Without an address it is text.
 type ref struct{ Text, URL string }
-
-// navItem leads to a section, or to a project when it has the folder of one.
-type navItem struct {
-	ref
-	Dir, Ecosystem string
-}
 
 // line is one statement: a text, the names that belong to it, its links, and where to look for what
 // is not known. The template folds long lists of names.
@@ -41,23 +38,22 @@ type line struct {
 	Look  string
 }
 
-type tag struct{ Text, Class string }
-
+// projectView is one part of the repository: its opening and its path, and below them the details.
 type projectView struct {
-	ID, Dir, Ecosystem string
-	In                 string // the project, for the names of the regions, when there are several
-	Unit               string // what every number of the part counts
-	Form               string // which form the plan has
-	Affected, Cleared  string // for the table of projects
-	InTable            string
-	NoPlan             *noPlanView
-	Decide             decideView
-	Picture            *pictureView
-	Rows               []rowView
-	Warnings           []warning
-	Stays              *staysView
-	Checked            *checksView
-	References         referencesView
+	ID, Name, Today string
+	In              string // the part, for the names of the regions, when there are several
+	Counts          string // what every number of the part counts
+	Exploited       []alarm
+	NoPlan          *noPlanView
+	Opening         openingView
+	Path            pathView
+	Stays           *staysView
+	JudgedOn        []line
+	Both            *bothView
+	Rows            []rowView
+	Warnings        []warning
+	Checked         *checksView
+	References      referencesView
 }
 
 // noPlanView is a project without an ordered plan. Empty says that nothing is counted as affected, or
@@ -65,56 +61,9 @@ type projectView struct {
 type noPlanView struct {
 	Empty  bool
 	Reason []line
-	Today  string
-	Some   line // that the table of pins is not the whole list
+	Fixed  string
 	Pins   []plan.Pin
-}
-
-type decideView struct {
-	Letters   string // what Option A and Option B are, when they are no two stacks
-	Sentence  string
-	Columns   []column
-	Question  *questionView
-	JudgedOn  []line
-	Recommend recommendView
-	Word      []matter
-	Major     []matter
-}
-
-// column is one place to stop, or one option.
-type column struct {
-	Class, Title         string
-	Number, Rest         string // empty when the count of this part was not worked out
-	NotWorkedOut         []line
-	Derived              string
-	Steps, Leaves, Costs []line
-	Risks                []line
-}
-
-// questionView is what the two options of a fork decide differently.
-type questionView struct {
-	Values []valueView
-	Own    []line
-}
-
-type valueView struct {
-	Value, File          string
-	Today                string
-	OptionA, OptionB     string
-	ForcedNotDeclaration bool
-}
-
-type recommendView struct {
-	Sentence string
-	Numbers  []string
-	Rule     string
-}
-
-// matter is one thing that asks for the owner's word, or one part of a major upgrade.
-type matter struct {
-	Title     string
-	Lines     []line
-	Sentences []string
+	Some   words2 // that the table of pins is not the whole list
 }
 
 type sourceView struct {
@@ -132,133 +81,232 @@ type checksView struct {
 }
 
 // project is what the parts of the page read of one project: the record, its words and its planned
-// pull requests as groups.
+// pull requests as the steps of the path.
 type project struct {
 	*words
 	plan.Project
 	in      string
 	noun    noun
 	steps   map[stepKey]plan.Step
+	counts  map[stepsLike]int
 	groups  []*group
-	raising map[string]int // how many projects have a planned raise of a runtime, by its name
+	names   map[string]string // the name of each planned pull request, by its ID
+	raising map[string]int    // how many projects have a planned raise of a runtime, by its name
 }
 
 type stepKey struct{ place, id string }
 
+// stepsLike are the steps of a place, forced versions apart.
+type stepsLike struct {
+	place  string
+	forced bool
+}
+
 // view makes the page of a record that passed its check.
 func view(r plan.Record) (pageView, error) {
 	w := &words{}
-	v := pageView{Title: r.Identity.Target, About: aboutRun(r), Agent: agentIsBehind, Several: len(r.Projects) > 1, Source: w.source(r)}
+	v := pageView{Title: r.Identity.Target, About: aboutRun(r), Source: w.source(r)}
 	raising := map[string]int{}
 	for _, p := range r.Projects {
 		for _, rt := range p.Runtimes {
 			raising[rt.Name] = len(slices.DeleteFunc(slices.Clone(r.Projects), func(o plan.Project) bool { return !raises(o, rt.Name) }))
 		}
 	}
+	shares := map[bool]bool{} // by whether an option has them
 	for i, p := range r.Projects {
-		in := project{words: w, Project: p, noun: say(w, "unit of a count", countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, raising: raising}
-		if v.Several {
-			in.in = fmt.Sprintf(", project %s (%s)", p.Dir, p.Ecosystem)
+		in := project{words: w, Project: p, noun: say(w, setUnit, countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, counts: map[stepsLike]int{}, raising: raising}
+		if len(r.Projects) > 1 {
+			in.in = fmt.Sprintf(", %s (%s)", p.Dir, p.Ecosystem)
 		}
 		for _, s := range p.Steps {
 			in.steps[stepKey{s.Place, s.ID}] = s
+			in.counts[stepsLike{s.Place, isForced(s)}]++
 		}
+		id := fmt.Sprintf("p%d", i+1)
 		in.groups = in.group()
-		v.Projects = append(v.Projects, in.view(fmt.Sprintf("p%d", i+1)))
+		in.name(id)
+		v.Projects = append(v.Projects, in.view(id))
+		if in.hasShares() {
+			shares[p.Shape == plan.ShapeFork] = true
+		}
 	}
-	v.Nav = navigation(v)
+	v.Parts, v.Notes = parts(r), notes(r, shares[false], shares[true])
 	return v, w.err
 }
 
+// shapes are the forms of a plan that the page can draw.
+var shapes = []string{plan.ShapeOneStack, plan.ShapeMigrationAlone, plan.ShapeMigrationOnTop, plan.ShapeFork}
+
 func (p *project) view(id string) projectView {
-	v := projectView{ID: id, Dir: p.Dir, Ecosystem: p.Ecosystem, In: p.in, Unit: p.noun.many, Form: say(p.words, "shape", formWords, p.Shape),
-		Affected: p.counted(p.Affected), Checked: p.checks(), References: p.references(), Warnings: p.warnings()}
+	v := projectView{ID: id, Name: directory(p.Dir), Today: fmt.Sprintf(partHeading, p.Ecosystem, p.today()), In: p.in, Counts: fmt.Sprintf(numbersCount, p.noun.many),
+		Exploited: p.alarms(), Checked: p.checks(), References: p.references(), Warnings: p.warnings()}
 	if p.NoPlan != nil {
-		v.InTable, v.Cleared = "no plan: see below", "no plan"
 		v.NoPlan = p.noPlan()
-		if !p.audited() {
-			v.Affected = "not known: Audit did not audit this project"
-		}
 		return v
 	}
-	v.InTable = v.Form
-	var cleared []string
-	for _, end := range p.Ends {
-		text := p.counted(end.Cleared) + p.withForced(p.columnSteps(end.Place))
-		if len(p.Ends) > 1 {
-			text = p.stopName(end.Place) + ": " + text
-		}
-		cleared = append(cleared, text)
+	if !slices.Contains(shapes, p.Shape) {
+		p.missing(setShape, p.Shape)
 	}
-	v.Cleared = strings.Join(cleared, "; ")
-	v.Decide, v.Picture, v.Rows, v.Stays = p.decide(), p.picture(), p.rows(), p.stays()
+	v.Opening, v.Path, v.Stays, v.JudgedOn, v.Both, v.Rows = p.opening(), p.path(), p.stays(), p.judgedOn(), p.writtenByBoth(), p.rows()
 	return v
 }
 
-// navigation leads to the sections, or to the projects when there are several.
-func navigation(v pageView) []navItem {
-	var out []navItem
-	add := func(text, target string) { out = append(out, navItem{ref: ref{text, target}}) }
-	for _, p := range v.Projects {
+// today says how many are affected today, and how badly.
+func (p *project) today() string {
+	switch {
+	case p.NoPlan != nil && !p.audited():
+		return notAudited
+	case p.Affected.Value == nil:
+		return affectedOpen
+	}
+	count := p.noun.count(*p.Affected.Value)
+	if row := p.severityAt(plan.AtToday); row != nil && row.Total() > 0 {
+		return fmt.Sprintf(todaySeverities, count, p.severities(*row))
+	}
+	return fmt.Sprintf(todayCount, count)
+}
+
+// directory names a part of the repository by its directory.
+func directory(dir string) string {
+	if dir == "." {
+		return rootDirectory
+	}
+	return fmt.Sprintf(directoryOf, code(dir))
+}
+
+// projectAt names a project by its folder, where to look for it in a file.
+func projectAt(dir string) string {
+	if dir == "." {
+		return projectAtTop
+	}
+	return fmt.Sprintf(projectIn, dir)
+}
+
+// partNames names each part by its directory. Two parts can stand in one directory, and then their labels tell them
+// apart. directories counts without them.
+func partNames(r plan.Record) (names []string, directories int) {
+	at := map[string]bool{}
+	for _, p := range r.Projects {
+		at[p.Dir] = true
+	}
+	for _, p := range r.Projects {
+		name := directory(p.Dir)
+		if len(at) < len(r.Projects) {
+			name = fmt.Sprintf(withKind, name, p.Ecosystem)
+		}
+		names = append(names, name)
+	}
+	return names, len(at)
+}
+
+// parts says what the repository has, when that is more than one part.
+func parts(r plan.Record) *partsView {
+	n := len(r.Projects)
+	if n < 2 {
+		return nil
+	}
+	name := code(r.Identity.Target)
+	names, directories := partNames(r)
+	v := &partsView{words2: words2{fmt.Sprintf(isMonorepo, name), fmt.Sprintf(partsByDirectory, n)}}
+	if directories == 1 {
+		v.words2 = words2{fmt.Sprintf(partsInOne, name, n), eachPart}
+	} else if directories < n {
+		v.Text = fmt.Sprintf(partsMixed, n)
+	}
+	for i, text := range names {
+		v.Links = append(v.Links, ref{text, fmt.Sprintf("#p%d", i+1)})
+	}
+	return v
+}
+
+// notes explains the counts and the words that this page has.
+func notes(r plan.Record, plans, options bool) []string {
+	var copies, packages []string
+	var planned, forced, major bool
+	names, _ := partNames(r)
+	for i, p := range r.Projects {
+		if p.Affected.Of == plan.OfAffectedCopies {
+			copies = append(copies, names[i])
+		} else {
+			packages = append(packages, names[i])
+		}
+		planned = planned || p.NoPlan == nil
+		forced = forced || slices.ContainsFunc(p.Steps, func(s plan.Step) bool { return s.Forced == plan.ForcedYes })
+		major = major || slices.ContainsFunc(p.Steps, func(s plan.Step) bool { return s.Line == plan.LineLeaves })
+	}
+	var out []string
+	unit := func(parts []string, text string) {
 		switch {
-		case v.Several || p.NoPlan != nil && p.NoPlan.Empty:
-			out = append(out, navItem{ref{"Project", "#" + p.ID}, p.Dir, p.Ecosystem})
-			continue
-		}
-		add("1 What you must decide", "#"+p.ID+"-decide")
-		if p.Picture != nil {
-			add("2 The picture of the plan", "#"+p.ID+"-picture")
-			add("3 Each pull request", "#"+p.ID+"-requests")
-		}
-		if len(p.Warnings) > 0 {
-			add("4 Warnings that need your eye", "#"+p.ID+"-warnings")
-		}
-		if p.Stays != nil {
-			add("5 What stays open", "#"+p.ID+"-open")
+		case len(parts) == 0:
+		case len(parts) == len(r.Projects):
+			out = append(out, fmt.Sprintf(countsAre, text))
+		default:
+			out = append(out, fmt.Sprintf(countsOf, listed(parts), text))
 		}
 	}
-	add("6 Where it came from", "#source")
-	add("7 References", "#references")
+	unit(copies, countsCopies)
+	unit(packages, countsPackages)
+	if planned {
+		out = append(out, countsAssume)
+	}
+	switch {
+	case plans && options:
+		out = append(out, shareWithBoth)
+	case options:
+		out = append(out, shareWithOption)
+	case plans:
+		out = append(out, shareWithPlan)
+	}
+	if forced {
+		out = append(out, whatForcedMeans)
+	}
+	if major {
+		out = append(out, whatMajorMeans)
+	}
 	return out
 }
 
 func aboutRun(r plan.Record) []string {
-	about := []string{"Revision " + orNotKnown(r.Identity.Revision)}
+	about := []string{fmt.Sprintf(revisionOf, orNotKnown(r.Identity.Revision))}
 	if r.Run == nil {
-		return append(about, "Evidence assessed, scope: not in this record")
+		return append(about, runNotSaved)
 	}
-	assessed := "evidence assessed: not known"
+	assessed := assessedNotKnown
 	if r.Run.AssessedAt != nil {
-		assessed = "evidence assessed " + moment(*r.Run.AssessedAt)
+		assessed = fmt.Sprintf(assessedAt, moment(*r.Run.AssessedAt))
 	}
-	return append(about, assessed, "scope "+r.Run.Scope)
+	return append(about, assessed, fmt.Sprintf(scopeOf, r.Run.Scope))
 }
 
 func (p *project) noPlan() *noPlanView {
 	nothing := p.Affected.Value != nil && *p.Affected.Value == 0
 	v := &noPlanView{Empty: (nothing || !p.audited()) && (p.Beside == nil || len(p.Beside.Pins) == 0)}
-	reason := line{Text: say(p.words, "reason for no plan", noPlanWords, p.NoPlan.Reason)}
+	reason := line{Text: say(p.words, setNoPlan, noPlanWords, p.NoPlan.Reason)}
 	if p.NoPlan.Reason == plan.NoPlanNotPlaced {
-		reason.Text += " " + say(p.words, "failed check", checkWords, p.NoPlan.About)
+		reason.Text = sentences(reason.Text, say(p.words, setCheck, checkWords, p.NoPlan.About))
 	}
 	reason.Look = p.NoPlan.Look
 	v.Reason = []line{reason}
-	switch { // an empty project does not print it
-	case p.Affected.Value == nil:
-		v.Today = "Not known: " + affectedOpen + "."
-	default:
-		v.Today = p.counted(p.Affected) + " today"
-		if row := p.severityAt(plan.AtToday); row != nil {
-			v.Today += ": " + severities(*row)
-		}
-		v.Today += "."
-	}
-	if p.Beside != nil && len(p.Beside.Pins) > 0 {
+	if p.Beside != nil {
 		v.Pins = p.Beside.Pins
-		if p.Affected.Value != nil {
-			v.Today += " This counts every " + p.noun.one + " that Audit found, listed below or not."
+	}
+	n := len(v.Pins)
+	v.Fixed = pinsNone
+	if n > 0 {
+		v.Fixed = fmt.Sprintf(pinsCount, pinNoun.count(n))
+		v.Some = words2{pinsNotAll, pinsAreSome}
+	}
+	// A pin is a package, so it can be set against a count of packages only.
+	if p.Affected.Of == plan.OfPackages && p.comparable(n) && n > 0 {
+		v.Fixed = fmt.Sprintf(pinsOfAll, n, p.noun.count(*p.Affected.Value))
+		switch rest := *p.Affected.Value - n; {
+		case rest == 0:
+			v.Some = words2{}
+		case rest == 1:
+			v.Some = words2{pinsLeft.of(rest, rest), pinsLeftDetail}
+		default:
+			v.Some = words2{pinsLeft.of(rest, rest), pinsLeftDetails}
 		}
-		v.Some = line{Text: pinsAreSome, Look: "findings.json"}
 	}
 	return v
 }
@@ -288,12 +336,12 @@ func (p *project) open(o plan.Open) line {
 	return line{Text: p.reason(o.Reason), Look: o.Look}
 }
 
-func (p *project) reason(word string) string { return say(p.words, "reason", openWords, word) }
+func (p *project) reason(word string) string { return say(p.words, setReason, openWords, word) }
 
 // counted gives a count with its unit, or why there is none.
 func (p *project) counted(c plan.Count) string {
 	if c.Value == nil {
-		return "not worked out"
+		return notWorkedOut
 	}
 	return p.noun.count(*c.Value)
 }
@@ -322,57 +370,41 @@ func (p *project) part(place string) plan.Part {
 	return p.Parts[slices.IndexFunc(p.Parts, func(part plan.Part) bool { return part.Place == place })]
 }
 
-// twoStops says whether one stack has two places to stop.
-func (p *project) twoStops() bool {
-	switch p.Shape {
-	case plan.ShapeMigrationOnTop:
-		return true
-	case plan.ShapeMigrationAlone:
-		return p.end(plan.PlaceOptionA) != nil
-	}
-	return false
-}
-
-// stopName names a place at which the owner can stop.
+// stopName names a place at which the owner can stop: an option, a phase or the plan.
 func (p *project) stopName(place string) string {
 	switch {
 	case p.Shape == plan.ShapeFork:
-		return "Option " + optionLetters[place]
-	case p.twoStops() && place == plan.PlaceOptionB:
-		return "the second place to stop"
-	case p.twoStops():
-		return "the first place to stop"
+		return map[string]string{plan.PlaceOptionA: optionA, plan.PlaceOptionB: optionB}[place]
+	case p.phases() && place == plan.PlaceOptionB:
+		return phaseTwo
+	case p.phases():
+		return phaseOne
+	case place == plan.PlaceOptionA:
+		return firstRequest
 	}
-	return "everything"
+	return thePlan
 }
 
+func (p *project) severity(word string) string { return say(p.words, setSeverity, severityWords, word) }
+
 // severities lists the numbers of a row that are not 0, the worst first.
-func severities(r plan.SeverityRow) string {
+func (p *project) severities(r plan.SeverityRow) string {
 	var out []string
 	for _, word := range plan.Severities {
 		switch n := *r.Of(word); {
 		case n == 0:
 		case word == plan.SeverityUnknown:
-			out = append(out, fmt.Sprintf("%d of unknown severity", n))
+			out = append(out, fmt.Sprintf(ofUnknown, n))
 		default:
-			out = append(out, fmt.Sprintf("%d %s", n, word))
+			out = append(out, fmt.Sprintf(ofSeverity, n, lowerFirst(p.severity(word))))
 		}
 	}
 	return listed(out)
 }
 
-// listed joins texts as a person does: a, b and c.
-func listed(items []string) string {
-	if len(items) < 2 {
-		return strings.Join(items, "")
-	}
-	last := len(items) - 1
-	return strings.Join(items[:last], ", ") + " and " + items[last]
-}
-
 func orNotKnown(text *string) string {
 	if text == nil || *text == "" {
-		return "not known"
+		return notKnownInText
 	}
 	return code(*text)
 }
@@ -399,44 +431,51 @@ func linked(text string, address *string) ref {
 }
 
 func (w *words) source(r plan.Record) sourceView {
-	build := cmp.Or(code(r.Identity.Build.AuditVersion), "not known")
+	build := cmp.Or(code(r.Identity.Build.AuditVersion), notKnownInText)
 	if r.Identity.Build.VCSRevision != "" {
-		build += ", revision " + code(r.Identity.Build.VCSRevision)
+		build = fmt.Sprintf(buildRevision, build, code(r.Identity.Build.VCSRevision))
 	}
 	if modified := r.Identity.Build.VCSModified; modified != nil && *modified {
-		build += ", with changes that are not in that revision"
+		build = fmt.Sprintf(buildModified, build)
 	}
-	evaluator := "not known"
+	evaluator := notKnownInText
 	if r.Identity.Evaluator != nil {
 		evaluator = code(fmt.Sprint(*r.Identity.Evaluator))
 	}
 	v := sourceView{Settings: []sourceRow{
-		{"Stage of this page", []line{{Text: "Stage 1: from Audit's data alone."}}},
-		{"The plan's record", []line{{Text: code("remediation-plan.json") + ", written by Audit " + build + "."}}},
-		{"The plan's evaluator", []line{{Text: "Version " + evaluator + "."}}},
+		{sourceMade, []line{{Text: sourceMadeText}}},
+		{sourceRecord, []line{{Text: fmt.Sprintf(sourceRecordText, code(recordFile), build)}}},
+		{sourceRules, []line{{Text: fmt.Sprintf(sourceRulesText, evaluator)}}},
 	}}
 	if r.Run == nil {
-		v.Settings = append(v.Settings, sourceRow{"The run: Audit's version, advisory sources, limits", []line{{Text: notInRecord}}})
+		v.Settings = append(v.Settings, sourceRow{sourceNoRun, []line{{Text: notInRecord}}})
 		return v
 	}
-	v.Settings = append(v.Settings, sourceRow{"The run", []line{{Text: "Made by Audit " + cmp.Or(code(r.Run.AuditVersion), "of a version that is not known") + "."}}})
-	sources := sourceRow{What: "Advisory sources, with the states that Audit saved"}
+	run := sourceRunOpen
+	if r.Run.AuditVersion != "" {
+		run = fmt.Sprintf(sourceRunText, code(r.Run.AuditVersion))
+	}
+	v.Settings = append(v.Settings, sourceRow{sourceRun, []line{{Text: run}}})
+	sources := sourceRow{What: sourceLists}
 	for _, s := range r.Run.Sources {
-		sources.Lines = append(sources.Lines, line{Text: s.Name + ": " + cmp.Or(strings.Join(s.Statuses, ", "), "no state is saved for this run's advisories")})
+		sources.Lines = append(sources.Lines, line{Text: fmt.Sprintf(sourceList, s.Name, cmp.Or(inRow(s.Statuses), sourceListsOpen))})
 	}
 	if len(sources.Lines) == 0 {
-		sources.Lines = []line{{Text: "None is saved."}}
+		sources.Lines = []line{{Text: sourceNone}}
 	}
-	limits := sourceRow{What: "Limits of the run"}
+	limits := sourceRow{What: sourceLimits}
 	for _, limit := range r.Run.Limits {
 		limits.Lines = append(limits.Lines, line{Text: limit})
 	}
 	if len(limits.Lines) == 0 {
-		limits.Lines = []line{{Text: "None is saved."}}
+		limits.Lines = []line{{Text: sourceNone}}
 	}
 	v.Settings = append(v.Settings, sources, limits)
 	return v
 }
+
+// recordFile is the file that the page is drawn from.
+const recordFile = "remediation-plan.json"
 
 func (p *project) checks() *checksView {
 	if missing := p.besideMissing(); missing != nil {

@@ -104,6 +104,11 @@ lets a reviewer compare presentation options. A small synthetic input could show
 rows sharing one label. The specification would state which grouping is correct and how
 to check the implemented view. A mockup alone cannot establish runtime behavior.
 
+**Mockups stand in `initiatives/<slug>/mockups/`** (owner decision, 2026-12-29). Keep only the latest version that the
+owner approved, under a name that says what it shows. A `README.md` there lists each page, what it shows, where its
+data is from and who uses it. Drafts stay in ignored local files, and Git history has the replaced versions. For example,
+see the [mockups of the remediation planner](../specifications/initiatives/audit-remediation-planner/mockups/README.md).
+
 Keep private captures out of the bundle. Follow [run artifacts](run-artifacts.md#where-each-kind-usually-goes)
 for raw results, published samples and test fixtures. Link a fixture from its owning
 package when a test already reads it. Keep the tracked explanation usable without

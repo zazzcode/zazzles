@@ -356,13 +356,17 @@ text just before the slice starts. "Rows" are those of the
 | 01 | `01-plan-record-and-order.md` | Today each reader would work out places and order in its own way | Types, schema draft and the one function. Steps from rows and from plan actions. The balance check. The five records written by hand. No output | The decisions that [block it](#the-list); fresh evidence of the samples, [below](#fixtures) | 1 to 8 | Every row 1 to 8 has a named test, and with equal typed facts another ecosystem label changes no result |
 | 02 | `02-record-in-the-bundle.md` | A plan that is only in memory helps no reader | The file from `run`, `ingest`, `enrich`, `report`; the published schema; `validate`; old and damaged bundles; the guard of `algorithm` | 01; the decisions that [block it](#the-list) | 4, 7, 8 on real bundles | All states of the [trace](#data-change-trace) have a test. No existing expected output changes, and one line of one existing test does |
 | 03 | `03-page-stage-1.md` | The owner reads a page, not JSON | `run` and `beside` in the record, and `remediation-plan.html` drawn from it in the form of the accepted page. One stack, two stopping points, no plan; a fork from the record F1. **A section of the [HTML standard](../../../standards/html-reports.md) for this page** | 02; the decisions that [block it](#the-list) | 3, 5, 8, 10, 11, 14, 16; 12 and 13 as "not known" | The page is equal when it is drawn from the file alone, and opens with scripts off and no network |
+| 03b | [`03b-page-form.md`](03b-page-form.md) | The owner decides from one page, and the first form was hard to read | The page in the form that the owner approved on 2026-12-29: phases or options, what each fixes and costs, a path with a box for each planned pull request | 03 | — | The page is told a second time from the record alone, and the two are equal |
+| 03c | `03c-one-upgrade-one-request.md` | The owner wants to merge or close each major upgrade by itself: "if there are interdependencies then the same PR" (2026-12-29) | The grouping of the record: each major upgrade has a planned pull request of its own, and those that need each other share one. `algorithm` rises | 03b; **the owner's go, because existing tests and saved outputs change** | — | No two independent major upgrades share a planned pull request, and none is apart from one that it needs |
+| 03d | `03d-audit-data.md` | The page can only say what Audit saved, and today it leaves out or blurs facts that the owner needs | The [data that the page is missing](#the-data-that-the-page-is-missing) | 03b; **the owner's go for each existing test and saved output that changes** | — | On the saved samples, each of the five facts stands in the record, or the record says why not |
+| 03e | [`03e-audit-run-identity.md`](03e-audit-run-identity.md) | Nobody can say which audit run a plan is from, or prove it | A UUIDv7 for each run, its time, the target repository and one hash of the audit data: in the saved data, the report and the plan, and compared by `query validate` | 03b; **the owner's go for each existing test and saved output that changes** | — | A plan of another run and a plan of changed data are each reported as that |
 | 04 | `04-agent-reads-the-record.md` | The Agent's text and its Go code see two plans | `inspect` and `coverage` return the record's steps and units. The cards name the record as the plan. The answer to issue 478's first part | 02, 03; approval of the card texts; the decisions that [block it](#the-list) | 4, 5, 6 at the Agent | The consumers agree on one bundle, and a changed record is refused |
 | 05 | `05-two-documents.md` | One plan in two places will differ one day | The plan leaves `report.html`, `digest.md` and `summary.md`. Summary and link stay. Samples made again | 04; approval of each changed test; the decisions that [block it](#the-list) | — | No plan row in the three files; every number of the summary equals the record |
 | 06 | `06-agent-prepares-two-options.md` | An option that nobody prepares is no choice | The stack check knows place and option. Titles such as "OPTION A, 2 of 3 (merge only one stack)". The rule of two options stated once | 04; approval of the card texts; the decisions that [block it](#the-list) | 1 at the Agent | From F1 and F2 the check accepts two stacks from one base and refuses a mixed one |
 | 07 | `07-option-a-evaluated.md` | A derived A misses steps, and no part has a true count | A second evaluation in `audit/internal/facts/`, given as Option A only where Option B has an ordinary step of its own ([01, R4](01-plan-record-and-order.md#the-shape-and-the-places-agree)), which plan is given when neither holds the other (row X), a new evaluator version, counts for common, A and B, new advisories of a step, "A leads to B" or "not checked" | 01, 02, 06; approval of changed outputs; [the cost check](#costs); the decisions that [block it](#the-list) | 1, 9, 12, 13 | On the samples of step 0 the counts match, or each difference has its reason |
 | — | [`agent/owner-decisions.md`](../../agent/owner-decisions.md), exists | A decision that a merge cannot answer has no place | Its own contract, unchanged: the entries, their reader, the card texts. **With it one sentence on the preferences file replaces those beside the marks on the page.** Its list of paths does not name `internal/planpage/` yet; the build asks for that one line | 04; approval of the texts | 17 to 19 | Its own criteria |
 | 08 | `08-held-decisions.md` | The page and the Agent must state the same fallback | Each held decision on the page with its entry, the fallback and the exact line. An unreadable block is "not decided". The sentence that the page does not read the file yet goes | 03 and the row above | 17, 18, 19 | The line that the page prints, put into the file, changes the next page |
-| 09 | `09-agent-notes.md` | Audit cannot know whether anything builds | The notes record and stage 2 of the page. A note adds and never replaces a number of Audit | 03, 04; approval of what the Agent records | 15 | A note that contradicts the record is refused |
+| 09 | `09-agent-notes.md` | Audit cannot know whether anything builds | The notes record and stage 2 of the page. A note adds and never replaces a number of Audit. [Which planned pull request became which real one, and how the page follows the merges](#the-page-after-the-work) | 03, 04; approval of what the Agent records | 15 | A note that contradicts the record is refused |
 | 10 | `10-plan-pull-request.md` | The owner needs one place in the morning | The text of the plan's pull request from the same records; how a new run updates it | 08, 09; the decisions that [block it](#the-list) | — | Two runs, one pull request, no lost commit of the owner |
 | 11 | `11-failed-target.md` | A target that failed would be planned again | A list of failed targets as an input of a run, at most two tries for a value | 07 | 20 | A replay with the list gives equal bytes and never the failed target |
 | 12 | `12-unattended-rounds.md` | Parts that work alone can fail together | Rounds with nobody attending, and the guides walked through | All above | 18, 19 in a run | Each sample ends with a plan, its drafts, nothing merged, and a page that agrees with them |
@@ -411,6 +415,11 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 01 | `planner-01-record-order` | `stage` | 19 (sketch), 34 fixtures | The decisions that [block it](#the-list); fresh evidence | Rows 1 to 8, each a test | A function that nothing calls. Three existing Go files of Audit changed, with the same output |
 | 02 | `planner-02-bundle-record` | `stage` | 37 (35 in the sketch, two guides added by hand), 42 fixtures, 1 mirror | 01; the decisions that [block it](#the-list) | Run and replay equal; no old expected output changed | Checkpoint 1 |
 | 03 | `planner-03-page` | `stage` | 46 (38 in the sketch, eight added by hand), 16 fixtures, 1 mirror | 02; the decisions that [block it](#the-list) | Page from the file alone | Checkpoint 2 |
+| 03b | `planner-page-form` | `planner-03-page` | 44 | 03 | The page retold from the record | Checkpoint 2 |
+| 03c | `planner-one-upgrade` | `planner-page-form` | 15 | 03b, the owner's go | Each major upgrade alone, unless one needs another | Checkpoint 2 |
+| 03d-1 | `planner-audit-data-record` | the branch before it | 25 | 03b, the owner's go | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
+| 03d-2 | `planner-audit-data-evaluator` | 03d-1 | 25 | 03d-1, the owner's go | Fact 5; replays of the samples | Checkpoint 2 |
+| 03e | `planner-audit-run-identity` | the branch before it | 38, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
 | 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
 | 05a | `planner-05a-report-html` | `stage` | 25 | 04, tests approved, the decisions that [block it](#the-list) | No plan section in `report.html` | The report links the page; `digest.md` still has rows |
 | 05b | `planner-05b-digest-summary` | `planner-05a-report-html` | 35 | 05a, tests approved | No action table in `digest.md` or `summary.md` | The move is complete in the product |
@@ -475,6 +484,37 @@ A guide changes with the behavior that it describes, and not before.
 **The check that follows a guide.** In 03, 05b and 12 a person or an agent that did not write the guide opens the
 output of a real run and follows the page step by step. It writes down each place where the output and the text differ.
 05b does it for one npm, one PHP and one Python project, because these three have the three sources of steps.
+
+### The data that the page is missing
+
+The owner asked for this piece on 2026-12-29, to be built after the page. What Phase 1 fixes by itself is not in it: that is slice 07.
+
+| # | Fact | Today | Pull request |
+|---:|---|---|---|
+| 1 | Which library asks for the old version of a forced package | Audit reads the asked ranges when it finds that a version is forced, and does not save them in the record. It can name the library and its range for all 39 forced versions of the samples | 03d-1 |
+| 2 | Python: the package whose fix is missing or not complete | The record has only the pins with a full fix, so the page says "1 more" without a name. In all three Python samples it is `pyjwt`: 2.15.0 fixes its advisories but one, `CVE-2025-45768` | 03d-1 |
+| 3 | Python: the listed packages that must move with a fix | Audit can ask PyPI (`requires_moves`, [specification 33](../../audit/33-python-pins-to-move.md)). The record does not take it, and the saved samples were made without it | 03d-1 |
+| 4 | "No release with a fix" | It can be lost on the way: for `elliptic` 6.6.1 in juice-shop another recommendation has the answer `no_clearing_release`, and the plan says `requires_resolution` | 03d-1 |
+| 5 | Whether today's runtime is enough for an update or a forced version | Not saved for many steps: 67 of 74 in capital's `frontend` | 03d-2 |
+
+**Which run it is.** The owner added on 2026-12-29 that a plan must be tied to one audit run: a UUIDv7, the time, the target
+repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.
+
+**What stays open for Python.** A flat `requirements.txt` does not say which package brought in which. Fact 3 says what must move
+together; it does not give the order or the parent. The specification decides whether that is enough for an ordered plan.
+
+### The page after the work
+
+The page is a file. It does not change by itself when a pull request is merged (owner, 2026-12-29). Slice 09 owns:
+
+1. **What became of the plan.** The remediation saves which planned pull request became which real one, in a record of its own.
+   The page is then drawn again from both records, with links and states, by the
+   [rules of the page](../../../standards/remediation-plan-page.md#after-the-work).
+2. **A refresh after a merge.** Proposed by the lead: one command that a person or CI runs. It reads the states of the saved
+   pull requests, saves them with the time, and draws the page again. It needs no model. The page says when the states were read.
+3. **What is really fixed** comes from a new audit and not from the states.
+
+Open, in the list below as [Q11](#the-list): whether point 2 is that command, and whether CI runs it after each merge.
 
 ### User guide and workflow documentation
 
@@ -674,6 +714,7 @@ it, sorted by the first slice that waits. If the two differ, the column holds.
 | Q7 | Does the plan's pull request stand beside the stack, and is the page a file in it? | Lead: beside it. Decide with it whether the page is a tracked file: a merged file keeps a list of open weaknesses in the history (`owner-decisions.md`, D-3, leaves this open). The proposal recommends a file | 10 | Only 10 changes |
 | Q9 | Does stage 1 give a recommendation? | Lead: yes, by a fixed rule that is printed, with "if its trial holds" | 03 | The rule is left out, and the box says that the Agent recommends at stage 2 |
 | Q10 | Colors: the accepted page or the standard for HTML reports? | Lead: the accepted page. Author of 03: with two values changed. "High" becomes `#2272cf`, because white on the accepted `#257de0` has a contrast of 4.13 to 1 and the standard asks for 4.5; "Low" gets a color | 03 | The page takes the severity and flag colors of `report.html` |
+| Q11 | How does the page follow the merges, because it is a file on the owner's machine? | Lead: [one refresh command](#the-page-after-the-work) that a person or CI runs | 09 | The other way is that only a new audit draws the page again |
 
 Questions 4 and 8 of the proposal are answered by decisions O2 and O3. Question 3 is answered when the owner confirms E.
 Question 2 is answered by
@@ -702,6 +743,11 @@ Observations. None is repaired here.
   about old bundles of every user. For the fixtures a fresh run is enough.
 - When no later line exists and coverage is partial, the search keeps the first release and not the highest of the
   line, which the guide promises (step 0, not checked again).
+- **"No fix available" can read as "not known".** In `frontend` of juice-shop, another recommendation answers `no_clearing_release` for
+  `elliptic` 6.6.1, but the plan's `remaining` entry says `requires_resolution`. The page can then not say "The package has
+  no release with a fix", as it does for `elliptic` 6.5.4 in capital. The [specification 03d](03d-audit-data.md) takes the saved answer
+  into the record, without a change of the evaluator. `releases_exhausted` is no proof: it says only that today's route has
+  no release.
 
 ## What this plan does not do
 

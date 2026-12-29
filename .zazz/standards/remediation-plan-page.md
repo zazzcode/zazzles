@@ -17,6 +17,24 @@ The owner set its form on 2026-12-29 from a draft for juice-shop. The general ru
   builds it again and compares. What the remediation did is [a record of its own](#after-the-work).
 - A sentence MUST NOT say more than the record holds. What is not known is said in words.
 
+## The words of the page
+
+The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh out code".
+
+| File in `internal/planpage` | What it has |
+|---|---|
+| `page.html` | The template: the order of the page, and the headings and sentences that do not depend on the plan |
+| `words.go` | The catalog: every statement that depends on the plan. It has no function |
+| `text.go` | The mechanics: one or several, a list of names, a capital letter. The marks between the names of a list stand here |
+| The other Go files | The rules. They choose a statement and give the names and numbers for its places |
+
+- A new statement MUST go into the catalog. `TestWordsStandInTheCatalog` refuses words in any other Go file.
+  `TestTheTemplateGluesNoSentence` refuses a sentence in `page.html` that has a value of the plan in it, and
+  `TestTheCatalogHasOnlyStatements` refuses a statement that nothing uses.
+- A statement MUST be a whole sentence, or a name or phrase that fills a place of one. A sentence MUST NOT be
+  glued together from pieces of grammar. One and several are two forms of one statement.
+- This also makes a later translation possible. None is planned, and nothing is built for it now.
+
 ## The order of the page
 
 | Part | Content |
@@ -40,9 +58,20 @@ The owner set its form on 2026-12-29 from a draft for juice-shop. The general ru
   decisions, and what stays open.
 - **Rework** is "None expected", "Likely" or "Not known". When the versions do not say whether a step
   is a major upgrade, it is "Not known".
-- **A count for a phase** is Audit's credit, so it says "about". It is shown only when the credits of
-  the phases add up to the count at the end of the plan.
-- One sentence says what the owner trades by going on to the next phase.
+- **Runtime** says for how many steps it is not known whether the runtime of today is enough. "No change needed" stands
+  only when it is known for every step.
+- **Counts are exact** (owner, 2026-12-29: "we need to be more defintive"). No "about". A phase or a step has a share
+  of the plan's fixes, such as "4 of the plan's 51 fixes". It is shown only when the shares add up to the count at the
+  end of the plan. "At least 4" MUST NOT stand there: Audit counts with the whole plan merged, so a step
+  that is merged alone can fix fewer. The page says so once, and that a new audit gives the exact number.
+- **Two options are shown like one plan** (owner, 2026-12-29: "allpy all those learnings and tweaks"). Each has its bar, card,
+  numbered steps, boxes and decisions. A step has a share of its own option, such as "3 of Option A's 9 fixes", and a step that both
+  have says "5 fixes in both options". Before the options stands: "Choose one option. Merge its pull requests, and close those
+  of the other."
+- One sentence says what the owner trades by going on to the next phase, or by taking the other option.
+- **Easier maintenance** (owner, 2026-12-29: "only if true"). The trade says that a phase or an option makes future upgrades and
+  maintenance easier only when the record shows it: a runtime leaves a line whose support ended or ends soon, for a
+  supported one. The sentence names both lines and dates.
 
 ## The path
 
@@ -53,7 +82,7 @@ The path is a flowchart from today to the end of the plan, also for a simple seq
 - **Each planned pull request MUST have a box of its own** inside its step. The number of boxes MUST
   equal the number of planned pull requests in the record, and a test compares them.
 - A box has its name, its state and what it changes. Before the work the name is "Pull request 3 of 16"
-  and the state is "planned".
+  and the state is "planned". A box with one step also shows its versions, such as "2.3.1 → 4.2.1".
 - A change of the runtime that no step needs has a box too, marked "Optional".
 - "You can stop here" stands after a phase that can be merged alone.
 
@@ -90,6 +119,8 @@ could be done. The page MUST NOT offer a fix with a general warning in place of 
 
 - Before the work, the page says that the pull request of a forced version comes only if its tests pass.
 - Each forced version names the library that asks for the old one and what it asks for, such as "`hbs` asks for 4.7.9".
+  This comes with [slice 03d](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications):
+  the record has no field for it yet, and until then the box leaves it out.
 - The page says that its counts assume that every planned pull request passes.
 
 A major upgrade has no such mark. Its phase or option already states the trade.
@@ -102,8 +133,24 @@ and not built.
 
 - The remediation writes which planned pull request became which real one, in a record of its own. The
   page is then drawn again from both records.
-- The box shows the real number, such as `#103`, as a link to the pull request, and its state: open,
-  merged, closed or not made.
+- **The label "planned" becomes the real number, "PR #123"** (owner decision, 2026-12-29). It is a link to the pull
+  request and is underlined, so that a reader sees that it can be clicked. The [approved page](../specifications/initiatives/audit-remediation-planner/mockups/two-options-java-verademo-after-the-work.html)
+  shows it.
+- **Its state stands beside it** (owner decision, 2026-12-29). The remediation prepares every pull request, those of both
+  options too, and the owner decides by merging or closing.
+
+  | State | When |
+  |---|---|
+  | "open" | The remediation still works on it: the pull request is a draft |
+  | "ready for your decision" | The remediation has finished it, and its tests passed |
+  | "merged" or "closed" | The owner decided |
+  | "not made" | The work itself failed. The box says why |
+- **With two options the owner can choose one on the page** (owner decision, 2026-12-29). The choice stands there only when
+  the work is finished and the pull requests exist, never on a plan. After it, each pull request says what to do:
+  "review and merge" for those of the chosen option and of both, "close this one" for those of the other. The page lists
+  both in order. The choice stands where the path splits, directly above the two options. The other option turns grey, but
+  its links and "close this one" keep their color, and a line above it says to close its pull requests, to clean up.
+  "What stays open" follows the choice: it shows only what stays open with the chosen option, with its number. It MUST work without a script, and it MUST say that the choice is not saved and changes nothing on GitHub.
 - Only a plain HTTPS address is a link. A number without a saved address is text.
 - A planned pull request can be "not made" only when the work itself failed, never for a missing answer. It keeps its box
   and says why. A pull request MUST NOT take the

@@ -1,58 +1,92 @@
 package planpage
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
-	"strings"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-func (p *project) decide() decideView {
-	v := decideView{Letters: p.letters(), Sentence: say(p.words, "shape", decideWords, p.Shape), Columns: p.columns(), JudgedOn: p.judgedOn(),
-		Recommend: p.recommend(), Word: p.needsWord(), Major: p.majorUpgrades()}
-	if p.Shape == plan.ShapeOneStack && p.asksForWord() {
-		v.Sentence = stackWithWord
-	}
-	if p.Shape == plan.ShapeFork {
-		v.Question = p.question()
-	}
-	return v
+// openingView is what the owner decides from: what the plan is, what each phase or option fixes and
+// costs, and what is recommended.
+type openingView struct {
+	Lead      words2
+	BarsName  string
+	Bars      []*barView // one, or one for each option
+	One       bool       // a single card
+	Cards     []card
+	Recommend recommendView
 }
 
-// letters says what Option A and Option B are where they are no two stacks.
-func (p *project) letters() string {
-	if p.twoStops() {
-		return lettersOfStops
-	}
-	return ""
+// words2 is a statement whose first words stand out.
+type words2 struct{ Strong, Text string }
+
+type card struct {
+	Class, Title, Fixes string
+	Rows                []cardRow
 }
 
-func (p *project) columns() []column {
+// cardRow is one line of a card. With a URL its label leads to a decision.
+type cardRow struct {
+	Label, URL string
+	words2
+}
+
+type recommendView struct {
+	words2
+	Trade string
+	Rule  string
+}
+
+// phases says whether the plan is one plan in two phases: a major upgrade with something to merge below it.
+func (p *project) phases() bool {
+	major := func(s plan.Step) bool { return s.Place == plan.PlaceOptionB }
+	return p.Shape != plan.ShapeFork && slices.ContainsFunc(p.Steps, func(s plan.Step) bool { return major(s) && !isForced(s) }) &&
+		slices.ContainsFunc(p.Steps, func(s plan.Step) bool { return !major(s) })
+}
+
+// columns are the places that the page shows together, in its order.
+func (p *project) columns() [][]string {
 	switch {
 	case p.Shape == plan.ShapeFork:
-		return []column{p.column(plan.PlaceOptionA, "a", "Option A"), p.column(plan.PlaceOptionB, "b", "Option B")}
-	case p.twoStops():
-		first := "First place to stop · Option A"
-		if p.OptionA == plan.OptionADerived {
-			first += " (derived)"
-		}
-		return []column{p.column(plan.PlaceOptionA, "a", first), p.column(plan.PlaceOptionB, "b", "Second place to stop · Option B")}
-	case p.Shape == plan.ShapeMigrationAlone:
-		return []column{p.column(plan.PlaceOptionB, "b", "Option B")}
+		return [][]string{{plan.PlaceCommon}, {plan.PlaceOptionA}, {plan.PlaceOptionB}}
+	case p.phases():
+		return [][]string{{plan.PlaceCommon, plan.PlaceOptionA}, {plan.PlaceOptionB}}
 	}
-	return []column{p.column(plan.PlaceCommon, "a", "One stack")}
+	return [][]string{{plan.PlaceCommon, plan.PlaceOptionA, plan.PlaceOptionB}}
 }
 
-// columnSteps gives the steps that are merged up to a place: the common ones and its own.
-func (p *project) columnSteps(place string) []plan.Step {
-	var out []plan.Step
-	for _, s := range p.Steps {
-		if s.Place == plan.PlaceCommon || s.Place == place {
-			out = append(out, s)
-		}
+// major says whether a plan without phases is a major upgrade as a whole.
+func (p *project) major() bool {
+	return p.Shape == plan.ShapeMigrationAlone && !p.phases() && leavesLine(p.Steps)
+}
+
+// leavesLine says whether a step that is not forced goes to a new major version.
+func leavesLine(steps []plan.Step) bool {
+	return slices.ContainsFunc(steps, func(s plan.Step) bool { return !isForced(s) && s.Line == plan.LineLeaves })
+}
+
+// heading names a phase or an option, and what its own steps are.
+func (p *project) heading(place string, own ...string) string {
+	what, steps := ownUpdates, p.stepsIn(own...)
+	switch {
+	case leavesLine(steps):
+		what = ownMajor
+	case slices.ContainsFunc(steps, func(s plan.Step) bool { return !isForced(s) && s.Line == plan.LineNotStated }):
+		what = ownUpgrades
+	case slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Line == plan.LineLeaves || s.Line == plan.LineNotStated }):
+		what = ownForced
 	}
-	return out
+	return fmt.Sprintf(partHeading, p.stopName(place), what)
+}
+
+func (p *project) stepsIn(places ...string) []plan.Step {
+	return slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !slices.Contains(places, s.Place) })
+}
+
+func (p *project) groupsIn(places ...string) []*group {
+	return slices.DeleteFunc(slices.Clone(p.groups), func(g *group) bool { return !slices.Contains(places, g.first().Place) })
 }
 
 func isForced(s plan.Step) bool { return s.Forced != plan.ForcedNo }
@@ -68,263 +102,640 @@ func split(steps []plan.Step) (ordinary, forced []plan.Step) {
 	return ordinary, forced
 }
 
-// withForced names the forced versions that a count includes.
-func (p *project) withForced(steps []plan.Step) string {
-	if _, forced := split(steps); len(forced) > 0 {
-		return ", with the " + forcedNoun.count(len(forced))
-	}
-	return ""
+// ---- counts ----
+
+// creditOf adds the credits of the steps in some places, nil when one is not known.
+func (p *project) creditOf(places ...string) *int { return added(p.stepsIn(places...)).Value }
+
+// creditsHold says whether the credits of the steps add up to the count at every end. Only then can a
+// credit stand for what a step or a phase fixes.
+func (p *project) creditsHold() bool {
+	return !slices.ContainsFunc(p.Ends, func(e plan.End) bool {
+		sum := p.creditOf(plan.PlaceCommon, e.Place)
+		return sum == nil || e.Cleared.Value == nil || *e.Cleared.Value != *sum
+	})
 }
 
-func (p *project) column(place, class, title string) column {
-	steps := p.columnSteps(place)
-	c := column{Class: class, Title: title}
-	if place == plan.PlaceOptionA && p.OptionA == plan.OptionADerived {
-		c.Derived = derivedStop
+// firstPhase is what Phase 1 fixes. Without an end of its own it is a share: Audit counted it with the whole plan
+// in place, so it says how many of the plan's fixes the phase has, and not what is fixed when only the phase is
+// merged.
+func (p *project) firstPhase() (fixes *int, share bool) {
+	if end := p.end(plan.PlaceOptionA); end != nil {
+		return end.Cleared.Value, false
 	}
-	if end := p.end(place); end != nil && end.Cleared.Value != nil {
-		c.Number, c.Rest = p.result(*end, steps)
-		c.Leaves = p.leavesOpen(*end)
-	} else {
-		c.NotWorkedOut = p.credited(place)
-		c.Leaves = []line{{Text: notWorkedOut + "."}}
+	if p.creditsHold() {
+		return p.creditOf(plan.PlaceCommon), true
 	}
-	ordinary, forced := split(steps)
-	count := stepNoun.count(len(ordinary))
-	if len(forced) > 0 {
-		count += " and " + forcedNoun.count(len(forced))
-	}
-	c.Steps = []line{{Text: count + "."}}
-	c.Costs, c.Risks = p.costs(place, steps), p.risks(place, steps)
-	return c
+	return nil, true
 }
 
-// result is the count at an end. It includes the forced versions, so it always names them.
-func (p *project) result(end plan.End, steps []plan.Step) (number, rest string) {
-	number, unit := p.cleared(end)
-	upTo := "when every planned pull request is merged"
-	if len(p.Ends) > 1 {
-		upTo = "when every planned pull request up to here is merged"
-	}
-	return number, unit + " cleared " + upTo + p.withForced(steps)
+// hasShares says whether the page shows a share of the plan's fixes for a phase or a step.
+func (p *project) hasShares() bool {
+	return slices.ContainsFunc(p.groups, func(g *group) bool {
+		n := p.stepFixes(p.stepsOf(g))
+		return n != nil && *n > 0
+	})
 }
 
-// cleared gives the count at an end beside that of today, and the noun of the two.
-func (p *project) cleared(end plan.End) (number, unit string) {
-	number, of := fmt.Sprint(*end.Cleared.Value), *end.Cleared.Value
-	if p.openNotKnown(end) == "" {
-		of = *p.Affected.Value
-		number += fmt.Sprintf(" of %d", of)
+// shareOf says how many of the fixes a part at the place has: of the plan's, or of those of its option. A part without
+// a fix has no share, and stepNoFix stands there.
+func (p *project) shareOf(n int, place string) string {
+	whole, end := thePlan, p.Ends[len(p.Ends)-1]
+	if p.Shape == plan.ShapeFork {
+		if place == plan.PlaceCommon {
+			return fmt.Sprintf(shareInBoth, fixNoun.count(n))
+		}
+		whole, end = p.stopName(place), *p.end(place)
 	}
-	if of == 1 {
-		return number, p.noun.one
+	switch all := *end.Cleared.Value; {
+	case n != all:
+		return fmt.Sprintf(shareSome, n, whole, fixNoun.count(all))
+	case n == 1:
+		return fmt.Sprintf(shareOne, whole)
+	default:
+		return fmt.Sprintf(shareAll, whole, n)
 	}
-	return number, p.noun.many
 }
 
-// openNotKnown says why the count of an end does not tell what stays open there, "" when it does. The count
-// of today and that of an end can have been taken in two ways, and then the second can be the larger one.
+// firstText is what Phase 1 fixes, as a share of the plan's fixes or as a count of its own. It stands inside a sentence.
+func (p *project) firstText() string {
+	switch fixes, share := p.firstPhase(); {
+	case fixes == nil || share && p.end(plan.PlaceOptionB).Cleared.Value == nil:
+		return ""
+	case share && *fixes == 0:
+		return stepNoFix
+	case share:
+		return p.shareOf(*fixes, plan.PlaceCommon)
+	default:
+		return fmt.Sprintf(fixedCount, p.ofToday(*fixes))
+	}
+}
+
+// more is how many the second of two counts has above the first, nil when that is not known.
+func more(first, second *int) *int {
+	if first == nil || second == nil || *second < *first {
+		return nil
+	}
+	n := *second - *first
+	return &n
+}
+
+// comparable says whether a count can be set against that of today. The two can have been taken in two
+// ways, and then the first can be the larger one.
+func (p *project) comparable(n int) bool { return p.Affected.Value != nil && n <= *p.Affected.Value }
+
+// ofToday gives a count beside that of today.
+func (p *project) ofToday(n int) string {
+	if !p.comparable(n) {
+		return p.noun.count(n)
+	}
+	return fmt.Sprintf(ofAll, n, *p.Affected.Value)
+}
+
+// openNotKnown says why the count at an end does not tell what stays open there, "" when it does.
 func (p *project) openNotKnown(end plan.End) string {
 	switch {
+	case end.Cleared.Value == nil:
+		return planFixesOpen
 	case p.Affected.Value == nil:
 		return affectedOpen
-	case *end.Cleared.Value > *p.Affected.Value:
+	case !p.comparable(*end.Cleared.Value):
 		return moreThanToday
 	}
 	return ""
 }
 
-func (p *project) leavesOpen(end plan.End) []line {
-	if why := p.openNotKnown(end); why != "" {
-		return []line{{Text: "Not known: " + why + "."}}
+// openAt counts what stays open at an end, and gives the severities when they are saved. Where there is no such number,
+// or nothing stays open, instead says so.
+func (p *project) openAt(place string) (open int, bySeverity, instead string) {
+	end := p.end(place)
+	if end == nil {
+		return 0, "", notKnown
 	}
-	open := *p.Affected.Value - *end.Cleared.Value
-	text := p.noun.count(open)
+	if why := p.openNotKnown(*end); why != "" {
+		return 0, "", fmt.Sprintf(notKnownBecause, why)
+	}
+	if open = *p.Affected.Value - *end.Cleared.Value; open == 0 {
+		return 0, "", nothingFound
+	}
+	if row := p.severityAt(place); row != nil {
+		bySeverity = p.severities(*row)
+	}
+	return open, bySeverity, ""
+}
+
+// openRow says what stays open at the end of the plan or of an option.
+func (p *project) openRow(place string) cardRow {
+	open, bySeverity, text := p.openAt(place)
+	switch {
+	case text != "":
+	case bySeverity != "":
+		text = fmt.Sprintf(openSeverities, open, bySeverity)
+	default:
+		text = fmt.Sprintf(openCount, open)
+	}
+	return cardRow{Label: labelOpen, words2: words2{Text: text}}
+}
+
+// ---- the opening ----
+
+func (p *project) opening() openingView {
+	v := openingView{Recommend: p.recommend(), Bars: p.bars(), BarsName: barOfPlan}
+	switch {
+	case p.Shape == plan.ShapeFork:
+		v.Lead, v.BarsName = words2{leadFork, p.whyOneOnly()}, barsOfOptions
+		v.Cards = []card{p.optionCard(plan.PlaceOptionA), p.optionCard(plan.PlaceOptionB)}
+	case p.phases():
+		v.Lead = leadPhases
+		v.Cards = []card{p.firstCard(), p.secondCard()}
+	default:
+		v.Lead = leadPlan
+		if p.major() {
+			v.Lead = leadMajor
+		}
+		v.Cards, v.One = []card{p.wholeCard()}, true
+	}
+	return v
+}
+
+// whyOneOnly says why only one option of a fork is merged.
+func (p *project) whyOneOnly() string {
+	var both []string
+	for _, v := range p.WrittenByBoth {
+		both = append(both, code(v.Value))
+	}
+	if len(both) == 0 {
+		return ""
+	}
+	return fmt.Sprintf(whyOneOnly, someNames(distinct(both)))
+}
+
+func (p *project) firstCard() card {
+	c := card{Class: "a", Title: p.heading(plan.PlaceOptionA, p.columns()[0]...), Fixes: cmp.Or(capital(p.firstText()), fixesNotKnown)}
+	stop := cardRow{Label: labelStop, words2: words2{Text: stopOpenNotKnown}}
+	if fixes, share := p.firstPhase(); !share { // it has an end of its own
+		open, bySeverity, text := p.openAt(plan.PlaceOptionA)
+		switch {
+		case text != "":
+		case bySeverity != "":
+			text = stopOpenSeverities.of(open, open, bySeverity)
+		default:
+			text = stopOpen.of(open, open)
+		}
+		stop.Text = text
+	} else if n := more(fixes, p.end(plan.PlaceOptionB).Cleared.Value); n != nil {
+		stop.Text = noFixIsMissing
+		if *n > 0 {
+			stop.Text = phaseTwoMissing.of(*n, fixNoun.count(*n))
+		}
+	}
+	places := p.columns()[0]
+	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), stop)
+	return c
+}
+
+func (p *project) secondCard() card {
+	c := card{Class: "b", Title: p.heading(plan.PlaceOptionB, plan.PlaceOptionB), Fixes: fixesNotKnown}
+	first, _ := p.firstPhase()
+	if end := p.end(plan.PlaceOptionB); end != nil && end.Cleared.Value != nil {
+		c.Fixes = fmt.Sprintf(bothPhasesFix, p.ofToday(*end.Cleared.Value))
+		if n := more(first, end.Cleared.Value); n != nil {
+			c.Fixes = fmt.Sprintf(fixesMore, *n, p.ofToday(*end.Cleared.Value))
+		}
+	}
+	places := p.columns()[1]
+	review := sentences(p.reviewText(places, reviewMore, moreRequestNoun), fmt.Sprintf(reviewTotal, len(p.Units)))
+	c.Rows = append(p.costRows(places, review), p.openRow(plan.PlaceOptionB))
+	return c
+}
+
+func (p *project) optionCard(place string) card {
+	c := card{Class: placeClass(place), Title: p.heading(place, plan.PlaceCommon, place), Fixes: fixesNotKnown}
+	if end := p.end(place); end != nil && end.Cleared.Value != nil {
+		c.Fixes = fmt.Sprintf(fixesCount, p.ofToday(*end.Cleared.Value))
+	}
+	places := []string{plan.PlaceCommon, place}
+	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(place))
+	return c
+}
+
+func (p *project) wholeCard() card {
+	c := card{Class: "a", Title: cardPlan, Fixes: fixesNotKnown}
+	if p.major() {
+		c.Class, c.Title = "b", cardMajor
+	}
+	end := p.Ends[len(p.Ends)-1]
+	if n := end.Cleared.Value; n != nil {
+		c.Fixes = fmt.Sprintf(fixesCount, p.ofToday(*n))
+		if today := p.Affected.Value; today != nil && *today == *n && *n > 0 {
+			c.Fixes = fmt.Sprintf(fixesAll, *n)
+			if *n == 1 {
+				c.Fixes = fmt.Sprintf(fixesTheOne, p.noun.one)
+			}
+		}
+	}
+	places := p.columns()[0]
+	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(end.Place))
+	return c
+}
+
+// costRows are the lines that every card has between what it fixes and what stays open.
+func (p *project) costRows(places []string, review string) []cardRow {
+	steps := p.stepsIn(places...)
+	work := rework(steps)
+	if work.Strong != reworkLikely {
+		for _, g := range p.raised(places...) {
+			statement := reworkByRaise
+			if g.optional() {
+				statement = reworkByOption
+			}
+			work.Text = sentences(work.Text, fmt.Sprintf(statement, runtimeTo(p.runtime(g.first().Runtime))))
+		}
+	}
+	rows := []cardRow{{Label: labelRework, words2: work}, {Label: labelRuntime, words2: p.runtimeRow(places, steps)}, {Label: labelReview, words2: words2{Text: review}}}
+	if text, target := p.decisions(places, steps); text != "" {
+		rows = append(rows, cardRow{Label: labelDecision, URL: target, words2: words2{Text: text}})
+	}
+	return rows
+}
+
+// raised gives the steps that bring a runtime to a newer line in some places, the optional ones last.
+func (p *project) raised(places ...string) []*group {
+	var needed, optional []*group
+	for _, g := range p.groupsIn(places...) {
+		switch u := g.first(); {
+		case u.Kind != plan.UnitRuntime || p.runtime(u.Runtime).Change != plan.ChangeRaise:
+		case g.optional():
+			optional = append(optional, g)
+		default:
+			needed = append(needed, g)
+		}
+	}
+	return append(needed, optional...)
+}
+
+// reviewText counts the planned pull requests of some places.
+func (p *project) reviewText(places []string, statement string, what noun) string {
+	count, optional, onlyHere := 0, 0, 0
+	for _, g := range p.groupsIn(places...) {
+		count += len(g.units)
+		if g.optional() {
+			optional++
+		}
+		if p.leftOutLater(g) {
+			onlyHere += len(g.units)
+		}
+	}
+	text := fmt.Sprintf(statement, what.count(count))
+	if optional > 0 {
+		text = sentences(text, reviewOptional.of(optional, optional))
+	}
+	if onlyHere > 0 {
+		text = sentences(text, reviewForStop.of(onlyHere, onlyHere))
+	}
+	return text
+}
+
+// lineNotKnown says whether the versions leave open that a step crosses a line, by itself or with a package that it moves.
+// A step that leaves its own line is a major upgrade, whatever it moves.
+func lineNotKnown(s plan.Step) bool {
+	return s.Line == plan.LineNotStated || s.Line != plan.LineLeaves && slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Line == plan.LineNotStated })
+}
+
+// rework says whether code changes are to be expected, from the lines of the versions alone.
+func rework(steps []plan.Step) words2 {
+	ordinary, forced := split(slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Line != plan.LineLeaves }))
+	unknown := len(slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return !lineNotKnown(s) }))
+	var likely, also []string
+	if up := distinct(stepNames(ordinary).Items); len(up) > 0 {
+		likely = append(likely, majorMoves.of(len(up), len(up), someNames(up)))
+	}
+	if n := len(forced); n > 0 {
+		likely = append(likely, forcedMoves.of(n, n))
+	}
+	if n := len(crossing(steps).Items); n > 0 {
+		also = append(also, moveAcrossInStep.of(n, n))
+	}
+	switch {
+	case len(likely) > 0:
+		if unknown > 0 {
+			also = append(also, majorNotKnown.of(unknown, unknown))
+		}
+		return words2{reworkLikely, sentences(slices.Concat(likely, also, []string{reworkHowMuch})...)}
+	case unknown > 0:
+		return words2{reworkNotKnown, majorNotKnown.of(unknown, unknown)}
+	case len(also) > 0:
+		return words2{reworkNone, sentences(also...)}
+	}
+	return words2{reworkNone, staysInside}
+}
+
+// runtimeName is the name of a runtime as a person writes it. It decides nothing.
+func runtimeName(name string) string { return cmp.Or(runtimeNames[name], capital(name)) }
+
+// runtimeTo names what a change of a runtime leads to.
+func runtimeTo(r plan.Runtime) string {
+	switch {
+	case r.Change == plan.ChangeBuild:
+		return fmt.Sprintf(runtimeNewBuild, runtimeName(r.Name))
+	case r.TargetLine == "":
+		return fmt.Sprintf(runtimeNew, runtimeName(r.Name))
+	}
+	return fmt.Sprintf(runtimeLine, runtimeName(r.Name), code(r.TargetLine))
+}
+
+// runtimeMove names a change of a runtime.
+func runtimeMove(r plan.Runtime) string {
+	name := runtimeName(r.Name)
+	switch {
+	case r.Change == plan.ChangeBuild && r.Line != "":
+		return fmt.Sprintf(moveBuild, fmt.Sprintf(runtimeLine, name, code(r.Line)))
+	case r.Change == plan.ChangeBuild:
+		return fmt.Sprintf(moveBuild, name)
+	case r.Line != "" && r.TargetLine != "":
+		return fmt.Sprintf(moveFromTo, name, code(r.Line), code(r.TargetLine))
+	case r.TargetLine != "":
+		return fmt.Sprintf(moveTo, name, code(r.TargetLine))
+	}
+	return fmt.Sprintf(moveNewer, name)
+}
+
+// runtimeRow says what happens to the runtime, and for how many steps nobody knows whether that of today is enough.
+func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
+	open := len(slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNotVerified }))
 	if open == 0 {
-		return []line{{Text: text + "."}}
+		return p.runtimeChange(places, steps, runtimeNoChange)
 	}
-	if row := p.severityAt(end.Place); row != nil {
-		return []line{{Text: text + ": " + severities(*row) + "."}}
-	}
-	missing := p.besideMissing()
-	return []line{{Text: text + "."}, {Text: "By severity: " + missing.Text, Look: missing.Look}}
+	row := p.runtimeChange(places, steps, runtimeNonePlanned)
+	row.Text = sentences(row.Text, fmt.Sprintf(runtimeUnverified, open, len(steps)))
+	return row
 }
 
-// credited says what Audit credits to the steps up to a place whose own count was not worked out. Each part
-// is counted for itself, and ordinary steps and forced versions apart.
-func (p *project) credited(place string) []line {
-	out := []line{{Text: notWorkedOut + "."}}
-	parts := p.byPart(p.columnSteps(place))
-	if len(parts) == 1 { // the column holds nothing else, so there is nothing to tell apart
-		parts[0].says = ""
-	}
-	for _, part := range parts {
-		counts, beside := p.part(part.place), ""
-		ordinary, forced := split(part.steps)
-		if counts.Clears.Value != nil && len(ordinary) > 0 {
-			out = append(out, line{Text: part.says + p.credit(counts.Clears, these(len(ordinary), stepNoun))})
-			beside = " beside " + them(len(ordinary))
+// runtimeChange gives the change that steps wait for, or what stays. Without either it says none.
+func (p *project) runtimeChange(places []string, steps []plan.Step, none string) words2 {
+	waiting := slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })
+	if len(waiting) > 0 { // a plan has one runtime that steps wait for
+		r := p.runtime(waiting[0].Runtime.Runtime)
+		if !slices.ContainsFunc(p.groupsIn(places...), func(g *group) bool { return g.first().Runtime == r.ID }) {
+			return words2{Text: fmt.Sprintf(runtimeFromFirst, runtimeTo(r), firstNames(waiting))}
 		}
-		if counts.ForcedClears.Value != nil && len(forced) > 0 {
-			out = append(out, line{Text: part.says + p.credit(counts.ForcedClears, "the "+forcedNoun.count(len(forced))+beside)})
+		return words2{fmt.Sprintf(runtimeNeeded, runtimeMove(r)), fmt.Sprintf(runtimeNeededBy, firstNames(waiting))}
+	}
+	if places[0] == plan.PlaceOptionB {
+		return words2{Text: none}
+	}
+	var out []string
+	if p.Beside != nil {
+		for _, s := range p.Beside.Support {
+			today := s.Today
+			if today == nil && s.Runtime != nil { // the plan can know the line of which no support is saved
+				if r := p.runtime(*s.Runtime); r.Line != "" {
+					today = &plan.SupportLine{Line: r.Line, Status: r.LineStatus}
+				}
+			}
+			out = append(out, supportText(s.Name, today))
+		}
+	}
+	for _, g := range p.groupsIn(places...) {
+		if g.optional() {
+			out = append(out, fmt.Sprintf(runtimeIsOptional, runtimeTo(p.runtime(g.first().Runtime))))
+		}
+	}
+	return words2{Text: cmp.Or(sentences(out...), none)}
+}
+
+// supportText says which line of a runtime stays, and whether its support ended.
+func supportText(runtime string, today *plan.SupportLine) string {
+	name := runtimeName(runtime)
+	switch {
+	case today == nil:
+		return fmt.Sprintf(runtimeNoToday, name)
+	case today.Status != plan.StatusEOL:
+		return fmt.Sprintf(runtimeStays, name, code(today.Line))
+	case today.End == nil:
+		return fmt.Sprintf(runtimeStaysEnded, name, code(today.Line))
+	}
+	return fmt.Sprintf(runtimeStaysEndOn, name, code(today.Line), *today.End)
+}
+
+// decisions lists what asks for a decision in some places, and where the first one stands.
+func (p *project) decisions(places []string, steps []plan.Step) (text, target string) {
+	var needed, optional []string
+	for _, g := range p.groupsIn(places...) {
+		if g.ask == "" {
+			continue
+		}
+		target = cmp.Or(target, "#"+g.ask)
+		if g.first().Kind == plan.UnitRuntime {
+			move := runtimeMove(p.runtime(g.first().Runtime))
+			if g.optional() {
+				optional = append(optional, fmt.Sprintf(decisionOptional, move))
+			} else {
+				needed = append(needed, fmt.Sprintf(decisionMove, move))
+			}
+		}
+	}
+	if _, forced := split(steps); len(forced) > 0 {
+		needed = append(needed, fmt.Sprintf(decisionForced, forcedNoun.count(len(forced)), firstNames(forced)))
+	}
+	return sentences(append(needed, optional...)...), target
+}
+
+// ---- the recommendation ----
+
+func (p *project) recommend() recommendView {
+	r := plan.Recommend(p.Project)
+	advise := func(sentence, trade, rule string) recommendView {
+		return recommendView{words2{recommended, sentence}, trade, rule}
+	}
+	none := func(sentence, trade string) recommendView {
+		return recommendView{words2: words2{noRecommendation, sentence}, Trade: trade}
+	}
+	switch {
+	case r.Rule == plan.RuleOneStack:
+		return advise(recommendPlan, "", "")
+	case r.Rule == plan.RuleFork:
+		return advise(say(p.words, setRecommend, forkWords, r.Place), p.tradeOfFork(), ruleOfFork)
+	case r.NotJudged:
+		return none(notJudged, p.tradeOfFork())
+	case r.NoSeverities:
+		return none(noSeverities, p.tradeOfFork())
+	case r.Rule == plan.RuleNothingCompared:
+		return none(nothingCompared, p.tradeOfPhases())
+	case r.Rule != plan.RuleGoUp && r.Rule != plan.RuleStopFirst && r.Rule != plan.RuleMigrationAlone:
+		p.missing(setRule, r.Rule)
+	case p.creditsDiffer():
+		return none(creditsDiffer, p.tradeOfPhases())
+	}
+	worth, sentence := r.Place == plan.PlaceOptionB, ""
+	switch {
+	case worth && p.phases():
+		sentence = recommendPhases
+		if slices.ContainsFunc(p.groups, p.leftOutLater) {
+			sentence = sentences(recommendPhases, recommendLeaveOut)
+		}
+	case worth && !p.major():
+		return advise(recommendPlan, "", "")
+	case worth:
+		sentence = recommendMajor
+	case p.phases():
+		sentence = recommendStop
+		if _, forced := split(p.stepsIn(plan.PlaceOptionB)); len(forced) > 0 {
+			sentence = recommendStopForced
+		}
+	case p.major():
+		sentence = recommendNotMajor
+	default:
+		sentence = recommendNotThePlan
+	}
+	return advise(sentence, p.tradeOfPhases(), ruleOfPhases)
+}
+
+// creditsDiffer says whether the credits say that Phase 2 fixes something and the ends of the two phases say that it
+// does not, or the other way round. An end counts the forced versions too, so their credits belong to it. Credits that add
+// up to both ends agree with them: Phase 2 can leave out what only a stop needs.
+func (p *project) creditsDiffer() bool {
+	if !p.phases() || p.end(plan.PlaceOptionA) == nil || p.creditsHold() {
+		return false
+	}
+	credit, first, all := p.creditOf(plan.PlaceOptionB), p.end(plan.PlaceOptionA).Cleared.Value, p.end(plan.PlaceOptionB).Cleared.Value
+	return credit != nil && first != nil && all != nil && (*credit > 0) != (*all > *first)
+}
+
+// price names what a part of the plan costs that a normal update does not.
+func (p *project) price(places ...string) []string {
+	steps, out := p.stepsIn(places...), []string{}
+	switch rework(steps).Strong {
+	case reworkLikely:
+		out = append(out, costLikely)
+	case reworkNotKnown:
+		out = append(out, costPerhaps)
+	}
+	for _, g := range p.groupsIn(places...) {
+		if g.first().Kind == plan.UnitRuntime && !g.optional() {
+			if r := p.runtime(g.first().Runtime); r.Change == plan.ChangeBuild {
+				out = append(out, fmt.Sprintf(costBuild, runtimeName(r.Name)))
+			} else {
+				out = append(out, fmt.Sprintf(costRuntime, runtimeName(r.Name)))
+			}
 		}
 	}
 	return out
 }
 
-// credit states a count for a part of the plan. Only a count that was judged is a result.
-func (p *project) credit(c plan.Count, these string) string {
-	if c.Basis == plan.BasisEvaluated {
-		return p.noun.count(*c.Value) + " cleared, judged with all steps of the plan in place."
+// costs says what a part of the plan costs. An optional raise of a runtime is no price of it, and still it can need code
+// changes, so then nothing is said.
+func (p *project) costs(who string, places ...string) string {
+	switch price := p.price(places...); {
+	case len(price) > 0:
+		return fmt.Sprintf(costsThis, who, listed(price))
+	case len(p.raised(places...)) > 0:
+		return ""
 	}
-	return fmt.Sprintf("Audit credits %s with %s, in Audit's own order.", these, p.noun.count(*c.Value))
+	return fmt.Sprintf(costsNothing, who)
 }
 
-func these(n int, what noun) string {
-	if n == 1 {
-		return "this " + what.one
+// tradeOfPhases says what going on to Phase 2 gives and costs.
+func (p *project) tradeOfPhases() string {
+	if !p.phases() {
+		return ""
 	}
-	return "these " + what.many
+	first, _ := p.firstPhase()
+	all := p.end(plan.PlaceOptionB).Cleared.Value
+	n := more(first, all)
+	switch {
+	case first != nil && all != nil && n == nil:
+		return sentences(fmt.Sprintf(tradePhaseFewer, *all, *first), p.costs(phaseTwo, plan.PlaceOptionB))
+	case n == nil:
+		return sentences(tradePhaseNotKnown, p.costs(phaseTwo, plan.PlaceOptionB), p.maintenance(plan.PlaceOptionB))
+	}
+	price := p.price(plan.PlaceOptionB)
+	if len(price) == 0 { // an optional raise of a runtime is a common pull request, so it is in Phase 1
+		return fmt.Sprintf(tradePhaseFree, *n)
+	}
+	return sentences(fmt.Sprintf(tradePhase, *n, listed(price)), p.maintenance(plan.PlaceOptionB))
 }
 
-func them(n int) string {
-	if n == 1 {
-		return "it"
+// maintenance says that a phase or an option makes later work easier, only where the record shows it: it leaves a line
+// of a runtime whose support ended or ends soon, for one that is supported.
+func (p *project) maintenance(place string) string {
+	if p.Beside == nil {
+		return ""
 	}
-	return "them"
-}
-
-func (p *project) costs(place string, steps []plan.Step) []line {
-	requests, beside := 0, 0
-	for _, g := range p.groups {
-		switch {
-		case g.first().Place != plan.PlaceCommon && g.first().Place != place:
-		case g.beside() && !g.forced():
-			beside++
-		default:
-			requests += len(g.units)
+	for _, g := range p.groupsIn(place) {
+		if g.first().Kind != plan.UnitRuntime || g.optional() {
+			continue
 		}
-	}
-	text := requestNoun.count(requests) + ", with the one for tests."
-	if beside > 0 {
-		text += fmt.Sprintf(" %d more for a runtime, beside the stack.", beside)
-	}
-	return []line{{Text: text}, {Text: sizeOf(steps)}}
-}
-
-// sizeOf counts the files that the edits name. It is a lower bound.
-func sizeOf(steps []plan.Step) string {
-	files := map[string]bool{}
-	for _, s := range steps {
-		for _, e := range s.Edits {
-			if e.File != "" {
-				files[e.File] = true
+		r := p.runtime(g.first().Runtime)
+		for _, s := range p.Beside.Support {
+			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.Suggested == nil || s.Suggested.Line != r.TargetLine ||
+				s.Suggested.Status != plan.StatusSupported || s.Today.Status != plan.StatusEOL && s.Today.Status != plan.StatusEnding {
+				continue
 			}
+			next := fmt.Sprintf(supportNew, runtimeTo(r))
+			if s.Suggested.End != nil {
+				next = fmt.Sprintf(supportNewUntil, runtimeTo(r), *s.Suggested.End)
+			}
+			today := p.supportEnd(r.ID)
+			if today == "" {
+				statement := map[string]string{plan.StatusEOL: supportNoLonger, plan.StatusEnding: supportEndsSoon}[s.Today.Status]
+				today = fmt.Sprintf(statement, runtimeName(s.Name), code(s.Today.Line))
+			}
+			return fmt.Sprintf(easierMaintenance, next, today)
 		}
 	}
-	if len(files) == 0 {
-		return notAtThisTime
-	}
-	return "At least " + fileNoun.count(len(files)) + ". " + restNotKnown
+	return ""
 }
 
-func (p *project) risks(place string, steps []plan.Step) []line {
-	var out []line
-	say := func(format string, args ...any) { out = append(out, line{Text: fmt.Sprintf(format, args...)}) }
-	atLine := func(steps []plan.Step, word string) int {
-		return len(slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Line != word }))
-	}
-	leaves := func(n int) string {
-		if n == 1 {
-			return "leaves its"
-		}
-		return "leave their"
-	}
-	ordinary, forced := split(steps)
-	moved := len(crossing(steps).Items)
-	if !p.VersionsStateLines {
-		say(noStatedLines)
-	} else {
-		none := true
-		for _, kind := range []struct {
-			steps     []plan.Step
-			one, more noun
-			hint      string
-		}{{ordinary, stepNoun, noun{"more step", "more steps"}, codeHint}, {forced, forcedNoun, noun{"more forced version", "more forced versions"}, "."}} {
-			left, unknown, what := atLine(kind.steps, plan.LineLeaves), atLine(kind.steps, plan.LineNotStated), kind.one
-			if left > 0 {
-				say("%s %s version line%s", kind.one.count(left), leaves(left), kind.hint)
-				what = kind.more
-			}
-			if unknown > 0 {
-				say("Whether %s %s version line is not known.", what.count(unknown), leaves(unknown))
-			}
-			none = none && left+unknown == 0
-		}
-		switch {
-		case !none:
-		case moved > 0:
-			say("No step leaves its version line.")
-		default:
-			say("No step leaves its version line, so no code change is expected. That is a hint from the version numbers.")
+// tradeOfFork sets the two options against each other.
+func (p *project) tradeOfFork() string {
+	a, b := p.end(plan.PlaceOptionA), p.end(plan.PlaceOptionB)
+	text := tradeOptionsOpen
+	if a != nil && b != nil {
+		switch up, down := more(a.Cleared.Value, b.Cleared.Value), more(b.Cleared.Value, a.Cleared.Value); {
+		case up != nil && *up > 0:
+			text = fmt.Sprintf(tradeOption, optionB, *up)
+		case down != nil && *down > 0:
+			text = fmt.Sprintf(tradeOption, optionA, *down)
+		case up != nil:
+			text = tradeOptionsSame
 		}
 	}
-	if moved > 0 {
-		say("%s.", packagesMove(moved))
-	}
-	accepted, notKnown := 0, 0
-	for _, s := range forced {
-		if s.Forced == plan.ForcedYes {
-			accepted++
-		} else {
-			notKnown++
-		}
-	}
-	if accepted > 0 {
-		say("%s: at least one library gets another version than it asks for.", forcedNoun.count(accepted))
-	}
-	if notKnown > 0 {
-		say("For %s it is not known whether a library accepts it.", forcedNoun.count(notKnown))
-	}
-	for _, g := range p.groups {
-		if u := g.first(); u.Kind == plan.UnitRuntime && !g.beside() && (u.Place == plan.PlaceCommon || u.Place == place) {
-			waiting := slices.DeleteFunc(p.waitingFor(g), func(s plan.Step) bool { return s.Place != plan.PlaceCommon && s.Place != place })
-			stand := "stand"
-			if len(waiting) == 1 {
-				stand = "stands"
-			}
-			say("%s %s on a change of the runtime: %s.", stepNoun.count(len(waiting)), stand, runtimeTitle(p.runtime(u.Runtime)))
-		}
-	}
-	return out
+	// A runtime that steps of both options need is a common change, so it is no difference between them.
+	return sentences(text, p.costs(optionB, plan.PlaceCommon, plan.PlaceOptionB), p.maintenance(plan.PlaceOptionB),
+		p.costs(optionA, plan.PlaceCommon, plan.PlaceOptionA), p.maintenance(plan.PlaceOptionA))
 }
 
-// question says what the two options decide differently: the values that both write, and what each
-// has that the other lacks.
-func (p *project) question() *questionView {
-	v := &questionView{}
+// ---- what the options write, and on what the counts were worked out ----
+
+// bothView is what the two options, or the two phases, write differently: a sentence for each value.
+type bothView struct {
+	Title  string
+	Values []words2
+}
+
+func (p *project) writtenByBoth() *bothView {
+	if len(p.WrittenByBoth) == 0 {
+		return nil
+	}
+	first, second := p.stopName(plan.PlaceOptionA), p.stopName(plan.PlaceOptionB)
+	out := &bothView{Title: fmt.Sprintf(bothTitle, first, second)}
 	for _, value := range p.WrittenByBoth {
-		written := valueView{Value: code(value.Value), File: code(value.File), ForcedNotDeclaration: value.Forces,
-			OptionA: p.written(plan.PlaceOptionA, value), OptionB: p.written(plan.PlaceOptionB, value)}
+		text := fmt.Sprintf(bothWrite, code(value.File), first, p.written(plan.PlaceOptionA, value), second, p.written(plan.PlaceOptionB, value))
+		today, forced := "", ""
 		for _, s := range p.Steps {
 			for _, e := range s.Edits {
 				if writes(e, value) && e.Before != "" {
-					written.Today = code(e.Before)
+					today = fmt.Sprintf(bothToday, code(e.Before))
 				}
 			}
 		}
-		v.Values = append(v.Values, written)
-	}
-	for _, place := range []string{plan.PlaceOptionA, plan.PlaceOptionB} {
-		steps := stepsAt(p.Steps, place)
-		ordinary, forced := split(steps)
-		text := stepNoun.count(len(ordinary))
-		if len(forced) > 0 {
-			text += " and " + forcedNoun.count(len(forced))
+		if value.Forces {
+			forced = bothForced
 		}
-		v.Own = append(v.Own, line{Text: p.stopName(place) + " has " + text + " of its own:", Names: stepNames(steps)})
+		out.Values = append(out.Values, words2{code(value.Value), sentences(text, today, forced)})
 	}
-	return v
+	return out
 }
 
 func writes(e plan.Edit, v plan.Value) bool {
@@ -353,11 +764,11 @@ func writtenText(e plan.Edit) string {
 	case e.After != "" && (e.Target == "" || e.Target == e.After):
 		return code(e.After)
 	case e.After != "":
-		return code(e.After) + " (release " + code(e.Target) + ")"
+		return fmt.Sprintf(releaseBehind, code(e.After), code(e.Target))
 	case e.Target != "":
-		return "release " + code(e.Target) + "; the package manager writes the text"
+		return fmt.Sprintf(releaseByTool, code(e.Target))
 	}
-	return "a release that is not known"
+	return releaseNotKnown
 }
 
 func (p *project) judgedOn() []line {
@@ -365,127 +776,42 @@ func (p *project) judgedOn() []line {
 		return nil
 	}
 	on := p.Beside.JudgedOn
-	look := "remediation.json, the runtime of " + projectAt(p.Dir)
+	name, look := runtimeName(on.Name), fmt.Sprintf(runtimeOfProject, projectAt(p.Dir))
 	switch {
 	case on.Line == nil:
-		return []line{{Text: "Worked out on " + on.Name + ", " + judgedLineMissing, Look: look}}
+		return []line{{Text: fmt.Sprintf(countedLineMissing, name), Look: look}}
 	case on.IsToday == plan.IsTodayNo:
-		return []line{{Text: "Worked out on " + on.Name + " " + code(*on.Line) + ", not on the runtime that the project states today. " + workedOutOnThat + " " + notForToday}}
+		return []line{{Text: fmt.Sprintf(countedOtherLine, name, code(*on.Line))}}
 	case on.IsToday == plan.IsTodayNotKnown:
-		return []line{{Text: "Worked out on " + on.Name + " " + code(*on.Line) + ". " + todayNotKnown + " " + workedOutOnThat, Look: look}}
+		return []line{{Text: fmt.Sprintf(countedNoToday, name, code(*on.Line)), Look: look}}
 	}
 	return nil
 }
 
-func (p *project) recommend() recommendView {
-	r := plan.Recommend(p.Project)
-	v := recommendView{Rule: ruleOfClears}
-	if p.Shape == plan.ShapeFork {
-		v.Rule = ruleOfFork
+// ---- texts that several parts use ----
+
+// credit states a count for a part of the plan. Only a count that was judged is a result.
+func (p *project) credit(c plan.Count, these string) string {
+	if c.Basis == plan.BasisEvaluated {
+		return fmt.Sprintf(creditJudged, p.noun.count(*c.Value))
 	}
-	switch r.Rule {
-	case plan.RuleMigrationAlone:
-		v.Sentence = say(p.words, "place of the recommendation", majorAlone, r.Place)
-	case plan.RuleFork:
-		v.Sentence = say(p.words, "place of the recommendation", forkWords, r.Place)
-		for _, option := range []struct {
-			name string
-			row  *plan.SeverityRow
-		}{{"Option A", r.OptionA}, {"Option B", r.OptionB}} {
-			open := p.noun.count(option.row.Total())
-			if option.row.Total() > 0 {
-				open += ": " + severities(*option.row)
-			}
-			v.Numbers = append(v.Numbers, option.name+" leaves open "+open+".")
-		}
-	}
-	switch {
-	case r.NotJudged:
-		v.Sentence = notJudged
-	case r.NoSeverities:
-		v.Sentence = noSeverities
-	}
-	if v.Sentence == "" {
-		v.Sentence = say(p.words, "rule of the recommendation", ruleWords, r.Rule)
-	}
-	if r.Credit != nil && *r.Credit.Value > 0 {
-		number := p.credit(*r.Credit, "the major upgrade")
-		if r.Credit.Basis == plan.BasisEvaluated {
-			number = "The major upgrade: " + number
-		}
-		v.Numbers = append(v.Numbers, number)
-	}
-	return v
+	return fmt.Sprintf(creditInOrder, these, p.noun.count(*c.Value))
 }
 
-// needsWord lists what asks for the owner's word: each runtime, then the forced versions of each part.
-func (p *project) needsWord() []matter {
-	var out []matter
-	for _, g := range p.groups {
-		u := g.first()
-		if u.Kind != plan.UnitRuntime {
-			continue
-		}
-		m := matter{Title: g.title, Lines: p.runtimeLines(p.runtime(u.Runtime)), Sentences: p.sentences(g, asksForWord)}
-		m.Lines = append(m.Lines, p.waitLines(g)...)
-		if !g.beside() {
-			m.Title += " (" + g.name + ")"
-			for _, part := range p.byPart(p.waitingFor(g)) {
-				var above []string
-				for _, other := range p.groups {
-					if other.first().Place == part.place && other.standsOn(g) {
-						above = append(above, other.name)
-					}
-				}
-				m.Lines = append(m.Lines, line{Text: part.says + listed(above) + ": " + markOfRaise})
+// sizeOf counts the files that the edits name. It is a lower bound.
+func sizeOf(steps []plan.Step) string {
+	files := map[string]bool{}
+	for _, s := range steps {
+		for _, e := range s.Edits {
+			if e.File != "" {
+				files[e.File] = true
 			}
 		}
-		m.Lines = append(m.Lines, p.mergedWith(g)...)
-		out = append(out, m)
 	}
-	for _, g := range p.groups {
-		if g.forced() {
-			steps := p.stepsOf(g)
-			out = append(out, matter{Title: g.title + ", " + strings.Replace(g.name, "Beside", "beside", 1), Sentences: p.sentences(g, asksForWord),
-				Lines: append([]line{{Names: stepNames(steps)}}, p.mergedWith(g)...)})
-		}
+	if len(files) == 0 {
+		return notAtThisTime
 	}
-	return out
-}
-
-// mergedWith says without which pull request or place to stop a matter is not merged.
-func (p *project) mergedWith(g *group) []line {
-	major := majorBelow(g)
-	if major == nil {
-		if text := p.belongs(g); text != "" {
-			return []line{{Text: text}}
-		}
-		return nil
-	}
-	it := "it stands"
-	if len(g.units) > 1 {
-		it = "they stand"
-	}
-	return []line{{Text: "Merged only with the major upgrade that " + it + " on: " + major.name + "."}}
-}
-
-// waitLines lists the steps that wait for a runtime, those of each part for themselves.
-func (p *project) waitLines(g *group) []line {
-	var out []line
-	for _, part := range p.byPart(p.waitingFor(g)) {
-		out = append(out, line{Text: part.says + waitFor(len(part.steps)), Names: stepNames(part.steps)})
-	}
-	if len(out) == 0 {
-		return []line{{Text: noStepNeedsIt}}
-	}
-	return out
-}
-
-func waitFor(steps int) string {
-	if steps == 1 {
-		return "1 step waits for it:"
-	}
-	return fmt.Sprintf("%d steps wait for it:", steps)
+	return fmt.Sprintf(sizeAtLeast, fileNoun.count(len(files)))
 }
 
 func stepNames(steps []plan.Step) names {
@@ -502,38 +828,14 @@ func stepNames(steps []plan.Step) names {
 	return out
 }
 
-// majorUpgrades lists the ordinary steps of Option B by what they do to their line.
-func (p *project) majorUpgrades() []matter {
-	var leaves, notKnown, with []string
-	for _, g := range p.groups {
-		if u := g.first(); u.Kind != plan.UnitSteps || !slices.Contains(u.Marks, plan.MarkMigration) {
-			continue
-		}
-		for _, s := range p.stepsOf(g) {
-			switch s.Line {
-			case plan.LineLeaves:
-				leaves = append(leaves, code(s.Name))
-			case plan.LineNotStated:
-				notKnown = append(notKnown, code(s.Name))
-			default:
-				with = append(with, code(s.Name))
-			}
-		}
+// namesInText is how many names a sentence has. The path has every one.
+const namesInText = 4
+
+func firstNames(steps []plan.Step) string { return someNames(stepNames(steps).Items) }
+
+func someNames(names []string) string {
+	if len(names) <= namesInText {
+		return listed(names)
 	}
-	if len(leaves)+len(notKnown)+len(with) == 0 {
-		return nil
-	}
-	m := matter{Title: "Only for Option B", Sentences: []string{p.majorSentence()}}
-	if m.Sentences[0] == insideMajor { // which names the option itself
-		m.Title = ""
-	}
-	add := func(steps []string, one, many string) {
-		if len(steps) > 0 {
-			m.Lines = append(m.Lines, line{Text: noun{one, many}.count(len(steps)), Names: names{stepNoun, steps}})
-		}
-	}
-	add(leaves, "step leaves its version line:", "steps leave their version line:")
-	add(notKnown, "step of which it is not known whether it leaves its line:", "steps of which it is not known whether they leave their line:")
-	add(with, "other step:", "other steps:")
-	return []matter{m}
+	return fmt.Sprintf(andMore, inRow(names[:namesInText]), len(names)-namesInText)
 }

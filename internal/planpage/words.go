@@ -1,50 +1,35 @@
 package planpage
 
-import (
-	"fmt"
-	"strings"
+import plan "github.com/zazzcode/zazzles/internal/remediationplan"
 
-	plan "github.com/zazzcode/zazzles/internal/remediationplan"
-)
+// This file is the catalog of the page: every statement that depends on the plan, and nothing else. page.html has
+// what stands on every page, such as headings. The other files choose a statement and give the names and numbers for
+// its places. A statement is a whole sentence, or a name or phrase that fills a place of one. A test refuses words of
+// the page in any other Go file.
 
-// The sentences that stand once, or that more than one part of the page prints.
+// The statements that stand once, or that more than one part of the page prints.
 const (
-	// agentIsBehind stands in an element of its own, so that it can be taken away as a whole.
-	agentIsBehind = "The remediation Agent does not work from this page yet. It takes its steps and their order from Audit's other files, so " +
-		"its pull requests can be grouped and ordered in another way than here. Read what each one says it stands on before you merge it."
-	agentIgnoresMark = `The remediation Agent does not know the mark "needs your word" yet: see section 1.`
+	tradeOfForced = "Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail."
+	tradeOfUnread = "Whether a library accepts the fixed version is not known. We force it and test it. No pull request if the tests fail."
+	noKnownWay    = "No known step. Left for a follow-up."
 
-	notInRecord   = "Not in this record."
-	notWorkedOut  = "Not worked out for this part alone"
-	notAtThisTime = "Not known at this stage."
-	restNotKnown  = "The rest is not known at this stage."
-	noStatedLines = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
-	codeHint      = ", so code changes are likely. That is a hint from the version numbers."
-	pinsAreSome   = "This table lists only the affected packages for which Audit's search found a release with a fix. " +
-		"An affected package without one is not in it, and it can be the most severe of all."
-	nothingOpen = "Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
-	derivedStop = "These are the steps of Audit's plan that stay inside their line. Audit did not search again with that limit, " +
-		"so a smaller or a forced step inside a line can be missing."
-	onlyIfYouStop = "Only if you stop here. Leave it out if you go on to the major upgrade."
-	onlyIfYouGoOn = "Belongs to the second place to stop (Option B). Leave it out if you stop at the first."
-	affectedOpen  = "how many are affected today was not worked out"
-	moreThanToday = "more is counted as cleared than is affected today"
-	mergeOnlyOne  = "Merge only one stack"
-	markOfRaise   = "The mark comes from the change of the runtime that it stands on."
-	markOfUpgrade = "The mark comes from the major upgrade that it stands on."
-	unstatedMajor = "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests."
-	insideMajor   = "Treated as a major upgrade only because it stands in Option B alone. You approve it by merging its pull requests."
-	noStepNeedsIt = "No step is known to need it, so it stands beside the stack."
+	notInRecord       = "Not in this record."
+	notAtThisTime     = "Not known at this stage."
+	restNotKnown      = "The rest is not known at this stage."
+	noStatedLines     = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
+	pinsAreSome       = "It has only the packages for which Audit found a release with a fix. A package without one can be the most severe."
+	nothingOpen       = "Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
+	nothingOpenOption = "Nothing of what Audit found, when every pull request of the option that you choose is merged and holds. Run Audit again after the work to confirm."
+	onlyIfYouStop     = "Only if you stop after Phase 1. Leave it out if you go on to Phase 2."
+	affectedOpen      = "how many are affected today was not worked out"
+	moreThanToday     = "more is counted as cleared than is affected today"
 	// listNotWhole holds when nobody asked the list, when it answered for some advisories only, and when nothing
 	// that is saved shows that it answered.
 	listNotWhole = "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it."
-	// exploitedOtherName stands where section 5 has no package by the name that the advisory's report gave.
-	exploitedOtherName = "Section 5 has no package of this name and version. It can stand there under the name of the installed copy."
+	// exploitedOtherName stands where the list of what stays open has no package by the name that the advisory's report gave.
+	exploitedOtherName = "The list of what stays open has no package of this name and version. It can stand there under the name of the installed copy."
 	// Values that can be open without an entry of their own, or that say more than their reason.
 	exploitedNotKnown = "Where the state is not known, the saved data does not say whether that version stays open."
-	todayNotKnown     = "Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data."
-	workedOutOnThat   = "What the plan clears was worked out on that line only."
-	notForToday       = "It was not worked out for the runtime of today."
 	judgedLineMissing = "on a line that is not known: Audit saved no version for it."
 	ageNotKnown       = "Whether Audit applied a minimum age is not known: nothing is saved about it."
 	staysOpenCut      = "The counts have all that Audit found, but the list does not: a package that stays open can be missing by name, or without its advisories."
@@ -95,82 +80,43 @@ var checkWords = map[string]string{
 	plan.CheckBalance: "A step or a count is missing or was counted twice.",
 }
 
-// markText is what the page shows for a mark. AsksForWord decides the tag and the line below the tree.
-type markText struct {
-	Tag, Class  string
-	Sentence    string
-	AsksForWord bool
-}
-
-var markWords = map[string]markText{
-	plan.MarkRuntime: {"Needs your word", "word",
-		"Today the remediation Agent does not ask before it raises a runtime, unless stricter instructions apply. Its pull request does not carry this mark.", true},
-	plan.MarkForcedVersion: {"Needs your word", "word",
-		"Today the remediation Agent does not ask before it applies a forced version, unless stricter instructions apply. Its pull request does not carry this mark.", true},
-	plan.MarkMigration: {"Major upgrade", "b",
-		"A major upgrade: at least one step leaves its version line. You approve it by merging its pull requests.", false},
-}
-
-// formWords is the first line of a project: which form its plan has.
-var formWords = map[string]string{
-	plan.ShapeOneStack:       "One recommended plan.",
-	plan.ShapeMigrationAlone: "One recommended plan.",
-	plan.ShapeMigrationOnTop: "One recommended plan with one option: a place to stop below the major upgrades.",
-	plan.ShapeFork:           "Two separate plans that share their first pull requests. You merge one of them.",
-	plan.ShapeNone:           "No plan.",
-}
-
-// decideWords says what is to decide where there is a plan. A stack with a mark that asks for a word has something to
-// answer, so it gets stackWithWord instead.
-var decideWords = map[string]string{
-	plan.ShapeOneStack:       "Nothing to decide: there is one stack.",
-	plan.ShapeMigrationAlone: "One decision: whether the major upgrade is merged.",
-	plan.ShapeMigrationOnTop: "You decide how far up to merge.",
-	plan.ShapeFork:           "One decision: which option stack is merged.",
-}
-
-const stackWithWord = "No option to choose: there is one stack."
-
-// lettersOfStops says what the two letters are where one stack has two places to stop.
-const lettersOfStops = "Option A and Option B name the two places to stop on this one stack, not two stacks."
-
-// ruleWords is the recommendation. Without a plan there is none. Two rules give another sentence by what they found: majorAlone and
-// forkWords.
-var ruleWords = map[int]string{
-	plan.RuleOneStack:        "Merge the stack from the bottom, as far as its trials hold.",
-	plan.RuleGoUp:            "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade.",
-	plan.RuleStopFirst:       "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing.",
-	plan.RuleNothingCompared: "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out.",
-}
-
-// majorAlone is the sentence of RuleMigrationAlone by the place that it names.
-var majorAlone = map[string]string{
-	plan.PlaceOptionB: "Merge the major upgrade, if its trial holds.",
-	plan.PlaceOptionA: "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing.",
-	"":                "Do not merge the major upgrade. Audit credits it with nothing.",
-}
-
-// notJudged is the sentence of RuleNothingCompared for a fork with an end whose count adds up credits, or
-// is not known.
-const notJudged = "No recommendation at this stage. The rule for two plans compares two ends that were each judged with all their steps in place, " +
-	"and here at least one was not."
-
-// noSeverities is the sentence of RuleNothingCompared for a fork whose two ends were judged.
-const noSeverities = "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, " +
-	"and this record does not hold them."
-
-// forkWords is the sentence of RuleFork by the place that it names.
+// forkWords is the recommendation for a fork, by the place that the rule names.
 var forkWords = map[string]string{
-	plan.PlaceOptionB: "Option B, if its trial holds. Option A if it does not.",
-	plan.PlaceOptionA: "Option A, if its trial holds.",
+	plan.PlaceOptionB: "Option B, if its tests pass. Option A if they do not.",
+	plan.PlaceOptionA: "Option A, if its tests pass.",
 }
+
+// Why there is no recommendation.
+const (
+	nothingCompared = "The rule compares what the parts fix, and Audit has not worked that out."
+	notJudged       = "The rule for two plans compares two ends that were each judged with all their steps in place, and here at least one was not."
+	creditsDiffer   = "What Audit credits to Phase 2 and the counts at the two ends do not agree."
+	noSeverities    = "The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them."
+)
 
 const (
-	ruleOfClears = "A fixed rule makes this sentence from the plan's numbers. It compares what clears advisories. " +
-		"It does not count being on a newer version as a benefit, it counts no forced version, and it does not know how much work a major upgrade is."
-	ruleOfFork = "A fixed rule makes this sentence from the plan's numbers. It compares what stays open at the end of each plan, " +
-		"forced versions included. It does not count being on a newer version as a benefit, and it does not know how much work a major upgrade is."
+	ruleOfPhases = "A fixed rule makes this sentence. It compares what fixes advisories, without the forced versions. " +
+		"It does not know how much work a major upgrade is."
+	ruleOfFork = "A fixed rule makes this sentence. It compares what stays open at the end of each plan, the worst severity first. " +
+		"It does not know how much work a major upgrade is."
 )
+
+// reasonWords says in a sentence why something stays open. The record does not close this set, so a reason
+// that is not here is printed as the record has it.
+var reasonWords = map[string]string{
+	"no_clearing_release":            "The package has no release with a fix.",
+	"no_clearing_release_deprecated": "The package has no release with a fix, and it is no longer maintained.",
+	"higher_step_available":          "The planned version still brings it in. A higher version would not.",
+	"selected_again":                 "A planned upgrade installs it again.",
+	"requires_resolution":            "Which version the package manager then installs is not known.",
+	"conflicting_dependency":         "Another installed package does not accept the fixed version.",
+	"runtime_unbound":                "Whether the runtime of the project is enough for the fixed version is not known.",
+	"peer_context_unbound":           "Whether the packages beside it accept the fixed version is not known.",
+	"child_routes_unverified":        "What the fixed version brings in was not verified.",
+}
+
+// runtimeNames are the names that a person does not write with one capital letter.
+var runtimeNames = map[string]string{"php": "PHP"}
 
 // statusWords is the support of a line of a runtime, or of who publishes its build.
 var statusWords = map[string]string{
@@ -196,83 +142,26 @@ var severityWords = map[string]string{
 	plan.SeverityUnknown:  "Unknown",
 }
 
-// noun is what a number counts.
-type noun struct{ one, many string }
-
-func (n noun) count(value int) string {
-	if value == 1 {
-		return "1 " + n.one
-	}
-	return fmt.Sprintf("%d %s", value, n.many)
-}
-
 var countWords = map[string]noun{
-	plan.OfAffectedCopies: {"affected copy", "affected copies"},
-	plan.OfPackages:       {"affected package", "affected packages"},
+	plan.OfAffectedCopies: {"vulnerable package copy", "vulnerable package copies"},
+	plan.OfPackages:       {"vulnerable package", "vulnerable packages"},
 }
 
 var (
 	stepNoun    = noun{"step", "steps"}
 	everyStep   = noun{"step, forced versions included", "steps, forced versions included"}
 	forcedNoun  = noun{"forced version", "forced versions"}
-	requestNoun = noun{"planned pull request", "planned pull requests"}
+	updateNoun  = noun{"update", "updates"}
+	majorNoun   = noun{"major upgrade", "major upgrades"}
+	removalNoun = noun{"package to remove", "packages to remove"}
+	fixNoun     = noun{"fix", "fixes"}
+	pinNoun     = noun{"pinned package", "pinned packages"}
 	fileNoun    = noun{"file", "files"}
 	packageNoun = noun{"package", "packages"}
 	releaseNoun = noun{"release", "releases"}
 	reasonNoun  = noun{"reason", "reasons"}
 	factNoun    = noun{"fact", "facts"}
 )
-
-// names are what a statement lists, with the noun that counts them when the list is folded.
-type names struct {
-	Of    noun
-	Items []string
-}
-
-func (n names) Title() string { return "All " + n.Of.count(len(n.Items)) }
-
-// identifierMark stands before and after each technical identifier in a text of the page: a path, a
-// version, a package, an ID. The template "text" sets what stands between two of them in code.
-const identifierMark = "\x01"
-
-func code(identifier string) string {
-	if identifier == "" {
-		return ""
-	}
-	return identifierMark + strings.ReplaceAll(identifier, identifierMark, "") + identifierMark
-}
-
-func codes(identifiers []string) []string {
-	var out []string
-	for _, identifier := range identifiers {
-		out = append(out, code(identifier))
-	}
-	return out
-}
-
-// span is a piece of a text, in code or not.
-type span struct {
-	Code bool
-	Text string
-}
-
-func spans(text string) []span {
-	var out []span
-	for i, piece := range strings.Split(text, identifierMark) {
-		if piece != "" {
-			out = append(out, span{i%2 == 1, piece})
-		}
-	}
-	return out
-}
-
-// projectAt names a project by its folder. The folder "." alone would read as a full stop.
-func projectAt(dir string) string {
-	if dir == "." {
-		return "the project at the top of the repository (.)"
-	}
-	return "project " + dir
-}
 
 // aboutWords names an open field for a person. The record does not close this set, so a field that is
 // not here is printed as the record has it.
@@ -292,20 +181,535 @@ var aboutWords = map[string]string{
 	"clears":                 "what it clears",
 }
 
-// words finds the sentence for a word of the record. A word without one is an error of the page: it
-// must not be drawn with a hole.
-type words struct{ err error }
+// ---- names ----
 
-func (w *words) missing(set string, word any) {
-	if w.err == nil {
-		w.err = fmt.Errorf("the page has no words for the %s %q", set, fmt.Sprint(word))
-	}
-}
+const (
+	phaseOne     = "Phase 1"
+	phaseTwo     = "Phase 2"
+	optionA      = "Option A"
+	optionB      = "Option B"
+	thePlan      = "the plan"
+	firstRequest = "the first pull request" // an Option A without a step
 
-func say[K comparable, V any](w *words, set string, from map[K]V, word K) V {
-	text, ok := from[word]
-	if !ok {
-		w.missing(set, word)
-	}
-	return text
-}
+	ownUpdates  = "Updates only"
+	ownUpgrades = "Upgrades" // the versions do not say whether one is a major upgrade
+	ownMajor    = "Major upgrades"
+	ownForced   = "Updates and forced versions" // a forced version can leave its line
+
+	cardPlan  = "The plan"
+	cardMajor = "The plan · Major upgrade"
+
+	labelRework   = "Rework"
+	labelRuntime  = "Runtime"
+	labelReview   = "To review"
+	labelDecision = "Decision required"
+	labelStop     = "If you stop"
+	labelOpen     = "Still open"
+
+	rootDirectory  = "Root directory"
+	directoryOf    = "%s directory"
+	projectAtTop   = "the project at the top of the repository (.)" // the folder "." alone would read as a full stop
+	projectIn      = "project %s"
+	requestOf      = "Pull request %d of %d"
+	requestInBoth  = "Pull request %d, in both options"
+	requestInOne   = "%s, %d of %d"
+	stepNumber     = "Step %d"
+	stepOptional   = "Optional"
+	stepNext       = "the next step"
+	andLast        = "%s and %s"
+	andMore        = "%s and %d more"
+	withKind       = "%s (%s)" // two parts can stand in one directory
+	partHeading    = "%s · %s"
+	allOf          = "All %s"
+	savedCutMore   = "and %d more, which the saved list left out"
+	advisoriesMore = "%s, and %d more, which the saved list left out"
+)
+
+var (
+	requestNoun     = noun{"pull request", "pull requests"}
+	moreRequestNoun = noun{"more pull request", "more pull requests"}
+	advisoryNoun    = noun{"advisory", "advisories"}
+	minuteNoun      = noun{"minute", "minutes"}
+	hourNoun        = noun{"hour", "hours"}
+
+	stepRefs         = plural{"step %s", "steps %s"}
+	stepRefsOfOption = plural{"step %s of %s", "steps %s of %s"}
+	needIt           = plural{"%s needs it.", "%s need it."}
+
+	thisOne = plural{"this %s", "these %s"}
+	themAll = plural{"it", "them"}
+)
+
+// How a line about one part of the plan begins.
+const (
+	saysBoth    = "In both options: "
+	saysForStop = "Only for a stop after Phase 1: "
+	saysPart    = "%s: "
+)
+
+// ---- the head of the page and of a part ----
+
+const (
+	revisionOf       = "Revision %s"
+	runNotSaved      = "Evidence assessed, scope: not in this record"
+	assessedNotKnown = "evidence assessed: not known"
+	assessedAt       = "evidence assessed %s"
+	scopeOf          = "scope %s"
+	notAudited       = "not audited"
+	todayCount       = "%s today"
+	todaySeverities  = "%s today (%s)"
+	isMonorepo       = "%s is a monorepo."
+	partsByDirectory = "%d directories have their own dependencies, and each has its own part below:"
+	partsInOne       = "%s has %d kinds of dependencies in one directory."
+	eachPart         = "Each has its own part below:"
+	partsMixed       = "Its dependencies stand in %d parts below:"
+	ofSeverity       = "%d %s"
+	ofUnknown        = "%d of unknown severity"
+	notKnownInText   = "not known"
+	notKnown         = "Not known."
+	notKnownBecause  = "Not known: %s."
+	notWorkedOut     = "not worked out"
+	notBegins        = "Not " // a statement of openWords with it goes on in small letters after a colon
+)
+
+// ---- the opening ----
+
+var (
+	leadPlan   = words2{"One plan.", "There is nothing to choose between."}
+	leadMajor  = words2{"One plan, and it is a major upgrade.", "The plan has no smaller step."}
+	leadPhases = words2{"One plan, in two phases.", "Phase 2 builds on Phase 1. All pull requests are prepared. You decide how far to merge."}
+)
+
+const (
+	leadFork = "Two separate plans. Both are prepared, and you merge one of them."
+	// whyOneOnly is why only one option is merged.
+	whyOneOnly = "Both write %s, each in another version."
+)
+
+// What a phase, an option or the plan fixes.
+const (
+	fixesNotKnown    = "How much it fixes was not worked out"
+	planFixesOpen    = "how much the plan fixes was not worked out"
+	ofAll            = "%d of %d"
+	fixedCount       = "%s fixed"
+	fixesCount       = "Fixes %s"
+	fixesAll         = "Fixes all %d"
+	fixesTheOne      = "Fixes the one %s"
+	fixesMore        = "Fixes %d more: %s"
+	bothPhasesFix    = "Both phases fix %s"
+	stopOpenNotKnown = "How much stays open was not worked out."
+	nothingFound     = "Nothing that Audit found."
+	noFixIsMissing   = "No fix of the plan is missing."
+)
+
+// The share that a phase or a step has. It stands at the start of a sentence and inside one.
+const (
+	shareSaid   = "%s."
+	shareInBoth = "%s in both options"
+	shareSome   = "%d of %s's %s"
+	shareOne    = "%s's one fix"
+	shareAll    = "all of %s's %d fixes"
+)
+
+// What stays open at an end: a count, or a count with its severities.
+const (
+	openCount      = "%d."
+	openSeverities = "%d (%s)."
+)
+
+var (
+	stopOpen           = plural{"%d stays open.", "%d stay open."}
+	stopOpenSeverities = plural{"%d stays open (%s).", "%d stay open (%s)."}
+)
+
+var phaseTwoMissing = plural{"The %s of Phase 2 is missing.", "The %s of Phase 2 are missing."}
+
+// How many pull requests there are to review.
+const (
+	reviewFirst = "%s, the first one for tests."
+	reviewMore  = "%s."
+	reviewTotal = "%d total for both phases."
+)
+
+var (
+	reviewOptional = plural{"%d is optional.", "%d are optional."}
+	reviewForStop  = plural{"%d is only for a stop after Phase 1.", "%d are only for a stop after Phase 1."}
+)
+
+// How much rework to expect.
+const (
+	reworkLikely   = "Likely."
+	reworkNotKnown = "Not known."
+	reworkNone     = "None expected."
+	reworkHowMuch  = "How much code must change is not known before it is tried."
+	staysInside    = "Every package stays within its current major version."
+)
+
+const (
+	reworkByRaise  = "The change to %s can need code changes."
+	reworkByOption = "The optional change to %s can need code changes."
+)
+
+var (
+	majorMoves       = plural{"%d package moves to a new major version: %s.", "%d packages move to a new major version: %s."}
+	forcedMoves      = plural{"%d forced version crosses a major version.", "%d forced versions cross a major version."}
+	majorNotKnown    = plural{"The versions do not say whether %d step is a major upgrade.", "The versions do not say whether %d steps are a major upgrade."}
+	moveAcrossInStep = plural{"%d package moves across a version line as part of a step.", "%d packages move across a version line as part of a step."}
+)
+
+// What happens to the runtime. The names of a runtime and of its change fill places of other statements.
+const (
+	runtimeLine        = "%s %s"
+	runtimeNewBuild    = "the new build of %s"
+	runtimeNew         = "the new %s"
+	moveBuild          = "New build of %s"
+	moveFromTo         = "%s %s → %s"
+	moveTo             = "%s to %s"
+	moveNewer          = "A newer %s"
+	runtimeNeeded      = "%s," // the first words of the next one
+	runtimeNeededBy    = "needed by %s."
+	runtimeFromFirst   = "Needs %s from Phase 1, for %s."
+	runtimeNoChange    = "No change needed."
+	runtimeNonePlanned = "No change is planned."
+	runtimeUnverified  = "For %d of %d steps it is not known whether today's runtime is enough."
+	runtimeIsOptional  = "The change to %s is optional. " + noStepNeeds
+	runtimeNoToday     = "Which %s version the project uses today is not known."
+	runtimeStays       = "Stays on %s %s."
+	runtimeStaysEnded  = "Stays on %s %s, whose support has ended."
+	runtimeStaysEndOn  = "Stays on %s %s, whose support ended on %s."
+	decisionMove       = "%s."
+	decisionForced     = "%s: %s."
+	decisionOptional   = "Optional: %s."
+	supportSaid        = "%s."
+	supportEndsOn      = "support of %s %s ends on %s"
+	supportEndedOn     = "support of %s %s ended on %s"
+	supportEndsSoon    = "%s %s only for a short time"
+	supportNoLonger    = "%s %s no longer is"
+	supportNew         = "%s is supported"
+	supportNewUntil    = "%s is supported until %s"
+	easierMaintenance  = "It also makes future upgrades and maintenance easier: %s, and %s."
+	runtimeOfProject   = "remediation.json, the runtime of %s"
+	releaseAgeOf       = "remediation.json, the release age of %s"
+	dependencyRowsOf   = "dependencies.jsonl, the rows of %s"
+)
+
+// The recommendation, after the word that begins it.
+const (
+	recommended      = "Recommended:"
+	noRecommendation = "No recommendation yet."
+
+	recommendPlan       = "merge the plan in the order below, as far as its tests pass."
+	recommendPhases     = "merge Phase 1 first. Then go on with Phase 2 as far as its tests pass."
+	recommendLeaveOut   = "Leave out what Phase 1 marks for a stop there."
+	recommendMajor      = "merge the major upgrade, if its tests pass."
+	recommendStop       = "stop after Phase 1. Audit credits Phase 2 with no fix."
+	recommendStopForced = "stop after Phase 1. Audit credits Phase 2 with no fix, apart from its forced versions."
+	recommendNotMajor   = "do not merge the major upgrade. Audit credits it with no fix."
+	recommendNotThePlan = "do not merge the plan. Audit credits it with no fix."
+)
+
+// The trade between two phases or two options.
+const (
+	tradePhaseNotKnown = "How much Phase 2 fixes was not worked out."
+	tradePhaseFewer    = "With Phase 2 fewer are fixed: %d and not %d."
+	tradePhaseFree     = "Phase 2 fixes %d more, and no code change is expected."
+	tradePhase         = "Phase 2 fixes %d more, and costs %s."
+	tradeOption        = "%s fixes %d more."
+	tradeOptionsSame   = "Both fix the same number."
+	tradeOptionsOpen   = "Which option fixes more was not worked out."
+	costsNothing       = "For %s no code change is expected."
+	costsThis          = "%s costs %s."
+	costLikely         = "likely code changes"
+	costPerhaps        = "perhaps code changes"
+	costBuild          = "a new build of %s"
+	costRuntime        = "a new %s version"
+)
+
+// ---- the path ----
+
+const (
+	dotToday      = "Today: %d open"
+	dotTodayOpen  = "Today: " + affectedOpen
+	dotChoose     = "Choose one option. Merge its pull requests, and close those of the other."
+	dotStop       = "You can stop here"
+	dotStopFixed  = "You can stop here: %s"
+	dotStopNoFix  = "You can stop here: Audit credits %s with no fix."
+	dotEnd        = "End of %s"
+	dotEndFixed   = "End of %s: %s fixed"
+	barOfPlan     = "The plan as a bar"
+	barsOfOptions = "The two options as bars"
+	barFixed      = "fixed"
+	barOpen       = "open"
+	barPart       = "%d %s"
+	barShows      = "%s: %s"
+	stepNoFix     = "Audit credits it with no fix."
+	stepTakeEach  = "You can take or leave each one: no later step needs them."
+	stepTakeOne   = "You can take or leave it: no later step needs it."
+	stepNoneNeeds = "No later step needs them."
+	noStepNeeds   = "No step is known to need it."
+	requestNeeds  = "%s needs %s."
+	standsOn      = "Stands on %s."
+)
+
+// The title of a step.
+const (
+	titleTests    = "Tests"
+	titleForMajor = "%s for the major upgrades"
+	titleOnNew    = "%s on the new %s"
+	titleForcedOf = "Forced version of %s"
+)
+
+// What a box says of the tests and of the change.
+const (
+	testsFirst    = "tests of the application"
+	testsExisting = "existing tests"
+	testsNew      = "new tests"
+	testsPerhaps  = "new tests if code changes"
+
+	versionMove      = "%s → %s"
+	boxTests         = "Makes the tests of the application work, before anything changes."
+	boxAcceptsUnread = "Whether a library accepts it is not known."
+)
+
+// A decision: what follows from each answer.
+const (
+	mergeForced        = "fixed, and the tests passed."
+	mergeForcedOpen    = "the forced version is in place, and the tests passed. A new audit shows whether it is fixed."
+	mergeForcedSome    = "the forced version is in place, and the tests passed. A new audit shows which ones are fixed."
+	mergeForcedNoFix   = "the forced version is in place, and the tests passed."
+	closeForced        = "it stays open."
+	closeForcedOpen    = "the old version stays."
+	closeForcedNoFix   = "no fix is missing."
+	closeTogether      = "With %s, close %s too."
+	tradeOfRuntime     = "The application is then built and run on %s."
+	mergeOptional      = "build servers and production need %s."
+	closeOptional      = "no step is known to need it."
+	mergeRuntime       = "%s can be merged too."
+	closeRuntime       = "close %s too, because %s cannot move without it."
+	countsOnNew        = "Audit worked the counts of this part out for %s %s, so they can differ."
+	countsOnNewNoToday = "Audit worked the counts of this part out for %s %s and does not know the version of today, so they can differ."
+)
+
+var (
+	closeAllForced = plural{"All of them closed: %s is missing.", "All of them closed: %s are missing."}
+	closeMissing   = plural{"%s is missing.", "%s are missing."}
+)
+
+// ---- what stays open ----
+
+const (
+	staysWhole         = "What the whole plan leaves open"
+	staysTitle         = "What stays open"
+	staysNotKnown      = "Which packages stay open, and why: %s"
+	staysAfterBoth     = "Open after %s and after %s"
+	staysOnlyAfter     = "Open only after %s"
+	staysCopies        = "%s, %s"
+	staysJudgedToday   = "What stays open was worked out for %s %s, the version of today."
+	staysWaitsRuntime  = "%sFor these the plan also has a step that waits for the change of %s:"
+	countedLineMissing = "Audit worked these numbers out for %s, " + judgedLineMissing
+	countedOtherLine   = "Audit worked these numbers out for %s %s, and not for the version that the project states today."
+	countedNoToday     = "Audit worked these numbers out for %s %s. Which version the project uses today is not known."
+)
+
+// ---- what the two options, or the two phases, write differently ----
+
+const (
+	bothTitle  = "What %s and %s write differently"
+	bothWrite  = "in %s: %s writes %s. %s writes %s." // after the name of the value
+	bothToday  = "Today it is %s."
+	bothForced = "This is a forced version and not a declaration."
+)
+
+// ---- a project without an ordered plan ----
+
+const (
+	pinsNone        = "No release with a fix is in the record"
+	pinsCount       = "A release with a fix for %s"
+	pinsOfAll       = "A release with a fix for %d of %s"
+	pinsNotAll      = "This list is not everything."
+	pinsLeftDetail  = "It can be the most severe. See the audit report."
+	pinsLeftDetails = "They can be the most severe. See the audit report."
+)
+
+var pinsLeft = plural{"%d more has no release with a fix in this list.", "%d more have no release with a fix in this list."}
+
+// ---- the details: each pull request ----
+
+const (
+	numbersCount    = "Every number here counts %s that Audit found, where it names nothing else."
+	leavesItsLine   = "leaves its line"
+	onToday         = "On the code of today"
+	onRequest       = "On %s"
+	fixesNothing    = "Nothing by itself."
+	rowTests        = "Working tests for the application, so that a later pull request can fail them. Audit did not look for tests."
+	sizeOfTests     = "Not known until they are written."
+	sizeAtLeast     = "At least %s. " + restNotKnown
+	creditJudged    = "%s fixed, judged with all steps of the plan in place."
+	creditInOrder   = "Audit credits %s with %s, in Audit's own order."
+	creditOfForced  = "Audit credits %s with %s, in Audit's own order. The count at the end includes that."
+	creditedStep    = "it"
+	needsSteps      = "Needs %s."
+	needsRuntime    = "Needs the change of %s first."
+	asksForRuntime  = "The release asks for the runtime %s."
+	publishedAt     = "Published %s:"
+	movesNotKnown   = "What it moves: %s"
+	moveKnown       = "%s to %s"
+	moveOpen        = "%s to a version that is not known"
+	moveAcross      = "%s, across a version line"
+	moveByStep      = "%s (by %s)"
+	entriesOf       = "%s (%d entries)"
+	fileNotKnown    = "a file that is not known"
+	removesToday    = "Removes %s (today %s) from %s"
+	removes         = "Removes %s from %s"
+	adds            = "Adds %s to %s: %s"
+	changes         = "%s in %s: %s to %s"
+	changesUnread   = "%s in %s: to %s"
+	entryForces     = "the entry that forces %s"
+	entryForcesHead = "The entry that forces %s"
+	releaseBehind   = "%s (release %s)"
+	releaseByTool   = "release %s; the package manager writes the text"
+	releaseNotKnown = "a release that is not known"
+	concernsSome    = "For %d of %s: %s This concerns %s."
+	concernsOne     = "For this %s: %s This concerns %s."
+	lookAt          = "%s: look at %s"
+)
+
+var stepsWait = plural{"%s%d step waits for it:", "%s%d steps wait for it:"}
+
+// ---- the warnings ----
+
+const (
+	warnAcross     = "Across a line"
+	warnRuntime    = "Runtime"
+	warnLimits     = "Limits of this plan"
+	warnNotSeen    = "What the plan cannot see"
+	warnTests      = "Tests"
+	warnAdvisories = "New advisories"
+	warnAToB       = "A does not lead to B"
+	warnForced     = "Forced versions"
+	warnExploited  = "Known to be exploited"
+	warnYoung      = "Under the minimum age"
+	warnSize       = "Size"
+	warnVersions   = "Other versions than asked for"
+
+	runtimeChange        = "%s."
+	runtimeInNoPlan      = "%s: in no plan, so no pull request is planned for it."
+	runtimeRaisedByParts = "%d parts of this page raise it. Whether that is one change is not in the saved data."
+	runtimeNoMove        = "No change of %s is planned."
+	runtimeKeepsLine     = "Change the build, keep the line."
+	runtimeKeepsLineOf   = "Change the build, keep the line: line %s of %s, %s."
+	runtimeToday         = "Today: %s, %s."
+	runtimeEndNotKnown   = "The end of its support: %s"
+	runtimeBuildToday    = "Its build today is from %s, %s."
+	runtimeBuildNew      = "The new build is from %s."
+	supportToday         = "Today"
+	supportSuggested     = "Suggested"
+	supportFallback      = "Another supported line"
+	supportOfLine        = "%s: %s, %s (end of support: %s)."
+	supportNoToday       = "Which line of %s the project uses today is not in the saved data."
+
+	limitsPartial        = "Audit's search for repairs is partial."
+	limitsPartialReasons = "Audit's search for repairs is partial. Its reasons:"
+	notSeenText          = "The plan is made from saved dependency data. " +
+		"It does not say that the project installs, builds or runs, and it does not see an API that moved to another name."
+	testsNotLooked = "Audit did not look for tests."
+	advisoriesNew  = notAtThisTime + " A new version can have advisories that the project does not have today."
+	aToBNotChecked = "Not checked: whether Option B can still be reached after Option A is merged."
+	sizeNotKnown   = "The size of each pull request is not known at this stage."
+
+	exploitedStays      = "The plan does not fix it."
+	exploitedStaysBoth  = "No option fixes it."
+	exploitedFixedBoth  = "Both options fix it."
+	exploitedFixed      = "The plan fixes it."
+	exploitedFixIn      = "The fix is in %s: %s."
+	exploitedNoState    = "Whether the plan fixes it is not known."
+	exploitedEntry      = "%s." // a version of which no state is saved
+	exploitedStates     = "%s, %s."
+	exploitedAfter      = "after %s: %s"
+	exploitedAt         = "%s: %s."
+	exploitedPhaseOpen  = "After Phase 1: not worked out for this part alone."
+	exploitedNoneListed = "None of the advisories that Audit found for this project is on the list."
+
+	ageNotApplied  = "Audit applies no minimum age here. Nobody checked the age of a target."
+	ageMinimum     = "The minimum age of a release is %s. Its source: %s."
+	ageMinimumOpen = "The minimum age of a release is not known. Its source: %s."
+	ageNonePassed  = "No release was passed over as too young."
+	ageNewOpen     = "Nobody checked the age of the packages that an upgrade newly brings in."
+	ageHours       = "%s (%s)"
+
+	versionsDoNotFit = "What Audit saved about versions that do not fit together:"
+)
+
+var (
+	stepsLeaveLine  = plural{"%s%d step leaves its version line, so code changes are likely (a hint from the version numbers):", "%s%d steps leave their version line, so code changes are likely (a hint from the version numbers):"}
+	forcedLeaveLine = plural{"%s%d forced version leaves its version line:", "%s%d forced versions leave their version line:"}
+	movesAcross     = plural{"%s%d package moves across a version line as part of a step:", "%s%d packages move across a version line as part of a step:"}
+	forcedAre       = plural{"%s%d forced version:", "%s%d forced versions:"}
+	filesName       = plural{"%d file names %s:", "%d files name %s:"}
+	agePassedOver   = plural{"%d release was passed over as too young:", "%d releases were passed over as too young:"}
+	forcedNotAsked  = plural{"%s%d forced version. It gives at least one library another version than it asks for.", "%s%d forced versions. Each gives at least one library another version than it asks for."}
+	forcedUnread    = plural{"%sWhether a library accepts %d forced version is not known, because its range could not be read.", "%sWhether a library accepts %d forced versions is not known, because its range could not be read."}
+)
+
+// ---- the references ----
+
+const (
+	scheduleRead        = "The schedule of support of %s, read on %s:"
+	scheduleReadOpen    = "The schedule of support of %s, read on a day that is not known:"
+	scheduleNoAddress   = "The schedule of support of %s, read on %s: its address is not known."
+	scheduleNothing     = "The schedule of support of %s, read on a day that is not known: its address is not known."
+	publishedNotKnown   = "Not known"
+	releasesWritten     = "%sThe releases that the steps write"
+	noStepWritesRelease = "No step writes a release."
+	releasesNotListed   = "%sSteps that write a release which the list of this record does not have: %d of %d."
+)
+
+// ---- about this page ----
+
+const (
+	countsAre        = "Counts are %s"
+	countsOf         = "Counts of %s are %s"
+	countsCopies     = "installed copies: a package that is installed in two vulnerable versions counts twice."
+	countsPackages   = "packages: each vulnerable package counts once."
+	countsAssume     = "They assume that every planned pull request passes its tests."
+	shareWithPlan    = "A share such as “4 of the plan's 51 fixes” is counted with the whole plan merged. When you merge only a part, a new audit gives the exact number."
+	shareWithOption  = "A share such as “4 of the plan's 51 fixes” is counted with the whole option merged. When you merge only a part, a new audit gives the exact number."
+	shareWithBoth    = "A share such as “4 of the plan's 51 fixes” is counted with the whole plan or option merged. When you merge only a part, a new audit gives the exact number."
+	whatForcedMeans  = "A forced version is installed although the library that uses it asks for another one."
+	whatMajorMeans   = "Below 1.0, a new second number counts as a major version, such as 0.2 to 0.3."
+	sourceMade       = "What the plan was made from"
+	sourceMadeText   = "Audit's saved data alone. Nothing was installed, built or tested."
+	sourceRecord     = "The plan's record"
+	sourceRecordText = "%s, written by Audit %s."
+	sourceRules      = "The plan's evaluator"
+	sourceRulesText  = "Version %s."
+	sourceNoRun      = "The run: Audit's version, advisory sources, limits"
+	sourceRun        = "The run"
+	sourceRunText    = "Made by Audit %s."
+	sourceRunOpen    = "Made by Audit of a version that is not known."
+	sourceLists      = "Advisory sources, with the states that Audit saved"
+	sourceList       = "%s: %s"
+	sourceListsOpen  = "no state is saved for this run's advisories"
+	sourceLimits     = "Limits of the run"
+	sourceNone       = "None is saved."
+	buildRevision    = "%s, revision %s"
+	buildModified    = "%s, with changes that are not in that revision"
+)
+
+// What Write says when it refuses a record.
+const (
+	recordDoesNotHold = "the record does not hold: %w"
+	noWordsFor        = "the page has no words for the %s %q"
+
+	setUnit      = "unit of a count"
+	setShape     = "shape"
+	setNoPlan    = "reason for no plan"
+	setCheck     = "failed check"
+	setReason    = "reason"
+	setRecommend = "place of the recommendation"
+	setRule      = "rule of the recommendation"
+	setRequest   = "kind of pull request"
+	setStatus    = "status"
+	setState     = "state"
+	setSeverity  = "severity"
+)

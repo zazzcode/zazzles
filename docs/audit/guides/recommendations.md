@@ -44,7 +44,7 @@ A fix that is still too new is shown as blocked with its publish time. For Maven
 ## Read the proposed change
 
 The same run writes [`remediation-plan.html`](remediation-plan.md), which puts the plan in pull
-requests. When the plan has a place to stop, it says where.
+requests. When the plan has two phases, it says where you can stop.
 
 For the example above, open `audit-candidates/report.html`. Review the consolidated
 plan and remaining copies. Follow an action's subject and expand a controller to

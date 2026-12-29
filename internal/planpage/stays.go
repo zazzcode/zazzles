@@ -9,68 +9,51 @@ import (
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-const aboutStaysOpen = "beside.stays_open"
+// Fields of the record that can be open, by its names.
+const (
+	aboutStaysOpen = "beside.stays_open"
+	aboutMoves     = "moves"
+)
 
 // staysView is what stays open, at every end or at one end only.
 type staysView struct {
 	In     string // the project, for the names of the regions
+	Title  string
 	Lines  []line
 	Tables []staysTable
-	Unit   string
 }
 
 type staysTable struct {
-	Title string
-	Rows  []staysRow
+	Caption string // "" when the plan has one end
+	Rows    []staysRow
 }
 
 type staysRow struct {
 	Packages                names
 	More                    string
-	Count                   int
 	Severity, SeverityClass string
 	Advisories              []ref
 	AdvisoriesTitle         string
 	Reason, Way             string
+	Exact                   string // Audit's own words for the reason, when they name more than the sentence does
 }
 
 func (p *project) stays() *staysView {
-	v := &staysView{In: p.in, Unit: p.noun.many}
-	all := true
-	for _, end := range p.Ends {
-		why := ""
-		if end.Cleared.Value == nil {
-			why = lowerNot(notWorkedOut)
-		} else if because := p.openNotKnown(end); because != "" {
-			why = "not known, because " + because
-		}
-		if why != "" {
-			v.Lines = append(v.Lines, line{Text: "After " + p.stopName(end.Place) + ": " + why + "."})
-			all = false
-			continue
-		}
-		open := *p.Affected.Value - *end.Cleared.Value
-		all = all && open == 0
-		if open > 0 {
-			stay := "stay"
-			if open == 1 {
-				stay = "stays"
-			}
-			v.Lines = append(v.Lines, line{Text: fmt.Sprintf("After %s, %s %s open.", p.stopName(end.Place), p.noun.count(open), stay)})
-		} else { // of a plan with one end nothingOpen says it
-			v.Lines = append(v.Lines, line{Text: "After " + p.stopName(end.Place) + ": nothing of what Audit found."})
-		}
+	v := &staysView{In: p.in, Title: staysWhole}
+	if len(p.Ends) > 1 {
+		v.Title = staysTitle
 	}
-	if all {
+	if !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return p.openNotKnown(e) != "" || *e.Cleared.Value < *p.Affected.Value }) {
 		v.Lines = []line{{Text: nothingOpen}}
-	}
-	if p.twoStops() && p.end(plan.PlaceOptionA) == nil {
-		v.Lines = append(v.Lines, line{Text: "What stays open after the first place to stop: " + lowerNot(notWorkedOut) + "."})
+		if p.Shape == plan.ShapeFork {
+			v.Lines = []line{{Text: nothingOpenOption}}
+		}
+		if p.Beside == nil {
+			return v
+		}
 	}
 	if missing := p.besideMissing(); missing != nil {
-		if !all {
-			v.Lines = append(v.Lines, line{Text: "Which they are, and why: " + lowerNot(missing.Text), Look: missing.Look})
-		}
+		v.Lines = []line{{Text: fmt.Sprintf(staysNotKnown, lowerNot(missing.Text)), Look: missing.Look}}
 		return v
 	}
 	if look := p.staysOpenLook(); look != "" {
@@ -89,7 +72,7 @@ func (p *project) staysOpenLook() string {
 			looks = append(looks, o.Look)
 		}
 	}
-	return strings.Join(looks, "; ")
+	return inGroups(looks)
 }
 
 // staysOpenAs says whether the list of what stays open has an installed version by this name.
@@ -126,13 +109,13 @@ func (p *project) judgedBeforeRuntime() []line {
 			}
 		}
 		if len(moved.Items) > 0 {
-			out = append(out, line{Text: part.says + "For these the plan also has a step that waits for the change of " + on.Name + ":", Names: moved})
+			out = append(out, line{Text: fmt.Sprintf(staysWaitsRuntime, part.says, runtimeName(on.Name)), Names: moved})
 		}
 	}
 	if len(out) == 0 {
 		return nil
 	}
-	return append([]line{{Text: "What stays open was worked out on " + on.Name + " " + code(*on.Line) + ", the runtime of today."}}, out...)
+	return append([]line{{Text: fmt.Sprintf(staysJudgedToday, runtimeName(on.Name), code(*on.Line))}}, out...)
 }
 
 // staysTables puts what is open at every end first, and then what is open at one end only.
@@ -144,12 +127,15 @@ func (p *project) staysTables() []staysTable {
 				out = append(out, p.staysRow(e))
 			}
 		}
+		slices.SortStableFunc(out, func(a, b staysRow) int {
+			return slices.Index(plan.Severities, a.SeverityClass) - slices.Index(plan.Severities, b.SeverityClass)
+		})
 		return out
 	}
 	everywhere := func(e plan.StaysOpen) bool { return len(e.OpenAt) == len(p.Ends) }
-	title := "Open after each of the two"
-	if len(p.Ends) == 1 {
-		title = "Open after " + p.stopName(p.Ends[0].Place)
+	title := ""
+	if len(p.Ends) > 1 {
+		title = fmt.Sprintf(staysAfterBoth, p.stopName(p.Ends[0].Place), p.stopName(p.Ends[1].Place))
 	}
 	var out []staysTable
 	if rows := open(everywhere); len(rows) > 0 {
@@ -158,31 +144,40 @@ func (p *project) staysTables() []staysTable {
 	for _, end := range p.Ends {
 		rows := open(func(e plan.StaysOpen) bool { return !everywhere(e) && slices.Contains(e.OpenAt, end.Place) })
 		if len(rows) > 0 {
-			out = append(out, staysTable{"Open only after " + p.stopName(end.Place), rows})
+			out = append(out, staysTable{fmt.Sprintf(staysOnlyAfter, p.stopName(end.Place)), rows})
 		}
 	}
 	return out
 }
 
 func (p *project) staysRow(e plan.StaysOpen) staysRow {
-	r := staysRow{Packages: names{Of: packageNoun}, Count: e.Count, Severity: p.severity(e.Severity), SeverityClass: e.Severity,
-		Reason: cmp.Or(e.Reason.Text, "Not known."), Way: cmp.Or(e.Way.Text, "Not known.")}
+	r := staysRow{Packages: names{Of: packageNoun}, Severity: p.severity(e.Severity), SeverityClass: e.Severity,
+		Reason: cmp.Or(e.Reason.Text, notKnown), Way: cmp.Or(e.Way.Text, notKnown)}
+	if plain, ok := reasonWords[e.Reason.Code]; ok {
+		if strings.Contains(e.Reason.Text, ":") { // it names what is in the way
+			r.Exact = e.Reason.Text
+		}
+		r.Reason = plain
+	}
+	if e.Way.Action == plan.WayNone {
+		r.Way = noKnownWay
+	}
 	for _, o := range e.Packages {
 		name := code(o.Name + " " + o.Version)
-		if len(e.Packages) > 1 || o.Count != e.Count {
-			name += ", " + p.noun.count(o.Count)
+		if o.Count > 1 {
+			name = fmt.Sprintf(staysCopies, name, p.noun.count(o.Count))
 		}
 		r.Packages.Items = append(r.Packages.Items, name)
 	}
 	if e.PackagesMore > 0 {
-		r.More = fmt.Sprintf("and %d more, which the saved list left out", e.PackagesMore)
+		r.More = fmt.Sprintf(savedCutMore, e.PackagesMore)
 	}
 	for _, a := range e.Advisories {
 		r.Advisories = append(r.Advisories, linked(code(a.ID), a.URL))
 	}
-	r.AdvisoriesTitle = noun{"advisory", "advisories"}.count(len(e.Advisories))
+	r.AdvisoriesTitle = advisoryNoun.count(len(e.Advisories))
 	if e.AdvisoriesMore > 0 {
-		r.AdvisoriesTitle += fmt.Sprintf(", and %d more, which the saved list left out", e.AdvisoriesMore)
+		r.AdvisoriesTitle = fmt.Sprintf(advisoriesMore, r.AdvisoriesTitle, e.AdvisoriesMore)
 	}
 	return r
 }
@@ -196,8 +191,8 @@ type referencesView struct {
 }
 
 type releaseTable struct {
-	Says string // which part it is
-	Rows []releaseRow
+	Title string // with the part, when there are several
+	Rows  []releaseRow
 }
 
 type releaseRow struct {
@@ -217,24 +212,31 @@ func (p *project) references() referencesView {
 	}
 	for _, part := range p.byPart(p.Steps) {
 		if rows := p.releasesOf(part.place); len(rows) > 0 {
-			v.Releases = append(v.Releases, releaseTable{part.says, rows})
+			v.Releases = append(v.Releases, releaseTable{fmt.Sprintf(releasesWritten, part.says), rows})
 		}
 	}
 	v.None = p.releasesMissing()
 	for _, s := range p.Beside.Support {
-		text := "The schedule of support of " + s.Name
-		if s.ScheduleRead != nil {
-			text += ", read on " + *s.ScheduleRead
-		} else {
-			text += ", read on a day that is not known"
-		}
-		if s.ScheduleURL == nil {
-			v.Support = append(v.Support, line{Text: text + ": its address is not known."})
-			continue
-		}
-		v.Support = append(v.Support, line{Text: text + ":", Links: []ref{linked(code(strings.TrimPrefix(*s.ScheduleURL, "https://")), s.ScheduleURL)}})
+		v.Support = append(v.Support, scheduleLine(s))
 	}
 	return v
+}
+
+// scheduleLine says where the schedule of a runtime stands, and when it was read.
+func scheduleLine(s plan.Support) line {
+	var out line
+	read, notRead := scheduleRead, scheduleReadOpen
+	if s.ScheduleURL == nil {
+		read, notRead = scheduleNoAddress, scheduleNothing
+	} else {
+		out.Links = []ref{linked(code(strings.TrimPrefix(*s.ScheduleURL, "https://")), s.ScheduleURL)}
+	}
+	if s.ScheduleRead == nil {
+		out.Text = fmt.Sprintf(notRead, runtimeName(s.Name))
+	} else {
+		out.Text = fmt.Sprintf(read, runtimeName(s.Name), *s.ScheduleRead)
+	}
+	return out
 }
 
 // releasesOf gives each release that the steps of a part write once.
@@ -244,7 +246,7 @@ func (p *project) releasesOf(place string) []releaseRow {
 		if t.Place != place {
 			continue
 		}
-		published := "Not known"
+		published := publishedNotKnown
 		if t.Published != nil {
 			published = moment(*t.Published)
 		}
@@ -262,7 +264,7 @@ func (p *project) releasesMissing() []string {
 		return slices.ContainsFunc(s.Edits, func(e plan.Edit) bool { return !e.Removes })
 	}
 	if p.NoPlan == nil && !slices.ContainsFunc(p.Steps, writes) {
-		return []string{"No step writes a release."}
+		return []string{noStepWritesRelease}
 	}
 	var out []string
 	for _, part := range p.byPart(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !writes(s) })) {
@@ -273,7 +275,7 @@ func (p *project) releasesMissing() []string {
 			}
 		}
 		if without > 0 {
-			out = append(out, fmt.Sprintf("%sSteps that write a release which the list of this record does not have: %d of %d.", part.says, without, len(part.steps)))
+			out = append(out, fmt.Sprintf(releasesNotListed, part.says, without, len(part.steps)))
 		}
 	}
 	return out

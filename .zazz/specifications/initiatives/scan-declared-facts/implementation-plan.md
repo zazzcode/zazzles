@@ -751,8 +751,16 @@ approach.
   own tests and fixtures to cover expected behaviour.. the sample apps is just a starting point".
   Each change is proven by tests and fixtures written for the behavior that is expected, with
   other names and other shapes. An excerpt of a sample is a starting point beside them.
-- **Track 1 adds no case.** Its proof is the test that was green on the base and the equal
-  output on the whole samples.
+- **Track 1 adds no sample excerpt.** For [#961 and subsequent moves that preserve
+  behavior](https://github.com/zazzcode/zazzles/pull/961#issuecomment-8200144182), use the affected reader's
+  fixture projects in the assigned checkout. Run independent tests on the original
+  reader first and keep them unchanged. Require byte-identical fixture reports in
+  `TestCompareApplications` equal mode, the unchanged `TestArchitectureBaseline`
+  golden and [the performance checks](#the-lookup-and-its-cost). List the projects
+  covered or name their fixture directory. Report any external comparison separately.
+  This evidence covers the tested cases. It cannot establish parity on the eight
+  external projects. If a consumer has no coverage, add a case on the original
+  reader before moving it. Investigate any output difference or slower median.
 - **An item of track 2 may add or update one small case** cut from a real sample of its
   language, once contract 09 has built the layout. The diff of its `expected.json` is then the
   list of records that moved.
@@ -807,6 +815,7 @@ The quotes are the owner's words, with the spelling corrected.
 | Contract 22 OQ-1 | “Yes, keep the scoped check.” Check a one-word name in its own reader and shared syntax helpers until the linter covers that reader. Keep dotted names checked across readers. 2026-12-29 |
 | Contract 22 OQ-2 | “Yes, keep node:fs/promises as a separate Track 2 change.” Compare both import spellings and list changed NX-BP-05 observations in that change. 2026-12-29 |
 | D-12 | Keep both JavaScript project comparisons in the CI step without the race detector. Revisit this when reading becomes concurrent. Leave Python unchanged. 2026-12-29 |
+| Track 1 evidence | “Use these checks for #961 and subsequent Track 1 moves”. The [in-worktree checks](#s12--sample-excerpts-as-regression-fixtures) apply to behavior-preserving name moves. Track 2 keeps its separate evidence requirements. 2026-12-29 |
 
 ### Needed now
 
@@ -956,7 +965,7 @@ the row is `checked` and the report says what the Protected rests on.
 | What | Named check | Track |
 | --- | --- | --- |
 | Nothing moved on the fixtures | `TestArchitectureBaseline`, with its golden file not in the diff | 1 |
-| Nothing moved on the samples | `TestCompareApplications` in its equal mode | 1 |
+| Report bytes stayed equal | `TestCompareApplications` in equal mode on the [projects specified for the move](#s12--sample-excerpts-as-regression-fixtures) | 1 |
 | No existing expectation was edited | No existing test file is in the diff ([protect existing tests](../../../standards/testing.md#protect-existing-tests-during-a-repair)) | 1 |
 | Names left, and none came back | [the names test](20-python-command-calls.md#d-6--the-names-test), and the words of the base and the head compared | 1 |
 | The code that a move replaces is run | A test that is green on the base first and unchanged after | 1 |

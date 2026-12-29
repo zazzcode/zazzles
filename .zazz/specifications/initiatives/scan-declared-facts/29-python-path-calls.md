@@ -58,8 +58,8 @@ operations, existing model descriptions and all behavior changes outside this sl
 3. Require the unchanged architecture golden and byte equality in
    `TestCompareApplications` across the Python projects in `scan/internal/langpy/testdata`.
    Time alternating runs of the old and new builds and investigate a slower median.
-   Report this in-worktree comparison separately from the initiative's external
-   sample evidence. No outside project, key or live model is part of this run.
+   These are the [owner-approved in-worktree checks](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures).
+   No outside project, key or live model is part of this run.
 4. Run the affected tests normally and under race, build, vet and check the
    documentation. Record results in the initiative run log. Preserve existing
    scanner expectations, test selection and thresholds. Stop on any unexplained
@@ -77,3 +77,8 @@ The proof in `862ccaa00` ran on the original reader. The implementation uses
 the receiver checks. `TarReceiver` replaces the separate module prefix test.
 The reader no longer quotes any of the keys, the full extraction label or the
 keyword `top`. No new word or exception entered the reader's names check.
+
+Pass 1 identified the difference between the fixture projects and the initiative's
+eight external samples. On 2026-12-29 the [owner accepted the fixture comparison
+and accompanying checks](https://github.com/zazzcode/zazzles/pull/961#issuecomment-8200144182) for this
+move and subsequent behavior-preserving Track 1 moves. The index links the active review.

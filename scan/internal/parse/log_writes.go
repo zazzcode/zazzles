@@ -124,8 +124,9 @@ type LogWrites struct {
 	ahead  bool
 }
 
-// maxLogAhead is how many writes one entry looks at because they stand after a function inside.
-const maxLogAhead = 1 << 16
+// maxLogWork is how many writes one entry looks at that its walk does not meet: those that it has
+// passed, and those that stand after a function inside.
+const maxLogWork = 1 << 16
 
 // Note notes a write that the walk of the code meets. names tells what the names stand for. It
 // reports whether the target held a value of the request.
@@ -199,7 +200,8 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 			held = w.write(field, logPath{keys: p.keys[len(keys)-len(rest):], within: true}, called, seen, marked) || held
 		})
 	}
-	for _, v := range o.LogValues() { // the fields that a value went through
+	values := o.LogValues()
+	for _, v := range values { // the fields that a value went through
 		in := fieldAt(v.Held, p.keys)
 		for called && name == "" && p.within && in != nil && isIndex(in.Key) {
 			in = in.In
@@ -212,7 +214,10 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 	if len(rest) == 0 && !called {
 		return held
 	}
-	for _, v := range at.LogValues() { // the parts of the request
+	if len(rest) < len(keys) {
+		values = at.LogValues()
+	}
+	for _, v := range values { // the parts of the request
 		if v.Held != nil && v.Held.In != nil && (len(rest) == len(keys) || v.Held.In.In != nil) {
 			continue // another field of the object that the value stands in
 		}
@@ -381,12 +386,8 @@ func (w *LogWrites) Ahead(l *LogWriteList, end uint, names LogNames) (back func(
 		if n.end <= end {
 			continue
 		}
-		if w.work++; w.work > maxLogAhead {
-			setLogKey(w, &w.any, analysis.Span{})
-			break
-		}
 		n.Inside = false
-		w.note(n, names, false)
+		w.look(n, names)
 	}
 	undo := w.undo
 	w.undo, w.ahead = nil, false
@@ -394,6 +395,17 @@ func (w *LogWrites) Ahead(l *LogWriteList, end uint, names LogNames) (back func(
 		for _, back := range undo {
 			back()
 		}
+	}
+}
+
+// look notes a write that the walk does not meet itself. Above the limit the entry looks at no more,
+// and each value counts as written (Between).
+func (w *LogWrites) look(n LogWriteNode, names LogNames) {
+	if len(n.paths) == 1 && strings.HasPrefix(n.paths[0].root, "#") {
+		return // the same write is listed with the name of the parameter
+	}
+	if w.work = min(w.work+1, maxLogWork+1); w.work <= maxLogWork {
+		w.note(n, names, false)
 	}
 }
 
@@ -421,7 +433,7 @@ func IsWritten(h *analysis.Holder) bool {
 
 // Between reports a write to the name or field of a logged value before the log.
 func (w *LogWrites) Between(d analysis.Dependency, at LogPlace) bool {
-	if IsWritten(d.Held) {
+	if IsWritten(d.Held) || w != nil && w.work > maxLogWork {
 		return true
 	}
 	at = at.lower()

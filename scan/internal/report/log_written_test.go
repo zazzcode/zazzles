@@ -1,11 +1,13 @@
 package report
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
@@ -406,6 +408,111 @@ func TestLogAfterMoreWritesThanTheReaderLooksAt(t *testing.T) {
 		}
 	}
 }
+
+// An entry looks at 65,536 writes that its walk does not meet, over all the functions that it enters.
+// pack0 writes 500 fields of the body in a function inside, and each further function calls the one
+// before it seven times.
+func TestLogAfterMoreWritesThanOneEntryLooksAt(t *testing.T) {
+	for place, code := range map[string]struct{ first, write, end, next, call, body string }{
+		"JavaScript, known route": {"function pack0(box) { box.parts.forEach(() => {\n", "box.f%d = 1;\n", "}); }\n", "function pack%d(box) {\n%s}\n", "pack%d(box);\n",
+			"pack%d(req.body);\nconsole.log(req.headers.authorization);"},
+		"Flask": {"def pack0(box):\n    def fill():\n", "        box['f%d'] = 1\n", "    run(fill)\n\n", "def pack%d(box):\n%s\n", "    pack%d(box)\n",
+			"    pack%d(request.form)\n    log.info(request.headers['Authorization'])"},
+	} {
+		at := writtenPlaces[place]
+		for want, levels := range map[string]int{at.decided: 2, "needs_review": 3} {
+			var all strings.Builder
+			all.WriteString(code.first)
+			for i := range 500 {
+				fmt.Fprintf(&all, code.write, i)
+			}
+			all.WriteString(code.end)
+			for i := range levels {
+				fmt.Fprintf(&all, code.next, i+1, strings.Repeat(fmt.Sprintf(code.call, i), 7))
+			}
+			source := strings.Replace(at.code, "%s", fmt.Sprintf(code.body, levels), 1)
+			source = strings.Replace(source, writtenHeads[place], all.String()+writtenHeads[place], 1)
+			if got := writtenRecords(t, at.file, source); !slices.Equal(got, []string{want}) {
+				t.Errorf("%s, %d levels: %v, want one record with %s", place, levels, got, want)
+			}
+		}
+	}
+}
+
+// A write in a called function keeps eight keys behind the name. With more, any field there is meant.
+func TestLogAfterAWriteBehindManyKeys(t *testing.T) {
+	for want, keys := range map[string]int{"confirmed_data_exposure": 7, "needs_review": 8} {
+		for place, form := range map[string][3]string{
+			"JavaScript, known route": {"{ k: ", "const crate = %s{ pass: req.headers.authorization }%s;\nweighed(crate%s);\nconsole.log(crate%[3]s.pass);", ".k"},
+			"Flask":                   {"{'k': ", "    crate = %s{'pass': request.headers['Authorization']}%s\n    weighed(crate%s)\n    log.info(crate%[3]s['pass'])", "['k']"},
+		} {
+			at := writtenPlaces[place]
+			body := fmt.Sprintf(form[1], strings.Repeat(form[0], keys), strings.Repeat("}", keys), strings.Repeat(form[2], keys))
+			if got := writtenRecords(t, at.file, strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{want}) {
+				t.Errorf("%s, %d keys: %v, want one record with %s", place, keys+1, got, want)
+			}
+		}
+	}
+}
+
+// writtenWebs are functions that hand their arguments on to two others, with a function inside or a
+// loop that writes. In %[1]d, %[2]d and %[3]d stand the numbers of the function and of the two, and in
+// %[4]s the writes.
+var writtenWebs = map[string]struct{ function, writes, start, log string }{
+	"JavaScript, known route": {
+		"function load%[1]d(deck, box, kit) { const rows = deck.rows || kit; box.parts.forEach((p) => { %[4]s load%[2]d(rows, p, kit); }); load%[3]d(deck, box, rows); }\n",
+		"rows[p.id] = p; deck.last = rows;", "load0(req, res, req.headers);", "console.log(req.headers.authorization);"},
+	"JavaScript, unread package": {
+		"function load%[1]d(deck, box, kit) { const own = box.own, rows = kit; own.go = function (p) { %[4]s return load%[2]d(rows, own, p); }; load%[2]d(deck, own, rows); load%[3]d(own, deck, kit); }\n",
+		"for (let i = 0; i < p.length; i++) { rows[i] = p[i]; deck.last = rows; }", "load0(req, reply, req.headers);", "console.log(req.headers.authorization);"},
+	"Flask": {
+		"def load%[1]d(deck, box, kit):\n    rows = deck['rows'] or kit\n    for p in box['parts']:\n        %[4]s\n        load%[2]d(rows, p, kit)\n    load%[3]d(deck, box, rows)\n\n",
+		"rows[p['id']] = p; deck['last'] = rows", "    load0(request.form, request.args, request.headers)", "    log.info(request.headers['Authorization'])"},
+	"PHP page": {
+		"function load%[1]d(&$deck, &$box, &$kit) { $rows = &$deck['rows']; array_walk($box, function (&$p) use (&$rows, &$deck, &$kit) { %[4]s load%[2]d($rows, $p, $kit); }); load%[3]d($deck, $rows, $kit); }\n",
+		"$rows[$p['id']] = $p; $deck['last'] = $rows; $kit[$p['id']] = 1;", "load0($_POST, $_GET, $_SERVER);", "error_log($_SERVER['HTTP_AUTHORIZATION']);"},
+}
+
+// Many small functions that call each other lead to the same few writes on many paths. To read them
+// takes about as long as the same functions without the writes. The test compares the two, so a slow
+// machine or the race detector does not change the answer.
+func TestLogAfterManyFunctionsThatWrite(t *testing.T) {
+	const functions = 200
+	calls := map[string]func(i int) (int, int){
+		"one after another": func(i int) (int, int) { return i + 1 + i*7%24, i + 1 + i*5%19 },
+		"in circles":        func(i int) (int, int) { return (i*7 + 3) % functions, (i*5 + 1) % functions },
+	}
+	for place, web := range writtenWebs {
+		for shape, next := range calls {
+			t.Run(place+"/"+shape, func(t *testing.T) {
+				at := writtenPlaces[place]
+				read := func(writes, want string) time.Duration {
+					var all strings.Builder
+					for i := range functions {
+						a, b := next(i)
+						fmt.Fprintf(&all, web.function, i, a, b, writes)
+					}
+					source := strings.Replace(at.code, "%s", web.start+"\n"+web.log, 1)
+					before, handler, _ := strings.Cut(source, writtenHeads[place])
+					start := time.Now()
+					got := writtenRecords(t, at.file, before+all.String()+writtenHeads[place]+handler)
+					took := time.Since(start)
+					if !slices.Equal(got, []string{want}) {
+						t.Errorf("%v, want one record with %s", got, want)
+					}
+					return took
+				}
+				plain := read(map[string]string{"Flask": "pass"}[place], at.decided)
+				if took := read(web.writes, "needs_review"); took > 8*plain+2*time.Second {
+					t.Errorf("%d functions took %s, and %s without the writes", functions, took, plain)
+				}
+			})
+		}
+	}
+}
+
+// writtenHeads is where the handler starts.
+var writtenHeads = map[string]string{"JavaScript, known route": "app.post(", "JavaScript, unread package": "app.post(", "Flask": "@app.post(", "PHP page": "load0("}
 
 // writtenStatuses are the different statuses of the log records.
 func writtenStatuses(t *testing.T, file, source string) []string {

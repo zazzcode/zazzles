@@ -189,7 +189,7 @@ a leak.
 | A write in a part of the function that the scanner does not follow for values, such as `finally` in PHP, the header of a `for` loop, or `else` of a loop in Python | A new variable with the same name in an inner block or function |
 | A write in a function inside the handler: to a field, or to a variable of the handler. In Python that is a name declared `nonlocal`, in PHP one taken by reference | A write in such a function that stands after the log |
 | For a log in a function inside the handler, also a write that stands after this function: `const say = () => console.log(h)`, then `h = "x"`, then `say()` | In Python, a write after the call of a `def` that logs |
-| A call whose result nothing uses, on the headers, query or body, or on an object or a dictionary that the code builds with named fields: `$request->headers->remove("Authorization")`, `on && data.pop("token")` | Such a call that names another field, or a call on a text, a list or the request itself |
+| A call whose result nothing uses, on the headers, query or body, or on an object or a dictionary that the code builds with named fields: `$request->headers->remove("Authorization")`, `on && data.pop("token")` | Such a call whose first argument is the fixed text of another field, `data.pop("size")`, or a call on a text, a list or the request itself. `data.update(at=2)` names no such text, so it counts for every field |
 
 A name that was assigned a fixed value on every path gives no record, because nothing of the request is left in it.
 
@@ -206,16 +206,21 @@ A name that was assigned a fixed value on every path gives no record, because no
 - In JavaScript and TypeScript a loop or `catch` whose own variable has the same name counts when its body writes to it.
 - In PHP a reference counts as a write: `$other = &$h`.
 - Above a limit every field counts as written: 4,096 writes that one function leads to, 32 things that one name can stand for, or 65,536
-  writes after functions inside.
+  writes that the scanner lists for a route and does not come to itself. Of a write in a called function it keeps eight keys behind the
+  name. With more, it counts for every field there.
 
 **Not seen as a write.** The value is then reported as the request's value:
 
+- a new object that copies the old one and gives the field another value: `const safe = { ...entry, token: "***" }`, then a log of `safe`,
+  also `entry | {"token": "*"}` in Python ([#950](https://github.com/zazzcode/zazzles/issues/950)). With `safe.token = "***"` on a line of
+  its own the record is in Review
 - a function that gets the headers or the object and that the scanner does not read, such as `Object.assign(req.headers, other)`, also what
   a function gives back, such as `headersOf(req).authorization = "x"`
 - a method of a class that the scanner does not follow
 - a function inside the handler that an unknown function calls, when its code does not name a part of the request: `run((h) => { h[key] = "x" })`
 - a call whose result is used or returned: `old = request.headers.pop("Authorization")`, `names.map((n) => req.headers.delete(n))`
-- a method that changes a list or an object of a class, such as `values.clear()` for a list
+- a method that changes a list or an object of a class, such as `values.clear()` for a list, and `parts.length = 0`
+- a variable of the module that a function of the module changes: `last = h; hide(); console.log(last)`
 - a name that a text gives in PHP, such as `$GLOBALS["h"] = "x"` or `$$name = "x"`
 - code that runs before the handler, such as middleware
 

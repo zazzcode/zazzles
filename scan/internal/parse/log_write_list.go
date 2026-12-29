@@ -2,6 +2,7 @@ package parse
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -157,21 +158,20 @@ func (ls *LogLists) collect(at analysis.Span, body *sitter.Node, syntax LogWrite
 	}
 	c.collect(body, 0, 0)
 	if len(c.writes) > maxLogWrites {
-		c.writes = append(c.writes[:maxLogWrites], LogWriteNode{Inside: true, paths: []logPath{{root: logAnything}}})
+		c.writes = []LogWriteNode{{Inside: true, paths: []logPath{{root: logAnything}}}} // from the start on, so no other write says more
 	}
-	for i := range c.writes {
-		w := &c.writes[i]
-		for _, p := range w.paths { // a function that stands before the value of the name
-			if w.Inside {
-				w.end = max(w.end, c.set[p.root])
-			}
-		}
+	for _, w := range c.writes {
 		if !w.Inside {
-			l.at[w.node] = append(l.at[w.node], *w)
+			l.at[w.node], l.writes = append(l.at[w.node], w), append(l.writes, w)
+			continue
+		}
+		for _, p := range w.paths {
+			one := w
+			one.paths, one.end = []logPath{p}, max(w.end, c.set[p.root]) // a function that stands before the value of the name
+			l.writes = append(l.writes, one)
 		}
 	}
-	slices.SortStableFunc(c.writes, func(a, b LogWriteNode) int { return cmp.Compare(a.end, b.end) })
-	l.writes = c.writes
+	slices.SortStableFunc(l.writes, func(a, b LogWriteNode) int { return cmp.Compare(a.end, b.end) })
 	return l
 }
 
@@ -303,6 +303,7 @@ func (c *logWriteCollector) called(call *sitter.Node, end uint, depth int) {
 		if l == nil {
 			return
 		}
+		seen := map[string]bool{} // many functions can write to one path
 		for _, write := range l.writes {
 			w := LogWriteNode{Called: write.Called, Inside: true, from: call.StartByte(), end: max(end, call.EndByte())}
 			if end == logEarly {
@@ -319,6 +320,9 @@ func (c *logWriteCollector) called(call *sitter.Node, end uint, depth int) {
 					}
 					for _, to := range given(i, name, p.keys) {
 						if to.within = to.within || p.within; len(to.under) == 0 {
+							if len(to.keys) > maxLogKeys {
+								to.keys, w.Called = append(slices.Clone(to.keys[:maxLogKeys-1]), ""), false
+							}
 							w.paths = c.add(w.paths, to)
 						}
 					}
@@ -326,6 +330,12 @@ func (c *logWriteCollector) called(call *sitter.Node, end uint, depth int) {
 					w.paths = c.add(w.paths, p)
 				}
 			}
+			w.paths = slices.DeleteFunc(w.paths, func(p logPath) bool {
+				what := fmt.Sprintf("%t%t%t%t%q%q", w.Called, p.within, p.part, p.block, p.root, p.keys)
+				was := seen[what]
+				seen[what] = true
+				return was
+			})
 			if len(w.paths) > 0 && len(c.writes) <= maxLogWrites {
 				c.writes = append(c.writes, w)
 			}
@@ -358,6 +368,10 @@ func (c *logWriteCollector) called(call *sitter.Node, end uint, depth int) {
 		})
 	}
 }
+
+// maxLogKeys is how many keys of a path the list keeps for a write of a called function. With more,
+// any field behind them is meant. A path grows with each function that it goes through.
+const maxLogKeys = 8
 
 // anyOf gives what stands behind these keys in any part of a call but one.
 func (c *logWriteCollector) anyOf(call, without *sitter.Node, keys []string) []logPath {
@@ -698,7 +712,7 @@ func (w *LogWrites) Passed(l *LogWriteList, file string, at uint, names LogNames
 		n := l.writes[0]
 		l.writes = l.writes[1:]
 		if n.Inside || !l.met[n.node] {
-			w.note(n, names, false)
+			w.look(n, names)
 		}
 	}
 }

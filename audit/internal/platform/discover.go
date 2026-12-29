@@ -46,14 +46,15 @@ type RuntimeSites struct {
 	// Unreadable are the Azure Pipelines files that are too large, cannot be read or are no single
 	// YAML document. They are no platform limit: the walk reads such a file for a runtime version only.
 	Unreadable []string
-	// NotRead are the Dockerfiles, Compose files and workflows that are too large, are a link or cannot
-	// be read. An image or a setup step in them is not known.
+	// NotRead are the Dockerfiles, Compose files and workflows that were not read in full. An image or a
+	// setup step in them is not known. The entry is "" for a file whose name cannot be saved.
 	NotRead []string
 }
 
 // RuntimeStep is a GitHub Actions setup-node, setup-python, setup-php or setup-java step, or,
 // with AzureTask, a Maven or Gradle task of Azure Pipelines. Input names the
-// `with` key read (node-version or node-version-file, for example) and Value its scalar text.
+// `with` key read (node-version or node-version-file, for example) and Value its scalar text, with a
+// space for each line break. Input is "" for a step that names no version Audit can read.
 // Matrix holds the finite list of the matrix key Value names; Include marks a key that
 // matrix.include entries also set, so the list alone, or no list, does not hold every value.
 type RuntimeStep struct {
@@ -103,7 +104,11 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 			return nil
 		}
 		kind := declarationKind(relative)
-		if kind == "" || !safeSourcePath(relative) {
+		if kind == "" {
+			return nil
+		}
+		if !safeSourcePath(relative) {
+			d.notRead("", kind)
 			return nil
 		}
 		if !entry.Type().IsRegular() {

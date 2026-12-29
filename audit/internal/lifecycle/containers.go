@@ -242,13 +242,17 @@ var expression = regexp.MustCompile(`\$\{\{`)
 func (c *collector) setupSteps(p model.Project, runtime string) {
 	occurrences := map[sourceLine]int{}
 	for _, step := range c.in.Steps {
-		if step.Runtime != runtime {
+		// A step that names no version can hide one, which matters where the order asks for it.
+		if step.Runtime != runtime || step.Input == "" && !hasOrder(runtime) {
 			continue
 		}
 		location := sourceLine{step.File, step.Line}
 		source, field := "setup_"+runtime, "with."+step.Input
-		if step.AzureTask {
+		switch {
+		case step.AzureTask:
 			source, field = "azure_task", "inputs."+step.Input
+		case step.Input == "":
+			field = "uses"
 		}
 		s := site{project: p, runtime: runtime, source: source, file: step.File, line: step.Line, occurrence: occurrences[location],
 			field: field, environment: "ci", context: step.File + "#" + step.Job, binding: "indirect"}

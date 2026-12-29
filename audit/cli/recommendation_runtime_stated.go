@@ -35,18 +35,27 @@ func (r runtimeBinding) compare(versions func(a, b string) int) func(a, b string
 // is the project's own pin or floor as the package manager reads it. It keeps its value and its words:
 // Composer takes a platform value of 8.1 for the release 8.1.0, and a saved declaration of a floor keeps
 // only its line. A bundle without saved declarations has nothing else.
-func (b bundle) statedRuntime(index int, runtime string, declared runtimeBinding) (runtimeBinding, *facts.StatedBy) {
+//
+// floor is what is left of a declared pin when its place states nothing: another version file names another
+// line, or was not read. Composer's own platform value stays: Composer obeys it, whatever a version file says.
+func (b bundle) statedRuntime(index int, runtime string, declared, floor runtimeBinding) (runtimeBinding, *facts.StatedBy) {
 	raw := b.Manifest.RuntimeLifecycle
 	if raw == nil || b.legacyRuntimeTargets {
 		return declared, nil
 	}
-	floor, pinned := "", declared.basis == "exact" || declared.basis == "line"
+	pinned := declared.basis == "exact" || declared.basis == "line"
 	if !pinned {
-		floor = declared.current
+		floor = declared
 	}
-	s := lifecycle.Stated(raw.Declarations, raw.Limits, b.Manifest.Projects[index].Project.Dir, runtime, floor)
+	s := lifecycle.Stated(raw.Declarations, raw.Limits, b.Manifest.Projects[index].Project.Dir, runtime, floor.current)
+	if pinned && s.Place != lifecycle.PlacePin {
+		if declared.source == "platform" {
+			return declared, nil
+		}
+		declared = floor
+	}
 	switch {
-	case s.Place == "", pinned && s.Place != lifecycle.PlacePin:
+	case s.Place == "":
 		return declared, nil
 	case s.Place == lifecycle.PlaceFloor, pinned && s.Version == declared.current:
 		if s.Declaration.File == "" {

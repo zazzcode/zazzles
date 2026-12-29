@@ -170,10 +170,30 @@ func (b bundle) declaredNode(index int) runtimeBinding {
 	return runtimeBinding{current, source, nodeCurrentBasis(current, source)}
 }
 
+// nodeFloor reads the lowest Node that the project allows from its saved engines declaration. A pin
+// takes its place in declaredNode.
+func (b bundle) nodeFloor(index int) runtimeBinding {
+	dir := b.Manifest.Projects[index].Project.Dir
+	if raw := b.Manifest.RuntimeLifecycle; raw != nil {
+		for _, d := range raw.Declarations {
+			if d.Project != dir || d.Source != "engines" {
+				continue
+			}
+			source := "engines"
+			if above := path.Dir(d.File); above != dir {
+				source = "ancestor-engines:" + above
+			}
+			current := enginesFloor(d.Declaration)
+			return runtimeBinding{current, source, nodeCurrentBasis(current, source)}
+		}
+	}
+	return runtimeBinding{basis: "unbound"}
+}
+
 // nodeBaseline builds the baseline on the Node version that the project's declarations state.
 func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	pr := b.Manifest.Projects[index]
-	bound, statedBy := b.statedRuntime(index, "node", b.declaredNode(index))
+	bound, statedBy := b.statedRuntime(index, "node", b.declaredNode(index), b.nodeFloor(index))
 	p := pr.Project
 	var requirements []facts.RuntimeImpact
 	var readable bool
@@ -239,7 +259,7 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	}
 	bound, statedBy := runtimeBinding{current, source, phpCurrentBasis(current, source)}, (*facts.StatedBy)(nil)
 	if !disabled {
-		bound, statedBy = b.statedRuntime(index, "php", bound)
+		bound, statedBy = b.statedRuntime(index, "php", bound, bound)
 	}
 	if ok && bound.current != current {
 		input, _ = composer.ReadRuntimeInputOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], bound.release())
@@ -301,7 +321,7 @@ func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 	bound, limit := b.declaredPython(index)
 	var statedBy *facts.StatedBy
 	if limit == "" {
-		bound, statedBy = b.statedRuntime(index, "python", bound)
+		bound, statedBy = b.statedRuntime(index, "python", bound, b.declaredPythonFloor(index))
 	}
 	base, _ := buildBaseline(b.runtimeSnapshot(), "python", bound.current, bound.source, b.assessedTime(), nil, false, nil, b.legacyRuntimeTargets)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
@@ -343,10 +363,14 @@ func (b bundle) declaredPython(index int) (runtimeBinding, string) {
 	case lock != nil:
 		return runtimeBinding{model.CleanText(lock.value), lock.file, lock.kind}, ""
 	}
+	return b.declaredPythonFloor(index), ""
+}
+
+func (b bundle) declaredPythonFloor(index int) runtimeBinding {
 	if floor := b.pythonFloor(index); floor != "" {
-		return runtimeBinding{floor, "requires-python", "floor"}, ""
+		return runtimeBinding{floor, "requires-python", "floor"}
 	}
-	return runtimeBinding{basis: "unbound"}, ""
+	return runtimeBinding{basis: "unbound"}
 }
 
 // pythonFloorClause is a single inclusive lower bound as written.

@@ -41,6 +41,9 @@ names a version wins. `digest.md` and `remediation.json` name the file.
 - **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own. Audit goes on to the next place.
 - **Two files in one place that disagree** say nothing. Audit goes on to the next place. Exception: when `.python-version` and the
   lock disagree, the Python version is not known.
+- **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
+  Dockerfile that is too large, and a setup step without a version. Audit then uses only the lowest version that you support, or the
+  one that you measured. The run names the file.
 - **Another place names another version?** `remediation.json` lists it beside the result. Audit never mixes two places.
 - **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with
   `--runtime-evidence`.

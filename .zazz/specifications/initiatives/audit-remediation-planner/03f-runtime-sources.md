@@ -4,7 +4,7 @@
 each in the [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 03f-0 is [built](#built-on-2026-12-29), and repaired after
-one review. 03f-1 is [built](#built-03f-1-on-2026-12-29), not reviewed, and waits for the owner's word on
+one review. 03f-1 is [built](#built-03f-1-on-2026-12-29), [repaired after its first review](#repaired-after-the-first-review), and waits for the owner's word on
 [one test and 26 saved files](#existing-tests-and-saved-outputs). The rest is a draft, tried on nine saved runs. 03f-3, 03f-4 and 03f-5 change
 existing tests or saved outputs too
 **Belongs to:** the [improvements of Audit's data](implementation-plan.md#the-data-that-the-page-is-missing), after fact 5 of
@@ -26,7 +26,7 @@ version and document the search hierachy"; "and for each language it might be di
 | In | Not in |
 |---|---|
 | The order for Node, PHP and Python, one function for all | Java code. Its order is [written down for later](#the-order) |
-| The runtime that recommendations, plan and page use | The rows of `findings.runtimes`. They stay apart as today |
+| The runtime that recommendations, plan and page use | The rows of `findings.runtimes`. They stay apart as today. Only a setup step [without a version](#what-was-not-read) has a new row |
 | Files that Audit reads today already | A new kind of file, a registry, a model, anything run from the target |
 
 ## Why the plan says "not known" today
@@ -88,13 +88,43 @@ Rules, the same for every language:
 1. **Usable** is an exact release or one line. `latest`, `lts/*`, `php:8`, `python:3`, a variable without a value and a range are not.
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
    name different lines, the place states nothing and the next one is asked. Node does this today with two pins that disagree. Python
-   ends the search there today, and keeps that until 03f-3.
+   ends the search there today, and keeps that until 03f-3. The images of one role in one directory MUST all name a version, as the jobs
+   of CI do. Else that place states nothing.
 3. **CI** is one place. It states a version only when every job of the project names the same line. A matrix with 22, 24 and 26 names
    three, so CI states nothing. A job whose version is a variable that Audit does not read, such as `${{ env.NODE_VERSION }}`, could
-   name any line, so CI states nothing then too. A matrix with one version is that version.
+   name any line, so CI states nothing then too. The same holds for a step with several versions and for one without a version that
+   Audit can read. A matrix with one version is that version.
 4. **A range is a floor**, also when it has an upper end: `22 - 26` says from 22.0.0. It never wins over a place that names one version.
 5. `config.platform.php: false` ends the search with "not known", as today.
-6. **Listed beside it:** each other declaration of the project that names another line, or that is not usable.
+6. **What was not read closes the order.** When something of a place was not read, that place and every later place that names a
+   version state nothing. Only the floor and a measured release are still asked. A version from an earlier place stays. This is one rule
+   for every place and language. [What counts as not read](#what-was-not-read).
+7. **Listed beside it:** each other declaration of the project that names another line, or that is not usable.
+
+### What was not read
+
+The lead decided rule 6 on 2026-12-29, after the first review of 03f-1. Before, an unread image file closed the images of its directory, an unread
+workflow closed CI, and an unread version file closed nothing. So `.nvmrc` as a link beside `FROM node:24` gave Node 24, "supported", and a step
+that needs Node 20 looked "enough". The reason for closing a place holds for each place: a version that was not read can be another one.
+
+| Not read | Counts for | Saved as |
+|---|---|---|
+| `.node-version`, `.nvmrc`, `.php-version`, `.python-version`, `composer.json`, `Pipfile.lock`: a link, too large, or an error | The projects in its directory and below, unless a nearer directory states a version first | The limit `runtime_declaration_unreadable:<file>` |
+| A Dockerfile or a Compose file: a link, too large, an error, several documents, a Dockerfile read in part. In Compose also a service or an image that is a YAML alias, and a service without `image` that has a merge key | The same, unless a nearer directory has an image of the runtime | The same |
+| A workflow: the same causes, or a YAML alias anywhere under `jobs` | Every project | The same |
+| A setup step without a version that Audit can read: no version input, a list, an alias | Every project of its runtime | A row with an empty text, the field `uses` and the kind `unsupported_syntax` |
+| An image file or a workflow whose name cannot be saved, more than 100 unread names, a search or a list of rows that was cut | Images and CI of every project | `runtime_discovery_limit` or `runtime_declaration_cap` |
+
+- **Links are not followed,** also not a link to a file that is read itself.
+- **An alias is not followed.** It can stand for a step, a job, a version or an image. Under `jobs` one question answers all of these: is there an
+  alias? A list of the places where an alias matters would miss one. In a Compose file aliases are common for other things, so there only
+  the places count that can hold an image.
+- **The other locks close nothing.** `composer.lock` repeats the platform value of `composer.json`. `uv.lock`, `pylock.toml`, `poetry.lock` and
+  `pdm.lock` repeat the range of `pyproject.toml`. They are often larger than the 1 MiB that Audit reads here, so a rule for them would take
+  the version from many large projects.
+- **Composer's platform value stays** beside an unread `.php-version`, also when it is only `8`. It was read, and Composer obeys it.
+- **Not looked for,** and named in the guide: an image whose registry or name is a variable (`$R/node:18`), a setup step inside a local
+  composite action, a job that calls another workflow, and `build`, `extends` and `include` in Compose. The run does not mention them.
 
 ## Which image belongs to a project
 
@@ -112,7 +142,8 @@ image of the runtime. There, ask the stage that runs (place 3), then the stages 
 | Compose `image: node:22` | As a stage that runs |
 | Compose `build:` | Not read. The Dockerfile is found by its place |
 | `ARG V=18`, `FROM node:$V` | 18, the default that the file states |
-| `FROM node:$V` without a default | States nothing |
+| `FROM node:$V` without a default, or `node:latest` | States nothing, also when another image of the same role in the directory names a version |
+| A Dockerfile or Compose file in that directory, or in a nearer one, that was not read | States nothing, and [closes the order](#what-was-not-read) |
 | `node:18@sha256:…` | 18. A digest without a tag states nothing |
 | An image of the organization, `ubuntu:24.04`, `gcr.io/distroless/…` | States nothing |
 
@@ -142,7 +173,7 @@ existing test changes.
 backward compatabillity.. do what is best for optomizations and functionality moving forward".
 
 **So the choice has no field of its own in `raw/run.json`.** A replay asks the order again. It reads the rows and limits of
-`runtime_lifecycle` in the run, and never the target. For that, every fact that the order needs MUST be in the run. Three were
+`runtime_lifecycle` in the run, and never the target. For that, every fact that the order needs MUST be in the run. Four were
 missing, and 03f-1 saves them:
 
 | Fact | Saved as |
@@ -150,6 +181,7 @@ missing, and 03f-1 saves them:
 | The image behind `FROM base`. The row had only the word `base` and the line | `resolves_to` of the row: `node:20.19.2-bookworm` |
 | The version behind `${{ matrix.node }}`, when the matrix has one | `resolves_to` of the row: `22.1.0` |
 | Which Dockerfile, Compose file or workflow was not read. Before, only a count without a name | The limit `runtime_declaration_unreadable:<file>` that exists, up to 100 names, then `runtime_discovery_limit` |
+| A setup step without a version. Before, it was not there | A row of the setup action with an empty text |
 
 - **Checked on reading.** `resolves_to` MUST give the kind and the line of its row. For an image it is made again from the
   images of the run. Else the run is refused.
@@ -387,11 +419,33 @@ By Claude Opus 5.6. What was decided while building, beyond [what is saved](#wha
 - **The image of a CI job** (`container:`) counts as CI.
 - **PHP extensions** with the version of the declared PHP move with PHP to the stated version.
 - **The warnings "Node floor" and "Python floor"** speak of the pin or the floor of the project, never of an image.
-- **A file that was not read** closes its place: an image file closes the images of its directory, a workflow closes CI. Without that the plan
-  would take another version as if it were the only one.
+- **What was not read** closes its place and each later one. Without that the plan would take another version as if it were the only one.
+  [The rule](#what-was-not-read) is of the repair.
 - **A byte order mark** at the start of a Dockerfile is skipped, as Docker does.
-- **Not read, as before:** Compose `build:`, YAML aliases and merge keys to an image, a job that calls another workflow. The guide says so.
 - `python_current_conflict` stays until 03f-3.
+
+### Repaired after the first review
+
+By Claude Opus 5.6, on 2026-12-29. The review found three ordinary inputs that gave a wrong version, a file that vanished and two
+missing tests. It also asked what several images of one role mean.
+
+| Finding | Before | Now |
+|---|---|---|
+| Several versions in one step, one on each line ([#828](https://github.com/zazzcode/zazzles/issues/828)) | `3.9` and `3.10` became the release `3.93.10`, and CI stated it | They stay apart: `3.9 3.10`. That names no single version, so CI states nothing, also when both are of one line. It is the rule that Java had. The branch on Java in `readSetupSteps` is gone, and Java's rows are the same |
+| A setup step without a readable version | It vanished, and the version of another job won | It has a row, or its workflow is named as not read in full |
+| An unread version file | The next place won | [One rule](#what-was-not-read). It replaces the two special cases of `ask` and the record of gaps. `Stated` says which place was closed. Then `statedRuntime` keeps no pin that stands beside an unread file, and takes the floor |
+| An image file or a workflow whose name has a colon | It vanished | `runtime_discovery_limit` |
+| Recommendations for PHP on the stated version | No test | `TestRecommendationsOnTheStatedPHP` |
+| The name of the file in the report | No test | `TestReportNamesTheFile` |
+| `node:$V` or `node:latest` beside `node:22`, of the same role | 22 | Nothing |
+| `.nvmrc` with `22.1.0` beside `.node-version` with `24`. Found by the builder, repaired by the lead | 22.1.0, although the place states nothing | The next place, else the floor. `statedRuntime` keeps a pin only when its place states it. Composer's platform value stays. After `runtime_declaration_cap` a pin whose row is missing gives the floor |
+
+**Measured again** on the nine samples, with new runs: version, kind, file and place are the same as in the table of [what changes](#what-changes-measured), and
+no declaration came or went. DVWA has the only unread file. Its `Dockerfile` ends with a line that goes on (`\`). It names `php:8-apache` and
+its workflows name no PHP, so the version stays not known.
+
+**No other test and no other saved file changes.** In the tests of this slice only the helper `capturedAt` changed: it now refuses a link
+and a large file, as Audit does.
 
 ## A runtime near its end of life
 
@@ -577,13 +631,16 @@ This section goes into `docs/audit/guides/maintenance.md`, below "Check runtime 
 >   gets that one. If your image is old, build it again or name the exact version.
 > - **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own. Audit goes on to the next place.
 > - **Two files in one place that disagree** say nothing. Audit goes on to the next place.
+> - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
+>   Dockerfile that is too large, and a setup step without a version. Audit then uses only the lowest version that you support, or
+>   the one that you measured. The run names the file.
 > - **Another place names another version?** Audit lists it beside the result. It never mixes two places.
 > - **Nothing found?** The plan says that the version is not known. Name it in a version file, or measure it on your server and pass
 >   it with `--runtime-evidence`.
 
 Until 03f-3 the measured version stands last in this table, with the words "used when no file names a version".
 
-`docs/audit/reference/rules/runtime.md`: "Runtime floor" becomes "The runtime of a project", with [the order](#the-order), its six
+`docs/audit/reference/rules/runtime.md`: "Runtime floor" becomes "The runtime of a project", with [the order](#the-order), its seven
 rules, [the table of images](#which-image-belongs-to-a-project) and [the table of lines](#a-line-and-an-exact-release). The sentences
 "Container files and CI do not change the binding" and "The binding never uses the Node version a CI step sets" go, and with 03f-3 "Neither
 changes the binding". The column for Java goes into the same page, marked "not built". `lifecycle.md` gets a link and no second table.
@@ -594,7 +651,10 @@ No code compares the name of a language to choose a place. The table has one row
 
 | Place in the code | Why it depends on the language |
 |---|---|
-| The table of the order | Data. The files have different names, and Composer obeys its platform setting. The rule that reads the table is one |
+| The table of the order | Data. The files have different names, and Composer obeys its platform setting. The rule that reads the table is one. `files` names the files that close a place. They follow from what each package manager writes, see [what was not read](#what-was-not-read) |
+| `hasOrder` in `stated.go`, asked by `setupSteps` and `notRead` | No name of a language is compared. It asks whether the table has the runtime. Java has no order yet, so a step without a version gives Java no row and its rows stay as they are. With an order for Java it gives one |
+| `declared.source == "platform"` in `statedRuntime` | Only Composer has a platform value. It is no version file: Composer obeys it, also when it is only `8` and names no line. The rule for every other pin is that an unread file beside it takes it away |
+| `nodeFloor` and `declaredPythonFloor` in `recommendation_runtime.go` | A pin hides the floor in the saved value of today, so each language reads its floor from its own declaration. The rule that uses the floor is one |
 | The kind `disabled` and the limit `platform_check_disabled` in `stated.go` | No name of a language is compared. Only Composer can turn its PHP version or its check off, so only its rows have these words. The first ends the search. The second says nothing about the version, so the row still counts |
 | `containerTag` in `containers.go`, unchanged | `node:18` names a line, `php:8` and `python:3` do not. The publishers number their lines so |
 | `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function, `statedRuntime`, for the other places. `phpBaseline` then reads Composer's packages again on that PHP, because extensions have PHP's version. `pythonBaseline` does not ask when `.python-version` and the lock disagree, until 03f-3 |
@@ -624,7 +684,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | Slice | Files |
 |---|---|
 | 03f-0 | `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `candidate_evidence.go`, `digest_output.go` · `audit/internal/digest/targets.go`, `records.go`, `input.go`, `classes.go`, `project.go` · `audit/internal/freshness/candidate_registries.go` · the schema of `remediation` (one description) and its copy · new tests `release_requirement_test.go` in `audit/cli`, `target_unread_test.go` and `target_alias_test.go` in `digest`, `runtime_need_test.go` in `freshness` · the seven saved files of repair 2 · `docs/audit/reference/`: `records.md`, `candidate-data.md`, `rules/runtime.md` · this contract, 03d, the index, the plan |
-| 03f-1 | `audit/internal/lifecycle/`: `stated.go` (new), `lifecycle.go`, `containers.go`, `normalize.go`, `sources.go`, `validate.go` · `audit/internal/platform/`: `discover.go`, `discover_docker.go`, `discover_yaml.go` · `audit/internal/model/runtimes.go` · `audit/internal/parse/composer/`: `runtime.go`, `copy_graph.go` · `audit/cli/`: `recommendation_runtime_stated.go` (new), `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_inputs.go`, `runtime_notes.go`, `runtimes.go` · `audit/internal/facts/candidate_types.go` · `audit/internal/digest/targets.go`, `header.go` · `audit/internal/report/recommendations.go` · the schemas of the findings, `runtime-lifecycle` and `remediation`, with their copies in `docs/audit/schema/` · new tests `stated_test.go` in `lifecycle`, `runtime_sources_test.go` in `audit/cli`, `line_need_test.go` in `audit/cli` and `digest` · `docs/audit/`: `guides/maintenance.md`, `reference/rules/runtime.md`, `reference/rules/lifecycle.md`, `how-it-works.md`, `reference/candidate-data.md`, `findings-schema.md` · this contract, the index, the plan |
+| 03f-1 | `audit/internal/lifecycle/`: `stated.go` (new), `lifecycle.go`, `containers.go`, `normalize.go`, `sources.go`, `validate.go` · `audit/internal/platform/`: `discover.go`, `discover_docker.go`, `discover_yaml.go` · `audit/internal/model/runtimes.go` · `audit/internal/parse/composer/`: `runtime.go`, `copy_graph.go` · `audit/cli/`: `recommendation_runtime_stated.go` (new), `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_inputs.go`, `runtime_notes.go`, `runtimes.go` · `audit/internal/facts/candidate_types.go` · `audit/internal/digest/targets.go`, `header.go` · `audit/internal/report/recommendations.go` · the schemas of the findings, `runtime-lifecycle` and `remediation`, with their copies in `docs/audit/schema/` · new tests `stated_test.go` in `lifecycle`, `runtime_sources_test.go` in `audit/cli`, `line_need_test.go` in `audit/cli` and `digest` · `docs/audit/`: `guides/maintenance.md`, `reference/rules/runtime.md`, `reference/rules/lifecycle.md`, `how-it-works.md`, `reference/candidate-data.md`, `findings-schema.md` · this contract, the index, the plan, one row of [37h](../../audit/37-java/37h-java-runtime-support.md#8-where-shared-code-branches-on-java) |
 | 03f-2 | `internal/remediationplan/beside.go`, `check.go` · the schema of the plan, its copy and its draft · `audit/internal/plansteps/beside.go` · `internal/planpage/words.go`, `decide.go`, `warnings.go` · new tests in `plansteps` and `planpage` · `docs/audit/guides/remediation-plan.md`, `reference/records.md` · this contract |
 | 03f-4 | `internal/projectsettings/settings.go`, its test · `internal/sensitivefields/read.go`, its test · `audit/internal/freshness/runtime_target.go` · `audit/cli/`: `run.go`, `ingest.go`, `manifest.go`, `runtime_schedules.go`, `recommendation_runtime.go`, `recommendation_python_projection.go`, `recommendation_report.go` · `audit/internal/facts/candidate_types.go`, `audit/internal/model/remediation.go` · `audit/internal/digest/header.go`, `audit/internal/report/recommendations.go` · `internal/remediationplan/record.go`, `check.go`, `audit/internal/plansteps/plansteps.go` · the schemas of `run`, `remediation` and the plan, with their copies · new test `runtime_eol_test.go` · `agent/assets/remediate/references/runtimes.md` · `docs/audit/`: `guides/maintenance.md`, `guides/saved-audits.md`, `reference/rules/runtime.md`, `reference/candidate-data.md` · this contract |
 | 03f-5 | `internal/planpage/words.go`, `decide.go`, `path.go`, `warnings.go`, and the four tests of [the list](#existing-tests-and-saved-outputs) · the mockups and their `README.md` · the standard of the page · `docs/audit/guides/remediation-plan.md`, `how-it-works.md` · this contract |
@@ -656,7 +716,8 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 0 | 03f-0 | A need in the saved inputs is used for npm, pnpm, Yarn, Python and PHP. A release that was not read is `unknown`, one that asks for nothing is `met_by_current`. A new run replays to its own bytes. A run of an older build whose plan differs is refused with the advice to run the audit again | The new tests, with one table for all registries; replays of the samples |
 | 1 | 03f-1 | Each place wins over all below it, for Node, PHP and Python. A measured release counts when no file states a version | `stated_test.go`: one table, each place added from the bottom up |
 | 2 | 03f-1 | Each row of [the table of images](#which-image-belongs-to-a-project) gives its answer | The same test, on made-up Dockerfiles and Compose files read by the real discovery |
-| 3 | 03f-1 | Two files in one place that disagree, a matrix of several lines, a CI variable, `php:8` and `latest` state nothing | The same test |
+| 3 | 03f-1 | Two files in one place that disagree, a matrix of several lines, a CI variable, several versions in a step, a step without a version, `php:8` and `latest` state nothing | The same test, for the three languages |
+| 3a | 03f-1 | [What was not read](#what-was-not-read) closes its place and each later one, and leaves an earlier version, the floor and a measured release | The same test, for the three languages, and full runs that replay in `runtime_sources_test.go` |
 | 4 | 03f-1 | Another label of the runtime gives the same choice | A test that swaps the label with the same rows and table |
 | 5 | 03f-1 | Each cell of [the table of lines](#a-line-and-an-exact-release), for the three languages | `line_need_test.go` |
 | 6 | 03f-1 | Everything that the order needs is in the run. A run of an older build whose result differs is refused, with the advice to run the audit again | `runtime_sources_test.go`; plain replays of the nine saved runs |

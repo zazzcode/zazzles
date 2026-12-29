@@ -31,12 +31,16 @@ when no file names a version. For Java, Audit [reads the declarations](lifecycle
    value are not.
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
    name different lines, the place states nothing and Audit asks the next one. Of a version file with several lines, the first one
-   counts.
+   counts. The images of one role in one directory must all name a version. With `node:22` beside `node:latest`, the place states
+   nothing.
 3. **CI is one place.** It states a version only when every setup step and every job image for the runtime names the same line. A
-   matrix with several lines, or a variable, means that CI states nothing. A matrix with one version is that version.
+   matrix with several lines, a variable, a step with several versions or a step without a version means that CI states nothing. A
+   matrix with one version is that version.
 4. **A range is a floor,** also with an upper end: `22 - 26` says from 22.0.0.
 5. **`config.platform.php: false`** ends the search. The version is not known.
-6. **Every other declaration** of the project that names another line, or no single one, is listed beside the result.
+6. **What Audit did not read** can name any version. So that place and every later place state nothing. Only the floor and a measured
+   release are still asked. A version from an earlier place stays.
+7. **Every other declaration** of the project that names another line, or no single one, is listed beside the result.
 
 Version files and `engines.node` are read in the project's directory first, then in each one above it. The first directory that
 states a version wins. When `.python-version` and a lock name different lines, the search ends and Python is not known, with the
@@ -56,16 +60,32 @@ or a Compose file has an image of the runtime. There it asks the stage that runs
 | Compose `image: node:22` | 22, as a stage that runs |
 | Compose `build:` | Not read. The Dockerfile is found by its place |
 | `ARG V=18` before the first `FROM`, then `FROM node:$V` | 18, the default that the file states |
-| `FROM node:$V` without a default | Nothing |
+| `FROM node:$V` without a default | Nothing, also beside an image of the same role that names a version |
 | `node:18@sha256:…` | 18. A digest without a tag states nothing |
 | `node:18.5.0` of another registry | 18.5.0 |
 | An image of your organization, `ubuntu:24.04`, `gcr.io/distroless/…` | Nothing |
 
-**A file that Audit could not read** can name another version. This is a Dockerfile, a Compose file or a workflow that is too large, is
-a link, has an error or holds several documents. Such a file in the directory of the images means that the images state nothing. Such a workflow
-means that CI states nothing. The run has the limit `runtime_declaration_unreadable:<file>`. After `runtime_discovery_limit` or
-`runtime_declaration_cap`, neither images nor CI state a version. Audit does not follow a YAML alias or merge key to an image, and
-does not read a job that calls another workflow.
+**What Audit did not read.** Rule 6 needs to know which project a file is for:
+
+| Not read in full | Counts for | The run says |
+|---|---|---|
+| A version file, `composer.json` or `Pipfile.lock` that is a link, is larger than 1 MiB or has an error | The projects in its directory and below, unless a nearer file states a version | `runtime_declaration_unreadable:<file>` |
+| A Dockerfile or Compose file that is a link, is too large, has an error or holds several documents. A Compose service or image that is a YAML alias, or a service without `image` that has a merge key | The same, unless a nearer directory has an image of the runtime | The same |
+| A workflow with such a cause, or with a YAML alias anywhere under `jobs` | Every project | The same |
+| A setup step without a version that Audit can read | Every project of that runtime | A declaration with an empty text and the field `uses` |
+| An image file or workflow whose name has a colon, a backslash or a control character, or that comes after a limit of the search | Images and CI of every project | `runtime_discovery_limit` or `runtime_declaration_cap` |
+
+For example, `.nvmrc` is a link and the `Dockerfile` has `FROM node:24`. Audit does not follow the link and does not take 24. It takes the
+floor of `engines.node`. To get the version, make `.nvmrc` a normal file.
+
+`composer.lock`, `uv.lock`, `pylock.toml`, `poetry.lock` and `pdm.lock` repeat what a manifest says, so an unread one closes no place.
+
+**What Audit does not look for.** These give no version, and the run does not mention them:
+
+- an image whose registry or name is a variable, such as `FROM $R/node:18`
+- a setup step inside an action of your own, such as `uses: ./.github/actions/setup`
+- a job that calls another workflow. A workflow of the same repository is read by itself
+- `build`, `extends` and `include` in a Compose file
 
 **A line and an exact release.** `current_basis` says which one it is. A line counts as its newest release, because a new build
 gets that one. An image that was built long ago can have an older release. A floor counts as its lowest release, because every

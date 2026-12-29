@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"cmp"
 	"path"
 	"regexp"
 	"slices"
@@ -26,42 +27,51 @@ type reach int
 const (
 	everywhere reach = iota // all of them, and each one has to name a version
 	upward                  // directory by directory, from the project up, until one states a version
-	nearest                 // only the nearest directory, from the project up, that has any
+	nearest                 // only the nearest directory, from the project up, that has any, and each one has to name a version
 )
 
 // statedSource is one question of the order: these sources are asked together.
 type statedSource struct {
 	runtime, place string
 	sources        []string
+	files          []string // names or kinds of the files that can hold a version found nowhere else
 	reach          reach
 	field          string // only declarations of this field
 	stage          string // only images with this role in their file; "" for every other declaration
 }
 
+var (
+	imageFiles    = []string{"dockerfile", "compose"}
+	workflowFiles = []string{"github_actions"}
+)
+
 // statedOrder is the order for every language. The rules in stated know no language and no source.
+//
+// composer.lock repeats the platform value of composer.json, and uv.lock, pylock.toml, poetry.lock and
+// pdm.lock the range of pyproject.toml. So they are no files that close a place.
 var statedOrder = []statedSource{
-	{runtime: "node", place: PlacePin, reach: upward, sources: []string{"node_version_file", "nvmrc"}},
-	{runtime: "node", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, stage: "final"},
-	{runtime: "node", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, stage: "build"},
-	{runtime: "node", place: PlaceCI, sources: []string{"setup_node", "container_stage"}},
+	{runtime: "node", place: PlacePin, reach: upward, sources: []string{"node_version_file", "nvmrc"}, files: []string{".node-version", ".nvmrc"}},
+	{runtime: "node", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "final"},
+	{runtime: "node", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "build"},
+	{runtime: "node", place: PlaceCI, sources: []string{"setup_node", "container_stage"}, files: workflowFiles},
 	{runtime: "node", place: PlaceFloor, reach: upward, sources: []string{"engines"}},
 	{runtime: "node", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 
 	// Composer obeys its platform value when it picks a release. Only a version manager reads .php-version.
-	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"composer_platform"}, field: "config.platform.php"},
+	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"composer_platform"}, files: []string{"composer.json"}, field: "config.platform.php"},
 	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"lock_platform_override"}},
-	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"php_version_file"}},
-	{runtime: "php", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, stage: "final"},
-	{runtime: "php", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, stage: "build"},
-	{runtime: "php", place: PlaceCI, sources: []string{"setup_php", "container_stage"}},
+	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"php_version_file"}, files: []string{".php-version"}},
+	{runtime: "php", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "final"},
+	{runtime: "php", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "build"},
+	{runtime: "php", place: PlaceCI, sources: []string{"setup_php", "container_stage"}, files: workflowFiles},
 	{runtime: "php", place: PlaceFloor, reach: upward, sources: []string{"composer_require"}},
 	{runtime: "php", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 
-	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"python_version_file"}},
-	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"lock_requires_python"}},
-	{runtime: "python", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, stage: "final"},
-	{runtime: "python", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, stage: "build"},
-	{runtime: "python", place: PlaceCI, sources: []string{"setup_python", "container_stage"}},
+	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"python_version_file"}, files: []string{".python-version"}},
+	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"lock_requires_python"}, files: []string{"Pipfile.lock"}},
+	{runtime: "python", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "final"},
+	{runtime: "python", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "build"},
+	{runtime: "python", place: PlaceCI, sources: []string{"setup_python", "container_stage"}, files: workflowFiles},
 	{runtime: "python", place: PlaceFloor, reach: upward, sources: []string{"requires_python"}},
 	{runtime: "python", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 }
@@ -74,6 +84,9 @@ type Statement struct {
 	Others []OtherStatement
 	// Ended is set when the project turned the version off, so nothing after that place is asked.
 	Ended bool
+	// Closed is the place in which something was not read before a version was found. That place and
+	// the later ones state nothing. Only the floor and a measured release are asked after it.
+	Closed string
 }
 
 // OtherStatement is a declaration that does not state the version, and its place.
@@ -91,7 +104,6 @@ func Stated(rows []model.RuntimeDeclaration, limits []string, project, runtime, 
 
 func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []string, project, runtime, floor string) Statement {
 	var out Statement
-	gap := gapsOf(limits)
 	asked := make([][]model.RuntimeDeclaration, len(order))
 	for i, s := range order {
 		if s.runtime != runtime {
@@ -107,7 +119,7 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 		}
 		if s.place == PlaceFloor {
 			if floor != "" {
-				out = Statement{Place: s.place, Version: floor, Kind: "floor"}
+				out.Place, out.Version, out.Kind = s.place, floor, "floor"
 				if len(asked[i]) > 0 {
 					out.Declaration = asked[i][0]
 				}
@@ -117,7 +129,12 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 		if slices.ContainsFunc(asked[i], func(d model.RuntimeDeclaration) bool { return d.Kind == "disabled" }) {
 			return Statement{Ended: true}
 		}
-		out = s.ask(asked[i], project, gap)
+		if closed := out.Closed; closed == "" {
+			out = s.ask(asked[i], limits, project)
+		} else if s.place == PlaceMeasured {
+			out = s.answer(asked[i])
+			out.Closed = closed
+		}
 	}
 	if out.Place != "" {
 		out.Others = others(order, asked, out)
@@ -132,42 +149,54 @@ func (s statedSource) has(d model.RuntimeDeclaration) bool {
 		(s.stage == "") == (d.StageRole == "")
 }
 
-func (s statedSource) ask(rows []model.RuntimeDeclaration, project string, gap gaps) Statement {
+// ask gives the answer of one question. A file that was not read can name any version, so the question
+// has no answer when it meets one before it has a version.
+func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, project string) Statement {
 	if s.reach == everywhere {
-		if s.place == PlaceCI && (gap.any || gap.workflow) {
-			return Statement{}
+		if s.unread(limits, "") {
+			return Statement{Closed: s.place}
 		}
 		return s.answer(rows)
 	}
-	if s.reach == nearest && gap.any {
-		return Statement{}
-	}
 	for _, dir := range selfAndAncestors(project) {
+		if s.unread(limits, dir) {
+			return Statement{Closed: s.place}
+		}
+		found := false
 		var here []model.RuntimeDeclaration
 		for _, d := range rows {
 			if path.Dir(d.File) == dir {
-				here = append(here, d)
+				found = true
+				if d.StageRole == s.stage {
+					here = append(here, d)
+				}
 			}
 		}
-		if s.reach == upward {
-			if out := s.answer(here); out.Place != "" {
-				return out
-			}
-			continue
-		}
-		if gap.images[dir] {
-			return Statement{}
-		}
-		if len(here) > 0 {
-			return s.answer(slices.DeleteFunc(here, func(d model.RuntimeDeclaration) bool { return d.StageRole != s.stage }))
+		if out := s.answer(here); out.Place != "" || s.reach == nearest && found {
+			return out
 		}
 	}
 	return Statement{}
 }
 
+// unread reports whether a file of this question was not read, in the directory or, for a question that
+// asks everywhere, in any. A limit without a name can stand for each file that the search has to find. A
+// version file has a fixed place, and Audit looks there itself.
+func (s statedSource) unread(limits []string, dir string) bool {
+	return slices.ContainsFunc(limits, func(limit string) bool {
+		if limit == limitDiscovery || limit == limitDeclarations {
+			return s.reach != upward && len(s.files) > 0
+		}
+		file, named := strings.CutPrefix(limit, limitUnreadable)
+		return named && slices.Contains(s.files, cmp.Or(platform.FileKind(file), path.Base(file))) &&
+			(s.reach == everywhere || path.Dir(file) == dir)
+	})
+}
+
 // answer gives the version that the declarations name together. They have to name one line. The only
-// release among them counts, else the line. Of a version file with several lines the first one counts,
-// as version managers read it.
+// release among them counts, else the line. An image or a setup step that names no version can use any, so
+// there every one has to name it. Of a version file with several lines the first one counts, as version
+// managers read it.
 func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
 	out := Statement{Place: s.place}
 	var line string
@@ -180,7 +209,7 @@ func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
 		files[d.File] = true
 		version, exact := namedVersion(d)
 		if version == "" {
-			if s.reach == everywhere {
+			if s.reach != upward {
 				return Statement{}
 			}
 			continue
@@ -260,29 +289,7 @@ func others(order []statedSource, asked [][]model.RuntimeDeclaration, chosen Sta
 	return out
 }
 
-// gaps is what the audit did not read. A version there can be another one than the version that was read.
-type gaps struct {
-	any      bool // files or declarations that no limit names
-	workflow bool
-	images   map[string]bool // directories with an unread Dockerfile or Compose file
-}
-
-func gapsOf(limits []string) gaps {
-	out := gaps{images: map[string]bool{}}
-	for _, limit := range limits {
-		if limit == limitDiscovery || limit == limitDeclarations {
-			out.any = true
-		}
-		file, unread := strings.CutPrefix(limit, limitUnreadable)
-		if !unread {
-			continue
-		}
-		switch platform.FileKind(file) {
-		case "dockerfile", "compose":
-			out.images[path.Dir(file)] = true
-		case "github_actions":
-			out.workflow = true
-		}
-	}
-	return out
+// hasOrder reports whether the version of a runtime is looked for.
+func hasOrder(runtime string) bool {
+	return slices.ContainsFunc(statedOrder, func(s statedSource) bool { return s.runtime == runtime })
 }

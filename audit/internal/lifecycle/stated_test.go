@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -38,11 +39,14 @@ func capturedAt(t *testing.T, root string, observed []model.RuntimeObservation, 
 	raw, err := Discover(Input{Projects: projects, Images: images, Steps: sites.Steps, Aliases: sites.Aliases, Bases: sites.Bases,
 		PlatformLimits: limits, NotRead: sites.NotRead, Observed: observed, Schedule: harness(t), AssessedAt: assessed, CapturedBy: "run",
 		Files: func(rel string) ([]byte, error) {
-			data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
-			if os.IsNotExist(err) {
+			name := filepath.Join(root, filepath.FromSlash(rel))
+			switch info, err := os.Lstat(name); {
+			case os.IsNotExist(err):
 				return nil, fs.ErrNotExist
+			case err != nil || !info.Mode().IsRegular() || info.Size() > 1<<20:
+				return nil, fs.ErrInvalid
 			}
-			return data, err
+			return os.ReadFile(name)
 		}})
 	if err != nil {
 		t.Fatal(err)
@@ -197,6 +201,10 @@ func TestStatedImages(t *testing.T) {
 		{"a default of ARG", "node", ".", map[string]string{"Dockerfile": "ARG V=18\nFROM node:$V\n"}, "image_runs 18 line Dockerfile", []string{}},
 		{"a default inside the variable", "node", ".", map[string]string{"Dockerfile": "FROM node:${V:-18.5.0}-slim\n"}, "image_runs 18.5.0 exact Dockerfile", []string{}},
 		{"ARG without a default", "node", ".", map[string]string{"Dockerfile": "ARG V\nFROM node:$V\n"}, "", nil},
+		{"a variable without a value beside an image with a version", "node", ".", map[string]string{"Dockerfile": "ARG V\nFROM node:$V\n", "Dockerfile.dev": "FROM node:22\n"}, "", nil},
+		{"latest beside an image with a version, Compose", "php", ".", map[string]string{"compose.yml": "services:\n  a:\n    image: php:8.4-fpm\n  b:\n    image: php:latest\n"}, "", nil},
+		{"a major beside an image with a version, two build stages", "python", ".", map[string]string{"Dockerfile": "FROM python:3 AS tools\nFROM python:3.12 AS build\nFROM nginx\n"}, "", nil},
+		{"a variable in the build stage does not touch the stage that runs", "node", ".", map[string]string{"Dockerfile": "ARG V\nFROM node:$V AS build\nFROM node:22\n"}, "image_runs 22 line Dockerfile", []string{"image_builds node:$V Dockerfile"}},
 		{"ARG after FROM is for the stage only", "node", ".", map[string]string{"Dockerfile": "FROM nginx AS a\nARG V=18\nFROM node:$V\n"}, "", nil},
 		{"a digest beside a tag", "node", ".", map[string]string{"Dockerfile": "FROM node:18" + digest + "\n"}, "image_runs 18 line Dockerfile", []string{}},
 		{"an exact tag with a digest", "python", ".", map[string]string{"Dockerfile": "FROM python:3.9.10-slim" + digest + "\n"}, "image_runs 3.9.10 exact Dockerfile", []string{}},
@@ -542,5 +550,201 @@ func TestResolvesToIsChecked(t *testing.T) {
 	plain.Declarations[0].ResolvesTo = "24.1.0"
 	if Validate(plain, plain.Projects, harness(t)) == nil {
 		t.Error("a version file that stands for something is accepted")
+	}
+}
+
+// TestStatedSetupSteps: a setup step that names no single version, or that can be missing from what was
+// read, leaves CI without an answer. A step of another runtime does not matter.
+func TestStatedSetupSteps(t *testing.T) {
+	const ci, lint = ".github/workflows/ci.yml", ".github/workflows/lint.yml"
+	type versions struct{ action, a, b, c, other string }
+	for runtime, v := range map[string]versions{
+		"node":   {"actions/setup-node@v4", "20", "22", "24.1.0", "python"},
+		"php":    {"shivammathur/setup-php@v2", "8.2", "8.3", "8.4.1", "node"},
+		"python": {"actions/setup-python@v5", "3.9", "3.10", "3.12.1", "php"},
+	} {
+		step := "      - uses: " + v.action + "\n"
+		with := func(value string) string {
+			return step + "        with:\n          " + runtime + "-version: " + value + "\n"
+		}
+		job := func(steps string) string { return "jobs:\n  test:\n    steps:\n" + steps }
+		list := func(values ...string) string { return "|\n            " + strings.Join(values, "\n            ") }
+		none := []string{"ci  " + ci}
+		for _, tc := range []struct {
+			name, workflow, want string
+			beside               []string // without the good workflow
+			gap                  bool     // the workflow is named as not read in full
+		}{
+			{"one version in a block", job(with(list(v.b))), "ci " + v.b + " line " + ci, nil, false},
+			{"two lines", job(with(list(v.a, v.b))), "", []string{"ci " + v.a + " " + v.b + " " + ci}, false},
+			{"three lines, one of them exact", job(with(list(v.a, v.b, v.c))), "", []string{"ci " + v.a + " " + v.b + " " + v.c + " " + ci}, false},
+			{"a list", job(with("[" + v.a + ", " + v.b + "]")), "", none, false},
+			{"a range with a space", job(with("'>=" + v.a + " <" + v.b + "'")), "", []string{"ci >=" + v.a + " <" + v.b + " " + ci}, false},
+			{"no input", job(step), "", none, false},
+			{"another input", job(step + "        with:\n          cache: x\n"), "", none, false},
+			{"no value", job(with("")), "", none, false},
+			{"an alias as the value", "env:\n  V: &v " + v.a + "\n" + job(with("*v")), "", none, true},
+			{"an alias as the inputs", "env: &w {" + runtime + "-version: " + v.a + "}\n" + job(step+"        with: *w\n"), "", none, true},
+			{"merged inputs", "env: &w {" + runtime + "-version: " + v.a + "}\n" + job(step+"        with:\n          <<: *w\n"), "", none, true},
+			{"an alias as the action", "env:\n  U: &u " + v.action + "\n" + job("      - uses: *u\n        with: {"+runtime+"-version: "+v.a+"}\n"), "", nil, true},
+			{"an alias as the steps", "x: &s\n  - uses: " + v.action + "\n    with: {" + runtime + "-version: " + v.a + "}\njobs:\n  test:\n    steps: *s\n", "", nil, true},
+			{"an alias as a step", "x: &s\n  uses: " + v.action + "\n  with: {" + runtime + "-version: " + v.a + "}\n" + job("      - *s\n"), "", nil, true},
+			{"an alias as a job", "x: &j\n  steps:\n    - uses: " + v.action + "\njobs:\n  test: *j\n", "", nil, true},
+			{"an alias as the image of a job", "x: &i " + runtime + ":" + v.a + "\njobs:\n  test:\n    container: *i\n    steps: []\n", "", nil, true},
+			{"an alias that adds to a matrix", "x: &m [{v: '" + v.a + "'}]\njobs:\n  test:\n    strategy:\n      matrix:\n        v: ['" + v.b + "']\n        include: *m\n    steps:\n" + with("${{ matrix.v }}"), "", []string{"ci " + v.b + " " + ci}, true},
+			{"an alias outside of the jobs", "on:\n  push: {paths: &p [src]}\n  pull_request: {paths: *p}\n" + job(with(v.b)), "ci " + v.b + " line " + ci, nil, false},
+			{"a step of another runtime", job(with(v.b) + "      - uses: " + map[string]string{"node": "actions/setup-node@v4", "php": "shivammathur/setup-php@v2", "python": "actions/setup-python@v5"}[v.other] + "\n"), "ci " + v.b + " line " + ci, nil, false},
+		} {
+			t.Run(runtime+", "+tc.name, func(t *testing.T) {
+				project := model.Project{Dir: ".", Ecosystem: ecosystemOf[runtime]}
+				raw := captured(t, map[string]string{ci: tc.workflow, lint: workflow(runtime, v.b)}, nil, project)
+				got := ask(raw, ".", runtime, "1.0.0")
+				want, beside := tc.want, []string{"ci " + v.b + " " + lint}
+				if want == "" {
+					want = "floor 1.0.0 floor"
+					beside = append(slices.Clone(tc.beside), beside...)
+				} else {
+					beside = []string{}
+				}
+				if said(got) != want || !slices.Equal(listed(got), beside) {
+					t.Errorf("%q beside %q, want %q beside %q", said(got), listed(got), want, beside)
+				}
+				if gap := slices.Contains(raw.Limits, limitUnreadable+ci); gap != tc.gap {
+					t.Errorf("the limits are %q", raw.Limits)
+				}
+				// A declaration names no line that the file does not state.
+				for _, d := range raw.Declarations {
+					for _, line := range d.Normalized {
+						if !strings.Contains(tc.workflow+workflow(runtime, v.b), line) {
+							t.Errorf("%q names the line %s", d.Declaration, line)
+						}
+					}
+				}
+			})
+		}
+	}
+	// Java has no order. Its steps have the rows that name something, as before.
+	raw, _ := captureJava(t, "maven", assessed, map[string]string{ci: "jobs:\n  a:\n    steps:\n      - uses: actions/setup-java@v5\n      - uses: actions/setup-java@v5\n        with: {java-version: [17, 21]}\n" +
+		"      - uses: actions/setup-java@v5\n        with:\n          java-version: |\n            17\n            21\n"})
+	steps := []string{}
+	for _, d := range raw.Declarations {
+		if d.Source == "setup_java" {
+			steps = append(steps, d.Field+" "+d.Declaration+" "+d.Kind)
+		}
+	}
+	if !slices.Equal(steps, []string{"with.java-version 17 21 unsupported_syntax"}) {
+		t.Errorf("the steps of Java: %q", steps)
+	}
+}
+
+// TestStatedGapClosesTheOrder: what was not read closes its place and each later one, for every language and
+// place. The floor and a measured release are asked after it. A place before it keeps its version.
+func TestStatedGapClosesTheOrder(t *testing.T) {
+	const ci, unsafe = ".github/workflows/ci.yml", ".github/workflows/ci:test.yml"
+	type files struct{ version, pin, image, line string }
+	for runtime, v := range map[string]files{
+		"node":   {".nvmrc", "18.19.0", "node:24", "22"},
+		"php":    {".php-version", "8.1.2", "php:8.4-fpm", "8.3"},
+		"python": {".python-version", "3.9.1", "python:3.13", "3.12"},
+	} {
+		stranger := map[string]string{"node": ".php-version", "php": ".python-version", "python": ".nvmrc"}[runtime]
+		tag := strings.TrimSuffix(v.image[strings.Index(v.image, ":")+1:], "-fpm")
+		image := func(file string) string { return "image_runs " + tag + " line " + file }
+		for _, tc := range []struct {
+			name  string
+			tree  map[string]string
+			links []string
+			want  string // "" is the floor
+			limit string
+		}{
+			{"nothing is missing", map[string]string{"app/Dockerfile": "FROM " + v.image, ci: workflow(runtime, v.line)}, nil, image("app/Dockerfile"), ""},
+			{"its version file is a link", map[string]string{"app/Dockerfile": "FROM " + v.image, ci: workflow(runtime, v.line)}, []string{"app/" + v.version}, "", limitUnreadable + "app/" + v.version},
+			{"the version file above it is a link", map[string]string{"app/Dockerfile": "FROM " + v.image}, []string{v.version}, "", limitUnreadable + v.version},
+			{"its version file is too large", map[string]string{"app/Dockerfile": "FROM " + v.image, "app/" + v.version: v.pin + "\n" + strings.Repeat("#\n", 1<<20)}, nil, "", limitUnreadable + "app/" + v.version},
+			{"its own version file before a link above", map[string]string{"app/" + v.version: v.pin}, []string{v.version}, "pin " + v.pin + " exact app/" + v.version, ""},
+			{"the version file of another runtime is a link", map[string]string{"app/Dockerfile": "FROM " + v.image}, []string{"app/" + stranger}, image("app/Dockerfile"), ""},
+			{"an image file is a link, and CI has a version", map[string]string{ci: workflow(runtime, v.line)}, []string{"app/Dockerfile"}, "", limitUnreadable + "app/Dockerfile"},
+			{"an image file above is a link, its own has a version", map[string]string{"app/Dockerfile": "FROM " + v.image}, []string{"Dockerfile"}, image("app/Dockerfile"), limitUnreadable + "Dockerfile"},
+			{"an image file is a link, the version file is there", map[string]string{"app/" + v.version: v.pin}, []string{"app/Dockerfile"}, "pin " + v.pin + " exact app/" + v.version, limitUnreadable + "app/Dockerfile"},
+			{"a workflow is a link", map[string]string{ci: workflow(runtime, v.line)}, []string{".github/workflows/b.yml"}, "", limitUnreadable + ".github/workflows/b.yml"},
+			{"a workflow is a link, the image is there", map[string]string{"Dockerfile": "FROM " + v.image}, []string{ci}, image("Dockerfile"), limitUnreadable + ci},
+			{"a workflow with a name that cannot be saved", map[string]string{unsafe: workflow(runtime, v.line), ci: workflow(runtime, v.line)}, nil, "", limitDiscovery},
+			{"an image file with a name that cannot be saved", map[string]string{"Dockerfile.a:b": "FROM " + v.image, "Dockerfile": "FROM " + v.image}, nil, "", limitDiscovery},
+			{"an image file whose name has a line break", map[string]string{"Dockerfile.a\nb": "FROM " + v.image, "Dockerfile": "FROM " + v.image}, nil, "", limitDiscovery},
+			{"a version file beside such a name", map[string]string{"Dockerfile.a:b": "FROM " + v.image, v.version: v.pin}, nil, "pin " + v.pin + " exact " + v.version, limitDiscovery},
+			{"another file with such a name", map[string]string{"a:b.yml": "a: 1", "Dockerfile": "FROM " + v.image}, nil, image("Dockerfile"), ""},
+			{"a service is an alias", map[string]string{"compose.yml": "x: &x {image: '" + v.image + "'}\nservices:\n  a: *x\n  b:\n    image: " + v.image + "\n"}, nil, "", limitUnreadable + "compose.yml"},
+			{"a service can get an image from a merge key", map[string]string{"compose.yml": "x: &x {image: '" + v.image + "'}\nservices:\n  a: {<<: *x}\n  b:\n    image: " + v.image + "\n"}, nil, "", limitUnreadable + "compose.yml"},
+			{"an image is an alias", map[string]string{"compose.yml": "x: &x " + v.image + "\nservices:\n  a: {image: *x}\n  b:\n    image: " + v.image + "\n"}, nil, "", limitUnreadable + "compose.yml"},
+			{"an alias of a service that has its image", map[string]string{"compose.yml": "x: &x {A: b}\nservices:\n  a: {image: '" + v.image + "', environment: *x}\n"}, nil, image("compose.yml"), ""},
+		} {
+			t.Run(runtime+", "+tc.name, func(t *testing.T) {
+				root := t.TempDir()
+				write := func(name, content string) {
+					file := filepath.Join(root, filepath.FromSlash(name))
+					if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+				write("app/target.txt", v.pin+"\n")
+				for name, content := range tc.tree {
+					write(name, content)
+				}
+				for _, name := range tc.links {
+					link := filepath.Join(root, filepath.FromSlash(name))
+					if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Symlink(filepath.Join(root, "app", "target.txt"), link); err != nil {
+						t.Fatal(err)
+					}
+				}
+				project := model.Project{Dir: "app", Ecosystem: ecosystemOf[runtime]}
+				observed := []model.RuntimeObservation{{Project: "app", Environment: "production", Runtime: runtime, Version: v.pin, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
+				raw := capturedAt(t, root, observed, project)
+				floor, measured := cmp.Or(tc.want, "floor 1.0.0 floor"), cmp.Or(tc.want, "measured "+v.pin+" exact")
+				if got := said(ask(raw, "app", runtime, "1.0.0")); got != floor {
+					t.Errorf("%q, want %q", got, floor)
+				}
+				if got := said(ask(raw, "app", runtime, "")); got != measured {
+					t.Errorf("without a floor %q, want %q", got, measured)
+				}
+				if want := []string{tc.limit}; tc.limit != "" && !slices.Equal(raw.Limits, want) || tc.limit == "" && len(raw.Limits) != 0 {
+					t.Errorf("the limits are %q, want %q", raw.Limits, tc.limit)
+				}
+			})
+		}
+	}
+}
+
+// TestStatedGapInAManifestOrLock: composer.json and Pipfile.lock alone can name the version. Every other lock
+// repeats what a manifest says, so a large one takes no answer away.
+func TestStatedGapInAManifestOrLock(t *testing.T) {
+	big := strings.Repeat("#\n", 1<<20)
+	for _, tc := range []struct{ name, runtime, file, content, want string }{
+		{"composer.json", "php", "composer.json", `{"require":[],"config":{"platform":{"php":"8.1.2"}}}`, ""},
+		{"composer.lock", "php", "composer.lock", big, "image_runs 8.4 line Dockerfile"},
+		{"Pipfile.lock", "python", "Pipfile.lock", big, ""},
+		{"uv.lock", "python", "uv.lock", big, "image_runs 3.13 line Dockerfile"},
+	} {
+		image := map[string]string{"php": "FROM php:8.4\n", "python": "FROM python:3.13\n"}[tc.runtime]
+		raw := captured(t, map[string]string{tc.file: tc.content, "Dockerfile": image}, nil, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]})
+		if got := said(ask(raw, ".", tc.runtime, "")); got != tc.want || !slices.Contains(raw.Limits, limitUnreadable+tc.file) {
+			t.Errorf("%s: %q, want %q, with the limits %q", tc.name, got, tc.want, raw.Limits)
+		}
+	}
+	// The platform value of Composer was read, so a version file after it takes nothing away.
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "composer.json"), []byte(`{"config":{"platform":{"php":"8.1.2"}}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("composer.json", filepath.Join(root, ".php-version")); err != nil {
+		t.Fatal(err)
+	}
+	if got := said(ask(capturedAt(t, root, nil, model.Project{Dir: ".", Ecosystem: "php"}), ".", "php", "")); got != "pin 8.1.2 exact composer.json" {
+		t.Errorf("the platform value beside a link: %q", got)
 	}
 }

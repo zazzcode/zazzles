@@ -237,6 +237,154 @@ func TestUnreadImageFileInARun(t *testing.T) {
 	replaysExactly(t, out)
 }
 
+// What was not read, and a setup step that names no single version, take the answer from their place and from
+// each later one. The run shows it, plans on the floor and replays to its own bytes.
+func TestUnreadPlaceInARun(t *testing.T) {
+	const ci, lint = ".github/workflows/ci.yml", ".github/workflows/lint.yml"
+	type edit struct {
+		files map[string]string
+		links []string
+	}
+	apply := func(e edit) func(string) {
+		return func(target string) {
+			withFiles(t, e.files)(target)
+			for _, name := range e.links {
+				put(t, filepath.Join(target, "config", "version.txt"), []byte("1.2.3\n"))
+				if err := os.Symlink(filepath.Join("config", "version.txt"), filepath.Join(target, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	node := func(t *testing.T, e edit) string { return nodeFixtureRun(t, "node-ordering", apply(e)) }
+	php := func(t *testing.T, e edit) string {
+		return phpFixtureRun(t, "php-conflict", func(target string) {
+			withPHPFloor(t, "^8.1")(target)
+			apply(e)(target)
+		})
+	}
+	python := func(t *testing.T, e edit) string {
+		return pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), apply(e))
+	}
+	steps := func(action, inputs string) string {
+		return "jobs:\n  test:\n    steps:\n      - uses: " + action + "\n" + inputs
+	}
+	unread := "runtime_declaration_unreadable:"
+	for _, tc := range []struct {
+		name            string
+		run             func(*testing.T, edit) string
+		edit            edit
+		current, source string
+		beside          facts.RuntimeStatement // shown beside the floor
+		limit           string
+	}{
+		{"python, two versions in one step", python, edit{files: map[string]string{".python-version": "",
+			ci: steps("actions/setup-python@v5", "        with:\n          python-version: |\n            3.9\n            3.10\n")}},
+			"3.9", "requires-python", facts.RuntimeStatement{File: ci, Text: "3.9 3.10", Place: "ci"}, ""},
+		{"node, three versions in one step", node, edit{files: map[string]string{".nvmrc": "",
+			ci: steps("actions/setup-node@v4", "        with:\n          node-version: |\n            20\n            22\n            24\n")}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: ci, Text: "20 22 24", Place: "ci"}, ""},
+		{"node, a step without a version", node, edit{files: map[string]string{".nvmrc": "", ci: steps("actions/setup-node@v4", "      - run: npm test\n"),
+			lint: steps("actions/setup-node@v4", "        with:\n          node-version: 24\n")}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: ci, Place: "ci"}, ""},
+		{"node, an alias as the version", node, edit{files: map[string]string{".nvmrc": "", ci: "env:\n  V: &v 18\n" + steps("actions/setup-node@v4", "        with:\n          node-version: *v\n"),
+			lint: steps("actions/setup-node@v4", "        with:\n          node-version: 24\n")}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: ci, Place: "ci"}, unread + ci},
+		{"php, an alias as the steps", php, edit{files: map[string]string{ci: "x: &s\n  - uses: shivammathur/setup-php@v2\n    with: {php-version: '8.2'}\njobs:\n  test:\n    steps: *s\n",
+			lint: steps("shivammathur/setup-php@v2", "        with:\n          php-version: '8.4'\n")}},
+			"8.1.0", "require", facts.RuntimeStatement{File: lint, Text: "8.4", Place: "ci"}, unread + ci},
+		{"node, a version file that is a link", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "FROM node:24\n"}, links: []string{".nvmrc"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image_runs"}, unread + ".nvmrc"},
+		{"node, a link beside a version file", node, edit{files: map[string]string{".nvmrc": "", ".node-version": "24.1.0\n"}, links: []string{".nvmrc"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: ".node-version", Text: "24.1.0", Place: "pin"}, unread + ".nvmrc"},
+		{"php, a version file that is a link", php, edit{files: map[string]string{"Dockerfile": "FROM php:8.4-fpm\n"}, links: []string{".php-version"}},
+			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile", Text: "php:8.4-fpm", Place: "image_runs"}, unread + ".php-version"},
+		{"python, a version file that is a link", python, edit{files: map[string]string{".python-version": "", "Dockerfile": "FROM python:3.13\n"}, links: []string{".python-version"}},
+			"3.9", "requires-python", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13", Place: "image_runs"}, unread + ".python-version"},
+		{"node, a workflow whose name cannot be saved", node, edit{files: map[string]string{".nvmrc": "", ".github/workflows/ci:test.yml": steps("actions/setup-node@v4", "        with:\n          node-version: 18\n"),
+			lint: steps("actions/setup-node@v4", "        with:\n          node-version: 24\n")}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: lint, Text: "24", Place: "ci"}, "runtime_discovery_limit"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := tc.run(t, tc.edit)
+			rt := baselineOf(t, out)
+			if rt.Current != tc.current || rt.CurrentBasis != "floor" || rt.CurrentSource != tc.source || rt.CurrentStatus != "eol" {
+				t.Errorf("%s %s from %s, %s", rt.Current, rt.CurrentBasis, rt.CurrentSource, rt.CurrentStatus)
+			}
+			if rt.StatedBy == nil || rt.StatedBy.Place != "floor" || !slices.Contains(rt.StatedBy.Others, tc.beside) {
+				t.Errorf("stated by %+v, want %+v beside it", rt.StatedBy, tc.beside)
+			}
+			if run := string(get(t, filepath.Join(out, "raw", "run.json"))); tc.limit != "" && !strings.Contains(run, `"`+tc.limit+`"`) {
+				t.Errorf("the run does not have the limit %s", tc.limit)
+			}
+			replaysExactly(t, out)
+		})
+	}
+}
+
+// Two version files that name different lines state nothing, also when only one of them names a release.
+func TestVersionFilesThatDisagree(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		files                  map[string]string
+		current, basis, source string
+	}{
+		{"a release and a line", map[string]string{".nvmrc": "22.1.0\n", ".node-version": "24\n"}, "18.0.0", "floor", "engines"},
+		{"a line and a release", map[string]string{".nvmrc": "24\n", ".node-version": "22.1.0\n"}, "18.0.0", "floor", "engines"},
+		{"an image after them", map[string]string{".nvmrc": "22.1.0\n", ".node-version": "24\n", "Dockerfile": "FROM node:20\n"}, "20", "line", "Dockerfile"},
+		{"a release and its line", map[string]string{".nvmrc": "22.1.0\n", ".node-version": "22\n"}, "22.1.0", "exact", "pin"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := nodeFixtureRun(t, "node-ordering", withFiles(t, tc.files))
+			if rt := baselineOf(t, out); rt.Current != tc.current || rt.CurrentBasis != tc.basis || rt.CurrentSource != tc.source {
+				t.Errorf("%s %s from %s", rt.Current, rt.CurrentBasis, rt.CurrentSource)
+			}
+			replaysExactly(t, out)
+		})
+	}
+}
+
+// Without a floor, nothing is left of a version file that stands beside one that was not read.
+func TestUnreadVersionFileWithoutAFloor(t *testing.T) {
+	out := nodeFixtureRun(t, "node-ordering", func(target string) {
+		withoutNodeEngines(t)(target)
+		withFiles(t, map[string]string{".nvmrc": "", ".node-version": "24.1.0\n"})(target)
+		if err := os.Symlink(".node-version", filepath.Join(target, ".nvmrc")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if rt := baselineOf(t, out); rt.Current != "" || rt.CurrentBasis != "unbound" || rt.StatedBy != nil {
+		t.Errorf("%s %s, stated by %+v", rt.Current, rt.CurrentBasis, rt.StatedBy)
+	}
+	replaysExactly(t, out)
+}
+
+// Composer's packages are recommended for the PHP that the project uses, not for the lowest that it allows:
+// the fixed release needs ^8.2.
+func TestRecommendationsOnTheStatedPHP(t *testing.T) {
+	out := phpFixtureRun(t, "php-conflict", func(target string) {
+		withPHPFloor(t, "^8.1")(target)
+		put(t, filepath.Join(target, "Dockerfile"), []byte("FROM php:8.4-fpm\n"))
+	})
+	c := readRecommendationCompanion(t, out).Candidates[0]
+	if !slices.ContainsFunc(*c.Recommendations, func(r facts.Recommendation) bool {
+		return r.Controller.Name == "zz/fixable" && r.Status == "candidate-found"
+	}) {
+		t.Errorf("no recommendation for zz/fixable: %+v", *c.Recommendations)
+	}
+	if !slices.ContainsFunc(c.Plan.Actions, func(a facts.PlanAction) bool { return a.Package == "zz/fixable" && a.Target == "1.1.0" }) {
+		t.Errorf("the plan does not raise zz/fixable: %+v", c.Plan.Actions)
+	}
+}
+
+// The report names the file as it is.
+func TestReportNamesTheFile(t *testing.T) {
+	out := nodeFixtureRun(t, "node-ordering", withFiles(t, map[string]string{".nvmrc": "", "Dockerfile.my_app": "FROM node:24\n"}))
+	if text := string(get(t, filepath.Join(out, "report.html"))); !strings.Contains(text, "source Dockerfile.my_app") {
+		t.Error("the report does not name Dockerfile.my_app")
+	}
+}
+
 // The warning about a Python floor speaks of what the project declares. An image is no declared floor.
 func TestImageIsNoPythonFloor(t *testing.T) {
 	base := pythonFixtureRegistry(t, "python-eol-plan", nil)

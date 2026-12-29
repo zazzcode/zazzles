@@ -31,7 +31,7 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 | Java | `gradle_toolchain`, `gradle_compatibility` | Literals in the project's `build.gradle` or `build.gradle.kts`, in [the places that Audit reads](#the-java-line): the `languageVersion` of the toolchain, `sourceCompatibility`, `targetCompatibility` | `project` |
 | Java | `java_version_file`, `sdkmanrc`, `tool_versions` | `.java-version`, `java=` in `.sdkmanrc`, `java` in `.tool-versions` | `local` |
 | Java | `azure_task` | `jdkVersionOption` of a Maven or Gradle task in an `azure-pipelines*.yml` file | `ci` |
-| All | `setup_node`, `setup_python`, `setup_php`, `setup_java` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input | `ci` |
+| All | `setup_node`, `setup_python`, `setup_php`, `setup_java` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input. Several versions, or none, name no line | `ci` |
 | All | `container_stage` | A `node`, `python` or `php` image in a Dockerfile stage, Compose service or workflow container | `build`, `runtime`, `ci` |
 | All | `runtime_evidence` | A `--runtime-evidence` or `--php-runtime-evidence` record | `observed:<environment>` |
 
@@ -72,9 +72,13 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   governing line, never below the project row's lowest line.
 - **Coverage limits.** `deployment_unobserved` marks a project without a `runtime` or
   `observed:*` row. `runtime_declaration_unreadable:<file>` also names a Dockerfile, a Compose file or a GitHub workflow that is too
-  large, is a link or cannot be read in full. After 100 such names the limit is `runtime_discovery_limit`, as when
-  the search for files stopped early. `runtime_declaration_cap` stops at 2,000 declarations, and
+  large, is a link or cannot be read in full, for example because of
+  [a YAML alias](runtime.md#the-runtime-of-a-project). After 100 such names, and for a file whose name cannot be saved, the limit is
+  `runtime_discovery_limit`, as when the search for files stopped early. `runtime_declaration_cap` stops at 2,000 declarations, and
   `runtime_project_excluded:<dir>` names a project `--ecosystems` excluded.
+- **Setup steps.** Several versions in one step, one on each line, stay apart with a space: `3.9 3.10`. That is no
+  single version, so the kind is `unsupported_syntax`. For Node, PHP and Python a step without a version that Audit can read has a
+  row too, with an empty text and the field `uses`. Its version is not known.
 - **Measured releases.** `--runtime-evidence FILE` (repeatable, at most 100 files of 32 KiB)
   records one measured release:
   ``{"schema": "zazzles.audit.runtime-observation/v1", "project": "services/api", "environment": "production", "runtime": "python", "version": "3.11.9"}``.

@@ -56,6 +56,12 @@ func yamlText(node *yaml.Node) string {
 	return ""
 }
 
+// hasAlias reports whether a YAML alias stands anywhere in the node. A merge key names one too. What
+// it stands for is not followed.
+func hasAlias(node *yaml.Node) bool {
+	return node != nil && (node.Kind == yaml.AliasNode || slices.ContainsFunc(node.Content, hasAlias))
+}
+
 func (d *discovery) readConfiguration(file, kind string, data []byte) {
 	if kind == "package_script" && !json.Valid(data) {
 		d.limits = append(d.limits, "platform_declaration_unreadable")
@@ -108,22 +114,29 @@ func (d *discovery) readCompose(file string, root *yaml.Node) {
 		// Compose v1 defined service mappings at the top level.
 		services = root
 	}
-	if services.Kind == yaml.AliasNode {
+	unresolved := func() {
 		d.limits = append(d.limits, "platform_yaml_alias_unresolved")
+		d.notRead(file, "compose")
+	}
+	if services.Kind == yaml.AliasNode {
+		unresolved()
 		return
 	}
 	environment := composeEnvironment(file)
 	for _, service := range yamlEntries(services) {
 		if service.value.Kind == yaml.AliasNode {
-			d.limits = append(d.limits, "platform_yaml_alias_unresolved")
+			unresolved()
 			continue
 		}
 		node := yamlValue(service.value, "image")
 		if node == nil {
 			if yamlValue(service.value, "<<") != nil {
-				d.limits = append(d.limits, "platform_yaml_alias_unresolved")
+				unresolved()
 			}
 			continue
+		}
+		if hasAlias(node) {
+			d.notRead(file, "compose")
 		}
 		site := imageSite{file: file, source: "compose", name: safeLabel(service.key), environment: environment, role: "service", line: node.Line, column: node.Column}
 		d.readImageScalar(site, node, yamlText(yamlValue(service.value, "platform")), true)
@@ -180,7 +193,11 @@ func (d *discovery) readImageScalar(site imageSite, node *yaml.Node, platform st
 }
 
 func (d *discovery) readWorkflow(file string, root *yaml.Node) {
-	for _, job := range yamlEntries(yamlValue(root, "jobs")) {
+	jobs := yamlValue(root, "jobs")
+	if hasAlias(jobs) {
+		d.notRead(file, "github_actions")
+	}
+	for _, job := range yamlEntries(jobs) {
 		container := yamlValue(job.value, "container")
 		if container != nil {
 			d.readWorkflowImage(file, safeLabel(job.key), "job", container)
@@ -220,7 +237,8 @@ var setupActions = map[string]string{"actions/setup-node": "node", "actions/setu
 var matrixExpression = regexp.MustCompile(`^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$`)
 
 // readSetupSteps records each setup step's version input, or its version-file input, and the
-// finite matrix list a version expression names. Values stay text; nothing is evaluated.
+// finite matrix list a version expression names. Values stay text; nothing is evaluated. A step
+// without such an input is recorded without one.
 func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
 	steps := yamlValue(node, "steps")
 	if job == "" || steps == nil || steps.Kind != yaml.SequenceNode {
@@ -234,22 +252,20 @@ func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
 			continue
 		}
 		with := yamlValue(step, "with")
+		site := RuntimeStep{File: file, Job: job, Runtime: runtime, Line: step.Line}
 		for _, input := range []string{runtime + "-version", runtime + "-version-file"} {
 			value := yamlValue(with, input)
 			if value == nil || value.Kind != yaml.ScalarNode {
 				continue
 			}
-			site := RuntimeStep{File: file, Job: job, Runtime: runtime, Input: input, Value: value.Value, Line: value.Line}
-			if runtime == "java" {
-				// setup-java takes several versions, one on each line. They stay apart in the text.
-				site.Value = strings.Join(strings.Fields(value.Value), " ")
-			}
+			// A step can name several versions, one on each line. They stay apart in the text.
+			site.Input, site.Value, site.Line = input, strings.Join(strings.Fields(value.Value), " "), value.Line
 			if key := matrixExpression.FindStringSubmatch(strings.TrimSpace(value.Value)); key != nil {
 				site.Matrix, site.Include = matrixValues(matrix, key[1])
 			}
-			d.sites.Steps = append(d.sites.Steps, site)
 			break
 		}
+		d.sites.Steps = append(d.sites.Steps, site)
 	}
 }
 

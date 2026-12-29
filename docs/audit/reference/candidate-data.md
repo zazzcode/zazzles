@@ -96,7 +96,7 @@ onward and checks every target against every published advisory:
 | Field | Meaning |
 |---|---|
 | `file` | The file, relative to the target. Absent for a measured release |
-| `text` | The declared text. For `FROM base` it is the image of the stage `base`, and for a matrix with one version it is that version |
+| `text` | The declared text. For `FROM base` it is the image of the stage `base`, and for a matrix with one version it is that version. Empty for a setup step without a version that Audit can read |
 | `place` | `pin`, `image_runs`, `image_builds`, `ci`, `floor` or `measured` |
 | `others` | The project's other declarations that name another line, or no single one, each with `file`, `text` and `place`. At most 10 |
 | `others_more` | How many more there are |

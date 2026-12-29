@@ -82,7 +82,7 @@ type Input struct {
 	Markers        map[int]*model.PythonMarkers
 	JavaLevels     map[int][]maven.JavaLevel // of a Maven project's POM files, by project index
 	Unreadable     []string                  // pipeline files the platform walk could not read
-	NotRead        []string                  // image files and workflows the platform walk could not read
+	NotRead        []string                  // image files and workflows not read in full, "" for one without a name
 	Files          func(rel string) ([]byte, error)
 	Schedule       *freshness.Snapshot
 	AssessedAt     time.Time
@@ -183,21 +183,22 @@ func Discover(in Input) (Raw, error) {
 	return raw, nil
 }
 
-// notRead names the image files and workflows that the platform walk could not read, when there is a
-// project whose version they could state.
+// notRead names the image files and workflows that the platform walk did not read in full, when there is
+// a project whose version they could state.
 func (c *collector) notRead(projects []Project) {
 	if !slices.ContainsFunc(projects, func(p Project) bool {
-		runtime := model.RuntimeOfEcosystem(p.Ecosystem)
-		return slices.ContainsFunc(statedOrder, func(s statedSource) bool { return s.runtime == runtime })
+		return hasOrder(model.RuntimeOfEcosystem(p.Ecosystem))
 	}) {
 		return
 	}
-	for i, file := range c.in.NotRead {
-		if i == notReadCap {
+	named := 0
+	for _, file := range slices.Compact(slices.Clone(c.in.NotRead)) {
+		if file == "" || named == notReadCap {
 			c.limits = append(c.limits, limitDiscovery)
-			return
+			continue
 		}
 		c.limits = append(c.limits, limitUnreadable+file)
+		named++
 	}
 }
 

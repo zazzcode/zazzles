@@ -276,7 +276,7 @@ derives the findings with this build's rules.
 
 `validate` builds [`remediation-plan.json`](reference/records.md#remediation-plan) again from the
 folder's files and compares the bytes. With exit 0, no line means that the record is proven or
-absent. With exit 3, read which file failed: when another file fails, such as `dependencies.jsonl`,
+absent. It does not check the [page](guides/remediation-plan.md) drawn from the record. With exit 3, read which file failed: when another file fails, such as `dependencies.jsonl`,
 `validate` can stop before the record and print nothing about it. The record is then not checked.
 
 A line about the record starts with `"file":"remediation-plan.json"`, the schema and
@@ -313,8 +313,8 @@ To repair it, run `audit report --out <run folder>`. It changes the folder, so c
 you must keep the original. `report` writes the record new, except in these cases:
 
 - The name belongs to a symbolic link, a directory or anything else that is not a regular file. `report` refuses the folder and exits 3. Remove that entry first.
-- `raw/run.json` is missing, or a saved file that the record is made from fails its digest. `report` leaves the record and prints `plan: remediation-plan.json was not checked against the evidence: <reason>`. Without `raw/`, `validate` prints only `{"error":"missing","file":"raw/run.json"}` and exits 3.
-- The record cannot be built (`plan_not_rebuilt`). `report` removes it, prints `plan: not written: <reason>` and exits 3.
+- `raw/run.json` is missing, or a saved file that the record is made from fails its digest. `report` leaves the record and its page and prints `plan: remediation-plan.json was not checked against the evidence: <reason>`. Without `raw/`, `validate` prints only `{"error":"missing","file":"raw/run.json"}` and exits 3.
+- The record cannot be built (`plan_not_rebuilt`). `report` removes it and its page, prints `plan: not written: <reason>` and exits 3.
 
 `--format table` has fixed columns. It shows a record with a notice as `valid` and leaves the
 notice out, as it does for `evidence.json`. Use the default format to see a notice.

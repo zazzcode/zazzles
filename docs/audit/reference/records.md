@@ -127,8 +127,9 @@ repository in one file, with a part for each project. It stands at the top of th
 beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` write it. `enrich`
 on a folder without `raw/` writes none and removes an older one.
 
-No report page is drawn from it, and the remediation Agent does not read it yet. The reports are
-as before, so read the plan there:
+The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the
+plan as a page. The remediation Agent does not read either file yet. The reports are as before
+and show the plan too:
 
 | File | Whose plan it shows |
 |---|---|
@@ -136,15 +137,17 @@ as before, so read the plan there:
 | `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
-none. Then use `report.html` or the record. Both are made from the same saved data.
+none. Then use the page, `report.html` or the record. Both are made from the same saved data.
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record |
+| `algorithm` | The number of the rules that made the record. It is now 2 |
+| `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.facts_sha256` | The digest of what was taken from `findings.json` and `raw/run.json`. It shows other evidence when the `inputs` are unchanged |
 | `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
 | `source` | Where the steps come from: `rows` (the records of `dependencies.jsonl`), `plan_actions` (the saved plan in `remediation.json`), `planner` (a planner that gives steps itself; no command uses it yet) or `none` (no steps were made) |
+| `beside` | In a project: what the page shows beside the plan. Its fields are [below](#run-and-beside). No planning rule reads it |
 | `versions_state_lines` | Whether version numbers in this ecosystem say which releases are compatible. For Python it is `false` |
 | `option_a` | How Option A, the plan that stays inside today's version lines, was found: `derived` from the plan, `evaluated` on its own, or `not_stated`. Left out without a plan |
 | `written_by_both` | The values in files that both options write, each differently |
@@ -162,6 +165,36 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 {"dir":".","source":"none","no_plan":"pins_without_order"}
 {"dir":"frontend","source":"rows","no_plan":null}
 ```
+
+### Run and beside
+
+A record can have these two optional objects. When the saved data does not have a value, it is
+`null`.
+
+| Field of `run` | Contents |
+|---|---|
+| `assessed_at` | When the evidence for the recommendations was assessed. `null` when the run had none |
+| `audit_version` | The version of Audit that made the run. The build that wrote the record is `identity.build` |
+| `scope` | The scope of the run: `all`, `prod` or `dev` |
+| `sources` | The advisory sources, each with its `name` and the saved `statuses` |
+| `limits` | The limits of the run, in Audit's words |
+
+| Field of `beside` | Contents |
+|---|---|
+| `severity` | What is open today (`at` is `today`) and at each end, counted by severity, in the unit of `affected`. Empty without affected dependencies |
+| `stays_open` | What stays open and why, with its packages, advisories, what would go on and the ends at which it is open. Empty without a plan |
+| `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` or `not_read` |
+| `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
+| `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
+| `support` | For each runtime: today's, the suggested and the fallback line with the end of support, the files that name it and the schedule that was read |
+| `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked |
+| `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
+| `fit` | The planner's facts on versions that a library did not ask for |
+| `pins` | Only without an order of steps: a pinned package, its version today and a release with a fix |
+| `checks` | What was checked (`done`) and what was not (`not_done`) |
+
+When the counts of `beside` do not add up, the project keeps its plan and has no `beside`. Its
+`open` then has the reason `beside_not_balanced`.
 
 A `no_plan.reason` is one of these. It is not an error of the run.
 
@@ -185,13 +218,16 @@ reports still show what they have for that project, so work from them, and
 without private names or paths.
 
 When no record can be made at all, the command prints `plan: not written: <reason>`,
-publishes everything else and ends with exit 3. If the reason starts with a file name and a
+publishes everything else, without the page, and ends with exit 3. If the reason starts with a file name and a
 colon, such as `findings.json:`, that file could not be read back after it was written. Check the
 disk and its permissions, then run the command again. Any other reason, such as a project given
 twice or a record over its 16 MiB limit, comes back on each run: report it as an issue.
 
-When the record was made and the disk refuses the file, nothing is published. The command prints `audit: operation failed: <reason>` and ends with exit 3, and an
+When the record or the page was made and the disk refuses the file, nothing is published. The command prints `audit: operation failed: <reason>` and ends with exit 3, and an
 older folder stays as it was.
+
+When the record is written and the page cannot be drawn, the command publishes everything else,
+prints `plan page: not written: <reason>` and ends with exit 3.
 
 Two limits come from Audit itself:
 
@@ -200,7 +236,7 @@ Two limits come from Audit itself:
 
 ### Can I trust a copy?
 
-Check that the file is there, then run [`validate`](../query.md#validate):
+Check that the file is there, then run [`validate`](../query.md#validate). It does not check the page.
 
 ```bash
 audit query validate --bundle <run folder>

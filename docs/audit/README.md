@@ -96,6 +96,7 @@ Review [sharing guidance](guides/ci.md#sharing-results) before publishing result
 | Choose projects or scopes | [Running an audit](guides/running.md) · [Workspace members](guides/running.md#workspace-members) |
 | Interpret findings | <a id="read-the-digest"></a><a id="vulnerability-coverage-and-upgrade-guidance"></a>[Report and digest](guides/results.md) · [Worked example](guides/results.md#worked-example) · [Terminology](reference/terms.md) |
 | Evaluate a change | <a id="usage-scan"></a><a id="read-candidate-recommendations"></a>[Recommendations](guides/recommendations.md) · [Compare two runs](reference/compare.md) |
+| Decide what to merge | [The plan's page](guides/remediation-plan.md), `remediation-plan.html`, and its [record](reference/records.md#remediation-plan), `remediation-plan.json` |
 | Work with saved evidence | [Replay and migration](guides/saved-audits.md) · [Import tool JSON](guides/saved-audits.md#import-tool-output) · [Query one run](query.md) |
 | Automate a decision | <a id="ci-and-exit-codes"></a>[Agent workflow](agents/README.md) · [CI and exit codes](guides/ci.md) |
 | Manage data sent or retained | <a id="setup-nvd-api-key"></a><a id="shared-cache"></a><a id="advisory-enrichment"></a>[Network activity](advisory-sources.md#network-activity) · [Shared cache](advisory-sources.md#shared-cache) · [NVD setup](advisory-sources.md#setup-nvd-api-key) |

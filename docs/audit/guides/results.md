@@ -118,6 +118,11 @@ other [counting units](../reference/terms.md), [run evidence](../reference/rules
 and provenance. For an advisory summary, use [`audit query advisories`](../query.md#advisories)
 with `--bundle ./audit-results --id <ID>`. Full references and source evidence are in `findings.json`.
 
+## Read the plan as a page
+
+`remediation-plan.html` beside the report shows the plan in pull requests, with what to decide and
+where you can stop. [Read the remediation plan](remediation-plan.md).
+
 ## Read the digest
 
 By default `run`, `ingest` and `enrich` write `digest.md` and `dependencies.jsonl` beside

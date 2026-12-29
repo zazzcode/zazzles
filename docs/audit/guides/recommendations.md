@@ -43,6 +43,9 @@ A fix that is still too new is shown as blocked with its publish time. For Maven
 
 ## Read the proposed change
 
+The same run writes [`remediation-plan.html`](remediation-plan.md), which puts the plan in pull
+requests and says where you can stop.
+
 For the example above, open `audit-candidates/report.html`. Review the consolidated
 plan and remaining copies. Follow an action's subject and expand a controller to
 check its proposed changes against the [advisory fix](results.md#follow-one-finding).

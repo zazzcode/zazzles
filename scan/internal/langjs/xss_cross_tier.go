@@ -71,6 +71,10 @@ func (s *moduleSet) linkCrossTierXSS(report *analysis.AnalysisReport) {
 				continue
 			}
 			for _, o := range origins {
+				if o.StorageKey != "" && o.Source.Kind == "unresolved_source" { // see columnOrigins
+					unresolved = append(unresolved, d)
+					continue
+				}
 				o.Transfers = append(append(append([]analysis.Evidence{}, o.Transfers...), d.Source), d.Transfers...)
 				resolved = append(resolved, o)
 			}

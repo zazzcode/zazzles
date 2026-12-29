@@ -279,8 +279,10 @@ func (s *moduleSet) columnOrigins(key string) (out []analysis.Dependency, limits
 		}
 	}
 	if len(out) > 0 {
-		for _, unread := range s.unreadWritesTo(key, "html_text") {
-			out = append(out, analysis.Dependency{Source: unread, Transfers: []analysis.Evidence{unread}})
+		if len(s.unreadWritesTo(key, "html_text")) > 0 { // the key says that the field has more origins
+			unread := out[0].Transfers[len(out[0].Transfers)-1]
+			unread.Kind = "unresolved_source"
+			out = append(out, analysis.Dependency{StorageKey: key, Source: unread, Transfers: []analysis.Evidence{unread}})
 		}
 	}
 	return out, limits

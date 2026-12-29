@@ -483,6 +483,7 @@ func TestStoredOutputOfTwoServices(t *testing.T) {
 			{"alpha safe, beta raw", safe, raw, "raw", true},
 			{"alpha raw, beta fixed", raw, fixed, "raw", false},
 			{"alpha raw, beta safe", raw, safe, "raw", false},
+			{"alpha whole, beta safe", whole, safe, "raw", false},
 			{"alpha safe, beta safe", safe, safe, "sanitized", true},
 		} {
 			files := map[string]string{"package.json": `{"type":"module","dependencies":{"express":"4.19.0","mongoose":"8.0.0","escape-html":"1.0.3"}}`}
@@ -599,6 +600,132 @@ func TestStoredResultFields(t *testing.T) {
 			"server.js": head + "app.post('/x', async (req, res) => { " + body + " })\n"}))
 		if len(uses) != 1 || len(uses[0].Dependencies) != 1 || uses[0].XSS.Protection+" "+uses[0].Dependencies[0].Source.Text != want {
 			t.Errorf("%s: want %s; got %+v", body, want, uses)
+		}
+	}
+}
+
+// TestStoredObjectForms: a page shows the field t of a stored row. Each program has one write that
+// encodes t, and WRITE beside it, for a model of the same file and one of its own file.
+func TestStoredObjectForms(t *testing.T) {
+	const esc = "const esc = require('escape-html')\n"
+	const define = "mongoose.model('M', new mongoose.Schema({ t: String, o: String }))\n"
+	const routes = "const express = require('express')\nconst app = express()\napp.use(express.json())\nasync function save(d) { await M.create(d) }\n" +
+		"app.post('/a', async (req, res) => { await M.create({ t: esc(req.body.t) }); res.end() })\napp.post('/b', async (req, res) => { const b = req.body; WRITE; res.end() })\n" +
+		"app.get('/r', async (req, res) => { const r = await M.findOne({}); res.send('<b>' + r.t) })\n"
+	forms := map[string]bool{ // whether the page is protected
+		"await M.create({ ...b, t: esc(b.t) })":                                 true,
+		"const r = new M(b); r.t = esc(b.t); await r.save()":                    true,
+		"const r = await M.create({ t: esc(b.t) }); r.o = b.o; await r.save()":  true,
+		"const r = await M.create({ o: b.o }); await r.save()":                  true,
+		"await M.create(b.a ? { t: esc(b.t) } : { t: esc(b.o) })":               true,
+		"const d = {}; d.t = esc(b.t); await M.create(d)":                       true,
+		"await M.create({ t: esc(b.t), ...(b.o && { o: b.o }) })":               true,
+		"await M.create(Object.assign({}, { t: esc(b.t) }))":                    true,
+		"await M.create((/* x */ { t: esc(b.t) }))":                             true,
+		"await M.create([{ t: esc(b.t) }])":                                     true,
+		"const r = await M.findOne({}); r.set({ t: esc(b.t) }); await r.save()": true,
+		"await M.create(b.a || { t: esc(b.t) })":                                false,
+		"await M.create({ t: esc(b.t), ...b })":                                 false,
+		"const d = { t: esc(b.t) }; Object.assign(d, b); await M.create(d)":     false,
+		"const d = { t: esc(b.t) }; d[b.k] = b.v; await M.create(d)":            false,
+		"await M.create({ t: esc(b.t), [b.k]: b.v })":                           false,
+		"await M.create([{ t: esc(b.t) }, b])":                                  false,
+		"const { o, ...rest } = b; await M.create(rest)":                        false,
+		"await M.insertMany([b])":                                               false,
+		"const r = await M.findOne({}); r.set(b); await r.save()":               false,
+		"const r = await M.findOne({}); Object.assign(r, b); await r.save()":    false,
+		"const r = await M.findOne({}); r[b.k] = b.v; await r.save()":           false,
+		"const r = b.a ? await M.findOne({}) : b; await M.create(r)":            false,
+		"const d = await load(req); await M.create(d)":                          false,
+		"await save(b)": false,
+		"const d = { t: esc(b.t), o: '' }; Object.assign(d, { t: b.o }); await M.create(d)": false,
+		"const r = await M.create({ o: b.o, t: 'x' }); await r.updateOne({ t: b.t })":       false,
+	}
+	for write, want := range forms {
+		for own, files := range map[string]map[string]string{
+			"same file": {"server.js": "const mongoose = require('mongoose')\nconst M = " + define + esc + routes},
+			"own file":  {"m.js": "const mongoose = require('mongoose')\nmodule.exports = " + define, "server.js": "const M = require('./m')\n" + esc + routes},
+		} {
+			files["server.js"] = strings.Replace(files["server.js"], "WRITE", write, 1)
+			files["package.json"] = `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0"}}`
+			uses := xssUses(analyzeFiles(t, files))
+			if len(uses) != 1 {
+				t.Errorf("%s, %s: want one output; got %+v", own, write, uses)
+			} else if got := uses[0].XSS.Protection == "sanitized" && uses[0].XSS.OriginResolved; got != want {
+				t.Errorf("%s, %s: protected %v, %s", own, write, got, uses[0].XSS.Protection)
+			}
+		}
+	}
+}
+
+// TestUpdatedRowReads: the ways to read a field of the row that an update returned.
+func TestUpdatedRowReads(t *testing.T) {
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst { exec } = require('child_process')\nconst { Sequelize, Model, DataTypes } = require('sequelize')\nconst db = new Sequelize('sqlite::memory:')\nconst app = express()\napp.use(express.json())\nclass S extends Model {}\nS.init({ note: DataTypes.STRING, other: DataTypes.STRING }, { sequelize: db })\n"
+	found := func(body string) bool {
+		for _, u := range analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","sequelize":"6.0.0","escape-html":"1.0.3"}}`,
+			"server.js": head + "app.post('/x', async (req, res) => { " + body + "; res.end() })\n"}).Uses {
+			if strings.HasPrefix(u.Kind, "command") && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return strings.HasPrefix(d.Source.Text, "req.body") }) {
+				return true
+			}
+		}
+		return false
+	}
+	if !found("const r = await S.findByPk(1); r[req.body.k] = esc(req.body.v); exec('ls ' + r.note)") {
+		t.Errorf("no command record for an encoded value under a key that is not known")
+	}
+	for _, row := range []string{"await S.findByPk(1)", "await S.create({ other: 'x' })"} {
+		for _, read := range []string{
+			"const u = await r.update({ note: req.body.note }); exec('ls ' + u.note)", "const u = await r.update({ note: req.body.note }); exec('ls ' + u.get('note'))",
+			"const u = await r.update({ note: req.body.note }); exec('ls ' + u.getDataValue('note'))", "const u = await r.update({ note: req.body.note }); exec('ls ' + u.dataValues.note)",
+			"const { note } = await r.update({ note: req.body.note }); exec('ls ' + note)", "const u = await r.update({ [req.body.k]: req.body.v }); exec('ls ' + u.note)",
+			"const u = await r.update(req.body); exec('ls ' + u.note)", "const a = await r.update({ note: req.body.note }); const u = await a.update({ other: 'x' }); exec('ls ' + u.note)",
+		} {
+			if !found("const r = " + row + "; " + read) {
+				t.Errorf("%s, %s: no command record with the request value", row, read)
+			}
+		}
+	}
+}
+
+// TestUpdatedRowAsAWhole: the row that an update returned is the stored row, as it was before the
+// update. A value that a call makes from it does not come from the request.
+func TestUpdatedRowAsAWhole(t *testing.T) {
+	r := analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","sequelize":"6.0.0"}}`,
+		"server.js": "const express = require('express')\nconst { exec } = require('child_process')\nconst lib = require('some-lib')\nconst { Sequelize, Model, DataTypes } = require('sequelize')\nconst db = new Sequelize('sqlite::memory:')\nconst app = express()\napp.use(express.json())\nclass S extends Model {}\nS.init({ note: DataTypes.STRING }, { sequelize: db })\n" +
+			"app.post('/x', async (req, res) => { const r = await S.findByPk(1); const u = await r.update({ note: req.body.note }); exec('ls ' + lib.token(u)); res.end() })\n"})
+	for _, u := range r.Uses {
+		if strings.HasPrefix(u.Kind, "command") && len(u.Dependencies) > 0 {
+			t.Errorf("want no request value in the command; got %+v", u.Dependencies)
+		}
+	}
+}
+
+// TestRowsInObjects: a page of a row, or of an object made from rows. M stores t as it was sent,
+// U stores it encoded.
+func TestRowsInObjects(t *testing.T) {
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst mongoose = require('mongoose')\nconst app = express()\napp.use(express.json())\nconst M = mongoose.model('M', new mongoose.Schema({ t: String }))\nconst U = mongoose.model('U', new mongoose.Schema({ t: String }))\n" +
+		"app.post('/w', async (req, res) => { await M.create({ t: req.body.t }); await U.create({ t: esc(req.body.t) }); res.end() })\n"
+	for body, want := range map[string]string{
+		"res.send('<b>' + m.t)":                                                        "raw",
+		"res.send('<b>' + u.t)":                                                        "sanitized",
+		"const v = { ...m, a: 1, b: u }; res.send('<b>' + v.t)":                        "raw",
+		"const v = { ...u, a: 1, b: m }; res.send('<b>' + v.t)":                        "sanitized",
+		"const v = { a: m, ...u }; res.send('<b>' + v.t)":                              "sanitized",
+		"const v = { a: m, ...{ t: esc(req.query.t) } }; res.send('<b>' + v.t)":        "sanitized",
+		"m[req.query.k] = esc(req.query.v); res.send('<b>' + m.t)":                     "raw",
+		"u[req.query.k] = esc(req.query.v); res.send('<b>' + u.t)":                     "sanitized",
+		"u[req.query.k] = req.query.v; res.send('<b>' + u.t)":                          "raw",
+		"const n = await U.create({ t: esc(req.query.t) }); res.send('<b>' + n.other)": "unknown",
+		"const n = await U.create({ t: esc(req.query.t) }); res.send('<b>' + n.t)":     "sanitized",
+	} {
+		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0"}}`,
+			"server.js": head + "app.get('/r', async (req, res) => { const m = await M.findOne({}); const u = await U.findOne({}); " + body + " })\n"}))
+		got := ""
+		if len(uses) > 0 {
+			got = uses[0].XSS.Protection
+		}
+		if len(uses) > 1 || got != want {
+			t.Errorf("%s: want %q; got %q, %d outputs", body, want, got, len(uses))
 		}
 	}
 }

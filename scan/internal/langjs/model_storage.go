@@ -87,12 +87,12 @@ func (s *moduleSet) writesTo(key string) []storageWrite {
 
 // takeModel gives v the model of another value, with its place and the row that was read.
 func (v *value) takeModel(from value) {
-	v.model, v.modelAt, v.read = from.model, from.modelAt, from.read
+	v.model, v.modelAt, v.read, v.opened = from.model, from.modelAt, from.read, from.opened
 }
 
 // open reports an object that can have a field which was not read, as in create(req.body) or
 // after row[key] = x. A row as it was read is not open: its other fields are the stored ones.
-func (v value) open() bool { return !v.allFields && (v.read == nil || !withoutOrigin(v)) }
+func (v value) open() bool { return !v.allFields && (v.read == nil || v.opened) }
 
 // unreadWritesTo lists the writes that can set the field of a key, although this analysis does
 // not say that they do: a write of an open object that does not name the field, and a write
@@ -137,6 +137,7 @@ func (s *moduleSet) unreadWritesTo(key, context string) (out []analysis.Evidence
 func (f *flow) overlay(base, over value, at *sitter.Node) value {
 	out := combine(base, over)
 	out.takeModel(base)
+	out.opened = base.opened || !over.allFields && !withoutOrigin(over)
 	out.fields = map[string]value{}
 	for name, v := range base.fields {
 		out.fields[name] = v
@@ -166,15 +167,6 @@ func (f *flow) withKey(base value, key string, v value, at *sitter.Node) value {
 	return f.overlay(base, originsOf(v), at)
 }
 
-// writtenKey is the key that a member or subscript expression names, or "".
-func writtenKey(n *sitter.Node, src []byte) string {
-	if n.Kind() == "member_expression" {
-		return n.ChildByFieldName("property").Utf8Text(src)
-	}
-	key, _ := stringLiteral(n.ChildByFieldName("index"), src)
-	return key
-}
-
 // storedResult is the result of a write: the record with the written fields set on it. Its
 // schema can also change a value.
 func (f *flow) storedResult(call, fn *sitter.Node, values []value, record value) value {
@@ -200,7 +192,7 @@ func (f *flow) storedResult(call, fn *sitter.Node, values []value, record value)
 	}
 	out := f.overlay(record, written, call)
 	if record.read != nil && written.allFields {
-		out.deps, out.gaps = record.deps, record.gaps // its other fields are the stored ones
+		out.deps, out.gaps = record.deps, record.gaps // the row as a whole is still the stored one
 		return out
 	}
 	for _, v := range values[1:] {
@@ -241,14 +233,13 @@ func (f *flow) setFields(call, fn, args *sitter.Node, values []value) {
 		set = f.overlay(set, v, call)
 	}
 	if object.model == "" {
-		// An object of the program: its own fields can change, and a new one makes it open.
-		all := set.allFields && len(set.fields) == len(object.fields)
+		// An object of the program: its own fields can change. See closedAt for the others.
 		for field := range set.fields {
 			if _, own := object.fields[field]; !own {
 				delete(set.fields, field)
 			}
 		}
-		object.fields, object.allFields = set.fields, all
+		object.fields = set.fields
 		set = object
 	}
 	f.env[name] = set

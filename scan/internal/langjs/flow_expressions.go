@@ -72,7 +72,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		return value{}
 	case "identifier", "shorthand_property_identifier":
 		if v, ok := f.env[n.Utf8Text(src)]; ok {
-			return v
+			return f.closedAt(v, n.Utf8Text(src), n)
 		}
 		if f.parts[n.Utf8Text(src)] != "" && f.nodeFieldAvailable(n) {
 			source := f.module.evidence("input_source", n)
@@ -190,6 +190,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				f.env[left.Utf8Text(src)] = v
 			}
 		} else if left != nil {
+			f.assignLocalField(left, v)
 			f.noteStoreWrite(left)
 			v.gaps = append(v.gaps, f.heapWrite("heap/property assignment is not modeled", n))
 		}
@@ -228,10 +229,11 @@ func (f *flow) evalNode(n *sitter.Node) value {
 						v.fields[k] = f.either(old, originsOf(field), p) // the key can be any of them
 					}
 				}
+				all = all && name != "__proto__" && !strings.Contains(name, "\\")
 				v.fields[name] = field
 				f.noteTrustedField(name, field)
 			} else if p.Kind() == "method_definition" {
-				all = false
+				all = all && p.Child(0).Kind() != "get"
 				if f.outside != nil {
 					f.enterClosure(p, value{})
 				}
@@ -394,22 +396,19 @@ func isRequestField(n *sitter.Node, src []byte, req string) bool {
 
 // members is any member of a list.
 func (f *flow) members(n *sitter.Node) value {
-	v := value{}
+	members := make([]value, 0, n.NamedChildCount())
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		if member := f.eval(n.NamedChild(i)); i == 0 {
-			v = combine(v, member)
-			v.allFields = member.allFields
-		} else {
-			v = f.either(v, member, n)
-		}
+		members = append(members, f.eval(n.NamedChild(i)))
 	}
-	return v
+	return f.anyOf(members, n)
 }
 
 func (f *flow) children(n *sitter.Node) value {
 	v, all := value{}, false
 	var inner *sitter.Node // the object in ({ … }), in { … } as T and in key: { … }
-	if n.Kind() == "pair" {
+	if n.Kind() == "await_expression" {
+		inner = n.NamedChild(0)
+	} else if n.Kind() == "pair" {
 		inner = n.ChildByFieldName("value")
 	} else if !sameNode(unwrapTS(n), n) {
 		inner = n.NamedChild(0)

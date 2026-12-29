@@ -329,18 +329,27 @@ func (f *flow) hoist(body *sitter.Node) {
 	own = append(own, patternNames(fn.ChildByFieldName("parameter"), f.module.src)...)
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {
-		if strings.Contains(n.Kind(), "function") || n.Kind() == "method_definition" {
+		if strings.Contains(n.Kind(), "function") || n.Kind() == "method_definition" || n.Kind() == "class_static_block" {
 			return // its names are its own
 		}
-		if kind := n.ChildByFieldName("kind"); n.Kind() == "variable_declaration" || n.Kind() == "for_in_statement" && kind != nil && kind.Utf8Text(f.module.src) == "var" {
-			names := patternNamesOfDecl(n, f.module.src)
-			if n.Kind() == "for_in_statement" {
-				names = patternNames(n.ChildByFieldName("left"), f.module.src)
-			}
-			for _, name := range names {
-				if _, set := f.env[name]; set && !slices.Contains(own, name) {
-					f.env[name] = value{}
+		var names []string
+		if kind := n.ChildByFieldName("kind"); n.Kind() == "for_in_statement" && kind != nil && kind.Utf8Text(f.module.src) == "var" {
+			names = patternNames(n.ChildByFieldName("left"), f.module.src)
+		} else if n.Kind() == "variable_declarator" && n.Parent().Kind() == "variable_declaration" {
+			if p := n.ChildByFieldName("name"); p.Kind() != "object_pattern" {
+				names = patternNames(p, f.module.src)
+			} else {
+				for i := uint(0); i < p.NamedChildCount(); i++ {
+					// The flow does not bind the other forms, so an outer value stays.
+					if c := p.NamedChild(i); c.Kind() == "shorthand_property_identifier_pattern" || c.Kind() == "object_assignment_pattern" {
+						names = append(names, patternNames(c, f.module.src)...)
+					}
 				}
+			}
+		}
+		for _, name := range names {
+			if _, set := f.env[name]; set && !slices.Contains(own, name) {
+				f.env[name] = value{}
 			}
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {

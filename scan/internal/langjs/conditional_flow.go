@@ -342,7 +342,9 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 					out.fields[name] = fields[0]
 					continue
 				}
-				out.fields[name] = f.joinConditionalValues(fields, conditions, at, depth+1)
+				field := f.joinConditionalValues(fields, conditions, at, depth+1)
+				field.absent = slices.ContainsFunc(values, func(v value) bool { return v.fields[name].absent || v.lacks(name) })
+				out.fields[name] = field
 			}
 		}
 	}

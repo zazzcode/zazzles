@@ -23,7 +23,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 	}
 	var v value
 	if obj.Kind() == "identifier" || obj.Kind() == "this" && len(f.pageClasses) > 0 {
-		v = f.env[obj.Utf8Text(f.module.src)]
+		v = f.closedAt(f.env[obj.Utf8Text(f.module.src)], obj.Utf8Text(f.module.src), obj)
 	} else if obj.Kind() == "member_expression" || obj.Kind() == "subscript_expression" {
 		v, _ = f.storedProperty(obj)
 	}

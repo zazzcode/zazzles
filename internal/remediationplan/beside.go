@@ -318,38 +318,90 @@ func (r Run) problem() string {
 	return outside(word{"scope", r.Scope, scopes})
 }
 
-// problem checks the form of the values, without the plan that they stand beside.
+// number is a count that has a least value.
+type number struct {
+	what         string
+	value, least int
+}
+
+// problem checks the form of the values, without the plan that they stand beside. It refuses what the
+// published schema refuses.
 func (b Beside) problem() string {
 	if at := missingList(b); at != "" {
 		return at + " is no list"
 	}
-	words := []word{{"exploited.list", b.Exploited.List, listStates}, {"release_age.state", b.ReleaseAge.State, ageStates}}
-	for _, e := range b.StaysOpen {
-		words = append(words, word{"the severity of " + e.Source, e.Severity, Severities}, word{"the way.action of " + e.Source, e.Way.Action, ways})
-	}
-	for _, e := range b.Exploited.Entries {
-		for _, at := range e.At {
-			words = append(words, word{"the state of " + e.ID, at.State, exploitedStates})
+	for _, n := range b.numbers() {
+		if n.value < n.least {
+			return fmt.Sprintf("%s is %d, below %d", n.what, n.value, n.least)
 		}
 	}
-	if b.Limits != nil {
-		words = append(words, word{"limits.state", b.Limits.State, limitStates})
-	}
-	if b.JudgedOn != nil {
-		words = append(words, word{"judged_on.is_today", b.JudgedOn.IsToday, todayStates})
-	}
 	for _, s := range b.Support {
-		for _, line := range []*SupportLine{s.Today, s.Suggested, s.Fallback} {
-			if line == nil {
-				continue
-			}
-			words = append(words, word{"the status of " + s.Name + " " + line.Line, line.Status, statuses})
+		for _, line := range s.lines() {
 			if line.End != nil && !endForm.MatchString(*line.End) {
 				return fmt.Sprintf("the end of %s %s is %q", s.Name, line.Line, *line.End)
 			}
 		}
 	}
-	return outside(words...)
+	return outside(b.words()...)
+}
+
+// numbers are the counts of the values.
+func (b Beside) numbers() []number {
+	var out []number
+	for _, r := range b.Severity {
+		for _, severity := range Severities {
+			out = append(out, number{"severity: " + severity + " at " + r.At, *r.Of(severity), 0})
+		}
+	}
+	for _, e := range b.StaysOpen {
+		of := func(field string, value, least int) number {
+			return number{"stays_open: the " + field + " of " + e.Source, value, least}
+		}
+		out = append(out, of("count", e.Count, 1), of("packages_more", e.PackagesMore, 0), of("advisories_more", e.AdvisoriesMore, 0))
+		for _, p := range e.Packages {
+			out = append(out, of("count of "+p.Name+" "+p.Version, p.Count, 0))
+		}
+	}
+	return out
+}
+
+// words are the values that stand in a closed set.
+func (b Beside) words() []word {
+	out := []word{{"exploited.list", b.Exploited.List, listStates}, {"release_age.state", b.ReleaseAge.State, ageStates}}
+	for _, r := range b.Severity {
+		out = append(out, word{"the place of a row of severity", r.At, append([]string{AtToday}, planPlaces...)})
+	}
+	for _, e := range b.StaysOpen {
+		out = append(out, word{"the severity of " + e.Source, e.Severity, Severities}, word{"the way.action of " + e.Source, e.Way.Action, ways})
+		for _, place := range e.OpenAt {
+			out = append(out, word{"a place of " + e.Source, place, planPlaces})
+		}
+	}
+	for _, e := range b.Exploited.Entries {
+		for _, at := range e.At {
+			out = append(out, word{"a place of " + e.ID, at.Place, planPlaces}, word{"the state of " + e.ID, at.State, exploitedStates})
+		}
+	}
+	if b.Limits != nil {
+		out = append(out, word{"limits.state", b.Limits.State, limitStates})
+	}
+	if b.JudgedOn != nil {
+		out = append(out, word{"judged_on.is_today", b.JudgedOn.IsToday, todayStates})
+	}
+	for _, s := range b.Support {
+		for _, line := range s.lines() {
+			out = append(out, word{"the status of " + s.Name + " " + line.Line, line.Status, statuses})
+		}
+	}
+	for _, t := range b.Targets {
+		out = append(out, word{"the place of " + t.Package + " " + t.Version, t.Place, planPlaces})
+	}
+	return out
+}
+
+// lines are the lines that are known.
+func (s Support) lines() []*SupportLine {
+	return slices.DeleteFunc([]*SupportLine{s.Today, s.Suggested, s.Fallback}, func(l *SupportLine) bool { return l == nil })
 }
 
 // balance compares the values with the plan: the severities and what stays open have the counts of
@@ -417,9 +469,6 @@ func (p Project) severityProblem(rows []SeverityRow, places []string) string {
 		if i > 0 {
 			open, known = p.openAt(p.Ends[i-1])
 		}
-		if min(r.Critical, r.High, r.Moderate, r.Low, r.Unknown) < 0 {
-			return fmt.Sprintf("severity: a number at %s is below 0", r.At)
-		}
 		if !known || r.Total() != open {
 			return fmt.Sprintf("severity: the numbers at %s add up to %d, and the plan leaves %d open", r.At, r.Total(), open)
 		}
@@ -428,9 +477,6 @@ func (p Project) severityProblem(rows []SeverityRow, places []string) string {
 }
 
 func (p Project) staysOpenProblem(entries []StaysOpen) string {
-	if len(p.Ends) == 0 && len(entries) > 0 {
-		return "stays_open: it has entries, and there is no plan"
-	}
 	for _, e := range entries {
 		seen := map[string]bool{}
 		for _, place := range e.OpenAt {
@@ -439,8 +485,8 @@ func (p Project) staysOpenProblem(entries []StaysOpen) string {
 			}
 			seen[place] = true
 		}
-		if len(seen) == 0 || e.Count < 1 {
-			return fmt.Sprintf("stays_open: %s has the count %d and is open at %d ends", e.Source, e.Count, len(seen))
+		if len(seen) == 0 {
+			return fmt.Sprintf("stays_open: %s is open at 0 ends", e.Source)
 		}
 	}
 	for _, end := range p.Ends {

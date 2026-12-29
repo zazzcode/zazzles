@@ -96,7 +96,8 @@ Before writing code, look the file list of section 3 up in the [index](../../../
 2. **The page states nothing that the record does not hold.** An open value prints "not known" or "not worked out",
    the reason and where to look.
 3. **Every number names its unit, and no number adds two units.**
-4. **Nothing is cut.** Long lists fold. When the saved data itself was cut, the page prints how many are missing.
+4. **Nothing is cut, neither a list nor a text.** Long lists fold. When the saved data itself was cut, the page prints how
+   many are missing, or that something is.
 5. **The page never says that the Agent prepares, opens or built something of this plan.** Everything is "planned". What
    the Agent does today stands in two places only: the text of checkpoint 2, and the
    [sentence beside each of the two marks](#what-the-agent-does-with-a-mark-today) that ask for a word, `forced_version` and
@@ -130,11 +131,11 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 | `internal/remediationplan/build_test.go` | **Modified, existing test** | Thirteen names in the list of closed sets of `TestDraftSchemaHasTheFieldsOfTheTypes`; no expectation |
 | `internal/remediationplan/testdata/`, 01's draft schema | Modified | The optional fields. 02's `TestPublishedPlanSchemaIsTheDraft` keeps it equal to the published schema ([OQ-3](#10-open-questions)) |
 | `audit/testdata/remediation-plan/expected/2/` | New | The record's bytes under algorithm 2, beside those of 1 ([02, D-4](02-record-in-the-bundle.md#what-guards-the-number)). No file of 02 changes |
-| `audit/internal/plansteps/beside.go`, `beside_test.go`, `severity_test.go` | New | Fills the values from the rows, `remediation.json` and `findings.json`. `severity_test.go` holds the record's severities to those of the rows |
+| `audit/internal/plansteps/beside.go`, `found.go`, `beside_test.go`, `found_test.go`, `severity_test.go` | New | Fills the values from the rows, `remediation.json` and `findings.json`. `found.go` reads `findings.json` and has the one key by which a finding is joined. `severity_test.go` holds the record's severities to those of the rows |
 | `audit/internal/plansteps/plansteps.go`, `audit/cli/plan_output.go` | Modified | Calls it; one more typed fact of the ecosystem, `ReleasePage` |
 | `audit/internal/model/ecosystems.go` | Modified | One column, `ReleasePage` ([D-9](#d-9--references)) |
 | `audit/internal/model/reason_text.go`, `audit/internal/report/recommendations.go` | New, modified | `candidateReasonLabel` moves to `model`, so that the record and the report use one text. Same output |
-| `audit/cli/plan_page.go`, `plan_page_test.go` | New | Decodes the written record, draws, and says why a page is missing |
+| `audit/cli/plan_page.go`, `plan_page_test.go`, `plan_beside_test.go` | New | Decodes the written record, draws, and says why a page is missing. `plan_beside_test.go` holds the list of exploited advisories and an alias through the real commands |
 | `audit/cli/evidence_output.go`, `output.go`, `manifest.go`, `enrich.go`, `report.go` | Modified | The call, the new name in the lists, and the notice on its way to `finishWith`: `renderAt` gets the summary that the command prints and adds the notice to its lines about the plan. `publishWith` in `manifest.go` is its caller for `run`, `ingest` and `enrich` |
 | `audit/schema/zazzles.audit.remediation-plan.v1.schema.json` and its copy in `docs/audit/schema/` | Modified | The optional fields |
 | `docs/audit/guides/remediation-plan.md` | New | [The guide](#the-user-guide) |
@@ -210,7 +211,8 @@ place, unit, order or count.
 The tables have the form of [01, D-1](01-plan-record-and-order.md#d-1--the-record). "Req." means that the key is always
 written when its object is there. A list is `[]` when it is empty. **`null` has one meaning: the saved data does not have
 the value.** The page then prints "Not known". It needs no open entry, because the reason would always be that one. What
-is open for another reason has an entry in the project's `open`, as in 01.
+is open for another reason has an entry in the project's `open`, as in 01. **An address** is saved when it is absolute, `http`
+or `https`, and without a user name. Any other is `null`. The page links only `https` ([D-9](#d-9--references)).
 
 **`run`**, at the top of the record. Read by section 6 and the header.
 
@@ -232,7 +234,7 @@ is open for another reason has an entry in the project's `open`, as in 01.
 |---|---|---|---|---|
 | `severity` | Yes | List of [rows](#the-objects-of-beside) | One for `today` and one for each entry of `ends`. `[]` without affected dependencies | 1, 2; `Recommend`; 10 |
 | `stays_open` | Yes | List of [lines](#the-objects-of-beside) | What stays open, and why. `[]` without a plan | 1, 5; 10 |
-| `exploited` | Yes | `list` (`read` or `not_read`), `entries` | The advisories on the known-exploited list | 4; 10 |
+| `exploited` | Yes | `list` ([`read` or `not_read`](#when-the-list-counts-as-read)), `entries` | The advisories on the known-exploited list | 4; 10 |
 | `limits` | Yes | `state` (`complete` or `partial`), `reasons` (list of `code`, `text`); or `null` | Whether the planner reached a limit. `null` when nothing was evaluated | 4 |
 | `judged_on` | Yes | `name`, `line` (text or `null`), `is_today` (`yes`, `no`, `not_known`); or `null` | The runtime on which the plan was worked out. `null` when no runtime was looked at | 1 |
 | `support` | Yes | List of [entries](#the-objects-of-beside) | The end of support for each runtime | 1, 4, 7 |
@@ -263,13 +265,56 @@ is open for another reason has an entry in the project's `open`, as in 01.
 | | `declared_in` | Repository paths |
 | | `schedule_url`, `schedule_read` | The address of the schedule and the day on which it was read, or `null` |
 
+#### When the list counts as read
+
+Audit asks the known-exploited list by CVE. `exploited.list` is `read` only when each advisory of the project has one of these:
+
+- The list answered for it, from the network or from the cache.
+- There was nothing to ask: the run asks the list, the advisory's OSV record was read, and it names no CVE.
+
+Else it is `not_read`: the list was not selected, was skipped or failed; the OSV record failed, was not found, was not asked
+for or cannot be asked for; a state that the code does not know; a project without an advisory. So `not_read` says that the
+list did not answer **for every advisory**. It can have answered for some, and `entries` has what it listed.
+
+#### How a finding is joined
+
+A finding can name a package by an alias. What stays open is tied to its finding by the same key that counts it as affected:
+`record` of the installed copy, or the name and version of the copy where there is none. An exploited entry has the finding's
+name, and a line of `stays_open` has the name of the copies. When the copies give no finding for a package that stays open, or
+more than one, then:
+
+- The line's advisories are not complete. `open` gets an entry about `beside.stays_open` with `list_cut`, and `look` names the
+  package.
+- No exploited entry is `cleared`: it is `open` where that is known, and else `not_known`.
+
+`cleared` needs both: the version is counted today, and all that stays open is known.
+
+#### What `checks` says
+
+The sentences follow from what the run saved, not from the ecosystem. "Not done" always has that the project installs, builds,
+runs or passes its tests, except for a project that was not audited.
+
+| State | Done | Not done, besides |
+|---|---|---|
+| `project_not_audited` | Nothing | The packages of this project |
+| `nothing_affected` | Compared with the advisories | |
+| `recommendations_not_computed`, `evaluation_unsupported` | Compared | Which releases clear them |
+| `no_step_found` | Compared; looked for releases | |
+| `evidence_incomplete` | Compared | A whole search for releases |
+| `pins_without_order` | Compared; looked for releases | What must move together |
+| `plan_not_placed`, `digest_unbalanced` | Compared; the steps judged together, and those after the plan | In which order the steps can be merged; the two of a plan |
+| A plan | The same | What a part clears alone; who publishes the build of a runtime |
+
+"Judged together" needs a plan that moves a package, and "judged after that plan" a next step for a copy that stays open. With
+`digest_unbalanced` and no such plan, the search is said as for the two reasons above it.
+
 **Where the adapter gets each** (*code*, *trial*)
 
 | Field | From |
 |---|---|
 | `severity` | Rows: affected copies joined with `findings.json`, minus `clears.by_band` of the rows. Plan actions: `covered` and `remaining` |
 | `stays_open` | `residual` of the declared rows and the `residual-group` records; `plan.remaining` for plan actions. `way.action` puts Audit's words into the six: `bump`, `major`, `parent-led`, `parent-upgrade` and `manifest-edit` are `upgrade`; `refresh-in-range` is `refresh`; `owner-override` is `override`; `upgrade-blocked` is `blocked`. A word without a place in the six fails criterion 25 |
-| `exploited` | `enrichment.kev` with `listed`; the state of that source |
+| `exploited` | `enrichment.kev` with `listed`; the states of that source and of OSV; the sources that the run asks |
 | `limits` | `candidates[].status` (`computed` is `complete`), `reasons` |
 | `judged_on`, `support` | `candidates[].runtime` (`evaluated`, `current`, `recommended`, `fallback`, `schedule`), `findings.runtimes` |
 | `release_age` | `candidates[].release_age`, `evaluated[].held` with `release_too_new` |
@@ -317,7 +362,8 @@ is open for another reason has an entry in the project's `open`, as in 01.
 codes. A later planner, such as Java's, brings its own, and the page does not change (rows 11 and 14). **The price:** these
 texts are bytes of the record, so correcting a word of Audit's planner raises `algorithm`. The test of 02 says so.
 
-**The check.** The rows of `severity` add up to `affected`, and to affected minus cleared at each end. The counts of
+**The check.** It refuses each value that the published schema refuses: a word outside its closed set, a number below its
+least value, an end of support in another form. Then it adds. The rows of `severity` add up to `affected`, and to affected minus cleared at each end. The counts of
 `stays_open` that are open at an end add up to the same number. Each entry of `targets` names a step of the plan by
 `place` and `step`. Each entry of `exploited` has one state for each entry of `ends`, and none without a plan; its
 package need not stand in a step, because it can stay open. **When one of these does not hold, the project keeps its
@@ -325,8 +371,9 @@ plan and has no `beside`:** its `open` gets an entry with `about` `beside`, the 
 failed sum in `look`. The other projects keep theirs. *Trial:* both sums held for all eight projects with a plan in
 seven bundles, from 6 to 182 affected.
 
-**Text is cleaned by the writer.** `audit/internal/plansteps` passes every text of `run` and `beside` through
-`model.CleanText`. The page escapes everything again and removes characters that do not print, because a record can come
+**Text is cleaned by the writer, and never cut** (invariant 4). `audit/internal/plansteps` passes every text of `run` and
+`beside` through `model.CleanTextUnbounded`. It takes out characters that do not print and absolute local paths, and has no
+limit of length. A record over the size limit of 02 is not written, and the command says so with exit 3. The page escapes everything again and removes characters that do not print, because a record can come
 from a file.
 
 **`algorithm` becomes 2.** `algorithm` goes up whenever the same saved evidence gives other bytes, also for a new optional
@@ -580,7 +627,7 @@ fits. It is a function and not a field, so that 10 can use it and no saved value
 | 2 | `one_stack` | "Merge the stack from the bottom, as far as its trials hold." |
 | 3 | `migration_on_top`, and Option B's ordinary steps are credited with at least one | "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade." |
 | 4 | The same with a credit of 0 | "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing." |
-| 5 | `migration_alone` | "Merge the major upgrade, if its trial holds." With a credit of 0: "Do not merge the major upgrade. Audit credits it with nothing.", or the sentence of 4 when there is a first place to stop |
+| 5 | `migration_alone`, and the credit of Option B's ordinary steps is worked out (else rule 7) | "Merge the major upgrade, if its trial holds." With a credit of 0: "Do not merge the major upgrade. Audit credits it with nothing.", or the sentence of 4 when there is a first place to stop |
 | 6 | `fork`, with both ends evaluated and their severities known | The option that leaves fewer critical open; then fewer high; then fewer in all; else Option A, because it leaves no line. "Option B, if its trial holds. Option A if it does not.", or "Option A, if its trial holds." |
 | 7 | Anything else | "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out." For a fork with both ends evaluated and no severities: "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them." |
 
@@ -1110,3 +1157,17 @@ builder, guide writer, verifier nor follower). The sections above say it already
 | G-5 | D-3, section 1 | "Worked out on php 8.6.x, not on the runtime that the project states today." | The same, and: "What the plan clears was worked out on that line only. It was not worked out for the runtime of today." When today's runtime is not known, only the first of the two |
 | G-6 | D-3, section 1 | "No option to choose" above columns named Option A and Option B | Before it: "Option A and Option B name the two places to stop on this one stack, not two stacks." |
 | G-7 | D-3, section 3 | The list of what a step shows did not name its identifier | Named: the identifier is the row's name in the saved files, which "Where to look" names. The lead's decision; the page did not change |
+
+**2026-12-29, review pass 1, part a** (reviewer, model: Opus; repaired by a fixer, model: Opus, that is neither builder,
+verifier, earlier fixer nor reviewer). No field, type, required key or closed set changed, and `algorithm` stays 2.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 1a-1 | D-2, [when the list counts as read](#when-the-list-counts-as-read) | `exploited.list` is `read` only when the list answered for every advisory, or provably had nothing to answer. `not_applicable` alone is no answer | After a failed OSV lookup the page said "None of this project's advisories is on the list", and nobody had asked the list |
+| 1a-2 | D-2, [how a finding is joined](#how-a-finding-is-joined) | One key joins findings with copies, rows and entries of the plan. Without a sure join nothing is `cleared` | A package that the report names by its alias was "cleared" and stayed open |
+| 1a-3 | D-2, [what `checks` says](#what-checks-says) | The two lists follow from what the run saved, with a test for each of the nine reasons | One pair of sentences claimed a search for projects that had none |
+| 1a-4 | Invariant 4, D-2 | Texts are cleaned without a limit of length | A reason and a path were cut at 200 characters, and nothing said so |
+| 1a-5 | D-2 (the check, addresses) | The check refuses what the published schema refuses. An address that is no plain web address is `null`. Tests for the 22 surviving mutants | Rules of the contract had no test |
+| 1a-6 | D-6, rule 5 | "and the credit … is worked out (else rule 7)" | The code and `TestRecommend` had it, the table did not |
+| 1a-7 | None | None | The existing test needs its entries, and the second comparison costs nothing |
+| 1a-8 | None | The rule "no severity grows from today to an end" is not added | It is not sound. A package without a sure finding counts as `unknown` at an end, also when none is `unknown` today, and the project would lose its `beside`. `Build` also takes ends from a planner whose step brings in a new affected version |

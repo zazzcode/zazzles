@@ -34,7 +34,7 @@ func TestRecommend(t *testing.T) {
 	oneEnd := fork(a(1, 0, 0, 0), b(0, 0, 0, 0))
 	oneEnd.Ends = oneEnd.Ends[1:]
 
-	three, none := credit(3), credit(0)
+	three, two, one, none := credit(3), credit(2), credit(1), credit(0)
 	for name, tc := range map[string]struct {
 		p    Project
 		want Recommendation
@@ -42,6 +42,10 @@ func TestRecommend(t *testing.T) {
 		"no plan":                          {Project{Shape: ShapeNone, NoPlan: &Open{}}, Recommendation{Rule: 1}},
 		"one stack":                        {Project{Shape: ShapeOneStack}, Recommendation{Rule: 2, Place: PlaceCommon}},
 		"on top, credited":                 {upgrades(ShapeMigrationOnTop, three), Recommendation{Rule: 3, Place: PlaceOptionB, Credit: &three}},
+		"on top, credited with two":        {upgrades(ShapeMigrationOnTop, two), Recommendation{Rule: 3, Place: PlaceOptionB, Credit: &two}},
+		"on top, credited with one":        {upgrades(ShapeMigrationOnTop, one), Recommendation{Rule: 3, Place: PlaceOptionB, Credit: &one}},
+		"alone, credited with two":         {upgrades(ShapeMigrationAlone, two), Recommendation{Rule: 5, Place: PlaceOptionB, Credit: &two}},
+		"alone, credited with one":         {upgrades(ShapeMigrationAlone, one), Recommendation{Rule: 5, Place: PlaceOptionB, Credit: &one}},
 		"on top, credited with nothing":    {upgrades(ShapeMigrationOnTop, none), Recommendation{Rule: 4, Place: PlaceOptionA, Credit: &none}},
 		"on top, a count that is open":     {upgrades(ShapeMigrationOnTop, openCount("a step")), Recommendation{Rule: 7}},
 		"alone, credited":                  {upgrades(ShapeMigrationAlone, three), Recommendation{Rule: 5, Place: PlaceOptionB, Credit: &three}},

@@ -97,19 +97,31 @@ func TestBesideAddsUp(t *testing.T) {
 		"an entry is missing":    {func(b *Beside) { b.StaysOpen = b.StaysOpen[:1] }, "stays_open: the entries at option_a add up to 1, and the plan leaves 2 open"},
 		"an entry of the last end only": {func(b *Beside) { b.StaysOpen[1].OpenAt = []string{PlaceOptionA} },
 			"stays_open: the entries at option_b add up to 0, and the plan leaves 1 open"},
-		"an entry that is open nowhere":   {func(b *Beside) { b.StaysOpen[0].OpenAt = []string{} }, "is open at 0 ends"},
-		"an entry at no end":              {func(b *Beside) { b.StaysOpen[0].OpenAt = []string{PlaceCommon} }, `open at "common"`},
-		"an entry at one end twice":       {func(b *Beside) { b.StaysOpen[0].OpenAt = []string{PlaceOptionA, PlaceOptionA} }, "stands twice"},
-		"an entry without a count":        {func(b *Beside) { b.StaysOpen[0].Count = 0 }, "has the count 0"},
-		"a number below 0":                {func(b *Beside) { b.Severity[1].Critical--; b.Severity[1].High++ }, "severity: a number at option_a is below 0"},
-		"a row is missing":                {func(b *Beside) { b.Severity = b.Severity[:2] }, `severity: it has rows at ["today" "option_a"]`},
-		"the rows in another order":       {func(b *Beside) { b.Severity[1], b.Severity[2] = b.Severity[2], b.Severity[1] }, "severity: it has rows at"},
-		"a release of no step":            {func(b *Beside) { b.Targets = []TargetRelease{{Place: PlaceOptionA, Step: "nobody"}} }, "targets: the plan has no step nobody at option_a"},
-		"a release of another place":      {func(b *Beside) { b.Targets = []TargetRelease{{Place: PlaceCommon, Step: "base"}} }, "targets: the plan has no step base at common"},
-		"a runtime that nobody plans":     {func(b *Beside) { b.Support = []Support{{Runtime: text("other"), DeclaredIn: []string{}}} }, "support: the project has no runtime other"},
-		"pins beside an order":            {func(b *Beside) { b.Pins = []Pin{{"a", "1", "2"}} }, "pins: the project has an order"},
-		"a severity that is no word":      {func(b *Beside) { b.StaysOpen[0].Severity = "medium" }, `the severity of copy of blue is "medium"`},
-		"a way that is no word":           {func(b *Beside) { b.StaysOpen[0].Way.Action = "major" }, `the way.action of copy of blue is "major"`},
+		"an entry that is open nowhere": {func(b *Beside) { b.StaysOpen[0].OpenAt = []string{} }, "is open at 0 ends"},
+		"an entry at no end":            {func(b *Beside) { b.StaysOpen[0].OpenAt = []string{PlaceCommon} }, `open at "common"`},
+		"an entry at one end twice":     {func(b *Beside) { b.StaysOpen[0].OpenAt = []string{PlaceOptionA, PlaceOptionA} }, "stands twice"},
+		"an entry without a count":      {func(b *Beside) { b.StaysOpen[0].Count = 0 }, "stays_open: the count of copy of blue is 0, below 1"},
+		"a number below 0":              {func(b *Beside) { b.Severity[1].Critical--; b.Severity[1].High++ }, "severity: critical at option_a is -1, below 0"},
+		"packages left out below 0":     {func(b *Beside) { b.StaysOpen[0].PackagesMore = -1 }, "stays_open: the packages_more of copy of blue is -1, below 0"},
+		"advisories left out below 0":   {func(b *Beside) { b.StaysOpen[1].AdvisoriesMore = -1 }, "stays_open: the advisories_more of copy of gray is -1, below 0"},
+		"a package counted below 0":     {func(b *Beside) { b.StaysOpen[0].Packages[0].Count = -1 }, "stays_open: the count of blue 1 of copy of blue is -1, below 0"},
+		"a row is missing":              {func(b *Beside) { b.Severity = b.Severity[:2] }, `severity: it has rows at ["today" "option_a"]`},
+		"the rows in another order":     {func(b *Beside) { b.Severity[1], b.Severity[2] = b.Severity[2], b.Severity[1] }, "severity: it has rows at"},
+		"a release of no step":          {func(b *Beside) { b.Targets = []TargetRelease{{Place: PlaceOptionA, Step: "nobody"}} }, "targets: the plan has no step nobody at option_a"},
+		"a release of another place":    {func(b *Beside) { b.Targets = []TargetRelease{{Place: PlaceCommon, Step: "base"}} }, "targets: the plan has no step base at common"},
+		"a runtime that nobody plans":   {func(b *Beside) { b.Support = []Support{{Runtime: text("other"), DeclaredIn: []string{}}} }, "support: the project has no runtime other"},
+		"pins beside an order":          {func(b *Beside) { b.Pins = []Pin{{"a", "1", "2"}} }, "pins: the project has an order"},
+		"a severity that is no word":    {func(b *Beside) { b.StaysOpen[0].Severity = "medium" }, `the severity of copy of blue is "medium"`},
+		"a way that is no word":         {func(b *Beside) { b.StaysOpen[0].Way.Action = "major" }, `the way.action of copy of blue is "major"`},
+		"a state that is no word": {func(b *Beside) {
+			b.Exploited.Entries = []ExploitedEntry{{ID: "E-1", At: []StateAt{{PlaceOptionA, ExploitedOpen}, {PlaceOptionB, "gone"}}}}
+		}, `the state of E-1 is "gone"`},
+		"a status of the suggested line that is no word": {func(b *Beside) {
+			b.Support = []Support{{Name: "engine", Suggested: &SupportLine{Line: "17", Status: "fine"}, DeclaredIn: []string{}}}
+		}, `the status of engine 17 is "fine"`},
+		"a status of the fallback line that is no word": {func(b *Beside) {
+			b.Support = []Support{{Name: "engine", Fallback: &SupportLine{Line: "15", Status: ""}, DeclaredIn: []string{}}}
+		}, `the status of engine 15 is ""`},
 		"a list that was not made":        {func(b *Beside) { b.Checks.Done = nil }, "/checks/done is no list"},
 		"a list deeper that was not made": {func(b *Beside) { b.StaysOpen[1].Advisories = nil }, "/stays_open/1/advisories is no list"},
 		"an exploited one without a state": {func(b *Beside) {
@@ -120,9 +132,16 @@ func TestBesideAddsUp(t *testing.T) {
 			b.Support = []Support{{Name: "engine", Today: &SupportLine{Line: "11", Status: StatusEOL, End: text("soon")}, DeclaredIn: []string{}}}
 		}, `the end of engine 11 is "soon"`},
 	}
-	// Each number of each row, raised by one.
+	// Each number of each row, below 0 with the sum unchanged, and raised by one.
 	for i, row := range sound.Severity {
-		for _, severity := range Severities {
+		for j, severity := range Severities {
+			cases[fmt.Sprintf("%s at %s below 0", severity, row.At)] = struct {
+				change func(*Beside)
+				look   string
+			}{func(b *Beside) {
+				number, next := b.Severity[i].Of(severity), b.Severity[i].Of(Severities[(j+1)%len(Severities)])
+				*number, *next = -1, *next+*number+1
+			}, fmt.Sprintf("severity: %s at %s is -1, below 0", severity, row.At)}
 			cases[fmt.Sprintf("%s at %s", severity, row.At)] = struct {
 				change func(*Beside)
 				look   string
@@ -168,6 +187,36 @@ func TestBesideWithoutACount(t *testing.T) {
 		if p.WithBeside(besideOf(p)).Beside != nil {
 			t.Errorf("%s: a row for today is taken", name)
 		}
+	}
+}
+
+// Without a plan nothing can stay open after it.
+func TestNothingStaysOpenWithoutAPlan(t *testing.T) {
+	p := build(t, ProjectInput{Dir: ".", Ecosystem: "any", Source: SourceNone, Affected: judged(1),
+		NoPlan: &Open{About: AboutPlan, Reason: NoPlanNoStepFound, Look: "the plan"}}).Projects[0]
+	for _, at := range [][]string{{PlaceCommon}, {}} {
+		b := besideOf(p, openCopy{"one", "low", nil})
+		if p.WithBeside(b).Beside == nil {
+			t.Fatal("the values without an entry are refused")
+		}
+		b.StaysOpen = []StaysOpen{{Source: "one", Packages: []PackageCount{}, Count: 1, Severity: "low", Advisories: []Advisory{}, Way: Way{Action: WayNone}, OpenAt: at}}
+		if p.WithBeside(b).Beside != nil {
+			t.Errorf("an entry that is open at %q is taken", at)
+		}
+	}
+}
+
+// Two answers about one project do not share the list of what is open.
+func TestRefusedValuesShareNoList(t *testing.T) {
+	p, sound := forkOfFive(t)
+	p.Open = make([]Open, 0, 4)
+	one, other := clone(t, sound), clone(t, sound)
+	one.Severity[0].Low++
+	other.StaysOpen[0].Count = 0
+	first := p.WithBeside(one)
+	look := first.Open[0].Look
+	if p.WithBeside(other); first.Open[0].Look != look {
+		t.Errorf("the first answer now says %q", first.Open[0].Look)
 	}
 }
 

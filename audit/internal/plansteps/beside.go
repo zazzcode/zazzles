@@ -13,38 +13,6 @@ import (
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-// Found is what findings.json says of a project beside its plan.
-type Found struct {
-	// Packages are the installed versions that have an advisory.
-	Packages []FoundPackage `json:"packages"`
-	// ExploitedRead says that the list of known-exploited advisories answered for every advisory.
-	ExploitedRead bool `json:"exploited_read"`
-	// RuntimeFiles are the files of the repository that name a runtime.
-	RuntimeFiles []RuntimeFile `json:"runtime_files"`
-}
-
-// FoundPackage is an installed version with its advisories, and the worst severity of them.
-type FoundPackage struct {
-	Name       string          `json:"name"`
-	Version    string          `json:"version"`
-	Severity   string          `json:"severity"`
-	Advisories []FoundAdvisory `json:"advisories"`
-}
-
-// FoundAdvisory is an advisory. Exploited says that the list of known-exploited advisories has it.
-type FoundAdvisory struct {
-	remediationplan.Advisory
-	Exploited bool `json:"exploited"`
-}
-
-// RuntimeFile is a file that names a runtime.
-type RuntimeFile struct {
-	Runtime string `json:"runtime"`
-	File    string `json:"file"`
-}
-
-const releaseTooNew = "release_too_new"
-
 // wayWords has every word of Audit for what would go on with a copy that stays open: the classes of a
 // row's route, and the actions of a next step.
 var wayWords = map[string]string{
@@ -63,23 +31,26 @@ var wayWords = map[string]string{
 	digest.ClassNone:     remediationplan.WayNone,
 }
 
-const stepBlocked = "upgrade-blocked"
+const (
+	stepBlocked   = "upgrade-blocked"
+	releaseTooNew = "release_too_new"
+)
 
 // RunOf is what the record tells about the run. assessedAt is the time at which the evidence for the
 // recommendations was assessed, "" when the run had none.
 func RunOf(f model.Findings, candidates []facts.ProjectCandidates, assessedAt string) remediationplan.Run {
-	run := remediationplan.Run{AssessedAt: known(assessedAt), AuditVersion: model.CleanText(f.AuditVersion), Scope: f.Scope,
+	run := remediationplan.Run{AssessedAt: known(assessedAt), AuditVersion: model.CleanTextUnbounded(f.AuditVersion), Scope: f.Scope,
 		Sources: []remediationplan.AdvisorySource{}, Limits: []string{}}
 	for _, limit := range f.Limits {
-		run.Limits = append(run.Limits, model.CleanText(limit))
+		run.Limits = append(run.Limits, model.CleanTextUnbounded(limit))
 	}
 	add := func(name, statuses string) {
-		name = model.CleanText(name)
+		name = model.CleanTextUnbounded(name)
 		at := slices.IndexFunc(run.Sources, func(s remediationplan.AdvisorySource) bool { return s.Name == name })
 		if at < 0 {
 			run.Sources, at = append(run.Sources, remediationplan.AdvisorySource{Name: name, Statuses: []string{}}), len(run.Sources)
 		}
-		run.Sources[at].Statuses = union(run.Sources[at].Statuses, strings.Split(model.CleanText(statuses), ", "))
+		run.Sources[at].Statuses = union(run.Sources[at].Statuses, strings.Split(model.CleanTextUnbounded(statuses), ", "))
 	}
 	for _, c := range candidates {
 		for _, s := range c.AdvisorySources {
@@ -100,54 +71,6 @@ func RunOf(f model.Findings, candidates []facts.ProjectCandidates, assessedAt st
 		add(name, status)
 	}
 	return run
-}
-
-// FoundIn reads what the findings say of one of their projects.
-func FoundIn(f model.Findings, p model.Project) Found {
-	out := Found{Packages: []FoundPackage{}, RuntimeFiles: []RuntimeFile{}}
-	asked, answered := 0, 0
-	for _, l := range p.Libraries {
-		if len(l.Advisories) == 0 {
-			continue
-		}
-		found := FoundPackage{Name: l.Name, Version: l.Version, Severity: remediationplan.SeverityUnknown}
-		for _, a := range l.Advisories {
-			found.Severity = worse(found.Severity, severityOf(a))
-			listed := false
-			if asked++; a.Enrichment != nil {
-				listed = slices.ContainsFunc(a.Enrichment.KEV, func(k model.KEVEntry) bool { return k.Listed })
-				if slices.Contains([]string{"fetched", "cached", "not_applicable"}, a.Enrichment.Status.KEV) {
-					answered++
-				}
-			}
-			found.Advisories = append(found.Advisories, FoundAdvisory{remediationplan.Advisory{
-				ID: model.CleanText(a.ShownID()), URL: known(model.AdvisoryURL(a.URL))}, listed})
-		}
-		out.Packages = append(out.Packages, found)
-	}
-	out.ExploitedRead = asked > 0 && answered == asked
-	if f.Runtimes != nil {
-		for _, d := range f.Runtimes.Declarations {
-			file := RuntimeFile{Runtime: d.Runtime, File: model.CleanText(d.File)}
-			if d.Project == p.Dir && d.File != "" && !slices.Contains(out.RuntimeFiles, file) {
-				out.RuntimeFiles = append(out.RuntimeFiles, file)
-			}
-		}
-	}
-	return out
-}
-
-// severityOf gives the severity by which Audit orders an advisory, in the words of the record. They are
-// those of the rows, and the digest owns the mapping: what a row clears is taken from this count.
-func severityOf(a model.Advisory) string {
-	return digest.NormalBand(cmp.Or(model.AdvisoryBand(a), a.Severity))
-}
-
-func worse(a, b string) string {
-	if slices.Index(remediationplan.Severities, b) < slices.Index(remediationplan.Severities, a) {
-		return b
-	}
-	return a
 }
 
 // WithBeside gives a record what is shown beside its plans. The sources are those of its projects.
@@ -186,29 +109,6 @@ func (b *shown) evaluated() bool {
 	return b.Audited && b.Candidates != nil && b.Candidates.Status != statusUnsupported
 }
 
-func (b *shown) found(name, version string) *FoundPackage {
-	i := slices.IndexFunc(b.Packages, func(p FoundPackage) bool { return p.Name == name && p.Version == version })
-	if i < 0 {
-		return nil
-	}
-	return &b.Packages[i]
-}
-
-func (b *shown) severityIn(name, version string) string {
-	if p := b.found(name, version); p != nil {
-		return p.Severity
-	}
-	return remediationplan.SeverityUnknown
-}
-
-// installed gives the package of an affected copy, and false for a copy that is not affected.
-func installed(c facts.Copy) (facts.RecordKey, bool) {
-	if c.Record != nil {
-		return *c.Record, c.Status == "affected"
-	}
-	return facts.RecordKey{Name: c.Name, Version: c.Version}, c.Status == "affected"
-}
-
 // severity counts what is open today and at each end. Where rows are the plan, an end lacks what the
 // rows clear. Else it has what the plan leaves.
 func (b *shown) severity() []remediationplan.SeverityRow {
@@ -220,7 +120,7 @@ func (b *shown) severity() []remediationplan.SeverityRow {
 	if b.CopiesComputed {
 		for _, c := range b.Copies {
 			if key, affected := installed(c); affected {
-				*today.Of(b.severityIn(key.Name, key.Version))++
+				*today.Of(b.severityIn(key))++
 			}
 		}
 	} else {
@@ -234,7 +134,7 @@ func (b *shown) severity() []remediationplan.SeverityRow {
 		if !b.CopiesComputed {
 			row = remediationplan.SeverityRow{}
 			for _, c := range b.remaining() {
-				*row.Of(b.severityIn(c.Name, c.Version))++
+				*row.Of(b.severityIn(keyOf(c.Record, c.Name, c.Version)))++
 			}
 		}
 		for _, r := range b.Records {
@@ -272,8 +172,7 @@ func (b *shown) staysOpen() []remediationplan.StaysOpen {
 		for _, c := range r.Residual {
 			e := b.entry(c.ID, c.Packages, c.PackagesMore, c.Copies, c.WorstBand, c.Route, c.Reason)
 			if c.PackagesMore > 0 { // The row does not say which advisories the packages have that it left out.
-				b.open = append(b.open, remediationplan.Open{About: "beside.stays_open", Reason: remediationplan.ReasonListCut,
-					Look: fmt.Sprintf("%s%s: %d packages more", inRows, c.ID, c.PackagesMore)})
+				b.incomplete(fmt.Sprintf("%s%s: %d packages more", inRows, c.ID, c.PackagesMore))
 			}
 			out = append(out, e)
 		}
@@ -293,19 +192,33 @@ func (b *shown) staysOpen() []remediationplan.StaysOpen {
 	return out
 }
 
+// incomplete says that an entry of what stays open can lack packages or advisories, and where to look.
+func (b *shown) incomplete(look string) {
+	b.open = append(b.open, remediationplan.Open{About: "beside.stays_open", Reason: remediationplan.ReasonListCut, Look: look})
+}
+
+// noFinding says that the advisories of a package that stays open are not known.
+func (b *shown) noFinding(name, version string) {
+	b.incomplete(inFindings + "project " + b.Dir + ": no single finding for " + model.CleanTextUnbounded(name+" "+version))
+}
+
 // entry is one line of what the rows leave open.
 func (b *shown) entry(source string, packages []digest.PackageCount, more, count int, severity string, route digest.Route, reasons ...string) remediationplan.StaysOpen {
 	e := remediationplan.StaysOpen{Source: source, Packages: []remediationplan.PackageCount{}, PackagesMore: more, Count: count, Severity: severity,
 		Advisories: []remediationplan.Advisory{}, OpenAt: b.ends()}
 	for _, p := range packages {
-		e.Packages = append(e.Packages, remediationplan.PackageCount{Name: model.CleanText(p.Name), Version: model.CleanText(p.Version), Count: p.Copies})
-		e.Advisories = b.advisories(e.Advisories, p.Name, p.Version)
+		e.Packages = append(e.Packages, remediationplan.PackageCount{Name: model.CleanTextUnbounded(p.Name), Version: model.CleanTextUnbounded(p.Version), Count: p.Copies})
+		if f := b.findingOf(p); f != nil {
+			e.Advisories = withAdvisories(e.Advisories, f)
+		} else {
+			b.noFinding(p.Name, p.Version)
+		}
 	}
 	var texts []string
 	for _, reason := range reasons {
 		texts = append(texts, model.ReasonText(reason))
 	}
-	e.Reason = remediationplan.Note{Code: model.CleanText(strings.Join(reasons, ", ")), Text: model.CleanText(strings.Join(texts, ", "))}
+	e.Reason = remediationplan.Note{Code: model.CleanTextUnbounded(strings.Join(reasons, ", ")), Text: model.CleanTextUnbounded(strings.Join(texts, ", "))}
 	word := route.Class
 	if word == digest.ClassNone && route.Target != "" {
 		word = stepBlocked // A route without a class names a release only where Audit could not install it.
@@ -316,9 +229,15 @@ func (b *shown) entry(source string, packages []digest.PackageCount, more, count
 
 // left is one package that the plan leaves open, with the first step that Audit names for it.
 func (b *shown) left(c facts.RecommendationCopy) remediationplan.StaysOpen {
-	e := remediationplan.StaysOpen{Source: c.Location, Count: 1, Severity: b.severityIn(c.Name, c.Version), OpenAt: b.ends(),
-		Packages:   []remediationplan.PackageCount{{Name: model.CleanText(c.Name), Version: model.CleanText(c.Version), Count: 1}},
-		Advisories: b.advisories([]remediationplan.Advisory{}, c.Name, c.Version)}
+	key := keyOf(c.Record, c.Name, c.Version)
+	e := remediationplan.StaysOpen{Source: c.Location, Count: 1, Severity: b.severityIn(key), OpenAt: b.ends(),
+		Packages:   []remediationplan.PackageCount{{Name: model.CleanTextUnbounded(c.Name), Version: model.CleanTextUnbounded(c.Version), Count: 1}},
+		Advisories: []remediationplan.Advisory{}}
+	if f := b.finding(key); f != nil {
+		e.Advisories = withAdvisories(e.Advisories, f)
+	} else {
+		b.noFinding(c.Name, c.Version)
+	}
 	reason, word, step := c.Reason, digest.ClassNone, facts.RecommendationStep{}
 	if len(c.NextSteps) > 0 {
 		step = c.NextSteps[0]
@@ -340,13 +259,13 @@ func note(reason string) remediationplan.Note {
 	if detail != "" {
 		text += ": " + detail
 	}
-	return remediationplan.Note{Code: model.CleanText(code), Text: model.CleanText(text)}
+	return remediationplan.Note{Code: model.CleanTextUnbounded(code), Text: model.CleanTextUnbounded(text)}
 }
 
 // wayOf puts a word of Audit into those of the record. A word that nobody placed gives no action, and
 // the check of the record then refuses the values.
 func wayOf(word, name, target string) remediationplan.Way {
-	name, target = model.CleanText(name), model.CleanText(target)
+	name, target = model.CleanTextUnbounded(name), model.CleanTextUnbounded(target)
 	what := name
 	if target != "" {
 		what += " to " + target
@@ -377,12 +296,8 @@ func (b *shown) ends() []string {
 	return places
 }
 
-// advisories adds those of an installed version that the list does not have.
-func (b *shown) advisories(list []remediationplan.Advisory, name, version string) []remediationplan.Advisory {
-	p := b.found(name, version)
-	if p == nil {
-		return list
-	}
+// withAdvisories adds the advisories of a finding that the list does not have.
+func withAdvisories(list []remediationplan.Advisory, p *FoundPackage) []remediationplan.Advisory {
 	for _, a := range p.Advisories {
 		if !slices.ContainsFunc(list, func(o remediationplan.Advisory) bool { return o.ID == a.ID }) {
 			list = append(list, a.Advisory)
@@ -396,13 +311,14 @@ func (b *shown) exploited() remediationplan.Exploited {
 	if b.ExploitedRead {
 		out.List = remediationplan.ListRead
 	}
+	open, whole := b.openFindings()
 	for _, p := range b.Packages {
-		state := b.stateOf(p)
+		state := b.stateOf(p, open, whole)
 		for _, a := range p.Advisories {
 			if !a.Exploited {
 				continue
 			}
-			e := remediationplan.ExploitedEntry{ID: a.ID, URL: a.URL, Package: model.CleanText(p.Name), Version: model.CleanText(p.Version), At: []remediationplan.StateAt{}}
+			e := remediationplan.ExploitedEntry{ID: a.ID, URL: a.URL, Package: model.CleanTextUnbounded(p.Name), Version: model.CleanTextUnbounded(p.Version), At: []remediationplan.StateAt{}}
 			for _, place := range b.ends() {
 				e.At = append(e.At, remediationplan.StateAt{Place: place, State: state})
 			}
@@ -412,30 +328,26 @@ func (b *shown) exploited() remediationplan.Exploited {
 	return out
 }
 
-// stateOf says whether an installed version is still open when the plan is merged. It is not known for
-// one that no affected copy has, and for one that can be among the packages that a list left out.
-func (b *shown) stateOf(p FoundPackage) string {
-	counted := !b.CopiesComputed || slices.ContainsFunc(b.Copies, func(c facts.Copy) bool {
-		key, affected := installed(c)
-		return affected && key.Name == p.Name && key.Version == p.Version
-	})
-	state := remediationplan.ExploitedCleared
-	if !counted {
-		state = remediationplan.ExploitedNotKnown
+// openFindings gives the findings of what stays open. whole is false when a list left packages out, or
+// when nobody knows which finding a package that stays open has.
+func (b *shown) openFindings() (open []*FoundPackage, whole bool) {
+	whole = true
+	add := func(f *FoundPackage) {
+		if open = append(open, f); f == nil {
+			whole = false
+		}
 	}
 	look := func(packages []digest.PackageCount, more int) {
-		switch {
-		case slices.ContainsFunc(packages, func(o digest.PackageCount) bool { return o.Name == p.Name && o.Version == p.Version }):
-			state = remediationplan.ExploitedOpen
-		case more > 0 && state == remediationplan.ExploitedCleared:
-			state = remediationplan.ExploitedNotKnown
+		whole = whole && more == 0
+		for _, p := range packages {
+			add(b.findingOf(p))
 		}
 	}
 	if !b.CopiesComputed {
 		for _, c := range b.remaining() {
-			look([]digest.PackageCount{{Name: c.Name, Version: c.Version}}, 0)
+			add(b.finding(keyOf(c.Record, c.Name, c.Version)))
 		}
-		return state
+		return open, whole
 	}
 	for _, r := range b.Records {
 		for _, c := range r.Residual {
@@ -445,7 +357,24 @@ func (b *shown) stateOf(p FoundPackage) string {
 			look(r.Group.Packages, r.Group.PackagesMore)
 		}
 	}
-	return state
+	return open, whole
+}
+
+// stateOf says whether an installed version is still open when the plan is merged. It is cleared only
+// when it is counted today and all that stays open is known. Else nobody knows.
+func (b *shown) stateOf(p FoundPackage, open []*FoundPackage, whole bool) string {
+	is := func(key facts.RecordKey) bool { return key.Name == p.Name && key.Version == p.Version }
+	counted := !b.CopiesComputed || slices.ContainsFunc(b.Copies, func(c facts.Copy) bool {
+		key, affected := installed(c)
+		return affected && is(key)
+	})
+	switch {
+	case slices.ContainsFunc(open, func(f *FoundPackage) bool { return f != nil && is(facts.RecordKey{Name: f.Name, Version: f.Version}) }):
+		return remediationplan.ExploitedOpen
+	case counted && whole:
+		return remediationplan.ExploitedCleared
+	}
+	return remediationplan.ExploitedNotKnown
 }
 
 func (b *shown) limits() *remediationplan.PlannerLimits {
@@ -476,7 +405,7 @@ func (b *shown) judgedOn() *remediationplan.JudgedOn {
 		return nil
 	}
 	line := lineLike(base.Evaluated, base.Recommended)
-	out := remediationplan.JudgedOn{Name: model.CleanText(base.Runtime), Line: known(model.CleanText(line)), IsToday: remediationplan.IsTodayNo}
+	out := remediationplan.JudgedOn{Name: model.CleanTextUnbounded(base.Runtime), Line: known(model.CleanTextUnbounded(line)), IsToday: remediationplan.IsTodayNo}
 	switch {
 	case base.Evaluated == "" || base.Current == "":
 		out.IsToday = remediationplan.IsTodayNotKnown
@@ -491,8 +420,8 @@ func (b *shown) support() []remediationplan.Support {
 	if base == nil {
 		return []remediationplan.Support{}
 	}
-	s := remediationplan.Support{Name: model.CleanText(base.Runtime), Today: supportLine(lineLike(base.Current, base.Recommended), base.CurrentStatus, base.CurrentEOL),
-		DeclaredIn: []string{}, ScheduleURL: known(model.AdvisoryURL(base.Schedule)), ScheduleRead: known(model.CleanText(base.ScheduleRetrieved))}
+	s := remediationplan.Support{Name: model.CleanTextUnbounded(base.Runtime), Today: supportLine(lineLike(base.Current, base.Recommended), base.CurrentStatus, base.CurrentEOL),
+		DeclaredIn: []string{}, ScheduleURL: known(model.AdvisoryURL(base.Schedule)), ScheduleRead: known(model.CleanTextUnbounded(base.ScheduleRetrieved))}
 	if i := slices.IndexFunc(b.plan.Runtimes, func(r remediationplan.Runtime) bool { return r.Name == base.Runtime }); i >= 0 {
 		s.Runtime = &b.plan.Runtimes[i].ID
 	}
@@ -519,7 +448,7 @@ func supportLine(line, status, end string) *remediationplan.SupportLine {
 	if line == "" {
 		return nil
 	}
-	return &remediationplan.SupportLine{Line: model.CleanText(line), Status: cmp.Or(status, remediationplan.StatusUnknown), End: known(end)}
+	return &remediationplan.SupportLine{Line: model.CleanTextUnbounded(line), Status: cmp.Or(status, remediationplan.StatusUnknown), End: known(end)}
 }
 
 func (b *shown) releaseAge() remediationplan.ReleaseAge {
@@ -529,14 +458,14 @@ func (b *shown) releaseAge() remediationplan.ReleaseAge {
 	}
 	out.State = remediationplan.AgeNotApplied
 	if age := b.Candidates.ReleaseAge; age != nil {
-		out.State, out.Minutes, out.Source, out.NewUnchecked = remediationplan.AgeApplied, &age.Minutes, known(model.CleanText(age.Source)), age.NewUnchecked
+		out.State, out.Minutes, out.Source, out.NewUnchecked = remediationplan.AgeApplied, &age.Minutes, known(model.CleanTextUnbounded(age.Source)), age.NewUnchecked
 	}
 	if b.Candidates.Recommendations == nil {
 		return out
 	}
 	for _, r := range *b.Candidates.Recommendations {
 		for _, trial := range r.Evaluated {
-			passed := remediationplan.PackageRelease{Package: model.CleanText(r.Controller.Name), Version: model.CleanText(trial.Target)}
+			passed := remediationplan.PackageRelease{Package: model.CleanTextUnbounded(r.Controller.Name), Version: model.CleanTextUnbounded(trial.Target)}
 			if trial.Target != "" && slices.Contains(trial.Held, releaseTooNew) && !slices.Contains(out.PassedOver, passed) {
 				out.PassedOver = append(out.PassedOver, passed)
 			}
@@ -558,8 +487,8 @@ func (b *shown) targets() []remediationplan.TargetRelease {
 				continue
 			}
 			seen = append(seen, release)
-			out = append(out, remediationplan.TargetRelease{Place: s.Place, Step: s.ID, Package: model.CleanText(release.Package),
-				Version: model.CleanText(release.Version), Published: b.published(s, e.Target), URL: b.releasePage(release)})
+			out = append(out, remediationplan.TargetRelease{Place: s.Place, Step: s.ID, Package: model.CleanTextUnbounded(release.Package),
+				Version: model.CleanTextUnbounded(release.Version), Published: b.published(s, e.Target), URL: b.releasePage(release)})
 		}
 	}
 	return out
@@ -571,7 +500,7 @@ func (b *shown) published(s remediationplan.Step, version string) *string {
 	if i < 0 || b.Records[i].Target == nil || b.Records[i].Target.Version != version {
 		return nil
 	}
-	return known(model.CleanText(b.Records[i].Target.Published))
+	return known(model.CleanTextUnbounded(b.Records[i].Target.Published))
 }
 
 // releasePage is the address of a release in the public registry. A private package can share a name
@@ -602,7 +531,7 @@ func (b *shown) releasePage(r remediationplan.PackageRelease) *string {
 func (b *shown) fit() []remediationplan.Note {
 	out := []remediationplan.Note{}
 	add := func(code, text string) {
-		if n := (remediationplan.Note{Code: code, Text: model.CleanText(text)}); !slices.Contains(out, n) {
+		if n := (remediationplan.Note{Code: code, Text: model.CleanTextUnbounded(text)}); !slices.Contains(out, n) {
 			out = append(out, n)
 		}
 	}
@@ -630,7 +559,7 @@ func (b *shown) pins() []remediationplan.Pin {
 		return out
 	}
 	for _, g := range b.Candidates.Groups {
-		pin := remediationplan.Pin{Package: model.CleanText(g.Package), Today: model.CleanText(g.Current), Fixed: model.CleanText(g.Target)}
+		pin := remediationplan.Pin{Package: model.CleanTextUnbounded(g.Package), Today: model.CleanTextUnbounded(g.Current), Fixed: model.CleanTextUnbounded(g.Target)}
 		if !slices.Contains(out, pin) {
 			out = append(out, pin)
 		}
@@ -638,24 +567,52 @@ func (b *shown) pins() []remediationplan.Pin {
 	return out
 }
 
-// checks says what Audit checked for the project. The sentences are true for every ecosystem.
+// checks says what Audit checked for the project. It is read from what the run saved, so that a check
+// is named only where it was made. The sentences are true for every ecosystem.
 func (b *shown) checks() remediationplan.Checks {
-	const never = "That the project installs, builds, runs or passes its tests with the new versions."
-	switch {
-	case !b.Audited:
+	const runs = "That the project installs, builds, runs or passes its tests"
+	if !b.Audited {
 		return remediationplan.Checks{Done: []string{}, NotDone: []string{"The packages of this project."}}
-	case !b.evaluated():
-		return remediationplan.Checks{Done: []string{"The installed versions were compared with the advisories."},
-			NotDone: []string{"Which releases clear them."}}
-	case len(b.plan.Steps) == 0:
-		return remediationplan.Checks{Done: []string{"The installed versions were compared with the advisories.", "Audit looked for releases that clear them."},
-			NotDone: []string{"What must move together.", never}}
 	}
-	done := []string{"The installed versions were compared with the advisories.", "The steps of Audit's consolidated plan were judged together, on the saved dependency data."}
-	if b.CopiesComputed {
+	done, notDone := []string{"The installed versions were compared with the advisories."}, []string{}
+	switch {
+	case b.Affected == 0:
+		return remediationplan.Checks{Done: done, NotDone: []string{runs + "."}}
+	case !b.evaluated():
+		return remediationplan.Checks{Done: done, NotDone: []string{"Which releases clear them.", runs + "."}}
+	}
+	judged, pins := b.judgedTogether(), len(b.Candidates.Groups) > 0
+	switch {
+	case judged:
+		done = append(done, "The steps of Audit's consolidated plan were judged together, on the saved dependency data.")
+	case pins || len(b.Candidates.Reasons) == 0:
+		done = append(done, "Audit looked for releases that clear them.")
+	default: // The reasons say what was missing, and no release was found: nobody knows how far it looked.
+		notDone = append(notDone, "A whole search for releases that clear them.")
+	}
+	if b.CopiesComputed && slices.ContainsFunc(b.remaining(), func(c facts.RecommendationCopy) bool { return len(c.NextSteps) > 0 }) {
 		done = append(done, "A step for a copy that the consolidated plan leaves open was judged after that plan.")
 	}
-	return remediationplan.Checks{Done: done, NotDone: []string{never, "What a part of the plan clears when it stands alone.", "Who publishes the build of a runtime."}}
+	planned := len(b.plan.Steps) > 0
+	if pins && !judged {
+		notDone = append(notDone, "What must move together.")
+	}
+	if judged && !planned {
+		notDone = append(notDone, "In which order the steps can be merged.")
+	}
+	if !judged && !planned && !pins {
+		return remediationplan.Checks{Done: done, NotDone: append(notDone, runs+".")}
+	}
+	if notDone = append(notDone, runs+" with the new versions."); judged || planned {
+		notDone = append(notDone, "What a part of the plan clears when it stands alone.", "Who publishes the build of a runtime.")
+	}
+	return remediationplan.Checks{Done: done, NotDone: notDone}
+}
+
+// judgedTogether says whether the consolidated plan moves a package. A plan that only raises the
+// runtime has nothing to judge together.
+func (b *shown) judgedTogether() bool {
+	return b.Candidates.Plan != nil && slices.ContainsFunc(b.Candidates.Plan.Actions, func(a facts.PlanAction) bool { return planWords[a.Action] != raisesRuntime })
 }
 
 // known gives nil for a text that was not saved.

@@ -63,10 +63,11 @@ func rowsProject() Source {
 			Packages: []digest.PackageCount{{Name: "stuck", Version: "3.0.0", Copies: 1}}, Route: digest.Route{Class: digest.ClassReplace, Package: "stuck"}}}
 	}))
 	pressed := member("pressed", "2.0.0", "1.0.0@pressed")
+	pressed.Clears.ByBand = map[string]int{"moderate": 1} // The set has the credit of its member.
 	p.set(digest.ClassOverride, pressed)
 	set := &p.records[slices.IndexFunc(p.records, func(r digest.Record) bool { return r.Kind == digest.KindSet })]
 	set.Clears.ByBand = map[string]int{"moderate": 1}
-	p.add(digest.Record{Kind: digest.KindResidual, ID: "res:app:shared:odd", Affected: digest.Counts{Copies: 2}, Advisories: &digest.AdvisoryRefs{IDs: []string{"A-odd", "A-both"}, More: 3},
+	p.add(digest.Record{Kind: digest.KindResidual, ID: "res:app:shared:odd", Affected: digest.Counts{Copies: 2}, Advisories: &digest.AdvisoryRefs{IDs: []string{"A-odd", "A-both", "A-hidden"}, More: 3},
 		Group: &digest.GroupInfo{Packages: []digest.PackageCount{{Name: "odd", Version: "1.0.0", Copies: 1}}, PackagesMore: 1, WorstBand: "high",
 			ByReason: map[string]int{"selected_again": 1, "range_excludes": 1}, Route: digest.Route{Class: digest.ClassNone, Package: "odd", Target: "9.0.0"}}})
 	s := p.source()
@@ -102,7 +103,7 @@ func TestBesideOfRows(t *testing.T) {
 			Advisories: link("A-stuck", "A-both"), Reason: remediationplan.Note{Code: "no_clearing_release", Text: "no clearing release"},
 			Way: remediationplan.Way{Action: "replace", Package: known("stuck"), Text: "Replace stuck."}, OpenAt: at},
 		{Source: "res:app:shared:odd", Packages: []remediationplan.PackageCount{{Name: "odd", Version: "1.0.0", Count: 1}}, PackagesMore: 1, Count: 2, Severity: "high",
-			Advisories: link("A-odd", "A-both"), AdvisoriesMore: 3, Reason: remediationplan.Note{Code: "range_excludes, selected_again", Text: "range excludes, installed again by a planned upgrade"},
+			Advisories: link("A-odd", "A-both"), AdvisoriesMore: 4, Reason: remediationplan.Note{Code: "range_excludes, selected_again", Text: "range excludes, installed again by a planned upgrade"},
 			Way: remediationplan.Way{Action: "blocked", Package: known("odd"), Target: known("9.0.0"), Text: "The upgrade of odd to 9.0.0 is blocked."}, OpenAt: at}})
 
 	// Cleared; open in a row; perhaps among the packages that a list left out; in no affected copy.
@@ -336,18 +337,21 @@ func TestBesideOfTheEvaluation(t *testing.T) {
 		same(t, name+": limits", b.limits(), tc.limits)
 		same(t, name+": release age", b.releaseAge(), tc.age)
 		same(t, name+": pins", b.pins(), tc.pins)
-		if c := b.checks(); len(c.Done) == 0 || len(c.NotDone) == 0 {
-			t.Errorf("%s: checks %+v", name, c)
-		}
 	}
-	if c := (&shown{}).checks(); c.Done == nil || len(c.Done) != 0 || len(c.NotDone) != 1 {
-		t.Errorf("a project that was not audited: %+v", c)
+	// A project that was not audited has no limit and no minimum age, whatever else was saved.
+	b := shown{Source: Source{Candidates: &facts.ProjectCandidates{Status: "computed"}}}
+	if age := b.releaseAge(); b.limits() != nil || age.State != "not_known" {
+		t.Errorf("a project that was not audited: limits %+v, release age %+v", b.limits(), age)
 	}
 }
 
 func TestFoundInTheFindings(t *testing.T) {
 	kev := func(state string, listed bool) *model.Enrichment {
 		return &model.Enrichment{Status: model.SourceStatus{KEV: state}, KEV: []model.KEVEntry{{Listed: listed}}}
+	}
+	// The record of the advisory was read, and it names no CVE.
+	withoutCVE := func(id string) *model.Enrichment {
+		return &model.Enrichment{Status: model.SourceStatus{OSV: "fetched", KEV: "not_applicable"}, OSV: &model.OSVDetail{ID: id}}
 	}
 	advisory := func(id, severity string, band string, e *model.Enrichment) model.Advisory {
 		a := model.Advisory{IDs: []string{id}, Severity: severity, URL: "https://advisories.example/" + id, Enrichment: e}
@@ -357,9 +361,9 @@ func TestFoundInTheFindings(t *testing.T) {
 		return a
 	}
 	p := model.Project{Dir: "app", Ecosystem: "made-up", Libraries: []model.Library{{Name: "clean"},
-		{Name: "a", Version: "1", Advisories: []model.Advisory{advisory("X-1", "low", "medium", kev("fetched", true)), advisory("X-2", "critical", "info", kev("not_applicable", false))}},
+		{Name: "a", Version: "1", Advisories: []model.Advisory{advisory("X-1", "low", "medium", kev("fetched", true)), advisory("X-2", "critical", "info", withoutCVE("OSV-2"))}},
 		{Name: "b", Version: "2", Advisories: []model.Advisory{advisory("X-3", "strange", "", kev("cached", false))}}}}
-	f := model.Findings{Runtimes: &model.Runtimes{Declarations: []model.RuntimeDeclaration{{Project: "app", Runtime: "engine", File: "a"}, {Project: "app", Runtime: "engine", File: "a"},
+	f := model.Findings{Run: asking("kev", "osv"), Runtimes: &model.Runtimes{Declarations: []model.RuntimeDeclaration{{Project: "app", Runtime: "engine", File: "a"}, {Project: "app", Runtime: "engine", File: "a"},
 		{Project: "app", Runtime: "engine"}, {Project: "other", Runtime: "engine", File: "b"}}}}
 	got := FoundIn(f, p)
 	link := func(id string) remediationplan.Advisory {
@@ -384,7 +388,7 @@ func TestFoundInTheFindings(t *testing.T) {
 	}
 	f = model.Findings{AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"a limit in /srv/somebody/x"}, AdvisoryDetails: "cached",
 		Run: &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{Sources: []string{"osv"}}}}}
-	run := RunOf(f, []facts.ProjectCandidates{source("one", "fetched"), source("two", "cached"), source("one", "fetched, unavailable (not_found)")}, "2026-12-12T00:00:00Z")
+	run := RunOf(f, []facts.ProjectCandidates{source("one", "fetched"), source("two", "cached"), source("one", "unavailable (not_found)")}, "2026-12-12T00:00:00Z")
 	same(t, "run", run, remediationplan.Run{AssessedAt: known("2026-12-12T00:00:00Z"), AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"a limit in [local path]"},
 		Sources: []remediationplan.AdvisorySource{{Name: "one", Statuses: []string{"fetched", "unavailable (not_found)"}}, {Name: "two", Statuses: []string{"cached"}}}})
 	for details, want := range map[string]string{"cached": "cached", "enabled": "fetched", "": "not fetched"} {

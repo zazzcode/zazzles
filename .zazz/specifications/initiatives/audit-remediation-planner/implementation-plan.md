@@ -366,6 +366,7 @@ text just before the slice starts. "Rows" are those of the
 | 10 | `10-plan-pull-request.md` | The owner needs one place in the morning | The text of the plan's pull request from the same records; how a new run updates it | 08, 09; the decisions that [block it](#the-list) | — | Two runs, one pull request, no lost commit of the owner |
 | 11 | `11-failed-target.md` | A target that failed would be planned again | A list of failed targets as an input of a run, at most two tries for a value | 07 | 20 | A replay with the list gives equal bytes and never the failed target |
 | 12 | `12-unattended-rounds.md` | Parts that work alone can fail together | Rounds with nobody attending, and the guides walked through | All above | 18, 19 in a run | Each sample ends with a plan, its drafts, nothing merged, and a page that agrees with them |
+| Docs | No contract file of its own; [the task is below](#user-guide-and-workflow-documentation) | Nobody can use a plan whose way from audit to merge is not written down (owner, 2026-12-29) | The user guide of the plan and the workflow from audit to merge | 04, and the page in the form of its [standard](../../../standards/remediation-plan-page.md) | — | A reader who knows only the guides takes one sample from audit to a decision on each pull request |
 
 ### What changed against the outline
 
@@ -377,7 +378,7 @@ text just before the slice starts. "Rows" are those of the
 | The outline's 2, "two plans", is now 07 and comes after the page | Decision B: derived first |
 | Option B is the nearest line, not the most copies | Decision A |
 | Held decisions, notes, plan pull request, failed target, rounds are 08 to 12 | Order kept, numbers moved |
-| The user guides are no specification of their own | Each slice changes the guide of what it changes; 05 and 12 walk through them |
+| The user guides are no specification of their own, and the workflow has a task and a pull request | Each slice changes the guide of what it changes; 05 and 12 walk through them. The [workflow](#user-guide-and-workflow-documentation) goes across the slices, so none of them would write it (owner, 2026-12-29) |
 | The proposed cut for the release, "stop after 3", is gone | Decision O5 |
 
 ### What the first three specifications changed here
@@ -422,6 +423,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 10 | `planner-10-plan-pr` | `stage` | 20 | 08, 09, the decisions that [block it](#the-list) | Two runs, one pull request | The plan's pull request |
 | 11 | `planner-11-failed-target` | `stage` | 25 | 07 | Equal bytes with the list | Checkpoint 6 |
 | 12 | `planner-12-rounds` | `stage` | 10 | All | The rounds | Checkpoint 7 |
+| Docs | `planner-docs-workflow` | `stage` | 10 | 04, the page in its new form | Every command in the guides was run; `mdlint`, `docguard` | The whole workflow is documented |
 
 - **Size.** No slice reaches `warn_files_per_pr` of [`.zazz/settings.yaml`](../../../settings.yaml), and no fixture count
   reaches its own warning. So none of the three specifications proposes a split. But the first estimates of these
@@ -473,6 +475,21 @@ A guide changes with the behavior that it describes, and not before.
 **The check that follows a guide.** In 03, 05b and 12 a person or an agent that did not write the guide opens the
 output of a real run and follows the page step by step. It writes down each place where the output and the text differ.
 05b does it for one npm, one PHP and one Python project, because these three have the three sources of steps.
+
+### User guide and workflow documentation
+
+The owner asked for this task on 2026-12-29. It is one pull request, after slice 04. The slices in the table above still
+correct each fact that they change. This task writes what goes across them: the way from an audit to a merge.
+
+| Page | Today | What the task writes |
+|---|---|---|
+| [From audit to fixed dependencies](../../../../docs/dependency-remediation-flow.md) | Does not name the remediation plan | The workflow with a diagram: run Audit, read the plan, let the Agent prepare and test every pull request, merge or close each one, run Audit again |
+| [Read the remediation plan](../../../../docs/audit/guides/remediation-plan.md) | Describes the first form of the page | A guide for the owner: phases and options, the path, what a merge and a close lead to, what stays open. The pull request that changes the page corrects the words that the guide quotes; this task rewrites it as a guide |
+| [Running a remediation](../../../../docs/agent/running-a-remediation.md) | Does not say how to work through the pull requests of a plan | How to review them in order, and which later ones to close with a closed one |
+| The indexes of `docs/`, Audit and the Agent, and the README | No link to the workflow with a plan | One link each |
+
+- The guides MUST describe only what is built. Links from the page to the real pull requests wait for slice 09.
+- Screenshots and examples come from a sample application, never from a private project.
 
 ## Tests and evidence
 

@@ -71,3 +71,9 @@ operations, existing model descriptions and all behavior changes outside this sl
 The plan estimated quoted strings. Counting keys separates each qualified name
 from its role and argument labels. The two tables share one lookup because
 they use the same first argument and cannot match the same qualified call.
+
+The proof in `862ccaa00` ran on the original reader. The implementation uses
+`PythonPathCalls` in the same position between the existing early returns and
+the receiver checks. `TarReceiver` replaces the separate module prefix test.
+The reader no longer quotes any of the keys, the full extraction label or the
+keyword `top`. No new word or exception entered the reader's names check.

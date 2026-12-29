@@ -22,6 +22,7 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"javascript/xss/NodeUnescapedMarkup":   2,
 		"javascript/xss/NodeViewEngine":        4,
 		"python/command/PythonCommandCall":     28,
+		"python/path/PythonPathCall":           20,
 	}
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {

@@ -404,33 +404,3 @@ func TestPythonSQLTextFollowNoRecord(t *testing.T) {
 		})
 	}
 }
-
-// TestPythonSQLTextPlacement: the statement_shape evidence says where each hole
-// sits in the text; a text with no hole has none.
-func TestPythonSQLTextPlacement(t *testing.T) {
-	for name, c := range map[string]struct{ body, model string }{
-		"outside quotes":   {"    return str(db.execute(\"SELECT * FROM users WHERE id = \" + request.args.get('n')).fetchall())\n", "{1}: outside quotes"},
-		"inside quotes":    {"    return str(db.execute(\"SELECT * FROM users WHERE name = '\" + request.args.get('n') + \"'\").fetchall())\n", "{1}: inside a single-quoted literal"},
-		"through a join":   {"    return str(db.execute(' '.join(['SELECT * FROM users WHERE id =', request.args.get('n')])).fetchall())\n", "{1}: outside quotes"},
-		"through a helper": {"    def b(n):\n        return \"SELECT * FROM users WHERE name = '\" + n + \"'\"\n    return str(db.execute(b(request.args.get('n'))).fetchall())\n", "{1}: inside a single-quoted literal"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			u := sqlTextSingle(t, map[string]string{"main.py": sqlTextHead + c.body})
-			e := u.Completeness.Evidence[parse.SQLTextPlacementKind]
-			if len(e) != 1 || e[0].ModelText != c.model {
-				t.Fatalf("placement %v, want %q", e, c.model)
-			}
-		})
-	}
-	for name, body := range map[string]string{
-		"bound twin with a placeholder": "    return str(db.execute('SELECT * FROM users WHERE name = ?', [request.args.get('n')]).fetchall())\n",
-		"percent formatting":            "    return str(db.execute(\"SELECT * FROM users WHERE name = '%s'\" % request.args.get('n')).fetchall())\n",
-	} {
-		t.Run(name, func(t *testing.T) {
-			u := sqlTextSingle(t, map[string]string{"main.py": sqlTextHead + body})
-			if e := u.Completeness.Evidence[parse.SQLTextPlacementKind]; len(e) != 0 {
-				t.Fatalf("placement %v", e)
-			}
-		})
-	}
-}

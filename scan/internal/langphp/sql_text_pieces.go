@@ -210,43 +210,27 @@ func (f *phpFlow) sqlTextSyntax(m *phpModule, n *sitter.Node, before uint, depth
 
 // sqlTextArgument tries the syntax reading first, then each flow value reading.
 // A match includes the definitions visited during the syntax read.
-func (f *phpFlow) sqlTextArgument(node *sitter.Node, v phpValue, before uint) (bool, []parse.SQLTextPiece, []sqlTextDef) {
+func (f *phpFlow) sqlTextArgument(node *sitter.Node, v phpValue, before uint) (bool, []sqlTextDef) {
 	pieces, defs := f.sqlTextRootRead(f.module, node, before)
 	if sqlTextPiecesMatch(pieces) {
-		return true, pieces, defs
+		return true, defs
 	}
-	for _, p := range sqlTextFromValue(v) {
-		if sqlTextPiecesMatch(p) {
-			return true, p, defs
-		}
+	if sqlTextValueMatches(v) {
+		return true, defs
 	}
-	return false, nil, nil
+	return false, nil
 }
 
-// sqlTextMatchingPieces returns the first reading of a flow value that is SQL
-// statement text.
-func sqlTextMatchingPieces(v phpValue) []parse.SQLTextPiece {
-	for _, p := range sqlTextFromValue(v) {
-		if sqlTextPiecesMatch(p) {
-			return p
-		}
-	}
-	return nil
-}
-
-// sqlTextTrackedPieces reads the text of a statement a flow value tracks: from
-// the syntax of the call that prepared it when that is SQL text, else from the
-// flow value.
-func (f *phpFlow) sqlTextTrackedPieces(m *phpModule, right *sitter.Node, end uint, v phpValue) ([]parse.SQLTextPiece, []sqlTextDef) {
-	if right != nil {
-		switch right.Kind() {
-		case "member_call_expression", "scoped_call_expression", "function_call_expression":
-			for _, a := range phpArgs(right) {
-				if pieces, defs := f.sqlTextRootRead(m, a, end); sqlTextPiecesMatch(pieces) {
-					return pieces, defs
-				}
+// sqlTextTrackedDefs returns the definitions behind the text of a statement a flow
+// value tracks, when the call that prepared it holds SQL text.
+func (f *phpFlow) sqlTextTrackedDefs(m *phpModule, right *sitter.Node, end uint) []sqlTextDef {
+	switch right.Kind() {
+	case "member_call_expression", "scoped_call_expression", "function_call_expression":
+		for _, a := range phpArgs(right) {
+			if pieces, defs := f.sqlTextRootRead(m, a, end); sqlTextPiecesMatch(pieces) {
+				return defs
 			}
 		}
 	}
-	return sqlTextMatchingPieces(v), nil
+	return nil
 }

@@ -18,7 +18,6 @@ const sqlHandler = httpImports + `@RestController class C {
 
 func TestJavaSQLTextSlots(t *testing.T) {
 	const operand = `("SELECT * FROM shelf WHERE id = '" + /* é */ clé + ("' AND tag = " + clé))`
-	const shape = "SELECT * FROM shelf WHERE id = '{1}' AND tag = {2}"
 	for _, tc := range []struct {
 		callee, param string
 	}{
@@ -59,7 +58,7 @@ func TestJavaSQLTextSlots(t *testing.T) {
 				}
 			}
 			evidence := u.Completeness.Evidence
-			for _, role := range []string{"input_source", "sink_binding", "invoked_callable", "control_flow", "query_text", "bound_parameters", parse.SQLTextPlacementKind} {
+			for _, role := range []string{"input_source", "sink_binding", "invoked_callable", "control_flow", "query_text", "bound_parameters"} {
 				if len(evidence[role]) == 0 {
 					t.Fatalf("missing %s", role)
 				}
@@ -71,10 +70,6 @@ func TestJavaSQLTextSlots(t *testing.T) {
 				t.Fatal("missing comment projection")
 			}
 			check(evidence["bound_parameters"][0], tc.param, strings.LastIndex(src, tc.param))
-			placement := evidence[parse.SQLTextPlacementKind][0]
-			if placement.Span != query.Span || placement.Text != shape || placement.ModelText != "{1}: inside a single-quoted literal\n{2}: outside quotes" {
-				t.Fatalf("wrong statement pieces: %+v", placement)
-			}
 			offset := len(sqlHandler)
 			for i, name := range []string{"clé", "clé", tc.param} {
 				d := u.Dependencies[i]
@@ -191,17 +186,16 @@ func matchesJavaSQLTuple(src string, u analysis.CandidateUse, actuals []string) 
 	}
 	formals := []string{"first", "second"}
 	slots := []string{parse.SQLTextSlot, parse.SQLTextParametersSlot}
-	query, shape := `"SELECT * FROM boxes WHERE id = " + first`, "SELECT * FROM boxes WHERE id = {1}"
+	query := `"SELECT * FROM boxes WHERE id = " + first`
 	if strings.HasPrefix(sink.Text, "printer.print(") {
-		query, shape = `("DELETE FROM boxes WHERE name = '" + second + "'")`, "DELETE FROM boxes WHERE name = '{1}'"
+		query = `("DELETE FROM boxes WHERE name = '" + second + "'")`
 		formals = []string{"second", "second", "first"}
 		slots = []string{parse.SQLTextParametersSlot, parse.SQLTextSlot, parse.SQLTextParametersSlot}
 	} else if !strings.HasPrefix(sink.Text, "store.send(") {
 		return false
 	}
 	evidence := u.Completeness.Evidence
-	if evidence["query_text"][0].Text != query || len(evidence[parse.SQLTextPlacementKind]) != 1 ||
-		evidence[parse.SQLTextPlacementKind][0].Text != shape || len(u.Dependencies) != len(formals) {
+	if evidence["query_text"][0].Text != query || len(u.Dependencies) != len(formals) {
 		return false
 	}
 	at := sink.Span.StartByte
@@ -234,12 +228,13 @@ func matchesJavaSQLTuple(src string, u analysis.CandidateUse, actuals []string) 
 
 func TestJavaSQLTextBoundArguments(t *testing.T) {
 	for _, tc := range []struct {
-		name, body, query, shape string
+		name, body, query string
+		inText            bool
 	}{
-		{"separate", `port.submit(clé, "SELECT * FROM shelf WHERE id = ?", tag);`, `"SELECT * FROM shelf WHERE id = ?"`, ""},
-		{"literal through helper", `save("SELECT * FROM shelf WHERE id = ?", clé); } private void save(String text, String value) { port.submit(text, value);`, "text", ""},
-		{"fixed fragment", `save("SELECT * FROM shelf WHERE id = ", clé); } private void save(String prefix, String value) { port.submit(prefix + value);`, "prefix + value", "SELECT * FROM shelf WHERE id = {1}"},
-		{"split literals", `port.submit(("SEL" + "ECT * FROM shelf WHERE id = ") + (clé));`, `("SEL" + "ECT * FROM shelf WHERE id = ") + (clé)`, "SELECT * FROM shelf WHERE id = {1}"},
+		{"separate", `port.submit(clé, "SELECT * FROM shelf WHERE id = ?", tag);`, `"SELECT * FROM shelf WHERE id = ?"`, false},
+		{"literal through helper", `save("SELECT * FROM shelf WHERE id = ?", clé); } private void save(String text, String value) { port.submit(text, value);`, "text", false},
+		{"fixed fragment", `save("SELECT * FROM shelf WHERE id = ", clé); } private void save(String prefix, String value) { port.submit(prefix + value);`, "prefix + value", true},
+		{"split literals", `port.submit(("SEL" + "ECT * FROM shelf WHERE id = ") + (clé));`, `("SEL" + "ECT * FROM shelf WHERE id = ") + (clé)`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			report := loggingReport(t, sqlHandler+tc.body+"}}")
@@ -251,8 +246,8 @@ func TestJavaSQLTextBoundArguments(t *testing.T) {
 			if len(e["query_text"]) != 1 || e["query_text"][0].Text != tc.query {
 				t.Fatal("wrong operand")
 			}
-			if tc.shape == "" {
-				if len(e[parse.SQLTextPlacementKind]) != 0 || len(u.Dependencies) != len(e["bound_parameters"]) {
+			if !tc.inText {
+				if len(u.Dependencies) != len(e["bound_parameters"]) {
 					t.Fatal("unexpected holes")
 				}
 				for _, d := range u.Dependencies {
@@ -260,24 +255,22 @@ func TestJavaSQLTextBoundArguments(t *testing.T) {
 						t.Fatal("bound identifier in the text slot")
 					}
 				}
-			} else if len(e[parse.SQLTextPlacementKind]) != 1 || e[parse.SQLTextPlacementKind][0].Text != tc.shape ||
-				len(u.Dependencies) != 1 || u.Dependencies[0].SinkSlot != parse.SQLTextSlot {
-				t.Fatal("wrong placement")
+			} else if len(u.Dependencies) != 1 || u.Dependencies[0].SinkSlot != parse.SQLTextSlot {
+				t.Fatal("request value is not in the text slot")
 			}
 		})
 	}
 }
 
 func TestJavaSQLTextLimits(t *testing.T) {
-	excess := strings.Repeat(" + clé", parse.SQLTextPlacementMaxHoles+1)
+	excess := strings.Repeat(" + clé", 13)
 	body := `port.submit("SELECT * FROM shelf WHERE id = "` + excess + ");"
 	r := loggingReport(t, sqlHandler+body+"}}")
-	if len(r.Uses) != 1 || len(r.Uses[0].Dependencies) != parse.SQLTextPlacementMaxHoles+1 {
-		t.Fatal("lost text occurrences at placement bound")
+	if len(r.Uses) != 1 || len(r.Uses[0].Dependencies) != 13 {
+		t.Fatal("lost occurrences of the value in a long text")
 	}
-	c := r.Uses[0].Completeness
-	if len(c.Evidence[parse.SQLTextPlacementKind]) != 0 || len(c.Judged) == 0 || c.Judged[0].Kind != "work_limit" {
-		t.Fatal("missing placement limit")
+	if slices.ContainsFunc(r.Uses[0].Completeness.Judged, func(g analysis.Gap) bool { return g.Kind == "work_limit" }) {
+		t.Fatal("a text that was read whole has a work limit")
 	}
 	// Moving the statement across the argument limit must not hide the gap.
 	for _, i := range []int{0, maxArguments - 1} {

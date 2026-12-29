@@ -4,18 +4,14 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Specification 21 follow-up: a request value escaped by the database's escape
 // function and then placed outside quotes (inj) or inside a quoted literal (safe),
 // in testdata/sql-text/escaped. oci, pgsql and sqlsrv give sql-text-v1 records;
-// sqlite3 is recorded by its own contract, which carries no statement_shape.
+// sqlite3 is recorded by its own contract, not by this one.
 func TestPHPSQLTextEscapedFixtures(t *testing.T) {
-	for dir, want := range map[string]string{
-		"inj":  "{1}: outside quotes",
-		"safe": "{1}: inside a single-quoted literal",
-	} {
+	for _, dir := range []string{"inj", "safe"} {
 		t.Run(dir, func(t *testing.T) {
 			uses := phpUsesOfKind(phpAnalyze(t, "testdata/sql-text/escaped/"+dir, ""), "sql_query_candidate")
 			if len(uses) != 4 {
@@ -35,10 +31,6 @@ func TestPHPSQLTextEscapedFixtures(t *testing.T) {
 					continue
 				}
 				text[file] = true
-				p := u.Completeness.Evidence[parse.SQLTextPlacementKind]
-				if len(p) != 1 || p[0].ModelText != want {
-					t.Errorf("%s: placement %+v, want %q", file, p, want)
-				}
 			}
 			if len(text) != 3 || !text["oci.php"] || !text["pgsql.php"] || !text["sqlsrv.php"] {
 				t.Errorf("sql-text-v1 records in %v, want oci, pgsql, sqlsrv", text)

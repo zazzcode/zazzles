@@ -124,10 +124,7 @@ func TestSQLTextFollowHelper(t *testing.T) {
 	})
 	t.Run("module constant used by the helper", func(t *testing.T) {
 		pre := "const BASE = 'SELECT * FROM users WHERE id = '\nfunction build(id) { return BASE + id }"
-		u := expectOne(t, followRecords(t, pre, `await db.run(build(req.query.id))`), "sql_text")
-		if u.Completeness.Evidence[parse.SQLTextPlacementKind] == nil {
-			t.Errorf("the placement of the hole is missing")
-		}
+		expectOne(t, followRecords(t, pre, `await db.run(build(req.query.id))`), "sql_text")
 	})
 	t.Run("a parameter is not the module name of the same spelling", func(t *testing.T) {
 		pre := "const base = 'SELECT * FROM users WHERE id = '\nfunction build(base) { return base }"
@@ -320,9 +317,6 @@ func TestSQLTextFollowPrepared(t *testing.T) {
 		if q := c.Evidence["query_text"]; len(q) != 1 || !strings.Contains(q[0].Text, "SELECT * FROM users WHERE id = ?") {
 			t.Errorf("query_text must be the text argument of the preparing call: %+v", q)
 		}
-		if c.Evidence[parse.SQLTextPlacementKind] != nil {
-			t.Errorf("a text with no hole has no placement")
-		}
 		if !sinkCovered(u) {
 			t.Errorf("sink not covered")
 		}
@@ -402,16 +396,10 @@ func TestSQLTextFollowTaggedTemplate(t *testing.T) {
 		if b := u.Completeness.Evidence["sink_binding"]; len(b) != 1 || b[0].Text != "sql" {
 			t.Errorf("sink_binding is the tag: %+v", b)
 		}
-		if p := u.Completeness.Evidence[parse.SQLTextPlacementKind]; len(p) != 1 || p[0].ModelText != "{1}: outside quotes" {
-			t.Errorf("placement %+v", p)
-		}
 	})
 	t.Run("member tag", func(t *testing.T) {
 		u := expectOne(t, followRecords(t, "", "await db.sql`SELECT * FROM users WHERE name = '${req.query.n}'`"), "sql_text")
 		check(t, u, "db.sql")
-		if p := u.Completeness.Evidence[parse.SQLTextPlacementKind]; len(p) != 1 || p[0].ModelText != "{1}: inside a single-quoted literal" {
-			t.Errorf("placement %+v", p)
-		}
 	})
 	t.Run("as the text argument of a call, one record at the call", func(t *testing.T) {
 		u := expectOne(t, followRecords(t, "", "await db.run(sql`SELECT * FROM users WHERE id = ${req.query.id}`)"), "sql_text")
@@ -452,42 +440,6 @@ func TestSQLTextFollowTaggedTemplate(t *testing.T) {
 			}
 		})
 	}
-}
-
-// Item 7: the placement of each hole in the statement text.
-func TestSQLTextPlacementEvidence(t *testing.T) {
-	for name, tc := range map[string]struct{ body, want string }{
-		"outside quotes":       {`await db.run("SELECT * FROM users WHERE id = " + req.query.id)`, "{1}: outside quotes"},
-		"inside single quotes": {`await db.run("SELECT * FROM users WHERE n = '" + req.query.n + "'")`, "{1}: inside a single-quoted literal"},
-		"template":             {"await db.run(`SELECT * FROM users WHERE n = '${req.query.n}' AND id = ${req.query.id}`)", "{1}: inside a single-quoted literal\n{2}: outside quotes"},
-		"join":                 {`await db.run(["SELECT * FROM users WHERE n = '", req.query.n, "'"].join(""))`, "{1}: inside a single-quoted literal"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			u := sqlTextAnalyze(t, sqlTextHandler(tc.body))[0]
-			p := u.Completeness.Evidence[parse.SQLTextPlacementKind]
-			if len(p) != 1 || p[0].ModelText != tc.want || p[0].Kind != parse.SQLTextPlacementKind {
-				t.Fatalf("placement %+v, want %q", p, tc.want)
-			}
-		})
-	}
-	t.Run("bound case with a hole in the text", func(t *testing.T) {
-		u := sqlTextAnalyze(t, sqlTextHandler("await db.run('SELECT * FROM ' + table + ' WHERE id = ?', [req.query.id])"))[0]
-		if p := u.Completeness.Evidence[parse.SQLTextPlacementKind]; len(p) != 1 || p[0].ModelText != "{1}: outside quotes" {
-			t.Fatalf("placement %+v", p)
-		}
-	})
-	t.Run("text with no hole", func(t *testing.T) {
-		u := sqlTextAnalyze(t, sqlTextHandler("await db.run('SELECT * FROM users WHERE id = ?', [req.query.id])"))[0]
-		if p := u.Completeness.Evidence[parse.SQLTextPlacementKind]; p != nil {
-			t.Fatalf("placement %+v, want none", p)
-		}
-	})
-	t.Run("a contract-less query record that becomes a text record", func(t *testing.T) {
-		u := sqlTextAnalyze(t, sqlTextHandler(`db.query("SELECT * FROM users WHERE name = '" + req.query.name + "'", (err, rows) => res.json(rows))`))[0]
-		if p := u.Completeness.Evidence[parse.SQLTextPlacementKind]; len(p) != 1 || p[0].ModelText != "{1}: inside a single-quoted literal" {
-			t.Fatalf("placement %+v", p)
-		}
-	})
 }
 
 // The fixture application holds every form once, injectable, bound and with

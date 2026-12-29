@@ -1,7 +1,9 @@
 # Declared facts: one checked table for code that the scanner does not read
 
 **Proposal · 2026-12-27, fourth version, after two independent reviews · goals, outcome and
-decisions updated 2026-12-28 · Code Scan.** Nothing here is built. The work is planned as the
+decisions updated 2026-12-28 · Code Scan.** The first slice of the plan is built and in review.
+The design of this page is not built as written: the plan replaced its order and its first
+slices. The work is planned as the
 initiative [Declared facts](../specifications/initiatives/scan-declared-facts/index.md), and its
 [plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md)
 governs the order, the deliverables and the file names. This page is the record of
@@ -10,8 +12,7 @@ situations in a more general and flexible way across language". The proposal's
 [implementation plan](unread-code-facts-implementation.md) is the design reference. The counts come from the
 [inventory](../evaluation/unread-code-facts-inventory.md), which was read at `f726a044b`.
 
-**The state of 2026-12-27.** #788 and #856, called drafts below, were merged on 2026-12-28
-([what moved since the proposal](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)).
+**The state of 2026-12-27.** #788 and #856, called drafts below, were merged on 2026-12-28.
 Every existing package, type, function and path named here was checked on `stage` at
 `3fe716b27`. [#786](https://github.com/zazzcode/zazzles/pull/786) and
 [#779](https://github.com/zazzcode/zazzles/pull/779) are merged there. Two drafts are not. The
@@ -24,7 +25,8 @@ is stacked on it and has the approved change of eight test expectations. It was 
 
 ## Outcome
 
-**The state on 2026-12-28: a small core is planned and specified. Nothing is built.**
+**The state on 2026-12-28: the work is planned as two tracks, "centralize first, tighten
+second". The first slice is built and in review. Nothing is merged.**
 
 - **Decided by the owner, 2026-12-27: the format is typed rows in Go.** In the owner's words:
   "Typed rows in Go seem like the best solution". The reason: the rows ship with the scanner,
@@ -35,24 +37,34 @@ is stacked on it and has the approved change of eight test expectations. It was 
   "and we would have a file (Go data structure) for each language". This supersedes the files by
   package family that this page first proposed
   ([the files](#the-files-their-size-and-the-lookup)).
-- **Decided by the owner, 2026-12-28: a small core first.** "I'm good with your recommendations."
-  [The core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)
-  is the findings baseline, the proof for a PHP builtin
-  ([#809](https://github.com/zazzcode/zazzles/issues/809)), the table with its lookup, the
-  standard, the saved fields, and the PHP builtins as the first rows. This supersedes
-  [the first slice](#the-first-slice-and-the-trial) of this page, seven Twig rows proven by
-  `composer.lock`. That path and the other slices are
-  [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred),
-  and the plan says what reopens each.
+- **Decided by the owner, 2026-12-28: centralize first, tighten second.** This is
+  [the approach of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-approach-centralize-first-tighten-second).
+  Track 1 moves the names that the readers hold into the rows files, as they are, with no change
+  of a scan. Track 2 changes behavior, one small change at a time, each with the records that
+  moved. It replaces two earlier orders: [the first slice](#the-first-slice-and-the-trial) of
+  this page, seven Twig rows proven by `composer.lock`, and a "small core" of PHP builtins that
+  the owner had approved earlier on the same day. The first slice is now
+  [the command calls of Python](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-first-slice-the-command-calls-of-python).
+  The Twig path is [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred).
+  The proof for a PHP builtin ([#809](https://github.com/zazzcode/zazzles/issues/809)) is no part
+  of the plan: the owner moved it to
+  [a Feature issue](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-php-function-lookup-is-a-feature-issue).
+- **Decided by the owner, 2026-12-28: a checked row with a proven origin may credit.** This is
+  decision 1 of this page, answered yes under
+  [the four conditions of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-rule-on-crediting).
+  The owner added a requirement: no row that can credit ships before the report says
+  [what the Protected rests on](../specifications/initiatives/scan-declared-facts/implementation-plan.md#what-a-protected-rests-on).
 - **Decided by the owner, 2026-12-28: judged scans.** Scans of the sample set with
-  `gemini-decision-1` are approved for the baseline and each checkpoint. The exact list is
-  confirmed once at sign-off. Another provider or model still needs approval.
-- **The twelve decisions:** 4 and 10 are answered. 1, 6 and 12 are open and block the core. The
-  other seven wait with deferred work ([the table](#decisions-for-the-owner)).
+  `gemini-decision-1` are approved for the baseline and each checkpoint, with the list and its
+  ceiling that the plan records. Another provider or model still needs approval.
+- **The twelve decisions of this page:** 1, 4 and 10 are answered. The others wait with work of
+  track 2 or with the deferred Twig path. None is open and blocking
+  ([the table](#decisions-for-the-owner)). The questions that are open today are those of the
+  contracts, and [the plan lists them](../specifications/initiatives/scan-declared-facts/implementation-plan.md#needed-now).
 - **What governs now.** The initiative's [index](../specifications/initiatives/scan-declared-facts/index.md),
   [plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md) and
   contracts hold for order, scope, deliverables and file names. The plan and the contracts are
-  written and not yet approved.
+  in review and not yet approved.
 
 ## Goals
 
@@ -68,31 +80,38 @@ show why it is built.
    - *Measure:* hard-coded names in each reader, at the base and after each deliverable: the plan's
      [centralization metric](../specifications/initiatives/scan-declared-facts/implementation-plan.md#centralization).
      The inventory's first count is 1,849 occurrences at 390 places.
-   - *Limit:* the core gives 33 PHP builtins a row. Whether their names also leave the reader's
-     code is an open decision of the plan. Inputs, entries, access rules and data models of
-     frameworks are [outside this proposal](#what-this-proposal-does-not-cover) and stay in code.
+   - *Limit:* a name can be moved more easily than it can be checked, and well under half of the
+     counted occurrences stand in tables today
+     ([where the approach is weak](../specifications/initiatives/scan-declared-facts/implementation-plan.md#where-the-tag-approach-fails-or-is-weak)).
+     Inputs, entries, access rules and data models of frameworks were
+     [outside this proposal](#what-this-proposal-does-not-cover). The plan moves them late in
+     track 1, each with a category that the owner sees.
 2. **Credit a protection only when it is proven:** a proven origin and a checked row, never a
-   spelling. It rests on [decision 1](#decisions-for-the-owner), which is open.
-   - *Measure:* the listed wrong credits are repaired, each with a test. In the core these are
-     [#809](https://github.com/zazzcode/zazzles/issues/809) and the parts of
+   spelling. It rests on [decision 1](#decisions-for-the-owner), which the owner answered yes on
+   2026-12-28.
+   - *Measure:* the listed wrong credits are repaired, each with a test:
+     [#809](https://github.com/zazzcode/zazzles/issues/809), which now follows the Feature issue
+     on the PHP function lookup, and the parts of
      [#860](https://github.com/zazzcode/zazzles/issues/860) and
      [#861](https://github.com/zazzcode/zazzles/issues/861) that
      contract 08 of the first plan named. That contract is not in the tree and can be read in git at
      `75f739b9a` as `.zazz/specifications/initiatives/scan-declared-facts/08-php-builtin-rows.md`.
+     The plan writes it anew when that item of track 2 starts.
 3. **Improve the findings.** "The goal of this work is to improve our scan findings metrics", and
    "we have to demonstrate this new feature improves finding quality". True positives, the
    accuracy of Protected and false positives hold or improve on the sample applications.
    - *Measure:* judged scans at
      [the checkpoints](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-checkpoints).
    - *Size:* small on these samples. In [the census](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-gap-census)
-     a library or builtin call is a listed blocker on 33 of 985 Review records. Most missed
+     33 of 985 Review records name a library or builtin call in their blocking evidence, and for
+     29 of the 33 the policy did not stop on it. So the number is an upper bound. Most missed
      weaknesses are of a kind with no check in that language, which no row adds.
 4. **Stay general.** "Our goal is to be better than commercial scanners and also be as general as
    possible so we do not need explicit support for frameworks, drivers, etc by leveraging the
    capability of the decision model." The general rule comes first, and the table is the last
    layer: a row stands only where the general rule cannot do the job without a name.
    - *Measure:* arm M of [the trial](#the-first-slice-and-the-trial) compares the table with the
-     model reading the source. It waits with the Twig path. The
+     model reading the source. The plan runs it first with the DOMPurify demonstration. The
      [scanner comparison](../../docs/scan/scanner-comparison.md) covers Semgrep CE, OpenGrep,
      Bearer and CodeQL.
 
@@ -175,8 +194,8 @@ not read: a function of a package, a class of a framework, a builtin of the lang
   unread code stands in one list of "known exceptions, not yet proven", with what happens to
   it. A new name that credits is added only as a row.
 - **The first slice. Superseded 2026-12-28** by
-  [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts),
-  whose first rows are PHP builtins. As first recommended, it
+  [the first slice of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-first-slice-the-command-calls-of-python),
+  the command calls of Python. As first recommended, it
   builds the table, the lookup and the reading of `composer.lock`, with
   seven rows: what seven Twig filters and functions of `twig/twig` and `symfony/twig-bridge`
   write. Both packages are on this computer at two versions. The slice changes no status and no
@@ -194,28 +213,24 @@ first. The format is not in the list: [the owner decided it](#outcome).
 
 **The second column is the state on 2026-12-28,** from the plan's
 [decisions for the owner](../specifications/initiatives/scan-declared-facts/implementation-plan.md#decisions-for-the-owner).
-"Waits" means that the core does not need the answer. The other columns are as first asked, with
+"Waits" means that nothing that is built now needs the answer. The other columns are as first asked, with
 [the slice numbers of this page](#the-first-slice-and-the-trial). The plan has added decisions of
 its own, and it governs what is asked next.
-
-The numbers 04, 05, 06 and 08 in the column "State" are contracts of the first plan. They are not
-in the tree and can be read in git at `75f739b9a` under
-`.zazz/specifications/initiatives/scan-declared-facts/`.
 
 | # | State | Question | Recommendation | If yes | If no | Read first |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | **Answered 2026-12-28: yes,** under [the conditions of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-rule-on-crediting) | May a checked row credit a protection from code that the scanner did not read? | Yes | The seven crediting kinds are built. One sentence of `tracing.md` and one of `scan-design.md` are rewritten | The table holds only the three kinds that add a record. No slice of this plan is built as written | [Decision 1 in full](#decision-1-in-full-a-credit-from-code-that-was-not-read) |
-| 2 | Waits with 04 | Is the lock file of the project that owns a template enough proof for a name that has no import, such as a Twig function? | Yes | Slice 1 reads `composer.lock`. When two locked packages have a row for one name, there is no fact. A package without a row that registers the same name is a stated limit | A Twig function or filter of a package can never get a crediting row. Such names stay in the reader as known exceptions | [From a name to its package](#from-a-name-to-its-package) |
-| 3 | Waits with 04 | Must a crediting row of a package have a locked or exact version of the project, as a rule? | Yes | A row never credits on a range. What happens to the credits that a project without a lock file has today is decision 7 | A row credits whatever version the project has. The checked range of a row then means nothing | [The safety rule](#the-safety-rule) |
-| 4 | **Answered 2026-12-28: no.** The owner approved the smaller core, which starts with 09 | Is slice 1 the first thing to build: the table, the lookup, the reading of `composer.lock` and seven Twig rows, with no change of a status? | Yes. **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts) | A session builds it when #788 and #856 are merged | Nothing is built. The owner names another first step | [The first slice and the trial](#the-first-slice-and-the-trial) |
-| 5 | Waits with 04. The first kind of the core is `encodes` | May the kind `writes` be the first kind, although only the PHP reader has names for it today? | Yes | The contract of slice 1 records the exception, with the second reader that is expected | The first slice must be a kind with names in two languages, such as `encodes`. The Twig names stay in the reader | [`writes` in the plan](unread-code-facts-implementation.md#writes) |
-| 6 | Waits with the first plan's 08 | May slice 1 add two lines to the existing test `TestArchitectureBaseline`, so that its report digest is taken without the two new saved fields? | Yes | The golden file of that test does not change, and no expectation changes | Slice 1 stops before it starts: how the table is saved needs another decision | [Slice 1 in the plan](unread-code-facts-implementation.md#slice-1-the-table-the-lookup-and-the-lock-file-proof) |
-| 7 | Waits with 05 | Shall the removal of the reader's own list for the seven names (slice 2) wait for the count of slice 1 and a decision of its own? | Yes | Slice 1 keeps today's credits. The owner then sees how many credits rest on a spelling alone, and decides slice 2 | Slices 1 and 2 are one change. A project without a lock file loses the credits of these seven names at once, without a count | [The first slice and the trial](#the-first-slice-and-the-trial) |
-| 8 | Waits with 06 | May slice 3 change two existing tests, in a draft of its own with the test change alert? | Yes | `TestTwigMarkupFunctions` and `TestTwigGeneratedPages` get a `composer.lock` in their files. The two Encore names become checked rows | The two names stay in `twigMarkupFunctions` for good, as a known exception | [Slice 3 in the plan](unread-code-facts-implementation.md#slice-3-the-two-encore-rows) |
-| 9 | Waits with 06 | May the source of `symfony/webpack-encore-bundle` be downloaded? | Yes | Slice 3 can check its two rows. Arm M of the trial has 30 names | Slice 3 cannot be built. The same as a no to decision 8 | [Slice 3 in the plan](unread-code-facts-implementation.md#slice-3-the-two-encore-rows) |
-| 10 | **Answered 2026-12-28: yes.** It runs after 04, which is deferred | May arm M of the trial spend 56 paid requests on `gemini-decision-1`, after slice 1? 60 with a yes to decision 9 | Yes | The table is measured against the general method: the model that reads the source of the called function | Only the offline arms run. The table is not compared with the model | [The first slice and the trial](#the-first-slice-and-the-trial) |
+| 2 | Waits with the deferred Twig path | Is the lock file of the project that owns a template enough proof for a name that has no import, such as a Twig function? | Yes | Slice 1 reads `composer.lock`. When two locked packages have a row for one name, there is no fact. A package without a row that registers the same name is a stated limit | A Twig function or filter of a package can never get a crediting row. Such names stay in the reader as known exceptions | [From a name to its package](#from-a-name-to-its-package) |
+| 3 | Waits with track 2. The DOMPurify rows assume yes for themselves | Must a crediting row of a package have a locked or exact version of the project, as a rule? | Yes | A row never credits on a range. What happens to the credits that a project without a lock file has today is decision 7 | A row credits whatever version the project has. The checked range of a row then means nothing | [The safety rule](#the-safety-rule) |
+| 4 | **Answered 2026-12-28: no.** The first slice is the command calls of Python, in the approach "centralize first, tighten second" | Is slice 1 the first thing to build: the table, the lookup, the reading of `composer.lock` and seven Twig rows, with no change of a status? | Yes. **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts) | A session builds it when #788 and #856 are merged | Nothing is built. The owner names another first step | [The first slice and the trial](#the-first-slice-and-the-trial) |
+| 5 | Waits with the deferred Twig path | May the kind `writes` be the first kind, although only the PHP reader has names for it today? | Yes | The contract of slice 1 records the exception, with the second reader that is expected | The first slice must be a kind with names in two languages, such as `encodes`. The Twig names stay in the reader | [`writes` in the plan](unread-code-facts-implementation.md#writes) |
+| 6 | Waits with the plan's contract for what a Protected rests on, which brings the saved field | May slice 1 add two lines to the existing test `TestArchitectureBaseline`, so that its report digest is taken without the two new saved fields? | Yes | The golden file of that test does not change, and no expectation changes | Slice 1 stops before it starts: how the table is saved needs another decision | [Slice 1 in the plan](unread-code-facts-implementation.md#slice-1-the-table-the-lookup-and-the-lock-file-proof) |
+| 7 | Waits with the deferred Twig path | Shall the removal of the reader's own list for the seven names (slice 2) wait for the count of slice 1 and a decision of its own? | Yes | Slice 1 keeps today's credits. The owner then sees how many credits rest on a spelling alone, and decides slice 2 | Slices 1 and 2 are one change. A project without a lock file loses the credits of these seven names at once, without a count | [The first slice and the trial](#the-first-slice-and-the-trial) |
+| 8 | Waits with the deferred Twig path | May slice 3 change two existing tests, in a draft of its own with the test change alert? | Yes | `TestTwigMarkupFunctions` and `TestTwigGeneratedPages` get a `composer.lock` in their files. The two Encore names become checked rows | The two names stay in `twigMarkupFunctions` for good, as a known exception | [Slice 3 in the plan](unread-code-facts-implementation.md#slice-3-the-two-encore-rows) |
+| 9 | Waits with the deferred Twig path | May the source of `symfony/webpack-encore-bundle` be downloaded? | Yes | Slice 3 can check its two rows. Arm M of the trial has 30 names | Slice 3 cannot be built. The same as a no to decision 8 | [Slice 3 in the plan](unread-code-facts-implementation.md#slice-3-the-two-encore-rows) |
+| 10 | **Answered 2026-12-28: yes.** The plan runs its first arm with the DOMPurify demonstration | May arm M of the trial spend 56 paid requests on `gemini-decision-1`, after slice 1? 60 with a yes to decision 9 | Yes | The table is measured against the general method: the model that reads the source of the called function | Only the offline arms run. The table is not compared with the model | [The first slice and the trial](#the-first-slice-and-the-trial) |
 | 11 | Later. Blocks nothing | May a project later add a file of its own under `.zazzles/policies/`, for kinds that only add a record? | Later, when a project needs it | The mapping in the plan is built then. A file of a scanned project never credits a protection | Facts come only from this repository | [The options that were weighed](#the-options-that-were-weighed) |
-| 12 | **Open.** Blocks the core: 02. Asked with the amendment of decision 15 of the plan | Is the proposed wording for the standards and the architecture documents approved? | Yes | Slice 1 applies it. It is true of the scanner from that day | Slice 1 cannot land: the standards would forbid what it builds | [Changes to standards and architecture documents](#changes-to-standards-and-architecture-documents) |
+| 12 | Waits with the first checked crediting row, which rewrites the two sentences. The list of known exceptions of the first plan is not built | Is the proposed wording for the standards and the architecture documents approved? | Yes | Slice 1 applies it. It is true of the scanner from that day | Slice 1 cannot land: the standards would forbid what it builds | [Changes to standards and architecture documents](#changes-to-standards-and-architecture-documents) |
 
 ### Decision 1 in full: a credit from code that was not read
 
@@ -513,9 +528,8 @@ if every name moved. They do not: no table moves as a whole, names that do not f
 and the 1,008 occurrences of operations move last or never. Three things keep the table small:
 a row only where the general rule cannot do the job without a name; no row for one sample
 application; and `TestDeclaredFactsCount`, which holds the number of rows for each kind and
-language group, so that growth is visible in review. The plan says
-[when a file may be split](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts):
-only above 750 lines, and only with the owner's approval.
+language group, so that growth is visible in review. The owner's layout is one rows file for
+each language, and the plan sets no size at which a file is split.
 
 **Performance.** The rows are compiled into the binary. On the first lookup they are put once
 into a map in memory, keyed by language group, namespace, module, symbol and kind. A lookup is
@@ -732,7 +746,7 @@ the table against the general method: the model that reads the source of the cal
 ## The first slice and the trial
 
 **Superseded 2026-12-28.** The owner approved
-[a smaller core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)
+[another approach](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-approach-centralize-first-tighten-second)
 in place of this order, because the first slice changes no result and
 [the census](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-gap-census)
 gave a low ceiling. The text below is the first recommendation, kept with its reasoning. Its

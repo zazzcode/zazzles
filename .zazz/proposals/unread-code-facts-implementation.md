@@ -10,22 +10,25 @@ reviews · status updated 2026-12-28 · Code Scan.** This page belongs to the pr
 **The initiative governs now.** Build from its
 [implementation plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md)
 and its [contracts](../specifications/initiatives/scan-declared-facts/index.md#specifications),
-not from this page. Where they differ from it, they hold. They are written and not yet approved,
-and nothing is built.
+not from this page. Where they differ from it, they hold. The plan is
+[centralize first, tighten second](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-approach-centralize-first-tighten-second).
+The plan and the contracts are in review and not yet approved. The first slice, the command
+calls of Python, is built and in review.
 
 **The goals,** with their measures in [the proposal](unread-code-facts.md#goals): the names stand in one Go
 data structure, one rows file for each language, and no longer in the readers' code; a protection
-is credited only with a proven origin and a checked row; the findings hold or improve on the
+is credited only with a proven origin and a checked row, which the owner allowed on 2026-12-28
+([the rule on crediting](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-rule-on-crediting)); the findings hold or improve on the
 samples; and the general rule comes first, with the table as the last layer.
 
 | Part of this page | State |
 | --- | --- |
-| [The types](#the-types), [the ten kinds](#the-ten-kinds), [the lookup](#from-a-name-to-its-row), [the binding in each reader](#binding-in-each-reader), [the tests](#the-tests) | **Design reference.** The core builds [only a part](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts) |
+| [The types](#the-types), [the ten kinds](#the-ten-kinds), [the lookup](#from-a-name-to-its-row), [the binding in each reader](#binding-in-each-reader), [the tests](#the-tests) | **Design reference** for track 2. The first slice built [a simpler type](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-row-and-the-table): a table for each category, with no kinds, proofs or versions yet |
 | [The proposed wording](#proposed-wording-for-standards-and-architecture-documents) | **Design reference,** as amended by [the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-standards) and by contract 02 of the first plan, which is not in the tree and can be read in git at `75f739b9a` as `.zazz/specifications/initiatives/scan-declared-facts/02-standard-and-known-exceptions.md` |
-| [The slices](#the-slices), their order, their files and the size of the first one | **Superseded** by [the core](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts). The seven Twig rows and `composer.lock` are [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred). The PHP builtins come first |
+| [The slices](#the-slices), their order, their files and the size of the first one | **Superseded** by [the two tracks of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-approach-centralize-first-tighten-second). The seven Twig rows and `composer.lock` are [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred). The command calls of Python come first |
 | Rows files by package family | **Superseded** by the owner's decision of 2026-12-28: one rows file for each language. [Files and names](#files-and-names) is corrected |
 | The move of this page into `initiatives/declared-facts/` | **Superseded.** The directory is `initiatives/scan-declared-facts/`, and this page stays here |
-| #788, #856 and #781 as open drafts | **Done.** All are merged ([what moved](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-existing-contracts)) |
+| #788, #856 and #781 as open drafts | **Done.** All three are merged |
 
 **What was checked on 2026-12-27, and where.** Existing packages, types, functions and paths were checked on
 `stage` at `3fe716b27`. [#786](https://github.com/zazzcode/zazzles/pull/786)

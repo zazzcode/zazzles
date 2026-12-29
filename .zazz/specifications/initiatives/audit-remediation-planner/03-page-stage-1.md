@@ -133,7 +133,8 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 | `internal/remediationplan/record.go`, `check.go` | Modified | The optional fields; `algorithm` 2; `Record.Check`, which the page asks before it draws |
 | `internal/remediationplan/saved.go` | Modified | The strict reader refuses `null` for `run` and `beside`, as the published schema does (review pass 2, finding 2a-3). Nothing else of the reader changes. Outside the first file table; [waits for the owner](#what-waits-for-the-owner) |
 | `internal/remediationplan/testdata/records/` | Modified | One number in each of five files, only if the owner approves it ([OQ-3](#10-open-questions)). Not changed |
-| `internal/remediationplan/build_test.go` | **Modified, existing test** | Thirteen names in the list of closed sets of `TestDraftSchemaHasTheFieldsOfTheTypes`; no expectation |
+| `internal/remediationplan/build_test.go` | **Modified, existing test** | Thirteen names in the list of closed sets of `TestDraftSchemaHasTheFieldsOfTheTypes`; no expectation. One line in `handRecord` ([approved](#what-waits-for-the-owner)) |
+| `audit/cli/query_test.go` | **Modified, existing test** | One line in `TestQueryGoldens` ([approved](#what-waits-for-the-owner)) |
 | `internal/remediationplan/testdata/`, 01's draft schema | Modified | The optional fields. 02's `TestPublishedPlanSchemaIsTheDraft` keeps it equal to the published schema ([OQ-3](#10-open-questions)) |
 | `audit/testdata/remediation-plan/expected/2/` | New | The record's bytes under algorithm 2, beside those of 1 ([02, D-4](02-record-in-the-bundle.md#what-guards-the-number)). No file of 02 changes |
 | `audit/internal/plansteps/beside.go`, `found.go`, `beside_test.go`, `found_test.go`, `severity_test.go`, `random_test.go` | New | Fills the values from the rows, `remediation.json` and `findings.json`. `found.go` reads `findings.json` and has the one key by which a finding is joined; it is a split of `beside.go` for its size. `severity_test.go` holds the record's severities to those of the rows. `random_test.go` makes projects at random and counts the adapter's values a second time, copy by copy |
@@ -983,7 +984,7 @@ Tests are in `internal/planpage` unless a package is named.
 | 19 | — | The sums of D-2 hold. With a count raised by one, that project keeps its plan, has no `beside` and says `beside_not_balanced`; the other project keeps its own. **An exploited package that no step names, and one in a project without an order, keep their `beside`,** and the page shows the warning for both | `TestBesideAddsUp`, `TestExploitedNeedsNoStep` (`internal/remediationplan`); `TestStateNoPlan` |
 | 20 | — | The seven rows of D-6; a tie; a count that is open | `TestRecommend` (`internal/remediationplan`) |
 | 21 | — | Every text color of `page.css` has 4.5 to 1 on its background | `TestPageColorsAreReadable` |
-| 22 | — | `go test ./... -count=1` passes. `git diff --name-status` shows no existing `_test.go` and no existing file under `testdata/` but those that the owner approved: 01's draft schema (OQ-3), and one list each in `build_test.go` and `safety_test.go` ("Yes, names in lists"). Swapping the ecosystem label changes the label on the page and nothing else | Commands; `TestLabelDecidesNothing` |
+| 22 | — | `go test ./... -count=1` passes. `git diff --name-status` shows no existing `_test.go` and no existing file under `testdata/` but those that the owner approved: 01's draft schema (OQ-3), one list each in `build_test.go` and `safety_test.go` ("Yes, names in lists"), and one line each in `build_test.go` and `query_test.go` ("Yes, split them"). Swapping the ecosystem label changes the label on the page and nothing else | Commands; `TestLabelDecidesNothing` |
 | 23 | — | **A rendered look** at one page for npm, pnpm, Yarn, PHP and Python, and at F1: 1280 px and 375 px wide, 200 % zoom, keyboard only, print preview, scripts off, network off. One release address of each registry opened | A table in the pull request, with pictures; who looked |
 | 24 | — | The [guide](#the-user-guide) followed step by step on a real page by somebody who did not write it | Each difference in the run log, repaired |
 | 25 | — | Every field, type, required key and closed set of D-2 is in the published schema and in the Go types, and nothing else is. The example of D-2 is valid. Each word of Audit that `way.action` is made from has its place | `TestBesideFitsTheSchema` (`internal/remediationplan`), `TestWayOfAnOpenEntry` (`plansteps`) |
@@ -1118,11 +1119,14 @@ these rows on 2026-12-28, as recommended** (run log, "Owner's answers").
 
 None of these has an answer yet. Pull request [#928](https://github.com/zazzcode/zazzles/pull/928) asks for each, with the lead's recommendation.
 
+**Answered on 2026-12-29: the existing tests** (requests 1 to 3 of the pull request). Asked "May I change the eight tests, split between
+#903 and #928?", the owner answered "Yes, split them". The tests of 02 that held the number of the rules as a literal take it from
+the constant, in #903. Here, one line in the helper `handRecord` (`internal/remediationplan/build_test.go`) gives a hand record the
+number of today, and one line in `TestQueryGoldens` (`audit/cli/query_test.go`) removes the record that was made from the findings
+before the test changed them. No case is removed and no saved output changes.
+
 | | What waits | Why it needs the owner |
 |---|---|---|
-| Request 1 | Seven existing tests write the number of the rules as a literal: `TestSavedForm`, `TestDecodeRefuses`, `TestDecodeReadsExactKeys`, `TestSavedFormHasOneLimit`, `TestPlanStates`, `TestOldBundlesGetARecord`, `TestPlanNotWrittenIsSaid` | Halt condition 4; case 1 of OQ-3 |
-| Request 2 | `TestQueryGoldens`: its helper changes the findings after the run and leaves the plan's record | Halt condition 4 |
-| Request 3 | One more line in `TestPlanNotWrittenIsSaid`: without the record there is no page | Halt condition 4 |
 | H-1 | An affected package without a fixed release, in a project without an order, is not in the record | Halt condition 2 |
 | H-2 | Which line each file names that states a runtime, and its support, is not in the record | Halt condition 2 |
 | Scope | Existing files outside the first file table: `.zazz/architecture/sca-design.md` (one line), `audit/cli/digest_output.go` (one line of a comment), `internal/remediationplan/saved.go` (**behavior:** `null` for `run` or `beside` is refused, as the published schema does). New product file outside it: `audit/internal/plansteps/found.go`, a split of `beside.go` for its size | Halt condition 4 |

@@ -281,6 +281,7 @@ func handRecord(t *testing.T, name string) Record {
 	if got := strings.TrimSuffix(encoded(t, r), "\n"); got != file.String() {
 		t.Fatalf("%s does not have the saved form\nfile    %s\nencoded %s", name, file.String(), got)
 	}
+	r.Algorithm = Algorithm // The files keep the number under which they were written.
 	return r
 }
 

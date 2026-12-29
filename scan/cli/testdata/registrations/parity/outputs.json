@@ -17,7 +17,7 @@
   "testdata/data-exposure/judged/findings.json": {
     "html_sha256": "dadcd3e98512c0ffd7af84b9b42a062550a98d1add8df91bc71466993b0b12ac",
     "text_sha256": "e6b411d62eb134146e1248adbeff516ba113cfa19698a0208a910af4c1c5764b",
-    "sarif_sha256": "8b5b9e30705e15c74ec24514375af045cd2a76c094ce85c236cf160a393ea687"
+    "sarif_sha256": "b880ad84185b7b0d000770a9f068e0e5a07b24c480d90d728c0d70c51d8e96fe"
   },
   "testdata/data-exposure/rule-beside-answer/findings.json": {
     "html_sha256": "773def8c54c0c0b175df026bc418ba57a77ecfea3a926ba7ddac92c67a174079",
@@ -112,7 +112,7 @@
   "testdata/strategy-capture/findings.json": {
     "html_sha256": "c006b1865e5061a86f97c7422265d6f2f726d3bb5a0d1939323d63cd7275edad",
     "text_sha256": "96c9cbc2689d1f8bab3c8252e2b71c43c27c7feb07ab24b23b3608afdc2bee5f",
-    "sarif_sha256": "4c591e82e38e8029e76d6c1c1e4c25d5c51db01d650101520a235bed9ba7d304"
+    "sarif_sha256": "33b8eec10d01bed0cd5f0618db7eb0ae4087063a8b87f56120b0e739f443769d"
   },
   "testdata/strategy-capture/php/findings.json": {
     "html_sha256": "66221c335cf2d37800dfed0d774470ab3cbe1bc21a3e776ed737bb6594df5b6a",
@@ -122,6 +122,6 @@
   "testdata/strategy-capture/python/findings.json": {
     "html_sha256": "f470baea726bc2ee021e5329ed1635fb8fe86de6a87aef0e54546b1b353f3388",
     "text_sha256": "3571bad620865bd9a7de5fbee0d56e5845e167ee4b99d7dc79cea354eba581ad",
-    "sarif_sha256": "5f3e8ceb2b8cff3bb256dff62a473c7be5189ca72cf4e914c0dd6579de84e2ae"
+    "sarif_sha256": "598c5b5357f34afb2238ac4eac2a118e71065e638f38eda4a8a1d3662904cd48"
   }
 }

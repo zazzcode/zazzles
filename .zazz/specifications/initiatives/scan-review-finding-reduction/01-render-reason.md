@@ -10,6 +10,7 @@
 **Prerequisite:** the [plan and contracts](implementation-plan.md#pull-requests) are merged and the owner has approved this one.
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 01. No other tracker.
 **Drafted:** 2026-12-28
+**State:** built on its branch on 2026-12-28. The independent check of the change and the draft PR are open.
 
 ## 0. Capability
 
@@ -253,13 +254,15 @@ the text in a full report. Its answers can differ from the baseline, so its coun
 
 ## 9. Definition of done
 
-- [ ] The open question is answered and logged.
+- [x] The open question is answered and logged.
 - [ ] AC1 to AC7 pass, with commands and results in the PR.
 - [ ] The PR lists the 12 records with old and new text, and says that all 12 stay in Review.
-- [ ] The temporary test was never in the checkout.
+- [x] The temporary test was never in the checkout.
 - [ ] A fresh agent that did not write the change has verified each criterion.
 
 ## 10. Open questions
+
+**Answered on 2026-12-28:** yes, all three answers. The lead session passed on the owner's start with this scope.
 
 1. **May the rule cover `cleaned_before` and `not_written` as well as `made_safe`?** It then changes 12 records. A rule
    for `made_safe` alone changes 11 and leaves `contact.html` line 6 of vuln-django-play-plus as it is. Recommended:
@@ -299,3 +302,15 @@ failed and 11 passed. With the rule, all 15 passed, 12 of the 28 saved records c
 its status, its protection or its number of gaps.
 
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
+
+### 2026-12-28 — Implementation
+
+**Source.** The implementer (model: opus). The rule, the criteria and the tests did not change.
+
+| Criterion | Evidence |
+| --- | --- |
+| AC1 to AC3 | `TestOutputReasonNamesADisagreement`: on the base the four cases with the new text failed and 11 passed. With the rule all 15 pass |
+| AC4 | Replay with `-overlay`: the base gave the saved result for 28 of 28. With the rule the 12 listed records changed their text. No status, protection or gap kind changed. The other 966 judged records gave the same result on the base and on the branch |
+| AC5 | The offline reports of the eight samples are equal byte for byte. So are the digests of all requests that can be built for their 1,930 records (95 have none) |
+| AC6 | `gofmt -l scan` prints nothing and `go vet ./...` passes. In `go test ./...` only `TestManyFunctions` in `scan/internal/langjs` failed, on its time limit under load. That package passes when it runs alone |
+| AC7 | The commit holds only files of section 3. The planning commit below it holds the plan and the contracts, so `git diff stage...HEAD` lists those too until they are merged |

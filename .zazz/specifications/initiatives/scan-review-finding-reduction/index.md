@@ -2,10 +2,10 @@
 
 [Specification history](../../index.md#scan-review-finding-reduction) · Code Scan · Started 2026-12-28
 
-**State:** planned on 2026-12-28. Nothing is approved and nothing is built. The [implementation plan](implementation-plan.md)
-orders the work by correct verdicts and by how sure each is. Contract [01](#specifications) is ready. 05 is specified and
+**State:** planned on 2026-12-28. 01 is built on its branch and not reviewed or merged. Nothing else is built. The [implementation plan](implementation-plan.md)
+orders the work by correct verdicts and by how sure each is. 05 is specified and
 reviewed: the review advises against its full form, the fallback form is recommended, and the contract now specifies that form.
-Contracts 02, 03 and 04 are an alternative route that the plan does not recommend. Each step waits for the
+Contracts 02, 03 and 04 are an alternative route that the plan does not recommend. Each other step waits for the
 [decisions of the owner](implementation-plan.md#decisions-for-the-owner).
 **Branch:** `scan-issues-350-429`, from `stage` at `fb85dfe7b`, holds the plan and the contracts.
 **Owner:** the project owner.
@@ -46,7 +46,7 @@ The initiative does three things, in this order:
 
 | Order | Work | Contract | State |
 |---:|---|---|---|
-| 1 | The reason text | [01](01-render-reason.md), below | Ready. Needs the owner's answer on its scope |
+| 1 | The reason text | [01](01-render-reason.md), below | Built on `review-reduction-01-render-reason`. Review and PR open |
 | 2 | The lost SQL definition | [Issue 896](https://github.com/zazzcode/zazzles/issues/896), under the bug process. Ordered here | Open. Needs the owner's start |
 | 3 | [The Python log repair, and test lines in a request](implementation-plan.md#the-python-log-repair-and-test-lines-in-a-request) | Two draft issues | Not filed. Needs the owner's word |
 | 4 | A logged configured address | [350 L](../../report-shared-code-middleware/350-log-configured-address.md), in its own directory. Ordered here | Decided by the owner on 2026-12-21. To be brought in line before it is built |
@@ -60,7 +60,7 @@ The initiative does three things, in this order:
 
 | First recorded | Contract | Role | State |
 |---|---|---|---|
-| 2026-12-28 | [01 · A Review reason that does not contradict the saved answer](01-render-reason.md) | Recommended, first | Ready: specified, reviewed, corrected |
+| 2026-12-28 | [01 · A Review reason that does not contradict the saved answer](01-render-reason.md) | Recommended, first | Built on its branch. Review and PR open |
 | 2026-12-28 | [05 · Observed records](05-observed-records.md) | Fallback form recommended, after the work that gives verdicts | Specified, reviewed, reworked to the small form; the rework is not reviewed again. Needs the owner's decision |
 | 2026-12-28 | [02 · An outbound call to a fixed address is Not applicable](02-fixed-outbound-destination.md) | Alternative route, not recommended | Specified, reviewed, corrected. The corrected proof needs a fresh review |
 | 2026-12-28 | [03 · A JSON response is not an XSS claim by itself](03-json-response.md) | Alternative route, after 02, not recommended | Specified, reviewed, corrected. The corrected proof needs a fresh review |

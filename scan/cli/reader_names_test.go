@@ -264,10 +264,10 @@ func declaredIn(dir string) (map[string]string, error) {
 
 // TestReaderNames fails when one string literal of a reader holds the whole name of a row, and
 // when a reader names a table of another language. It does not see a name in a pattern, a
-// prefix, a name in parts or an import of analysispacks under another name. It also prints, with -v, how many words each reader quotes. That count
-// fails nothing: a library name that is no row yet passes when it is added to a reader. With
-// ZAZZLES_READER_WORDS=<absolute path> the test writes the counted words to that file, so
-// that two commits can be compared.
+// prefix, a name in parts or an import of analysispacks under another name. It also prints,
+// with -v, how many words each reader quotes. That count fails nothing: a library name that is
+// no row yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path>
+// the test writes the counted words to that file, so that two commits can be compared.
 func TestReaderNames(t *testing.T) {
 	internal := filepath.Join(scanModuleRoot, "internal")
 	grammar := grammarWords()

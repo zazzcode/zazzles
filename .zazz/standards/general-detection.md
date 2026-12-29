@@ -47,8 +47,8 @@ the kind finds the same entries for every provider; then it is reviewed for remo
 **A name that a reader matches is a row.** A name of a library, a framework or a builtin that a reader matches MUST be a row in the rows
 file of its language (`scan/internal/analysispacks/declared_facts_<language>.go`). A reader MUST NOT quote such a name. `TestReaderNames`
 fails when one string literal of a reader holds the whole name of a row. It does not see the name in a pattern, as a prefix or in parts, or a
-library name that is no row yet, so the reviewer MUST look for both. The readers still quote names from before this rule, and each move takes some of them out. A row is the known answer for a name. It MUST NOT be
-needed to find a weakness.
+library name that is no row yet, so the reviewer MUST look for both. The readers still quote names from before this rule, and each move
+takes some of them out. A row is the known answer for a name. It MUST NOT be needed to find a weakness.
 
 ## The goal: general patterns and the decision model
 

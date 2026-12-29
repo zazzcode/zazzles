@@ -222,10 +222,50 @@ What it fails on, what it prints and what it cannot see are stated once, as buil
 - **One search with every contract.** A table is often not the only place that quotes its names,
   and the test does not see every form. Every contract of track 1 attaches the search for each
   row name in its package, and lists every place that the search returns.
-- **Whether its printed count becomes a gate** is decided after the launch ([answered](#answered)).
+- **Its printed count does not become a gate.** The stricter gate is
+  [an analyzer](#enforcement-by-an-analyzer), and the test holds until the analyzer covers a
+  reader package.
 - **The check that nothing new is unverified** compares two commits and belongs to
   [contract 09](09-findings-baseline.md#d-12--the-centralization-metric), not to a move of
   track 1.
+
+### Enforcement by an analyzer
+
+**The owner's direction, 2026-12-29:** "yes add the linter to the plan", and "I like linting
+better than 'tests'. test would be fragile". So the analyzer is the enforcement of this
+initiative from here on, and `TestReaderNames` is the stopgap that holds until then. This is a
+planned item, 27 in [the table of contracts](#the-contracts-and-their-slices). It has no contract
+yet.
+
+**The rule, as a property of code and not as a list of names.** In a reader, a value that is
+compared with the name of a callee or a library, switched on, used as a map key for it, or passed
+to a matcher of it, comes from a table of declared facts: a row or a lookup of
+`scan/internal/analysispacks`. It does not come from a string literal.
+
+| It catches | It cannot catch |
+| --- | --- |
+| A name that was moved and comes back. A name that is new and no row. A prefix. A name compared in parts. The last three pass the test today ([contract 20](20-python-command-calls.md#what-the-names-test-cannot-see), [contract 22](22-js-module-operations.md#what-passes-the-names-test-after-the-change)) | A name inside a regular expression, and a name that is put together at run time. Those stay with the review |
+
+**The form** is the standard one of the Go ecosystem: an `Analyzer` of
+`golang.org/x/tools/go/analysis` over the typed syntax tree of the reader packages,
+`scan/internal/lang*` and `parse`. It runs through `go vet -vettool` with a small binary under
+`tools/`, and its tests use `analysistest` on small annotated files. Today the repository has no
+Go analyzer: `tools/` holds `mdlint`, `docguard`, `prsize`, `testselect` and `context`, CI runs
+plain `go vet` on the changed packages, and `go.mod` does not require `golang.org/x/tools`. So
+the analyzer is one more tool beside those, one more step beside `go vet` in CI, and one new
+module dependency, which its contract asks for.
+
+**When.** It needs the places where a reader matches a name to be few and easy to recognize.
+Each move of track 1 brings that about, because it replaces comparisons with literals by a
+lookup. So its contract is written after the first moves of two or three languages are merged:
+Python and JavaScript first, then PHP. It is turned on for one reader package at a time, when
+that package's matching goes through its tables, with an explicit list of what remains, which
+only shrinks. `TestReaderNames` is retired for a package when the analyzer is on for it.
+
+**Risks.** If a "place where a name is matched" is defined too widely, the analyzer gives false
+alarms on ordinary strings, so its contract defines those places narrowly and tests each with a
+string that must pass. And the test and the analyzer must not hold two definitions of a name:
+while both exist, the tables are the only source of names for both.
 
 ### Where the tag approach fails or is weak
 
@@ -285,6 +325,9 @@ commit. They are upper bounds, because a table can hold words that are no names.
 | T1-10 | Framework names: entries, inputs, access rules, data models, settings | 957, inventory | Medium. New tags, each seen by the owner | T1-8 |
 | T1-11 | The shared tables of `parse` | 86 strings | Medium. The split by language | A decision |
 | — | Words of a language and of public standards | 686, inventory | They are no names of a library. They stay | |
+
+**What these moves prepare.** Each one makes the matching of its reader go through a table, which
+is what [the analyzer](#enforcement-by-an-analyzer) needs before it is turned on for that reader.
 
 **Two rules for every step,** from the review of this plan. Its contract attaches the search for
 each row name in the package and lists every place. And where no fixture and no sample runs the
@@ -750,6 +793,7 @@ licence and whether a case may be cut from it.
 | The positional `shell` of `Popen` | "lets just fix here and add to the implementation plan and not create a new issue". It is [T2-10](#the-ordered-list). 2026-12-28 |
 | Unattended work | "keep going, I'll check in the morning", and the expected work product of the night is one or more pull requests ready for review. 2026-12-28 |
 | The three questions of contract 20 | "yes to all three": a printed count and no tracked list of words; no status field on a row until the first checked row; the narrow failing rule of the names test now, and the decision on a gate for the count after the launch. 2026-12-29, in the review of [#899](https://github.com/zazzcode/zazzles/pull/899). [Contract 20, section 10](20-python-command-calls.md#10-open-questions) |
+| The stricter gate for names | "yes add the linter to the plan", and "I like linting better than 'tests'. test would be fragile". [An analyzer](#enforcement-by-an-analyzer) is the stricter gate that the answer on the names test left for later, in place of a failing count of quoted words. 2026-12-29 |
 | The PHP builtin proof | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review, which was not met. Then, on 2026-12-28: the owner moved this work to [a Feature issue](#the-php-function-lookup-is-a-feature-issue) and removed it from this plan. It is [#892](https://github.com/zazzcode/zazzles/issues/892) |
 | The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28 |
 
@@ -829,6 +873,7 @@ not used: the first plan gave them to outlines.
 | 24 | What a Protected rests on: the saved reference on a record and the line of the report | — | `scan-declared-facts-24-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it |
 | 23 | T2-1 · The checked rows of DOMPurify, the rewritten sentences and the download rule | — | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | 21, 24 | [The records that move](#what-a-change-needs-from-contract-09): the two of vuln-nextjs, and no other |
 | 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As its contract states | The approval of the plan and of its contract. For its names section only: the names test in its base | As its contract states |
+| 27 | [The analyzer for reader names](#enforcement-by-an-analyzer) | — | None yet | None yet | To estimate in its contract | The first moves of two or three languages, merged. Its contract, with the new module dependency | Its `analysistest` cases, and a clean run on each reader package that it is turned on for |
 | — | T2-6, the PHP rows; T1-4 to T1-11; T2-2, T2-4, T2-7, T2-8, T2-11 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

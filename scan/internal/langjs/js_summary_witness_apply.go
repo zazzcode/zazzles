@@ -76,8 +76,5 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 			f.gaps = append(f.gaps, g)
 		}
 	}
-	for _, v := range child.returns {
-		ret = combine(ret, v)
-	}
-	return ret, true, len(child.returns) > 0
+	return f.anyOf(child.returns, call), true, len(child.returns) > 0
 }

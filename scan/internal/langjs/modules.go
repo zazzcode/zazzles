@@ -84,6 +84,8 @@ type sourceModule struct {
 	generatedOn string
 	// bindings is the lazily built write index; see binding_index.go.
 	bindings *bindingIndex
+	// objectUses: see usesOf (object_uses.go).
+	objectUses map[uintptr]map[string]*nameUses
 	// calls caches call-site resolutions by node; see call_index.go.
 	calls map[uintptr]callResolution
 	// refsUnstable names module bindings with a use that is not a plain read;

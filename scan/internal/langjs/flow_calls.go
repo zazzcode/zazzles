@@ -364,14 +364,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			return value{}
 		}
 	}
-	v := value{}
-	for i, a := range values {
-		if i == 0 {
-			v = combine(v, a)
-		} else {
-			v = f.either(v, a, n)
-		}
-	}
+	parts := slices.Clone(values)
 	// Method results may depend on their receiver (for example input.trim()).
 	if fn.Kind() == "member_expression" {
 		obj := fn.ChildByFieldName("object")
@@ -379,11 +372,16 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			// A function exported by a scanned module and called through a namespace
 			// import is a known callee, not a method of a value.
 		} else if obj != nil && obj.Kind() != "call_expression" {
-			v = f.either(v, f.eval(obj), n)
+			parts = append(parts, f.eval(obj))
 		} else if obj != nil {
-			v = f.either(v, chained, n)
+			parts = append(parts, chained)
 		}
 	}
+	copies := (name == "Object.assign" || name == "Object.freeze") && !shadowed(n, "Object", f.module.src) && !moduleBinds(f.module, "Object")
+	if copies {
+		parts = values
+	}
+	v := f.anyArgument(parts, copies, n)
 	if len(v.deps) > 0 {
 		v.gaps = append(v.gaps, f.gap("unknown_transfer", "call may transform or discard its arguments: "+name, n))
 		// enterHelper already recorded the definition when the body was analyzed.
@@ -409,6 +407,28 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if lookupOnly && precise {
 		v.deps = addNewSources(v.deps, ret.deps)
 	}
+	return v
+}
+
+// anyArgument is the result of a call that was not read: any of the values it got. A field of
+// it is known only when every value with an origin names that field. Otherwise the call can have
+// put another value there, and a read of the field gets the whole result, with its limits.
+// A function that only copies fields does not do that.
+func (f *flow) anyArgument(values []value, copies bool, call *sitter.Node) value {
+	v := f.anyOf(values, call)
+	fields := map[string]value{}
+	for name, field := range v.fields {
+		if !slices.ContainsFunc(values, func(a value) bool {
+			_, named := a.fields[name]
+			return !named && !(copies && a.allFields) && !withoutOrigin(a)
+		}) {
+			fields[name] = field
+		}
+	}
+	if v.fields != nil {
+		v.fields = fields
+	}
+	v.allFields = v.allFields && copies
 	return v
 }
 

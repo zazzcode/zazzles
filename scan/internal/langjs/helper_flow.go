@@ -237,9 +237,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		}
 		return value{}, true, false
 	}
-	for _, r := range child.returns {
-		ret = combine(ret, r)
-	}
+	ret = f.anyOf(child.returns, call)
 	ret.outboundLiterals, ret.outboundUnresolved = destinationAlternatives(child.returns, nil)
 	if len(child.returns) > 1 {
 		ret.gaps = append(ret.gaps, f.gap("conditional_merge", "multiple helper returns merged without path feasibility: "+name, call))

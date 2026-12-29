@@ -2,7 +2,6 @@ package langjs
 
 import (
 	"fmt"
-	"reflect"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -47,28 +46,56 @@ func (f *flow) transfer(v value, kind string, n *sitter.Node) value {
 	return out
 }
 
+// maxJoinDepth bounds the objects inside each other that either joins field by field. Below it
+// an object is one value, with all its sources.
+const maxJoinDepth = 4
+
 // either is a value that can be a or b: an alternative of a condition, or a member of a list.
 // Each field can come from both sides, so neither side decides a field alone.
-func (f *flow) either(a, b value, at *sitter.Node) value {
+func (f *flow) either(a, b value, at *sitter.Node) value { return f.join(a, b, at, 0) }
+
+func (f *flow) join(a, b value, at *sitter.Node, depth int) value {
 	out := combine(a, b)
 	if a.fields == nil && b.fields == nil {
+		return out
+	}
+	if out.fields = nil; depth == maxJoinDepth {
 		return out
 	}
 	out.fields = make(map[string]value, len(a.fields)+len(b.fields))
 	for _, side := range []map[string]value{a.fields, b.fields} {
 		for name := range side {
-			if _, done := out.fields[name]; !done {
-				x, y := f.fieldOf(a, name, at), f.fieldOf(b, name, at)
-				if reflect.DeepEqual(x, y) {
-					out.fields[name] = x
-				} else {
-					out.fields[name] = f.either(x, y, at)
-				}
+			if _, done := out.fields[name]; done {
+				continue
 			}
+			x, y := f.fieldOf(a, name, at), f.fieldOf(b, name, at)
+			field := f.join(x, y, at, depth+1)
+			field.absent = x.absent || y.absent || a.lacks(name) || b.lacks(name)
+			out.fields[name] = field
 		}
 	}
 	out.allFields = a.allFields && b.allFields
 	return out
+}
+
+// lacks reports an object that holds outside data and was read not to have a field.
+func (v value) lacks(name string) bool {
+	_, known := v.fields[name]
+	return v.allFields && !known && !withoutOrigin(v)
+}
+
+// anyOf is one of several values.
+func (f *flow) anyOf(values []value, at *sitter.Node) value {
+	v := value{}
+	for i, next := range values {
+		if i == 0 {
+			v = combine(v, next)
+			v.allFields = next.allFields
+		} else {
+			v = f.either(v, next, at)
+		}
+	}
+	return v
 }
 
 // fieldOf is a field of one side: its known value, a read of the stored row, nothing when all

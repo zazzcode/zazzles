@@ -16,6 +16,7 @@ type value struct {
 	pathArchiveBinding *analysis.Evidence
 	pathObjectClosed   bool
 	allFields          bool // fields has every field that this object can have
+	absent             bool // a field that one alternative of its object was read not to have
 	grpcInput          *grpcInput
 	grpcTransfers      []analysis.Evidence
 	graphqlArgs        *analysis.Evidence
@@ -537,7 +538,11 @@ func (f *flow) branches(n *sitter.Node) {
 			if e.branch != nil {
 				branch = tagBranch(branch, *e.branch, func(d analysis.Dependency) bool { return count[dependencyKey(d)] < len(exits) }, 0)
 			}
-			v = f.either(v, branch, n)
+			if len(alternatives) == 0 {
+				v = f.anyOf([]value{branch}, n)
+			} else {
+				v = f.either(v, branch, n)
+			}
 			alternatives = append(alternatives, branch)
 		}
 		v.outboundLiterals, v.outboundUnresolved = destinationAlternatives(alternatives, nil)

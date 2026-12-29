@@ -541,6 +541,28 @@ const (
 	pinsLeftDetails = "They can be the most severe. See the audit report."
 )
 
+// A pinned package without a release that is known to fix all of it, by its reason.
+const (
+	pinTooYoung     = "A release that fixes more is younger than the minimum age."
+	pinNoFix        = "Audit found no release with a fix."
+	pinIncomplete   = "%s fixes the others. It is not known to fix:"
+	pinNotConfirmed = "Audit names %s as the fix and could not confirm it."
+)
+
+// What must move together with the releases for the pinned packages.
+const (
+	pinsNoOrder    = "Audit found fixed releases for single pinned packages and no order for them."
+	needsMove      = "%s needs %s. The pin of today is %s."
+	needsNoVersion = "%s asks for %s. The line of today has no exact version."
+	needsUndecided = "%s asks for %s. Whether the pin must move is not known: %s."
+	needsNone      = "For these no other pin must move:"
+	needsNotKnown  = "Whether other pins must move with these is not known, because %s:"
+	needsNoOrder   = "This is no order. Audit did not ask what the moved packages need in turn, or whether the other pins accept the new releases."
+)
+
+// asksFor names a library that keeps out a forced version, and the ranges that it asks for.
+const asksFor = "%s asks for %s."
+
 var pinsLeft = plural{"%d more has no release with a fix in this list.", "%d more have no release with a fix in this list."}
 
 // ---- the details: each pull request ----

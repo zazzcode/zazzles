@@ -355,8 +355,9 @@ func checkUnits(steps []Step, units []Unit) *Open {
 	return nil
 }
 
-// readWhole reads a saved object of which every key is always written. A key that the types do not
-// have is refused, and so is a value that is missing, or null where the types have no null.
+// readWhole reads a saved object of which every key is always written, apart from those that the types
+// leave out when they are empty. A key that the types do not have is refused, and so is a value that is
+// missing, null where the types have no null, or written although the types would leave it out.
 func readWhole(data []byte, into any) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
@@ -391,6 +392,11 @@ func lacking(saved, whole any, at string) string {
 				return found
 			}
 		}
+		for _, key := range slices.Sorted(maps.Keys(object)) {
+			if _, there := whole[key]; !there {
+				return at + "/" + key
+			}
+		}
 	case []any:
 		items, _ := saved.([]any)
 		for i := range min(len(items), len(whole)) {
@@ -407,7 +413,8 @@ func lacking(saved, whole any, at string) string {
 	return ""
 }
 
-// missingList names the first list in a value that is nil, which would be written as null.
+// missingList names the first list in a value that is nil, which would be written as null. A list that is
+// left out when it is empty can be nil.
 func missingList(value any) string {
 	var walk func(v reflect.Value, at string) string
 	walk = func(v reflect.Value, at string) string {
@@ -427,7 +434,10 @@ func missingList(value any) string {
 			}
 		case reflect.Struct:
 			for i := range v.NumField() {
-				key, _, _ := strings.Cut(v.Type().Field(i).Tag.Get("json"), ",")
+				key, option, _ := strings.Cut(v.Type().Field(i).Tag.Get("json"), ",")
+				if option == "omitempty" && v.Field(i).IsZero() {
+					continue
+				}
 				if found := walk(v.Field(i), at+"/"+key); found != "" {
 					return found
 				}

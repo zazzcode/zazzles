@@ -3,9 +3,10 @@
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#the-slices) · **Base:** the branch before
 each in the [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** read by the lead, in work. The owner gave the go for the work on 2026-12-29, and on the same day the word for
-[the nine saved files that change](#existing-tests-and-saved-outputs-that-change). **Order:** 03d-2 is built first, because it
-touches neither the page nor the number of the record (lead, 2026-12-29)
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** both slices are built and reviewed (Claude Opus 5.6). The owner
+allowed [five more test files](#more-test-files-that-changed). The owner gave the go for the work on 2026-12-29, and on the same
+day the word for [the nine saved files that change](#existing-tests-and-saved-outputs-that-change). **Order:** 03d-2 was built
+first, because it touches neither the page nor the number of the record (lead, 2026-12-29)
 **Belongs to:** the [improvements of Audit's data](implementation-plan.md#the-data-that-the-page-is-missing)
 
 ## Capability
@@ -32,7 +33,7 @@ Where a fact is not known, the record says why, and the page says no more than t
 
 Nothing here calls a model, needs an account or costs money.
 
-## What the saved data has today
+## What the saved data had before
 
 Measured on 2026-12-29 on the saved runs of nine sample applications (evaluator 14, `algorithm` 2), and with a throwaway build of
 D-1, D-2, D-5 and D-6 on the same runs.
@@ -45,9 +46,9 @@ D-1, D-2, D-5 and D-6 on the same runs.
 | 4 | Two entries of all plans have the reason `requires_resolution`: `elliptic` 6.6.1 in juice-shop `frontend`, which has no release with a fix, and `lodash` 2.4.2 in juice-shop, which nobody looked up |
 | 5 | 88 steps do not say whether today's runtime is enough: 67 of 74 in capital `frontend`, 13 of 35 in juice-shop, 5 of 11 in juice-shop `frontend`, 2 of 23 in vuln-symfony, 1 of 1 in DVWA. None in the other three |
 
-### Fact 4 is not what the plan says it is
+### Fact 4 is not what the plan said it is
 
-The [implementation plan](implementation-plan.md#the-data-that-the-page-is-missing) reads `releases_exhausted` as "no release with
+The [implementation plan](implementation-plan.md#the-data-that-the-page-is-missing) read `releases_exhausted` as "no release with
 a fix". It does not mean that. `evaluate` in `audit/internal/facts/candidates.go` sets it when no release **on the route of
 today** clears the copy. In capital, `cookie` 0.4.2 has it, and 0.7.2 is offered as a forced version. The page MUST NOT say "no
 release with a fix" for it.
@@ -88,13 +89,23 @@ declared dependencies only.
 | `library` | The package that asks |
 | `range` | What it asks for, without an alias prefix, as `facts.SelectorRange` gives it |
 
-- **Source:** the edges in `copyMove.asked` that `excludes` finds to refuse the forced release. The same edges make the step
-  `forced: yes`. One function gives them to both, so that a forced step always has an entry.
-- **Which edges are left out:** a library that accepts the forced version, and a declaration of the project itself.
+- **Source:** the edges in `copyMove.asked` that `excludes` finds to refuse the forced release. One function gives them and
+  decides `forced: yes`.
+- **Which edges are left out:** a library that accepts the forced version, and a declaration of the project itself. A linked
+  member of the workspace is the project too. It is known by its location (`importer:`) or because a saved copy names it in
+  `members`. `forced` stays as it is, so a step that only a member keeps out is forced and has no entry.
+- **Limit:** where Audit could not tell which members reach a copy, an npm lockfile gives only the folder of the member. The folder
+  then stands there as a library.
+- **Two releases of one version in one step** (lead, 2026-12-29): two copies of one version can go to two releases. A library is
+  named only when it refuses the release of its own copy. `forced`, its reasons and the step stay as they are: `forced` still asks
+  about both releases. No sample has the case.
+- **Known limit:** such a step stands as forced without a named library when every library accepts the release of its own copy, or
+  when only a member of the workspace refuses. The page then has no line on who asks.
 - **Two copies of one library with one range** are one entry. Two ranges are two entries.
-- **The name** comes from a new function `facts.PackageAt(location)`: the saved copy at that location, else the text after the
-  last `node_modules/`, else the text before the last `@` and before the first `(`, else the whole text. It gave the right name
-  for all 59 entries. An npm alias that is not a saved copy has the name under which it is installed.
+- **The name** is that of the saved copy at that location. Else a new function `facts.PackageAt(location)` reads it: the text after
+  the last `node_modules/`, else the text before the first `(` and up to the first `@` that is not its first character, else the
+  whole text. The draft said "before the last `@`", which reads a scope without a version, and an alias such as `a@npm:b@1`,
+  wrongly. It gave the right name for all 59 entries. An npm alias that is not a saved copy has the name under which it is installed.
 - **Not known:** a step with `forced: not_known` has the reason `range_not_read` today. It gets no entry.
 - **The check of the record** refuses an entry whose step is not there or is not `forced: yes`.
 
@@ -121,15 +132,20 @@ without a release.
 
 | `reason.code`, the first that fits | When | Statement of the page |
 |---|---|---|
-| `fix_too_young` | `fix.too_new` has an entry | `pinTooYoung`: "A release that fixes more is younger than the minimum age." |
+| `fix_too_young` | `fix.too_new` has an entry | `pinTooYoung`: "A release that fixes more is younger than the minimum age." **Cannot occur today:** Audit saves `fix.too_new` for Maven and Gradle only, and only pinned Python files lead to this list |
 | `no_fix_found` | No `fix.target`, or it is a release of another package | `pinNoFix`: "Audit found no release with a fix." |
-| `fix_incomplete` | `fix.unresolved` has an entry | `pinIncomplete`: "%s fixes the others. No release with a fix is known for:", then the linked advisories |
+| `fix_incomplete` | `fix.unresolved` has an entry | `pinIncomplete`: "%s fixes the others. It is not known to fix:", then the linked advisories |
 | `fix_not_confirmed` | Else | `pinNotConfirmed`: "Audit names %s as the fix and could not confirm it." |
 
 - **Source:** `libraries[].fix` in `findings.json`. `plansteps.FoundPackage` gets an optional `fix` with the target, whether a
   release was too young, and the open advisories. It is left out when the finding has neither a target nor a release that was too
   young. So `facts_sha256` covers it.
 - **On the page:** a second table, "Without a complete fix", below "Releases with a fix": package, pinned today, what is known.
+- `fix.unresolved` says that the named release does not fix an advisory, and not that no release does. The page says only that.
+- **Equal versions are one pin.** The findings have one package for `3.0` and `3.0.0`, so `pins`, `pins_open` and `pin_needs` compare
+  versions with the same rule (`recordKey`), and name the first spelling.
+- "A release with a fix for 2 of 3 vulnerable packages" stands there only when both tables together name no more packages than there
+  are. Else the page gives the number of pins alone.
 - "1 more has no release with a fix in this list" is printed only while a package is still without a name, as in an older record.
 - This answers note H-1 of [03](03-page-stage-1.md): an affected package without a fixed release is now in the record.
 
@@ -144,7 +160,8 @@ advisory is linked, and the audit report has its severity.
 ```
 
 - **Source:** `projects[].requires_moves` of `findings.json` ([specification 33](../../audit/33-python-pins-to-move.md)), one
-  entry for each package, version and target. Answers for several input files are put together: all moves, all reasons.
+  entry for each package, version and target. Answers for several input files are put together: all moves, all reasons,
+  sorted, so that the order of the files changes nothing. A move that is decided for one file and not for another has both lines.
 - `today` of a move is `null` when the line has no exact version. A move has an optional `open`, a code with its text, when nobody
   could decide whether the pin must move. The `open` of the entry says why the answer is not complete, such as
   `metadata_unavailable` or `not_public`.
@@ -154,30 +171,40 @@ advisory is linked, and the audit report has its severity.
 |---|---|
 | `pinsNoOrder` | "Audit found fixed releases for single pinned packages and no order for them." It takes the place of the longer reason when `pin_needs` is there |
 | `needsMove` | "%s needs %s. The pin of today is %s." As in "`flask 3.1.3` needs `werkzeug >=3.1.0`. The pin of today is `3.0.6`." |
-| `needsNoVersion` | "%s needs %s. The line of today has no exact version." |
+| `needsNoVersion` | "%s asks for %s. The line of today has no exact version." |
 | `needsUndecided` | "%s asks for %s. Whether the pin must move is not known: %s." |
 | `needsNone` | "For these no other pin must move:", then the releases |
-| `needsNotKnown` | "What %s needs of the other pins is not known: %s." |
+| `needsNotKnown` | "Whether other pins must move with these is not known, because %s:", then the releases. One line for each reason |
 | `needsNoOrder` | "This is no order. Audit did not ask what the moved packages need in turn, or whether the other pins accept the new releases." |
+
+The draft had "What %s needs of the other pins is not known: %s." for each release. The new run of
+Damn-Vulnerable-GraphQL-Application showed two faults: it stood below "`flask 3.1.3` needs `werkzeug >=3.1.0`", which it seemed to
+deny, and it gave one reason eleven times.
 
 They stand under the heading "What must move together". In `beside.checks`, "What must move together." moves from `not_done` to
 `done` only when every pin has an answer without a reason. Then `not_done` has "In which order they can move." instead.
 
-**Real data:** the three Python samples need one new run with `--remediation-facts`. It asks PyPI once for each recommended
-release, at most 100 times, and needs no account. The page of an old run stays as it is.
+**Real data:** a run with `--remediation-facts` asks PyPI once for each recommended release, at most 100 times, and needs no
+account. The page of an old run stays as it is.
+
+**Limit:** when Audit could judge no release at all, the project has the reason `evidence_incomplete` and not
+`pins_without_order`. It then gets neither `pins_open` nor `pin_needs`, also when `findings.json` has the answers.
 
 ### D-4 — No ordered plan for pinned Python packages
 
 Fact 3 is **not** enough for an ordered plan. The page keeps "No ordered plan" and shows what must move together.
 
-A scratch program compared the requirements that PyPI states for the 20 releases of the three samples with the saved pins. It is
-not Audit's own output, and it assumes Python 3.12, because none of the three states its Python.
+The numbers are from new runs of Audit on 2026-12-29:
 
 | Sample | Moves | To a package whose own fix fits | To a package for which no release is named |
 |---|---:|---:|---:|
 | ThreatByte | 1 (`flask` moves `werkzeug`) | 1 | 0 |
-| Damn-Vulnerable-GraphQL-Application | 7 | 3 | 4: `greenlet`, `pluggy`, `simple-websocket`, `itsdangerous` |
+| Damn-Vulnerable-GraphQL-Application | 7 | 3: `werkzeug`, `python-engineio`, `certifi` | 4: `greenlet`, `pluggy`, `simple-websocket`, `itsdangerous` |
 | capital | 0 | 0 | 0 |
+
+They are those of the scratch program of the draft. For `greenlet` Audit does not know whether the pin must move, because its
+condition was not decided. All 13 answers of Damn-Vulnerable-GraphQL-Application have a gap: a line of its file that Audit cannot
+read, or a release for which PyPI states no list.
 
 **Why:** a move gives a range and no release, so 4 of 8 have nothing that a step could write. Nobody asked what the moved packages
 need in turn, or whether another pin refuses the new release. A flat file does not say which package brought in which. A plan
@@ -249,22 +276,25 @@ missing often, this is the next step.
 
 - The schema stays `v1`. All new fields are optional, and an older record without them is read as before.
 - `missingList` in `check.go` accepts an optional list that is not there. `readWhole` refuses an optional key that is written as
-  `null` or as an empty list, so that the reader and the schema agree.
+  `null` or as an empty list, so that the reader and the schema agree. For the empty list the schema needs `minItems`, which
+  Audit's own reader of schemas did not know. It knows it now.
 - **`algorithm` goes up by one in 03d-1**, because the same saved evidence gives other bytes. The number is the next free one
-  at the merge: 03c and 03e raise it too. D-6 alone needs no new number: a row without `releases` gives the bytes of today
+  at the merge. It is 3. 03c raises it too. D-6 alone needs no new number: a row without `releases` gives the bytes of today
   (checked with the three folders of `TestPlanBytesChangeOnlyWithAlgorithm` and the seven samples of `TestSamplePlans`).
 - A new sentence of the page is a constant in `internal/planpage/words.go`. It does not go into the tables `openWords`,
   `noPlanWords` or `reasonWords`, which existing tests compare entry by entry.
 
 ### Language-specific conditionals
 
-No rule compares the name of a language or an ecosystem. Three places depend on what only some of them have:
+No rule compares the name of a language or an ecosystem. Five places depend on what only some of them have:
 
 | Place | What it asks | Why it is right |
 |---|---|---|
 | `facts.PackageAt` | The form of a location: `node_modules/`, `@`, `(` | The managers write locations in these forms, and the evaluator saves them as they are. Each form is read by its text. A location in no such form is a name already, as in Composer |
 | `pin_needs` | Whether the findings have `requires_moves`. Audit fills it for Python only (specification 33) | The adapter asks for the field and for no name. A second ecosystem that fills it needs no change here |
 | `pins_open` | The reason `pins_without_order`. Today only pinned Python files lead to it | The rule compares the affected packages with the pins. It holds for every project with that reason |
+| `Source.SameVersion` | Whether two spellings are one version. The caller fills it with `recordKey`, which exists and knows PEP 440 for Python | The findings count the affected packages with the same function. Another rule here would make "2 of 2" wrong. The adapter gets a function and no name |
+| `isMember` | The mark `importer:` before a location | pnpm's reader and Yarn's write it for a member, and npm's reader writes the folder alone. Both are read as text, and the folder is compared with the members that Audit saved |
 
 `runtimeStatus` treats Python lines in its own way today. This work does not change that, and package rows exist only where Audit
 computed the installed copies.
@@ -295,6 +325,26 @@ The numbers are counted by hand from the lists below.
 | New tests: `asked_test.go` and `pins_test.go` in `plansteps`, `package_at_test.go` in `facts`, `nofix_test.go` in `plansteps` and in `planpage`, `optional_test.go` in `remediationplan`, `plan_facts_test.go` in `audit/cli`, `facts_test.go` in `planpage` | The evidence below |
 | `docs/audit/reference/records.md`, `docs/audit/guides/remediation-plan.md` | The fields, the new parts of the page |
 | This contract, the implementation plan, the index | State, and the corrected sentence on fact 4 |
+
+**Built on 2026-12-29** (model: Claude Opus 5.6). These files are not in the list above:
+
+| File | Why |
+|---|---|
+| `audit/internal/plansteps/plansteps.go` | Fact 1: a move keeps the ranges that refuse its release |
+| `audit/internal/model/target_needs.go` | The words of a reason get an exported function, `NeedsReasonText`, so that the report and the record have the same ones |
+| `audit/cli/plan_output.go` | Gives the adapter the rule for equal versions (D-2) |
+| `audit/internal/schema/validate.go`, new test `min_items_test.go`, `docs/audit/findings-schema.md` | `minItems` (D-7) |
+| `.zazz/standards/remediation-plan-page.md` | It said that the library of a forced version comes with this slice |
+
+**What the new runs show** (evaluator 14, capital, juice-shop, ThreatByte and Damn-Vulnerable-GraphQL-Application):
+
+- Every forced version names who asks: 21 in capital `frontend`, 11 in juice-shop and 4 in its `frontend`.
+- `elliptic` 6.6.1 in juice-shop `frontend` says that it has no release with a fix. No other entry changed.
+- **`pyjwt` has a complete fix in a new run**, in all three Python samples. Audit now reads the last affected version of
+  `CVE-2025-45768`, 2.10.1, from the record of its alias, and 2.15.0 is above it. So `pyjwt` stands under "Releases with a fix", and
+  no sample shows "Without a complete fix" today. The saved bundles still do.
+- `gevent` has the release 23.9.0 in `findings.json` and 23.9.0.post1 among the recommendations. So the table of the page and "What
+  must move together" name two releases. This was there before and is not repaired here.
 
 **Order:** first the types, the schema and the number, by one person. Then three parts in parallel, which share no file: fact 1 in
 the adapter; facts 2 to 4 in the adapter; the page, on records made by hand. Last the guide and the saved bytes of the new
@@ -338,6 +388,16 @@ New and no change of an old output: `audit/testdata/remediation-plan/expected/<n
 numbers stay. The page was not part of the trial. Its new parts are drawn only from new fields, so the page of a saved record MUST
 stay equal; a test holds it. When one of the page's tests still has to change, the implementer stops and lists it.
 
+### More test files that changed
+
+03d-1 found these. The owner allowed exactly these changes on 2026-12-29: "Yes, update them".
+
+| File | Why | Change |
+|---|---|---|
+| `internal/planpage/testdata/work/verademo.json` | It is a record with the number, and is refused. It came with [09a](09a-page-after-the-work.md), after this table | The number after `"algorithm":` |
+| `verademo.work.json`, `juice-shop.work.json`, `vuln-symfony.work.json` in the same folder | Each has the SHA-256 of the plan file that it follows | That hash |
+| `TestSampleRecords` in `audit/internal/plansteps/beside_test.go`, only with `AUDIT_PLAN_BUNDLES` | It compares each saved record with a new one, byte for byte. Five of the seven new ones have the new facts: capital, juice-shop, vuln-nextjs and both Yarn samples. Without those fields they are equal | Compare without the four new fields. To save the full records would also change four test functions of the page |
+
 ## Decisions for the owner
 
 | # | Decision | Recommendation |
@@ -352,7 +412,7 @@ All else is decided above. The new run of the three Python samples costs nothing
 1. **Pattern:** a result leaves out what its source knew, so the reader sees "not known" or nothing.
 2. **Rule and cases:** pass the saved fact on with its source, and else the reason. A forced version in npm, pnpm and Yarn; a
    pinned package without a complete fix; a copy whose route the plan drops; a release judged on another runtime.
-3. **Every language:** yes. The three places that depend on what only some have are [named
+3. **Every language:** yes. The five places that depend on what only some have are [named
    above](#language-specific-conditionals). The digest and the adapter own the rules. No new reading of a language is needed.
 4. **Simplest version:** the name of the library and of the open package alone. Lost would be what must move together, and 33
    answers on the runtime.
@@ -363,13 +423,13 @@ All else is decided above. The new run of the three Python samples costs nothing
 
 | # | Slice | Criterion | Evidence |
 |---:|---|---|---|
-| 1 | 03d-1 | Every step with `forced: yes` has an entry in `asked_by`, and none has an entry for a library that accepts the version | A test over the committed samples: 39 steps, 59 entries. Made-up edges with an alias, two copies of one library, a range that cannot be read |
+| 1 | 03d-1 | Every step with `forced: yes` in the samples has an entry in `asked_by` (the limit is in D-1), and none has an entry for a library that accepts the version | A test over the committed samples: 39 steps, 59 entries. Made-up edges with an alias, two copies of one library, a range that cannot be read, a member of the workspace, two releases of one version |
 | 2 | 03d-1 | `PackageAt` gives the name for the locations of npm, pnpm, Yarn and Composer | A table test: a scope, nested folders, a peer suffix, a name without a version |
-| 3 | 03d-1 | The affected packages of a project with pins stand in `pins` or in `pins_open`, each once | A test on the saved ThreatByte bundle: 3 and 1. A made-up project for each of the four reasons |
-| 4 | 03d-1 | `pin_needs` has each answer of `requires_moves`, and is left out when nobody asked | A run against the registry stub of `target_needs_test.go`: known, partial, unknown, and an older bundle |
+| 3 | 03d-1 | The affected packages of a project with pins stand in `pins` or in `pins_open`, each once | A test on the saved ThreatByte bundle: 3 and 1. A made-up project for each of the four reasons. One version in two spellings, made up and in a run |
+| 4 | 03d-1 | `pin_needs` has each answer of `requires_moves`, and is left out when nobody asked | `plan_facts_test.go`: runs against a registry stub, known and unknown, and an older bundle. `pins_test.go`: also partial, and two input files in both orders |
 | 5 | 03d-1 | An optional key as `null` or as an empty list is refused by the reader and by the schema | A test on a saved record |
 | 6 | 03d-1 | The page of a record without the new fields is equal, byte for byte, to the page before | Compared for the seven saved records, before and after |
-| 7 | 03d-1 | The page says each new statement for its case and for no other | `facts_test.go`: each statement, and its absence without the fact |
+| 7 | 03d-1 | The page says each new statement for its case and for no other | `facts_test.go`: each statement, its absence without the fact, and the counts that cannot be compared |
 | 8 | 03d-1 | A new run of the three Python samples shows `pyjwt` by name and what must move together | The lead reads the three pages. The numbers of D-4 are replaced by Audit's own |
 | 9 | 03d-1 | `elliptic` in juice-shop `frontend` says that it has no release with a fix. An entry with one unanswered package, or with a cut list, does not | A made-up project for each case, and a replay of juice-shop |
 | 10 | 03d-2 | The runtime is known as in the table of D-6 | Replays of the samples, compared by a test that runs where the sample bundles are |

@@ -78,7 +78,12 @@
 <div class="scroll" role="region" aria-label="Pinned packages with a fixed release{{$.In}}" tabindex="0"><table>
 <thead><tr><th scope="col">Package</th><th scope="col">Pinned today</th><th scope="col">Release with a fix</th></tr></thead>
 <tbody>{{range .}}<tr><th scope="row">{{template "code" .Package}}</th><td>{{template "code" .Today}}</td><td>{{template "code" .Fixed}}</td></tr>
-{{end}}</tbody></table></div>{{end}}{{if .NoPlan.Some.Text}}<p class="note">{{template "lead" .NoPlan.Some}}</p>{{end}}{{end}}{{end -}}
+{{end}}</tbody></table></div>{{end}}{{with .NoPlan.Open}}<h3>Without a complete fix</h3>
+<div class="scroll" role="region" aria-label="Pinned packages without a complete fix{{$.In}}" tabindex="0"><table>
+<thead><tr><th scope="col">Package</th><th scope="col">Pinned today</th><th scope="col">What is known</th></tr></thead>
+<tbody>{{range .}}<tr><th scope="row">{{template "code" .Package}}</th><td>{{template "code" .Today}}</td><td>{{template "line" .Known}}</td></tr>
+{{end}}</tbody></table></div>{{end}}{{if .NoPlan.Some.Text}}<p class="note">{{template "lead" .NoPlan.Some}}</p>{{end}}{{with .NoPlan.Needs}}<h3>What must move together</h3>
+{{template "lines" .}}<p class="note">{{$.NoPlan.Order}}</p>{{end}}{{end}}{{end -}}
 
 {{define "opening"}}{{with .Opening}}<p class="lead">{{template "lead" .Lead}}</p>
 {{with .Bars}}<div class="scroll" role="region" aria-label="{{$.Opening.BarsName}}{{$.In}}" tabindex="0">{{range .}}<svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="{{.Name}}">{{range .Pieces}}<rect class="fill-{{.Class}}" x="{{.X}}" y="0" width="{{.Width}}" height="34"/>{{if .Text}}<text class="on-{{.Class}}" x="{{.Middle}}" y="22" text-anchor="middle">{{.Text}}</text>{{end}}{{end}}</svg>{{end}}</div>
@@ -115,7 +120,7 @@
 {{end}}</tbody></table></div>{{end -}}
 
 {{define "step"}}<li class="step"><strong>{{template "text" .Name}}</strong>{{with .Leaves}} <span class="tag b">{{.}}</span>{{end}} <span class="sub">({{template "text" .Source}})</span>
-<ul>{{range .Edits}}<li>{{template "text" .}}</li>{{end}}<li>{{template "line" .Credit}}</li>{{with .NotKnown}}<li>{{.}}</li>{{end}}{{with .Needs}}<li>{{template "text" .}}</li>{{end}}{{with .Runtime}}<li>{{template "text" .}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{if .Moves.Items}}<li>Moves: {{template "names" .Moves}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br>{{template "code" .}}{{end}}</li>{{end}}</ul></li>
+<ul>{{range .Edits}}<li>{{template "text" .}}</li>{{end}}<li>{{template "line" .Credit}}</li>{{with .NotKnown}}<li>{{.}}</li>{{end}}{{range .Asks}}<li>{{template "text" .}}</li>{{end}}{{with .Needs}}<li>{{template "text" .}}</li>{{end}}{{with .Runtime}}<li>{{template "text" .}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{if .Moves.Items}}<li>Moves: {{template "names" .Moves}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br>{{template "code" .}}{{end}}</li>{{end}}</ul></li>
 {{end -}}
 
 {{define "stays"}}{{$id := .ID}}{{range .Lines}}<p{{with .When}} class="when-{{.}}"{{end}}{{with .Not}} class="not-{{.}}"{{end}}>{{template "line" .}}</p>{{end}}{{$in := .In}}{{$title := .Title}}

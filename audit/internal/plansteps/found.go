@@ -25,6 +25,9 @@ type Found struct {
 	FailedInPart bool `json:"failed_in_part,omitempty"`
 	// NotCompared has what the limits of the run say that Audit did not check in the project.
 	NotCompared []string `json:"not_compared,omitempty"`
+	// RequiresMoves says what the recommended releases of pinned packages need of the other pins. It is
+	// left out when nobody asked.
+	RequiresMoves []model.TargetNeeds `json:"requires_moves,omitempty"`
 }
 
 // FoundPackage is an installed version with its advisories, and the worst severity of them.
@@ -33,6 +36,17 @@ type FoundPackage struct {
 	Version    string          `json:"version"`
 	Severity   string          `json:"severity"`
 	Advisories []FoundAdvisory `json:"advisories"`
+	// Fix is left out when no release of the package fixes an advisory, not even one that is too young.
+	Fix *FoundFix `json:"fix,omitempty"`
+}
+
+// FoundFix is the release of the package itself that Audit names, "" when it names none.
+type FoundFix struct {
+	Target string `json:"target,omitempty"`
+	// TooYoung says that a release which fixes more is younger than the minimum age.
+	TooYoung bool `json:"too_young,omitempty"`
+	// Open are the advisories that Target does not fix.
+	Open []remediationplan.Advisory `json:"open,omitempty"`
 }
 
 // FoundAdvisory is an advisory. Exploited says that the list of known-exploited advisories has it.
@@ -66,8 +80,10 @@ func FoundIn(f model.Findings, p model.Project) Found {
 			found.Advisories = append(found.Advisories, FoundAdvisory{remediationplan.Advisory{
 				ID: model.CleanTextUnbounded(a.ShownID()), URL: known(model.AdvisoryURL(a.URL))}, listed})
 		}
+		found.Fix = fixIn(l)
 		out.Packages = append(out.Packages, found)
 	}
+	out.RequiresMoves = p.RequiresMoves
 	out.ExploitedRead = asked > 0 && read == asked
 	out.FailedInPart = p.Status == "failed" && len(out.Packages) > 0
 	for _, limit := range f.Limits {
@@ -86,6 +102,30 @@ func FoundIn(f model.Findings, p model.Project) Found {
 		}
 	}
 	return out
+}
+
+// fixIn reads the fix of a finding. A release of another package is no fix of a pinned package: the pin
+// stays as it is.
+func fixIn(l model.Library) *FoundFix {
+	fix := FoundFix{TooYoung: len(l.Fix.TooNew) > 0}
+	if l.Fix.Package == "" || l.Fix.Package == l.Name {
+		fix.Target = l.Fix.Target
+	}
+	if fix.Target == "" && !fix.TooYoung {
+		return nil
+	}
+	if fix.Target != "" {
+		for _, id := range l.Fix.Unresolved {
+			open := remediationplan.Advisory{ID: model.CleanTextUnbounded(id)}
+			if i := slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return a.ShownID() == id || slices.Contains(a.IDs, id) }); i >= 0 {
+				open = remediationplan.Advisory{ID: model.CleanTextUnbounded(l.Advisories[i].ShownID()), URL: known(model.AdvisoryURL(l.Advisories[i].URL))}
+			}
+			if !slices.ContainsFunc(fix.Open, func(o remediationplan.Advisory) bool { return o.ID == open.ID }) {
+				fix.Open = append(fix.Open, open)
+			}
+		}
+	}
+	return &fix
 }
 
 // exploitedSource is the word by which a run selects the list of known-exploited advisories.

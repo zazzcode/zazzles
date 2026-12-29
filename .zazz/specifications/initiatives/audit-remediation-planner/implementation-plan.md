@@ -421,7 +421,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03b | `planner-page-form` | `planner-03-page` | 44 | 03 | The page retold from the record | Checkpoint 2 |
 | 03c-1 | `planner-one-upgrade` | the last slice of the bundle (03f-4) | about 45, 22 fixtures | 03f-4, the owner's go for the tests | Each major upgrade alone, unless a saved fact links it. Each box has one of two labels | Checkpoint 2 |
 | 03c-3 | `planner-shared-runtime` | 03f-5 | about 14 | 03c-1, 03f-1 | One runtime pull request for two directories | Checkpoint 2 |
-| 03d-1 | `planner-audit-data-record` | the branch before it | 29 | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
+| 03d-1 | `planner-audit-data-record` | the branch before it | 37, 11 fixtures, 1 mirror | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
 | 03f-0 to 03f-5 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 28 | 03d-2; for the page 03c; the owner's go | Old runs replay to the same bytes | Checkpoint 2 |
 | 03e | `planner-audit-run-identity` | the branch before it | 41, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
@@ -496,10 +496,10 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 
 | # | Fact | Today | Pull request |
 |---:|---|---|---|
-| 1 | Which library asks for the old version of a forced package | Audit reads the asked ranges when it finds that a version is forced, and does not save them in the record. It can name the library and its range for all 39 forced versions of the samples | 03d-1 |
-| 2 | Python: the package whose fix is missing or not complete | The record has only the pins with a full fix, so the page says "1 more" without a name. In all three Python samples it is `pyjwt`: 2.15.0 fixes its advisories but one, `CVE-2025-45768` | 03d-1 |
-| 3 | Python: the listed packages that must move with a fix | Audit can ask PyPI (`requires_moves`, [specification 33](../../audit/33-python-pins-to-move.md)). The record does not take it, and the saved samples were made without it | 03d-1 |
-| 4 | "No release with a fix" | It can be lost on the way: for `elliptic` 6.6.1 in juice-shop another recommendation has the answer `no_clearing_release`, and the plan says `requires_resolution` | 03d-1 |
+| 1 | Which library asks for the old version of a forced package | **Built.** Before: Audit reads the asked ranges when it finds that a version is forced, and does not save them in the record. It can name the library and its range for all 39 forced versions of the samples | 03d-1 |
+| 2 | Python: the package whose fix is missing or not complete | **Built.** Before: the record has only the pins with a full fix, so the page says "1 more" without a name. In all three Python samples it is `pyjwt`: 2.15.0 fixes its advisories but one, `CVE-2025-45768` | 03d-1 |
+| 3 | Python: the listed packages that must move with a fix | **Built.** Before: Audit can ask PyPI (`requires_moves`, [specification 33](../../audit/33-python-pins-to-move.md)). The record does not take it, and the saved samples were made without it | 03d-1 |
+| 4 | "No release with a fix" | **Built.** Before: it can be lost on the way: for `elliptic` 6.6.1 in juice-shop another recommendation has the answer `no_clearing_release`, and the plan says `requires_resolution` | 03d-1 |
 | 5 | Whether today's runtime is enough for an update or a forced version | Not saved for many steps: 67 of 74 in capital's `frontend` | 03d-2 |
 
 **Which run it is.** The owner added on 2026-12-29 that a plan must be tied to one audit run: a UUIDv7, the time, the target
@@ -758,8 +758,8 @@ Observations. None is repaired here.
   about old bundles of every user. For the fixtures a fresh run is enough.
 - When no later line exists and coverage is partial, the search keeps the first release and not the highest of the
   line, which the guide promises (step 0, not checked again).
-- **"No fix available" can read as "not known".** In `frontend` of juice-shop, another recommendation answers `no_clearing_release` for
-  `elliptic` 6.6.1, but the plan's `remaining` entry says `requires_resolution`. The page can then not say "The package has
+- **"No fix available" could read as "not known"** (repaired with 03d-1). In `frontend` of juice-shop, another recommendation answers `no_clearing_release` for
+  `elliptic` 6.6.1, but the plan's `remaining` entry says `requires_resolution`. The page could then not say "The package has
   no release with a fix", as it does for `elliptic` 6.5.4 in capital. The [specification 03d](03d-audit-data.md) takes the saved answer
   into the record, without a change of the evaluator. `releases_exhausted` is no proof: it says only that today's route has
   no release.

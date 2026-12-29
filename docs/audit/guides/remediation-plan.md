@@ -114,7 +114,7 @@ Two changes ask you for a decision. Open "Decision required" to see the trade. T
 tested first, so your answer is to merge it or to close it without merging.
 
 - **A forced version.** Another library asks for the old version, and the project installs the fixed one in spite of
-  that. If the tests fail, there is no pull request. If you close it, the old version stays. When a later pull request
+  that. The box names the library and what it asks for, such as "`hbs` asks for `4.7.9`." If the tests fail, there is no pull request. If you close it, the old version stays. When a later pull request
   stands on it, the page says which one to close too.
 - **A new runtime version.** Your build servers and production need it after the merge. If a later step
   needs it, the page names that step: close it too when you close the runtime change.
@@ -144,6 +144,10 @@ what could be done. In `frontend` of the sample application capital:
 No update helps with the first one: another package has to do its job, or the library that brings it in has to go.
 "No known step. Left for a follow-up." means that Audit found nothing to propose. An advisory
 that attackers already use stands above the plan in red, with where its fix is.
+
+"Why" can have two sentences: "The package has no release with a fix. Which version the package manager then installs is
+not known." The first one decides: no update of the package helps. The second one is about the plan's other steps, which change
+who brings the package in.
 
 ## The details
 
@@ -238,11 +242,35 @@ work: remediation-work.json was not used: it is about plan 1a2b3c4d5e6f, and rem
 A repository with several directories that have their own dependencies, such as a backend and a frontend, has one page.
 Each directory has its own part, with links at the top. The page does not add up their numbers.
 
-A part without a plan says "No ordered plan." and why. For example: "Audit found fixed releases for single pinned
-packages and no order for them. What must move together is not known." It then lists the pinned packages with a
-release that fixes them. **That list can be short of the count.** The page says how many are missing from it, and
-`findings.json` names them: see each project's `libraries`. The [record's reasons](../reference/records.md#remediation-plan)
+A part without a plan says "No ordered plan." and why. The [record's reasons](../reference/records.md#remediation-plan)
 explain each case.
+
+### Pinned Python packages
+
+A `requirements.txt` does not say which package brought in which, so Audit gives no order. The page has instead:
+
+| Part | What it tells you |
+|---|---|
+| "Releases with a fix" | The pinned packages with a release that fixes them |
+| "Without a complete fix" | The other vulnerable packages, and what is known about each: no release with a fix, a release that is not known to fix all of it, or one that Audit could not confirm |
+| "What must move together" | Which other pins a release needs |
+
+For the sample application ThreatByte the last part says:
+
+> `flask 3.1.3` needs `werkzeug >=3.1.0`. The pin of today is `3.0.6`.
+>
+> For these no other pin must move: `pyjwt 2.15.0`, `werkzeug 3.1.9`, `requests 2.33.0`
+
+So change `flask` and `werkzeug` in one pull request. **This is no order, and not the whole answer:** Audit did not ask what the
+moved packages need in turn, or whether the other pins accept the new releases. Install the changed file and run your
+tests.
+
+"Whether other pins must move with these is not known, because …" names the releases for which the answer has a gap. One of them
+can still have a line above with a pin that must move.
+
+The last part needs `--remediation-facts` and an answer from PyPI. Without it the page says "What must move together is not
+known." A record of an earlier build has no names for the packages without a fix. The page then says how many are missing, and
+`findings.json` names them in each project's `libraries`.
 
 `report.html` [still shows the plan too](results.md#read-the-first-screen), in its own form, for now.
 

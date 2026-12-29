@@ -146,9 +146,9 @@ remediation. When the tests fail there is nothing to merge: the package stays op
 could be done. The page MUST NOT offer a fix with a general warning in place of a test result.
 
 - Before the work, the page says that the pull request of a forced version comes only if its tests pass.
-- Each forced version names the library that asks for the old one and what it asks for, such as "`hbs` asks for 4.7.9".
-  This comes with [slice 03d](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications):
-  the record has no field for it yet, and until then the box leaves it out.
+- Each forced version names the library that asks for the old one and what it asks for, such as "`hbs` asks for `4.7.9`."
+  A record made before [slice 03d](../specifications/initiatives/audit-remediation-planner/03d-audit-data.md) does not have
+  it, and then the box leaves it out.
 - The page says that its counts assume that every planned pull request passes.
 
 A major upgrade has no such mark. Its phase or option already states the trade.

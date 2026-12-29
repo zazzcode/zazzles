@@ -2061,7 +2061,7 @@ P2-Spec-1 and P2-Spec-2. It found no difference of behavior and asked for no cha
 P3-Spec-1 to P3-Spec-3, and the lead's decision under the repository's
 [stop rule](../../../standards/design-principles.md#4-nothing-fragile). The review asked for no change of code.
 
-**Changed Sections.** The header and all sections but [11](#11-run-log).
+**Changed Sections.** The header and all sections but 1 and [11](#11-run-log).
 
 **Rationale.** Three passes in a row found text that did not agree with the head or with itself. The cause was one: the
 page stated the same number or fact at many places, and an edit reached some of them.
@@ -2075,6 +2075,8 @@ page stated the same number or fact at many places, and an edit reached some of 
   search in D-1; the projects, the golden file and the wrong changes in D-2; the rows in D-5, and the rows of each table
   in D-8; the lines of other meanings and the words in D-7; the records of the samples and the packages in D-9; the
   files that change and the size in criteria 13 and 19. The outcome comment of this pass gives a command for each.
+  One repetition stays on purpose: the paragraph on credits in section 12 repeats the count of D-5, because criterion 14
+  wants that paragraph word for word. A change of the credit rows changes both.
 
 **Verification Impact.** None. No criterion asks for less. Only this page and the description of the pull request
 changed.

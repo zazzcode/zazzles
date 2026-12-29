@@ -314,6 +314,8 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
+- 2026-12-29 · [Audit remediation planner 03f — Where Audit looks for the runtime version](initiatives/audit-remediation-planner/03f-runtime-sources.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03c — One upgrade, one pull request](initiatives/audit-remediation-planner/03c-one-upgrade-one-request.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03d — The facts that the page is missing](initiatives/audit-remediation-planner/03d-audit-data.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03e — Which audit run a plan belongs to](initiatives/audit-remediation-planner/03e-audit-run-identity.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 09a — The page after the work](initiatives/audit-remediation-planner/09a-page-after-the-work.md) · Built on `planner-page-after-work`, not reviewed

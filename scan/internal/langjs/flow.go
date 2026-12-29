@@ -229,6 +229,8 @@ func (f *flow) statement(n *sitter.Node) bool {
 							f.gaps = append(f.gaps, f.gap("unsupported_binding", "destructuring alias/default not modeled", binding))
 						}
 					}
+				} else if name.Kind() == "array_pattern" && !f.serverReactState(d, name) {
+					f.bindArrayPattern(name, d.ChildByFieldName("value"), v)
 				} else if !f.serverReactState(d, name) {
 					f.gaps = append(f.gaps, f.gap("unsupported_binding", "binding not modeled", d))
 				}
@@ -380,6 +382,7 @@ func (f *flow) branches(n *sitter.Node) {
 		f.noteWeakCondition(condition)
 		f.eval(condition)
 	}
+	items := f.loopItems(n)
 	type exit struct {
 		env               map[string]value
 		branch            *analysis.Evidence
@@ -399,7 +402,10 @@ func (f *flow) branches(n *sitter.Node) {
 		f.request, f.response = request, response
 		f.context = append([]analysis.Evidence{}, baseContext...)
 		defer func() { added = append(added, f.context[len(baseContext):]...) }()
-		if !f.statement(body) {
+		leave := f.loopNames(n, items)
+		done := f.statement(body)
+		leave()
+		if !done {
 			exits = append(exits, exit{f.env, branch, f.request, f.response})
 		}
 	}

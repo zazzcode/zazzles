@@ -8,7 +8,7 @@
 **Review shape:** one draft PR against its parent `scan-issues-350-429`. When the plan is merged, its base becomes `stage`.
 One text rule in one function needs no split.
 **Order:** first in the plan's order. **Project and deliverable owner:** the project owner.
-**Prerequisite:** the owner started this contract on 2026-12-28. The draft opens when the review passes of the
+**Prerequisite:** the owner's start ([decisions](implementation-plan.md#decisions-for-the-owner)). The draft opens when the review passes of the
 [plan's PR](implementation-plan.md#pull-requests) have ended, and it merges after that PR.
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 01. No other tracker.
 **Drafted:** 2026-12-28
@@ -264,7 +264,7 @@ the text in a full report. Its answers can differ from the baseline, so its coun
 
 ## 10. Open questions
 
-**Answered on 2026-12-28:** yes, all three answers. The lead session passed on the owner's start with this scope.
+**Answered on 2026-12-28.** The answer is in the row named below.
 
 1. **May the rule cover `cleaned_before` and `not_written` as well as `made_safe`?** It then changes 12 records. A rule
    for `made_safe` alone changes 11 and leaves `contact.html` line 6 of vuln-django-play-plus as it is. Recommended:
@@ -307,3 +307,5 @@ its status, its protection or its number of gaps.
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
 
 **2026-12-28.** The base is the plan's branch and not `stage`, in the header, AC7 and the prompt (pass 1 of PR 901, Opus).
+
+**2026-12-28.** The header and section 10 link to the owner's answers and do not repeat them (pass 4 of PR 901, Opus).

@@ -2,12 +2,12 @@
 
 [Specification history](../../index.md#scan-review-finding-reduction) · Code Scan · Started 2026-12-28
 
-**State:** planned on 2026-12-28. On the same day the owner started deliverables 1 to 4 (350 L without L.11). Nothing is
-merged. The [implementation plan](implementation-plan.md)
+**State:** planned on 2026-12-28. Deliverables 1 to 4 are started. Nothing is merged. The
+[implementation plan](implementation-plan.md)
 orders the work by correct verdicts and by how sure each is. Contract [01](#specifications) is ready. 05 is specified and
 reviewed: the review advises against its full form. The small form is recommended, and the contract now specifies it.
-Contracts 02, 03 and 04 are an alternative route that the plan does not recommend. Each other step waits for the
-[decisions of the owner](implementation-plan.md#decisions-for-the-owner).
+Contracts 02, 03 and 04 are an alternative route that the plan does not recommend. The
+[decisions of the owner](implementation-plan.md#decisions-for-the-owner) say what is answered. Each other step waits for them.
 **Branch:** `scan-issues-350-429`, from `stage` at `fb85dfe7b`, holds the plan and the contracts.
 **Owner:** the project owner.
 
@@ -47,10 +47,10 @@ The initiative does three things, in this order:
 
 | Order | Work | Contract | State |
 |---:|---|---|---|
-| 1 | The reason text | [01](01-render-reason.md), below | Started by the owner on 2026-12-28, for all three answers |
-| 2 | The lost SQL definition | [Issue 896](https://github.com/zazzcode/zazzles/issues/896), under the bug process. Ordered here | Open. Started by the owner on 2026-12-28. The [paid twins](implementation-plan.md#paid-parts) of its point 7 still need the owner's yes |
-| 3 | [The Python log repair, and test lines in a request](implementation-plan.md#the-python-log-repair-and-test-lines-in-a-request) | Two draft issues | Started by the owner on 2026-12-28. To be filed first |
-| 4 | A logged configured address | [350 L](../../report-shared-code-middleware/350-log-configured-address.md), in its own directory. Ordered here | Decided by the owner on 2026-12-21, started without L.11 on 2026-12-28. To be brought in line before it is built |
+| 1 | The reason text | [01](01-render-reason.md), below | Started |
+| 2 | The lost SQL definition | [Issue 896](https://github.com/zazzcode/zazzles/issues/896), under the bug process. Ordered here | Open, started. The [paid twins](implementation-plan.md#paid-parts) of its point 7 are in the [decisions of the owner](implementation-plan.md#decisions-for-the-owner) |
+| 3 | [The Python log repair, and test lines in a request](implementation-plan.md#the-python-log-repair-and-test-lines-in-a-request) | [Issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906), under the bug process | Open, started |
+| 4 | A logged configured address | [350 L](../../report-shared-code-middleware/350-log-configured-address.md), in its own directory. Ordered here | Decided by the owner on 2026-12-21, started. The time of L.11 is in the [decisions of the owner](implementation-plan.md#decisions-for-the-owner). To be brought in line before it is built |
 | 5 | [Mass assignment without a sensitive field](implementation-plan.md#mass-assignment-without-a-sensitive-field) | Outline | Needs the owner's decision |
 | Beside | [Label study](implementation-plan.md#a-label-study-then-rules-only-where-it-passes) | Outline | Needs the pass marks |
 | 6 | [Validation probe](implementation-plan.md#the-validation-probe) | Outline | Waits for the proposal |

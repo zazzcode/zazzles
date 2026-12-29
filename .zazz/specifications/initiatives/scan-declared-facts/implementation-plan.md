@@ -333,7 +333,10 @@ is what [the analyzer](#enforcement-by-an-analyzer) needs before it is turned on
 each row name in the package and lists every place. And where no fixture and no sample runs the
 code that a move replaces, a test that is green on the base pins that code first.
 
-The contract of each step is in [the table of contracts](#the-contracts-and-their-slices). T1-4 to T1-8 are outlines: each becomes a contract when
+The contract of each step is in [the table of contracts](#the-contracts-and-their-slices).
+[Contract 28](28-php-builtins.md) starts T1-4 with process calls, encoders, shell quoting
+and type predicates. It includes the matching shell quoting function that the original
+inventory omitted. The rest of T1-4 and T1-5 to T1-8 are outlines. Each becomes a contract when
 its turn comes, with the count made again at its base. T1-9 to T1-11 are outlines whose order
 the count of names decides.
 
@@ -801,6 +804,8 @@ The quotes are the owner's words, with the spelling corrected.
 | The stricter gate for names | "yes add the linter to the plan", and "I like linting better than 'tests'. test would be fragile". [An analyzer](#enforcement-by-an-analyzer) is the stricter gate that the answer on the names test left for later, in place of a failing count of quoted words. 2026-12-29 |
 | The PHP builtin proof | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review, which was not met. Then, on 2026-12-28: the owner moved this work to [a Feature issue](#the-php-function-lookup-is-a-feature-issue) and removed it from this plan. It is [#892](https://github.com/zazzcode/zazzles/issues/892) |
 | The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28 |
+| Contract 22 OQ-1 | “Yes, keep the scoped check.” Check a one-word name in its own reader and shared syntax helpers until the linter covers that reader. Keep dotted names checked across readers. 2026-12-29 |
+| D-12 | Keep both JavaScript project comparisons in the CI step without the race detector. Revisit this when reading becomes concurrent. Leave Python unchanged. 2026-12-29 |
 
 ### Needed now
 
@@ -813,6 +818,7 @@ Each stands in its contract, with its options and its recommendation.
 | 21 | OQ-2 · What happens below the minimum release | The same |
 | 21 | OQ-3 · Where the minimum release is compared | The same |
 | 21 | OQ-4 · Its request budget | The same |
+| 22 | OQ-2 · Track the separate change for `node:fs/promises` here or in an issue | [Contract 22, section 10](22-js-module-operations.md#10-open-questions) |
 | 26 | OQ-1 to OQ-3 · Where the six package names of the catalog are written, the rule of the names test for a package name, and whether a reading of T2-14 is an issue of its own | [Contract 26, section 10](26-js-output-libraries.md#10-open-questions) |
 | 09 | Its approval as a whole, and which files of vuln-django-play-plus are ours, if a case from it is wanted | [Contract 09, section 10](09-findings-baseline.md#10-open-questions) |
 
@@ -820,7 +826,7 @@ Each stands in its contract, with its options and its recommendation.
 slice is built past an open question. Contract 20 was built overnight on the recommended answer
 to each of its three, under the owner's word to keep going unattended. The owner answered all
 three on 2026-12-29, as recommended ([answered](#answered)). Contracts 22 and 26 were built the
-same way, and their questions are open in the review of their pull requests.
+same way and have since merged. The remaining questions above are follow-ups.
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
 the spelling of a name said, so that all 28 names leave. No page under `docs/` is generated
@@ -881,7 +887,8 @@ not used: the first plan gave them to outlines.
 | 23 | T2-1 · The checked rows of DOMPurify, the rewritten sentences and the download rule | — | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | 21, 24 | [The records that move](#what-a-change-needs-from-contract-09): the two of vuln-nextjs, and no other |
 | 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As its contract states | The approval of the plan and of its contract. For its names section only: the names test in its base | As its contract states |
 | 27 | [The analyzer for reader names](#enforcement-by-an-analyzer) | — | None yet | None yet | To estimate in its contract | The first moves of two or three languages, merged. Its contract, with the new module dependency | Its `analysistest` cases, and a clean run on each reader package that it is turned on for |
-| — | T2-6, the PHP rows; T1-4 to T1-11; T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
+| 28 | T1-4 · PHP process calls, output transforms and validators | [28](28-php-builtins.md) | `scan-declared-facts-28-php-builtins` | `stage` | 18 | 20, 22 and 26 merged. Its reader tests on the base | Equal output, zero allocations and the scoped names test |
+| — | T2-6, the PHP rows; the rest of T1-4 and T1-5 to T1-11; T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
 

@@ -10,6 +10,35 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// Calls and summaries need several categories at the same site. Index their
+// disjoint names once, so an unrelated call costs a single unsuccessful lookup.
+type phpBuiltinCall struct {
+	command, witness, predicate bool
+	transform                   analysispacks.PHPOutputTransform
+}
+
+var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
+	calls := map[string]*phpBuiltinCall{}
+	for _, name := range analysispacks.PHPCommandCalls.Names() {
+		row, _ := analysispacks.PHPCommandCalls.Get(name)
+		calls[name] = &phpBuiltinCall{command: true, witness: row.Witness}
+	}
+	for _, name := range analysispacks.PHPOutputTransforms.Names() {
+		row, _ := analysispacks.PHPOutputTransforms.Get(name)
+		calls[name] = &phpBuiltinCall{witness: true, transform: row}
+	}
+	for _, name := range analysispacks.PHPShellQuotes.Names() {
+		row, _ := analysispacks.PHPShellQuotes.Get(name)
+		calls[name] = &phpBuiltinCall{witness: true, transform: analysispacks.PHPOutputTransform{
+			Protection: row.Protection, Evidence: row.Evidence,
+		}}
+	}
+	for _, name := range analysispacks.PHPValidators.Names() {
+		calls[name] = &phpBuiltinCall{predicate: true}
+	}
+	return calls
+}()
+
 // builtin reports whether a called name is the unshadowed builtin. A locally
 // defined function with the same name never carries a builtin contract.
 // Variables live in a separate namespace from functions, so a same-named
@@ -130,24 +159,31 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		}
 	}
 
-	// Command operations.
-	if phpCommandOps[qname] != "" && f.builtin(qname) {
-		return f.commandUse(n, qname, []string{"shell_command"}, values, nodes)
-	}
-
-	// Escape and validation transforms.
-	switch qname {
-	case "htmlspecialchars", "htmlentities":
-		if f.builtin(qname) && len(values) >= 1 {
-			v := phpProtect(values[0], "encoded")
-			v.escapes = append(v.escapes, f.module.evidence("escape_transform", n))
-			flags := ""
-			if len(nodes) > 1 {
-				flags = phpText(f.module, nodes[1])
+	if call := phpBuiltinCalls[qname]; call != nil {
+		switch {
+		case call.command && f.builtin(qname):
+			return f.commandUse(n, qname, []string{"shell_command"}, values, nodes)
+		case call.predicate:
+			return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
+		case call.transform.Protection != "" && len(values) > 0 && f.builtin(qname):
+			row := call.transform
+			v := phpProtect(values[0], row.Protection)
+			at := f.module.evidence(row.Evidence, n)
+			if row.Transfer {
+				v = phpTransfer(v, at)
 			}
-			v.gaps = append(v.gaps, f.gap("php_escape_flags", "escape function "+qname+" flags: "+flags, n))
+			v.escapes = append(v.escapes, at)
+			if row.Flags {
+				flags := ""
+				if len(nodes) > 1 {
+					flags = phpText(f.module, nodes[1])
+				}
+				v.gaps = append(v.gaps, f.gap("php_escape_flags", "escape function "+qname+" flags: "+flags, n))
+			}
 			return v
 		}
+	}
+	switch qname {
 	case "explode":
 		if f.builtin(qname) && len(values) >= 2 {
 			// Every element is a substring of the subject: same sources,
@@ -171,34 +207,13 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 				return phpValue{literals: []phpLiteral{{text: path.Dir(text)}}, constant: true, evidence: []analysis.Evidence{f.module.evidence("path_transform", n)}}
 			}
 		}
-	case "urlencode", "rawurlencode":
-		if f.builtin(qname) && len(values) >= 1 {
-			// Output holds only [A-Za-z0-9_.~+-] and %XX: no HTML-significant
-			// characters and no URL scheme. phpXSSProtection scopes the
-			// guarantee to output contexts; other families keep it raw.
-			v := phpTransfer(phpProtect(values[0], "url_encoded"), f.module.evidence("url_encode_transform", n))
-			v.escapes = append(v.escapes, f.module.evidence("url_encode_transform", n))
-			return v
-		}
-	case "strip_tags":
-		if f.builtin(qname) && len(values) >= 1 {
-			v := phpProtect(values[0], "sanitized")
-			v.escapes = append(v.escapes, f.module.evidence("sanitize_transform", n))
-			return v
-		}
 	case "intval", "floatval", "doubleval":
 		if f.builtin(qname) && len(values) >= 1 {
 			at := f.module.evidence("numeric_conversion", n)
 			return phpTransfer(phpNumeric(values[0], analysis.CommandValueNumber, at), at)
 		}
-	case "is_numeric", "ctype_digit", "isset", "empty", "is_int", "is_string", "is_array":
+	case "isset", "empty":
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
-	case "escapeshellarg", "escapeshellcmd":
-		if f.builtin(qname) && len(values) >= 1 {
-			v := phpProtect(values[0], "shell_quoted")
-			v.escapes = append(v.escapes, f.module.evidence("shell_quote", n))
-			return v
-		}
 	case "basename":
 		if f.builtin(qname) && len(values) >= 1 {
 			v := phpProtect(values[0], "component")

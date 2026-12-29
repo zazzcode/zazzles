@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -267,7 +268,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 		return v
 	case "shell_command_expression":
 		v := f.shellCommandValue(n)
-		f.commandUse(n, "shell_exec", []string{"shell_command"}, []phpValue{v}, []*sitter.Node{n})
+		f.commandUse(n, analysispacks.PHPShellExec, []string{"shell_command"}, []phpValue{v}, []*sitter.Node{n})
 		return phpValue{unknown: true, evidence: []analysis.Evidence{m.evidence("command_output", n)}}
 	case "include_expression", "include_once_expression", "require_expression", "require_once_expression":
 		return f.includeExpression(n)

@@ -82,3 +82,11 @@ Do not add a second list of the moved names in the reader.
 Initial scope follows the owner's timing-first instruction and the request to
 centralize validator and sanitizer names. The matching pair of shell functions
 moves together because both feed the same saved reason.
+
+The first version looked in each applicable table on every helper call. The
+benchmark showed the cost of repeated misses. The reader now builds one index
+of the disjoint names for calls and summaries during initialization.
+`TestPHPBuiltinNames` rejects an overlap before a new category can overwrite
+another. The Twig reader derives its text set once. The other consumers use
+the validator table directly. The only remaining matches in the names test
+are the database meanings listed in the inventory.

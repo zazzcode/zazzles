@@ -303,11 +303,14 @@ func (l *LogWriteList) take() bool {
 				p, called := p.short(write.called, loop)
 				if id := p.id(called); !call.seen[id] {
 					call.seen[id] = true
-					if !loop || !l.once[id] {
-						l.size++
-					}
-					l.once[id] = l.once[id] || loop
+					listed := len(l.writes)
 					l.add(LogWriteNode{Called: called, Inside: true, from: call.from, end: call.end}, p, true)
+					if len(l.writes) > listed && !(loop && l.once[id]) {
+						l.size++
+						if loop {
+							l.once[id] = true
+						}
+					}
 				}
 			}
 			l.any = l.full()
@@ -369,9 +372,10 @@ func (p logPath) short(called, loop bool) (logPath, bool) {
 	} else if called {
 		field-- // the last key is the first argument of the call
 	}
-	switch part := logPartAt(p.keys); {
+	switch {
 	case p.root == "":
 	case loop && field > 0:
+		part := logPartAt(p.keys)
 		var keys []string
 		if part > 0 {
 			keys = append(keys, logBelow)
@@ -385,7 +389,7 @@ func (p logPath) short(called, loop bool) (logPath, bool) {
 		p.keys = append(keys, p.keys[field:]...)
 	case n > maxLogKeys:
 		first, last := maxLogKeys-1, []string{""}
-		if part = max(part, first); part < len(p.keys) {
+		if part := max(logPartAt(p.keys), first); part < len(p.keys) {
 			if last = p.keys[part:]; len(last) > 3 && last[1] == logBelow {
 				last = []string{last[0], logBelow, last[len(last)-1]}
 			} else if len(last) > 3 {

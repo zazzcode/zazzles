@@ -125,12 +125,12 @@ usable, also when the next step is never built.
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | [01 · The reason text](01-render-reason.md) | A record says that the output is safe while its saved answer is `vulnerable` | Contract, ready | 12 reasons name both answers. No status changes | Replay on 28 saved records: 12 texts change, no status | Nothing. [Started on 2026-12-28](#decisions-for-the-owner) |
 | 2 | [Issue 896](#issue-896--the-lost-sql-definition) | Two real SQL injections are shown as Poor practice since PR 672 | The issue is the contract | 2 records are Vulnerable again. The number of verdicts stays | The issue's points 6 and 7: judged before and after, and twins in both directions | Started on 2026-12-28. Still needed: a yes to [the paid twins](#paid-parts) of point 7, at least 4 requests |
-| 3 | [The Python log repair, and test lines in a request](#the-python-log-repair-and-test-lines-in-a-request) | A logged `Authorization` header is only a hint in some functions. Lines of test files reach the model | Two draft issues, not filed | 3 records become Poor practice. The lines that name a function no longer come from test files | Paired cases: the length of a header, an ordinary header and a body field stay as they are | Nothing. Started on 2026-12-28 |
+| 3 | [The Python log repair, and test lines in a request](#the-python-log-repair-and-test-lines-in-a-request) | A logged `Authorization` header is only a hint in some functions. Lines of test files reach the model | Two draft issues, not filed | 3 records become Poor practice. The 8 function entries of the baseline that show lines of test files lose them | Paired cases: the length of a header, an ordinary header and a body field stay as they are | Nothing. Started on 2026-12-28 |
 | 4 | [350 L](#350-l--a-logged-configured-address) | One line has 43 Review records for a decision that was made on 2026-12-21 | Contract, to be brought in line first | 43 records at 1 place become Poor practice | Its rows L.2 to L.4 and L.8: a part, a cut or an unread helper stays as it is, and exactly the 43 move | Nothing. Started on 2026-12-28, without L.11 |
 | 5 | [Mass assignment](#mass-assignment-without-a-sensitive-field) | 9 records say "poor practice" in their reason and stand in Review | Outline. A short contract after the answer | 9 records at 1 place become Poor practice | The confirmed records keep their status; only the answer `no_sensitive_field` moves | Is it a Poor practice? |
 | Beside 1 to 5 | [Label study](#a-label-study-then-rules-only-where-it-passes) and the free count for the probe | Nobody knows which held-back answers were right | Outline, no product code, no request | A count for each group | The labels are filed before the answers are joined | The pass marks |
 | 6 | [Validation probe](#the-validation-probe) | Five known weaknesses of Juice Shop have a field record that was never asked | Outline. Waits for the proposal | A measured question, or the end of the idea | The pass rule of the proposal, fixed before the first request | The answer on the proposal, and at most 149 requests |
-| 7 | [05 · Records without a claim](#05--records-without-a-claim), small form | Records without a question stand beside real questions, and nothing says so | Contract, reviewed and reworked | Honest words and the measure above. No status changes | No status changes, so nothing leaves Review | The small form, another form, or not at all |
+| 7 | [05 · Records without a claim](#05--records-without-a-claim), small form | Records without a question stand beside real questions, and nothing says so | Contract, reviewed and reworked | Honest words and the measure above. No status changes | No status changes, so nothing leaves Review | The small form, another form, or not at all. Also the changed tests and the published samples ([decisions](#decisions-for-the-owner)) |
 | Last | [350 O](#350-o--tracked-not-planned) | Nobody asks who chooses an outbound address | Contract, not buildable as written | Not planned. 0 verdicts by its own table | — | Nothing now |
 
 01, 896, the log repair, 350 L and mass assignment do not need each other. 896 and the log repair both change the
@@ -190,11 +190,13 @@ them before the work starts. Then each issue is the contract, under the [bug pro
 The Python reader applies that only when it knows the request object. In a function that the project does not call, it
 saves a field-name hint, and the record stays in Review.
 
-- **Repair:** take the part from the first read of the value, `.headers`, with the table that the reader already has. No
-  framework is named, and shared code gets no language condition.
-- **Measure:** an offline trial moved 3 records at 3 places from Review to Poor practice, `api/preview/middleware.py:18`
-  and `:32` and `api/usage.py:12`. No other log record of the sample moved. The model's answer to the new requests is
-  unknown. An answer that nobody outside can set the value would return a record to Review.
+- **Wanted result:** in the forms that the issue names, an `Authorization` header read from `.headers` is a credential in
+  the log record, also when the reader does not know the object.
+- **The issue settles** how the reader does this and which forms it covers. No framework is named, and shared code gets
+  no language condition.
+- **Measure:** an offline trial of one repair moved 3 records at 3 places from Review to Poor practice,
+  `api/preview/middleware.py:18` and `:32` and `api/usage.py:12`. No other log record of the sample moved. The model's
+  answer to the new requests is unknown. An answer that nobody outside can set the value would return a record to Review.
 - **Proof:** the length of the header stays a fact without content, an ordinary header gives no credential claim, and a
   body field named `authorization` stays a hint. The same operation is compared in every language.
 
@@ -203,29 +205,21 @@ it, also from test files. A test can tell the model the answer.
 
 - **In the baseline:** 8 function entries carry such lines: 5 in juice-shop, 2 in vuln-nextjs (`bound` in
   `pages/api/workshop/desk/enter.js` and `unlock.js`) and 1 in oss-oopssec-store. 2 of their records were judged:
-  `lib/utils.ts:117`, Vulnerable, and `lib/api.ts:52`, Review. The two of vuln-nextjs were not, so only their saved
-  entries change.
-- **Required behavior:** a line of a file that `parse.TestFile` knows as a test is never shown as a line that names a
-  function, in every language. Test files still count when the scanner chooses which names to search and which name is
-  rarest, so **the names and their order do not change**. A test line takes no place in the lists, so it cannot push an
-  application line out.
-- **Repair:** two code files. `scan/internal/analysis/function_mentions.go` skips the line when it collects lines, before
-  their number is limited. `scan/internal/pipeline/function_mentions.go` hands it the predicate, because `analysis`
-  cannot import `parse`. The predicate is an optional argument, so the existing tests that call
-  `AddFunctionMentions` with three stay unchanged.
-- **Not in the list of paths.** Leaving the test files out of the search would need only one code file, but it changes how
-  rare a name is. In a trial 12 entries changed, 4 of them without a test line today, and application lines were lost.
-- **Expected change,** from an offline trial on the eight samples: exactly the 8 entries, no other saved field, and no
-  application line lost. The two judged requests only lose test lines: 2 for `lib/utils.ts:117` and 1 for `lib/api.ts:52`.
-  One entry that is not judged, `lib/startup/validatePreconditions.ts:233`, gets 2 lines of `server.ts` in the free
-  places.
+  `lib/utils.ts:117`, Vulnerable, and `lib/api.ts:52`, Review.
+- **Wanted result:** these 8 entries lose their test lines. Elsewhere, a line of a file that the issue counts as a test is
+  not shown either, under one rule for every language. The issue names what the rule does not reach.
+- **The issue settles before the build:** which files count as tests (`parse.TestFile` does not know a `tests.py` beside
+  the code, the file that Django makes for each app), what happens to a line that a language reader records itself, as
+  the Python reader does, and the mechanism with its files and cases.
+- **Limits:** no line of another source file or of a configuration file is lost. The code of the entry itself stays in
+  its request, also when its file has the name of a test.
+- **Controls that do not change:** `lib/mongo.cjs:52` and `components/ApiConsole.js:6` of vuln-nextjs, and the page
+  `vulnerabilities/csrf/test_credentials.php` of dvwa, an entry with 5 records, 4 of them judged.
 - **Measure:** no verdict is expected to be added. The Vulnerable result at `lib/utils.ts:117` was given with such lines
   in view. If it changes without them, that is a finding about the baseline, and it is explained in the pull request.
-- **Proof:** every line of another source file or of a configuration file stays, in its order. A case with more test
-  lines than the scanner keeps for a name still shows the application line behind them. Two entries of vuln-nextjs are
-  controls that keep their lines: `lib/mongo.cjs:52` and `components/ApiConsole.js:6`. A page of the application can have
-  the name of a test: `vulnerabilities/csrf/test_credentials.php` of dvwa is an entry of its own, with 5 records, 4
-  of them judged. Its code stays in their requests, and nothing about it may change.
+- **Evidence from offline trials, not a promise:** a filter in the shared search changed exactly the 8 entries and lost no
+  application line. Leaving the test files out of the searched files changed 12 entries and lost application lines.
+  Neither trial covers `tests.py` or a line that a reader records.
 
 ### 350 L · A logged configured address
 
@@ -432,7 +426,7 @@ Three redirects whose start is fixed looked like a near case. Review is their
 | --- | --- | --- |
 | 01 | None. The text is in the record | — |
 | Issue 896 | None. No described behavior changes | — |
-| Log repair, draft A | [Logging analysis](../../../../docs/scan/analysis/sensitive-data-logging.md) and [logging coverage](../../../../docs/scan/detection-capabilities/sensitive-data-logging.md), if a sentence there becomes wrong | A header read from an unknown request object counts as the guide already says |
+| Log repair, draft A | [Logging analysis](../../../../docs/scan/analysis/sensitive-data-logging.md) and [logging coverage](../../../../docs/scan/detection-capabilities/sensitive-data-logging.md), if a sentence there becomes wrong | In the forms that the issue names, a header read from an unknown request object counts as the guide already says |
 | Draft B | None for the behavior. The [sample's README](../../../../docs/samples/vuln-django-play-plus/README.md) is [a decision of its own](#decisions-for-the-owner) | — |
 | 350 L | The five guides of its section 3: [logging coverage](../../../../docs/scan/detection-capabilities/sensitive-data-logging.md), [logging analysis](../../../../docs/scan/analysis/sensitive-data-logging.md), [detection capabilities](../../../../docs/scan/detection-capabilities.md), [findings schema](../../../../docs/scan/findings-schema.md), [interpreting results](../../../../docs/scan/interpreting-results.md) | Why the line is a Poor practice, that no secret is claimed, and what to change |
 | Mass assignment | [Mass assignment](../../../../docs/scan/analysis/mass-assignment.md) | The guide gives the new outcome and its condition |
@@ -532,7 +526,7 @@ baseline.
 | 01, 350 L without L.11, mass assignment, 05 in the small form | None. Replay | 0 |
 | Issue 896 | vuln-django-play-plus 126, and every other sample whose request changes | 126 or more |
 | Log repair, draft A | vuln-django-play-plus 126, and every other sample whose request changes | 126 or more |
-| Draft B | juice-shop 96, oss-oopssec-store 30 | 126 |
+| Draft B | juice-shop 96, oss-oopssec-store 30, and every other sample whose request changes | 126 or more |
 | 02 · 03 · 04, only if chosen | juice-shop and oss-oopssec-store · vuln-nextjs and juice-shop · vulnapp-python | 126 · 264 · 45 |
 
 **Not approved yet.** Each needs the owner's word.
@@ -544,6 +538,7 @@ baseline.
 | Pairs for each group of the label study that passes | At most 40 for 20 pairs, 120 for 60 pairs |
 | The check of L.11 in 350 L | Not stated yet. Its contract asks for the count first |
 | The check of 350 O | At most 60, by its contract. Not planned |
+| The refresh of the published sample reports | Not counted yet. The baseline of the eight samples took 1,004 request attempts |
 
 ### How it relates to other work
 
@@ -569,11 +564,11 @@ base of 01 becomes `stage`. Every later slice starts from the current `stage` af
 | Plan and contracts | `scan-issues-350-429` | `stage` | 8 | The owner agrees to the plan | Links and `doc-check` pass | Nothing behaves differently |
 | 01 | `review-reduction-01-render-reason` | `scan-issues-350-429`, then `stage` | 5 | The review passes of the plan have ended. The plan is merged first | 12 records name the disagreement; no status differs | Reasons are consistent |
 | Issue 896 | `fix-896-python-sql-definition` | `stage` | About 9 | Plan merged. For point 7, the owner's yes to the paid twins | The issue's seven points | Two SQL injections are Vulnerable again |
-| Log repair, draft A | `fix-python-log-header` | `stage`, after 896 is merged | About 10 | Issue filed | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call |
-| Draft B | `fix-function-mentions-tests` | `stage` | About 8 | Issue filed | Exactly the 8 entries change; no line of a test file among the lines that name a function; every application line stays; `lib/mongo.cjs:52`, `components/ApiConsole.js:6` and the dvwa page `test_credentials.php` do not change | No line that names a function comes from a test file |
+| Log repair, draft A | `fix-python-log-header` | `stage`, after 896 is merged | About 10 | Issue filed | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call, in the forms that the issue names |
+| Draft B | `fix-function-mentions-tests` | `stage` | 8 to 13, the mechanism is open | Issue filed, and its open points settled | The 8 entries lose their test lines; no application line is lost; the three controls do not change; any other changed entry is listed and explained | The 8 entries show no line of a test file. The issue names what the rule does not reach |
 | 350 L, without L.11 | `report-log-address` | `stage` | About 46 | The contract is brought in line | Exactly the 43 records move; no request changes | One line has 43 Poor practice records. A line that logs only the host is Protected |
 | Mass assignment | `review-reduction-mass-assignment` | `stage` | Estimate needed | The owner's answer; a short contract | Exactly the 9 records move | The status says what the reason says |
-| 05, small form | `review-reduction-05-no-claim` | `stage` | About 33, and about 30 regenerated fixtures | The owner's choice | No status, id, saved key or request differs; 746 findings differ, in title and summary, and 3 of them also in one sentence of `blocking_evidence` | The report says which records have no question |
+| 05, small form | `review-reduction-05-no-claim` | `stage` | About 33, and about 30 regenerated fixtures | Plan merged. The owner's answers on the form, the changed tests and the published samples | No status, id, saved key or request differs; 746 findings differ, in title and summary, and 3 of them also in one sentence of `blocking_evidence` | The report says which records have no question |
 
 **What the estimates rest on.** They were made on 2026-12-28 from the texts and the code, before any of these four
 slices was built. Each includes the plan and the two indexes, where the state is kept. Fixtures are counted apart.
@@ -581,8 +576,8 @@ slices was built. Each includes the plan and the two indexes, where the state is
 | Slice | Counted files |
 | --- | --- |
 | Issue 896 | The 3 code files that the issue names (`sql_text_follow.go`, `sql_named.go`, `sql_text_source.go`), about 3 test files, 3 records |
-| Draft A | 1 code file (`langpy/logging.go`), 1 test file in each of the 4 language packages, up to 2 guides, 3 records |
-| Draft B | 2 code files (`function_mentions.go` in `analysis` and in `pipeline`), their 2 test files, 1 architecture page, 3 records |
+| Draft A | 1 code file, the one that the trial changed, 1 test file in each of the 4 language packages, up to 2 guides, 3 records. More if the issue also repairs a form in another language |
+| Draft B | A range, because the issue settles the mechanism. The trial's filter gives 8: 2 code files, 2 test files, 1 architecture page, 3 records. Up to 5 more if the issue also changes which files count as tests and the lines that the Python reader records |
 | 350 L | Section 3 of its contract with L.10 and L.12: about 18 code files (both readers, three packages, the strategy table), 12 test files, 6 guides and schema, 2 architecture pages, 3 repair card pages, 1 evaluation page, and 4 records with the contract |
 
 350 L is close to the [warning limit](../../../standards/pr-slices.md#limits-and-checkpoints). It is counted again when
@@ -601,14 +596,14 @@ written in between are scanned again.
 
 | Slice | Branch | Base | Estimated counted files | Prerequisites | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 02 | `review-reduction-02-fixed-outbound` | `stage` | 24 | Plan merged; fresh adversarial review of the proof | 75 records are Not applicable; every hazard fixture stays; both readers prove the basis | Fixed `fetch` calls are settled. JSON data and fields are still in Review |
-| 03 | `review-reduction-03-json-response` | `stage` | 27, for the full form | 02 merged; fresh adversarial review of the proof | 129 records are Not applicable (110 in the smaller form); JSON sent as HTML stays | JSON responses are settled. The saved response type is a fact |
-| 04 | `review-reduction-04-framework-parameters` | `stage` | 11 | Plan merged; fresh adversarial review; the owner's answer on the proposal | 17 records are gone; the fixtures that must stay do; all other ids are equal | 17 injected parameters are no request fields |
+| 02 | `review-reduction-02-fixed-outbound` | `stage` | 24 | Plan merged; fresh adversarial review of the proof; the owner's answers for 02 | 75 records are Not applicable; every hazard fixture stays; both readers prove the basis | Fixed `fetch` calls are settled. JSON data and fields are still in Review |
+| 03 | `review-reduction-03-json-response` | `stage` | 27, for the full form | 02 merged; fresh adversarial review of the proof; the owner's answers for 03 | 129 records are Not applicable (110 in the smaller form); JSON sent as HTML stays | JSON responses are settled. The saved response type is a fact |
+| 04 | `review-reduction-04-framework-parameters` | `stage` | 11 | Plan merged; fresh adversarial review; the owner's answers on the proposal and for 04 | 17 records are gone; the fixtures that must stay do; all other ids are equal | 17 injected parameters are no request fields |
 
 02 owns the shared part, so 02 can be reverted after 03 only when 03 is reverted first. Neither changes the schema, but
 03 changes the saved **value** of `content_type`. A report that was written with 02 or 03 is refused by a build without
-them and must be scanned again. 04 can be reverted alone. 02 and 03 change existing tests that hold today's result, which
-needs [the owner's approval](#decisions-for-the-owner) under the [testing standard](../../../standards/testing.md).
+them and must be scanned again. 04 can be reverted alone. 02 and 03 change existing tests that hold today's result, as 05
+does. Each needs [the owner's approval](#decisions-for-the-owner) under the [testing standard](../../../standards/testing.md).
 
 Every draft goes through the [review-fix loop](../../../../.agents/skills/pr-review-fix-loop/SKILL.md). The author, the
 reviewer and the agent that fixes findings are three different agents.
@@ -637,6 +632,7 @@ agent made the corrections.
 | Contract 05 | 4 blocking, 9 should fix, 6 minor. The outbound rule ignored saved request values, and for 314 of 530 fields the record is the only trace | The full form is no longer recommended. The small form is. The contract is reworked, with the narrowed form as an option | 41 small programs with an overlay build. The reworked contract was read in pass 1 of the pull request, below |
 | Pull request 901, [pass 1](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8170927576) | 11 pebbles, 2 sand. Plan and contract 05 disagreed on three points, one started deliverable hid an open answer, the base of 01 was unclear, and four estimates were missing | The 11 pebbles are fixed. The order of the entries in the specification history stays | The numbers were counted again on the raw baseline. The corrections were read in pass 2 |
 | Pull request 901, [pass 2](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8171183731) | 2 pebbles. Draft B, built as the plan said, changed 12 entries and not 8. 03 named test changes that 02 no longer makes | Both are fixed | Draft B was tried with three overlay builds, offline on the eight samples. The pull request holds the later passes |
+| Pull request 901, [pass 3](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8171458946) | 3 pebbles. Draft B promised more than its mechanism reaches, the table for the owner left out the changed tests of 05, and the samples were refreshed before 05 | The approach to draft B is changed: the plan keeps the result and the limits, and the issue settles the mechanism. The two others are fixed | The two open forms of draft B were reproduced on a small Python program, offline |
 
 ## Scope and next decisions
 
@@ -651,6 +647,8 @@ A contract refers to a row by its subject. Nothing starts without an answer in i
 **Answered on 2026-12-28.** The owner started deliverables 1 to 4: 01 for all three answers, issue 896, the log repair
 with draft B, and 350 L without L.11. This answers the first four rows. The other rows are open. One of them
 belongs to a started deliverable: the paid twins of issue 896, in the row **Paid requests**, have no answer yet.
+The row **The published sample reports** covers them too: 01 and 350 L already leave the samples out of their scope, and
+issue 896 does not mention them.
 
 | Subject | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |
@@ -660,26 +658,27 @@ belongs to a started deliverable: the paid twins of issue 896, in the row **Paid
 | **350 L without L.11** | Shall the question to the model (L.11) wait? You decided L.11 on 2026-12-21, and it stays decided. Only its time changes | Yes. No measured application has such a record, and the 43 records need no question | The scope of the 350 L pull request |
 | **Mass assignment** | Is "the request chooses property names, no restriction, no sensitive field found" a Poor practice? It is documented as Review today | Yes. The reason text says so already. 9 records on one line that already has Vulnerable records, so no new place | Deliverable 5 |
 | **Records without a claim** | [05](#05--records-without-a-claim) in the small form, in a narrowed full form, or not at all? A full form changes your six columns of issue 350 to seven, and records leave Review without a verdict | The small form: honest words and the measure, no status change | 05 |
+| **The tests of 05** | May 05 change [three existing test files and regenerate about 30 fixtures](05-observed-records.md#existing-tests-that-change) in the same pull request as the new texts? The testing standard asks for a separate one | Yes. They pin the sentences that 05 replaces, so neither can merge alone | 05 |
 | **The headline measure** | Are the three numbers of [the measure](#the-baseline-and-the-measure) right, always together, with records and places? | Yes. A record without a question counts as not decided | How every result is stated |
-| **The contaminated sample report** | May the report of vuln-django-play-plus be replaced from its source export, and the sentence in its README that scanners saw only the export be corrected? | Yes. Correct the sentence now. Replace the report after issue 896 and the log repair | `docs/samples/vuln-django-play-plus/` |
-| **The published sample reports** | When are the others refreshed? | Once, after deliverables 1 to 5, from a judged scan of all samples | `docs/samples/` |
-| **The proposal on field validation** | May the model be asked about the code's own tests ([issue 429](https://github.com/zazzcode/zazzles/issues/429))? | Decide on the finished proposal. The free count can run now | The probe |
+| **The contaminated sample report** | May the report of vuln-django-play-plus be replaced from its source export, and the sentence in its README that scanners saw only the export be corrected? | Yes. Correct the sentence now. Replace the report after issue 896, the log repair and draft B. The one refresh in the next row covers it again | `docs/samples/vuln-django-play-plus/` |
+| **The published sample reports** | [Scan design](../../../standards/scan-design.md#saved-records-are-contracts) asks each change to regenerate the published samples that it changes. May the deliverables of this plan leave that to one refresh, and when? | Yes. Once, from a judged scan of all samples, after 05 is merged. If 05 is not built, after deliverables 1 to 5 | `docs/samples/`, and the start of 05 |
+| **The proposal on field validation** | May the model be asked about the code's own tests ([issue 429](https://github.com/zazzcode/zazzles/issues/429))? | Decide on the finished proposal. The free count can run now | The probe, and 04 if it is chosen |
 | **The pass marks of the label study** | Are the [proposed marks](#a-label-study-then-rules-only-where-it-passes) right, with 20 or 60 pairs for a rule that protects? | The marks as proposed, and 60 pairs for Protected | The label study |
 | **The 0.95 floor** | May a measured floor replace it? | Only when the study shows one with no wrong Protected. Until then it stays | A rule on the NoSQL records |
-| **Paid requests** | Which of the [parts that are not approved](#paid-parts) may run? | Now: the twins of issue 896. The probe (149) after the proposal. The pairs (40 or 120 for each group) after the study. L.11 and 350 O: not now | Each part. The twins block point 7 of issue 896, which is started |
+| **Paid requests** | Which of the [parts that are not approved](#paid-parts) may run? | Now: the twins of issue 896. The probe (149) after the proposal. The pairs (40 or 120 for each group) after the study. The refresh of the samples: when its own row says. L.11 and 350 O: not now | Each part. The twins block point 7 of issue 896, which is started |
 | **Who reads the moved records** | The owner, or an evaluator who did not build the rule? | The evaluator reads all. The owner reads the lines that the evaluator cannot confirm | Step 4 of the checkpoint |
-| **The two defects** | Open an issue for each of [them](#two-defects-that-this-work-found)? | Yes, now, apart from this initiative | Nothing here |
+| **The two defects** | Open an issue for each of [them](#two-defects-that-this-work-found)? | Yes, now, apart from this initiative | Nothing that is recommended. 02, if it is chosen |
 | **The alternative route** | Does the work on 02, 03 and 04 stop? | Yes. Keep them as a record | 02 to 04 |
 
 **Only if the owner chooses the alternative route, or 04 alone:**
 
 | Subject | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |
-| **Existing tests** | May 02 change one existing test and 03 the three listed files, in the same pull request as the behavior? The testing standard asks for a separate one | Yes to both. Behavior and expectation cannot merge apart | 02, 03 |
+| **The tests of 02 and 03** | May 02 change one existing test and 03 the three listed files, in the same pull request as the behavior? The testing standard asks for a separate one | Yes to both. Behavior and expectation cannot merge apart | 02, 03 |
 | **Difference between languages** | 02: Java stays in Review, and Python and PHP record nothing for a fixed address. Acceptable for now? | Yes, until a sample has such a Java record | 02 |
 | **A type set by a package or a proxy** | 03: is it acceptable that it is not read? | Yes, stated in the record. The strict choice leaves nearly every Express record in Review | 03 |
 | **A client that the reader does not follow** | 03: may the only row leave Review when, for example, jQuery renders the data? | Yes. The response itself is no XSS output, and the record warns of such a client | 03 |
 | **The size of 03** | All of it, or without the reading of what runs before an Express handler? The smaller one moves the 110 records of vuln-nextjs and keeps the 25 of juice-shop | The smaller one. It drops the part with the most open forms, at the price of 19 records | 03 |
-| **JSON sent as HTML** | 03: shall it become an XSS claim? | Later, as its own change, in the issue on the second defect | Nothing here |
+| **JSON sent as HTML** | 03: shall it become an XSS claim? | Later, as its own change, in the issue on the second defect | 03 |
 | **An injected parameter** | 04: not recorded at all, or Not applicable? "Recall first" says never to reduce findings by hiding | Not recorded. It was never a request field, so no finding is hidden | 04 |
 | **A provider that gets the whole request** | 04: does it count as provided? | No: 17 leave and 42 stay. With yes, 47 or 59 leave, and a route can lose its only trace of the request body | 04 |

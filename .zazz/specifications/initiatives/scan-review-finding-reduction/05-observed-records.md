@@ -246,8 +246,8 @@ shows the count and the filter too, with its own older texts.
 
 The [scan design](../../../standards/scan-design.md#saved-records-are-contracts) asks a change to regenerate the published
 samples that it changes. This PR does not. The samples come from an older scanner, need a judged scan and stay readable.
-They wait for the one refresh in the [plan's decisions](implementation-plan.md#decisions-for-the-owner). Until then
-their records without a claim show the older sentences.
+They wait for the one refresh in the [plan's decisions](implementation-plan.md#decisions-for-the-owner), which comes after
+this PR is merged. Until then their records without a claim show the older sentences.
 
 ### D-3 · Relation to other work
 
@@ -434,15 +434,16 @@ With the first, wider rule the entries were 293 and 156.
 
 ## 10. Open questions
 
-All are for the owner. Nothing starts before they are answered.
+All are for the owner. Nothing starts before they are answered. The
+[plan's decisions](implementation-plan.md#decisions-for-the-owner) have a row for each.
 
 1. **Which form?** (a) The small form, which this contract specifies: words and counts, no result changes. (b) The
    [full form](#option-the-full-form-with-a-seventh-result) with 351 or 425 records. (c) Nothing. Recommended: (a). It
    shows where the 382 open claims are and hides nothing.
 2. **May this PR change the [three test files and the fixtures](#existing-tests-that-change)?** The testing standard asks
    for a separate PR. Recommended: yes. They pin the sentences that this PR replaces, so neither can merge alone.
-3. **May the published samples wait for the [one refresh of the plan](implementation-plan.md#decisions-for-the-owner)?** This
-   is an exception to the rule in [D-2](#d-2--the-published-samples). Recommended: yes. They stay readable.
+3. **May the published samples wait for the [one refresh of the plan](implementation-plan.md#decisions-for-the-owner), after
+   this PR is merged?** This is an exception to the rule in [D-2](#d-2--the-published-samples). Recommended: yes. They stay readable.
 
 ## 11. Run log
 
@@ -474,3 +475,5 @@ AC1 to AC10. Do not merge.
 - **2026-12-28 · Pass 1 of PR 901, reviewer and fixer model opus.** The title says what is specified, and the form has one
   name, the small form. The base of the plan's third number is 1,184 here too. The field text no longer promises a claim
   when a rule is declared: no JavaScript or TypeScript record and no Python path parameter could get one that way.
+- **2026-12-28 · Pass 3 of PR 901, reviewer and fixer model opus.** The refresh of the published samples comes after this
+  PR, here and in the plan. The plan's table for the owner now has a row for each question of section 10.

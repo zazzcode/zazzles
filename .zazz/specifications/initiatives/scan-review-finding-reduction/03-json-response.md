@@ -12,7 +12,8 @@ correction would hide a real weakness.
 **State:** This contract belongs to the alternative route of the plan (prove a record harmless and show it as Not
 applicable, or drop it). The plan does not recommend that route; see the [plan](implementation-plan.md). The owner decides
 ([OQ-1](#10-open-questions)). **Project and deliverable owner:** the project owner.
-**Prerequisite:** [02](02-fixed-outbound-destination.md) is merged, and the owner has approved this contract.
+**Prerequisite:** [02](02-fixed-outbound-destination.md) is merged, a fresh adversarial review of the corrected
+proof has ended, and the owner has approved this contract.
 [What this slice needs from 02](#what-this-slice-needs-from-02).
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 03. No other tracker.
 **Drafted:** 2026-12-28. **Corrected after review:** 2026-12-28, see
@@ -580,3 +581,5 @@ What the correction changed:
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
 
 **2026-12-28.** Section 7 no longer says that 02 changes two of the listed files (pass 2 of PR 901, Opus).
+
+**2026-12-28.** The prerequisite names the fresh review of the corrected proof, as the plan does (pass 3 of PR 901, Opus).

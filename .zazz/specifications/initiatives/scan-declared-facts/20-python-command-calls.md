@@ -915,7 +915,7 @@ links every reader, so a change of any reader runs it (*code*: the review ran `t
 `scan/cli` for a Go change in a reader).
 
 **Two rules fail, and one count is printed.** The lead decided this on 2026-12-28 on the review of this contract
-([the change log](#13-implementation-and-review-change-log)). The owner decides finally at the merge
+([the change log](#13-implementation-and-review-change-log)). The owner accepted it on 2026-12-29
 ([OQ-3](#10-open-questions)).
 
 | What | What fails | The message says |
@@ -1312,18 +1312,19 @@ Each step ends with a commit. `<base>` is the tip of `scan-declared-facts-plan` 
 
 ## 10. Open questions
 
-**For the owner.** The contract is written on the recommended answer to each.
+**Answered by the owner on 2026-12-29,** in the review of pull request #899: "yes to all three". Each is decided as
+recommended and as built. No question of this contract is open.
 
 - **OQ-1 · No tracked list of words.** A test that fails on any new quoted word needs a generated file of every
   quoted occurrence. Measured for the first design of this page, that is 41,771 places, or 10,262 lines by package
-  and word. **Recommended, and built:** no such file. The count is printed ([D-6](#d-6--the-names-test)).
+  and word. **Decided:** no such file. The count is printed ([D-6](#d-6--the-names-test)).
 - **OQ-2 · No status field yet.** No row is checked before the first slice with a checked row, so this slice has no
-  field for a status, and every row is `unverified` by definition. **Recommended, and built:** as written
+  field for a status, and every row is `unverified` by definition. **Decided:** as written
   ([D-3](#d-3--the-shared-types-and-the-lookup)).
 - **OQ-3 · When does the count become a gate?** The owner chose the automatic test: "yes automatic test option A".
   Built is the part that protects moved names. Until the count is a gate, a brand-new library name that is added to a
-  reader does not fail the test. **Recommended:** decide it after the launch, with the three conditions of
-  [D-6](#d-6--the-names-test), because two other sessions change reader code this week.
+  reader does not fail the test. **Decided:** the narrow failing rule now. Whether the count becomes a gate is
+  decided after the launch, with the three conditions of [D-6](#d-6--the-names-test).
 
 **Not verified.**
 
@@ -1477,3 +1478,18 @@ from the plan is removed. Later slices are named by what they do, not by a numbe
 contract 09 is a link to the one rule of the plan.
 
 **Verification Impact.** None. No decision, row, criterion or test changes.
+
+### 2026-12-29 — The owner's answers to OQ-1 to OQ-3
+
+**Source.** The owner, 2026-12-29, in the review of pull request #899: "yes to all three". Recorded with review pass 4
+of pull request #894, finding P4-Spec-1.
+
+**Changed Sections.** [10](#10-open-questions).
+
+**Rationale.** The three questions were open while the slice was built on their recommended answers.
+
+**Summary.** OQ-1, OQ-2 and OQ-3 are answered as recommended: a printed count and no tracked list of words, no status
+field until the first checked row, and the narrow failing rule now, with the decision on a gate for the count after
+the launch.
+
+**Verification Impact.** None. The answers are what was built.

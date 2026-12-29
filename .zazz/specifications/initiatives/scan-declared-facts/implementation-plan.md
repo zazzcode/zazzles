@@ -222,7 +222,7 @@ What it fails on, what it prints and what it cannot see are stated once, as buil
 - **One search with every contract.** A table is often not the only place that quotes its names,
   and the test does not see every form. Every contract of track 1 attaches the search for each
   row name in its package, and lists every place that the search returns.
-- **Whether its printed count becomes a gate** is [an open question](#needed-now).
+- **Whether its printed count becomes a gate** is decided after the launch ([answered](#answered)).
 - **The check that nothing new is unverified** compares two commits and belongs to
   [contract 09](09-findings-baseline.md#d-12--the-centralization-metric), not to a move of
   track 1.
@@ -749,6 +749,7 @@ licence and whether a case may be cut from it.
 | The defects of T2-3 | The owner approved filing the reproduced wrong credit and two further defects of the Express reader as issues, with the comparison work. 2026-12-28 |
 | The positional `shell` of `Popen` | "lets just fix here and add to the implementation plan and not create a new issue". It is [T2-10](#the-ordered-list). 2026-12-28 |
 | Unattended work | "keep going, I'll check in the morning", and the expected work product of the night is one or more pull requests ready for review. 2026-12-28 |
+| The three questions of contract 20 | "yes to all three": a printed count and no tracked list of words; no status field on a row until the first checked row; the narrow failing rule of the names test now, and the decision on a gate for the count after the launch. 2026-12-29, in the review of [#899](https://github.com/zazzcode/zazzles/pull/899). [Contract 20, section 10](20-python-command-calls.md#10-open-questions) |
 | The PHP builtin proof | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review, which was not met. Then, on 2026-12-28: the owner moved this work to [a Feature issue](#the-php-function-lookup-is-a-feature-issue) and removed it from this plan. It is [#892](https://github.com/zazzcode/zazzles/issues/892) |
 | The launch | "we are trying to get ready for v 1.0.0 launch in a few days so want the scan to be awesome... and we can improve more over time". 2026-12-28 |
 
@@ -759,8 +760,6 @@ Each stands in its contract, with its options and its recommendation.
 
 | Contract | Question | Where it is asked |
 | --- | --- | --- |
-| 20 | OQ-1 and OQ-3 · Is the narrow failing rule of the names test accepted now, and does the printed count become a gate after the launch? | [Contract 20, section 10](20-python-command-calls.md#10-open-questions) |
-| 20 | OQ-2 · No status field on a row yet | The same |
 | 21 | OQ-1 · Build it alone, as an exception to [the requirement on the report](#what-a-protected-rests-on), or together with the checked rows | [Contract 21, section 10](21-package-evidence-in-requests.md#10-open-questions) |
 | 21 | OQ-2 · What happens below the minimum release | The same |
 | 21 | OQ-3 · Where the minimum release is compared | The same |
@@ -769,8 +768,8 @@ Each stands in its contract, with its options and its recommendation.
 
 **One slice was built before its questions were answered.** The rule of this plan is that no
 slice is built past an open question. Contract 20 was built overnight on the recommended answer
-to each of its three, under the owner's word to keep going unattended. The owner's answers at
-its merge can still change the test.
+to each of its three, under the owner's word to keep going unattended. The owner answered all
+three on 2026-12-29, as recommended ([answered](#answered)).
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
 the spelling of a name said, so that all 28 names leave. No page under `docs/` is generated
@@ -806,7 +805,7 @@ this will run over night".
 3. The repair of T2-10, 25, on a small branch above the first slice.
 4. The next moves of track 1 in the order of [the roadmap](#track-1--the-roadmap), 22 first: one
    reviewed pull request at a time, each with its proof that the output is byte-identical.
-5. The package evidence, 21, when the owner has answered its first question.
+5. The package evidence, 21, when the owner has answered its questions.
 6. The other items of track 2 as their trials justify them. 24 comes before the first one that
    credits.
 
@@ -826,10 +825,10 @@ not used: the first plan gave them to outlines.
 | 25 | T2-10 · The positional `shell` of `subprocess.Popen` | — | `scan-declared-facts-25-popen-positions` | The branch of 20 | 4 | 20, reviewed. Its contract | Tests for the positional forms, red on the base. [The records that move](#what-a-change-needs-from-contract-09) on the Python samples |
 | 22 | T1-2 · The module operations of JavaScript: 36 rows, and the names test for a name of one word | [22](22-js-module-operations.md) | `scan-declared-facts-22-js-module-operations` | The branch of 20 | 19 | 20, reviewed. Its contract | Its test on the base. Equal output |
 | 26 | T1-3 · The output libraries and template engines of JavaScript | — | `scan-declared-facts-26-js-output-libraries` | The branch of 22 | 10 | 22, reviewed | The same |
-| 21 | T2-1 · The import and the version of a package, shown to the decision model | [21](21-package-evidence-in-requests.md) | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | As its contract states | The owner's answer to its first question | As its contract states |
+| 21 | T2-1 · The import and the version of a package, shown to the decision model | [21](21-package-evidence-in-requests.md) | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | As its contract states | The owner's answers to its four questions, with option (a) of the first. With option (b) it is built together with 23 | As its contract states |
 | 24 | What a Protected rests on: the saved reference on a record and the line of the report | — | `scan-declared-facts-24-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it |
 | 23 | T2-1 · The checked rows of DOMPurify, the rewritten sentences and the download rule | — | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | 21, 24 | [The records that move](#what-a-change-needs-from-contract-09): the two of vuln-nextjs, and no other |
-| 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As its contract states | Its approval. The names test in its base | As its contract states |
+| 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As its contract states | The approval of the plan and of its contract. For its names section only: the names test in its base | As its contract states |
 | — | T2-6, the PHP rows; T1-4 to T1-11; T2-2, T2-4, T2-7, T2-8, T2-11 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
@@ -840,9 +839,9 @@ build of contract 09. Every change of track 2 follows its rules.
 | | Track 1: a move | Track 2, while contract 09 is not built | Track 2, once contract 09 is built |
 | --- | --- | --- | --- |
 | What it proves | Equal output: its test that was green on the base, `TestArchitectureBaseline` with an unchanged golden file, and `TestCompareApplications` in its equal mode | Every record that moves, listed with its direction and its reason | The same |
-| The base | The commit below the change | Offline: a scan of the affected samples at the commit below the change and at its head, compared by `TestCompareApplications`. Judged: where a request changes, a judged scan of those samples at the head. Its base is [the judged run of 2026-12-28](#the-fresh-run-of-2026-12-28). Where the commit below the change no longer sends the requests of that run for those samples, a judged scan at that commit is the base | The baseline and the last checkpoint of contract 09 |
+| The base | The commit below the change | Offline: a scan of the affected samples at the commit below the change and at its head, compared by `TestCompareApplications`. Judged: where a request changes, one judged scan of those samples at the head. For a record whose request the commit below still sends as on 2026-12-28, the base is [the judged run of that day](#the-fresh-run-of-2026-12-28). For a record whose request an earlier change already changed, the base is the judged scan that the earlier change made at its own head. So the checked rows of T2-1 take the judged scan of the package evidence as their base. No base is scanned a second time: a scan that is not on the approved list needs the owner | The baseline and the last checkpoint of contract 09 |
 | The rules | None of contract 09 | Its [pass rule, part A](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed), its [classes of a moved record](09-findings-baseline.md#d-10--the-checkpoint-procedure) and its rule on [who reads a key](09-findings-baseline.md#d-8--who-reads-a-key), applied by hand. The contract of the change states its base and its classes | All of contract 09, with its commands and its page |
-| Paid requests | None | Within [the approved list](09-findings-baseline.md#d-3--offline-and-judged), counted by the lead | The same, counted on its page |
+| Paid requests | None | One small scan for a change that moves records, as [the approved list](09-findings-baseline.md#d-3--offline-and-judged) has it, counted by the lead | The same, counted on its page |
 | The verdict for a language group | None | Not stated: it needs the baseline and the control for noise | Stated, by part B |
 
 So contract 09 is built before the first verdict for a language group is claimed, not before the
@@ -869,10 +868,13 @@ scope, acceptance or review shape.
 ## User documentation
 
 - **Track 1 changes nothing that a user sees.** No guide is updated.
-- **The first checked crediting row is the first change that a user sees.** The report then says
+- **The package evidence of T2-1 can be the first change that a user sees.** It can move records
+  to Protected, and [its contract](21-package-evidence-in-requests.md#3-scope) names the guides
+  that it changes.
+- **The first checked crediting row changes the report.** The report then says
   [what a Protected rests on](#what-a-protected-rests-on), and
   [interpreting results](../../../../docs/scan/interpreting-results.md) explains that line. The
-  the contract for what a Protected rests on owns both.
+  contract for what a Protected rests on owns both.
 - **The checked rows of T2-1 change the texts of their two packages.** The repair forms for the
   two packages in the XSS catalog say today that the scanner does not read the version of
   `dompurify`. The checked rows update those sentences and the matching

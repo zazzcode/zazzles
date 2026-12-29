@@ -907,9 +907,12 @@ const (
 // NodeOutputLibrary is what the reader holds for a package whose call changes a value on its
 // way to a page.
 type NodeOutputLibrary struct {
-	// Itself: a call of the binding itself counts, as in escapeHtml(value).
+	// Itself: a direct call counts of any name that the file imports from the module. That is
+	// the default import, as in escapeHtml(value), and also every named import, whichever
+	// member it is.
 	Itself bool
-	// Methods: the members whose call counts, as in he.encode(value).
+	// Methods: the members whose call counts, as in he.encode(value). After a named import of
+	// one, a call of any member of it counts too, as in encode.other(value).
 	Methods []string
 	// Mode: what the reader takes the call to do. The reader makes the protection of a path
 	// from it and from the place of the output (dependencyProtection).
@@ -971,9 +974,12 @@ var NodePageCompilers = declare(lang.JavaScript, TagXSS, map[string]NodePageComp
 // of the pages of an extension, as in app.engine('ejs', ejs.__express) with ejs bound by an
 // import or a require. A require written in the call itself is not bound.
 type NodeViewEngine struct {
-	Extension string   // the extension whose pages the reader reads as pages of this engine
-	Methods   []string // the members that are the engine
-	// Itself: the binding of the module is the engine, with no member.
+	Extension string // the extension whose pages the reader reads as pages of this engine
+	// Methods: the members that are the engine. The reader compares the last name only, so
+	// ejs.other.renderFile counts too.
+	Methods []string
+	// Itself: any name that the file imports from the module is the engine when it is given
+	// with no member: the default import, and also every named import.
 	Itself bool
 }
 
@@ -990,7 +996,8 @@ var NodeViewEngines = declare(lang.JavaScript, TagXSS, map[string]NodeViewEngine
 // template.
 type NodeTemplateEngine struct {
 	Methods []string // the members whose first argument is compiled as the source of a template
-	// Itself: the module is the function, as lodash.template is.
+	// Itself: the module is the function, as lodash.template is. Only the default and the
+	// namespace import count.
 	Itself bool
 }
 

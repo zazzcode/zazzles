@@ -212,63 +212,58 @@ func pyWholePart(d pythonDep) string {
 	return ""
 }
 
-// headerField reports a field that is read whole from the headers of a value from outside:
-// message.headers.get('Cookie') or ctx.request.headers['Cookie']. The first attribute on the
-// way that names a part decides, so message.data.headers['Cookie'] is a field of a body. A key
-// of plain data, as in event['headers'], and a CGI table, where the key is HTTP_COOKIE, show
-// no header. A piece of the field, or a field that the code sets first, is not known to be
-// the credential.
-func (f *pythonFlow) headerField(d pythonDep) bool {
-	var reads []analysis.Evidence // the expression of each step and, after it, the field it selects
-	for _, e := range d.dep.Transfers {
-		if e.Kind == "field_projection" {
-			reads = append(reads, e)
+// pyStep is one step on the way of a value in which the code takes something out of
+// something else: by an "attribute", by a "key", also with get, by a "call" that is not
+// read, or one "item" of several.
+type pyStep struct{ by, name string }
+
+// steps returns the steps of a value in their order. The source is the first one when it
+// is more than a name, as self.headers is.
+func (s *pythonSet) steps(d pythonDep) []pyStep {
+	var out []pyStep
+	for i, e := range append([]analysis.Evidence{d.dep.Source}, d.dep.Transfers...) {
+		switch {
+		case i > 1 && e.Kind == "field_projection" && e.Kind == d.dep.Transfers[i-2].Kind && e.Span == d.dep.Transfers[i-2].Span:
+			out[len(out)-1].name = e.Text // the field that the step before it selects
+		case i == 0 || e.Kind == "field_projection":
+			m := s.modules[e.Span.File]
+			if m == nil {
+				return nil
+			}
+			n := parse.NodeAt(m.tree.RootNode(), e.Span.StartByte, e.Span.EndByte)
+			switch {
+			case n == nil:
+				return nil
+			case n.Kind() == "attribute":
+				out = append(out, pyStep{"attribute", pyText(m, n.ChildByFieldName("attribute"))})
+			case n.Kind() == "subscript", n.Kind() == "call" && pyText(m, pyField(n.ChildByFieldName("function"), "attribute")) == "get":
+				out = append(out, pyStep{by: "key"})
+			case i > 0 || n.Kind() == "call": // a parameter is a source without a step
+				out = append(out, pyStep{by: "call"})
+			}
+		case e.Kind == "loop_item" || e.Kind == "tuple_unpack":
+			out = append(out, pyStep{by: "item"})
 		}
 	}
-	if len(reads) == 0 || d.key == "" || reads[len(reads)-1].Text != d.key {
-		return false
-	}
-	source := d.dep.Source.Text
-	names := []string{source[strings.LastIndex(source, ".")+1:]} // self.headers is a source as a whole
-	if names[0] == source {
-		names = nil // a name that the code chose
-	}
-	for i := 1; i < len(reads); i++ {
-		if reads[i].Span == reads[i-1].Span && strings.HasSuffix(strings.TrimSpace(reads[i-1].Text), "."+reads[i].Text) {
-			names = append(names, reads[i].Text)
-		}
-	}
-	part := slices.IndexFunc(names, func(name string) bool { return pyWholeRequestPart[strings.ToLower(name)] != "" })
-	return part >= 0 && strings.EqualFold(names[part], "headers") && !slices.ContainsFunc(reads, func(read analysis.Evidence) bool { return f.set.setBefore(read, d.key) })
+	return out
 }
 
-// setBefore reports an assignment, earlier in the function of a read, to what is read or to
-// this key of it: message.headers = {...} or message.headers['Cookie'] = '***'.
-func (s *pythonSet) setBefore(read analysis.Evidence, key string) (found bool) {
-	m := s.modules[read.Span.File]
-	if m == nil {
-		return false
-	}
-	scope := m.tree.RootNode()
-	if n := scope.NamedDescendantForByteRange(uint(read.Span.StartByte), uint(read.Span.EndByte)); n != nil {
-		if around := scopeAround(n); around != nil {
-			scope = around
-		}
-	}
-	pyWalk(scope, func(n *sitter.Node) {
-		if found || n.Kind() != "assignment" || declaresOnly(n) || int(n.EndByte()) > read.Span.StartByte {
-			return
-		}
-		switch left := n.ChildByFieldName("left"); left.Kind() {
-		case "attribute":
-			found = pyText(m, left) == read.Text
-		case "subscript":
-			set, _ := pyLiteral(m, left.ChildByFieldName("subscript"))
-			object := pyText(m, left.ChildByFieldName("value"))
-			found = strings.EqualFold(set, key) && (read.Text == object || strings.HasPrefix(read.Text, object+".") || strings.HasPrefix(read.Text, object+"["))
-		}
+// headerField reports the content of a field that is read from the headers of a value from
+// outside: message.headers.get('Cookie') or ctx.request.headers['Cookie']. Only attributes
+// lead to the headers, and none before them names another part, so the headers of
+// message.data, of message.json() and of event['request'] are not known to be those of
+// HTTP. The next step selects the field. A part of the field, such as a word or a slice, is
+// content too; an attribute or a call that takes something from it is not read.
+// What the code did to the object before is not read either: a field that it set to
+// another value first is reported like any other.
+func (f *pythonFlow) headerField(d pythonDep) bool {
+	steps := f.set.steps(d)
+	at := slices.IndexFunc(steps, func(s pyStep) bool {
+		return s.by != "attribute" || pyWholeRequestPart[strings.ToLower(s.name)] != ""
 	})
-	return found
+	return at >= 0 && at+1 < len(steps) && steps[at].by == "attribute" && strings.EqualFold(steps[at].name, "headers") &&
+		steps[at+1].by != "call" && steps[at+1].name == d.key &&
+		!slices.ContainsFunc(steps[at+2:], func(s pyStep) bool { return s.by == "attribute" || s.by == "call" })
 }
 
 // logContainer names the part of a request that a logged value comes from with

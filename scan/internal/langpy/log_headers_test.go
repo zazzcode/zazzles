@@ -4,8 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 const headerLogHead = "import logging\nfrom courier_kit import Hook\nlog = logging.getLogger(__name__)\n"
@@ -50,6 +48,29 @@ func TestPythonCredentialHeaderOfAnUnknownObject(t *testing.T) {
 		"set on another object":  "other['Authorization'] = parcel.headers['Authorization']\nlog.info(parcel.headers['Authorization'])",
 		"removed after the log":  "log.info(parcel.headers['Authorization'])\nparcel.headers['Authorization'] = '***'",
 		"beside a body, by name": "note = parcel.data\nlog.info(parcel.headers['Authorization'])",
+
+		// A part of the value is content of it too, however the code takes the part.
+		"first word, by index":     "log.info(parcel.headers['Authorization'].split(' ')[0])",
+		"first word, unpacked":     "kind, _ = parcel.headers['Authorization'].split(' ')\nlog.info(kind)",
+		"second word, by index":    "log.info(parcel.headers['Authorization'].split(' ')[1])",
+		"second word, unpacked":    "_, rest = parcel.headers['Authorization'].split(' ')\nlog.info(rest)",
+		"each word":                "for word in parcel.headers['Authorization'].split(' '):\n    log.info(word)",
+		"first letters, by slice":  "log.info(parcel.headers['Authorization'][:4])",
+		"first letters, by format": "log.info(f\"{parcel.headers['Authorization']:.4}\")",
+		"first letters, by log":    "log.info('%.4s', parcel.headers['Authorization'])",
+		"rest, by slice":           "log.info(parcel.headers['Authorization'][7:])",
+
+		// What the code did to the object before is not read, in whatever form it stands.
+		"set before, by key":         "parcel.headers['Authorization'] = '***'\nlog.info(parcel.headers['Authorization'])",
+		"set before, by update":      "parcel.headers.update({'Authorization': '***'})\nlog.info(parcel.headers['Authorization'])",
+		"set before, by operator":    "parcel.headers |= {'Authorization': '***'}\nlog.info(parcel.headers['Authorization'])",
+		"set before, by a named key": "KEY = 'Authorization'\nparcel.headers[KEY] = '***'\nlog.info(parcel.headers['Authorization'])",
+		"set before, through a name": "found = parcel.headers\nfound['authorization'] = '***'\nlog.info(found.get('Authorization'))",
+		"set before, the reverse":    "found = parcel.headers\nparcel.headers['Authorization'] = '***'\nlog.info(found['Authorization'])",
+		"set before, as a whole":     "parcel.headers = {'Authorization': 'none'}\nlog.info(parcel.headers['Authorization'])",
+		"set before, in a loop":      "for name in ('Authorization', 'Cookie'):\n    parcel.headers[name] = '***'\nlog.info(parcel.headers['Authorization'])",
+		"removed before":             "del parcel.headers['Authorization']\nlog.info(parcel.headers.get('Authorization'))",
+		"object handed on before":    "scrub(parcel)\nlog.info(parcel.headers['Authorization'])",
 	}
 	for _, name := range []string{"Authorization", "Proxy-Authorization", "Cookie", "authorization"} {
 		bodies[name+", get"] = "seen = parcel.headers.get('" + name + "', '')\nlog.info('from %s', seen)"
@@ -68,13 +89,26 @@ func TestPythonCredentialHeaderOfAnUnknownObject(t *testing.T) {
 }
 
 // The object of a class from a package offers the headers as self.request.headers or, as the
-// server of the language does, as self.headers.
+// server of the language does, as self.headers. The headers can also go to a function.
 func TestPythonCredentialHeaderOfTheOwnObject(t *testing.T) {
-	for _, read := range []string{"self.request.headers.get('Authorization')", "self.headers['Authorization']"} {
-		r := pythonReport(t, map[string]string{"trace.py": headerLogHead + "class Trace(Hook):\n    def enter(self):\n        log.info(" + read + ")\n"})
-		if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return gapKind(u.Gaps, "log_protocol_credential") }) {
-			t.Errorf("%s: no credential", read)
-		}
+	const method = "class Trace(Hook):\n    def enter(self, parcel):\n        "
+	for name, tt := range map[string]struct {
+		source string
+		want   bool
+	}{
+		"request of the object":    {method + "log.info(self.request.headers.get('Authorization'))\n", true},
+		"headers of the object":    {method + "log.info(self.headers['Authorization'])\n", true},
+		"handed to a function":     {"def note(kept):\n    log.info(kept.headers['Authorization'])\n" + method + "note(parcel)\n", true},
+		"control: called body":     {method + "log.info(self.json().headers['Authorization'])\n", false},
+		"control: name of a type":  {"import kit\nclass Trace(Hook):\n    def enter(self, parcel: kit.headers):\n        log.info(parcel['Authorization'])\n", false},
+		"control: name of default": {"import kit\nclass Trace(Hook):\n    def enter(self, parcel=kit.headers):\n        log.info(parcel['Authorization'])\n", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"trace.py": headerLogHead + tt.source})
+			if len(r.Uses) != 1 || gapKind(r.Uses[0].Gaps, "log_protocol_credential") != tt.want || gapKind(r.Uses[0].Gaps, "log_sensitive_field_hint") == tt.want {
+				t.Errorf("credential is not %v: %+v", tt.want, r.Uses)
+			}
+		})
 	}
 }
 
@@ -89,24 +123,34 @@ func TestPythonHeaderControls(t *testing.T) {
 		"ordinary header":       {"log.info(parcel.headers['User-Agent'])", ""},
 		"header of the project": {"log.info(parcel.headers.get('X-Api-Token'))", hint},
 
-		"field of data":              {"log.info(parcel.data.get('authorization'))", hint},
-		"field of data, by key":      {"log.info(parcel.data['authorization'])", hint},
-		"attribute of data":          {"log.info(parcel.data.authorization)", hint},
-		"headers in data":            {"log.info(parcel.data.headers['authorization'])", hint},
-		"plain dictionary":           {"log.info(parcel['authorization'])", hint},
-		"plain dictionary, get":      {"log.info(parcel.get('authorization'))", hint},
-		"key headers of plain data":  {"log.info(parcel['headers']['authorization'])", hint},
-		"key with a dot":             {"log.info(parcel['kept.headers']['authorization'])", hint},
-		"name headers of plain data": {"headers = parcel\nlog.info(headers['Authorization'])", hint},
-		"other table of the server":  {"log.info(parcel.environ['authorization'])", hint},
-		"attribute of the object":    {"log.info(parcel.authorization)", hint},
-		"ordinary cookie":            {"log.info(parcel.cookies.get('theme'))", ""},
-		"first word only":            {"log.info(parcel.headers['Authorization'].split(' ')[0])", hint},
-		"first letters only":         {"log.info(parcel.headers['Authorization'][:4])", hint},
-		"hidden before the log":      {"parcel.headers['Authorization'] = '***'\nlog.info(parcel.headers['Authorization'])", hint},
-		"hidden through a name":      {"found = parcel.headers\nfound['authorization'] = '***'\nlog.info(found.get('Authorization'))", hint},
-		"headers that the code sets": {"parcel.headers = {'Authorization': 'none'}\nlog.info(parcel.headers['Authorization'])", hint},
-		"object that the code makes": {"import kit\nreply = kit.Reply()\nreply.headers['Authorization'] = 'none'\nlog.info(reply.headers['Authorization'])", ""},
+		"field of data":                 {"log.info(parcel.data.get('authorization'))", hint},
+		"field of data, by key":         {"log.info(parcel.data['authorization'])", hint},
+		"attribute of data":             {"log.info(parcel.data.authorization)", hint},
+		"headers in data":               {"log.info(parcel.data.headers['authorization'])", hint},
+		"plain dictionary":              {"log.info(parcel['authorization'])", hint},
+		"plain dictionary, get":         {"log.info(parcel.get('authorization'))", hint},
+		"key headers of plain data":     {"log.info(parcel['headers']['authorization'])", hint},
+		"key with a dot":                {"log.info(parcel['kept.headers']['authorization'])", hint},
+		"name headers of plain data":    {"headers = parcel\nlog.info(headers['Authorization'])", hint},
+		"other table of the server":     {"log.info(parcel.environ['authorization'])", hint},
+		"attribute of the object":       {"log.info(parcel.authorization)", hint},
+		"ordinary cookie":               {"log.info(parcel.cookies.get('theme'))", ""},
+		"headers of a called body":      {"log.info(parcel.json().headers['authorization'])", hint},
+		"headers of a body, by name":    {"note = parcel.body()\nlog.info(note.headers['authorization'])", hint},
+		"headers of an unknown call":    {"log.info(parcel.send().headers['authorization'])", hint},
+		"headers of a key":              {"log.info(parcel['kept'].headers['authorization'])", hint},
+		"headers of a key, by get":      {"log.info(parcel.get('kept').headers['authorization'])", hint},
+		"headers of an item":            {"log.info(parcel.kept[0].headers['authorization'])", hint},
+		"headers of an item, in a loop": {"for one in parcel.kept:\n    log.info(one.headers['authorization'])", hint},
+		"headers of an item, unpacked":  {"one, _ = parcel.kept\nlog.info(one.headers['authorization'])", hint},
+		"object of the headers":         {"log.info(parcel.headers.limits['cookie'])", hint},
+		"attribute of that object":      {"log.info(parcel.headers.limits.cookie)", hint},
+		"table in the headers":          {"log.info(parcel.headers['limits']['cookie'])", hint},
+		"item of the headers":           {"log.info(parcel.headers[0]['cookie'])", hint},
+		"unknown read of the headers":   {"log.info(parcel.headers.has('Authorization'))", hint},
+		"unknown call on the field":     {"log.info(parcel.headers['Authorization'].redacted())", hint},
+		"unknown call on a part":        {"log.info(parcel.headers['Authorization'].split(' ')[1].redacted())", hint},
+		"object that the code makes":    {"import kit\nreply = kit.Reply()\nreply.headers['Authorization'] = 'none'\nlog.info(reply.headers['Authorization'])", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, place := range []string{"function that nobody calls", "route known by its form"} {

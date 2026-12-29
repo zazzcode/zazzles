@@ -451,8 +451,6 @@ func blank(text string) string {
 	return string(b)
 }
 
-// TestFile reports a file of the tests of a project by its name. What it sets up says nothing
-// about the application.
-func TestFile(file string) bool { return testFile.MatchString(file) }
-
-var testFile = regexp.MustCompile(`(?i)(?:^|/)(?:tests?|__tests__|specs?|__mocks__|e2e)/|(?:^|/)(?:test_|conftest\.)[^/]*$|[._-](?:test|tests|spec)\.\w+$`)
+// TestFile reports a file of the tests of a project by its name (lang.TestFile). What it sets
+// up says nothing about the application.
+func TestFile(file string) bool { return lang.TestFile(file) }

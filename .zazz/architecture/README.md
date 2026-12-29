@@ -282,7 +282,7 @@ functions so the debug listing can show registration rows. `Routes` serves a sep
 | --- | --- |
 | `scan/cmd/scan`, `cmd/scan` | The program, and a wrapper for the old path |
 | `scan/cli` | Flags, wiring, output modes, exit status, observation of the target repository for the run manifest |
-| `scan/internal/walk`, `lang` | The list of files with its limits; languages by file extension |
+| `scan/internal/walk`, `lang` | The list of files with its limits; languages by file extension, test files by name |
 | `scan/internal/pipeline` | Schedules selected runners in fixed slots, attaches checks and packs; the route list of `--routes` |
 | `scan/internal/parse` | The shared core, `Assemble`, entry records, guards, completeness, stored writes |
 | `internal/scanreceipt` | Checks Java source pins, HTTP ownership and callable definitions for both saved-run readers |

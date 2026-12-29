@@ -900,7 +900,7 @@ condition and branch polarity when verifying a control on a later run.
 
 An entry of kind `function` is a function whose registration was not read, for example a job, a message handler or a route of an unknown framework. `function.name` is its name,
 `function.handed_over` the lines that mark it or hand it over, and `function.project_calls` the calls in the project's own code that the scanner found, at most 8 of each. There can be calls that it did not recognize, and `function.calls_left_out`
-counts found calls that are not listed. `function.mentions` are at most 8 other lines of the project that name the function, its class or its file, found by a text search with comments masked; such a line can be unrelated.
+counts found calls that are not listed. `function.mentions` are at most 8 other lines of the project that name the function, its class or its file, found by a text search with comments masked; such a line can be unrelated. Lines of test files are left out. A file is a test by its name ([the list](../../scan/internal/lang/test_file.go)).
 The entry claims no path and no method. `entries[].function` describes the entry; the
 [function around an operation](#function-around-an-operation) of a use is another record.
 

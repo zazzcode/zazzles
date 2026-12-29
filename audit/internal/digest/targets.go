@@ -31,10 +31,10 @@ func (b *projectBuilder) repository(name string) string {
 	return RepositoryURL(b.saved(name).Repository)
 }
 
-// saved gives the facts that the candidate inputs hold about a package of the project.
+// saved gives the facts that the candidate inputs hold about a package, by the name it has in the registry
+// (packageOf for a declared dependency).
 func (b *projectBuilder) saved(name string) PackageFacts {
-	ecosystem := cmp.Or(model.EcosystemOf(b.eco()).GraphName, b.eco())
-	return b.in.Packages[cmp.Or(freshness.RegistryCandidateKey(ecosystem, name), name)]
+	return b.in.Packages[freshness.CandidateKey(cmp.Or(model.EcosystemOf(b.eco()).GraphName, b.eco()), name)]
 }
 
 // statedNeed copies what a release asks of the runtime, nil when it asks for nothing. The evaluator
@@ -56,6 +56,7 @@ func statedNeed(engines map[string]string) map[string]string {
 // evidence leaves out an empty requirement, so the saved inputs say whether that one was read.
 func (b *projectBuilder) targetFacts(r *row) *Target {
 	s, own := r.subject, r.own
+	name := b.packageOf(s)
 	t := &Target{Version: own.target}
 	found, read := false, false
 	for _, id := range own.recommendations {
@@ -66,7 +67,7 @@ func (b *projectBuilder) targetFacts(r *row) *Target {
 			evidence = b.cand.Joint[i].ReleaseEvidence
 		}
 		for _, release := range evidence {
-			if release.Package == s.name && release.Version == own.target {
+			if release.Package == name && release.Version == own.target {
 				if len(release.Engines) > 0 {
 					t.Runtime = statedNeed(release.Engines)
 				}
@@ -74,7 +75,7 @@ func (b *projectBuilder) targetFacts(r *row) *Target {
 			}
 		}
 	}
-	if facts, ok := b.saved(s.name).Releases[own.target]; ok {
+	if facts, ok := b.saved(name).Releases[own.target]; ok {
 		if t.Runtime == nil {
 			t.Runtime, read = statedNeed(facts.Engines), facts.Engines != nil
 		}

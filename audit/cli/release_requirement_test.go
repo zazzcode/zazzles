@@ -40,17 +40,16 @@ func TestReleaseNeedFromSavedInputs(t *testing.T) {
 			evidence *selectors                  // nil: the plan has no evidence about the release
 			saved    *freshness.CandidateRelease // nil: the saved inputs do not have the release
 			want     facts.PlanAction
-			asked    bool      // whether the answer came from the saved inputs
 			facts    selectors // what the digest gets, nil when the need was not read
 		}{
-			{"enough", nil, &freshness.CandidateRelease{Engines: need(registry.enough)}, independent, true, need(registry.enough)},
-			{"newer", nil, &freshness.CandidateRelease{Engines: need(registry.newer)}, needsLine, true, need(registry.newer)},
-			{"asks for nothing", nil, &freshness.CandidateRelease{Engines: selectors{}}, independent, true, selectors{}},
-			{"not read", nil, &freshness.CandidateRelease{}, notKnown, false, nil},
-			{"nothing saved", nil, nil, notKnown, false, nil},
-			{"evidence goes first", &selectors{registry.selector: registry.newer}, &freshness.CandidateRelease{Engines: need(registry.enough)}, needsLine, false, need(registry.enough)},
-			{"evidence asks for nothing", &selectors{}, &freshness.CandidateRelease{Engines: selectors{}}, independent, false, selectors{}},
-			{"evidence of a need that was not read", new(selectors), &freshness.CandidateRelease{}, notKnown, true, nil},
+			{"enough", nil, &freshness.CandidateRelease{Engines: need(registry.enough)}, independent, need(registry.enough)},
+			{"newer", nil, &freshness.CandidateRelease{Engines: need(registry.newer)}, needsLine, need(registry.newer)},
+			{"asks for nothing", nil, &freshness.CandidateRelease{Engines: selectors{}}, independent, selectors{}},
+			{"not read", nil, &freshness.CandidateRelease{}, notKnown, nil},
+			{"nothing saved", nil, nil, notKnown, nil},
+			{"evidence goes first", &selectors{registry.selector: registry.newer}, &freshness.CandidateRelease{Engines: need(registry.enough)}, needsLine, need(registry.enough)},
+			{"evidence asks for nothing", &selectors{}, &freshness.CandidateRelease{Engines: selectors{}}, independent, selectors{}},
+			{"evidence of a need that was not read", new(selectors), &freshness.CandidateRelease{}, notKnown, nil},
 		} {
 			t.Run(registry.ecosystem+"/"+tc.name, func(t *testing.T) {
 				const target = "1.3.0"
@@ -82,43 +81,22 @@ func TestReleaseNeedFromSavedInputs(t *testing.T) {
 					got := candidates.Plan.Actions[1]
 					return facts.PlanAction{Basis: got.Basis, Prerequisite: got.Prerequisite, PrerequisiteReason: got.PrerequisiteReason}
 				}
-				want, field := tc.want, ""
+				want := tc.want
 				if !registry.linked {
 					want = independent
-				} else if tc.asked {
-					field = needsFromSavedInputs
 				}
-
-				// A new evaluation asks the saved inputs and says so.
-				b := bundle{Manifest: manifest{Projects: make([]projectRun, 1)}, candidates: &candidateEvidence{snapshot: snapshot, reevaluate: true}}
-				if got := link(b); !sameLink(got, want) || b.Manifest.Projects[0].ReleaseRequirements != field {
-					t.Errorf("new run: %+v and %q, want %+v and %q", got, b.Manifest.Projects[0].ReleaseRequirements, want, field)
+				// A new evaluation and the replay of its saved inputs give the same.
+				for _, reevaluate := range []bool{true, false} {
+					if got := link(bundle{Manifest: manifest{Projects: make([]projectRun, 1)}, candidates: &candidateEvidence{snapshot: snapshot, reevaluate: reevaluate}}); !sameLink(got, want) {
+						t.Errorf("new evaluation %t: %+v, want %+v", reevaluate, got, want)
+					}
 				}
-				// Its replay gives the same, and asks for nothing that is not saved.
-				b.candidates = &candidateEvidence{snapshot: snapshot}
-				if got := link(b); !sameLink(got, want) || b.Manifest.Projects[0].ReleaseRequirements != field {
-					t.Errorf("replay: %+v and %q, want %+v and %q", got, b.Manifest.Projects[0].ReleaseRequirements, want, field)
-				}
-				// A plan that moves no runtime links nothing, so the field goes.
-				b.Manifest.Projects[0].ReleaseRequirements = needsFromSavedInputs
+				// A plan that moves no runtime links nothing.
 				still := project()
 				still.Runtime.Evaluated = still.Runtime.Current
-				b.attachRuntime(0, model.Project{Dir: ".", Ecosystem: registry.ecosystem}, still)
-				if got := b.Manifest.Projects[0].ReleaseRequirements; got != "" || len(still.Plan.Actions) != 1 {
-					t.Errorf("without a move: %q, %+v", got, still.Plan.Actions)
-				}
-				// An old run has no field, and keeps what it said.
-				b.Manifest.Projects[0].ReleaseRequirements = ""
-				old := independent
-				switch {
-				case !registry.linked:
-				case tc.evidence == nil:
-					old = notKnown
-				case len(*tc.evidence) > 0:
-					old = needsLine
-				}
-				if got := link(b); !sameLink(got, old) || b.Manifest.Projects[0].ReleaseRequirements != "" {
-					t.Errorf("old run: %+v and %q, want %+v", got, b.Manifest.Projects[0].ReleaseRequirements, old)
+				bundle{Manifest: manifest{Projects: make([]projectRun, 1)}, candidates: &candidateEvidence{snapshot: snapshot}}.attachRuntime(0, model.Project{Dir: ".", Ecosystem: registry.ecosystem}, still)
+				if got := still.Plan.Actions; len(got) != 1 || !sameLink(got[0], independent) {
+					t.Errorf("without a move: %+v", got)
 				}
 			})
 		}
@@ -129,31 +107,18 @@ func sameLink(a, b facts.PlanAction) bool {
 	return a.Basis == b.Basis && a.Prerequisite == b.Prerequisite && a.PrerequisiteReason == b.PrerequisiteReason
 }
 
-// A registry's answer that Audit could not use keeps an empty list of needs. That is no "asks for nothing".
+// The plan and the digest both take CandidateRelease.RuntimeNeed, whose cases are tested with the reasons.
 func TestUnusableReleaseHasNoNeed(t *testing.T) {
-	stated := map[string]string{"php": ">=8.1"}
-	for _, tc := range []struct {
-		name    string
-		release freshness.CandidateRelease
-		read    bool
-	}{
-		{"used", freshness.CandidateRelease{Engines: map[string]string{}}, true},
-		{"dependencies ambiguous", freshness.CandidateRelease{Engines: map[string]string{}, DependencyReason: "artifact_dependencies_ambiguous"}, true},
-		{"the artifacts name two runtimes", freshness.CandidateRelease{Engines: map[string]string{}, EligibilityUnknown: "artifact_runtime_ambiguous"}, false},
-		{"no artifact", freshness.CandidateRelease{Engines: map[string]string{}, Ineligible: "artifact_unavailable"}, false},
-		{"requirements not read", freshness.CandidateRelease{Engines: map[string]string{}, DependencyReason: "release_dependencies_unknown"}, false},
-		{"a requirement not read", freshness.CandidateRelease{Engines: map[string]string{}, DependencyReason: "dependency_selector_unknown"}, false},
-		{"a platform not known", freshness.CandidateRelease{Engines: map[string]string{}, DependencyReason: "platform_selector_unknown"}, false},
-		{"another requirement not read", freshness.CandidateRelease{Engines: stated, DependencyReason: "dependency_selector_unknown"}, true},
-	} {
+	const key = "composer/repo.packagist.org/zz/kind"
+	for reason, read := range map[string]bool{"": true, "platform_selector_unknown": false} {
 		snapshot := freshness.CandidateSnapshot{Registries: map[string]freshness.CandidatePackage{
-			"composer/repo.packagist.org/zz/kind": {Releases: map[string]freshness.CandidateRelease{"1.3.0": tc.release}}}}
-		if got := candidateFacts(snapshot)["composer/repo.packagist.org/zz/kind"].Releases["1.3.0"].Engines; (got != nil) != tc.read || len(got) != len(tc.release.Engines) {
-			t.Errorf("%s: the digest gets %#v", tc.name, got)
+			key: {Releases: map[string]freshness.CandidateRelease{"1.3.0": {Engines: map[string]string{}, DependencyReason: reason}}}}}
+		if got := candidateFacts(snapshot)[key].Releases["1.3.0"].Engines; (got != nil) != read {
+			t.Errorf("%q: the digest gets %#v", reason, got)
 		}
 		s := &candidateEvidence{snapshot: snapshot}
-		if got, held := s.savedNeed(facts.Node{Ecosystem: "composer", Name: "zz/kind", Public: true}, "1.3.0"); !held || (got != nil) != tc.read {
-			t.Errorf("%s: the plan gets %#v, %t", tc.name, got, held)
+		if got, held := s.savedNeed("composer", "zz/kind", "1.3.0"); !held || (got != nil) != read {
+			t.Errorf("%q: the plan gets %#v, %t", reason, got, held)
 		}
 	}
 }
@@ -168,50 +133,218 @@ func TestSavedNeedAsksNoRegistry(t *testing.T) {
 		{live: live, ctx: t.Context()},
 		{reevaluate: true, snapshot: freshness.CandidateSnapshot{Packages: map[string]freshness.CandidatePackage{}}},
 	} {
-		for _, node := range []facts.Node{{Name: "zz-kind", Public: true}, {Ecosystem: "composer", Name: "zz/kind", Public: true}} {
-			if _, held := s.savedNeed(node, "1.3.0"); held || len(s.snapshot.Packages)+len(s.snapshot.Registries) > 0 {
-				t.Errorf("%s: held %t, saved %+v", node.Name, held, s.snapshot)
+		for ecosystem, name := range map[string]string{"npm": "zz-kind", "composer": "zz/kind"} {
+			if _, held := s.savedNeed(ecosystem, name, "1.3.0"); held || len(s.snapshot.Packages)+len(s.snapshot.Registries) > 0 {
+				t.Errorf("%s: held %t, saved %+v", name, held, s.snapshot)
 			}
 		}
 	}
 }
 
-// A run says that it used the saved inputs. Its replay gives the same bytes. Without the field the replay
-// answers as an older build did, so the saved plan does not match, and an unknown word is refused.
-func TestReleaseRequirementsReplay(t *testing.T) {
+// A run that asked the saved inputs replays to its own bytes. The plan of a build that did not ask them
+// differs, so its replay stops and says to run the audit again.
+func TestPlanWithoutSavedNeedsIsRefused(t *testing.T) {
 	out := queryTwoControllers(t)
-	run := filepath.Join(out, "raw", "run.json")
-	saved := get(t, run)
-	const field = `"release_requirements": "saved_inputs"`
-	if bytes.Count(saved, []byte(field)) != 1 {
-		t.Fatalf("run.json does not say where the needs are from")
-	}
-	replay := filepath.Join(t.TempDir(), "replay")
-	replayExact(t, testEnv(), out, replay)
-	var before, after manifest
-	if json.Unmarshal(saved, &before) != nil || json.Unmarshal(get(t, filepath.Join(replay, "raw", "run.json")), &after) != nil ||
-		!slices.EqualFunc(before.Projects, after.Projects, func(a, b projectRun) bool { return a.ReleaseRequirements == b.ReleaseRequirements }) {
-		t.Errorf("the replay says %+v", after.Projects)
-	}
-	for text, message := range map[string]string{
-		`"release_requirements": ""`:         "does not match the audit inputs",
-		`"release_requirements": "registry"`: "invalid run manifest",
-	} {
-		put(t, run, bytes.Replace(saved, []byte(field), []byte(text), 1))
-		if got := invoke(testEnv(), "ingest", "--raw", out, "--out", filepath.Join(t.TempDir(), "again")); got.code == 0 || !strings.Contains(got.stderr, message) {
-			t.Errorf("%s: exit %d, %s", text, got.code, got.stderr)
-		}
-	}
-	// A run without remediation facts has no saved inputs that could have answered.
-	var none manifest
-	if err := json.Unmarshal(get(t, filepath.Join(queryWorkspace(t), "raw", "run.json")), &none); err != nil || none.CandidateInputs != nil {
-		t.Fatalf("%v, inputs %+v", err, none.CandidateInputs)
-	}
-	if err := (bundle{Manifest: none}).validateManifest(); err != nil {
+	replayExact(t, testEnv(), out, filepath.Join(t.TempDir(), "replay"))
+	companion := get(t, filepath.Join(out, companionName))
+	var older map[string]any
+	if err := json.Unmarshal(companion, &older); err != nil {
 		t.Fatal(err)
 	}
-	none.Projects[0].ReleaseRequirements = needsFromSavedInputs
-	if (bundle{Manifest: none}).validateManifest() == nil {
-		t.Error("a run without saved inputs says that they answered")
+	linked := 0
+	for _, a := range older["candidates"].([]any)[0].(map[string]any)["plan"].(map[string]any)["actions"].([]any) {
+		if action := a.(map[string]any); action["action"] != "runtime-upgrade" && action["prerequisite"] == nil {
+			action["basis"], action["prerequisite"], action["prerequisite_reason"] = "runtime", "runtime-upgrade", "release_requirement_unknown"
+			linked++
+		}
+	}
+	if linked == 0 {
+		t.Fatal("no action of the plan is independent")
+	}
+	data, err := json.Marshal(older)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The findings name the digest of the plan, and the manifest those of both.
+	run, found := filepath.Join(out, "raw", "run.json"), filepath.Join(out, "findings.json")
+	findings := get(t, found)
+	changed := bytes.ReplaceAll(findings, []byte(digest(companion)), []byte(digest(data)))
+	manifest := bytes.ReplaceAll(get(t, run), []byte(digest(companion)), []byte(digest(data)))
+	put(t, filepath.Join(out, companionName), data)
+	put(t, found, changed)
+	put(t, run, bytes.ReplaceAll(manifest, []byte(digest(findings)), []byte(digest(changed))))
+	got := invoke(testEnv(), "ingest", "--raw", out, "--out", filepath.Join(t.TempDir(), "again"))
+	if got.code == 0 || !strings.Contains(got.stderr, "remediation evidence does not match the audit inputs"+otherBuildHelp) {
+		t.Errorf("exit %d, %s", got.code, got.stderr)
+	}
+}
+
+// aliasTarget writes a project whose zq-wrap is an alias of zq-real, which has an advisory. The unrelated
+// package zq-wrap is installed below zq-host.
+func aliasTarget(t *testing.T, dir string) {
+	t.Helper()
+	declared := map[string]string{"zq-wrap": "npm:zq-real@1.0.0", "zq-host": "^1.0.0"}
+	engines := map[string]string{"node": "18.0.0"}
+	entry := func(name string, deps map[string]string) map[string]any {
+		return map[string]any{"name": name, "version": "1.0.0", "dependencies": deps, "resolved": "https://registry.npmjs.org/" + name + "/-/" + name + "-1.0.0.tgz"}
+	}
+	vulnerabilities := map[string]any{}
+	for name, location := range map[string]string{"zq-real": "node_modules/zq-wrap", "zq-leaf": "node_modules/zq-leaf"} {
+		vulnerabilities[name] = map[string]any{"name": name, "isDirect": name == "zq-real", "severity": "high", "range": "<1.1.0",
+			"nodes": []string{location}, "fixAvailable": true, "via": []any{map[string]any{"source": 300 + len(vulnerabilities), "name": name,
+				"title": "Fixture advisory " + name, "url": "https://github.com/advisories/GHSA-zq00-0000-" + strings.Replace(name, "zq-", "", 1), "severity": "high", "range": "<1.1.0"}}}
+	}
+	for file, content := range map[string]any{
+		"package.json": map[string]any{"name": "zq-aliased", "version": "1.0.0", "dependencies": declared, "engines": engines},
+		"package-lock.json": map[string]any{"name": "zq-aliased", "version": "1.0.0", "lockfileVersion": 3, "packages": map[string]any{
+			"":                     map[string]any{"name": "zq-aliased", "version": "1.0.0", "dependencies": declared, "engines": engines},
+			"node_modules/zq-wrap": entry("zq-real", nil),
+			"node_modules/zq-leaf": entry("zq-leaf", nil),
+			"node_modules/zq-host": entry("zq-host", map[string]string{"zq-wrap": "^1.0.0"}),
+			"node_modules/zq-host/node_modules/zq-wrap": entry("zq-wrap", map[string]string{"zq-leaf": "1.0.0"}),
+		}},
+		"all.json": map[string]any{"auditReportVersion": 2, "vulnerabilities": vulnerabilities,
+			"metadata": map[string]any{"vulnerabilities": map[string]int{"high": len(vulnerabilities), "total": len(vulnerabilities)}}},
+	} {
+		data, err := json.Marshal(content)
+		if err != nil {
+			t.Fatal(err)
+		}
+		put(t, filepath.Join(dir, file), data)
+	}
+	put(t, filepath.Join(dir, "prod.json"), get(t, filepath.Join(dir, "all.json")))
+}
+
+// aliasRegistry answers for the packages of aliasTarget, and else as queryRegistry does. Only zq-real 1.1.0
+// needs a newer Node.js. Each release of zq-wrap and zq-leaf asks for nothing.
+func aliasRegistry(req *http.Request) (*http.Response, error) {
+	name := strings.TrimPrefix(req.URL.Path, "/")
+	if !slices.Contains([]string{"zq-real", "zq-wrap", "zq-leaf", "zq-host"}, name) {
+		return queryRegistry(req)
+	}
+	releases := map[string]any{}
+	for _, version := range []string{"1.0.0", "1.1.0"} {
+		release := map[string]any{"name": name, "version": version, "dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz"}}
+		switch {
+		case name == "zq-real" && version == "1.1.0":
+			release["engines"] = map[string]string{"node": ">=24"}
+		case name == "zq-wrap":
+			release["dependencies"] = map[string]string{"zq-leaf": map[string]string{"1.0.0": "1.0.0", "1.1.0": "^1.1.0"}[version]}
+		case name == "zq-host":
+			release["dependencies"] = map[string]string{"zq-wrap": "^1.0.0"}
+		}
+		releases[version] = release
+	}
+	data, _ := json.Marshal(map[string]any{"name": name, "versions": releases})
+	return releaseReply(data)
+}
+
+func aliasRun(t *testing.T, target string) (out string, env Env) {
+	t.Helper()
+	env = testEnv()
+	env.advisoryTransport, env.packageTransport = adviceTransport(noAdvisoryLookup), adviceTransport(aliasRegistry)
+	out = filepath.Join(t.TempDir(), "out")
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0", "--no-cache")
+	return out, env
+}
+
+// The need of an alias is that of the package it installs, not of the package that has its name.
+func TestAliasNeedInARun(t *testing.T) {
+	fakeTools(t, "npm")
+	target := filepath.Join(t.TempDir(), "target")
+	aliasTarget(t, target)
+	out, _ := aliasRun(t, target)
+	seen := map[string]string{}
+	for line := range strings.Lines(string(get(t, filepath.Join(out, dependenciesName)))) {
+		var record struct {
+			ID     string
+			Target *struct {
+				Status string `json:"runtime_status"`
+			}
+			Package *struct {
+				Releases []struct {
+					Status string `json:"runtime_status"`
+				}
+			}
+		}
+		if err := json.Unmarshal([]byte(line), &record); err != nil {
+			t.Fatal(err)
+		}
+		if record.Target != nil {
+			seen[record.ID] = record.Target.Status
+		} else if record.Package != nil && len(record.Package.Releases) == 1 {
+			seen[record.ID] = record.Package.Releases[0].Status
+		}
+	}
+	if seen["dep:package.json:zq-wrap"] != "needs_recommended" || seen["pkg:.:parent:zq-wrap"] != "met_by_current" {
+		t.Errorf("the needs are %v", seen)
+	}
+}
+
+// Each project of a run asks for its own registry answers, and the run replays to its own bytes. Enriching
+// without remediation facts drops those answers. The run then stays readable, and a later assessment asks again.
+func TestSavedNeedsOfTwoProjects(t *testing.T) {
+	single := filepath.Join(filepath.Dir(queryTwoControllers(t)), "target")
+	target := filepath.Join(t.TempDir(), "target")
+	aliasTarget(t, filepath.Join(target, "a"))
+	for _, file := range []string{"package.json", "package-lock.json", "index.js", "all.json", "prod.json"} {
+		put(t, filepath.Join(target, "b", file), get(t, filepath.Join(single, file)))
+	}
+	out, env := aliasRun(t, target)
+	// links gives the independent and the linked package actions of each project.
+	links := func() (counts [][2]int) {
+		var companion struct{ Candidates []facts.ProjectCandidates }
+		if err := json.Unmarshal(get(t, filepath.Join(out, companionName)), &companion); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range companion.Candidates {
+			var count [2]int
+			for _, a := range c.Plan.Actions {
+				switch {
+				case a.Action == "runtime-upgrade":
+				case a.Prerequisite == "":
+					count[0]++
+				default:
+					count[1]++
+				}
+			}
+			counts = append(counts, count)
+		}
+		return counts
+	}
+	readable := func(inputs bool) {
+		t.Helper()
+		if m := runManifest(t, out); (m.CandidateInputs != nil) != inputs {
+			t.Errorf("the saved inputs are %+v", m.CandidateInputs)
+		}
+		if got := invoke(testEnv(), "query", "validate", "--bundle", out); got.code != 0 {
+			t.Errorf("validate: exit %d, %s%s", got.code, got.stdout, got.stderr)
+		}
+		replay := filepath.Join(t.TempDir(), "replay")
+		expect(t, 0, testEnv(), "ingest", "--raw", out, "--out", replay)
+		if !bytes.Equal(get(t, filepath.Join(replay, companionName)), get(t, filepath.Join(out, companionName))) {
+			t.Error("the replay gives another " + companionName)
+		}
+		if len(get(t, filepath.Join(out, "remediation-plan.json"))) == 0 {
+			t.Error("the run has no plan")
+		}
+	}
+	readable(true)
+	want := links()
+	if len(want) != 2 || want[0][1] != 1 || want[1][0] == 0 || want[1][1] != 0 {
+		t.Errorf("independent and linked actions: %v", want)
+	}
+	env.packageTransport = failingTransport(t)
+	for range 2 {
+		if got := invoke(env, "enrich", "--out", out, "--offline"); got.code != 0 || strings.Contains(got.stderr, "not written") {
+			t.Fatalf("enrich: exit %d, %s", got.code, got.stderr)
+		}
+		readable(false)
+	}
+	env.packageTransport = adviceTransport(aliasRegistry)
+	expect(t, 0, env, "enrich", "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0", "--no-cache")
+	readable(true)
+	if got := links(); !slices.Equal(got, want) {
+		t.Errorf("assessed again: %v, before %v", got, want)
 	}
 }

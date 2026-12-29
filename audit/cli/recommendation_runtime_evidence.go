@@ -356,9 +356,6 @@ func evidenceNeeds(candidates *facts.ProjectCandidates) map[packageRelease]map[s
 	return needs
 }
 
-// needsFromSavedInputs is the one value of a project's release_requirements in raw/run.json.
-const needsFromSavedInputs = "saved_inputs"
-
 // releaseNeed is what the saved candidate inputs say that a release needs of the runtime: empty when it
 // asks for nothing, nil when its need was not read.
 type releaseNeed struct {
@@ -367,30 +364,21 @@ type releaseNeed struct {
 }
 
 // savedNeeds asks the saved candidate inputs about each release of the plan whose evidence states no
-// need, and gives the answers that differ from the evidence. The project records that there is one. A
-// replay asks only when the run recorded that, so the plan of an older run stays as it was.
-func (b bundle) savedNeeds(index int, ecosystem string, candidates *facts.ProjectCandidates) []releaseNeed {
-	project := &b.Manifest.Projects[index]
-	if s := b.candidates; s == nil || s.live == nil && !s.reevaluate && project.ReleaseRequirements == "" {
-		return nil
-	}
-	project.ReleaseRequirements = ""
-	if runtimeMove(candidates.Runtime) == "" || candidates.Plan == nil || prerequisiteMatch[candidates.Runtime.Runtime] == nil {
+// need. The evidence looks the same for a release that asks for nothing and for one whose need was not read.
+func (b bundle) savedNeeds(ecosystem string, candidates *facts.ProjectCandidates) []releaseNeed {
+	if b.candidates == nil {
 		return nil
 	}
 	evidence := evidenceNeeds(candidates)
 	var out []releaseNeed
 	for _, action := range candidates.Plan.Actions {
 		release := packageRelease{action.Package, action.Target}
-		stated, found := evidence[release]
-		if action.Target == "" || len(stated) > 0 {
+		if action.Target == "" || len(evidence[release]) > 0 {
 			continue
 		}
-		node := facts.Node{Ecosystem: cmp.Or(model.EcosystemOf(ecosystem).GraphName, ecosystem), Name: release.name, Public: true}
-		engines, held := b.candidates.savedNeed(node, release.version)
-		if held && (len(engines) > 0 || found != (engines != nil)) {
+		engines, held := b.candidates.savedNeed(cmp.Or(model.EcosystemOf(ecosystem).GraphName, ecosystem), release.name, release.version)
+		if held {
 			out = append(out, releaseNeed{release, engines})
-			project.ReleaseRequirements = needsFromSavedInputs
 		}
 	}
 	return out

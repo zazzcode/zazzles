@@ -207,8 +207,8 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
-// candidateFacts reduces the saved candidate inputs to what target facts and pointers read. An npm
-// package has its name as key, and one of another registry has its RegistryCandidateKey, as in the inputs.
+// candidateFacts reduces the saved candidate inputs to what target facts and pointers read, with
+// the keys of the inputs (freshness.CandidateKey).
 func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.PackageFacts {
 	out := map[string]depdigest.PackageFacts{}
 	for _, saved := range []map[string]freshness.CandidatePackage{snapshot.Packages, snapshot.Registries} {
@@ -222,8 +222,7 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 					no := false
 					deprecated = &no
 				}
-				need := readNeed(knownSelectors(release, "engines", release.Engines), release.Ineligible, release.EligibilityUnknown, release.DependencyReason)
-				pf.Releases[version] = depdigest.ReleaseFacts{Engines: need, Deprecated: deprecated, Published: release.Published}
+				pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.RuntimeNeed(), Deprecated: deprecated, Published: release.Published}
 			}
 			out[key] = pf
 		}

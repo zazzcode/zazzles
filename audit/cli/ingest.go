@@ -646,9 +646,6 @@ func (b bundle) validateManifest() error {
 		return invalid
 	}
 	for i, entry := range m.Projects {
-		if from := entry.ReleaseRequirements; from != "" && (from != needsFromSavedInputs || m.CandidateInputs == nil) {
-			return invalid
-		}
 		if !validDeclaration(i, entry, m) {
 			if problem := inventoryProblem(i, entry, m); problem != "" {
 				return fmt.Errorf("invalid run manifest: %s: %s", evidencePath(i, inventoryName), problem)

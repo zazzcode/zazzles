@@ -43,6 +43,25 @@ func RegistryCandidateKey(ecosystem, name string) string {
 	}
 }
 
+// CandidateKey is the key of a package in the candidate inputs: the name of an npm package, else its
+// RegistryCandidateKey. It is empty for a package that the client does not read.
+func CandidateKey(ecosystem, name string) string {
+	if model.NPMPackages(ecosystem) {
+		return name
+	}
+	return RegistryCandidateKey(ecosystem, name)
+}
+
+// Package returns the saved answer about a package, without a request.
+func (s CandidateSnapshot) Package(ecosystem, name string) (CandidatePackage, bool) {
+	packages := s.Registries
+	if model.NPMPackages(ecosystem) {
+		packages = s.Packages
+	}
+	pkg, ok := packages[CandidateKey(ecosystem, name)]
+	return pkg, ok
+}
+
 func splitRegistryKey(key string) (ecosystem, name string) {
 	parts := strings.SplitN(key, "/", 3)
 	if len(parts) == 3 && RegistryCandidateKey(parts[0], parts[2]) == key {
@@ -434,11 +453,62 @@ var registrySpec = regexp.MustCompile(`^[a-zA-Z0-9._+*~^<>=|!, -]+$`)
 
 func safeRegistrySpec(value string) bool { return len(value) <= 256 && registrySpec.MatchString(value) }
 
+// needEvidence says what a release's own requirement of the runtime is worth beside a reason.
+type needEvidence int
+
+const (
+	// needNotRead is the answer for a reason without an entry below.
+	needNotRead needEvidence = iota
+	// needWhenStated: a requirement that is there was read, and one that is missing can have been left out.
+	needWhenStated
+	// needRead: the requirement was read, also when there is none.
+	needRead
+)
+
+var (
+	ineligibleReasons  = []string{"artifact_unavailable", "release_yanked"}
+	eligibilityReasons = []string{"artifact_status_unknown", "artifact_identity_unknown", "artifact_runtime_ambiguous",
+		"artifact_runtime_unknown", "artifact_target_unknown", "release_identity_unverified"}
+	// dependencyReasons holds every reason why the dependencies of a release are not known.
+	dependencyReasons = map[string]needEvidence{
+		"": needRead,
+		// The requirement is read from the files of the release, before its dependencies.
+		"artifact_dependencies_ambiguous": needRead,
+		"metadata_limit":                  needRead,
+		"metadata_unavailable":            needRead,
+		"metadata_timeout":                needRead,
+		"release_identity_unverified":     needNotRead,
+		// The requirement stands among the dependencies.
+		"release_dependencies_unknown":      needWhenStated,
+		"dependency_selector_unknown":       needWhenStated,
+		"platform_selector_unknown":         needWhenStated,
+		"virtual_or_conflicting_dependency": needWhenStated,
+	}
+	// runtimeSelectors are the names under which the registries with reasons keep that requirement.
+	runtimeSelectors = []string{"php", "python_full_version"}
+)
+
+// RuntimeNeed returns what a release needs of the runtime: empty when it asks for nothing, nil when its need
+// was not read. A registry's answer that Audit could not use has an empty list too.
+func (r CandidateRelease) RuntimeNeed() map[string]string {
+	if r.Ineligible != "" || r.EligibilityUnknown != "" {
+		return nil
+	}
+	stated := slices.ContainsFunc(runtimeSelectors, func(name string) bool { return r.Engines[name] != "" })
+	if evidence := dependencyReasons[r.DependencyReason]; evidence == needNotRead || evidence == needWhenStated && !stated {
+		return nil
+	}
+	if r.Engines == nil && r.Omitted("engines") {
+		return map[string]string{}
+	}
+	return r.Engines
+}
+
 func validRegistryRelease(ecosystem, version string, release CandidateRelease) bool {
-	if release.Integrity != "" || release.Tarball != "" || len(release.OmittedFields) != 0 ||
-		!slices.Contains([]string{"", "artifact_unavailable", "release_yanked"}, release.Ineligible) ||
-		!slices.Contains([]string{"", "artifact_status_unknown", "artifact_identity_unknown", "artifact_runtime_ambiguous", "artifact_runtime_unknown", "artifact_target_unknown", "release_identity_unverified"}, release.EligibilityUnknown) ||
-		!slices.Contains([]string{"", "artifact_dependencies_ambiguous", "metadata_limit", "metadata_unavailable", "metadata_timeout", "release_identity_unverified", "release_dependencies_unknown", "dependency_selector_unknown", "platform_selector_unknown", "virtual_or_conflicting_dependency"}, release.DependencyReason) {
+	_, known := dependencyReasons[release.DependencyReason]
+	if release.Integrity != "" || release.Tarball != "" || len(release.OmittedFields) != 0 || !known ||
+		release.Ineligible != "" && !slices.Contains(ineligibleReasons, release.Ineligible) ||
+		release.EligibilityUnknown != "" && !slices.Contains(eligibilityReasons, release.EligibilityUnknown) {
 		return false
 	}
 	if ecosystem == "python" {

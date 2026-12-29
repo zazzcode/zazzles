@@ -372,7 +372,7 @@ text just before the slice starts. "Rows" are those of the
 | 10 | `10-plan-pull-request.md` | The owner needs one place in the morning | The text of the plan's pull request from the same records; how a new run updates it | 08, 09; the decisions that [block it](#the-list) | — | Two runs, one pull request, no lost commit of the owner |
 | 11 | `11-failed-target.md` | A target that failed would be planned again | A list of failed targets as an input of a run, at most two tries for a value | 07 | 20 | A replay with the list gives equal bytes and never the failed target |
 | 12 | `12-unattended-rounds.md` | Parts that work alone can fail together | Rounds with nobody attending, and the guides walked through | All above | 18, 19 in a run | Each sample ends with a plan, its drafts, nothing merged, and a page that agrees with them |
-| 13 | [`13-python-version-set.md`](13-python-version-set.md) | A Python project with a flat `requirements.txt` gets no ordered plan | One set of versions that fit together, as one planned pull request. In two slices: the data, then plan and page. Not built now (owner, 2026-12-29) | 03d-1, 03f-1; the owner's decisions in the file | — | Each of the three Python samples gets a set, or the page says why not |
+| 13 | [`13-python-version-set.md`](13-python-version-set.md) | A Python project with a flat `requirements.txt` gets no ordered plan | One set of versions that fit together, as one planned pull request. In two slices: the data, then plan and page. Built right after 03f-4 (owner, 2026-12-29) | 03d-1, 03f-1; the owner's decisions in the file | — | Each of the three Python samples gets a set, or the page says why not |
 | Docs | No contract file of its own; [the task is below](#user-guide-and-workflow-documentation) | Nobody can use a plan whose way from audit to merge is not written down (owner, 2026-12-29) | The user guide of the plan and the workflow from audit to merge | 04, and the page in the form of its [standard](../../../standards/remediation-plan-page.md) | — | A reader who knows only the guides takes one sample from audit to a decision on each pull request |
 
 ### What changed against the outline
@@ -423,7 +423,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03c-3 | `planner-shared-runtime` | 03f-5 | about 14 | 03c-1, 03f-1 | One runtime pull request for two directories | Checkpoint 2 |
 | 03d-1 | `planner-audit-data-record` | the branch before it | 37, 11 fixtures, 1 mirror | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
-| 03f-0 to 03f-5 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 28 | 03d-2; for the page 03c; the owner's go | Old runs replay to the same bytes | Checkpoint 2 |
+| 03f-0 to 03f-5 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 28 | 03d-2; for the page 03c; the owner's go | A new run replays to its own bytes. An old run that differs is refused with a clear message | Checkpoint 2 |
 | 03e | `planner-audit-run-identity` | the branch before it | 41, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
 | 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
 | 05a | `planner-05a-report-html` | `stage` | 25 | 04, tests approved, the decisions that [block it](#the-list) | No plan section in `report.html` | The report links the page; `digest.md` still has rows |
@@ -506,11 +506,12 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.
 
 **The order of building** (owner, 2026-12-29: "prioritized the audit data bundle since the rememdation plan builds on that"). First what
-the bundle saves: 03e, 03d-1, 03f-0, 03f-1, 03f-4. Then the plan and its page: 03c-1, 03f-2, 03f-5, 03c-3. Last 03f-3.
+the bundle saves: 03e, 03d-1, 03f-0, 03f-1, 03f-4. Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
+two runtime slices"). Then the plan and its page: 03c-1, 03f-2, 03f-5, 03c-3. Last 03f-3.
 
 **What stays open for Python.** A flat `requirements.txt` does not say which package brought in which. Fact 3 says what must move
 together; it does not give the order or the parent. The specification decides whether that is enough for an ordered plan. It is not.
-[Specification 13](13-python-version-set.md) finds one set of versions that fit together. It comes near the end of the series.
+[Specification 13](13-python-version-set.md) finds one set of versions that fit together. It comes right after 03f-4.
 
 ### The page after the work
 

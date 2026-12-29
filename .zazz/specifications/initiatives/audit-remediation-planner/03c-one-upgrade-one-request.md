@@ -323,7 +323,7 @@ Run: `internal`, `audit/internal`, `audit/cli`, `agent` and `tools`. `audit/cli`
 | 03c-1 | `planner-one-upgrade` | The last slice before it in [the order](implementation-plan.md), 03f-4 | 45, about 22 fixtures, 1 mirror | The owner's word on the table, then the mockups approved | Each major upgrade is alone, unless a fact links it. Each box has one of two labels |
 | 03c-3 | `planner-shared-runtime` | 03f-5 | 14, 2 fixtures, 1 mirror | `stated_by` of 03f-1 | One runtime request for two directories |
 
-**Build order:** 03e, 03d-1, 03f-0, 03f-1, 03f-4, then 03c-1 with 03c-2 in one pull request, 03f-2, 03f-5, and last 03c-3. The names 03c-1 and 03c-2 were the planner and the labels; [the table](#existing-tests-and-saved-outputs-that-change) says why they are one. The shared runtime keeps the number 03c-3.
+**Build order:** 03e, 03d-1, 03f-0, 03f-1, 03f-4, 13, then 03c-1 with 03c-2 in one pull request, 03f-2, 03f-5, and last 03c-3. The names 03c-1 and 03c-2 were the planner and the labels; [the table](#existing-tests-and-saved-outputs-that-change) says why they are one. The shared runtime keeps the number 03c-3.
 
 The numbers are estimates, not a count of a trial diff. 03c-1 is close to the warning of 50 in [PR slices](../../../standards/pr-slices.md) and under the limit of 75. If the trial diff is over 50, the documents become a slice of their own.
 

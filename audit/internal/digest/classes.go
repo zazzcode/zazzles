@@ -183,7 +183,7 @@ func (b *projectBuilder) codeChange(r *row, u *Usage) *CodeChange {
 	s := r.subject
 	if r.removed {
 		cc := &CodeChange{Hint: hintUnlikely, Reasons: []string{"removal"}}
-		if repo := b.repository(s.name); repo != "" {
+		if repo := b.repository(b.packageOf(s)); repo != "" {
 			cc.Pointers = pointers(repo)
 		}
 		return cc
@@ -203,7 +203,7 @@ func (b *projectBuilder) codeChange(r *row, u *Usage) *CodeChange {
 	default:
 		cc.Hint, cc.Reasons = hintUnlikely, []string{"within_line"}
 	}
-	if repo := b.repository(s.name); repo != "" {
+	if repo := b.repository(b.packageOf(s)); repo != "" {
 		cc.Pointers = pointers(repo)
 	}
 	return cc

@@ -3,6 +3,7 @@ package langpy
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -239,7 +240,8 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 	if spec.Shell {
 		b.facts.APIShellMode, b.facts.EffectiveShellMode = "enabled", "enabled"
 	}
-	positional := pyArgs(call)
+	// A comment between the arguments is a named child of the argument list, and no value.
+	positional := slices.DeleteFunc(pyArgs(call), func(n *sitter.Node) bool { return n.Kind() == "comment" })
 	for i := uint(0); call.ChildByFieldName("arguments") != nil && i < call.ChildByFieldName("arguments").NamedChildCount(); i++ {
 		c := call.ChildByFieldName("arguments").NamedChild(i)
 		if c.Kind() == "list_splat" || c.Kind() == "dictionary_splat" || c.Kind() == "parenthesized_expression" && strings.HasPrefix(pyText(m, c), "*") {
@@ -258,18 +260,21 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 	shellNode := pyKeywordIn(m, call, "shell")
 	executableNode := pyKeywordIn(m, call, "executable")
 	if spec.ShellAt > 0 {
-		// Popen accepts bufsize, executable, ..., shell positionally.
-		if len(positional) > spec.ExecutableAt && executableNode == nil {
-			executableNode = positional[spec.ExecutableAt]
+		// The call accepts bufsize, executable, ..., shell positionally. Where a value after a
+		// starred one stands is not known, so the options are read up to the first and no further.
+		placed := positional
+		if i := slices.IndexFunc(placed, func(n *sitter.Node) bool { return n.Kind() == "list_splat" }); i >= 0 {
+			placed = placed[:i+1]
 		}
-		if len(positional) > spec.ShellAt && shellNode == nil {
-			shellNode = positional[spec.ShellAt]
+		if len(placed) > spec.ExecutableAt && executableNode == nil {
+			executableNode = placed[spec.ExecutableAt]
 		}
-		if len(positional) > spec.ShellAt+1 {
-			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", positional[spec.ShellAt+1])
+		if len(placed) > spec.ShellAt && shellNode == nil {
+			shellNode = placed[spec.ShellAt]
 		}
-	} else if !spec.Shell && len(positional) > 1 && spec.Contract == analysispacks.PythonSubprocessID {
-		b.gap("command_options_unresolved", "unexpected positional process arguments", positional[1])
+		if len(placed) > spec.ShellAt+1 {
+			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", placed[spec.ShellAt+1])
+		}
 	}
 	b.context = append(b.context, m.evidence("execution_configuration", call))
 	if !spec.Shell {

@@ -73,7 +73,7 @@ of the choices and listed the safe choices first. The evidence was byte-identica
 
 - Do not add facts, paths or notes to a request to fix one route. Measure the whole set, both sides, every time.
 - A fact had helped once then: where it replaced a sentence that contradicted it. *Replaced by* [facts in a
-  request](facts-in-requests.md#every-attempt), which lists four kinds that were kept.
+  request](facts-in-requests.md#every-attempt), which lists the three kinds that are kept.
 - A library with its own contract and facts does not gain from a generic request. Generalize the record and the
   query-language notes; keep the evidence a specific contract computes.
 - Do not spend requests on voting or agreement for these records.

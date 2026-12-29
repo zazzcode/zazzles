@@ -1,11 +1,11 @@
 # Facts in a request: when they help
 
-**Finding.** A fact the scanner proved and added to a request as text usually moved unrelated answers too. Four kinds of fact
-were kept, each after a paid run of its own. So the default stays: keep facts in the saved record and out of the request
+**Finding.** A fact the scanner proved and added to a request as text usually moved unrelated answers too. Three kinds of fact
+are kept, each after a paid run of its own. A fourth was removed on 2026-12-28, because it was false for ordinary programs. So the default stays: keep facts in the saved record and out of the request
 ([the rule](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record)), and send one only under a specification that measures
 the whole set, both sides.
 
-2026-11-25 to 2026-12-15. This page collects results that stood on four pages. It does not include what must always be sent: the
+2026-11-25 to 2026-12-28. This page collects results that stood on four pages. It does not include what must always be sent: the
 call, the binding, the request values and the source ([the rule](../../standards/decision-model-requests.md#send-everything-the-answer-depends-on)).
 
 ## Every attempt

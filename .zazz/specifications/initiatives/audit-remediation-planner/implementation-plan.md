@@ -529,7 +529,12 @@ correct each fact that they change. This task writes what goes across them: the 
 | [Running a remediation](../../../../docs/agent/running-a-remediation.md) | Does not say how to work through the pull requests of a plan | How to review them in order, and which later ones to close with a closed one |
 | The indexes of `docs/`, Audit and the Agent, and the README | No link to the workflow with a plan | One link each |
 
-- The guides MUST describe only what is built. Links from the page to the real pull requests wait for slice 09.
+- **Independent or stacked** (owner, 2026-12-29: "make sure gets documented in "how it works" and user facing docs"). The pull
+  request of 03c MUST bring [How Audit works](../../../../docs/audit/how-it-works.md#the-dependency-remediation-plan) and the owner's
+  guide up to date: the two labels, why some must be stacked, how to merge a stack on GitHub with `gh-stack` and by hand on a host
+  without stacks, such as Azure DevOps, and what to do when one in the middle is closed.
+- The guides MUST describe only what is built. That the page links to the real pull requests is built in 09a; that the Agent
+  writes their record waits for slice 09.
 - Screenshots and examples come from a sample application, never from a private project.
 
 ## Tests and evidence

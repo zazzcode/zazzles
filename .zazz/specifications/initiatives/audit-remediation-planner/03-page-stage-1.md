@@ -121,11 +121,11 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 
 | Path | | Reason |
 |---|---|---|
-| `internal/planpage/page.go`, `view.go`, `words.go`, `page.html`, `page.css` | New | The page: `Write(w io.Writer, r remediationplan.Record) error` |
-| `internal/planpage/page_test.go`, `states_test.go`, `testdata/records/` | New | Section 7; one record for each sample |
+| `internal/planpage/page.go`, `view.go`, `words.go`, `groups.go`, `decide.go`, `picture.go`, `rows.go`, `warnings.go`, `stays.go`, `page.html`, `page.css` | New | The page: `Write(w io.Writer, r remediationplan.Record) error`. `groups.go` names the pull requests; `decide.go`, `picture.go`, `rows.go` and `warnings.go` are sections 1 to 4; `stays.go` is section 5 and the references |
+| `internal/planpage/page_test.go`, `states_test.go`, `values_test.go`, `words_test.go`, `made_test.go`, `testdata/records/` | New | Section 7; one record for each sample. `made_test.go` has the made-up plans |
 | `internal/remediationplan/beside.go`, `beside_test.go` | New | The types of [D-2](#d-2--what-the-record-gets-for-the-page) and their check |
 | `internal/remediationplan/recommend.go`, `recommend_test.go` | New | The rule of [D-6](#d-6--the-recommendation) |
-| `internal/remediationplan/record.go`, `check.go` | Modified | The optional fields; `algorithm` 2 |
+| `internal/remediationplan/record.go`, `check.go` | Modified | The optional fields; `algorithm` 2; `Record.Check`, which the page asks before it draws |
 | `internal/remediationplan/testdata/records/` | Modified | One number in each of five files, only if [OQ-3](#10-open-questions) allows it and does not avoid it |
 | `internal/remediationplan/testdata/`, 01's draft schema | Modified | The optional fields. 02's `TestPublishedPlanSchemaIsTheDraft` keeps it equal to the published schema ([OQ-3](#10-open-questions)) |
 | `audit/testdata/remediation-plan/expected/2/` | New | The record's bytes under algorithm 2, beside those of 1 ([02, D-4](02-record-in-the-bundle.md#what-guards-the-number)). No file of 02 changes |
@@ -329,7 +329,7 @@ notice" and `audit report` writes it new, and it is not a `plan_mismatch`
 ### D-3 — The page, section by section
 
 The header, the box and sections 6 and 7 stand once. Sections 1 to 5 stand in each project's part, under the heading
-"Project `dir` (ecosystem)" and the line "Every number in this part counts affected copies" (or "affected packages").
+"Project `dir` (ecosystem)" and the line "Every number in this part counts affected copies, where it names nothing else." (or "affected packages").
 With more than one project, a table under the box lists them: project, plan in words, affected, cleared. It has no sum.
 
 **Header.** "Zazzles · Dependency Audit · Remediation Plan"; the title is `identity.target` alone; then revision, "evidence
@@ -398,7 +398,7 @@ Then the sentence on what to decide, and the columns:
 
 - A column has a large number and the lines Steps, Leaves open, Costs, Risks. The number is the count of an end:
   "10 of 10 affected copies cleared when every planned pull request is merged, with the 2 forced versions". An end always
-  names the forced versions in it, because 01's count includes them.
+  names the forced versions in it, because 01's count includes them. With two ends it says "every planned pull request up to here".
 - **A part that was not evaluated has no large number.** It prints "Not worked out for this part alone", and under it
   "Audit credits these steps with 4 affected copies, in Audit's own order".
 - **"Derived"** is explained in the column: "These are the steps of Audit's plan that stay inside their line. Audit did
@@ -421,7 +421,7 @@ Then the sentence on what to decide, and the columns:
 **3 Each pull request:** a table with the columns of the accepted page: pull request, what it changes, what it clears,
 size, state.
 
-- One row for each unit, in the record's order. **The forced versions of one part share one row,** with a fold that lists
+- One row for each unit, in the record's order. **The forced versions of one part that stand on the same pull request share one row,** with a fold that lists
   each. The row says how many pull requests it stands for. This is always so, not above a number.
 - Names: "PR 1", "PR 2" on the common trunk; "A, 1 of 2" and "B, 1 of 2" in an option; "Beside" for a runtime on which
   nothing stands. Each names what it stands on.
@@ -488,6 +488,16 @@ The page prints the sentence, then "Where to look:" with the entry's `look`.
 | `command_covers_more` | The printed command changes more than this step. |
 | `count_not_worked_out` | Not worked out for this part alone. |
 
+Four values can be open without an entry of their own, or say more than their reason:
+
+| Value | Sentence | Where to look |
+|---|---|---|
+| An exploited entry with the state `not_known` | Whether it is cleared is not known: the saved lists do not say whether this version stays open. | `dependencies.jsonl`, the rows of the package |
+| `judged_on.is_today` is `not_known` | Worked out on *name line*. Whether that is the runtime that the project uses today is not known: no runtime of today is saved. | `remediation.json`, the runtime of the project |
+| `judged_on.line` is `null` | Worked out on *name*, on a line that is not known: Audit saved no version for it. | The same |
+| `release_age.state` is `not_known` | Whether Audit applied a minimum age is not known: nothing is saved about it. | `remediation.json`, the release age of the project |
+| An entry about `beside.stays_open` with `list_cut` | The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories. | The entry's `look` |
+
 | `no_plan.reason` | Sentence |
 |---|---|
 | `project_not_audited` | Audit did not audit this project. |
@@ -518,14 +528,14 @@ page: the page is then not written (D-1), and criterion 6 finds it before that.
 | S5 | A fork | F1, F2 | Two stacks side by side; "Merge only one stack"; the question of [section 1](#d-3--the-page-section-by-section): each value that both options write differently, with what each writes, and what each plan has that the other lacks; no sentence on what the Agent does but the two texts of D-3 | `TestStateFork` |
 | S6 | A migration alone | M2 | One column in violet; the runtime beside | `TestStateMigrationAlone` |
 | S7 | Two projects, two units | M1; `capital` | Each count with its unit; the table without a sum | `TestEveryNumberNamesItsUnit` |
-| S8 | Forced versions | `vuln-nextjs`, `juice-shop`, M1 | One row and one box for a part; how many; counted apart; beside the trunk | `TestForcedVersionsAreCountedApart` |
+| S8 | Forced versions | `vuln-nextjs`, `juice-shop`, M1 | One row and one box for those of a part that stand on the same pull request; how many; counted apart; beside the trunk | `TestForcedVersionsAreCountedApart` |
 | S9 | A runtime below what needs it, and one beside | `juice-shop` (`.` and `frontend`), F1, M2 | On the trunk with the waiting steps above it; or in the side column with "No step is known to need it" | `TestRuntimeStandsWhereTheRecordSays` |
 | S10 | A count that is not an evaluation | All with rows | "Audit credits …, in Audit's own order", or "Not worked out for this part alone"; never as cleared | `TestCreditIsNeverAResult` |
-| S11 | An empty project | A made-up record with `nothing_affected` and one with `project_not_audited` | Heading and one sentence | `TestStateNoPlan` |
+| S11 | An empty project | A made-up record with `nothing_affected` and one with `project_not_audited` | Heading, "No plan." and the reason with where to look; no section | `TestStateNoPlan` |
 | S12 | A very large plan | `capital` (74 steps); a made-up record with 400 steps, 200 of them forced | Every step is in the page once; steps are inside folds; the tree has one box for each trunk unit and one for each group | `TestLargePlanFoldsAndLosesNothing` |
 | S13 | One stack with a forced version that leaves its line | A made-up record; `vuln-yarn-berry` is one major version away from it | As S2: one column, one stack. The forced version is marked, on the common trunk, and a warning says that it crosses a line. The picture stands | `TestStateForcedLeavesItsLine` |
 | S14 | An evaluated Option A with a forced version of its own, below a migration | A made-up record; real ones come with 07 | Two columns, the first with its count and without "derived". The forced version stands beside the first place to stop, with "Only if you stop here. Leave it out if you go on to the major upgrade." The first column counts it, the second does not | `TestStateForcedOnlyInA` |
-| S15 | One project that could not be placed, beside one with a plan | A made-up record with `plan_not_placed`, once for each check | The reason, the check and where to look. The other project's part is complete. The table of projects says "no plan: see below" for the first | `TestStateNoPlan` |
+| S15 | One project that could not be placed, beside one with a plan | A made-up record with `plan_not_placed`, once for each check | The reason, the check and where to look. The other project's part is complete. The table of projects says "no plan: see below" for the first | `TestStateNotPlaced` |
 
 By [01's table of shapes and places](01-plan-record-and-order.md#the-shape-and-the-places-agree) there is no other
 combination. A record that breaks the table is refused by the page.
@@ -544,15 +554,20 @@ fits. It is a function and not a field, so that 10 can use it and no saved value
 | 1 | No ordered plan | "No recommendation: there is no plan." |
 | 2 | `one_stack` | "Merge the stack from the bottom, as far as its trials hold." |
 | 3 | `migration_on_top`, and Option B's ordinary steps are credited with at least one | "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade." |
-| 4 | The same with a credit of 0 | "Stop at the first place. Audit credits the major upgrade with nothing." |
-| 5 | `migration_alone` | As 3 or 4, for the major upgrade |
-| 6 | `fork`, with both ends evaluated and their severities known | The option that leaves fewer critical open; then fewer high; then fewer in all; else Option A, because it leaves no line. "Option B, if its trial holds. Option A if it does not." |
+| 4 | The same with a credit of 0 | "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing." |
+| 5 | `migration_alone` | "Merge the major upgrade, if its trial holds." With a credit of 0: "Do not merge the major upgrade. Audit credits it with nothing.", or the sentence of 4 when there is a first place to stop |
+| 6 | `fork`, with both ends evaluated and their severities known | The option that leaves fewer critical open; then fewer high; then fewer in all; else Option A, because it leaves no line. "Option B, if its trial holds. Option A if it does not.", or "Option A, if its trial holds." |
 | 7 | Anything else | "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out." |
 
 Under it stand the numbers that decided, and: "A fixed rule makes this sentence from the plan's numbers. It compares what
 clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know
 how much work a major upgrade is." Every sentence of 2 to 6 ends with "if its trial holds" or holds the same condition in its
 own words.
+
+**For rule 6 the sentence is another,** because an end includes its forced versions: "A fixed rule makes this sentence from the
+plan's numbers. It compares what stays open at the end of each plan, forced versions included. It does not count being on a
+newer version as a benefit, and it does not know how much work a major upgrade is." Rule 1 has no such sentence: there are no
+numbers.
 
 **Why the credit can decide rule 3 and no more:** it says that the major upgrade has something to clear after the steps below
 it, in Audit's order. It does not say how much is open at the first place, and the page does not say so either.
@@ -573,7 +588,7 @@ and violet, each with "Merge only one stack". Below 820 px everything is one col
 browsers print its colors, and leave out CSS backgrounds unless told otherwise.
 
 - A place without a severity row gets no bar but the sentence "After the first place to stop: not worked out for this part
-  alone." So a shipped ecosystem has two bars, a fork four or three.
+  alone." So a shipped ecosystem has two bars and a fork three: today and its two ends.
 - `role="img"` with an accessible name that holds each total. The table behind the fold has every number. A number stands
   in a bar only where it fits.
 - "Each copy counts once, by its highest severity today."
@@ -771,7 +786,7 @@ Tests are in `internal/planpage` unless a package is named.
 | 13 | 8 | Nine reasons, nine sentences, no picture and no rows | `TestStateNoPlan` |
 | 14 | 10 | Releases passed over are named; none; or nobody checked. The minimum and its source are named | `TestReleaseAgeHasThreeResults` |
 | 15 | 11 | One label, the planner's own text, no sum over projects | `TestFitIsNotAddedUp` |
-| 16 | 12, 13 | "Not known at this stage" on every page; "Not checked" on a fork only | `TestStageOneSaysWhatIsNotKnown` |
+| 16 | 12, 13 | "Not known at this stage" for every project with an ordered plan; "Not checked" on a fork only | `TestStageOneSaysWhatIsNotKnown` |
 | 17 | 14 | The two lists are the planner's sentences, unchanged | `TestChecksAreThePlannersWords` |
 | 18 | 16 | A public package gets its registry's address, another gets none; an ecosystem with an empty cell gets none; a scoped name and a version with `v` are right | `TestReleaseAddressIsData` (`plansteps`) |
 | 19 | — | The sums of D-2 hold. With a count raised by one, that project keeps its plan, has no `beside` and says `beside_not_balanced`; the other project keeps its own. **An exploited package that no step names, and one in a project without an order, keep their `beside`,** and the page shows the warning for both | `TestBesideAddsUp`, `TestExploitedNeedsNoStep` (`internal/remediationplan`); `TestStateNoPlan` |
@@ -787,7 +802,7 @@ Tests are in `internal/planpage` unless a package is named.
 ## 7. Test strategy
 
 **Data.** The hand records of 01, drawn as they are: they have no `beside`, so they also show "Not in this record".
-`page_test.go` adds values to a copy of F1 for the four bars. `testdata/records/` has one record for each sample of 01,
+`made_test.go` adds values to a copy of F1 for the three bars. `testdata/records/` has one record for each sample of 01,
 written by `AUDIT_PLAN_BUNDLES="$DIR" go test ./audit/internal/plansteps -run TestSampleRecords -update` from the bundles
 that 01 made. A person compares each first record with its `digest.md`.
 
@@ -998,8 +1013,30 @@ sentence above differs from a row below, the row holds.** The sections above wer
 | C-6 | **A fork names its question in plain words.** For each entry of `written_by_both`: the value, its file, what Option A writes and what Option B writes, and for an entry with `forces` that it is a forced version and not a declaration. Then what each plan has that the other lacks: the number of its own steps and their names in a fold. A fork without such an entry has the second part only | D-3, section 1; state S5 | The owner's example: the only big question was the line of the framework and of the runtime, and the rest were simple version changes |
 | C-7 | **The words on the page are "major upgrade"** wherever this page's sentences say "migration". The record's values `migration_on_top`, `migration_alone` and `migration` stay. The guide says once that the Agent's cards call a major upgrade a migration | D-3 to D-6, the guide | The owner's word for it, and that of the merged use cases page |
 | C-8 | **The picture stands for a simple sequence too.** D-7 already draws the tree for every ordered plan; the tests of S2, S3 and S13 now assert it, and the rendered look judges it | D-5, D-7, criterion 8 | The owner: "and still want the flow diagram for a simple sequence" |
-| C-9 | **The recommendation says what it is about.** D-6 keeps its seven rows. The sentence under the box becomes: "A fixed rule makes this sentence from the plan's numbers. It compares what clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know how much work a major upgrade is." | D-6 | Row 6 and [decision 4](use-cases-and-objectives.md#decisions-for-the-owner), which is the owner's: being more current is a benefit that this rule does not see, and the page must not hide that |
+| C-9 | **The recommendation says what it is about.** D-6 keeps its seven rows. The sentence under the box becomes: "A fixed rule makes this sentence from the plan's numbers. It compares what clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know how much work a major upgrade is." For rule 6 it is the sentence of B-1 below | D-6 | Row 6 and [decision 4](use-cases-and-objectives.md#decisions-for-the-owner), which is the owner's: being more current is a benefit that this rule does not see, and the page must not hide that |
 | C-10 | **The place of the links to the pull requests is named.** At stage 1 no pull request exists, and the page says so. The column "State" of section 3 is where slice 09 puts each pull request's link and state, and the box is where slice 10 puts the link to the plan's own pull request | D-10 | Objective 7 and row 10: the owner steps through the pull requests from the page. No link is drawn in this slice |
 
 Not changed: the invariants, the fields of D-2, the states of D-5 except S5's question, the order of the sections, the
 scope and the checkpoint text. Invariant 5 now names the sentence beside each of the two marks that ask for a word.
+
+**2026-12-29, the build of the page** (B-1 to B-4 decided by the lead, model: Claude Fable 5.2; the others are the smallest
+corrections of the builder, model: Opus, where a sentence could not be built as written). The sections above say it already.
+
+| # | Section | Change | Reason |
+|---:|---|---|---|
+| B-1 | D-6, C-9 | Rule 6 has its own sentence, which says that forced versions are included | A fork compares what is open at each end, and an end includes its forced versions |
+| B-2 | D-4 | Sentences for an exploited entry, `judged_on` and `release_age` that are not known, and for a cut list of what stays open | They had none |
+| B-3 | D-9 | An address is a link only when it is `https`, with a host and without a user name. Any other prints the ID or the name. No Python or PHP release has an address in today's records | Criterion 4; D-9 asks for a saved copy that says `public` |
+| B-4 | D-5 | `Write` refuses a record that `Record.Check` refuses, and writes nothing then. `Check` takes a record apart, builds it again with `Build` and compares, and asks `WithBeside` about the values beside the plan. It does not ask for the number of the algorithm, which `Decode` does | One rule for what holds, in the package that owns it |
+| B-5 | D-3 | "Every number in this part counts affected copies, where it names nothing else." | Steps, files and pull requests are counted too, each with its noun |
+| B-6 | D-3 | "up to here" in the count of an end when there are two ends | "Every planned pull request" was false for Option A |
+| B-7 | D-3, S8 | Forced versions share a row and a box when they are of one part and stand on the same pull request | One row for two parents would give a false parent and false marks. In every sample it is one row for a part |
+| B-8 | D-3 | An inherited mark `migration` adds "The mark comes from the major upgrade that it stands on." | A runtime or a forced version has no step that is the major upgrade |
+| B-9 | D-3 | When no ordinary step of Option B is known to leave its line: "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests." | "At least one step leaves its version line" would say more than the record |
+| B-10 | D-3, section 4 | "N packages move across a version line as part of a step", each with the step | "By another step" was false for a package that comes with its own upgrade |
+| B-11 | D-3, section 4 | A project without a plan has only the labels Runtime, Limits, and Known to be exploited, each when it has something to say. A list of exploited advisories that was not read counts as something | The others speak of a plan; no empty section (S4) |
+| B-12 | D-5, S11 | An empty project also has the line "No plan." | C-5 |
+| B-13 | D-6 | Rules 4, 5 and 6 have their words for each result. Rule 1 has no sentence on the fixed rule | D-6 asks for the trial in each sentence; "as 3 or 4" was no sentence |
+| B-14 | D-7 | A fork has three bars | An end is Option A or Option B, so a fourth place never has a row |
+| B-15 | Criterion 16 | For every project with an ordered plan | S4 and S11 leave the label out |
+| B-16 | D-3, section 3; C-10 | Above the table: "All are planned. No pull request exists yet, so the column "State" has no link." The box is as D-3 has it | The place is named, and nothing is announced |

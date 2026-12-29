@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"reflect"
@@ -435,4 +436,79 @@ func missingList(value any) string {
 		return ""
 	}
 	return walk(reflect.ValueOf(value), "")
+}
+
+// Check refuses a record that Build did not make: it takes every plan apart into its facts and steps,
+// builds it again and compares. What stands beside a plan is asked the questions of WithBeside. The
+// number of the algorithm is asked by Decode.
+func (r Record) Check() error {
+	if r.Schema != Schema {
+		return errors.New("the record has another schema than " + Schema)
+	}
+	if r.Run != nil {
+		if problem := r.Run.problem(); problem != "" {
+			return fmt.Errorf("run: %s", problem)
+		}
+	}
+	in := Input{Identity: r.Identity}
+	for _, p := range r.Projects {
+		in.Projects = append(in.Projects, p.input())
+	}
+	again, err := Build(in)
+	if err != nil {
+		return err
+	}
+	for i, p := range r.Projects {
+		if err := p.checkAgainst(again.Projects[i]); err != nil {
+			return fmt.Errorf("project %s: %w", p.Dir, err)
+		}
+	}
+	return nil
+}
+
+func (p Project) checkAgainst(again Project) error {
+	if p.Beside != nil {
+		if beside := p.WithBeside(*p.Beside); beside.Beside == nil {
+			return errors.New(beside.Open[len(beside.Open)-1].Look)
+		}
+	}
+	p.Beside = nil
+	saved, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	built, err := json.Marshal(again)
+	switch {
+	case err != nil:
+		return err
+	case bytes.Equal(saved, built):
+		return nil
+	case p.NoPlan == nil && again.NoPlan != nil:
+		return errors.New(again.NoPlan.Look)
+	}
+	return errors.New("its places, units or counts are not those that its steps give")
+}
+
+// input gives what Build made the project from: its facts and its steps, without places and units.
+func (p Project) input() ProjectInput {
+	in := ProjectInput{Dir: p.Dir, Ecosystem: p.Ecosystem, Source: p.Source, VersionsStateLines: p.VersionsStateLines,
+		NoPlan: p.NoPlan, Affected: p.Affected, Runtimes: p.Runtimes, Open: p.Open}
+	var a PlanInput
+	for _, s := range p.Steps {
+		place := s.Place
+		s.Place = ""
+		if place != PlaceOptionA {
+			in.Plan.Steps = append(in.Plan.Steps, s)
+		}
+		if place != PlaceOptionB {
+			a.Steps = append(a.Steps, s)
+		}
+	}
+	if len(p.Ends) > 0 {
+		in.Plan.Cleared = p.Ends[len(p.Ends)-1].Cleared
+		if p.OptionA == OptionAEvaluated {
+			a.Cleared, in.OptionA = p.Ends[0].Cleared, &a
+		}
+	}
+	return in
 }

@@ -224,7 +224,11 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	binding := []analysis.Evidence{f.module.evidence("sink_binding", fn)}
 	u.Context = append(u.Context, binding...)
 	u.APIModel = analysispacks.SQLContract(analysispacks.SQLTextContract)
-	notWhole := f.sqlTextSource(u)
+	if named { // read only for the definitions that the accepted argument follows
+		f.sqlWork = &sqlTextWork{budget: 400}
+		f.sqlPieces(node, 0)
+	}
+	notWhole := f.sqlTextSource(u, named)
 	if named {
 		u.Gaps = append(u.Gaps, f.sqlNamedGap(fn))
 	}

@@ -94,6 +94,7 @@ func (s *moduleSet) linkStoredXSS(report *analysis.AnalysisReport) {
 			u.XSS.StorageKey = read.StorageKey
 			for _, write := range writes {
 				related[write.route] = true
+				u.Gaps = append(u.Gaps, loopLimits(write.value)...)
 				for _, origin := range write.value.deps {
 					if len(dependencies) >= 64 {
 						resolved = false

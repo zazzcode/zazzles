@@ -172,6 +172,17 @@ func withLimit(v value, limit analysis.Gap) value {
 	return v
 }
 
+// loopLimits lists the limits that a loop left on a value. A record that takes the origins of
+// a stored or a sent value takes these too: the value that was not followed has no origin.
+func loopLimits(v value) (limits []analysis.Gap) {
+	for _, g := range v.gaps {
+		if g.Kind == loopValueGap {
+			limits = append(limits, g)
+		}
+	}
+	return limits
+}
+
 // loopWrites maps each name that a loop writes, or writes a part of, to its first write. Two
 // kinds of names are left out because a later round learns nothing from them: one that only
 // ever gets constants, and one that the loop only adds to and does not read, as in
@@ -229,10 +240,12 @@ func loopWrites(loop *sitter.Node, src []byte) map[string]*sitter.Node {
 }
 
 // addsTo returns how often a write that only adds to a plain name mentions it: once in
-// out += part, twice in out = out + part, and 0 for every other write.
+// out += part, twice in out = out + part, and 0 for every other write. An addition whose
+// own value is used, as in f(out += part), also reads the name.
 func addsTo(write *sitter.Node, name string, src []byte) int {
 	left, right := write.ChildByFieldName("left"), write.ChildByFieldName("right")
-	if left.Kind() != "identifier" {
+	step := write.Parent() != nil && write.Parent().Kind() == "for_statement"
+	if left.Kind() != "identifier" || !step && !valueUnused(write) {
 		return 0
 	}
 	if write.Kind() == "augmented_assignment_expression" {

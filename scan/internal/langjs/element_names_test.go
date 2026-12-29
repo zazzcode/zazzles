@@ -145,6 +145,9 @@ func TestElementNamesProtection(t *testing.T) {
 		{"var without a value", "let o = ''; for (const n of req.query.l) { var last; if (last) { o += last } o += esc(n); last = n } res.send('<i>' + o)", false},
 		{"added in the long form", "let o = ''; for (const n of req.query.l) { o = o + '<b>' + esc(n) + '</b>' } res.send(o)", true},
 		{"name of the round", "let o = ''; for (const n of req.query.l) { let row = '<b>'; if (n.a) { row += esc(n.a) } o += row } res.send(o)", true},
+		{"read through the addition itself", "let a = ''; for (const n of req.query.l) { if (n.x) { return res.send('<i>' + (a += esc(n))) } a += n }", false},
+		{"addition inside an addition", "let o = '', a = ''; for (const n of req.query.l) { o += (a += '<li>') + esc(n); a += n } res.send(o)", false},
+		{"added under a condition", "let o = ''; for (const n of req.query.l) { n.a && (o += esc(n)) } res.send('<i>' + o)", true},
 		{"separator", "let o = '', sep = ''; for (const n of req.query.l) { o += sep + esc(n); sep = ', ' } res.send('<b>' + o)", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -154,6 +157,62 @@ func TestElementNamesProtection(t *testing.T) {
 				t.Fatalf("want protected=%v; got %+v", tc.protected, uses)
 			}
 		})
+	}
+}
+
+// TestLoopLimitReachesTheOutput: a value that a loop builds and that is stored, sent as JSON,
+// signed into a token or trusted by Angular keeps the limit of the loop, so its output is
+// never protected. The same value without an earlier round stays protected.
+func TestLoopLimitReachesTheOutput(t *testing.T) {
+	const server = "const express = require('express')\nconst esc = require('escape-html')\nconst jwt = require('jsonwebtoken')\nconst mongoose = require('mongoose')\nconst app = express()\nconst Note = mongoose.model('Note', new mongoose.Schema({ text: String }))\n"
+	const packages = `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0","dompurify":"3.0.0","@angular/core":"17.0.0","@angular/platform-browser":"17.0.0"}}`
+	loops := map[bool]string{
+		false: "let o = '', last = ''; for (const n of LIST) { o += last + CLEAN(n); last = n } ",
+		true:  "let o = '', last = ''; for (const n of LIST) { o += '<b>' + CLEAN(n); last = n } ",
+	}
+	const show = "document.getElementById('x').innerHTML = d.o })\n"
+	for _, tc := range []struct {
+		name, list, clean string
+		files             map[string]string
+	}{
+		{"stored", "req.query.l", "esc", map[string]string{
+			"server.js": server + "app.post('/n', async (req, res) => { LOOP await Note.create({ text: o }); res.end() })\napp.get('/n', async (req, res) => { const r = await Note.findOne({}); res.send('<b>' + r.text) })\n"}},
+		{"sent as JSON", "req.query.l", "esc", map[string]string{
+			"server.js":   server + "app.get('/api/a', (req, res) => { LOOP res.json({ o }) })\n",
+			"public/a.js": "fetch('/api/a').then(r => r.json()).then(d => { " + show}},
+		{"stored, then sent as JSON", "req.query.l", "esc", map[string]string{
+			"server.js":   server + "app.post('/n', async (req, res) => { LOOP await Note.create({ text: o }); res.end() })\napp.get('/api/a', async (req, res) => { const r = await Note.findOne({}); res.json({ o: r.text }) })\n",
+			"public/a.js": "fetch('/api/a').then(r => r.json()).then(d => { " + show}},
+		{"sent beside another field", "req.query.l", "esc", map[string]string{
+			"server.js":   server + "app.get('/api/a', (req, res) => { let p = ''; for (const n of req.query.l) { p = n } LOOP res.json({ o, p }) })\n",
+			"public/a.js": "fetch('/api/a').then(r => r.json()).then(d => { " + show}},
+		{"signed into a token", "req.query.l", "esc", map[string]string{
+			"note.ts":              "import { Model, DataTypes } from 'sequelize'\nexport class User extends Model {}\nexport const init = (sequelize: any) => { User.init({ ip: DataTypes.STRING }, { tableName: 'Users', sequelize }) }\n",
+			"server.ts":            "import express from 'express'\nimport esc from 'escape-html'\nimport jwt from 'jsonwebtoken'\nimport { User } from './note'\nconst app = express()\napp.get('/save', async (req, res) => { LOOP const u = await User.findByPk(1); const saved = await u.update({ ip: o }); const t = jwt.sign({ data: saved }, 'k'); res.json({ t }) })\n",
+			"src/a.component.ts":   "import { Component } from '@angular/core'\nimport { DomSanitizer } from '@angular/platform-browser'\nimport { jwtDecode } from 'jwt-decode'\n@Component({ selector: 'a-a', templateUrl: './a.component.html' })\nexport class A { h: any; constructor(private s: DomSanitizer) {}\n ngOnInit() { const p: any = jwtDecode(localStorage.getItem('token')); this.h = this.s.bypassSecurityTrustHtml(p.data.ip) } }\n",
+			"src/a.component.html": "<div [innerHTML]=\"h\"></div>"}},
+		{"trusted by Angular", "new URLSearchParams(location.search).getAll('l')", "DOMPurify.sanitize", map[string]string{
+			"src/a.component.ts":   "import { Component } from '@angular/core'\nimport { DomSanitizer } from '@angular/platform-browser'\nimport DOMPurify from 'dompurify'\n@Component({ selector: 'a-a', templateUrl: './a.component.html' })\nexport class A { h: any; constructor(private s: DomSanitizer) {}\n ngOnInit() { LOOP this.h = this.s.bypassSecurityTrustHtml(o) } }\n",
+			"src/a.component.html": "<div [innerHTML]=\"h\"></div>"}},
+	} {
+		for protected, loop := range loops {
+			t.Run(fmt.Sprintf("%s, protected %v", tc.name, protected), func(t *testing.T) {
+				loop = strings.NewReplacer("LIST", tc.list, "CLEAN", tc.clean).Replace(loop)
+				files := map[string]string{"package.json": packages}
+				for name, text := range tc.files {
+					files[name] = strings.Replace(text, "LOOP ", loop, 1)
+				}
+				uses := xssUses(analyzeFiles(t, files))
+				if len(uses) != 1 || len(uses[0].Dependencies) == 0 {
+					t.Fatalf("want one linked output; got %+v", uses)
+				}
+				u := uses[0]
+				limited := slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == loopValueGap })
+				if (u.XSS.Protection == "sanitized" || u.XSS.Protection == "encoded") != protected || limited == protected {
+					t.Errorf("protection %q, limited %v: %s", u.XSS.Protection, limited, u.XSS.ProtectionReason)
+				}
+			})
+		}
 	}
 }
 
@@ -168,6 +227,8 @@ func TestLoopWrites(t *testing.T) {
 		"for (const n of l) { sep = ', ' }":                            "",
 		"for (let i = 0; i < 9; i += 2) { exec(l[i]) }":                "",
 		"for (const n of l) { out += n; exec(out) }":                   "out",
+		"for (const n of l) { f(out += n) }":                           "out",
+		"for (let i = 0; i < 9; out += i) { }":                         "",
 		"for (const n of l) { out -= n }":                              "out",
 		"for (const n of l) { out = n + out }":                         "out",
 		"for (const n of l) { last = n }":                              "last",

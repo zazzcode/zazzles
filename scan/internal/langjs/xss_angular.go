@@ -154,7 +154,7 @@ func (f *flow) angularRecord(sink analysis.Evidence, v value, context string, bi
 // plain path gets default sanitization; any other transformation is unknown.
 func (f *flow) angularPathProtection(v value, context string) (string, string, []analysis.XSSPath) {
 	paths := make([]string, len(v.deps))
-	unsafe, unknown, mismatch := false, false, false
+	unsafe, unknown, mismatch := false, len(loopLimits(v)) > 0, false
 	for i, d := range v.deps {
 		bypass := ""
 		for _, e := range d.Transfers {

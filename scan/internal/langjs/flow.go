@@ -16,7 +16,6 @@ type value struct {
 	pathArchiveBinding *analysis.Evidence
 	pathObjectClosed   bool
 	allFields          bool // fields has every field that this object can have
-	object             *int // which object it is, for one that an object literal made
 	grpcInput          *grpcInput
 	grpcTransfers      []analysis.Evidence
 	graphqlArgs        *analysis.Evidence

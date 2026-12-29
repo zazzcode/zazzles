@@ -53,12 +53,8 @@ const maxJoinDepth = 4
 // either is a value that can be a or b: an alternative of a condition, or a member of a list.
 // Each field can come from both sides, so neither side decides a field alone.
 func (f *flow) either(a, b value, at *sitter.Node) value {
-	same := sameObject(a, b)
-	return f.join(a, b, same, same, at, 0)
+	return f.join(a, b, false, false, at, 0)
 }
-
-// sameObject reports two states of one object, for example after the branches of a condition.
-func sameObject(a, b value) bool { return a.object != nil && a.object == b.object }
 
 // join joins two values field by field. exactA and exactB say how a side answers for a field
 // that it does not name, see fieldOf.
@@ -80,8 +76,7 @@ func (f *flow) join(a, b value, exactA, exactB bool, at *sitter.Node, depth int)
 				continue
 			}
 			x, y := f.fieldOf(a, name, exactA, at), f.fieldOf(b, name, exactB, at)
-			same := sameObject(x, y)
-			out.fields[name] = f.join(x, y, same, same, at, depth+1)
+			out.fields[name] = f.join(x, y, false, false, at, depth+1)
 		}
 	}
 	out.allFields = a.allFields && b.allFields
@@ -94,7 +89,7 @@ func (f *flow) anyOf(values []value, at *sitter.Node) value {
 	for i, next := range values {
 		if i == 0 {
 			v = combine(v, next)
-			v.allFields, v.object = next.allFields, next.object
+			v.allFields = next.allFields
 		} else {
 			v = f.either(v, next, at)
 		}
@@ -103,10 +98,10 @@ func (f *flow) anyOf(values []value, at *sitter.Node) value {
 }
 
 // fieldOf is a field of one side: its known value, a read of the stored row, or all that the side
-// can hold. An object that was written out without the field gives nothing when the answer is
-// exact: a copy of an object that stands right there, or one object before and after a branch.
-// Otherwise code that was not followed can have set the field, before or after this place. What
-// the object holds is then kept, as a value whose way into the field is not established.
+// can hold. When an object does not name the field, code that was not followed can have set it,
+// before or after this place. What the object holds is then kept, as a value whose way into the
+// field is not established. Only an exact side gives nothing: a copy of an object that stands
+// right there with all its fields, see writtenHere.
 func (f *flow) fieldOf(v value, name string, exact bool, at *sitter.Node) value {
 	field, known := v.fields[name]
 	switch {
@@ -134,12 +129,17 @@ func (f *flow) notEstablished(v value, at *sitter.Node) value {
 // fieldNotEstablished is the kind of the step that notEstablished adds.
 const fieldNotEstablished = "field_not_established"
 
-// writtenHere reports an expression that makes its object in this place, so that no other code
-// can have changed it before it is copied.
+// writtenHere reports an expression that makes its object in this place, with every part of it, so
+// that no other code can have changed it before it is copied.
 func writtenHere(n *sitter.Node) bool {
 	n = unwrapTS(n)
 	switch n.Kind() {
 	case "object":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if p := n.NamedChild(i); p.Kind() == "spread_element" && !writtenHere(p.NamedChild(0)) {
+				return false
+			}
+		}
 		return true
 	case "parenthesized_expression":
 		return writtenHere(n.NamedChild(n.NamedChildCount() - 1))
@@ -154,9 +154,6 @@ func writtenHere(n *sitter.Node) bool {
 func combine(a, b value) value {
 	if len(b.disclosureRows) > 0 {
 		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
-	}
-	if a.object != b.object {
-		a.object = nil
 	}
 	a.allFields = false // only a join that looks at the fields can say so, see either
 	// An expression may transform a literal. Only a direct alias or a modeled
@@ -319,6 +316,8 @@ func (f *flow) assignLocalField(left *sitter.Node, v value) bool {
 				return false
 			}
 			segment = prop.Utf8Text(f.module.src)
+		} else if key, ok := stringLiteral(n.ChildByFieldName("index"), f.module.src); ok && key != "__proto__" && !strings.Contains(key, "\\") {
+			segment = key // o['bio'] = v is o.bio = v
 		}
 		path = append([]string{segment}, path...)
 		n = n.ChildByFieldName("object")
@@ -349,7 +348,7 @@ func withField(base value, path []string, v value) value {
 	}
 	fields[path[0]] = child
 	out := combine(base, v)
-	out.fields, out.object, out.allFields = fields, base.object, base.allFields && path[0] != "[]"
+	out.fields, out.allFields = fields, base.allFields && path[0] != "[]"
 	return out
 }
 

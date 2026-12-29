@@ -11,6 +11,7 @@ type PHPCommandCall struct {
 	Witness bool
 }
 
+// PHPCommandCalls lists process functions by their bare PHP names.
 var PHPCommandCalls = declare(lang.PHP, TagCommand, map[string]PHPCommandCall{
 	"system":     {Witness: true},
 	"exec":       {Witness: true},
@@ -29,6 +30,7 @@ type PHPOutputTransform struct {
 	Transfer             bool // also append the evidence to the path's transfers
 }
 
+// PHPOutputTransforms lists encoders and sanitizers by their bare PHP names.
 var PHPOutputTransforms = declare(lang.PHP, TagXSS, map[string]PHPOutputTransform{
 	"htmlspecialchars": {Protection: "encoded", Evidence: "escape_transform", Flags: true},
 	"htmlentities":     {Protection: "encoded", Evidence: "escape_transform", Flags: true},
@@ -50,6 +52,7 @@ type PHPShellQuote struct {
 	Protection, Evidence string
 }
 
+// PHPShellQuotes lists the functions that quote a shell argument or command by name.
 var PHPShellQuotes = declare(lang.PHP, TagCommand, map[string]PHPShellQuote{
 	phpEscapeArg:     {Protection: "shell_quoted", Evidence: "shell_quote"},
 	phpEscapeCommand: {Protection: "shell_quoted", Evidence: "shell_quote"},
@@ -68,6 +71,7 @@ type PHPValidator struct {
 	TwigText      bool
 }
 
+// PHPValidators maps each predicate name to the facts used by its readers.
 var PHPValidators = declare(lang.PHP, TagValidation, map[string]PHPValidator{
 	"is_numeric":  {Guard: "numeric", LogNonContent: true, TwigText: true},
 	"ctype_digit": {Guard: PHPDigitsGuard},

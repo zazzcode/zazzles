@@ -38,13 +38,29 @@ distinct meanings. The index already receives this spelling from the process tab
 Keep the names test scoped as in [contract 22](22-js-module-operations.md#d-6--the-names-test-and-a-name-of-one-word).
 Only literal collisions that remain need a line in its data file.
 
+## Files in scope
+
+The reader paths below are relative to `scan/internal/langphp/`. The table
+paths are relative to `scan/internal/analysispacks/`.
+
+| Area | Change | Files and purpose |
+| --- | --- | --- |
+| Tables | New | `declared_facts_php.go` owns the rows. `declared_facts_php_test.go` checks their disjoint names and allocation cost. |
+| Tables | Modified | `declared_facts.go` adds the validation tag. `declared_facts_test.go` adds the table counts and preserves every existing count. |
+| Reader | New | `declared_builtins_test.go` pins the original reader behavior before the move. |
+| Reader | Modified | `calls.go`, `command.go`, `flow.go`, `function_danger.go` and `summary_witness.go` use the process and transform facts and preserve summary membership. |
+| Reader | Modified | `guards.go`, `values.go`, `log_content.go`, `deserialization_guards.go` and `twig_given.go` use the shared label and consumer subsets from the inventory. |
+| CLI | Modified | `scan/cli/testdata/reader-names-other-meanings.txt` identifies the database uses above. The names test itself stays unchanged. |
+| Specifications | New | This contract, `.zazz/specifications/initiatives/scan-declared-facts/28-php-builtins.md`, records the boundary and checks. |
+| Specifications | Modified | The [plan](implementation-plan.md), [initiative index](index.md) and [history](../../index.md) register the slice and current decisions. |
+
 ## Implementation and invariants
 
 Read [the design principles](../../../standards/design-principles.md),
 [the general rule](../../../standards/general-detection.md),
 [testing](../../../standards/testing.md) and
 [the shared types](20-python-command-calls.md#d-3--the-shared-types-and-the-lookup).
-Use the existing table declaration in `analysispacks/declared_facts_php.go`.
+Use the existing `declare` helper in `declared_facts.go` to register the new PHP tables.
 Add the existing family `validation` to the tags. Keep operation membership and
 unary summary support distinct. Store the saved words, evidence, extra steps and
 validator flags with their names. Keep the backtick spelling and the reason naming
@@ -69,8 +85,9 @@ Do not add a second list of the moved names in the reader.
    expectations, golden files, test selection and thresholds unchanged.
 3. Run `TestArchitectureBaseline` and `TestCompareApplications` with equality
    required on the in-worktree PHP test projects. Compare the files byte for byte.
-   The external sample comparison remains a separate gate if the samples are
-   unavailable in the assigned worktree. Run the affected packages under race
+   Together with the per-name checks these are the [owner-approved equality
+   checks for this slice](https://github.com/zazzcode/zazzles/pull/956#issuecomment-8198243275).
+   External applications are outside this comparison. Run the affected packages under race
    and ordinary tests, build, vet and check the documentation.
 4. Record commands and results in the initiative run log. Review the saved words,
    every consumer and every spelling left in the reader independently before
@@ -90,3 +107,7 @@ of the disjoint names for calls and summaries during initialization.
 another. The Twig reader derives its text set once. The other consumers use
 the validator table directly. The only remaining matches in the names test
 are the database meanings listed in the inventory.
+
+On 2026-12-29 the owner accepted the in-worktree evidence for this slice.
+Pass 1 clarified the file inventory, documented the exported tables and put
+the dated lists in order. These changes leave all row values and tests intact.

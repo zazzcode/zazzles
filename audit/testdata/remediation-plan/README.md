@@ -44,6 +44,12 @@ rule of the plan changed. The old file under the number is deleted first, becaus
 `TestPlanBytesChangeOnlyWithAlgorithm` fails with "the bytes changed: raise `algorithm`" when a record differs from its
 file. After the number went up, this command writes the files of the new number. The files of an older number stay.
 
+**A green result does not say that the number may stay.** It covers only evidence like that of these three folders. They
+have two steps in all, and none of a forced version, a step that needs another one, a fork, or steps in two places. The
+number goes up for every change of a record's bytes for the same evidence, also for one that no folder here shows. When
+a test of the record's bytes in `internal/remediationplan` or `audit/internal/plansteps` fails after a change of a rule,
+raise `algorithm` too. Those tests do not say so themselves.
+
 ```bash
 go test ./audit/cli -run TestPlanBytesChangeOnlyWithAlgorithm -update
 ```

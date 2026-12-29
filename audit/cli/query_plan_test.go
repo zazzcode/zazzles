@@ -95,6 +95,15 @@ func TestPlanStates(t *testing.T) {
 	zeros := strings.Repeat("0", 64)
 	otherBuild := strings.TrimSuffix(planNotice("plan_other_build"), "}") + `,"written_by":{"audit_version":"dev","vcs_revision":"` + other + `"}}`
 
+	// The build of the record differs in one of its three fields, and so does a target.
+	otherField := func(version, revision string) string {
+		return strings.TrimSuffix(planNotice("plan_other_build"), "}") + `,"written_by":{"audit_version":"` + version + `"` + revision + `}}`
+	}
+	const mineShown = `,"vcs_revision":"` + mine + `"`
+	// added is the record with one more field at its end.
+	added := func(field string) []byte { return slices.Concat(sound[:len(sound)-2], []byte(","+field+"}\n")) }
+	unknown := func(pointer string) string { return planInvalid("plan_invalid", pointer+": unknown property") }
+
 	edit := func(pairs ...string) func(*testing.T, string) {
 		return func(t *testing.T, out string) { put(t, filepath.Join(out, planName), swapped(t, sound, pairs...)) }
 	}
@@ -147,6 +156,13 @@ func TestPlanStates(t *testing.T) {
 		}, planInvalid("plan_invalid", "remediation-plan.json is not a regular file inside the bundle"), 3, untouched},
 		{"breaks the schema", edit(`"shape":"one_stack"`, `"shape":"spiral"`), planInvalid("plan_invalid", `/projects/0/shape: value \"spiral\" is not one of \"fork\", \"migration_on_top\", \"migration_alone\", \"one_stack\", \"none\"`), 3, ""},
 		{"breaks the schema: unknown field", edit(`"shape":`, `"extra":1,"shape":`), planInvalid("plan_invalid", "/projects/0/extra: unknown property"), 3, ""},
+		// Go's decoder takes a key in another case for the field, and the last one of the two wins.
+		{"breaks the schema: the algorithm in another case", write(added(`"Algorithm":2`)), unknown("/Algorithm"), 3, ""},
+		{"breaks the schema: the version in another case", write(added(`"Schema":"zazzles.audit.remediation-plan/v2"`)), unknown("/Schema"), 3, ""},
+		{"breaks the schema: the projects in another case", write(added(`"Projects":[]`)), unknown("/Projects"), 3, ""},
+		{"breaks the schema: a project's field in another case", edit(`"projects":[{`, `"projects":[{"Dir":".",`), unknown("/projects/0/Dir"), 3, ""},
+		{"breaks the schema: a step's field in another case", edit(`"steps":[{`, `"steps":[{"NAME":"x",`), unknown("/projects/0/steps/0/NAME"), 3, ""},
+		{"breaks the schema: an edit's field in another case", edit(`"edits":[{`, `"edits":[{"Target":"9.9.9",`), unknown("/projects/0/steps/0/edits/0/Target"), 3, ""},
 		{"breaks the schema: no version", edit(`remediation-plan/v1`, `remediation-plan/\u001b[31mv2`), planInvalid("plan_invalid", `/schema: expected the constant \"zazzles.audit.remediation-plan/v1\"`), 3, ""},
 		{"breaks the schema: no algorithm", edit(`"algorithm":1`, `"algorithm":0`), planInvalid("plan_invalid", "/algorithm: value is below the minimum 1"), 3, ""},
 		// The schema counts 1.0 as an integer, and the types do not.
@@ -155,6 +171,11 @@ func TestPlanStates(t *testing.T) {
 		{"changed: the same values in other bytes", write(append([]byte(" "), sound...)), planInvalid("plan_mismatch", mismatch), 3, ""},
 		{"another build, equal bytes", edit(mine, other), "", 0, ""},
 		{"another build, other bytes", edit(mine, other, target, moved), otherBuild, 0, ""},
+		{"another build, other bytes: only another version", edit(`"audit_version":"dev"`, `"audit_version":"0.9.9"`, target, moved), otherField("0.9.9", mineShown), 0, ""},
+		{"another build, other bytes: only another revision", edit(mine, other, target, moved), otherBuild, 0, ""},
+		{"another build, other bytes: only no revision", edit(`"vcs_revision":"`+mine+`",`, "", target, moved), otherField("dev", ""), 0, ""},
+		{"another build, other bytes: only modified", edit(`"vcs_modified":false`, `"vcs_modified":true`, target, moved), otherField("dev", mineShown), 0, ""},
+		{"another build, other bytes: only not said whether modified", edit(`,"vcs_modified":false`, "", target, moved), otherField("dev", mineShown), 0, ""},
 		{"another build, other bytes: other facts", both(edit(mine, other), newFacts), otherBuild, 0, othersFacts},
 		{"future version", edit(`remediation-plan/v1`, `remediation-plan/v2`, `"algorithm":1`, `"algorithm":7,"new":true`),
 			planInvalid("plan_version_unsupported", "remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1"), 3, ""},
@@ -488,6 +509,20 @@ func TestOldBundlesGetARecord(t *testing.T) {
 			if strings.Contains(after.stdout, planName) {
 				t.Errorf("the new record is not proven:\n%s", after.stdout)
 			}
+			// The record is a file of today in a folder of then: its line and its schema are in current mode.
+			sound := get(t, filepath.Join(out, planName))
+			for _, tc := range []struct {
+				old, new, line string
+				exit           int
+			}{
+				{`"algorithm":1`, `"algorithm":2`, planNotice("plan_algorithm_differs"), 0},
+				{`"projects":[{`, `"projects":[{"extra":1,`, planInvalid("plan_invalid", "/projects/0/extra: unknown property"), 3},
+			} {
+				put(t, filepath.Join(out, planName), swapped(t, sound, tc.old, tc.new))
+				if got := validatedPlan(t, env, out, tc.exit); got != tc.line {
+					t.Errorf("validate says\n%s\nwant\n%s", got, tc.line)
+				}
+			}
 		})
 	}
 }
@@ -643,85 +678,4 @@ func TestNoPlanIsARecord(t *testing.T) {
 			t.Errorf("status %s, %+v, affected %+v", f.Status, p.NoPlan, p.Affected)
 		}
 	})
-}
-
-// Report leaves the record of a folder whose files it cannot tie to the evidence, and says so once.
-// Without a record it says nothing. The exit code stays.
-func TestPlanWithoutRawIsNotChecked(t *testing.T) {
-	parallel(t)
-	dir := t.TempDir()
-	target, env := recommendationFixture(t, dir)
-	source := filepath.Join(dir, "source")
-	recommendationRun(t, env, target, source)
-	remove := func(name string) func(t *testing.T, out string) {
-		return func(t *testing.T, out string) {
-			if err := os.RemoveAll(filepath.Join(out, name)); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	extend := func(name string) func(t *testing.T, out string) {
-		return func(t *testing.T, out string) {
-			put(t, filepath.Join(out, name), append(get(t, filepath.Join(out, name)), '\n'))
-		}
-	}
-	for _, tc := range []struct {
-		name, reason string
-		damage       func(t *testing.T, out string)
-	}{
-		{"no raw/", "raw/run.json is missing", remove("raw")},
-		{"no run.json", "raw/run.json is missing", remove("raw/run.json")},
-		{"a manifest that cannot be read", "raw/run.json: invalid or unsupported run manifest", func(t *testing.T, out string) {
-			put(t, filepath.Join(out, "raw", "run.json"), []byte("{}\n"))
-		}},
-		{"other findings", "findings.json: digest_mismatch", extend("findings.json")},
-		{"another companion", "remediation.json: digest_mismatch", extend(companionName)},
-		{"other rows", "dependencies.jsonl: digest_mismatch", extend(dependenciesName)},
-		{"no rows", "dependencies.jsonl: ", remove(dependenciesName)},
-		{"another companion beside rows that were not written", "remediation.json: digest_mismatch", func(t *testing.T, out string) {
-			m := runManifest(t, out)
-			m.Digest, m.Dependencies, m.Limits = nil, nil, append(m.Limits, digestUnbalanced)
-			writeManifest(t, out, m)
-			extend(companionName)(t, out)
-		}},
-		{"no rows named, and raw evidence that is damaged", "the rows cannot be built: ", func(t *testing.T, out string) {
-			m := runManifest(t, out)
-			m.Digest, m.Dependencies = nil, nil
-			writeManifest(t, out, m)
-			extend("raw/projects/1/package-lock.json")(t, out)
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			out, without := filepath.Join(t.TempDir(), "out"), filepath.Join(t.TempDir(), "without")
-			copyTree(t, source, out)
-			tc.damage(t, out)
-			copyTree(t, out, without)
-			if err := os.Remove(filepath.Join(without, planName)); err != nil {
-				t.Fatal(err)
-			}
-			before := []byte("whatever somebody wrote here\n")
-			put(t, filepath.Join(out, planName), before)
-			got, bare := invoke(ownEnv(t, env), "report", "--out", out), invoke(ownEnv(t, env), "report", "--out", without)
-			want := "plan: remediation-plan.json was not checked against the evidence: " + tc.reason
-			if lines := planLinesOf(got.stderr); len(lines) != 1 || !strings.HasPrefix(lines[0], want) {
-				t.Errorf("stderr %q, want %q", got.stderr, want)
-			}
-			if !bytes.Equal(get(t, filepath.Join(out, planName)), before) {
-				t.Error("the record was changed")
-			}
-			if len(planLinesOf(bare.stderr)) != 0 || fileExists(filepath.Join(without, planName)) {
-				t.Errorf("without a record: stderr %q", bare.stderr)
-			}
-			if got.code != 0 || bare.code != 0 {
-				t.Errorf("exit %d with a record, %d without; want 0", got.code, bare.code)
-			}
-			// Without its manifest nobody can prove the record, and validate says what is missing.
-			if tc.reason == "raw/run.json is missing" {
-				got := expect(t, 3, env, "query", "validate", "--bundle", out)
-				if want := `{"error":"missing","file":"raw/run.json"}` + "\n"; got.stderr != want || got.stdout != "" {
-					t.Errorf("validate says %s%s, want %s", got.stdout, got.stderr, want)
-				}
-			}
-		})
-	}
 }

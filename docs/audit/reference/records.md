@@ -132,7 +132,7 @@ as before, so read the plan there:
 
 | File | Whose plan it shows |
 |---|---|
-| `report.html` | Every project that has a plan. For flat Python requirements it lists a recommendation for each package, without an order |
+| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has no steps and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
 | `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
@@ -184,11 +184,14 @@ reports still show what they have for that project, so work from them, and
 [report the line](https://github.com/zazzcode/zazzles/issues) with the `look` text as an issue,
 without private names or paths.
 
-When no record can be written at all, the command prints `plan: not written: <reason>`,
+When no record can be made at all, the command prints `plan: not written: <reason>`,
 publishes everything else and ends with exit 3. If the reason starts with a file name and a
 colon, such as `findings.json:`, that file could not be read back after it was written. Check the
 disk and its permissions, then run the command again. Any other reason, such as a project given
 twice or a record over its 16 MiB limit, comes back on each run: report it as an issue.
+
+When the record was made and the disk refuses the file, nothing is published. The command prints `audit: operation failed: <reason>` and ends with exit 3, and an
+older folder stays as it was.
 
 Two limits come from Audit itself:
 

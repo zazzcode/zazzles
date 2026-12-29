@@ -173,8 +173,15 @@ func TestTwoUnitsInOneRecord(t *testing.T) {
 	if len(r.Projects) != 2 {
 		t.Fatalf("%d projects", len(r.Projects))
 	}
+	locks := map[string]string{"web": "web/package-lock.json", "api": "api/uv.lock"}
 	for dir, unit := range map[string]string{"web": remediationplan.OfAffectedCopies, "api": remediationplan.OfPackages} {
 		p := planOf(t, r, dir)
+		// Every path of the record starts at the root of the target, wherever the project stands.
+		for _, s := range p.Steps {
+			if s.InstalledAfter.File != locks[dir] {
+				t.Errorf("%s, step %s names the lockfile %q, want %s", dir, s.ID, s.InstalledAfter.File, locks[dir])
+			}
+		}
 		counts := []remediationplan.Count{p.Affected}
 		for _, e := range p.Ends {
 			counts = append(counts, e.Cleared)
@@ -215,7 +222,9 @@ func sameAsAlgorithm(expected string, algorithm int, name string, data []byte, w
 }
 
 // The same saved evidence gives the same bytes for as long as the algorithm keeps its number.
-// The three bundles are written by no test, so a difference comes from the code.
+// The three bundles are written by no test, so a difference comes from the code. A green result covers
+// only evidence like theirs: two steps in all, without a forced version, a step that needs another
+// one, a fork, or steps in two places. Any other change of a record's bytes raises the number too.
 func TestPlanBytesChangeOnlyWithAlgorithm(t *testing.T) {
 	parallel(t)
 	expected := filepath.Join(planFixtures, "expected")

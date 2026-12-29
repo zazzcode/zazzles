@@ -3,6 +3,7 @@ package remediationplan
 import (
 	"errors"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -119,19 +120,22 @@ func TestDecodeRefuses(t *testing.T) {
 
 	big := with(`"target":"`, `"target":"`+strings.Repeat("a", FileLimit))
 	for name, data := range map[string]string{
-		"no version":                    with(schema+",", ""),
-		"a text that is no version":     with(schema, later("v2 see http://x.example")),
-		"a version zero":                with(schema, later("v0")),
-		"a version with a long number":  with(schema, later("v"+strings.Repeat("9", 40))),
-		"another schema":                with(schema, `"schema":"other.example/v2"`),
-		"no algorithm":                  with(algorithm+",", ""),
-		"algorithm zero":                with(algorithm, `"algorithm":0`),
-		"a negative algorithm":          with(algorithm, `"algorithm":-1`),
-		"an algorithm that is a text":   with(algorithm, `"algorithm":"1"`),
-		"an unknown field":              strings.Replace(sound, "{", unknown, 1),
-		"an unknown field of a project": with(`"projects":[{`, `"projects":[{"surprise":1,`),
-		"a value of another type":       with(`"shape":"`, `"shape":7,"dir":"`),
-		"over the limit":                big,
+		"no version":                              with(schema+",", ""),
+		"a text that is no version":               with(schema, later("v2 see http://x.example")),
+		"a version zero":                          with(schema, later("v0")),
+		"a version with a long number":            with(schema, later("v"+strings.Repeat("9", 40))),
+		"another schema":                          with(schema, `"schema":"other.example/v2"`),
+		"no algorithm":                            with(algorithm+",", ""),
+		"algorithm zero":                          with(algorithm, `"algorithm":0`),
+		"a negative algorithm":                    with(algorithm, `"algorithm":-1`),
+		"an algorithm that is a text":             with(algorithm, `"algorithm":"1"`),
+		"an unknown field":                        strings.Replace(sound, "{", unknown, 1),
+		"an unknown field of a project":           with(`"projects":[{`, `"projects":[{"surprise":1,`),
+		"the algorithm in another case behind it": strings.TrimSuffix(sound, "}\n") + `,"Algorithm":2}`,
+		"the version in another case behind it":   strings.TrimSuffix(sound, "}\n") + "," + strings.Replace(later("v2"), "schema", "SCHEMA", 1) + "}",
+		"a letter that folds to one of a key":     strings.TrimSuffix(sound, "}\n") + `,"project\u017f":[]}`,
+		"a value of another type":                 with(`"shape":"`, `"shape":7,"dir":"`),
+		"over the limit":                          big,
 	} {
 		r, err := Decode([]byte(data))
 		var version *OtherVersionError
@@ -147,6 +151,45 @@ func TestDecodeRefuses(t *testing.T) {
 			if strings.Contains(err.Error(), text) {
 				t.Errorf("%s: the error repeats the file: %v", name, err)
 			}
+		}
+	}
+}
+
+// A key counts only as it is written. Go's decoder also takes one in another case for the field, so
+// each key of a record, at every depth, is given in another case: in its place, and beside it.
+func TestDecodeReadsExactKeys(t *testing.T) {
+	depths := map[int]bool{}
+	for _, name := range handRecords {
+		sound := encoded(t, handRecord(t, name))
+		for _, at := range regexp.MustCompile(`"([a-z0-9_]+)":`).FindAllStringSubmatchIndex(sound, -1) {
+			key := sound[at[2]:at[3]]
+			other := strings.ToUpper(key[:1]) + key[1:]
+			depth := strings.Count(sound[:at[0]], "{") - strings.Count(sound[:at[0]], "}")
+			depths[depth] = true
+			for how, data := range map[string]string{
+				"in its place": sound[:at[2]] + other + sound[at[3]:],
+				"beside it":    sound[:at[0]] + `"` + other + `":null,` + sound[at[0]:],
+			} {
+				r, err := Decode([]byte(data))
+				if err == nil || !reflect.DeepEqual(r, Record{}) {
+					t.Fatalf("%s: %q %s, %d deep, was taken for %q: %v", name, other, how, depth, key, err)
+				}
+				var version *OtherVersionError
+				var algorithm *OtherAlgorithmError
+				if errors.As(err, &version) || errors.As(err, &algorithm) {
+					t.Errorf("%s: %q %s: %v", name, other, how, err)
+				}
+				// The version and the algorithm are asked first, and are then missing.
+				if head := depth == 1 && how == "in its place" && (key == "schema" || key == "algorithm"); !head && !strings.Contains(err.Error(), "/"+other+`" is no field`) {
+					t.Errorf("%s: %q %s: the error names no place: %v", name, other, how, err)
+				}
+			}
+		}
+	}
+	// The record, a project, a step and an edit.
+	for depth := 1; depth <= 4; depth++ {
+		if !depths[depth] {
+			t.Errorf("no key stands %d deep", depth)
 		}
 	}
 }

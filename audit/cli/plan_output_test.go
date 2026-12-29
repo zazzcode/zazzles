@@ -3,9 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"io"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,6 +15,8 @@ import (
 	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -347,269 +347,6 @@ func TestEveryCommandWritesThePlan(t *testing.T) {
 	})
 }
 
-// When the record cannot be made nothing else is lost: the older one is gone, one line says why,
-// and the command ends with 3, also when a threshold is met.
-func TestPlanNotWrittenIsSaid(t *testing.T) {
-	dir := t.TempDir()
-	target, env := recommendationFixture(t, dir)
-	source := filepath.Join(dir, "source")
-	recommendationRun(t, env, target, source)
-	sound := buildPlan
-	fails := func(remediationplan.Input) (remediationplan.Record, error) {
-		return remediationplan.Record{}, errors.New(`project "." (npm) is given twice`)
-	}
-	tooLarge := func(in remediationplan.Input) (remediationplan.Record, error) {
-		r, err := sound(in)
-		r.Identity.Target = strings.Repeat("a", remediationplan.FileLimit)
-		return r, err
-	}
-	unreadable := func(in remediationplan.Input) (remediationplan.Record, error) {
-		r, err := sound(in)
-		r.Algorithm++
-		return r, err
-	}
-	setBuildPlan(t, sound)
-	detail := []string{"--sources", "osv", "--remediation-facts", "--min-release-age=0"}
-	const twice = `plan: not written: project "." (npm) is given twice`
-	run := append([]string{"run", "--target", target, "--replace"}, detail...)
-	for _, tc := range []struct {
-		name  string
-		args  []string
-		exit  int // without the failure
-		build func(remediationplan.Input) (remediationplan.Record, error)
-		text  string
-	}{
-		{"run", run, 0, fails, twice},
-		{"run with its threshold met", append(slices.Clone(run), "--fail-on", "high"), 1, fails, twice},
-		{"ingest --raw", []string{"ingest", "--raw", source, "--replace"}, 0, fails, twice},
-		{"enrich", []string{"enrich", "--sources", "osv"}, 0, fails, twice},
-		{"report", []string{"report"}, 0, fails, twice},
-		{"over the limit", []string{"report"}, 0, tooLarge, "plan: not written: the record has "},
-		{"a record that nobody could read", []string{"report"}, 0, unreadable, "plan: not written: remediation-plan.json was made by algorithm 2"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			// The two commands write into one path, one after the other, so that nothing else can differ.
-			out := filepath.Join(t.TempDir(), "out")
-			args := append(slices.Clone(tc.args), "--out", out)
-			copyTree(t, source, out)
-			buildPlan = sound
-			expect(t, tc.exit, env, args...)
-			want := treeDigests(t, out)
-			if want[planName] == "" {
-				t.Fatal("the command without the failure wrote no record")
-			}
-			if err := os.RemoveAll(out); err != nil {
-				t.Fatal(err)
-			}
-			copyTree(t, source, out)
-			buildPlan = tc.build
-			got := expect(t, 3, env, args...)
-			if lines := planLinesOf(got.stderr); len(lines) != 1 || !strings.HasPrefix(lines[0], tc.text) {
-				t.Errorf("stderr %q", got.stderr)
-			}
-			if !strings.Contains(got.stdout, "report.html") {
-				t.Errorf("stdout %q", got.stdout)
-			}
-			delete(want, planName)
-			if files := treeDigests(t, out); !maps.Equal(files, want) {
-				t.Errorf("files\n%v\nwant\n%v", files, want)
-			}
-		})
-	}
-
-	// The same is said when the staged files cannot be read back.
-	buildPlan = sound
-	open := queryFiles
-	t.Cleanup(func() { queryFiles = open })
-	for _, name := range []string{"raw/run.json", dependenciesName, companionName, "findings.json"} {
-		queryFiles = func(dir string) (schema.Files, func() error, error) {
-			files, closer, err := open(dir)
-			return without{files, name}, closer, err
-		}
-		out := filepath.Join(t.TempDir(), "out")
-		got := expect(t, 3, env, "ingest", "--raw", source, "--out", out)
-		if lines := planLinesOf(got.stderr); len(lines) != 1 || !strings.HasPrefix(lines[0], "plan: not written: "+name+": ") || fileExists(filepath.Join(out, planName)) {
-			t.Errorf("without %s: stderr %q", name, got.stderr)
-		}
-	}
-}
-
-// without is a bundle in which one file cannot be read.
-type without struct {
-	schema.Files
-	name string
-}
-
-func (w without) Read(name string, limit int64) ([]byte, error) {
-	if name == w.name {
-		return nil, errors.New("it cannot be read")
-	}
-	return w.Files.Read(name, limit)
-}
-
-// A project whose steps have no place says so in the record. The other projects keep the plan
-// that they have alone, a line names the project, and the exit code stays.
-func TestOnePlanMissingIsSaid(t *testing.T) {
-	dir := t.TempDir()
-	args, env := mixedRepository(t, dir, "c-php")
-	sound := buildPlan
-	setBuildPlan(t, sound)
-	alone := filepath.Join(dir, "alone")
-	expect(t, 0, env, append(args, "--out", alone)...)
-	whole := savedPlan(t, alone)
-	for _, p := range whole.Projects {
-		if p.NoPlan != nil {
-			t.Fatalf("%s has no plan: %+v", p.Dir, p.NoPlan)
-		}
-	}
-	for _, missing := range whole.Projects {
-		t.Run(missing.Dir, func(t *testing.T) {
-			// The steps of the project need one that nobody has.
-			buildPlan = func(in remediationplan.Input) (remediationplan.Record, error) {
-				for i, p := range in.Projects {
-					if p.Dir == missing.Dir {
-						in.Projects[i].Plan.Steps = slices.Clone(p.Plan.Steps)
-						in.Projects[i].Plan.Steps[0].Needs = []string{"nobody"}
-					}
-				}
-				return sound(in)
-			}
-			line := []string{"plan: project " + missing.Dir + ": not placed: input"}
-			out := filepath.Join(t.TempDir(), "out")
-			for _, command := range [][]string{append(slices.Clone(args), "--out", out), {"ingest", "--raw", alone, "--out", out, "--replace"}, {"report", "--out", out}} {
-				got := expect(t, 0, env, command...)
-				if lines := planLinesOf(got.stderr); !slices.Equal(lines, line) {
-					t.Errorf("%s: stderr %q", command[0], got.stderr)
-				}
-				if got := validatedPlan(t, env, out, 0); got != "" {
-					t.Errorf("%s: validate says %s", command[0], got)
-				}
-				for _, p := range savedPlan(t, out).Projects {
-					if p.Dir == missing.Dir {
-						if noPlanReason(p) != remediationplan.NoPlanNotPlaced || len(p.Steps) != 0 || p.Shape != remediationplan.ShapeNone {
-							t.Errorf("%s: %+v", p.Dir, p)
-						}
-					} else if !reflect.DeepEqual(p, planOf(t, whole, p.Dir)) {
-						t.Errorf("%s lost its plan: %+v", p.Dir, p)
-					}
-				}
-			}
-		})
-	}
-	// The threshold decides the exit code as without the failure.
-	got := expect(t, 1, env, append(slices.Clone(args), "--out", filepath.Join(dir, "threshold"), "--fail-on", "high")...)
-	if len(planLinesOf(got.stderr)) != 1 {
-		t.Errorf("stderr %q", got.stderr)
-	}
-}
-
-// Without its rows an npm project shows the reason and not the smaller plan of its candidates,
-// whether it is the project that has no balance or one that the digest did not reach. A project
-// whose copies are not computed never had rows and keeps its plan.
-func TestUnwrittenDigestShowsNoSmallerPlan(t *testing.T) {
-	dir := t.TempDir()
-	args, env := mixedRepository(t, dir, "c-php")
-	normal := filepath.Join(dir, "normal")
-	expect(t, 0, env, append(args, "--out", normal)...)
-	whole := savedPlan(t, normal)
-	serial(t)
-	saved := buildRecords
-	t.Cleanup(func() { buildRecords = saved })
-	for _, tc := range []struct{ name, project, limit string }{
-		{"the first project", "a-node", digestUnbalanced},
-		{"the second project", "b-node", digestUnbalanced},
-		{"a record over its limit", "", digestOverCap},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			buildRecords = func(in depdigest.Input) depdigest.Result {
-				if tc.project == "" {
-					r := saved(in)
-					r.Unbalanced, r.Limit, r.Records = "a record exceeds its limit", depdigest.LimitOverCap, nil
-					return r
-				}
-				in.Candidates = slices.Clone(in.Candidates)
-				for i, c := range in.Candidates {
-					if c.Dir == tc.project {
-						plan := *c.Plan
-						plan.Actions = nil // Nothing clears what the plan covers.
-						in.Candidates[i].Plan = &plan
-					}
-				}
-				return saved(in)
-			}
-			out := filepath.Join(t.TempDir(), "out")
-			got := expect(t, 0, env, append(args, "--out", out)...)
-			if !strings.Contains(got.stderr, "digest: not written ("+tc.limit+")") || len(planLinesOf(got.stderr)) != 0 {
-				t.Fatalf("stderr %q", got.stderr)
-			}
-			check := func(name string) {
-				t.Helper()
-				if got := validatedPlan(t, env, out, 0); got != "" {
-					t.Errorf("%s: validate says %s", name, got)
-				}
-				r := savedPlan(t, out)
-				for _, p := range r.Projects[:2] {
-					if noPlanReason(p) != remediationplan.NoPlanDigestUnbalanced || len(p.Steps) != 0 || !strings.Contains(p.NoPlan.Look, tc.limit) {
-						t.Errorf("%s, %s: %+v, %d steps", name, p.Dir, p.NoPlan, len(p.Steps))
-					}
-					if want := planOf(t, whole, p.Dir).Affected; !reflect.DeepEqual(p.Affected, want) {
-						t.Errorf("%s, %s: affected %+v, want %+v", name, p.Dir, p.Affected, want)
-					}
-				}
-				if php := planOf(t, r, "c-php"); !reflect.DeepEqual(php, planOf(t, whole, "c-php")) || len(php.Steps) == 0 {
-					t.Errorf("%s: PHP lost its plan: %+v", name, php)
-				}
-				if inputs := r.Identity.Inputs; len(inputs) != 1 || inputs[0].Path != companionName {
-					t.Errorf("%s: inputs %v", name, inputs)
-				}
-			}
-			check("run")
-			before := get(t, filepath.Join(out, planName))
-			expect(t, 0, env, "report", "--out", out)
-			check("report")
-			if !bytes.Equal(before, get(t, filepath.Join(out, planName))) {
-				t.Error("report gave other bytes")
-			}
-			// With a digest that can be written the rows and the plan are back.
-			buildRecords = saved
-			expect(t, 0, env, "report", "--out", out)
-			if !bytes.Equal(get(t, filepath.Join(out, planName)), get(t, filepath.Join(normal, planName))) {
-				t.Error("the record is not that of a run with a digest")
-			}
-		})
-	}
-
-	// A bundle from before the digest names neither rows nor a limit.
-	t.Run("a bundle from before the digest", func(t *testing.T) {
-		out := filepath.Join(t.TempDir(), "out")
-		copyTree(t, normal, out)
-		m := runManifest(t, out)
-		m.Digest, m.Dependencies = nil, nil
-		writeManifest(t, out, m)
-		for _, name := range []string{digestName, dependenciesName, planName} {
-			if err := os.Remove(filepath.Join(out, name)); err != nil {
-				t.Fatal(err)
-			}
-		}
-		old := filepath.Join(t.TempDir(), "old")
-		copyTree(t, out, old)
-		expect(t, 0, env, "report", "--out", out)
-		if !bytes.Equal(get(t, filepath.Join(out, planName)), get(t, filepath.Join(normal, planName))) {
-			t.Error("report did not take the rows that it built")
-		}
-		buildRecords = func(in depdigest.Input) depdigest.Result {
-			r := saved(in)
-			r.Unbalanced, r.Records = "a copy has no row", nil
-			return r
-		}
-		expect(t, 0, env, "report", "--out", old)
-		r := savedPlan(t, old)
-		if noPlanReason(r.Projects[0]) != remediationplan.NoPlanDigestUnbalanced || r.Projects[2].NoPlan != nil {
-			t.Errorf("a digest that report could not write: %+v", r.Projects)
-		}
-	})
-}
-
 // The lockfile of a step is named when the findings have one, and stays open when a project has
 // several and nothing says which one the step changes.
 func TestPlanNamesTheLockfile(t *testing.T) {
@@ -658,6 +395,46 @@ func TestPlanNamesTheLockfile(t *testing.T) {
 					t.Errorf("%s (%s): step %s names %q", p.Dir, p.Ecosystem, s.ID, s.InstalledAfter.File)
 				}
 			}
+		}
+	}
+}
+
+// A project is its folder and its ecosystem together. In two folders with two projects each, every
+// one gets its own rows, candidates and reasons, whichever stands first.
+func TestProjectsOfOneFolderKeepTheirFacts(t *testing.T) {
+	var f model.Findings
+	var companion copyCompanion
+	var rows []depdigest.Record
+	f.Remediation = &model.Remediation{}
+	for _, dir := range []string{".", "sub"} {
+		for _, ecosystem := range []string{"npm", "php"} {
+			own := dir + " " + ecosystem
+			f.Projects = append(f.Projects, model.Project{Dir: dir, Ecosystem: ecosystem, Status: "audited"})
+			f.Remediation.Projects = append(f.Remediation.Projects,
+				model.RemediationProject{Dir: dir, Ecosystem: ecosystem, Candidates: "unsupported", Reasons: []string{own}})
+			companion.Candidates = append(companion.Candidates, facts.ProjectCandidates{Dir: dir, Ecosystem: ecosystem, Tool: own})
+			rows = append(rows, depdigest.Record{ID: own, Project: depdigest.ProjectRef{Dir: dir, Ecosystem: ecosystem}})
+		}
+	}
+	projects := new(queryBundle).planEvidence(f, companion).Projects
+	if len(projects) != 4 {
+		t.Fatalf("%d projects", len(projects))
+	}
+	for _, p := range projects {
+		own := p.Dir + " " + p.Ecosystem
+		if !slices.Equal(p.Unsupported, []string{own}) {
+			t.Errorf("%s has the reasons %q", own, p.Unsupported)
+		}
+		s := p.source("", companion.Candidates, rows)
+		if len(s.Records) != 1 || s.Records[0].ID != own {
+			t.Errorf("%s has the rows %+v", own, s.Records)
+		}
+		if s.Candidates == nil || s.Candidates.Tool != own {
+			t.Errorf("%s has the candidates %+v", own, s.Candidates)
+		}
+		// Without candidates in the companion the reasons of the findings take their place.
+		if s = p.source("", nil, nil); s.Candidates == nil || !slices.Equal(s.Candidates.Reasons, []string{own}) {
+			t.Errorf("%s without candidates has %+v", own, s.Candidates)
 		}
 	}
 }

@@ -83,9 +83,10 @@ the file list of section 3 up in the [index](../../../standards/index.yaml) agai
 
 1. **One path makes the record.** Each command and `validate` call the same function on the same saved files.
 2. **Equal saved evidence gives equal bytes**, whatever the time, the folder and the command.
-3. **The record never changes another file and never stops the publish.** `findings.json`, `run.json`, `digest.md`,
-   `dependencies.jsonl`, `evidence.json`, `summary.md` and `report.html` keep their bytes. The exit code changes in one
-   case only: the record is missing because it could not be written ([D-1](#when-it-cannot-be-made)).
+3. **The record never changes another file, and one that cannot be made never stops the publish.** `findings.json`,
+   `run.json`, `digest.md`, `dependencies.jsonl`, `evidence.json`, `summary.md` and `report.html` keep their bytes. The exit code changes in one
+   case only: the record is missing because it could not be made ([D-1](#when-it-cannot-be-made)). A disk that refuses the
+   file ends the command, as for every other staged file.
 4. **A folder without the record reads as before**, and `validate` prints the same lines for it.
 5. **No record is better than a doubtful one, and a failure costs only what it concerns.** A project that cannot be placed
    says so in the record, and the others keep their plans. When the whole record cannot be made, none is written, the
@@ -112,6 +113,7 @@ and the 11 files of a copied folder. **37 counted, 42 fixtures, 1 mirror.**
 | `internal/remediationplan/record.go` | Modified | `Encode` moved from here to `saved.go`, beside `Decode`; nothing else |
 | `audit/cli/plan_output.go`, `plan_output_test.go` | New | The one function and the writer |
 | `audit/cli/query_plan.go`, `query_plan_test.go` | New | `validatePlan` and the table of states |
+| `audit/cli/plan_failure_test.go` | New | What a failure costs: the record that cannot be made, saved or checked, and the project that cannot be placed. Split from the two test files above, by concern |
 | `audit/cli/plan_samples_test.go` | New | Rows 4, 7 and 8 on real folders; the [guard of the number](#what-guards-the-number) |
 | `audit/cli/output.go`, `manifest.go`, `report.go`, `enrich.go` | Modified | The managed name; the call in each writer |
 | `audit/cli/main.go`, `digest_output.go`, `run_record.go` | Modified | The notices on standard error, and exit 3 in `finishWith`; `report` and `query` get the build of the running program, which `run` has from `runBuild` today |
@@ -165,7 +167,8 @@ that repairs an old or stale folder in place, as it does for `evidence.json`.
 |---|---|
 | No `--remediation-facts`; flat Python requirements; an excluded project; a digest that was not written | **A record is written.** The project has `no_plan` with its reason ([01, D-2](01-plan-record-and-order.md#d-2--what-open-means)). The others keep their plan. The exit code stays |
 | A project whose steps cannot be placed, or whose credits do not add up | **A record is written.** That project has `plan_not_placed`, with the failed check and where to look. The others keep their plan. Standard error has one line for it: `plan: project `, its folder, `: not placed: ` and the check. The exit code stays, because the record holds the fact |
-| The whole record cannot be made: `Build` returns an error (one project given twice), or the record is over its limit | No record, and an older one is taken away. Everything else is published. Standard error has one line: `plan: not written: ` and the error. **The command ends with exit 3** |
+| The whole record cannot be made: `Build` returns an error (one project given twice), the record is over its limit, or `Decode` refuses it | No record, and an older one is taken away. Everything else is published. Standard error has one line: `plan: not written: ` and the error. **The command ends with exit 3** |
+| The record was made, and the disk refuses the file while the new folder is staged | **The command ends with exit 3 and publishes nothing:** `audit: operation failed: ` and the error, on standard error. `publish` moves no file before the staged folder is complete, and removes that folder. So an older folder stays whole, with its older record, a new one stays empty, and no half-written record is left. Every other staged file, such as `evidence.json`, behaves the same way, and a disk that refuses one file would refuse the next |
 | `report` on a folder whose saved files cannot be bound: `raw/run.json` is missing, or `findings.json`, `remediation.json` or `dependencies.jsonl` fails its digest | The file is **left as it is**. When there is one, standard error says `plan: remediation-plan.json was not checked against the evidence`, with the reason. When there is none, nothing is added. The page of 03 follows the record: it is left too |
 
 **Why exit 3, and what the commands do today.** *Code:* `run` publishes a folder in which one project failed, prints the
@@ -244,6 +247,10 @@ Python project can have that list (`audit/internal/report/json.go` refuses it fo
 - **What stays the same:** the branch gives a path and nothing else. It asks for the field, never for a name. With two or
   more entries the file stays open, because the saved data does not say which one a step changes. For equal typed facts the
   steps, places and counts are equal, whatever the ecosystem is called.
+- **A reader that exists already:** `audit/internal/report/package_plan.go` asks `len(project.PythonInputs) == 1` too, for
+  the label that `report.html` shows as the source of a project. It takes the `source` without the folder, so the two answers
+  differ for a project in a subfolder. This slice keeps both as they are: that file is outside section 3, and a change of it
+  would change `report.html`. 03 draws its page from the record, and is the place to keep one.
 
 ### D-3 — Equal bytes
 
@@ -267,7 +274,8 @@ when the bytes differ.** This list is the one place that states the order. The f
 4. `algorithm`. Another number: valid, with the notice `plan_algorithm_differs`. The closed check is skipped, because a
    later algorithm may have a new word.
 5. The published schema in current mode, also in a legacy folder, since only today's code writes the file. A file that
-   fails step 2 or this one: invalid, `plan_invalid`.
+   fails step 2 or this one: invalid, `plan_invalid`. A key counts only as it is written, at every depth. One in another
+   case, such as `Algorithm`, is an unknown field ([which check finds it](#a-key-in-another-case)).
 6. Build the record again, with the saved record's own `identity.build` in place of the build that runs
    (this program builds it; only that field is copied), and compare the bytes. Equal: **no line**, whichever
    build wrote it. When the building gives an error: invalid, `plan_not_rebuilt`.
@@ -286,11 +294,28 @@ An invalid record exits 3 and the report goes to standard error, as for any inva
 record names. The schema does not bound the two texts, so the version passes `model.CleanText`, and a revision is shown only
 when it has the form of one.
 
+#### A key in another case
+
+Go's decoder takes `"Algorithm"` for `algorithm`, and the last one of the two wins. It does so for every field, also when it
+refuses unknown ones. Two checks keep such a key out:
+
+- **`Decode` runs first.** It reads `schema` and `algorithm` by their exact keys, so another case cannot decide steps 3 and 4.
+  Then it refuses each key with a character that no field has, and names its place. Every reader of the record has this
+  check, also one without the schema.
+- **The schema runs second,** in `validate` only, and finds the same key, because it reads the JSON and not the types. Its text
+  is the one that `validate` prints: `/Algorithm: unknown property`.
+
+A record of another version or algorithm is not searched, as for any other unknown field.
+
+#### What the notices say
+
 **What a difference means.** `plan_mismatch` is said only when the same build, the same `algorithm` and the same named
 evidence give other bytes. A changed target in a record of another build gives `plan_other_build`: the record differs,
 and nobody can say from the bytes whether the code or a person did it. The text of `plan_mismatch` is
 "remediation-plan.json differs from what this build writes from the same evidence". It never says that somebody changed
-the file. *Why:* the record's bytes rest on shared code that nobody thinks of as the plan. This has happened to the
+the file. One change of the evidence is called `plan_mismatch` too: another evaluator number in `raw/run.json` alone, because
+the evaluator is in neither `inputs` nor the facts. No command makes that state, since `remediation.json` holds the same number
+and its digest would differ. *Why:* the record's bytes rest on shared code that nobody thinks of as the plan. This has happened to the
 replay check of today: commit `18f2d1de3` changed one regular expression in `audit/internal/model/clean.go`, one
 advisory title came out otherwise, and since then the bundle of vuln-symfony is refused
 ([traced](../../../evaluation/audit-remediation-planner-step-0.md#the-three-refused-bundles)). Nobody had touched it.
@@ -312,6 +337,9 @@ it fails with "the bytes changed: raise `algorithm`".
 - The files of an older number stay. The case `another algorithm` reads one.
 - **What it does not see:** a change of shared code that alters the bytes only for evidence that no committed folder has.
   Then the number stays. A record of an older build is still only `plan_other_build`, so nobody is told that it is wrong.
+  The three folders have two steps in all, without a forced version, `needs`, a fork or steps in two places. The tests of 01
+  hold more forms, and fail without a word about the number. The `README.md` of the folders says so, and the comment of the
+  test names the limit.
 
 **What the proof covers.** The record follows from the saved rows and candidates, and `run.json` binds those. That the
 rows follow from the raw evidence is shown by `ingest --raw`, which the Agent runs before it plans.
@@ -335,7 +363,7 @@ Decision G of the plan. **It holds, and one existing test changes all the same.*
 
 | Test | Why it fails | What to do |
 |---|---|---|
-| `TestSchemaKeywordSubset` (`audit/internal/schema/schema_test.go`) | It holds the exact list of the published schemas. Each new schema fails it, wherever the manifest stands on the record | Add `RemediationPlan` to the list. The assertion stays exact. Commits `0e62fe221` and `1a8b04e1e` did the same for their schemas. Needs [the owner's approval](#10-open-questions) |
+| `TestSchemaKeywordSubset` (`audit/internal/schema/schema_test.go`) | It holds the exact list of the published schemas. Each new schema fails it, wherever the manifest stands on the record | Add `RemediationPlan` to the list. The assertion stays exact. Commits `0e62fe221` and `1a8b04e1e` did the same for their schemas. [Approved by the owner](#10-open-questions) |
 | `TestQuerySchemaAndValidate`, case "missing records are absent" | It takes `dependencies.jsonl` out of a folder and out of `run.json` and expects `validate` to pass. The first sketch called the record changed | No change. With step 7 of D-4 (step 6 in the sketch) it passes |
 
 **What lists or walks the files of a folder**, and what a new file does there:
@@ -382,7 +410,7 @@ an equal copy in `docs/audit/schema/`. `TestPublishedSchemasMatchEmbedded` keeps
 | Written by today's code | No line | 0 | Writes equal bytes | `current` |
 | Missing, in an old folder | No line. The output is as before this slice | 0 | Writes it, from the saved rows, with their evaluator | `absent`; `TestOldBundlesGetARecord` |
 | Damaged JSON, or over the limit, or a link | `invalid`, `plan_invalid`, "is not one JSON document", "exceeds its … limit", "is not a regular file …" | 3 | Writes it new. A link is refused, as for every managed file | `damaged`, `too large`, `link` |
-| JSON that fails the schema, such as an unknown field | `invalid`, `plan_invalid`, the pointer and the rule, such as `/projects/0/shape: …` | 3 | Writes it new | `breaks the schema` |
+| JSON that fails the schema, such as an unknown field or a key in another case | `invalid`, `plan_invalid`, the pointer and the rule, such as `/projects/0/shape: …` | 3 | Writes it new | `breaks the schema` |
 | Same build, algorithm and evidence, other bytes | `invalid`, `plan_mismatch`, "remediation-plan.json differs from what this build writes from the same evidence" | 3 | Writes it new | `changed` |
 | Written by another build of the same algorithm, and equal but for the build that it names | No line | 0 | Writes it with its own build | `another build, equal bytes` |
 | Written by another build of the same algorithm, other bytes, also with a changed target | `valid`, notice `plan_other_build`, with `written_by` and `fix` | 0 | Writes it new | `another build, other bytes` |
@@ -460,7 +488,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 4 | Each state of [the table](#the-states-of-a-bundle) has the result, reason or notice, text and exit code that stand there. No changed value of a record passes for the record of the folder | `TestPlanStates` and the tests named there; `TestPlanDamageIsSeen`, `TestPlanRebuildNamesTheFile`, `TestPlanNoticeShowsNoOtherText`, `TestPlanAndEvidenceAreBothChecked`, `TestPlanIsReadByValidateOnly` |
 | 5 | An old folder prints the same `validate` output as before; `report` then gives it a record with the evaluator that it names (10 for `legacy10`, 11 for `pre-target`) and the build that runs, and changes no byte of `dependencies.jsonl` | `TestOldBundlesGetARecord` |
 | 6 | **Two consumers disagree.** One target is changed in the saved record: `validate` refuses it. One target is changed in a row, with its digest in `run.json` corrected and the old record kept: it is `plan_stale`. With the digest in `inputs` corrected too: `plan_mismatch`. The stale case holds also when another build wrote the record. `report` repairs each | `TestPlanReadersDisagree` |
-| 7 | When `Build` returns an error, no record is there, an older one is gone, standard error has one line `plan: not written: …`, the command ends with 3, and all other files are those of the same run without the failure. In a run whose threshold is met it is 3 too | `TestPlanNotWrittenIsSaid` |
+| 7 | When `Build` returns an error, no record is there, an older one is gone, standard error has one line `plan: not written: …`, the command ends with 3, and all other files are those of the same run without the failure. In a run whose threshold is met it is 3 too. When the made record cannot be saved, the command ends with 3 and the folder is as it was | `TestPlanNotWrittenIsSaid`, `TestPlanWriteFails` |
 | 8 | With `digest_unbalanced` in a repository with an npm and a PHP project, npm has the reason and no steps, also when it is not the project that failed. PHP keeps its plan | `TestUnwrittenDigestShowsNoSmallerPlan` |
 | 9 | `AffectedCopies` equals the header's flag and count for each project whose digest was written, in every folder under `audit/testdata` that has one | `TestAffectedCopiesEqualTheHeader` |
 | 10 | `report` without `raw/` leaves the record's bytes and prints "not checked against the evidence". Without a record it prints what it printed before | `TestPlanWithoutRawIsNotChecked` |
@@ -503,6 +531,13 @@ the report's summary line belongs to 04, and grows in 05 and 07.
 | The name in `managed`, and in the list of `enrich` | `TestEveryCommandWritesThePlan` |
 | The notice of a failed build · its exit code | `TestPlanNotWrittenIsSaid` |
 | The number stays while one text of the record changes | `TestPlanBytesChangeOnlyWithAlgorithm` |
+| One of the three fields of a build is not compared, or only one is | `TestPlanStates` (`another build, other bytes`, one case for each field) |
+| The folder in front of a Python input | `TestTwoUnitsInOneRecord` |
+| The folder, or the ecosystem, when a project takes its rows, candidates or reasons | `TestProjectsOfOneFolderKeepTheirFacts` |
+| A limit that `run.json` names is asked before the damaged raw evidence | `TestUnwrittenDigestShowsNoSmallerPlan` |
+| The line, or the schema, in the mode of the folder | `TestOldBundlesGetARecord` |
+| The exact keys of the head · of the rest of the record | `TestDecodeRefuses`, `TestPlanStates` · `TestDecodeReadsExactKeys` |
+| A refused write ends the command · the staged folder is removed | `TestPlanWriteFails` |
 
 ### Rows 4, 7 and 8 on real folders
 
@@ -562,12 +597,13 @@ skipped without it, as `TestSavedBundleDigests` is.
 | `docs/audit/reference/rules/evidence.md` | The name in the list that `--replace` owns |
 | `docs/audit/guides/troubleshooting.md` | One row: the plan file is missing, stale, from another build or refused |
 | `docs/audit/guides/ci.md` | Exit 3 also when the plan's file could not be written, with the other files published |
-| `docs/automation.md` | "When the job is red", the row of exit 3: also when the plan's file could not be written; the log then has the line `plan: not written`. A project that cannot be placed keeps exit 0, or 1 at the threshold |
+| `docs/automation.md` | "When the job is red", the row of exit 3: also when the plan's file could not be made; the log then has the line `plan: not written`. A project that cannot be placed keeps exit 0, or 1 at the threshold |
 
 `guides/results.md` stays: it does not list the files of a folder, and 03 changes it with the page. Every page says that
 the reports still show the plan. What is true of each: `report.html` shows it for every project that has one. `digest.md` lists
 steps only for a project whose installed copies Audit counts (npm, pnpm, Yarn), and says for a Composer or Python project
-that it has no step-by-step plan. `summary.md` follows the digest. `records.md` says this in full.
+that it has no step-by-step plan. `summary.md` follows the digest. For flat Python requirements `report.html` numbers its
+recommendations, although no order is saved and the record has none, and a package can be without one. `records.md` says this in full.
 
 **The check that follows a guide.** An agent (Sonnet) that did not write the guides gets the pages and the folders of
 capital and DVWA. It answers from them alone: which file holds the plan, which project has none and why, whether this
@@ -614,7 +650,8 @@ type OtherVersionError struct{ Found string } // the text of the table
 type OtherAlgorithmError struct{ Found int }
 
 func Encode(r Record) ([]byte, error)
-// Decode reads the version, then the algorithm, then the whole record, and refuses an unknown field.
+// Decode reads the version, then the algorithm, then the whole record, and refuses an unknown field, also one that
+// differs from a field only in its case.
 func Decode(data []byte) (Record, error)
 
 // audit/internal/digest/build.go
@@ -663,14 +700,26 @@ gives to `publish` in this case; `publish` takes away every listed name that is 
 The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once, and its column
 "Blocks" says [what must be answered before 02](implementation-plan.md#answer-before). OQ-1 is its row L and OQ-2 its row G.
 
-**OQ-1, for the owner: approve one changed line in an existing test.** `TestSchemaKeywordSubset` lists every published
-schema. The new schema must be added to that list, and nothing else in the test changes. Decision O7 asks for this
-approval. *Recommendation:* approve. Without it the schema cannot be published, and 02 cannot be built as specified.
+**Answered: every decision that blocks this slice, and those that block 03.** On 2026-12-28 the owner was asked and chose
+"Confirm all (Recommended)". That confirms rows G, L, M (2), N, O, S, Q5, Q6, Q9 and Q10, each as the plan's list
+recommends. The question named three approvals:
 
-**OQ-2, for the owner: decision G of the plan.** The record is not named in `run.json`. Checked here (D-5).
-*Recommendation:* confirm. Row R of the list says what a difference means and what guards the number. If the owner wants a
-digest there, D-4 loses steps 7 and 9, and the run schema, both snapshot
-readers of the Agent and saved manifests change. That is a new specification of this slice.
+| Row | What the owner approved | Used by |
+|---|---|---|
+| L | One added line in the existing test `TestSchemaKeywordSubset` | This slice |
+| O | A section in the [HTML report standard](../../../standards/html-reports.md) | 03 |
+| M (2) | The added optional fields in 01's draft schema under `testdata/` | 03 |
+
+**OQ-1, answered: one changed line in an existing test.** `TestSchemaKeywordSubset` lists every published schema. The new
+schema is added to that list, and nothing else in the test changes. *Approved* with row L.
+
+**OQ-2, answered: decision G of the plan.** The record is not named in `run.json`. Checked here (D-5). *Confirmed* with
+row G. Row R of the list says what a difference means and what guards the number. A digest there would have taken steps 7
+and 9 from D-4, and changed the run schema, both snapshot readers of the Agent and saved manifests.
+
+**One more approval, which this slice did not need.** Also on 2026-12-28 the owner approved, for 02 and 03, that a missing name
+may be added to a list that an existing test asserts ("Yes, names in lists"). It covers no other change of an existing test
+and no saved output.
 
 **Inherited from [01](01-plan-record-and-order.md#10-open-questions).** None of them changes a file of 02:
 
@@ -681,7 +730,8 @@ readers of the Agent and saved manifests change. That is a new specification of 
 | OQ-2, one unit for each forced version; OQ-3, where such a unit stands | The units in the file. After 02 merged, a change also raises `algorithm`, and older records get the notice |
 
 Rows P (a failure costs only what it concerns, and exit 3) and R (the build in the record) are the lead's answers to review
-pass 1. They are built in here and to be confirmed. Row V names the fixture's path, for information.
+pass 1, and are built in here. *Answered:* the owner confirmed both on 2026-12-28, with
+[the decisions that block 01](01-plan-record-and-order.md#10-open-questions). Row V names the fixture's path, for information.
 
 Decision H (`summary.md`) belongs to 05 and changes nothing here. Decision M, on 01's draft schema and hand records,
 concerns 01 and 03; `TestPublishedPlanSchemaIsTheDraft` is the reason why 03 must change the draft together with the
@@ -807,6 +857,22 @@ fixer, model: Opus, that is neither a builder, the guide writer, the verifier no
 | G-8 | `guides/ci.md` | "Exit 3 also covers" | It could be read as every exit 3 |
 | G-9 | `records.md` | The build that the record names may differ | The bytes are equal but for that field |
 | G-10 | None | None here. `docs/audit/README.md` gets its pointer in 03 | The plan gives that page to 03 |
+
+**2026-12-29, review pass 1 of the build** (two fresh reviewers, model: Opus; repaired by a fixer, model: Opus, that is neither
+builder, guide writer, verifier, follower nor reviewer). No byte of a record changed.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 1a-1 | 7, 3 | Tests for five rules that could be switched off: each field of a build, the folder of a Python input, two projects in one folder, a named limit, the current mode in an older folder. `plan_failure_test.go` is split off | The code was right, and no test held it |
+| 1a-2 | D-4, the states, 8 | [A key in another case](#a-key-in-another-case) is an unknown field, at every depth | `"Algorithm":2` at the end of a sound record gave a notice and exit 0 |
+| 1a-3 | Invariant 3, D-1, criterion 7, `records.md`, `automation.md` | A record that cannot be made does not stop the publish. One that the disk refuses ends the command and leaves the older folder. The code is as it was | The page said "never", and the code treats every file alike. Row P of the plan says "cannot be written" and is read as "cannot be made" |
+| 1a-4 | D-4 | One sentence on a changed evaluator number in `raw/run.json` alone | The state was not named |
+| 1a-5 | None | `written_by` keeps the version and the revision, also when only `vcs_modified` differs | D-4 names these two fields, and a third would change the line that the tests hold |
+| 1a-6 | D-2 | The justification names the reader in `package_plan.go` | It asks for the same field |
+| 1b-1 | `records.md`, user guides | The report numbers its recommendations for flat Python requirements. No order is saved for them, and a package can have none | The page said the opposite of what three reports show |
+| 1b-2 | 10, D-5 | The owner's answers, with date and scope | The page still asked |
+| 1b-3 | None | None here: the description of the pull request, corrected by the lead | It names the runs and their commits |
+| 1b-4 | "What guards the number", `README.md` of the folders, the test's comment | What a green result does not cover, and when else the number goes up | A maintainer meets the guard there. The tests of 01 are not edited |
 
 **Open, outside this slice's files:** `audit query validate --format table` has fixed columns (`audit/cli/query_table.go`) and
 shows no notice, neither these three nor those of `evidence.json`. Such a line says `valid` and nothing more.

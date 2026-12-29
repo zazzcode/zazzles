@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -170,8 +171,8 @@ func TestPlanStates(t *testing.T) {
 			put(t, filepath.Join(out, planName, "file"), sound)
 		}, planInvalid("plan_invalid", "remediation-plan.json is not a regular file inside the bundle"), 3, untouched},
 		// A reader takes one of the two values, and none can say which one was meant.
-		{"gives a key twice", write(added(`"algorithm":2`)), twice("/algorithm"), 3, ""},
-		{"gives a key twice: the other value first", edit(`"algorithm":1`, `"algorithm":2,"algorithm":1`), twice("/algorithm"), 3, ""},
+		{"gives a key twice", write(added(algorithmIs(remediationplan.Algorithm + 1))), twice("/algorithm"), 3, ""},
+		{"gives a key twice: the other value first", edit(algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm+1)+","+algorithmIs(remediationplan.Algorithm)), twice("/algorithm"), 3, ""},
 		{"gives a key twice: another version", write(added(`"schema":"zazzles.audit.remediation-plan/v2"`)), twice("/schema"), 3, ""},
 		{"gives a key twice: a list that hides a field", edit(`"projects":`, hidden), twice("/projects"), 3, ""},
 		{"gives a key twice: the same, and another build", edit(mine, other, `"projects":`, hidden), twice("/projects"), 3, ""},
@@ -186,9 +187,9 @@ func TestPlanStates(t *testing.T) {
 		{"breaks the schema: a step's field in another case", edit(`"steps":[{`, `"steps":[{"NAME":"x",`), unknown("/projects/0/steps/0/NAME"), 3, ""},
 		{"breaks the schema: an edit's field in another case", edit(`"edits":[{`, `"edits":[{"Target":"9.9.9",`), unknown("/projects/0/steps/0/edits/0/Target"), 3, ""},
 		{"breaks the schema: no version", edit(`remediation-plan/v1`, `remediation-plan/\u001b[31mv2`), planInvalid("plan_invalid", `/schema: expected the constant \"zazzles.audit.remediation-plan/v1\"`), 3, ""},
-		{"breaks the schema: no algorithm", edit(`"algorithm":1`, `"algorithm":0`), planInvalid("plan_invalid", "/algorithm: value is below the minimum 1"), 3, ""},
+		{"breaks the schema: no algorithm", edit(algorithmIs(remediationplan.Algorithm), `"algorithm":0`), planInvalid("plan_invalid", "/algorithm: value is below the minimum 1"), 3, ""},
 		// The schema counts 1.0 as an integer, and the types do not.
-		{"breaks the schema: types", edit(`"algorithm":1`, `"algorithm":1.0`), planInvalid("plan_invalid", "remediation-plan.json names no algorithm"), 3, ""},
+		{"breaks the schema: types", edit(algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm)+".0"), planInvalid("plan_invalid", "remediation-plan.json names no algorithm"), 3, ""},
 		{"changed", edit(target, moved), planInvalid("plan_mismatch", mismatch), 3, ""},
 		{"changed: the same values in other bytes", write(append([]byte(" "), sound...)), planInvalid("plan_mismatch", mismatch), 3, ""},
 		{"changed: the evaluator of raw/run.json alone", newEvaluator, planInvalid("plan_mismatch", mismatch), 3, othersFacts},
@@ -200,9 +201,9 @@ func TestPlanStates(t *testing.T) {
 		{"another build, other bytes: only modified", edit(`"vcs_modified":false`, `"vcs_modified":true`, target, moved), otherField("dev", mineShown), 0, ""},
 		{"another build, other bytes: only not said whether modified", edit(`,"vcs_modified":false`, "", target, moved), otherField("dev", mineShown), 0, ""},
 		{"another build, other bytes: other facts", both(edit(mine, other), newFacts), otherBuild, 0, othersFacts},
-		{"future version", edit(`remediation-plan/v1`, `remediation-plan/v2`, `"algorithm":1`, `"algorithm":7,"new":true`),
+		{"future version", edit(`remediation-plan/v1`, `remediation-plan/v2`, algorithmIs(remediationplan.Algorithm), `"algorithm":7,"new":true`),
 			planInvalid("plan_version_unsupported", "remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1"), 3, ""},
-		{"another algorithm", edit(`"algorithm":1`, `"algorithm":2`, `"shape":"one_stack"`, `"shape":"spiral"`), planNotice("plan_algorithm_differs"), 0, ""},
+		{"another algorithm", edit(algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm+1), `"shape":"one_stack"`, `"shape":"spiral"`), planNotice("plan_algorithm_differs"), 0, ""},
 		{"stale", edit(companion, zeros), planNotice("plan_stale"), 0, ""},
 		{"stale, another build", edit(companion, zeros, mine, other), planNotice("plan_stale"), 0, ""},
 		{"stale facts", newFacts, planNotice("plan_stale"), 0, othersFacts},
@@ -218,7 +219,7 @@ func TestPlanStates(t *testing.T) {
 				r.Algorithm++
 				return r, err
 			})
-		}, planInvalid("plan_not_rebuilt", "remediation-plan.json was made by algorithm 2; this build has algorithm 1"), 3, gone},
+		}, planInvalid("plan_not_rebuilt", fmt.Sprintf("remediation-plan.json was made by algorithm %d; this build has algorithm %d", remediationplan.Algorithm+1, remediationplan.Algorithm)), 3, gone},
 	}
 
 	// The states that a bundle can be in, with what shows each. A state that needs another bundle
@@ -565,7 +566,7 @@ func TestOldBundlesGetARecord(t *testing.T) {
 				old, new, line string
 				exit           int
 			}{
-				{`"algorithm":1`, `"algorithm":2`, planNotice("plan_algorithm_differs"), 0},
+				{algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm + 1), planNotice("plan_algorithm_differs"), 0},
 				{`"projects":[{`, `"projects":[{"extra":1,`, planInvalid("plan_invalid", "/projects/0/extra: unknown property"), 3},
 			} {
 				put(t, filepath.Join(out, planName), swapped(t, sound, tc.old, tc.new))
@@ -646,3 +647,5 @@ func TestQueryPlanSchema(t *testing.T) {
 		t.Errorf("exit %d, %s", r.code, r.stderr)
 	}
 }
+
+func algorithmIs(n int) string { return fmt.Sprintf(`"algorithm":%d`, n) }

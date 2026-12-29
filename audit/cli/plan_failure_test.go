@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -55,7 +56,7 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 		{"enrich", []string{"enrich", "--sources", "osv"}, 0, fails, twice},
 		{"report", []string{"report"}, 0, fails, twice},
 		{"over the limit", []string{"report"}, 0, tooLarge, "plan: not written: the record has "},
-		{"a record that nobody could read", []string{"report"}, 0, unreadable, "plan: not written: remediation-plan.json was made by algorithm 2"},
+		{"a record that nobody could read", []string{"report"}, 0, unreadable, fmt.Sprint("plan: not written: remediation-plan.json was made by algorithm ", remediationplan.Algorithm+1)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// The two commands write into one path, one after the other, so that nothing else can differ.
@@ -83,6 +84,7 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 				t.Errorf("stdout %q, stderr %q; without the failure %q, %q", got.stdout, got.stderr, whole.stdout, whole.stderr)
 			}
 			delete(want, planName)
+			delete(want, "remediation-plan.html") // Slice 03 adds the page: without the record there is no page.
 			if files := treeDigests(t, out); !maps.Equal(files, want) {
 				t.Errorf("files\n%v\nwant\n%v", files, want)
 			}

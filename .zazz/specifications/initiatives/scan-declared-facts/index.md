@@ -15,7 +15,7 @@ The owner answered every open decision of the plan on 2026-12-28, and wants all 
 over the next days: "do cheap items first but we will do all". Contract 09 is written. The
 proof of where a PHP function name comes from is no part of this initiative any more: the owner
 moved it to a Feature issue. The eight other contracts of the first plan are not in the tree. The contracts of the
-first slices are being written. Nothing is built.
+first slices are being written. Contract 20, the first slice, is built and not merged. Nothing else is built.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull
 request to `stage`. The implementation follows as a
@@ -41,7 +41,7 @@ The work has two tracks.
 
 | Track | What it does | What changes in a scan |
 | --- | --- | --- |
-| 1 · Centralize | Moves the existing names into the rows files, as they are. A test stops any new quoted name in a reader | Nothing. The output is byte-identical |
+| 1 · Centralize | Moves the existing names into the rows files, as they are. A test fails when a reader quotes the whole name of a row again | Nothing. The output is byte-identical |
 | 2 · Tighten | One small change at a time: a row checked against the real library, a binding by origin, a repair of a wrong credit | The records that the change lists, measured at a judged checkpoint |
 
 ## Two examples
@@ -66,7 +66,7 @@ cheap trial of the changed request.
 | --- | --- |
 | A person who adds support for a library | A few lines of data in one file, in place of reader code |
 | A reviewer | One list of every name, and for each whether it was ever checked. The unverified rows are the list of what still rests on a spelling |
-| The owner | The count of hard-coded names only falls, by a test. Records are decided where one checked row is what was missing |
+| The owner | A test fails when a reader quotes the whole name of a row in one literal. A pattern, a prefix, a name in parts and a library name that is no row yet pass it, and a reviewer looks for them. Records are decided where one checked row is what was missing |
 | A person who reads a report | Fewer safe records in Review, and no wrong Protected from a name that was never checked |
 
 ## What it delivers, and what it does not
@@ -158,8 +158,7 @@ checked as right.
 | # | Specification | State |
 | ---: | --- | --- |
 | 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | First. Written, not approved, not built. [Three amendments](implementation-plan.md#the-existing-contracts) follow from this plan |
-| 20 | [The first slice: the command calls of Python](20-python-command-calls.md) | Track 1, the first move. Written on 2026-12-28 with a prototype that gave equal output on eight samples. The owner asked for it to be built as soon as it was written |
-| 20 | The table, the lookup, the ratchet and the command calls of Python | Track 1, the first slice. An [outline in the plan](implementation-plan.md#the-first-slice-the-command-calls-of-python). Its contract is being written |
+| 20 | [The first slice: the command calls of Python](20-python-command-calls.md) | Track 1, the first move: the table, the lookup, the names test and the 28 process calls. Built on 2026-12-28 on the recommended answers to its three open questions, which the owner decides at the merge. In review as a draft, not merged |
 | 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). The contract of 21 is being written |
 | 23 | The DOMPurify demonstration | Track 2. A trial comes first. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
 | 24 | What a Protected rests on: the saved reference on a record and the line of the report | Track 2. Required by the owner before the first checked crediting row. No contract is written |
@@ -196,6 +195,6 @@ equal output, and `DOMPurify.sanitize` from a row of a catalog for which the mod
 | --- | --- |
 | 2026-12-28 | Contract 07, the origin proof for a PHP function name (not in the tree; in git at `03968432d`; its work is a Feature issue) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
-| 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) (a contract; being built) |
+| 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) (a contract; built, not merged) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; the second plan of the day, not approved) |
 | 2026-12-28 | Seven contracts of the first plan, 01 to 06 and 08 (not in the tree; in git at `75f739b9a`) |

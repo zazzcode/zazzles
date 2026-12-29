@@ -572,7 +572,7 @@ of files by package family ([the proposal](unread-code-facts.md#the-files-their-
 
 | Group | Ecosystems of its rows | File |
 | --- | --- | --- |
-| `js` | `javascript`, `npm` | `declared_facts_js.go` |
+| `js` | `javascript`, `npm` | `declared_facts_javascript.go` |
 | `php` | `php`, `composer` | `declared_facts_php.go` |
 | `python` | `python`, `pypi` | `declared_facts_python.go` |
 | `java` | `java`, `maven` | `declared_facts_java.go` |
@@ -1093,7 +1093,7 @@ var factsPHP = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_js.go, the rows of the template and encoder packages
+// declared_facts_javascript.go, the rows of the template and encoder packages
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -1120,7 +1120,7 @@ var factsJS = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_js.go, the rows of Express
+// declared_facts_javascript.go, the rows of Express
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -1139,7 +1139,7 @@ var factsJS = []DeclaredFact{
 ```
 
 ```go
-// declared_facts_js.go, the rows of the builtins
+// declared_facts_javascript.go, the rows of the builtins
 package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/analysis"

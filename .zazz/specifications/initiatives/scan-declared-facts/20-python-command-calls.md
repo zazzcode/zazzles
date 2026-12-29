@@ -1,12 +1,12 @@
 # Declared facts 20 — The table, the lookup, the names test and the command calls of Python
 
-**Status:** written on 2026-12-28, not reviewed, not approved, not built. A track 1 contract: it changes no finding.
+**Status:** written and built on 2026-12-28, in review as a draft, not merged. A track 1 contract: it changes no finding.
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-20-python-command-calls`
 **Initiative:** [Declared facts](index.md), item T1-1 of [track 1](implementation-plan.md#track-1--the-roadmap), [the first slice](implementation-plan.md#the-first-slice-the-command-calls-of-python)
 **Milestone:** none assigned
 **Deliverable:** the 28 process calls of Python are rows of one table in `scan/internal/analysispacks`. The Python
-reader asks the table and quotes none of the names. A test holds the list of every word that a reader quotes. Scan
+reader asks the table and quotes none of the names. A test fails when a reader quotes the whole name of a row. Scan
 output is byte-identical
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one branch, one pull request, on the branch of the plan and the contracts
@@ -39,9 +39,8 @@ copy and run. *New*: a name that this deliverable creates; `rg` finds none in `s
 
 **The prototype** is outside the repository and may be gone when this is built. This page is complete without it.
 
-- `/private/tmp/claude-501/s/442400885795/scratchpad/proto20/prototype.diff`: every hand-written file, 1,186 lines.
-- `/private/tmp/claude-501/s/442400885795/scratchpad/proto20/prototype-with-generated.diff`: the same with the two
-  generated files.
+- `prototype.diff` in a scratch folder outside the repository: every hand-written file, 1,186 lines.
+- `prototype-with-generated.diff` beside it: the same with the two generated files.
 
 Where a file of the prototype and this page differ, this page holds.
 
@@ -65,8 +64,8 @@ Nothing stops the next change from quoting one more name.
 | `pythonCommandOps` in `command.go` holds 28 names with three values each | `PythonCommandCalls` (*new*) in `scan/internal/analysispacks/declared_facts_python.go` (*new*) holds the 28 rows |
 | Four places of `command.go` read the spelling of a name: one whole name, two prefixes, one whole name, and then the letters `v` and `e` | The row says as data what the spelling said. The reader reads the row |
 | `nativeCall` in `summary_witness.go` names 16 of the 28 again | The row has one flag. `nativeCall` reads it |
-| A new quoted name in a reader passes every check | `TestReaderNames` (*new*) fails, and its message names the rows file |
-| Nobody can count the quoted names | One tracked file lists every word that each reader quotes. It is made by the test |
+| A name that was moved into a table can be quoted in a reader again, and every check passes | `TestReaderNames` (*new*) fails for the whole name in one literal, and its message names the place and the rows files |
+| Nobody can count the quoted words | The same test prints, with `-v`, how many words each reader quotes. The count fails nothing |
 
 **A scan gives the same bytes.** No record, gap, status or text differs. A row of this table only makes a record of
 the family `command`, so no row can mark anything Protected.
@@ -77,8 +76,11 @@ the family `command`, so no row can mark anything Protected.
   arguments as the row says was not compared with Python. That is track 2.
 - **Where today's reading of a call is odd, it stays odd.** [D-2](#d-2--the-test-that-is-green-on-the-base-first)
   pins what the reader does, not what Python does.
-- **The names test cannot tell a name from any other word.** It lists every quoted word and fails on a new one.
-  A person decides whether the new word is a name ([D-6](#d-6--the-names-test)).
+- **The names test sees a whole name in one literal, and nothing else.** A moved name passes it in a pattern, as a
+  prefix or in parts ([what it cannot see](#d-6--the-names-test)). The reviewer looks for those.
+- **A new library name in a reader does not fail the test.** The test protects the names that were moved into a table.
+  A name that is no row yet passes when it is added to a reader, until the count is made a gate after the launch
+  ([D-6](#d-6--the-names-test), [OQ-3](#10-open-questions)).
 - **No finding improves.** That is the [stated expectation](implementation-plan.md#the-approach-centralize-first-tighten-second) for track 1.
 
 ## 1. Required reading
@@ -125,7 +127,7 @@ the family `command`, so no row can mark anything Protected.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
-| 20 | `scan-declared-facts-20-python-command-calls` | `scan-declared-facts-plan` | 13, and 3 fixtures | [Start gates](#start-gates) | Criteria 2, 9, 10 and 13 of [section 6](#6-acceptance-criteria) |
+| 20 | `scan-declared-facts-20-python-command-calls` | `scan-declared-facts-plan` | 13, and 2 fixtures | [Start gates](#start-gates) | Criteria 2, 9, 10 and 13 of [section 6](#6-acceptance-criteria) |
 
 | File | State | Why |
 | --- | --- | --- |
@@ -139,10 +141,10 @@ the family `command`, so no row can mark anything Protected.
 | `scan/internal/langpy/dangerous_calls.go` | Modified | `dangerousNames` takes the names from the table |
 | `scan/cli/reader_names_test.go` | New | `TestReaderNames` and its collector ([D-6](#d-6--the-names-test)) |
 | `scan/cli/reader_names_collector_test.go` | New | The tests of the collector |
-| `scan/cli/testdata/reader-names.txt` | New, a fixture, made by the test | Every word that a reader quotes, by package |
 | `scan/cli/testdata/reader-names-other-meanings.txt` | New, a fixture | Two comment lines. No entry yet |
 | `.zazz/standards/general-detection.md` | Modified | One paragraph ([D-9](#d-9--the-rule-in-the-standard)) |
-| This page, `index.md`, `implementation-plan.md` | Modified | The change log, the state, and what [section 10](#10-open-questions) asks of the plan |
+| This page, `index.md`, `implementation-plan.md`, the root `.zazz/specifications/index.md` | Modified | The change log, the state, and what [section 10](#10-open-questions) asks of the plan |
+| `.zazz/proposals/unread-code-facts.md`, `unread-code-facts-implementation.md` | Modified | The name of the JavaScript rows file only |
 
 **Strict scope.** Product code changes only in the two new files of `analysispacks` that are no test and in the
 three files of `langpy`. Nothing under `scan/internal/analysis`, `judge`, `report`, `pipeline`, `parse`, `langjs`,
@@ -168,11 +170,12 @@ three files of `langpy`. Nothing under `scan/internal/analysis`, `judge`, `repor
 1. The owner answered [OQ-1 to OQ-3](#10-open-questions), and this contract passed its review.
 2. The lead names the folder `<SAMPLES>` with the eight samples of
    [contract 09](09-findings-baseline.md#d-2--the-sample-set), one folder for each. For the run of this page it
-   was `/private/tmp/claude-501/s/442400885795/scratchpad/proto20/samples`, eight links into the sources of the
-   run of 2026-12-28.
-3. `git log -1 --format=%h -- scan/internal/langpy` prints `5c41ed7c2` on the base. If it prints another commit,
-   the reader changed after this page was written: do [step 1](#8-execution-sequence), then stop and tell the lead
-   which lines of the golden file differ from the hash of [D-2](#d-2--the-test-that-is-green-on-the-base-first).
+   was a scratch folder outside the repository with eight links into the sources of the run of 2026-12-28.
+3. The five reader packages are as at the pinned base `4e81c2983`:
+   `git diff --quiet 4e81c2983 -- scan/internal/langjava scan/internal/langjs scan/internal/langphp scan/internal/langpy scan/internal/parse`
+   on the base. If `langpy` differs, do [step 1](#8-execution-sequence), then stop and tell the lead which lines of the
+   golden file differ from the hash of [D-2](#d-2--the-test-that-is-green-on-the-base-first). If only another package
+   differs, its counts in [D-6](#d-6--the-names-test) change and nothing else does: go on.
 
 ## 4. Decisions
 
@@ -211,7 +214,7 @@ for n in os.system os.popen subprocess.run subprocess.Popen subprocess.call subp
 done
 ```
 
-`TestReaderNames` makes the same check on every run ([D-6](#d-6--the-names-test), rule 2). The search is the
+`TestReaderNames` makes the same check on every run ([D-6](#d-6--the-names-test), rule A). The search is the
 second, independent look: it also covers the other packages and the two prefixes.
 
 ### D-2 · The test that is green on the base first
@@ -478,12 +481,13 @@ rightly: `EnvLast` on a row with a list layout is not read, as the letter `e` wa
 
 Everything is in `scan/internal/analysispacks`, which every reader imports already and which imports no reader
 (*code*: `go list -deps` shows `scan/internal/lang`, `analysis` and `guidelines` of the scanner, and no reader).
-This is the whole of `declared_facts.go` (*prototype*; it compiles and its tests pass):
+This is the whole of `declared_facts.go`:
 
 ```go
 package analysispacks
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 
@@ -491,7 +495,8 @@ import (
 )
 
 // Declared facts: the names of libraries, frameworks and builtins that a reader matches are
-// rows of one file for each language, declared_facts_<language>.go. A reader asks its table
+// rows of one file for each language, declared_facts_<language>.go, with javascript for
+// JavaScript and TypeScript, because Go leaves a file named _js.go out of the build. A reader asks its table
 // where it would have compared strings. A row is the known answer for a name; it is never
 // needed to find a weakness (.zazz/standards/general-detection.md).
 
@@ -504,8 +509,7 @@ const TagCommand Tag = "command"
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.
 type Table[T any] struct {
-	rows  map[string]T
-	names []string
+	rows map[string]T
 }
 
 // Get returns the row of name. It is one map read and allocates nothing.
@@ -514,16 +518,16 @@ func (t *Table[T]) Get(name string) (T, bool) {
 	return row, ok
 }
 
-// Names returns the names of the table, sorted. It copies: use it to build an index once,
-// not in a loop over scanned code.
-func (t *Table[T]) Names() []string { return slices.Clone(t.names) }
+// Names returns the names of the table, sorted. It makes a new list: use it to build an
+// index once, not in a loop over scanned code.
+func (t *Table[T]) Names() []string { return slices.Sorted(maps.Keys(t.rows)) }
 
 // TableInfo is what the package list holds of a table. It has no row type, so tables of
 // every row type are in one list. The count and the names test read it; no reader does.
 type TableInfo struct {
 	Language lang.Language
 	Tag      Tag
-	Row      string // the name of the row type
+	Row      string // the name of the row type, one of its own for each table
 	Names    []string
 }
 
@@ -534,13 +538,9 @@ func DeclaredTables() []TableInfo { return slices.Clone(tables) }
 
 // declare makes a table and enters it in the package list.
 func declare[T any](language lang.Language, tag Tag, rows map[string]T) *Table[T] {
-	names := make([]string, 0, len(rows))
-	for name := range rows {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	tables = append(tables, TableInfo{Language: language, Tag: tag, Row: reflect.TypeFor[T]().Name(), Names: names})
-	return &Table[T]{rows: rows, names: names}
+	t := &Table[T]{rows: rows}
+	tables = append(tables, TableInfo{Language: language, Tag: tag, Row: reflect.TypeFor[T]().Name(), Names: t.Names()})
+	return t
 }
 ```
 
@@ -553,8 +553,10 @@ func declare[T any](language lang.Language, tag Tag, rows map[string]T) *Table[T
 - **A duplicate name does not compile,** because the rows are a map literal with constant keys.
 - **The order of initialization does not matter.** `tables` has no initializer, so it is empty before any table is
   declared, and nothing reads the order of the list but a test, which sorts by key.
-- **The fields of `Table` are not exported.** A reader has two methods and cannot change a row.
-- **`Names` copies.** It is for building an index once, as `dangerousNames` does. `Get` is for every call.
+- **The rows of a `Table` are not exported.** A reader has two methods and cannot change a row.
+- **`Names` sorts the keys on each call.** The table keeps no second list. It is for building an index once, as `dangerousNames` does. `Get` is for every call.
+- **Each table needs a named row type of its own,** because the count tells tables by it. `TestDeclaredFactsCount` fails
+  for `bool`, `string` or an unnamed struct.
 - **The category of a table is the name of a family** of `Families`, such as `command`. `TagCommand` is its only
   constant today. No second list of categories is kept: `TestDeclaredFactsCount` asks `FamilyForName`, and also
   that the family has an adapter for the language of the table. A category that is no family, which
@@ -573,7 +575,7 @@ func declare[T any](language lang.Language, tag Tag, rows map[string]T) *Table[T
 
 ### D-4 · The rows
 
-This is the whole of `declared_facts_python.go` (*prototype*):
+This is the whole of `declared_facts_python.go`:
 
 ```go
 package analysispacks
@@ -600,14 +602,21 @@ const (
 type PythonCommandCall struct {
 	Contract string // the operation contract
 	Shell    bool   // the first argument is always the text of a shell command
-	Param    string // the keyword name of the first argument
-	Args     PythonArguments
-	// ModeFirst: a mode stands before the program, as in os.spawnl(mode, file, ...).
+	// Param: the keyword name of the command text, the argument list or the program. It is
+	// read only when the call has no positional argument.
+	Param string
+	Args  PythonArguments
+	// ModeFirst: a mode stands before the program, as in os.spawnl(mode, file, ...). It is
+	// read only with the two layouts that hold a name.
 	ModeFirst bool
-	// EnvLast: the last argument is the environment, as in os.execle(path, arg0, ..., env).
+	// EnvLast: the last of the arguments given one by one is the environment, as in
+	// os.execle(path, arg0, ..., env). It is read only with PythonArgumentsNamedEach. With
+	// PythonArgumentsNamedList the reader takes nothing after the list, so os.execve(path,
+	// argv, env) and its like leave it false although they take an environment too.
 	EnvLast bool
 	// ExecutableAt and ShellAt are the positions at which the call also takes its options
-	// "executable" and "shell" without a keyword. Zero: only by keyword.
+	// "executable" and "shell" without a keyword. A row sets both or neither: the reader asks
+	// ShellAt whether there are any. Without them the call takes the options only by keyword.
 	ExecutableAt, ShellAt int
 	// Summarized: a helper function that makes this call can be summarized (nativeCall).
 	Summarized bool
@@ -902,62 +911,69 @@ The whole change of the three files of `langpy` (*prototype*). Nothing else in t
 ### D-6 · The names test
 
 `TestReaderNames` (*new*) is in `scan/cli/reader_names_test.go`, beside `TestArchitectureBaseline`. `scan/cli`
-links every reader, so a change of any reader runs it. By the owner's decision of 2026-12-28, "yes automatic test
-option A", it is the single counter of names and a gate of the test suite.
+links every reader, so a change of any reader runs it (*code*: the review ran `tools/testselect`, which picks
+`scan/cli` for a Go change in a reader).
+
+**Two rules fail, and one count is printed.** The lead decided this on 2026-12-28 on the review of this contract
+([the change log](#13-implementation-and-review-change-log)). The owner decides finally at the merge
+([OQ-3](#10-open-questions)).
+
+| What | What fails | The message says |
+| --- | --- | --- |
+| Rule A · A reader does not quote the name of a row | The whole name of a row of any declared table, in one string literal of `langjava`, `langjs`, `langphp`, `langpy` or `parse`, at a place that the file of other meanings does not list | The place, and the rows files to ask |
+| Rule B · A reader asks only its own language | A use of `analysispacks.<table>` in a reader, where another language's rows file declares that table. `parse` may use none | The file and the table |
+| The count | Nothing. With `-v` the test prints how many words each reader package quotes, at how many places | — |
+
+**What this protects, and what it does not.** It protects the names that were moved into a table, where one literal
+holds the whole name. [What the test cannot see](#what-the-names-test-cannot-see) lists the forms that pass. **A library name that
+is no row yet does not fail when it is added to a reader.** It raises the printed count, and a reviewer has to see it.
+
+**Why the count is no gate now** (review finding C20-01). A failing count needs a tracked list of every word, 10,262
+lines. It would be a generated baseline, which [testing](../../../standards/testing.md#protect-existing-tests-during-a-repair)
+protects in a repair. 22 of the last 30 pull requests that changed a reader would have had to regenerate it, 10 of
+them with no name in the change. And a pull request that was green before can merge while the list lacks its word,
+which turns `stage` red. Turning it on after the launch needs three things: an exemption in the testing standard, the
+owner's answer, and a new run of every open pull request that changes a reader.
 
 **The collector.** `quotedWords(dir, pkg string) ([]quotedWord, error)` (*new*) reads one reader package.
 
-1. **The packages** are `langjava`, `langjs`, `langphp`, `langpy` and `parse` under `scan/internal`. Only the files
-   directly in each folder are read.
-2. **The files** are the Go files that are no test, and every file that one of them names in a `//go:embed` line.
-   Today that is one file, `langphp/php_builtins.txt` with 2,570 lines (*code*).
-3. **The literals** are all string literals, raw or not, inside any top-level declaration: in a `case`, as a map
+1. **The files** are the Go files directly in the folder that are no test. A text file that a package embeds is not
+   read. `langphp/php_builtins.txt` holds 2,570 names as data. In one set with the code it would hide a new quoted
+   builtin such as `"ldap_search"` (review finding C20-02).
+2. **The literals** are all string literals, raw or not, inside any top-level declaration: in a `case`, as a map
    key, as an argument of a call, in a constant, as a field of a struct value, in a function literal. Import paths
-   and struct tags are left out. A line of an embedded file counts as one literal.
-4. **The words of a literal** are two sets together. The first is every match of
+   and struct tags are left out.
+3. **The words of a literal** are two sets together. The first is every match of
    `[A-Za-z_$][A-Za-z0-9_$]*(?:(?:\.|::|\\|/|-)[A-Za-z_$][A-Za-z0-9_$]*)*`: identifiers, also joined by a dot, a
    double colon, a backslash, a slash or a hyphen. So `"subprocess.run"` is one word, a list such as
    `"eval exec compile"` is three, and a pattern such as `^(requests|httpx)\.\w+$` gives `requests` and `httpx`.
    The second is every part between spaces. A word of the second set is marked **whole**.
-5. **The place of a word** is the package, the file, the top-level declaration and the word. The declaration is
+4. **The place of a word** is the package, the file, the top-level declaration and the word. The declaration is
    `Type.method` for a method, the name of a function, the first name of a `var` or `const` line, or the name of a
-   type. For an embedded file it is the word `embedded`. Two literals of one declaration with the same word are
-   one place, and it is whole when it is whole in one of them. So the number of places is the same on every run.
+   type. Two literals of one declaration with the same word are one place, and it is whole when it is whole in one
+   of them.
 
-**The tracked list** `scan/cli/testdata/reader-names.txt` (*new*) has one line for each package and word,
-`package<TAB>word`, sorted and without repeats. It holds every word that has the form of rule 4 and is no word of
-a grammar. The words of the grammars are not a hand-kept list: the test takes the named node kinds and the field
-names from the six tree-sitter grammars that the readers use (*prototype*: 553 words).
+**When rule A sees a name.** A name with a dot counts wherever it stands in a literal, so `"subprocess.run("` and a
+message that holds `subprocess.run` are found (review finding C20-06). A name of one word, such as `exec`, counts only
+as a whole literal or between spaces, because inside a longer text it is an ordinary word. Rule A does not use the
+words of the grammars, so a word that is also a node kind cannot hide from it.
 
-**The unit, defined.** One unit is one pair of a package and a word. The test compares two sets. It stores no
-number.
+**The file of other meanings** `scan/cli/testdata/reader-names-other-meanings.txt` (*new*) is for a word that is the name
+of a row and stands in a reader with another meaning. One line is
+`package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means there`. A line starting with `#` is a comment. A
+line without a meaning fails. A line at whose place no row name stands any more fails, so the file cannot keep stale
+entries. In this slice it has two comment lines and no entry. A line is added only with the reviewer's reading.
 
-| Rule | What fails | The message says |
-| --- | --- | --- |
-| 1 · No new quoted word in a reader | A pair that is not in the tracked list. A line of the list that the code has no more | Put a name of a library, a framework or a builtin into the rows file. For any other word, and after a move, run the test with `-update-reader-names` and commit the file. The reviewer reads each added line |
-| 2 · A moved name does not come back | A whole word in a reader that equals a name of a row of a table of that reader's language, at a place that the file of other meanings does not list | The place, and the rows file to ask |
-| 3 · A reader asks only its own language | A use of `analysispacks.<table>` in a reader, where another language's rows file declares that table | The file and the table |
+**The printed count.** It counts, for each package, the distinct words that have the form of item 3 and are no word of
+a grammar. The test takes the named node kinds and the field names from the six tree-sitter grammars that the
+readers use, so no list of them is kept by hand.
 
-- **Why the list is by package and word, and not by place.** A function that is renamed, split or moved to another
-  file of its package would make every word in it "new". That is
-  [the same code in another ordinary form giving another result](../../../standards/design-principles.md#4-nothing-fragile).
-  By package and word, such a change touches no line of the list. A name has left when no code of its package
-  quotes it, which is [the plan's meaning of "left"](implementation-plan.md#centralization). The test logs the
-  number of places for each package, so a move of one of several places still shows in the pull request.
-- **It answers both faults of a count** that the review of the plan named. Moving one meaning of a word changes
-  no line while the other meaning stays, so a correct move cannot fail rule 1. Removing a repeat frees no room for
-  a new name, because nothing is counted.
-- **Rule 2 does not use the list or the grammars.** It reads every whole word of every literal. So a word that is
-  also a node kind cannot hide from it.
-- **The file of other meanings** `scan/cli/testdata/reader-names-other-meanings.txt` (*new*) is for a word that is
-  the name of a row and stands in the same reader with another meaning. The next slice needs it: `exec` becomes a
-  row of `child_process`, and `langjs/account.go` quotes `exec` as a method of an SQL client. One line is
-  `package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means there`. A line starting with `#` is a comment.
-  A line without a meaning fails. A line at whose place no row name stands any more fails, so the file cannot
-  keep stale entries. In this slice it has two comment lines and no entry. A line is added only with the
-  reviewer's reading.
-- **`-update-reader-names`** (*new*) is a flag of the test, as `-update-architecture-baseline` is. It rewrites the
-  tracked list. Rules 2 and 3 fail with or without it.
+- **What it is:** a number that lets a reviewer compare two commits. With `ZAZZLES_READER_WORDS=<absolute path>` the
+  test writes the counted words to that file, one line `package<TAB>word` for each, so that `diff` shows which words
+  left and which came.
+- **What it is not:** a count of names, or a number that only falls. It holds gap codes, evidence kinds and words of
+  messages, and ordinary work on a reader raises it: the last 30 pull requests that changed a reader would have
+  added 330 words and removed 2 (review finding C20-05).
 
 **The tests of the collector** are in `scan/cli/reader_names_collector_test.go` (*new*). `TestReaderNamesCollector`
 writes a small package into a temporary folder and asserts the exact words with their places.
@@ -970,42 +986,52 @@ writes a small package into a temporary folder and asserts the exact words with 
 | A field of a struct value by name, `{Name: "lib.field"}`, and by position, `{"lib.positional"}` | Both found |
 | A struct tag with `lib_tag` | Not found |
 | A raw string with a pattern, `^(lib_alpha\|lib_beta)\.\w+$` | `lib_alpha` and `lib_beta`, not whole |
-| `case "lib.case", "lib.second_case":` in a method | Both, at `reader.match` |
+| `case "lib.case", "lib.second_case", "lib_embedded_and_quoted":` in a method | All three, at `reader.match` |
 | `q == "lib.compare"` and `strings.HasPrefix(q, "lib.prefix.")` | `lib.compare`; `lib.prefix` and the whole word `lib.prefix.` |
+| `strings.HasPrefix(q, "lib.opened(")` | `lib.opened`, not whole, and the whole word `lib.opened(` |
 | An argument of a call, `r.builtin("lib_argument")` | Found. This is the form `f.builtin("mysqli_real_escape_string")` of the PHP reader |
 | A literal inside a function literal | Found, at the enclosing method |
 | A word inside a message, `"the call lib.in_message is not modeled"` | Found |
-| A file named by `//go:embed` | Each line, at `embedded` |
+| A file named by `//go:embed` | Its lines are not found. A name that stands in it and in a `case` is found at the `case` |
 | A literal in a `_test.go` file | Not found |
-| The tracked lines | A grammar word is left out; a word at two places gives one line; `lib.prefix.` gives no line |
-| Rule 2 | A row name is found as a whole literal and as a word of a list; not as a part of a pattern; not at a listed place |
+| The counted lines | A grammar word is left out; a word at two places gives one line; `lib.prefix.` gives no line |
+| Rule A | A row name is found as a whole literal, as a word of a list, with a dot inside a longer literal, and when an embedded file holds it too. A single word inside a pattern is not found, and neither is a listed place |
+
+`TestRowsFileIsCompiled` (*new*) shows that a rows file whose name Go leaves out of the build, such as
+`declared_facts_js.go`, fails the names test.
 
 `TestReaderAsksOnlyItsOwnTables` writes one Go file that uses a table of its own rows file, a table of another
 and a name that no rows file declares, and asserts that only the second is reported.
 
-**What the test cannot see.** A name that is built from parts, `"sub" + "process.run"`. A prefix: `"os.exec"` was
-a word of its own in the list and not a row name, so rule 2 could not know it, and the reviewer of a move reads
-the lines that stay. A name in a file that a reader opens at run time. A word that is also a node kind or a field
-name of a grammar is in no line of the list, such as `call`; rule 2 still sees it once it is a row.
+#### What the names test cannot see
 
-**The numbers** (*prototype*):
+Review pass 1 of the pull request tried these, and the test stayed green for each. No form is added to the test for
+them: a list of forms would grow with each review. The reviewer of a change to a reader looks for them.
+
+- A library name that is no row yet.
+- A pattern that stands for a name: `^subprocess\.(run|Popen|call)$`, or `^os\.system$`.
+- A prefix, such as `"os.exec"`. The search of [D-1](#d-1--the-48-literals-and-what-replaces-each) covers the two of
+  this slice.
+- A name in parts: `"subprocess" + ".run"`, or the module and the last name compared apart.
+- A name joined to another word by a slash or a hyphen, such as `"call/subprocess.run"`.
+- For rule B, a table used through an import of `analysispacks` under another name.
+- A name in a file that a reader embeds or opens.
+
+**The numbers,** at the pinned base `4e81c2983` and after this slice (*run*):
 
 | Package | Words at the base | Words after this slice | Places at the base | Places after |
 | --- | ---: | ---: | ---: | ---: |
 | `langjava` | 464 | 464 | 1,750 | 1,750 |
 | `langjs` | 3,048 | 3,048 | 18,715 | 18,715 |
-| `langphp` | 4,269 | 4,269 | 12,597 | 12,597 |
+| `langphp`, without the embedded file | 1,933 | 1,933 | 7,827 | 7,827 |
 | `langpy` | 1,683 | 1,652 | 6,846 | 6,790 |
 | `parse` | 798 | 798 | 1,863 | 1,863 |
-| **All** | **10,262** | **10,231** | **41,771** | **41,715** |
 
-- **31 lines leave the list, all of `langpy`:** the 28 names, the prefixes `os.exec` and `os.spawn`, and `argv`,
-  the parameter name of `pty.spawn`, which no other code of the package quotes.
+- **Exactly 31 words leave `langpy`, and none comes:** the 28 names, the prefixes `os.exec` and `os.spawn`, and
+  `argv`, the parameter name of `pty.spawn`, which no other code of the package quotes. This is the criterion. The
+  other numbers are for reading only: a merge of any reader change moves them.
 - **56 places leave:** the 28 names and the 7 parameter names in `pythonCommandOps`, 4 in `programArguments`, 1 in
   `commandCall` and 16 in `nativeCall`.
-- **The list is not a list of names.** It holds gap codes, evidence kinds, words of messages and the 2,570
-  builtins of the embedded file. It is the upper bound that only falls. Contract 09 may add a tracked list of
-  words that are no names; each such word shortens the file. This slice builds none.
 - The test takes under one second.
 
 ### D-7 · The count and the cost of a lookup
@@ -1015,10 +1041,11 @@ All in `scan/internal/analysispacks/declared_facts_test.go` (*new*; *prototype*)
 - **`TestDeclaredFactsCount`** (*new*) holds a map from `language/category/row type` to the number of rows:
   `"python/command/PythonCommandCall": 28`. A change that adds or removes a row edits that number, so growth
   shows in review. It also fails for two tables with one key, for a category that `FamilyForName` does not know,
-  for a family without an adapter for the language, and for names that are not sorted or are empty.
+  for a family without an adapter for the language, for a row type without a name of its own, and for names that are
+  not sorted or are empty.
 - **`TestDeclaredLookupAllocatesNothing`** (*new*) runs `Get` for two names that are rows and two that are not,
   under `testing.AllocsPerRun`, and fails when the result is not 0.
-- **`TestDeclaredTableNames`** (*new*): `Names` gives 28 sorted names and a copy; `subprocess.run` is a row and
+- **`TestDeclaredTableNames`** (*new*): `Names` gives sorted names, each of them a row; `subprocess.run` is a row and
   `run` alone is not.
 - **`BenchmarkDeclaredLookup`** (*new*) measures one lookup that finds a row and one that finds none.
   `BenchmarkReaderMapLookup` (*new*) does the same on a plain map with the same keys, which is what the reader had.
@@ -1046,14 +1073,10 @@ once at each of the two commits. The pull
 request reports the five times and the median for each sample and binary, and `ns/op` and `allocs/op` of the
 benchmark.
 
-- **The threshold** of the plan stands: a median that is more than 2% slower is looked into before the pull
-  request is ready. It is a threshold for a look.
-- **It can only be judged on a quiet computer** (*run*). The Python sample took 0.91 to 0.95 s in 19 of 20 runs,
-  with both binaries, and the output of both has the same SHA-256. Juice Shop took 17.9 to 22.4 s in 15 runs and
-  34 to 86 s in five, while other tests used the computer; `ns/op` of the benchmark went from 3.8 ms to 13 ms on
-  unchanged code. `allocs/op` did not move: 33,323 to 33,331 at the base and 33,323 to 33,329 with the change. So
-  the pull request states whether the computer was quiet, and gives `allocs/op` as the number that does not depend
-  on it.
+- **Wall times are recorded and gate nothing** (review finding C20-04). A median that is more than 2% slower is a
+  reason for a look, and can only be judged on a quiet computer: with other work running, Juice Shop took from 18 to
+  86 s on unchanged code (*run*). What gates is [criterion 12](#6-acceptance-criteria): allocations, and the lookup
+  beside a plain map in one run.
 - Juice Shop has no Python. Its time is the control: a difference there is noise.
 
 ### D-8 · The proof that nothing moved
@@ -1091,17 +1114,18 @@ ZAZZLES_COMPARE_APPS="<SAMPLES>" ZAZZLES_COMPARE_OUT="$SCRATCH/lines-head.txt" \
 
 One paragraph is added at the end of
 [the general rule first](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
-with the text that [the plan gives](implementation-plan.md#the-standards):
+with this text:
 
 > **A name that a reader matches is a row.** A name of a library, a framework or a builtin that a reader matches
 > MUST be a row in the rows file of its language (`scan/internal/analysispacks/declared_facts_<language>.go`). A
-> reader MUST NOT quote such a name. `TestReaderNames` enforces it for a new name and for a name that was moved;
-> the names that are still quoted are listed in `scan/cli/testdata/reader-names.txt`. A row is the known answer for
-> a name. It MUST NOT be needed to find a weakness.
+> reader MUST NOT quote such a name. `TestReaderNames` fails when one string literal of a reader holds the whole
+> name of a row. It does not see the name in a pattern, as a prefix or in parts, or a library name that is no row yet,
+> so the reviewer MUST look for both. The readers still quote names from before this rule, and each move takes some of them out. A row is the known answer for a name. It MUST NOT be needed
+> to find a weakness.
 
-The second half of the third sentence is not in the plan's text. Without it the paragraph would say that no
-reader quotes a name, which is false until track 1 is done. No other sentence of a standard changes: the slice
-changes no behavior, so each is as true after it as before.
+The three sentences in the middle differ from [the plan's text](implementation-plan.md#the-standards). Without them the
+paragraph would say that the test enforces the whole rule and that no reader quotes a name. No other sentence of a
+standard changes: the slice changes no behavior, so each is as true after it as before.
 
 ### The seam: what the next slices rely on
 
@@ -1112,20 +1136,28 @@ changes no behavior, so each is as true after it as before.
 - **A row type belongs to one table.** Its fields are what the reader holds beside the name.
 - **`DeclaredTables()` and `TableInfo`** are what a count, a page or contract 09 reads. `quotedWords` is the one
   collector of quoted words.
-- **Every move regenerates `reader-names.txt`,** and its diff is the list of words that left a reader.
-- **21 adds:** `declared_facts_js.go`, a second line of `readerPackages` in use, the first entries of the file of
-  other meanings, and `GetIn`. **23 adds:** the field for a checked row.
+- **Every move compares the counted words of its base and its head** with `ZAZZLES_READER_WORDS`, and its contract names
+  the words that leave.
+- **The rows file of JavaScript and TypeScript is `declared_facts_javascript.go`.** Go compiles a file whose name ends in
+  `_js.go` only for a browser.
+- **21 adds:** `declared_facts_javascript.go`, the first entries of the file of other meanings, and `GetIn`. **23 adds:** the
+  field for a checked row.
+- **21 must decide how far rule A reaches for a name of one word.** Rule A asks for the names of every table in every
+  reader. For the 28 names of this slice that costs nothing, because each has a dot. `exec` of `child_process` is
+  quoted in eight files of `langjs` with another meaning (review finding C20-07), and also in `langjava`, `langphp` and
+  `langpy`. Either each place is a line of the file of other meanings, or a name of one word is asked for only in the
+  reader of its language.
 
 ### Language-specific conditionals
 
 **There is none in shared code.** `declared_facts.go` has no branch on a language. `lang.Python` in the
 declaration of `PythonCommandCalls` is a registration entry: no behavior reads it, only the count and the names
 test. `PythonCommandCall` and `PythonArguments` are data types for one language in a shared package, as
-`PythonOSContract` and `python_inputs.go` are today; only `langpy` reads them, and rule 3 of the names test fails
+`PythonOSContract` and `python_inputs.go` are today; only `langpy` reads them, and rule B of the names test fails
 when another reader does.
 
-The test `TestReaderNames` holds one table, `readerPackages`, from a reader package to its rows file and its
-languages. It is the selection rule "a reader asks only the tables of its own language", stated once, in a test.
+The test `TestReaderNames` holds one table, `readerPackages`, from a reader package to its rows file.
+It is the selection rule "a reader asks only the tables of its own language", stated once, in a test.
 It changes no result of a scan.
 
 ### The five questions
@@ -1141,11 +1173,11 @@ It changes no result of a scan.
    `analysispacks` owns them. This slice moves names of Python only. No form needs new reading: the reader
    resolves a call to its qualified name as it does today.
 4. **What is the simplest version, and what would be lost?** Moving the map into `analysispacks` with no type and
-   no test. Lost: the four spelling reads and the second list would stay, nothing would stop the next quoted name,
-   and nothing would count the names. One step simpler than this page was taken: no status field, no second
-   lookup, no hand-kept list of words.
+   no test. Lost: the four spelling reads and the second list would stay, and nothing would notice a moved name
+   that a reader quotes again. Several steps simpler than the first draft of this page were taken: no status field, no second
+   lookup, no list of words, no second list of names in the table.
 5. **How does it fail, and does somebody see it?** A row that differs from what the reader held fails
-   `TestPythonCommandCallShapes`. A name that stays behind or comes back fails `TestReaderNames`. A lookup that
+   `TestPythonCommandCallShapes`. A whole name that stays behind or is quoted again fails `TestReaderNames`. A lookup that
    allocates fails its test. A missed place is in the search of [D-1](#d-1--the-48-literals-and-what-replaces-each).
    The builder sees each before the pull request opens.
 
@@ -1171,8 +1203,7 @@ It changes no result of a scan.
 - the equal mode of `TestCompareApplications` reports a difference, or `TestArchitectureBaseline` fails;
 - an existing test, fixture or golden file would have to change;
 - the search of [D-1](#d-1--the-48-literals-and-what-replaces-each) prints a place that this page does not list;
-- the list of step 3 does not have 10,262 lines on `5c41ed7c2`, or the diff of step 6 is not the 31 lines of
-  [D-6](#d-6--the-names-test);
+- the words that leave `langpy` are not exactly the 31 of [D-6](#d-6--the-names-test), or a word comes into any reader;
 - the diff needs a file outside [section 3](#3-scope), or more than one exported method on `Table`;
 - a step cannot be built as written. Do not change a definition: report it.
 
@@ -1191,24 +1222,27 @@ It changes no result of a scan.
    [D-5](#d-5--how-the-reader-asks) shows. *Check:* `rg -n pythonCommandOps scan` prints nothing.
 6. **No name of a row and neither prefix is quoted outside the rows file.**
    *Check:* the search of [D-1](#d-1--the-48-literals-and-what-replaces-each) prints nothing; its output is in the pull request.
-7. **`TestReaderNames` is green,** and each of its three rules fails when it is broken. *Check:* the test; and the
-   builder shows the three failures once, by hand: a quoted `"subprocess.run"` in a file of `langpy`, a new word
-   in a file of `langjs`, and a use of `analysispacks.PythonCommandCalls` in a file of `langphp`. Each is reverted.
-   The pull request gives the three messages.
+7. **`TestReaderNames` is green,** and each of its two rules fails when it is broken. *Check:* the test; and the
+   builder shows it once, by hand: a quoted `"subprocess.run"`, and a quoted `"subprocess.run("`, in a file of `langpy`;
+   a quoted `"os.system"` in a file of `parse`; and a use of `analysispacks.PythonCommandCalls` in a file of `langphp`.
+   A new word in a file of `langjs` passes and raises the printed count by one. Each is reverted. The pull request
+   gives the messages.
 8. **The collector sees every form of [D-6](#d-6--the-names-test).**
    *Check:* `TestReaderNamesCollector` and `TestReaderAsksOnlyItsOwnTables`, with every row of the table of forms asserted.
-9. **The tracked list falls by exactly the 31 lines of [D-6](#d-6--the-names-test)** between the commit that adds
-   it and the head, and no line is added.
-   *Check:* `git diff <commit of step 3> HEAD -- scan/cli/testdata/reader-names.txt` has 31 lines starting with `-langpy` and none starting with `+langpy` or with another package.
+9. **Exactly the 31 words of [D-6](#d-6--the-names-test) leave `langpy`,** and no word comes into or leaves another reader.
+   *Check:* `ZAZZLES_READER_WORDS=<file> go test ./scan/cli -run 'TestReaderNames$' -count=1 -v` at the commit of step 3,
+   whose reader packages equal the pinned base `4e81c2983`, and at the head. `diff` of the two files has 31 lines
+   `< langpy` and no other. The printed counts of `langpy` go from 1,683 to 1,652 words and from 6,846 to 6,790 places.
+   The search of criterion 6 is the second look.
 10. **The output is equal on the fixtures and on the eight samples.** *Check:* `TestArchitectureBaseline` green
     with `scan/cli/testdata/architecture-baseline.json` not in the diff; the equal mode of
     `TestCompareApplications` with its summary line `0 lines gone and 0 lines new, with 0 reports that have another digest`.
-11. **A lookup allocates nothing,** and costs what a plain map costs.
-    *Check:* `TestDeclaredLookupAllocatesNothing`; the output of
-    `go test ./scan/internal/analysispacks -run '^$' -bench 'DeclaredLookup|ReaderMapLookup' -benchmem -count=5` in the pull request.
-12. **The scan time is recorded** as [D-7](#d-7--the-count-and-the-cost-of-a-lookup) says, with the statement
-    whether the computer was quiet. A median more than 2% slower on a quiet computer is explained before the pull
-    request is ready.
+11. **A lookup allocates nothing.** *Check:* `TestDeclaredLookupAllocatesNothing`.
+12. **The cost is as before.** In one run of
+    `go test ./scan/internal/analysispacks -run '^$' -bench 'DeclaredLookup|ReaderMapLookup' -benchmem -count=5` the median
+    of `BenchmarkDeclaredLookup` is at most 1.5 times the median of `BenchmarkReaderMapLookup`. The median `allocs/op` of
+    `BenchmarkPipelineMixed` is within 0.1% of the base. The wall times of [D-7](#d-7--the-count-and-the-cost-of-a-lookup)
+    are recorded and gate nothing.
 13. **No existing test file, fixture or golden file is in the diff.**
     *Check:* `git diff --name-status scan-declared-facts-plan...HEAD` shows only `A` for test files and files under `testdata`.
 14. **`analysispacks` imports no reader.**
@@ -1218,18 +1252,18 @@ It changes no result of a scan.
 16. **The packages are green:**
     `gofmt -l scan` prints nothing; `go vet ./scan/...`; `go test ./scan/internal/langpy/... ./scan/internal/analysispacks/... ./scan/cli/... ./scan/internal/pipeline/... -count=1`.
 17. **The size is reported:** `go run ./tools/prsize -base <base>` with its summary line, 13 counted files
-    estimated, and the two made files declared as `generated` with their commands.
+    estimated, and the golden file declared as `generated` with its command.
 
 ## 7. Test strategy
 
 | Test | Layer | Asserts | Criteria |
 | --- | --- | --- | --- |
 | `TestPythonCommandCallShapes` | The Python reader, through `Analyze` on generated source | 1,316 lines: every name in every form, the helper summary, the function root | 1, 2, 4, 5 |
-| `TestDeclaredFactsCount` | The package list | Rows by table; the category is a family with an adapter for the language | 4 |
+| `TestDeclaredFactsCount` | The package list | Rows by table; the category is a family with an adapter for the language; a named row type | 4 |
 | `TestDeclaredTableNames` | `Table` | `Names` and `Get` | 3, 4 |
-| `TestDeclaredLookupAllocatesNothing`, `BenchmarkDeclaredLookup`, `BenchmarkReaderMapLookup` | `Table` | 0 allocations; the cost beside a plain map | 11 |
-| `TestReaderNamesCollector`, `TestReaderAsksOnlyItsOwnTables` | The collector, on a package in a temporary folder | Every form that could hide a name; the three rules on made-up names | 8 |
-| `TestReaderNames` | The five reader packages as they are | The tracked list; no row name in its reader; no table of another language | 6, 7, 9 |
+| `TestDeclaredLookupAllocatesNothing`, `BenchmarkDeclaredLookup`, `BenchmarkReaderMapLookup` | `Table` | 0 allocations; the cost beside a plain map | 11, 12 |
+| `TestReaderNamesCollector`, `TestReaderAsksOnlyItsOwnTables` | The collector, on a package in a temporary folder | Every form that could hide a name; the two rules on made-up names | 8 |
+| `TestReaderNames` | The five reader packages as they are | No row name in a reader; no table of another language; the printed count | 6, 7, 9 |
 | `TestArchitectureBaseline`, existing | The fixtures | Equal output | 10 |
 | `TestCompareApplications` in its equal mode, existing | The eight samples | Equal output | 10 |
 
@@ -1251,17 +1285,16 @@ Each step ends with a commit. `<base>` is the tip of `scan-declared-facts-plan` 
    of the pipeline. Nothing is committed.
 3. **The shared types and the names test, with no table yet.** Add `declared_facts.go`, `declared_facts_test.go`
    with `TestDeclaredFactsCount` and an empty map, the two test files of `scan/cli`, and the file of other
-   meanings. Make `reader-names.txt` with `-update-reader-names`: it has 10,262 lines. Commit. This commit is the
+   meanings. Write the counted words of the unchanged readers with `ZAZZLES_READER_WORDS`. Commit. This commit is the
    base of criterion 9.
 4. **The rows.** Add `declared_facts_python.go`. Put the count of 28 into `TestDeclaredFactsCount`, and add the
-   other tests of [D-7](#d-7--the-count-and-the-cost-of-a-lookup). `TestReaderNames` now fails by rule 2, at each
+   other tests of [D-7](#d-7--the-count-and-the-cost-of-a-lookup). `TestReaderNames` now fails by rule A, at each
    place of D-1 that holds a whole name: that is the failing test for the next step. Do not commit a red test: go on to step 5.
 5. **The reader.** Make the edits of [D-5](#d-5--how-the-reader-asks). `TestPythonCommandCallShapes` is green
-   unchanged. Rule 2 passes.
-6. **The list.** Run `TestReaderNames` with `-update-reader-names`. The diff of the file is 31 removed lines.
-   Commit steps 4 to 6 together.
+   unchanged. Rule A passes.
+6. **The words that left.** Write the counted words again. The `diff` is the 31 words. Commit steps 4 to 6 together.
 7. **The proof.** Run every check of [section 6](#6-acceptance-criteria): the search, the equal mode, the
-   architecture baseline, the packages, the scan time with `scan-head`, the three failures of criterion 7.
+   architecture baseline, the packages, the scan time with `scan-head`, the failures of criterion 7.
 8. **The standard and the documents.** Add the paragraph of [D-9](#d-9--the-rule-in-the-standard). Update the state
    in `index.md` and in the plan, and the change log of this page. Run `mdlint` and `docguard`. Commit.
 9. **The draft pull request** against `scan-declared-facts-plan`, with the body of
@@ -1270,7 +1303,7 @@ Each step ends with a commit. `<base>` is the tip of `scan-declared-facts-plan` 
 ## 9. Definition of done
 
 - [ ] All 17 criteria of [section 6](#6-acceptance-criteria) hold, each with its command and result in the pull request.
-- [ ] The pull request body has the search of D-1 with its empty output, the diff of `reader-names.txt`, the words
+- [ ] The pull request body has the search of D-1 with its empty output, the 31 words that left, the words
       and places for each reader before and after, the summary line of the equal mode, the benchmark of the
       lookup, the scan times, and the `pr-size` block.
 - [ ] The run log has each phase with its commit.
@@ -1281,20 +1314,19 @@ Each step ends with a commit. `<base>` is the tip of `scan-declared-facts-plan` 
 
 **For the owner.** The contract is written on the recommended answer to each.
 
-- **OQ-1 · The tracked list is by package and word, not by place.** The plan defines the unit as a package, a
-  file, a declaration and a literal. Measured for this page, that is 41,771 places, and every rename or move
-  of a function would fail the gate. **Recommended:** by package and word, 10,262 lines, with the number of places
-  logged ([D-6](#d-6--the-names-test)).
+- **OQ-1 · No tracked list of words.** The plan defines a generated file of every quoted occurrence, which a test
+  compares. Measured for this page, that is 41,771 places, or 10,262 lines by package and word. **Recommended, and
+  built:** no such file. The count is printed ([D-6](#d-6--the-names-test)).
 - **OQ-2 · No status field yet.** The plan gives each table a map `Checked`. No row is checked before slice 23, so
-  this slice leaves the field out, and every row is `unverified` by definition. **Recommended:** as written
+  this slice leaves the field out, and every row is `unverified` by definition. **Recommended, and built:** as written
   ([D-3](#d-3--the-shared-types-and-the-lookup)).
-- **OQ-3 · The gate asks every scanner change to update one file.** A change that quotes a word which its reader
-  package did not quote before fails `TestReaderNames` until the author runs it with `-update-reader-names`. That
-  is also so for a new gap code or a new word of a message, because the test cannot tell a name from another
-  word. The added line is then in the diff for the reviewer. After the merge to `stage` this binds every scanner
-  branch, `scan-issues-350-429` included. **Recommended:** accept it. It is what makes a new name visible.
+- **OQ-3 · When does the count become a gate?** The owner chose the automatic test: "yes automatic test option A".
+  Built is the part that protects moved names. Until the count is a gate, a brand-new library name that is added to a
+  reader does not fail the test. **Recommended:** decide it after the launch, with the three conditions of
+  [D-6](#d-6--the-names-test), because two other sessions change reader code this week.
 
-**For the lead: where this page differs from the plan,** so that the plan is corrected with it.
+**For the lead: where this page differs from the plan,** so that the plan is corrected with it. The plan
+on this branch says each of these.
 
 - [The row and the table](implementation-plan.md#the-row-and-the-table): `analysis.GroupPython` does not exist. The
   language is `lang.Python` of `scan/internal/lang`, which `analysispacks` imports already. `declare` takes the
@@ -1302,32 +1334,30 @@ Each step ends with a commit. `<base>` is the tip of `scan-declared-facts-plan` 
   `DeclaredTables`, because the names test is in another package. The fields of `Table` are not exported. The
   category constant is `TagCommand`, not `Command`. The row type is `PythonCommandCall`, not `CommandCall`
   ([D-4](#d-4--the-rows)).
+- [The roadmap](implementation-plan.md#track-1--the-roadmap) said that T1-1 needs 09, against its own order of work.
 - [The tags](implementation-plan.md#the-tags-one-table-for-each-category): there is no list of categories in
   `declared_facts.go`. The test asks `FamilyForName`.
-- [Enforcement by a test](implementation-plan.md#enforcement-by-a-test-not-by-a-list): the unit (OQ-1). The words
-  of the grammars are taken from the grammars, not from a list of contract 09, which is not built when 20 is.
-  "Nothing new is unverified between two commits" is a step of 09 and is not built here: in this slice the diff
-  of 31 lines shows that every row was quoted at the base. `TestDeclaredFactsCount` stores rows by table, not by
-  status.
+- [Enforcement by a test](implementation-plan.md#enforcement-by-a-test-not-by-a-list): no generated file, and the count
+  fails nothing (OQ-1, OQ-3). The plan says that the file "only shrinks" and that "the count only falls". That is false
+  for a count of words. The words of the grammars are taken from the grammars, not from a list of contract 09.
+  "Nothing new is unverified between two commits" is a step of 09 and is not built here. `TestDeclaredFactsCount`
+  stores rows by table, not by status.
 - [The first slice](implementation-plan.md#the-first-slice-the-command-calls-of-python): the `case` of `nativeCall`
   has nine other names, not ten. 46 of the 48 literals are whole names and two are prefixes. 31 words leave the
-  reader, not 28. The generated files are two, the golden file and the list.
-- [The lookup and its cost](implementation-plan.md#the-lookup-and-its-cost): `Names` is sorted once at
-  registration and copied on each call. The 2% threshold needs a quiet computer.
-- `index.md` and the [root index](../../index.md#declared-facts) do not list this page yet.
+  reader, not 28. The generated file is the golden file.
+- [The lookup and its cost](implementation-plan.md#the-lookup-and-its-cost): `Names` sorts on each
+  call. The 2% threshold is a reason for a look and no criterion.
 
 **Not verified.**
 
-- That CI runs `scan/cli` for a change of any reader file was concluded from the imports of `scan/cli`, and not
-  run with `tools/testselect`. The builder confirms it on the draft: the job `test (scan)` ran `TestReaderNames`.
 - The scan times of [D-7](#d-7--the-count-and-the-cost-of-a-lookup) were taken on a busy computer.
-- `go vet` was run on the three changed packages of the prototype, not on all of `scan/`.
+- No row was compared with Python.
 
 ## 11. Run log
 
 `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "20": the standards lookup, the base commit and the
 commit of `langpy`, the folder `<SAMPLES>`, the owner's answers to OQ-1 to OQ-3 with their date, each step with its
-commit and command result, the hash of the golden file, the line counts of the list, the summary line of the
+commit and command result, the hash of the golden file, the words that left, the summary line of the
 equal mode, the scan times, deviations, and the review findings. Never a key or a secret.
 
 ## 12. Agent implementation prompt
@@ -1335,7 +1365,7 @@ equal mode, the scan times, deviations, and the review findings. Never a key or 
 ```text
 You implement deliverable 20 of the initiative "Declared facts" in Zazzles (Code Scan): the first slice of
 track 1. You are an Opus agent. You move the 28 process calls of Python out of the Python reader into a table,
-and you build the test that lists every word a reader quotes. You change no behavior: scan output must be
+and you build the test that fails when a reader quotes the whole name of a row. You change no behavior: scan output must be
 byte-identical.
 
 Checkout: the worktree scan-app-iteration. Branch: scan-declared-facts-20-python-command-calls, created by the
@@ -1358,10 +1388,10 @@ Do, in the order of section 8 of the contract, with a commit at each step:
    unchanged reader with -update, run it green, and check the hash and the 1,316 lines. Commit these two files
    alone, before you touch any product file. Never edit either again.
 2. Build the base binary and write the lines of the eight samples with TestCompareApplications.
-3. Add declared_facts.go as D-3 gives it, the names test and its collector tests as D-6 specifies, and the two
-   files under scan/cli/testdata. The list has 10,262 lines.
+3. Add declared_facts.go as D-3 gives it, the names test and its collector tests as D-6 specifies, and the file of
+   other meanings under scan/cli/testdata. Write the counted words of the unchanged readers to a scratch file.
 4. Add declared_facts_python.go as D-4 gives it and the tests of D-7. Make the reader edits of D-5. Delete
-   pythonCommandOps. Regenerate the list: exactly 31 lines of langpy leave it.
+   pythonCommandOps. Write the counted words again: exactly 31 words of langpy leave.
 5. Run every check of section 6 and record each command with its result.
 6. Add the paragraph of D-9 to .zazz/standards/general-detection.md. Update index.md, the plan's state and the
    change log of the contract.
@@ -1380,14 +1410,73 @@ every subagent with its model in your report. Do not use Fable for a subagent. N
 
 Deliver: commits on the branch, and a draft pull request against scan-declared-facts-plan. Its body has: the
 size line of tools/prsize with the estimate of 13 counted files and the pr-size block that declares
-scan/internal/langpy/testdata/command-call-shapes.golden.txt and scan/cli/testdata/reader-names.txt as generated,
-each with its command; the invariants of section 2; the search of D-1 with its empty output; the diff of
-reader-names.txt; words and places for each reader before and after; the summary line of the equal mode; the
-lookup benchmark; the scan times with the statement whether the computer was quiet; the three failure messages
+scan/internal/langpy/testdata/command-call-shapes.golden.txt as generated, with its command; the invariants of
+section 2; the search of D-1 with its empty output; the 31 words that left; words and places for each reader before
+and after; what the names test does not catch, stated for the owner; the summary line of the equal mode; the
+lookup benchmark; the scan times with the statement whether the computer was quiet; the failure messages
 of criterion 7; the new tests listed as new coverage; and every command of section 6 with its result. Then run
 pr-review-fix-loop. Do not merge.
 ```
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+### 2026-12-28 19:14 EST — Built before the review ended
+
+**Source.** The owner, 2026-12-28: "yes start building contract 20 when the spec lands".
+
+**Changed Sections.** The status line.
+
+**Rationale.** The build started on the recommended answers to OQ-1, OQ-2 and OQ-3, which stay open for the owner at the
+merge. The independent review of this contract ran beside it.
+
+**Summary.** No decision changed at that point.
+
+**Verification Impact.** The search of [D-1](#d-1--the-48-literals-and-what-replaces-each) needs `rg` in the shell that
+runs it. Without it the search also prints no match. Run it on the base too: it finds 48 literals there.
+
+### 2026-12-28 19:36 EST — The names test protects moved names, and the count is printed
+
+**Source.** The independent review of this contract (Opus), "ready after the listed changes", findings C20-01 to C20-08.
+The lead decided on it on 2026-12-28. The owner decides finally at the merge.
+
+**Changed Sections.** [0](#0-capability), [3 and its start gates](#3-scope), [D-3](#d-3--the-shared-types-and-the-lookup),
+[D-6](#d-6--the-names-test), [D-7](#d-7--the-count-and-the-cost-of-a-lookup), [D-9](#d-9--the-rule-in-the-standard),
+[the seam](#the-seam-what-the-next-slices-rely-on), the halt conditions of [5](#5-agent-implementation-rules),
+criteria 7, 9, 11, 12 and 17 of [6](#6-acceptance-criteria), [7](#7-test-strategy), [8](#8-execution-sequence),
+[10](#10-open-questions) and [12](#12-agent-implementation-prompt).
+
+**Rationale.** A tracked list of 10,262 words as a failing gate conflicts with the testing standard, would have to be
+regenerated by most reader changes, and can turn `stage` red after a clean merge.
+
+**Summary.**
+
+- C20-01: the tracked list and the flag `-update-reader-names` are gone. The broad rule is a printed count.
+- C20-02: an embedded file is not read, so it cannot hide a quoted builtin.
+- C20-03: the base is pinned for the five packages, and the criterion is the 31 words that leave.
+- C20-04: criterion 12 rests on allocations and on the lookup beside a plain map. Wall times gate nothing.
+- C20-05: the page no longer says that the count only falls. The plan and the index are corrected with it.
+- C20-06: a row name with a dot is found inside a longer literal. Rule A covers every table in every reader, and `parse`.
+- C20-07: the seam names the choice that contract 21 has to make for `exec`.
+- C20-08: `Table` keeps no second list of names, and a row type needs a name of its own.
+
+**Verification Impact.** Every check of [section 6](#6-acceptance-criteria) was run again on the rebuilt commits. The first
+test and its golden file, the rows and the edit of the reader did not change.
+
+### 2026-12-28 20:27 EST — What the names test does not see, and the name of the JavaScript rows file
+
+**Source.** Review pass 1 of [pull request #899](https://github.com/zazzcode/zazzles/pull/899#issuecomment-8170394797)
+(Opus), P1-Standards-1 to 3, P1-Spec-1 and 2, and the review of the parent pull request #894.
+
+**Changed Sections.** [0](#0-capability), [3](#3-scope), [D-3](#d-3--the-shared-types-and-the-lookup), [D-4](#d-4--the-rows),
+[D-6](#d-6--the-names-test), [D-7](#d-7--the-count-and-the-cost-of-a-lookup), [D-9](#d-9--the-rule-in-the-standard),
+[the seam](#the-seam-what-the-next-slices-rely-on), [the five questions](#the-five-questions) and [10](#10-open-questions).
+
+**Rationale.** The documents said that a moved name cannot come back. It can, in a form that the test does not read.
+Go would have left the next slice's `declared_facts_js.go` out of the build.
+
+**Summary.** D-6 lists the forms that pass. The JavaScript rows file is `declared_facts_javascript.go`, and the names
+test fails for a rows file that Go does not compile. The comments of four fields of the row type say when the reader
+reads them. No row changed. Paths of one computer are gone from this page.
+
+**Verification Impact.** The names tests, `analysispacks` and the shape test were run again. Its golden file is
+unchanged.

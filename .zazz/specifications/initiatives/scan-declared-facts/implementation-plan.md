@@ -423,7 +423,8 @@ these are downloaded for testing and validation", and "yes, add the download rul
 
 Ranked by the Review records that an item can decide, after the demonstration. T2-9 is listed
 where its contracts stand, although its count is the second largest: most of it waits for #864.
-T2-10 and T2-11 are repairs and are listed where they were found. The evidence
+T2-10, T2-11 and T2-13 are repairs and are listed where they were found. The number T2-12 is
+taken in the pull request of contract 22. The evidence
 column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
@@ -435,12 +436,14 @@ column says how each number is known.
 | **T2-5** | **Not in this plan.** The proof of where a PHP function name comes from ([#809](https://github.com/zazzcode/zazzles/issues/809)) follows the rework of the PHP reader's function lookup, which the owner moved to a Feature issue on 2026-12-28 | It withdraws wrong credits. No Review record | [Why](#the-php-function-lookup-is-a-feature-issue) | That issue | None here |
 | **T2-6** | The PHP builtins become `checked`, and the wrong credits of [#860](https://github.com/zazzcode/zazzles/issues/860) and [#861](https://github.com/zazzcode/zazzles/issues/861) are repaired | It withdraws wrong credits | Read in code and run with the builtin. Not reproduced by a scan | T1-4. It waits for the Feature issue on the PHP function lookup and for #809, which is built after it | To write anew when it starts. The first plan's 08 is in git at `75f739b9a` |
 | **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [Deferred](#deferred). To write anew |
-| **T2-10** | **The positional `shell` of `subprocess.Popen`.** The Python reader reads it one argument early, at position 7. Python's signature has `close_fds` there and `shell` at 8. So `close_fds=True` given by position is read as a shell, and a real `shell=True` by position is missed. The repair is a change of the row's `ShellAt` in `declared_facts_python.go`, with the limit for further positional options after it | Not known. Every record that moves is listed by a scan of the Python samples before and after | Found by review pass 2 of #899. It is older than that change: the reader had the same position before the move. Read in the code, and against Python's signature | 20 | 25 | |
+| **T2-10** | **The positional `executable` and `shell` of the five `subprocess` calls of Python:** `Popen`, `run`, `call`, `check_call` and `check_output`. Five rows get the positions that Python has, and one branch of the reader that no row reaches any more goes. A comment between the arguments of any process call is no value, and the options are read up to the first starred value. A request value after it, or in `**options`, stays in the record at no known place | None on a sample, measured on all eight | [The records that move](25-python-subprocess-positions.md#d-5--the-records-that-move), form by form. The positions are compared with the installed Python by a test | 20 | [25](25-python-subprocess-positions.md) |
 | **T2-11** | Wrong facts of the JavaScript reader that the review of [contract 21](21-package-evidence-in-requests.md#13-implementation-and-review-change-log) found, each with programs | Not known. Each can give a wrong Protected today | Run by that reviewer | An issue for each | Outline |
+| **T2-13** | **Faults of the Python command rows and their reader,** found by contract 25 and left as they are. (1) A literal `None` as `executable` is recorded as another program. (2) The two arms of the `if` on `executableNode` in `commandCall` are the same statement. (3) `Param` of `os.execl` and `os.execle` is `path`, and Python has `file`. (4) `Param` of `os.execv` can never apply. (5) Positional `cwd` and `env` are not read. (6) `check_output` with five or more positional values is read as if it ran. (7) The environment after the list of `os.execve`, `os.execvpe`, `os.spawnve` and `os.spawnvpe` is not taken. (8) A shell option that is another literal than `True` or `False` is left unknown. (9) `**options` counts as a positional value in the other process calls, and as the command beside `args=`. (10) The other uses of `pyArgs` count a comment as a value ([#848](https://github.com/zazzcode/zazzles/issues/848)). (11) Two form names of the shape test say `shell` for the value of `close_fds`. (12) A comment before the command hides a PHP process call too. (13) A starred request value is not named when another operand holds a request value | None known on a sample. (10) and (12) lose records | [Contract 25 says how each is known](25-python-subprocess-positions.md#d-11--found-and-not-repaired-here) | 25. For (10) and (12), #848 asks for one rule in every reader | Outline |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
 
-**The count of this list, in one place.** Eight items can move a record: T2-1, T2-2, T2-4, T2-6,
+**The count of this list, in one place.** T2-13 is not in it: it is a list of faults, and a fault
+is counted when a contract takes it up. Eight items can move a record: T2-1, T2-2, T2-4, T2-6,
 T2-7, T2-9, T2-10 and T2-11. T2-1 is two changes, so there are **nine changes** that can each
 need a judged scan. T2-3 and T2-5 are not built here, and T2-8 is a trial that rides on T2-1.
 The ceiling of paid requests in [contract 09](09-findings-baseline.md#d-3--offline-and-judged)
@@ -743,6 +746,7 @@ licence and whether a case may be cut from it.
 | N-8 and N-9 · The order, and the trial | "do cheap items first but we will do all, we have a couple of days and this will run over night". The six requests of the trial were approved and are spent. Track 1 does not wait for the launch. 2026-12-28 |
 | The defects of T2-3 | The owner approved filing the reproduced wrong credit and two further defects of the Express reader as issues, with the comparison work. 2026-12-28 |
 | The positional `shell` of `Popen` | "lets just fix here and add to the implementation plan and not create a new issue". It is [T2-10](#the-ordered-list). 2026-12-28 |
+| The scope of T2-10 | "I agree - fix the whole family": all five functions, not `Popen` alone. 2026-12-29 |
 | Unattended work | "keep going, I'll check in the morning", and the expected work product of the night is one or more pull requests ready for review. 2026-12-28 |
 | The three questions of contract 20 | "yes to all three": a printed count and no tracked list of words; no status field on a row until the first checked row; the narrow failing rule of the names test now, and the decision on a gate for the count after the launch. 2026-12-29, in the review of [#899](https://github.com/zazzcode/zazzles/pull/899). [Contract 20, section 10](20-python-command-calls.md#10-open-questions) |
 | The PHP builtin proof | "adopt the fresh 07 and include it before launch", 2026-12-28. Its four questions were accepted twice, the second time on the condition of a clean second review, which was not met. Then, on 2026-12-28: the owner moved this work to [a Feature issue](#the-php-function-lookup-is-a-feature-issue) and removed it from this plan. It is [#892](https://github.com/zazzcode/zazzles/issues/892) |
@@ -759,12 +763,15 @@ Each stands in its contract, with its options and its recommendation.
 | 21 | OQ-2 · What happens below the minimum release | The same |
 | 21 | OQ-3 · Where the minimum release is compared | The same |
 | 21 | OQ-4 · Its request budget | The same |
+| 25 | OQ-1 · The 87 changed lines of the golden file of an existing test | [Contract 25, section 10](25-python-subprocess-positions.md#10-open-questions) |
+| 25 | OQ-2 · Two decisions of the lead on the reader: comments, and values after a starred one | The same |
 | 09 | Its approval as a whole, and which files of vuln-django-play-plus are ours, if a case from it is wanted | [Contract 09, section 10](09-findings-baseline.md#10-open-questions) |
 
-**One slice was built before its questions were answered.** The rule of this plan is that no
+**Two slices were built before their questions were answered.** The rule of this plan is that no
 slice is built past an open question. Contract 20 was built overnight on the recommended answer
 to each of its three, under the owner's word to keep going unattended. The owner answered all
-three on 2026-12-29, as recommended ([answered](#answered)).
+three on 2026-12-29, as recommended ([answered](#answered)). Contract 25 was built the same way,
+under the owner's delegation of 2026-12-29. Its two are open in the review of its pull request.
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
 the spelling of a name said, so that all 28 names leave. No page under `docs/` is generated
@@ -797,7 +804,7 @@ this will run over night".
 
 1. [The two cheap items](#the-cheap-items-first).
 2. The first slice, 20.
-3. The repair of T2-10, 25, on a small branch above the first slice.
+3. The repair of T2-10, 25, on a small branch from `stage`, where the first slice is merged.
 4. The next moves of track 1 in the order of [the roadmap](#track-1--the-roadmap), 22 first: one
    reviewed pull request at a time, each with its proof that the output is byte-identical.
 5. The package evidence, 21, when the owner has answered its questions.
@@ -817,7 +824,7 @@ not used: the first plan gave them to outlines.
 | # | Item | Contract | Branch | Base | Est. counted | Needs before it is built | Boundary check |
 | ---: | --- | --- | --- | --- | ---: | --- | --- |
 | 20 | T1-1 · The table, the lookup, the names test and the command calls of Python | [20](20-python-command-calls.md) | `scan-declared-facts-20-python-command-calls` | `scan-declared-facts-plan` | 13 | Its contract, reviewed | Its test that was green on the base, unchanged. Equal output on the eight samples. The names test |
-| 25 | T2-10 · The positional `shell` of `subprocess.Popen` | — | `scan-declared-facts-25-popen-positions` | The branch of 20 | 4 | 20, reviewed. Its contract | Tests for the positional forms, red on the base. [The records that move](#what-a-change-needs-from-contract-09) on the Python samples |
+| 25 | T2-10 · The positional `executable` and `shell` of the five `subprocess` calls of Python | [25](25-python-subprocess-positions.md) | `scan-declared-facts-25-popen-positions` | `stage` | 8 | 20, merged. Its contract | Tests for the positional forms, red on the base. The 87 changed lines of one golden file. [The records that move](#what-a-change-needs-from-contract-09): none on the eight samples |
 | 22 | T1-2 · The module operations of JavaScript, and the key of two parts | — | `scan-declared-facts-22-js-module-operations` | The branch of 20 | 8 | 20, reviewed. Its contract | Its test on the base. Equal output |
 | 26 | T1-3 · The output libraries and template engines of JavaScript | — | `scan-declared-facts-26-js-output-libraries` | The branch of 22 | 10 | 22, reviewed | The same |
 | 21 | T2-1 · The import and the version of a package, shown to the decision model | [21](21-package-evidence-in-requests.md) | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | As its contract states | The owner's answers to its four questions, with option (a) of the first. With option (b) it is built together with 23 | As its contract states |
@@ -847,8 +854,9 @@ first change of behavior.
   ([review before stacking](../../../standards/pr-process.md#review-before-stacking)).
 - **20 owns the shared types.** Later slices add tables and at most one method, and never change
   the meaning of `Get`.
-- **25 and 22 are siblings above 20.** Both change `declared_facts.go` or a rows file, so the
-  second one is brought up to date with the first before its review.
+- **25 and 22 are siblings.** Each goes to `stage` by itself. 25 changes the rows file of Python and
+  22 adds the one of JavaScript, so they share no code file. Both edit this plan and the two
+  indexes, so the second one is brought up to date with the first.
 - **Backing out** a slice of track 1 is a revert of one pull request: the reader's own table
   comes back, and no saved output ever differed.
 
@@ -906,8 +914,9 @@ holds: when a third review finds one more form of the same problem, the approach
 ### Not verified
 
 - **The reviewer's count of 19 and 11 NoSQL records** was not made again here.
-- **The position of `shell` in T2-10** was read in the reader and against Python's signature.
-  The position of `executable`, 2, agrees with it. No scan was run for it yet.
+- **The positions of T2-10** were run against several releases of Python
+  ([which](25-python-subprocess-positions.md#d-2--what-python-does)), not against every one that
+  a scanned project can use.
 - **The count of T1-7 and T1-8** is an estimate from the table sizes. T1-9 and T1-10 use the
   inventory's occurrences at an older commit.
 - **The second places of T1-2 and T1-4** are those that the review named. The search for every

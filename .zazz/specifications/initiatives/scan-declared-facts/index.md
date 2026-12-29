@@ -67,3 +67,4 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) |
 | 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) |
 | 2026-12-28 | [21 — The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) |
+| 2026-12-28 | [25 — The positions of `executable` and `shell` in the `subprocess` calls of Python](25-python-subprocess-positions.md) |

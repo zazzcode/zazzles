@@ -35,8 +35,10 @@ type PythonCommandCall struct {
 	// argv, env) and its like leave it false although they take an environment too.
 	EnvLast bool
 	// ExecutableAt and ShellAt are the positions at which the call also takes its options
-	// "executable" and "shell" without a keyword. A row sets both or neither: the reader asks
-	// ShellAt whether there are any. Without them the call takes the options only by keyword.
+	// "executable" and "shell" without a keyword, counted from 0 at the command. A row sets
+	// both or neither: the reader asks ShellAt whether there are any. Without them the call
+	// takes the options only by keyword. subprocess.run, call, check_call and check_output
+	// hand their positional arguments to Popen unchanged, so their positions are Popen's.
 	ExecutableAt, ShellAt int
 	// Summarized: a helper function that makes this call can be summarized (nativeCall).
 	Summarized bool
@@ -46,11 +48,11 @@ type PythonCommandCall struct {
 var PythonCommandCalls = declare(lang.Python, TagCommand, map[string]PythonCommandCall{
 	"os.system":               {Contract: PythonOSContract, Shell: true, Param: "command", Summarized: true},
 	"os.popen":                {Contract: PythonOSContract, Shell: true, Param: "cmd", Summarized: true},
-	"subprocess.run":          {Contract: PythonSubprocessID, Param: "args", Summarized: true},
-	"subprocess.Popen":        {Contract: PythonSubprocessID, Param: "args", ExecutableAt: 2, ShellAt: 7, Summarized: true},
-	"subprocess.call":         {Contract: PythonSubprocessID, Param: "args", Summarized: true},
-	"subprocess.check_call":   {Contract: PythonSubprocessID, Param: "args", Summarized: true},
-	"subprocess.check_output": {Contract: PythonSubprocessID, Param: "args", Summarized: true},
+	"subprocess.run":          {Contract: PythonSubprocessID, Param: "args", ExecutableAt: 2, ShellAt: 8, Summarized: true},
+	"subprocess.Popen":        {Contract: PythonSubprocessID, Param: "args", ExecutableAt: 2, ShellAt: 8, Summarized: true},
+	"subprocess.call":         {Contract: PythonSubprocessID, Param: "args", ExecutableAt: 2, ShellAt: 8, Summarized: true},
+	"subprocess.check_call":   {Contract: PythonSubprocessID, Param: "args", ExecutableAt: 2, ShellAt: 8, Summarized: true},
+	"subprocess.check_output": {Contract: PythonSubprocessID, Param: "args", ExecutableAt: 2, ShellAt: 8, Summarized: true},
 
 	"subprocess.getoutput":            {Contract: PythonProcessContract, Shell: true, Param: "cmd", Summarized: true},
 	"subprocess.getstatusoutput":      {Contract: PythonProcessContract, Shell: true, Param: "cmd", Summarized: true},

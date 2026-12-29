@@ -32,7 +32,7 @@ func mentionsIn(t *testing.T, files map[string]string, name, file string, record
 	return out
 }
 
-// A test calls a function with values of its own, so a line of a test file is never shown,
+// A test calls a function with values of its own, so a line of a test file is never a mention,
 // whoever found it and whatever the language of the file.
 func TestLinesOfTestFilesAreNoMentions(t *testing.T) {
 	line := "queue.push('pack_box', size)\n"

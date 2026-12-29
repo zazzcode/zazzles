@@ -131,7 +131,7 @@ Before the answer it reads two facts that the reader recorded in the context and
 
 `function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls
-and the lines that name it elsewhere (`function_mentions.go`, filled by the pipeline for every language), with comments masked and without the lines of test files (`lang.TestFile`). `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
+and the lines that name it elsewhere (`function_mentions.go`, filled by the pipeline for every language), with comments masked. `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
 status. `operator` and `project_code_only` give Not applicable only when the family's harm needs a value from outside (`HarmNeedsOutsideValues` in `analysispacks/families.go`) and the request showed
 the values; the family's reason and gaps stay. Otherwise they keep the status as `outside` does. Every other answer turns Confirmed vulnerability and Poor practice into Review.
 An answer with a probability below 0.50 counts as `cannot_tell`, and so does a closing answer when `outside` has more than 0.25. After the last record, `reopenFunctionRecords` gives

@@ -371,6 +371,7 @@ text just before the slice starts. "Rows" are those of the
 | 10 | `10-plan-pull-request.md` | The owner needs one place in the morning | The text of the plan's pull request from the same records; how a new run updates it | 08, 09; the decisions that [block it](#the-list) | — | Two runs, one pull request, no lost commit of the owner |
 | 11 | `11-failed-target.md` | A target that failed would be planned again | A list of failed targets as an input of a run, at most two tries for a value | 07 | 20 | A replay with the list gives equal bytes and never the failed target |
 | 12 | `12-unattended-rounds.md` | Parts that work alone can fail together | Rounds with nobody attending, and the guides walked through | All above | 18, 19 in a run | Each sample ends with a plan, its drafts, nothing merged, and a page that agrees with them |
+| 13 | [`13-python-version-set.md`](13-python-version-set.md) | A Python project with a flat `requirements.txt` gets no ordered plan | One set of versions that fit together, as one planned pull request. In two slices: the data, then plan and page. Not built now (owner, 2026-12-29) | 03d-1, 03f-1; the owner's decisions in the file | — | Each of the three Python samples gets a set, or the page says why not |
 | Docs | No contract file of its own; [the task is below](#user-guide-and-workflow-documentation) | Nobody can use a plan whose way from audit to merge is not written down (owner, 2026-12-29) | The user guide of the plan and the workflow from audit to merge | 04, and the page in the form of its [standard](../../../standards/remediation-plan-page.md) | — | A reader who knows only the guides takes one sample from audit to a decision on each pull request |
 
 ### What changed against the outline
@@ -507,8 +508,8 @@ repository and a hash. That is [03e](03e-audit-run-identity.md). It does not dep
 the bundle saves: 03e, 03d-1, 03f-0, 03f-1, 03f-4. Then the plan and its page: 03c-1, 03f-2, 03f-5, 03c-3. Last 03f-3.
 
 **What stays open for Python.** A flat `requirements.txt` does not say which package brought in which. Fact 3 says what must move
-together; it does not give the order or the parent. The specification decides whether that is enough for an ordered plan. It is not. A resolver of
-Python could name one set of versions that fit together. The owner put that aside for now (2026-12-29).
+together; it does not give the order or the parent. The specification decides whether that is enough for an ordered plan. It is not.
+[Specification 13](13-python-version-set.md) finds one set of versions that fit together. It comes near the end of the series.
 
 ### The page after the work
 
@@ -766,7 +767,7 @@ Observations. None is repaired here.
 
 - No Java, Maven or Gradle code. The [requirements page](java-requirements.md) says how Java joins later.
 - No "clears the most" for Option B. It is recorded under decision A.
-- No new search for Python and no order for flat requirements. Their page says why.
+- No order for flat Python requirements. Their page says why. A set of versions that fit together is [specification 13](13-python-version-set.md).
 - No statement that an application compiles, starts or passes its tests before the Agent tried it.
 - No model plans, and no model writes a part of the page. The Agent merges nothing.
 - No signed route for forced versions and removals (the rest of issue 478).

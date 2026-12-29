@@ -114,8 +114,9 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Draft, tried on nine saved runs, not reviewed. The owner gave the go for the improvements of Audit's data and allowed Git, read-only, on 2026-12-29 |
 | 03f | [Where Audit looks for the runtime version](03f-runtime-sources.md) | Draft, tried on nine saved runs, not reviewed. The owner decided the order of the places, one plan, and the limit of 6 months for every language on 2026-12-29. The tests and saved outputs that change wait for the owner |
 | 09a | [The page after the work](09a-page-after-the-work.md) | Built and reviewed once on `planner-page-after-work`; draft [#953](https://github.com/zazzcode/zazzles/pull/953). The owner approved the pages of the product on 2026-12-29 |
+| 13 | [Python: one set of versions that fit together](13-python-version-set.md) | Draft, tried on three samples, not reviewed. Near the end of the series; not built now |
 
-The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
+The [implementation plan](implementation-plan.md#the-specifications) lists them in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
 measurement before the first one is done: [results of step 0](../../../evaluation/audit-remediation-planner-step-0.md),
 reviewed in part. The owner wants the whole plan built (2026-12-28).
@@ -129,6 +130,7 @@ replace the mockup of 2026-12-28 with two places to stop.
 | First recorded | Document |
 | --- | --- |
 | 2026-12-29 | [Mockups: the approved pages](mockups/README.md) |
+| 2026-12-29 | [13 — Python: one set of versions that fit together](13-python-version-set.md) (draft) |
 | 2026-12-29 | [03f — Where Audit looks for the runtime version](03f-runtime-sources.md) (draft) |
 | 2026-12-29 | [03c — One upgrade, one pull request](03c-one-upgrade-one-request.md) (draft) |
 | 2026-12-29 | [03d — The facts that the page is missing](03d-audit-data.md) (draft) |

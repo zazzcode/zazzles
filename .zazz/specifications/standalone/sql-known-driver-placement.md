@@ -1,32 +1,36 @@
-# Judge constructed SQL the same way with and without a known driver
+# Ask twice before a decision on constructed SQL with a known driver
 
 [Specification index](../index.md) · [Specification 21](../scan/detection-generalization/21-sql-text-records.md) · [How a status is decided](../../architecture/decisions.md)
 
-**State:** draft, corrected after one independent review. Not built. The owner allowed the specification only
-(2026-12-28). Implementation needs a new word from the owner.
+**State:** draft in review. Not built. The owner allowed the specification and paid validation runs on 2026-12-28.
+Implementation needs a new word from the owner.
 
-**Owner decision, 2026-12-28.** Invariant 2 of specification 21 ("a record a contract makes today keeps its record and
-its request byte for byte") may change for the records selected below. The change ships only if judged scans lose no
-correct finding.
+## Owner decisions, 2026-12-28
+
+- Invariant 2 of specification 21 ("a record a contract makes today keeps its record and its request byte for byte") may
+  change, if judged scans lose no correct finding.
+- The records selected here may get new ids.
+- The algorithm for the place of a value in the statement belongs to this specification.
+- Paid runs with `gemini-decision-1` may validate the approach.
 
 ## Capability
 
-When request data stands in the text of a SQL statement, the decision model learns where in the statement it stands,
-inside a quoted literal or outside quotes, and answers the same question whether or not the scanner knows the driver.
+When request data is written into the text of a SQL statement and the scanner knows the driver, a Confirmed or
+Protected answer is checked with the general SQL question. The scanner tells the model where a value stands in the statement
+only when that is true for every text that can reach the call.
 
 ## Problem
 
 A call with SQL text gets one of two requests today.
 
-| | The scanner has no contract for the driver | The scanner has one |
+| | No contract for the driver | A contract, "known driver" |
 |---|---|---|
 | Place of each value in the statement | sent (`statement_shape`) | not sent |
-| Question | `sql-text-operation-v1`: can the request change the statement | the contract question |
+| Question | `sql-text-operation-v1`: can a request change the statement | the contract question |
 | What it says of escaping | an escaped value inside quotes is data | "remains a construction finding" (`php.md`) |
 
-So knowing more about a call gives the model less. A value that is escaped for the quotes around it, or that can hold
-digits only, can be Confirmed for a known driver. The reader proves some of these (`sqlOperandFacts` in `langphp`), but only in
-straight-line code. An ordinary `if` between the escape and the query ends the proof.
+So safe code with a known driver can be Confirmed, as here, where the `if` ends the proof that the PHP reader has for
+straight-line code:
 
 ```php
 $city = mysqli_real_escape_string($link, $_POST["city"]);
@@ -34,167 +38,173 @@ if (trim($city) === "") { exit; }
 mysqli_query($link, "SELECT a FROM shops WHERE city = '$city'");
 ```
 
-Offline at `fb85dfe7b` this record has no placement and no fact. Without the `if` it has the fact
-`escaped_in_quoted_literal`. With a method of an unknown object it has the placement.
-
-## Why invariant 2 can change
-
-Specification 21 kept the contract request because three records with an escaped value outside quotes were Review under
-the general one (its decision D-6). The placement was added after that. The same specification then measured, on Gemini:
-
-- escaped outside quotes: 8 of 8 Confirmed, seven text records and one contract record;
-- escaped inside quotes: 0 of 7 Confirmed. All seven were Review, none Protected.
-
-That set is small and covers one model, so it does not carry this change alone. The acceptance below measures it again.
-For safe code of this kind Review is the expected result, not Protected.
-
-## Order of work
-
-Two parts, each with its own pull request. Part 2 starts only when part 1 is merged.
-
-### Part 1: a placement that is stated is true
-
-The placement can be wrong today. Offline at `fb85dfe7b`, with an unknown driver:
+The place that is sent today can also be false. Offline at `fb85dfe7b`, unknown driver:
 
 | Program | The scanner says | True |
 |---|---|---|
-| One branch builds the text with the value outside quotes, the other inside. PHP, Python, JavaScript | inside a single-quoted literal | one path is outside quotes |
+| One branch builds the text with the value outside quotes, the later one inside. PHP, Python, JavaScript | inside a single-quoted literal | one path is outside quotes |
+| `/* don't cache */` stands before an unquoted value. PHP, Python, JavaScript | inside a single-quoted literal | outside quotes |
 | PHP: `$q = str_replace("'", "", $q)` after the text is built | inside a single-quoted literal | the quotes are gone |
-| PHP: `"SELECT a FROM shops WHERE city = \"$v\""` | three values, all outside quotes | one value inside a double-quoted literal |
+| PHP: `"SELECT a FROM shops WHERE city = \"$v\""` | three values, all outside quotes | one value inside double quotes |
 
-**Rule.** The scanner states a placement only when it holds for every text that can reach the call. With another
-assignment on some path, a later change of the text, or a piece it cannot read, it states none. An escape sequence in a
-string literal is text, not a value.
+## What was measured
 
-This is a defect of the shared placement and of its three readers. It changes requests of unknown drivers, so they are measured in this part.
-A record that loses its placement is still sent, with its source.
+All runs used the unmodified scanner at `fb85dfe7b` and `gemini-decision-1`. Each program exists twice, with a known driver and
+with one that has no contract. The code is otherwise the same, except for the escape function of the database. The second twin shows
+what the general question answers. Two namings each, in PHP, Python and JavaScript. No program comes from a sample application.
 
-### Part 2: one question for constructed SQL
+**Two designs were compared.** *Replace:* a known driver gets the general question instead of the contract question. *Ask twice:*
+the rule below. The rule and its pass condition were written down after rounds 1 to 3 and before round 4, which has new shapes.
 
-A record is judged with `sql-text-operation-v1` when it has the general contract `sql-text-v1`, as today, or when all of
-these hold:
+| Distinct program pairs | Rounds 1 and 2 | Round 4 | Replace | Ask twice |
+|---|---:|---:|---|---|
+| Weak and Confirmed today | 57 | 38 | 9 lost to Review | 0 lost |
+| Weak and Protected today | 3 | 0 | 3 corrected | 3 corrected |
+| Safe and Confirmed today | 10 | 9 | 19 corrected | 8 corrected |
+| Safe and Protected today | 12 | 6 | 2 fall to Review | 0 fall to Review |
 
-1. a value of this request, not only a stored one, is in the slot `sql_text`;
-2. the record has the placement of the statement text, under the rule of part 1;
-3. no operand of the record has a proof, in full or in part;
-4. it is not a tagged template;
-5. an excerpt that is sent holds the call;
-6. the text is a SQL statement by the shared statement test, not a fragment or another query language.
+- *Replace* loses one shape again and again: a PHP check that reports a bad value but does not stop the request, with
+  the value inside quotes. The answer is `data_only` at 0.51 to 0.80. The question already says that such a check does not count.
+- A sentence in the source that states the path as a fact ("when this check fails, execution continues") did not help: 3 of 8
+  Confirmed with it, 3 of 8 without it.
+- Two JavaScript pairs are not counted, because the twin without a contract got no general question.
+- The false place did not turn an answer in the two-branch programs. All were Confirmed, at 0.69 to 0.94.
 
-**Proofs** are the codes `escaped_in_quoted_literal`, `integer_conversion_result`, `digit_pattern_value`,
-`hash_hex_result`, `native_hash_hex` and `sql_literal_quote_doubling`, and the evidence role `sql_all_inputs_hex`. They stand in one
-shared table that the selection reads. A test fails when a recorder writes a proof that the table does not have.
+**Limits.** The twin stands in for the second question. The real second request of a known driver was not sent. One
+model, small programs, and answers that were equal in three repeats. This supports the design and does not replace the acceptance.
 
-Every other record keeps its request byte for byte: a value that is only bound or only stored, a statement without
-request data, a fragment, a tagged template, a record with a proof.
+## Part 1: a place that is stated is true
 
-The rule reads facts of the record. It names no language, driver, library, method or function. One shared function
-evaluates it. The recorders call it before they attach anything, because the contract request sends all context, and an
-attached excerpt would change a request that was not selected. The judge and the saved readers use the same function.
+One shared rule in `scan/internal/parse`, for every language and with and without a driver contract.
 
-## What changes in part 2
+**Algorithm.**
+
+1. Start at the statement argument of the call and go back through the assignments, branches and helpers that the reader already
+   follows. Collect each version of the text that can reach the call.
+2. A version is a list of parts. A part is literal text or a value. A value is anything that is not literal text.
+3. If a step cannot be followed, state no place. That is: a call that changes the finished text, a text that grows in a loop, a part of
+   the statement written by code that was not read, or the limit of the work budget. A value itself may be unread, because its place does not
+   depend on its content.
+4. Read the versions as SQL from left to right, with these states: outside, single quotes, double quotes, backquotes, line
+   comment, block comment. A quote in a comment opens nothing. An escape of the programming language is decoded first. A backslash inside a
+   quoted literal still gives no place, because databases differ.
+5. When all versions are the same text with the same values, state the place of each value. Otherwise state none.
+
+A value written by the application itself, such as a condition that is put together elsewhere, can hold a quote and move
+every later place. So a value that does not come from a request or from storage and was not read ends the statement of
+places: no place is given for the record.
+
+Step 5 is strict on purpose. Two versions with the same quotes and another table get no place, and the model reads
+the source. A softer comparison needs a measurement first.
+
+A record that loses its place is still sent, with its source. The labels stay: `outside quotes`, `inside a single-quoted literal`,
+`inside double quotes`, `inside backquotes`.
+
+## Part 2: ask twice
+
+**Who is asked.** A SQL record with a driver contract that is Confirmed or Protected after its own policy, has a request
+value in the slot `sql_text`, is no tagged template, and has an excerpt that holds the call.
+
+**What is asked.** `sql-text-operation-v1` without a change, as a separate request, with the source and, where part 1 gives one,
+the place of each value. The contract request keeps its bytes. The new evidence is left out of it.
+
+**What the second answer does.** It counts only with `operation` = `runs_sql`.
+
+| Today | Second answer | Result |
+|---|---|---|
+| Confirmed | `data_only` at 0.95 or more, and no stored value in the text | Review |
+| Confirmed | anything else | Confirmed |
+| Protected | `data_only` | Protected |
+| Protected | `statement_text`, `name` or `cannot_tell` | Review |
+
+- The second answer never makes a finding and never makes Protected. So invariant 3 of specification 21 is not touched.
+- 0.95 is the Protected floor that exists. It was not chosen from these answers.
+- The question asks about the request only. A stored value in the text therefore keeps a Confirmed record as it is.
+- If the second request cannot be built or fails, the first result stays and the record says that there was no second answer.
+- The reason of a changed record names both answers.
+
+**Where it is saved.** As an entry of `assessment.resolutions`, the form that extra questions use today, with its
+question version, answer and probability. The policy result stays derivable from the saved answers.
+
+**Cost.** One more request for each selected record. In the eight samples that is at most 57 (46 Confirmed, 11 Protected).
+
+## What changes
 
 | Part | Change |
 |---|---|
-| Shared selection | The rule above replaces the test on the contract id, in `judge` and its consumers |
-| Recorders of driver contracts in `langphp`, `langpy`, `langjs` | Supply placement and source excerpts with the existing functions when the rule selects the record |
-| Policy `applySQLTextPolicy` | Two guards, below |
-| Saved readers: `savedInjectionControls` in `scan/internal/analysis/saved_protection.go`, `injectionProof` in `agent/internal/codescan/wire_protection.go` | Accept a SQL driver contract with this protocol. Today they reject such a Protected record, and the output of the scan is incomplete |
-| `scan/internal/report` | Advice follows the question that was asked, not the contract id |
-| Specification 21, the database injection guide, `decisions.md` | State the new rule |
+| `scan/internal/parse` and the SQL text readers of `langphp`, `langpy`, `langjs`, `langjava` | Part 1. Java where its reader has the same defect |
+| Driver contract recorders in `langphp`, `langpy`, `langjs` | Attach the source and the place with the existing functions |
+| `scan/internal/judge` | The second request and the table above, after the family policy, as the function-origin question works today. New evidence is left out of the contract request |
+| Saved readers that check `resolutions`: `scan/internal/analysis` (`claims.go`, `saved_evidence.go`) and `agent/internal/codescan` | Know the new entry and derive the same result. The Agent keeps its own copy of the table, because it cannot import `scan/internal`. A shared fixture holds both to the same results |
+| Documents | Specification 21 (invariant 2 and D-6, with a link here), `decisions.md`, `query-judgment.md`, `analysis-packs.md`, the database injection guide, the SQL capability guide |
 
-**Guards in the policy.**
+The builder states in the pull request whether [the rules for requests](../../standards/decision-model-requests.md) need a new wire or evidence version, and why.
 
-- A stored value in `sql_text` bars Protected, also beside a request value. The question asks about the request only.
-  Without this, `data_only` for a safe request value makes a record Protected although a raw stored value is in the text.
-- For a verified driver, `not_database_operation` gives Review, not "not applicable". The scanner has
-  established that the call is a database call.
-
-The other rules of the policy stay. A gap in the flow no longer keeps a selected record from being sent, but bars
-Protected. Protected needs `data_only` at 0.95 and no gap.
-
-The saved contract (`api_model`), the order of records, dependencies, gaps and blockers stay. No question, answer, sentence or limit is new.
-Java has no driver contract for SQL. Only part 1 can touch it, and only where its reader has the same defect.
-
-No conditional on a language is planned in shared code. A builder who needs one stops and changes this contract first.
-
-## Open owner decision
-
-**May the selected records get new ids?** The id of a record covers its context, and the excerpts are context. Decision D-4 of
-specification 21 accepted new ids for other records. *Proposed:* yes. Selected records are compared by operation,
-entry and dependencies. Otherwise the excerpts need a place outside the context, which is a new saved field.
+**No conditional on a language.** The rule reads the kind of contract, the status, the slot and the origin of a value. Fields that
+only one language writes, such as the operand proofs of PHP, take no part in the selection. Tagged templates exist in JavaScript only. They are left
+out because their placement depends on the tag function, which specification 21 judges by its own rule (D-8). The exclusion reads the record's
+`template_tag` mark and not the language.
 
 ## Out of scope
 
+- A new question, answer or sentence, and another floor.
 - More forms of escaping or digit checks as proof in Go. An earlier attempt met 89 unsound forms.
-- The sentences about escaping and type checks in the language guidelines. Other records still get them.
-- Fragments and other query languages of a known driver, such as DQL.
-- The Protected floor, bound parameters, stored values, NoSQL and tagged templates.
+- Records in Review. In round 4 two weak Python programs with a known driver were not sent at all, because a call on the
+  value was not followed, while the general question confirmed their twins at 1.00. That is a gap of its own.
+- NoSQL, bound parameters and records with stored values only.
 
 ## Five design questions
 
 1. **Pattern.** Request data is written into the text of a statement, and what makes it safe depends on its place.
-2. **Rule.** Same facts, same question. Three cases: escaped inside quotes behind a branch; digits only inside
-   quotes in a nested block; escaped outside quotes, which stays Confirmed.
-3. **Languages.** The selection, the placement rule and the policy are shared. The PHP, Python and JavaScript recorders
-   supply the same two facts.
-4. **Simplest version.** Change the test in the judge alone. It is not enough, because a contract record has no placement.
-5. **Failure.** A record without placement or excerpt stays on the contract request. A test counts such records per
-   language, so the loss is seen.
+2. **Rule.** Two questions must not contradict each other before a record is decided. Three cases: escaped inside
+   quotes behind a branch; a digit check that does not stop; escaped outside quotes.
+3. **Languages.** One rule and one policy. The readers supply source and text, as they do today for unknown drivers.
+4. **Simplest version.** Replacing the question has fewer steps, and lost 9 of 95 weak programs.
+5. **Failure.** Without a second answer the first result stays, and the record says so. A test counts such records per language.
 
 ## Tests
 
-New tests use other names and tables than the sample applications.
+Other names and tables than the samples. Each shape in PHP, Python and JavaScript where the language has it.
 
-| Shape | Expected |
-|---|---|
-| Part 1: two branches with different quotes; text changed after it is built; escaped double quotes | no placement, no placement, one value inside a double-quoted literal |
-| Weak: escaped, outside quotes, also in `LIMIT` and `ORDER BY` | general request, `outside quotes` |
-| Weak: escaped, inside backquotes | general request, never `inside a quoted literal` |
-| Weak: escaped inside quotes, then the escape is undone | general request, both calls in the source |
-| Weak: an escape for another engine | general request, the escape in the source |
-| Weak: a digit check that only prints | general request, the check in the source |
-| Safe: escape, branch, query | general request, inside a quoted literal |
-| Safe: digit branch around the query | the same |
-| Safe: escape, then HTML encoding, query | the same |
-| Near miss: one value escaped, one raw | both placements |
-| Near miss: a digit pattern without anchors | general request |
-| Mixed: a raw stored value beside a safe request value | never Protected |
-| Construction: text through a helper parameter, prepare and execute of built text, `sprintf`, heredoc | a true placement or none |
-| Kept: bound only, stored only, full or partial proof, tagged template, fragment, no request data | request bytes equal to the base |
+| Part | Shape | Expected |
+|---|---|---|
+| 1 | The four rows of the problem table | none, `outside quotes`, none, `inside double quotes` |
+| 1 | Text grows in a loop; an unread application value before the request value; an unread helper returns the text | no place |
+| 1 | One text through two branches that change something else; prepare and execute; `sprintf`; heredoc; helper parameter | the true place, or none |
+| 1 | Escaped value inside backquotes | `inside backquotes` |
+| 2 | Each row of the result table, with stubbed answers at 0.94 and 0.95 | as in the table |
+| 2 | Stored value beside a request value, second answer `data_only` at 0.99 | Confirmed stays |
+| 2 | Second answer `not_database_operation`, second request too large, request fails | first result stays, and the record says so |
+| 2 | Bound only, stored only, tagged template, Review, unknown driver | no second request |
+| 2 | Contract request of every record | bytes equal to the base |
+| 2 | Save, reload, replay, HTML, SARIF and Agent import of a changed and an unchanged record | no error, same result |
 
-Each shape runs for a known driver in PHP, Python and JavaScript where the language has it, beside its twin with an
-unknown driver. For the same stubbed answers the placement, question and policy result are the same, apart from
-`not_database_operation`.
-
-**Pinned tests.** A trial for PHP changed `TestEscapeFactSentences`, `TestArchitectureBaseline`,
-`TestOperationFunctionParity/php` and `TestStrategyCapture/php`. Python and JavaScript can add more. The builder lists each
-one with its difference, and the owner agrees before a golden is refreshed.
+Existing tests stay. The builder lists each pinned test or golden that must change, with its difference, and the owner agrees before it
+is refreshed. The [reason for that rule](../../standards/testing.md#protect-existing-tests-during-a-repair) applies.
 
 ## Acceptance
 
-**Part 1**
+The eight samples are juice-shop, oss-oopssec-store, dvwa, vuln-symfony, vuln-nextjs, ThreatByte, vulnapp-python and
+vuln-django-play-plus, at the revisions of [the comparison](../../../docs/scan/scanner-comparison.md). The last one is scanned from its source export.
 
-1. The rows of part 1 pass and fail before the change. `go test ./scan/...` passes.
-2. Offline on all eight samples: only placements that break the rule change, and each is listed.
-3. The samples with a changed request are judged before and after. No correct finding is lost.
+**Part 1, first pull request**
 
-**Part 2**
+1. Its test rows pass and the four rows of the problem table fail before the change. `go test ./scan/...` passes.
+2. Offline on the eight samples: each changed place is listed with the versions of the text. No other request changes.
+3. A judged probe of the shapes of part 1, three spellings each, before and after: no weak program that was Confirmed is lost.
+4. Each sample with a changed request is judged before and after. No correct finding is lost.
 
-1. The tests above pass and fail before the change where behavior changes. `go test ./scan/... ./agent/...` passes.
-2. A Protected record of a known driver is saved, reloaded, replayed, written as HTML and SARIF and imported by Agent without an error.
-3. Offline on all eight samples: the number and order of records, gaps and blockers are equal to the base. The list of records that
-   change request is complete. Every other request has equal bytes and every other record its id.
-4. No selected record exceeds the 64 KB limit of a request where its contract request was sent.
-5. A judged probe of the shapes, three spellings each, before the samples. No weak, near-miss or mixed program is
-   Protected. No weak program that the base confirms is lost.
-6. Judged scans of the eight samples with `gemini-decision-1`, before and after, on the same source. Every moved record is
-   listed with both answers, their probabilities and its direction. The Django sample is scanned from its source export.
-7. A separate evaluator reports totals. **No correct finding is lost**, and false positives do not rise. If one is lost the
-   change does not ship, and the owner gets the list. The rule is not narrowed to the records of a sample.
+**Part 2, second pull request, after part 1 is merged**
 
-**Stop and ask** when a recorder in Python or JavaScript cannot supply the placement without a second reading of the text,
-or when a judged result needs a new question or sentence.
+1. Its test rows pass. `go test ./scan/... ./agent/...` passes.
+2. Offline on the eight samples: number and order of records, gaps and blockers are equal to the base. Only selected
+   records have new ids. They are compared by operation, entry and dependencies.
+3. A judged probe with the real second request: at least the shapes measured above and ten new ones. No weak program that is
+   Confirmed today becomes Review, and no weak program is Protected.
+4. Judged scans of the eight samples before and after, on the same source. Every moved record is listed with both answers, their
+   probabilities and its direction.
+5. A separate evaluator reports totals. **No correct finding is lost**, and false positives do not rise. If one is lost, the change does not
+   ship and the owner gets the list. Neither the floor nor the selection is adjusted to a sample.
 
 ## Separation
 
@@ -203,7 +213,7 @@ Builders and reviewers do not open answer keys, `.zazz/evaluation/`, `docs/sampl
 
 ## Risks
 
-- A model reads an escape as enough outside quotes. The weak shapes and the samples test it.
-- Only Gemini is measured. In specification 21 another model, gpt-6-luna, confirmed 7 of 8 weak values and one safe value.
-- A blocked record is now sent and can be Confirmed wrongly. Acceptance 6 and 7 of part 2 show it.
-- More records become Review than Protected. That is accepted: a wrong Protected is worse.
+- The real second request can answer otherwise than the twin. Part 2, criterion 3 shows it before the samples.
+- The gain can be small: 8 of 19 in the probe. That is the price of losing none.
+- A correct Protected can become Review. None did in 18 programs.
+- Another model needs its own measurement. In specification 21 gpt-6-luna never reached 0.95, so for it the rule would lower no Confirmed record.

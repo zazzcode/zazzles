@@ -45,7 +45,7 @@ func compactStoredPaths(u *analysis.CandidateUse, deps []analysis.Dependency, pr
 // database generates it, so it cannot carry markup. A written _id stays a normal field.
 func (s *moduleSet) generatedIdentifier(u analysis.CandidateUse) bool {
 	for _, d := range u.Dependencies {
-		if !strings.HasPrefix(d.StorageKey, "mongoose:") || !strings.HasSuffix(d.StorageKey, "._id") || len(s.storageWrites[d.StorageKey]) > 0 {
+		if !strings.HasPrefix(d.StorageKey, "mongoose:") || !strings.HasSuffix(d.StorageKey, "._id") || len(s.writesTo(d.StorageKey)) > 0 {
 			return false
 		}
 	}
@@ -77,7 +77,7 @@ func (s *moduleSet) linkStoredXSS(report *analysis.AnalysisReport) {
 				entries = append(entries, "")
 				continue
 			}
-			writes := append([]storageWrite{}, s.storageWrites[read.StorageKey]...)
+			writes := s.writesTo(read.StorageKey)
 			sort.SliceStable(writes, func(i, j int) bool {
 				a, b := writes[i].sink.Span, writes[j].sink.Span
 				if a.File != b.File {
@@ -92,6 +92,11 @@ func (s *moduleSet) linkStoredXSS(report *analysis.AnalysisReport) {
 				continue
 			}
 			u.XSS.StorageKey = read.StorageKey
+			if len(s.wholeWritesTo(read.StorageKey)) > 0 {
+				resolved = false // such a write can set this field too
+				dependencies = append(dependencies, read)
+				entries = append(entries, "")
+			}
 			for _, write := range writes {
 				related[write.route] = true
 				for _, origin := range write.value.deps {

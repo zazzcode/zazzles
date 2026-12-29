@@ -397,3 +397,207 @@ func TestTwoServicesOneLabel(t *testing.T) {
 		}
 	}
 }
+
+// TestUpdatedRow: a row that was read and then updated has the values that were written, and its
+// other fields are still read from storage.
+func TestUpdatedRow(t *testing.T) {
+	const head = "const express = require('express')\nconst fs = require('fs')\nconst { exec } = require('child_process')\nconst { Pool } = require('pg')\nconst pool = new Pool()\nconst app = express()\napp.use(express.json())\nconst Invoice = require('./invoice')\n"
+	models := map[string]string{
+		"sequelize": "const { Sequelize, Model, DataTypes } = require('sequelize')\nconst db = new Sequelize('sqlite::memory:')\nclass Invoice extends Model {}\nInvoice.init({ note: DataTypes.STRING, other: DataTypes.STRING }, { sequelize: db })\nmodule.exports = Invoice\n",
+		"mongoose":  "const mongoose = require('mongoose')\nmodule.exports = mongoose.model('Invoice', new mongoose.Schema({ note: String, other: String }))\n",
+	}
+	uses := map[string]string{
+		"command_execution_candidate": "exec('ls ' + VALUE)",
+		"xss_candidate":               "res.send('<p>' + VALUE + '</p>')",
+		"open_redirect_candidate":     "res.redirect(VALUE)",
+		"path_traversal_candidate":    "fs.readFile('/data/' + VALUE, () => {})",
+		"ssrf_candidate":              "await fetch(VALUE)",
+		"sql_query_candidate":         "await pool.query(\"SELECT * FROM t WHERE a = '\" + VALUE + \"'\")",
+	}
+	for name, row := range map[string]struct{ library, read, update string }{
+		"findByPk":            {"sequelize", "Invoice.findByPk(1)", "update({ note: req.body.note })"},
+		"findOne":             {"sequelize", "Invoice.findOne({})", "update({ note: req.body.note })"},
+		"options":             {"sequelize", "Invoice.findByPk(1)", "update({ note: req.body.note }, { silent: true })"},
+		"Mongoose, findOne":   {"mongoose", "Invoice.findOne({})", "updateOne({ note: req.body.note })"},
+		"the whole body":      {"sequelize", "Invoice.findByPk(1)", "update(req.body)"},
+		"a spread":            {"sequelize", "Invoice.findByPk(1)", "update({ ...req.body, other: 'x' })"},
+		"a name for the data": {"sequelize", "Invoice.findByPk(1)", "update(data)"},
+	} {
+		for kind, use := range uses {
+			body := "const data = { note: req.body.note }; const r = await " + row.read + "; if (!r) return res.sendStatus(404); const u = await r." + row.update + "; "
+			records := func(field string) (out []analysis.CandidateUse) {
+				for _, u := range analyzeFiles(t, map[string]string{
+					"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0","sequelize":"6.0.0","pg":"8.0.0"}}`,
+					"invoice.js":   models[row.library],
+					"server.js":    head + "app.post('/x', async (req, res) => { " + body + strings.Replace(use, "VALUE", "u."+field, 1) + " })\n",
+				}).Uses {
+					if u.Kind == kind {
+						out = append(out, u)
+					}
+				}
+				return out
+			}
+			found := records("note")
+			if len(found) != 1 || !strings.HasPrefix(found[0].Dependencies[0].Source.Text, "req.body") {
+				t.Errorf("%s, %s: want one record with the request value; got %+v", name, kind, found)
+				continue
+			}
+			for _, g := range found[0].Completeness.Blockers {
+				if g.Kind == "storage_origin_unresolved" {
+					t.Errorf("%s, %s: the written value counts as stored", name, kind)
+				}
+			}
+			if strings.Contains(row.update, "{ note: req.body.note }") {
+				for _, u := range records("other") {
+					if len(u.Dependencies) != 1 || u.Dependencies[0].StorageKey == "" {
+						t.Errorf("%s, %s: a field that was not written is read from storage; got %+v", name, kind, u.Dependencies)
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestStoredOutputOfTwoServices: an output takes its writes from its own definition of the model.
+// Each service has a writer and a page. WRITE of alpha must not decide the page of beta.
+func TestStoredOutputOfTwoServices(t *testing.T) {
+	const head = "import express from 'express'\nimport mongoose from 'mongoose'\nimport esc from 'escape-html'\nconst app = express()\napp.use(express.json())\n"
+	const define = "mongoose.model('Invoice', new mongoose.Schema({ note: String }))\n"
+	const page = "app.get('/r', async (req, res) => { const r = await Invoice.findOne({}); res.send('<p>' + r.note + '</p>') })\n"
+	forms := map[string][2]string{ // the file of the model, and how the server gets it
+		"module.exports": {"import mongoose from 'mongoose'\nmodule.exports = " + define, "const Invoice = require('./invoice')\n"},
+		"export default": {"import mongoose from 'mongoose'\nexport default " + define, "import Invoice from './invoice.js'\n"},
+		"export const":   {"import mongoose from 'mongoose'\nexport const Invoice = " + define, "import { Invoice } from './invoice.js'\n"},
+		"the same file":  {"", "const Invoice = " + define},
+	}
+	const api = "app.get('/BETA/api', async (req, res) => { const r = await Invoice.findOne({}); res.json(r) })\n"
+	const show = "fetch('/beta/api').then(r => r.json()).then(d => { document.getElementById('x').innerHTML = d.note })\n"
+	const safe, raw, whole, fixed = "Invoice.create({ note: esc(req.body.note) })", "Invoice.create({ note: req.body.note })", "Invoice.create(req.body)", "Invoice.create({ note: 'fixed' })"
+	for form, text := range forms {
+		for _, tc := range []struct {
+			name, alpha, beta string
+			protection        string
+			linked            bool
+		}{
+			{"alpha safe, beta whole", safe, whole, "raw", false},
+			{"alpha safe, beta raw", safe, raw, "raw", true},
+			{"alpha raw, beta fixed", raw, fixed, "raw", false},
+			{"alpha raw, beta safe", raw, safe, "sanitized", true},
+		} {
+			files := map[string]string{"package.json": `{"type":"module","dependencies":{"express":"4.19.0","mongoose":"8.0.0","escape-html":"1.0.3"}}`}
+			for service, write := range map[string]string{"alpha": tc.alpha, "beta": tc.beta} {
+				files[service+"/server.js"] = head + text[1] + "app.post('/w', async (req, res) => { await " + write + "; res.end() })\n" + page + strings.Replace(api, "BETA", service, 1)
+				if text[0] != "" {
+					files[service+"/invoice.js"] = text[0]
+				}
+			}
+			files["beta/public/a.js"] = show
+			found := 0
+			for _, u := range xssUses(analyzeFiles(t, files)) {
+				if !strings.HasPrefix(u.Sink.Span.File, "beta/") {
+					continue
+				}
+				found++
+				for _, d := range u.Dependencies {
+					for _, e := range append(slices.Clone(d.Transfers), d.Source) {
+						if !strings.HasPrefix(e.Span.File, "beta/") {
+							t.Errorf("%s, %s: beta cites %s", form, tc.name, e.Span.File)
+						}
+					}
+				}
+				if u.XSS.Protection != tc.protection || u.XSS.OriginResolved != tc.linked {
+					t.Errorf("%s, %s: %s, linked %v; want %s, %v", form, tc.name, u.XSS.Protection, u.XSS.OriginResolved, tc.protection, tc.linked)
+				}
+			}
+			if found != 2 {
+				t.Errorf("%s, %s: %d outputs of beta, want the page and the script", form, tc.name, found)
+			}
+		}
+	}
+}
+
+// TestStoredOutputJoins: one definition that two files use is one storage. A call that only names
+// the label can mean every definition of it.
+func TestStoredOutputJoins(t *testing.T) {
+	const head = "const express = require('express')\nconst mongoose = require('mongoose')\nconst app = express()\napp.use(express.json())\n"
+	const write = "app.post('/w', async (req, res) => { await Invoice.create({ note: req.body.note }); res.end() })\n"
+	const page = "app.get('/r', async (req, res) => { const r = await Invoice.findOne({}); res.send('<p>' + r.note + '</p>') })\n"
+	const model = "const mongoose = require('mongoose')\nmodule.exports = mongoose.model('Invoice', new mongoose.Schema({ note: String }))\n"
+	const byName, byLabel = "const Invoice = require('./invoice')\n", "const Invoice = mongoose.model('Invoice')\n"
+	for name, get := range map[string][2]string{
+		"both by name": {byName, byName}, "write by label": {byLabel, byName}, "read by label": {byName, byLabel}, "both by label": {byLabel, byLabel},
+	} {
+		for _, second := range []string{"", model} {
+			for _, field := range []string{"note", "_id"} { // an _id that the request writes is not a generated one
+				uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`,
+					"invoice.js": model, "other/invoice.js": second, "w.js": head + get[0] + strings.ReplaceAll(write, "note", field), "r.js": head + get[1] + strings.ReplaceAll(page, "note", field)}))
+				if field == "note" {
+					sent := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`,
+						"invoice.js": model, "other/invoice.js": second, "w.js": head + get[0] + write, "r.js": head + get[1] + "app.get('/api', async (req, res) => { const r = await Invoice.findOne({}); res.json(r) })\n",
+						"public/a.js": "fetch('/api').then(r => r.json()).then(d => { document.getElementById('x').innerHTML = d.note })\n"}))
+					if len(sent) != 1 || sent[0].Dependencies[0].Source.Text != "req.body.note" {
+						t.Errorf("%s, second definition %v, sent as JSON: want one output with the write; got %+v", name, second != "", sent)
+					}
+				}
+				if len(uses) != 1 || !uses[0].XSS.OriginResolved || uses[0].Dependencies[0].Source.Text != "req.body."+field {
+					t.Errorf("%s, second definition %v, %s: want one output with the write; got %+v", name, second != "", field, uses)
+				}
+			}
+		}
+	}
+}
+
+// TestWholeWriteBesideASafeOne: a write whose fields are not all known can set any field, so a
+// protected write beside it does not decide the output.
+func TestWholeWriteBesideASafeOne(t *testing.T) {
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst mongoose = require('mongoose')\nconst { Sequelize, Model, DataTypes } = require('sequelize')\nconst { PrismaClient } = require('@prisma/client')\nconst prisma = new PrismaClient()\nconst db = new Sequelize('sqlite::memory:')\nconst app = express()\napp.use(express.json())\nconst M = mongoose.model('M', new mongoose.Schema({ t: String }))\nclass S extends Model {}\nS.init({ t: DataTypes.STRING }, { sequelize: db })\n"
+	for name, tc := range map[string]struct{ safe, second, read string }{
+		"Mongoose":           {"M.create({ t: esc(req.body.t) })", "M.create(req.body)", "M.findOne({})"},
+		"Mongoose, a spread": {"M.create({ t: esc(req.body.t) })", "M.create({ ...req.body })", "M.findOne({})"},
+		"Mongoose, brackets": {"M.create((({ t: esc(req.body.t) })))", "M.create((req.body))", "M.findOne({})"},
+		"Mongoose, save":     {"M.create({ t: esc(req.body.t) })", "new M(req.body).save()", "M.findOne({})"},
+		"Sequelize":          {"S.create({ t: esc(req.body.t) })", "S.create(req.body)", "S.findOne({})"},
+		"Prisma":             {"prisma.m.create({ data: { t: esc(req.body.t) } })", "prisma.m.create({ data: req.body })", "prisma.m.findFirst({})"},
+	} {
+		for _, api := range []bool{false, true} {
+			for _, second := range []string{"", tc.second} {
+				files := map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0","sequelize":"6.0.0","@prisma/client":"5.0.0"}}`}
+				text := head + "app.post('/a', async (req, res) => { await " + tc.safe + "; res.end() })\n"
+				if second != "" {
+					text += "app.post('/b', async (req, res) => { const d = " + second + "; await d; res.end() })\n"
+				}
+				if api {
+					text += "app.get('/api/r', async (req, res) => { const r = await " + tc.read + "; res.json({ o: r.t }) })\n"
+					files["public/a.js"] = "fetch('/api/r').then(r => r.json()).then(d => { document.getElementById('x').innerHTML = d.o })\n"
+				} else {
+					text += "app.get('/r', async (req, res) => { const r = await " + tc.read + "; res.send('<b>' + r.t) })\n"
+				}
+				files["server.js"] = text
+				uses := xssUses(analyzeFiles(t, files))
+				if len(uses) != 1 {
+					t.Errorf("%s, JSON %v: want one output; got %+v", name, api, uses)
+				} else if protected := uses[0].XSS.Protection == "sanitized"; protected == (second != "") || !api && protected != uses[0].XSS.OriginResolved {
+					t.Errorf("%s, JSON %v, second write %q: %s", name, api, second, uses[0].XSS.Protection)
+				}
+			}
+		}
+	}
+}
+
+// TestStoredResultFields: what the result of a write holds in each field.
+func TestStoredResultFields(t *testing.T) {
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst { Sequelize, Model, DataTypes } = require('sequelize')\nconst db = new Sequelize('sqlite::memory:')\nconst app = express()\napp.use(express.json())\nclass S extends Model {}\nS.init({ t: DataTypes.STRING, o: DataTypes.STRING, c: { type: DataTypes.STRING, set (v) { this.setDataValue('c', esc(v)) } } }, { sequelize: db })\n"
+	for body, want := range map[string]string{
+		"const u = await S.create({ t: req.body.t }); res.send('<b>' + u.t)":                                                  "raw req.body.t",
+		"const u = await S.create({ c: req.body.t }); res.send('<b>' + u.c)":                                                  "sanitized req.body.t",
+		"const r = await S.findByPk(1); const u = await r.update({ c: req.body.t }); res.send('<b>' + u.c)":                   "sanitized req.body.t",
+		"const r = await S.findByPk(1); r.o = req.body.o; const u = await r.update({ t: req.body.t }); res.send('<b>' + u.o)": "raw req.body.o",
+		"const r = await S.findByPk(1); r.t = req.body.o; const u = await r.update({ t: req.body.t }); res.send('<b>' + u.t)": "raw req.body.t",
+	} {
+		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","sequelize":"6.0.0"}}`,
+			"server.js": head + "app.post('/x', async (req, res) => { " + body + " })\n"}))
+		if len(uses) != 1 || len(uses[0].Dependencies) != 1 || uses[0].XSS.Protection+" "+uses[0].Dependencies[0].Source.Text != want {
+			t.Errorf("%s: want %s; got %+v", body, want, uses)
+		}
+	}
+}

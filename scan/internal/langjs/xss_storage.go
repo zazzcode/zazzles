@@ -52,7 +52,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 			continue
 		}
 		seen[read] = true
-		deps = append(deps, analysis.Dependency{StorageKey: v.model + "." + field, Source: source, Transfers: []analysis.Evidence{read}})
+		deps = append(deps, analysis.Dependency{StorageKey: v.storageKey(field), Source: source, Transfers: []analysis.Evidence{read}})
 	}
 	return value{deps: deps, disclosureRows: f.disclosureProperty(n, v.disclosureRows)}, true
 }
@@ -92,7 +92,7 @@ func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
 		return value{}, false
 	}
 	v := f.eval(args.NamedChild(0))
-	v.model, v.modelBinding = model, modelBinding(def)
+	v.model, v.modelAt = model, f.set.placeOf(model, def)
 	return v, true
 }
 
@@ -121,20 +121,20 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 				return value{}, false
 			}
 			id, def := f.set.modelDefinition(f.module, obj.Utf8Text(f.module.src))
-			receiver.model, receiver.modelBinding = id, modelBinding(def)
+			receiver.model, receiver.modelAt = id, f.set.placeOf(id, def)
 		}
 	}
 	if receiver.model == "" {
 		return value{}, false
 	}
-	if len(receiver.modelBinding) == 0 && strings.HasPrefix(receiver.model, "sequelize:") {
-		receiver.modelBinding = modelBinding(f.set.sequelizeClass(receiver.model)) // a row that raw SQL read
+	if len(receiver.modelAt.evidence) == 0 && strings.HasPrefix(receiver.model, "sequelize:") {
+		receiver.modelAt.evidence = modelBinding(f.set.sequelizeClass(receiver.model)) // a row that raw SQL read
 	}
-	f.context = append(append(f.context, receiver.modelBinding...), f.set.modelEvidence[receiver.model]...)
+	f.context = append(append(f.context, receiver.modelAt.evidence...), f.set.modelEvidence[receiver.model]...)
 	switch prop.Utf8Text(f.module.src) {
 	case "find", "findOne", "findByPk", "findById", "findAll":
 		e := f.module.evidence("storage_query", call)
-		return value{model: receiver.model, modelBinding: receiver.modelBinding, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
+		return value{model: receiver.model, modelAt: receiver.modelAt, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
 	case "populate":
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && strings.HasPrefix(receiver.model, "mongoose:") {
 			receiver.disclosureRows = f.disclosurePopulate(call, receiver)
@@ -215,60 +215,44 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 	if prop == nil {
 		return
 	}
-	fields := receiver.fields
 	if strings.HasPrefix(receiver.model, "sql:") {
 		f.recordSQLInsert(call, receiver.model)
 		return
 	}
-	if strings.HasPrefix(receiver.model, "prisma:") {
-		// Prisma writes take { data: {...} }; upsert writes both create and update.
-		if len(values) == 0 {
-			return
-		}
-		switch prop.Utf8Text(f.module.src) {
-		case "create", "update", "updateMany", "createMany":
-			fields = values[0].fields["data"].fields
-		case "upsert":
-			fields = map[string]value{}
-			for _, key := range []string{"create", "update"} {
-				for k, v := range values[0].fields[key].fields {
-					fields[k] = combine(fields[k], v)
-				}
-			}
-		default:
+	method := prop.Utf8Text(f.module.src)
+	var sent []value
+	switch prisma := strings.HasPrefix(receiver.model, "prisma:"); {
+	case method == "save" && !prisma:
+		sent = []value{receiver}
+	case len(values) == 0:
+	case prisma && slices.Contains([]string{"create", "update", "updateMany", "createMany"}, method):
+		sent = []value{values[0].fields["data"]}
+	case prisma && method == "upsert":
+		sent = []value{values[0].fields["create"], values[0].fields["update"]}
+	case !prisma && slices.Contains([]string{"create", "update", "updateOne"}, method):
+		sent = values[:1]
+	}
+	note := func(field string, v value) {
+		if len(v.deps) == 0 {
 			return
 		}
 		if f.set.storageWrites == nil {
 			f.set.storageWrites = map[string][]storageWrite{}
 		}
-		for field, v := range fields {
-			if len(v.deps) > 0 {
-				key := receiver.model + "." + field
-				f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
-			}
-		}
-		return
+		key := receiver.storageKey(field)
+		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
 	}
-	switch prop.Utf8Text(f.module.src) {
-	case "save":
-	case "create", "update", "updateOne":
-		if len(values) == 0 {
-			return
+	fields := map[string]value{}
+	for _, record := range sent {
+		if !record.pathObjectClosed {
+			note(anyField, record)
 		}
-		fields = values[0].fields
-	default:
-		return
-	}
-	if f.set.storageWrites == nil {
-		f.set.storageWrites = map[string][]storageWrite{}
+		for field, v := range record.fields {
+			fields[field] = combine(fields[field], v)
+		}
 	}
 	for field, v := range fields {
-		if len(v.deps) == 0 {
-			continue
-		}
-		key := receiver.model + "." + field
-		v = f.applyModelSetter(receiver.model, field, v)
-		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
+		note(field, f.applyModelSetter(receiver.model, field, v))
 	}
 }
 
@@ -355,31 +339,6 @@ func readModel(def originRef) (string, []analysis.Evidence) {
 func modelBinding(def originRef) []analysis.Evidence {
 	_, evidence := readModel(def)
 	return evidence
-}
-
-// storedResult adds to the result of a write what was written. The library returns the stored
-// record, so a value that was sent to it can come back; its schema can also change the value.
-func (f *flow) storedResult(call, fn *sitter.Node, values []value, model value) value {
-	if model.read != nil || !strings.HasPrefix(model.model, "mongoose:") && !strings.HasPrefix(model.model, "sequelize:") {
-		return model
-	}
-	switch memberName(f.module, fn) {
-	case "create", "insertMany", "update", "updateOne":
-	default:
-		return model
-	}
-	var written value
-	for _, v := range values {
-		written = combine(written, v)
-	}
-	if len(written.deps) == 0 {
-		return model
-	}
-	written.gaps = append(written.gaps, f.gap("unknown_transfer", "call may transform or discard its arguments: "+fn.Utf8Text(f.module.src), call))
-	written = f.transfer(written, "call_argument_dependency", call)
-	written.disclosureRows = nil
-	written.model, written.modelBinding, written.read = model.model, model.modelBinding, nil
-	return written
 }
 
 // boundName is the name that a declaration gives to a class or a value, or "".

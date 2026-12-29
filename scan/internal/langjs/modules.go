@@ -200,6 +200,9 @@ type moduleSet struct {
 	resolveSteps int
 	// modelDefs keeps the answers of modelDefinition (xss_storage.go).
 	modelDefs map[[2]string]modelDef
+	// modelStores and labelDefs: see storesOf (model_storage.go).
+	modelStores map[string][]string
+	labelDefs   map[string][]originRef
 }
 
 // readResolvedInput retains the original logical input path after the caller

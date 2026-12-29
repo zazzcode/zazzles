@@ -255,7 +255,7 @@ func (s *moduleSet) fieldOrigins(v value, path string) []analysis.Dependency {
 		if segment == "[]" {
 			continue
 		}
-		return s.columnOrigins(v.model + "." + segment)
+		return s.columnOrigins(v.storageKey(segment))
 	}
 	var out []analysis.Dependency
 	for _, d := range v.deps {
@@ -270,10 +270,17 @@ func (s *moduleSet) fieldOrigins(v value, path string) []analysis.Dependency {
 
 func (s *moduleSet) columnOrigins(key string) []analysis.Dependency {
 	var out []analysis.Dependency
-	for _, w := range s.storageWrites[key] {
+	for _, w := range s.writesTo(key) {
 		for _, d := range w.value.deps {
 			d.Transfers = append(append([]analysis.Evidence{}, d.Transfers...), w.sink)
 			out = append(out, d)
+		}
+	}
+	if len(out) > 0 {
+		for _, w := range s.wholeWritesTo(key) {
+			unread := w.sink
+			unread.Kind = "unresolved_source"
+			out = append(out, analysis.Dependency{Source: unread, Transfers: []analysis.Evidence{w.sink}})
 		}
 	}
 	return out

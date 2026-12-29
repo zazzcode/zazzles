@@ -74,7 +74,7 @@ func (s *moduleSet) codeWrites(read analysis.Dependency) []storageWrite {
 	if !s.codeLinkableColumn(read.StorageKey) {
 		return nil
 	}
-	writes := append([]storageWrite{}, s.storageWrites[read.StorageKey]...)
+	writes := s.writesTo(read.StorageKey)
 	sort.SliceStable(writes, func(i, j int) bool {
 		a, b := writes[i].sink.Span, writes[j].sink.Span
 		if a.File != b.File {

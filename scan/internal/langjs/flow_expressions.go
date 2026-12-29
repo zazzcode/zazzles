@@ -367,10 +367,19 @@ func isRequestField(n *sitter.Node, src []byte, req string) bool {
 }
 
 func (f *flow) children(n *sitter.Node) value {
-	v := value{}
-	for i := uint(0); i < n.NamedChildCount(); i++ {
-		v = combine(v, f.eval(n.NamedChild(i)))
+	v, closed := value{}, false
+	var inner *sitter.Node // the object in ({ … }), in { … } as T and in key: { … }
+	if n.Kind() == "pair" {
+		inner = n.ChildByFieldName("value")
+	} else if !sameNode(unwrapTS(n), n) {
+		inner = n.NamedChild(0)
 	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		part := f.eval(n.NamedChild(i))
+		closed = closed || inner != nil && part.pathObjectClosed && sameNode(n.NamedChild(i), inner)
+		v = combine(v, part)
+	}
+	v.pathObjectClosed = closed
 	return v
 }
 

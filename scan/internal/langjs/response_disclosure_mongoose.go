@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -15,14 +16,11 @@ func (s *moduleSet) disclosureMongooseModels() map[string][]*disclosureModel {
 		return s.disclosureMongoose
 	}
 	models := map[string][]*disclosureModel{}
-	for _, file := range s.disclosureModelFiles() {
-		m, err := s.load(file)
-		if err != nil {
-			continue
-		}
-		for _, d := range mongooseDefinitions(m) {
-			id, call := d.id, d.def.n
-			name := boundName(d.def)
+	labels := s.labelDefinitions()
+	for _, id := range slices.Sorted(maps.Keys(labels)) {
+		for _, def := range labels[id] {
+			m, file, call := def.m, def.m.file, def.n
+			name := boundName(def)
 			args := namedArgs(call.ChildByFieldName("arguments"))
 			if len(args) != 2 {
 				continue
@@ -42,7 +40,7 @@ func (s *moduleSet) disclosureMongooseModels() map[string][]*disclosureModel {
 			if len(schemaArgs) == 0 || schemaArgs[0].Kind() != "object" {
 				continue
 			}
-			info := &disclosureModel{id: id + ":" + file + ":" + name, key: modelKey(id, d.def), module: m, call: call, fields: schemaArgs[0]}
+			info := &disclosureModel{id: id + ":" + file + ":" + name, key: modelKey(id, def), module: m, call: call, fields: schemaArgs[0]}
 			if len(schemaArgs) > 1 {
 				info.options = schemaArgs[1]
 			}

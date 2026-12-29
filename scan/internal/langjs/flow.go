@@ -27,7 +27,7 @@ type value struct {
 	// responseField is the JSON path read from an API response ("data[].id"); "*" when ambiguous.
 	responseField    string
 	model            string
-	modelBinding     []analysis.Evidence // where a Mongoose or Sequelize model is defined
+	modelAt          modelPlace // where a Mongoose or Sequelize model is defined
 	read             *analysis.Evidence
 	readAlternatives []analysis.Evidence
 	fields           map[string]value

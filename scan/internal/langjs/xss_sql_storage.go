@@ -272,7 +272,7 @@ func (s *moduleSet) attachStoredWriteSets(report *analysis.AnalysisReport) {
 				set.Writes = append(set.Writes, census.writes...)
 				set.Schema, set.ClosedStore = census.schema, census.closed
 			}
-			for _, w := range s.storageWrites[d.StorageKey] {
+			for _, w := range s.writesTo(d.StorageKey) {
 				if !containsWrite(set.Writes, w.sink) {
 					set.Writes = append(set.Writes, analysis.StoredWrite{Evidence: w.sink, Literal: len(w.value.deps) == 0})
 				}

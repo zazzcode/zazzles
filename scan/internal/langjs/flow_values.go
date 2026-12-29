@@ -80,7 +80,7 @@ func combine(a, b value) value {
 		a.pathArchiveBinding = b.pathArchiveBinding
 	}
 	if a.model == "" {
-		a.model, a.read = b.model, b.read
+		a.model, a.modelBinding, a.read = b.model, b.modelBinding, b.read
 		a.readAlternatives = append([]analysis.Evidence{}, b.readAlternatives...)
 	}
 	if a.fields == nil && b.fields != nil {

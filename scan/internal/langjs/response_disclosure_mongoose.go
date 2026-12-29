@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"fmt"
+	"path"
 	"slices"
 	"strings"
 
@@ -40,7 +42,7 @@ func (s *moduleSet) disclosureMongooseModels() map[string][]*disclosureModel {
 			if len(schemaArgs) == 0 || schemaArgs[0].Kind() != "object" {
 				continue
 			}
-			info := &disclosureModel{id: id + ":" + file + ":" + name, key: modelKey(id, d.def), module: m, fields: schemaArgs[0]}
+			info := &disclosureModel{id: id + ":" + file + ":" + name, key: modelKey(id, d.def), module: m, call: call, fields: schemaArgs[0]}
 			if len(schemaArgs) > 1 {
 				info.options = schemaArgs[1]
 			}
@@ -151,15 +153,34 @@ func (f *flow) disclosurePopulate(call *sitter.Node, receiver value) []disclosur
 		if !ok {
 			continue
 		}
-		for _, target := range models["mongoose:"+label] {
+		targets := slices.Clone(models["mongoose:"+label])
+		slices.SortStableFunc(targets, func(a, b *disclosureModel) int {
+			return sharedFolders(b.module.file, info.module.file) - sharedFolders(a.module.file, info.module.file)
+		})
+		for i, target := range targets {
 			row := disclosureRow{model: target.id, associated: true, read: *receiver.read, path: []string{path}, query: mongooseHidden(target),
 				evidence: []analysis.Evidence{info.module.evidence("model_association", ref), m.evidence("association_include", call)}}
+			if len(targets) > 1 {
+				row.labelled = fmt.Sprintf("%s:%d:%s", m.file, call.StartByte(), info.key)
+				for _, other := range slices.Delete(slices.Clone(targets), i, i+1) {
+					row.evidence = append(row.evidence, other.module.evidence("other_model_definition", other.call))
+				}
+			}
 			mongooseSerializer(&row, target)
 			row.selectFields(m, selection)
 			rows = joinDisclosureRows(rows, []disclosureRow{row})
 		}
 	}
 	return rows
+}
+
+// sharedFolders counts the folders that two files have in common from the root.
+func sharedFolders(a, b string) int {
+	x, y, n := strings.Split(path.Dir(a), "/"), strings.Split(path.Dir(b), "/"), 0
+	for n < min(len(x), len(y)) && x[n] == y[n] {
+		n++
+	}
+	return n
 }
 
 // selectFields applies the field selection of a populate call.

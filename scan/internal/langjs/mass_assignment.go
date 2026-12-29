@@ -63,7 +63,7 @@ func (s *moduleSet) attributesOf(id string, def originRef) (modelInfo, bool) {
 			return modelInfo{}, false
 		}
 		info := modelInfo{class: class, module: mod, kind: "sequelize", id: id, key: id}
-		if ev := s.modelEvidence[id]; len(ev) > 0 {
+		if ev := modelBinding(def); len(ev) > 0 {
 			info.definition = ev[0]
 			info.definition.Kind = "target_class"
 		}
@@ -82,7 +82,7 @@ func (s *moduleSet) attributesOf(id string, def originRef) (modelInfo, bool) {
 		return info, true
 	case strings.HasPrefix(id, "mongoose:"):
 		info := modelInfo{class: strings.TrimPrefix(id, "mongoose:"), module: def.m, kind: "mongoose", id: id, key: modelKey(id, def)}
-		if ev := s.modelEvidence[id]; len(ev) > 0 {
+		if ev := modelBinding(def); len(ev) > 0 {
 			info.definition = ev[0]
 			info.definition.Kind = "target_class"
 		}

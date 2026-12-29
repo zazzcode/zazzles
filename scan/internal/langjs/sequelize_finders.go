@@ -27,11 +27,11 @@ func (s *moduleSet) sequelizeFinderBinding(use analysis.CandidateUse) []analysis
 	if obj == nil || obj.Kind() != "identifier" || shadowed(call, obj.Utf8Text(m.src), m.src) {
 		return nil
 	}
-	id := s.modelIdentity(m, obj.Utf8Text(m.src))
+	id, def := s.modelDefinition(m, obj.Utf8Text(m.src))
 	if !strings.HasPrefix(id, "sequelize:") {
 		return nil
 	}
-	binding := append([]analysis.Evidence{}, s.modelEvidence[id]...)
+	binding := modelBinding(def)
 	for i := range binding {
 		binding[i].Kind = "sink_binding"
 	}

@@ -13,6 +13,7 @@ type disclosureModel struct {
 	key        string // the definition, as modelKey names it
 	id         string
 	module     *sourceModule
+	call       *sitter.Node // the call that defines a Mongoose model
 	fields     *sitter.Node
 	options    *sitter.Node
 	serializer *sitter.Node
@@ -48,17 +49,8 @@ func (s *moduleSet) sequelizeDisclosureModel(id string) *disclosureModel {
 		return nil
 	}
 	info := &disclosureModel{id: id, module: m}
-	if defs := s.modelEvidence[id]; len(defs) > 0 {
-		for i := uint(0); i < m.tree.RootNode().NamedChildCount(); i++ {
-			decl := m.tree.RootNode().NamedChild(i)
-			if decl.Kind() == "export_statement" {
-				decl = decl.ChildByFieldName("declaration")
-			}
-			if decl == nil || decl.StartByte() != uint(defs[0].Span.StartByte) {
-				continue
-			}
-			info.serializer = disclosureMethod(decl.ChildByFieldName("body"), "toJSON", m.src)
-		}
+	if class := s.sequelizeClass(id); class.n != nil {
+		info.serializer = disclosureMethod(class.n.ChildByFieldName("body"), "toJSON", m.src)
 	}
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		name, fields := modelInit(m, call)

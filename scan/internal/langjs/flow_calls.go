@@ -295,7 +295,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		}
 		// Response values are new external sources, never aliases of request arguments.
 		if modelCall {
-			return modelValue
+			return f.storedResult(n, fn, values, modelValue)
 		}
 		if kind == "ssrf_candidate" && f.web != nil {
 			// The body of a request-chosen URL is attacker-controlled content.
@@ -305,7 +305,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{gaps: []analysis.Gap{f.gap("unknown_call_result", "sink/transport return value is not modeled", n)}}
 	}
 	if modelCall {
-		return modelValue
+		return f.storedResult(n, fn, values, modelValue)
 	}
 	f.storeCall(n, args, values)
 	f.storeMethodCall(n, fn, values)

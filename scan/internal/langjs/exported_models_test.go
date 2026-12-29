@@ -282,3 +282,118 @@ func TestModelLabelTwice(t *testing.T) {
 		}
 	}
 }
+
+// TestStoredValueStaysInTheResult: a library returns the record that it stored, so the value
+// that was sent to it still reaches what the page does with the result. That holds when the
+// model is known, in its own file or in the same one.
+func TestStoredValueStaysInTheResult(t *testing.T) {
+	const head = "const express = require('express')\nconst fs = require('fs')\nconst { exec } = require('child_process')\nconst { Pool } = require('pg')\nconst pool = new Pool()\nconst app = express()\napp.use(express.json())\n"
+	const mongoose = "const mongoose = require('mongoose')\nconst Invoice = mongoose.model('Invoice', new mongoose.Schema({ note: String }))\n"
+	const sequelize = "const { Sequelize, Model, DataTypes } = require('sequelize')\nconst db = new Sequelize('sqlite::memory:')\nclass Invoice extends Model {}\nInvoice.init({ note: DataTypes.STRING }, { sequelize: db })\n"
+	uses := map[string]string{
+		"command_execution_candidate": "exec('ls ' + u.note)",
+		"xss_candidate":               "res.send('<p>' + u.note + '</p>')",
+		"open_redirect_candidate":     "res.redirect(u.note)",
+		"path_traversal_candidate":    "fs.readFile('/data/' + u.note, () => {})",
+		"ssrf_candidate":              "await fetch(u.note)",
+		"sql_query_candidate":         "await pool.query(\"SELECT * FROM t WHERE a = '\" + u.note + \"'\")",
+	}
+	writes := map[string]string{
+		"create":       "const u = await Invoice.create({ note: req.body.note });",
+		"then":         "await Invoice.create({ note: req.body.note }).then(async (u) => { USE }); return;",
+		"new and save": "const d = new Invoice({ note: req.body.note }); const u = await d.save();",
+	}
+	for library, model := range map[string]string{"mongoose": mongoose, "sequelize": sequelize} {
+		for _, own := range []bool{false, true} {
+			for form, write := range writes {
+				for kind, use := range uses {
+					text := strings.Replace(write+" USE", "USE", use, 1)
+					files := map[string]string{
+						"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0","sequelize":"6.0.0","pg":"8.0.0"}}`,
+						"server.js":    head + model + "app.post('/x', async (req, res) => { " + text + " })\n",
+					}
+					if own {
+						files["invoice.js"] = model + "module.exports = Invoice\n"
+						files["server.js"] = head + "const Invoice = require('./invoice')\napp.post('/x', async (req, res) => { " + text + " })\n"
+					}
+					r := analyzeFiles(t, files)
+					if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == kind && len(u.Dependencies) > 0 }) {
+						t.Errorf("%s, own file %v, %s: no %s", library, own, form, kind)
+					}
+				}
+			}
+		}
+	}
+	r := analyzeFiles(t, map[string]string{
+		"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`,
+		"server.js":    head + mongoose + "app.post('/x', async (req, res) => { const u = await Invoice.insertMany([{ note: req.body.note }]); exec('ls ' + u[0].note) })\n",
+	})
+	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "command_execution_candidate" }) {
+		t.Error("insertMany: no command")
+	}
+}
+
+// TestTwoServicesOneLabel: two services of a repository can use the same label. Every fact of a
+// record comes from its own service, and a populate gives one record for each page.
+func TestTwoServicesOneLabel(t *testing.T) {
+	const head = "import mongoose from 'mongoose'\nimport crypto from 'node:crypto'\n"
+	const app = "import express from 'express'\nconst app = express()\napp.use(express.json())\n"
+	const pages = "app.post('/f', async (req, res) => { res.json(await Invoice.find({ owner: req.body.owner })) })\n" +
+		"app.post('/c', async (req, res) => { await Invoice.create(req.body); res.end() })\n" +
+		"app.get('/p', async (req, res) => { res.json(await Invoice.find({}).populate('payer')) })\n"
+	const payer = head + "mongoose.model('Payer', new mongoose.Schema({ proof: { type: String, set: (v) => crypto.createHash('sha256').update(v).digest('hex') } }))\n"
+	define := func(service string) string {
+		return "mongoose.model('Invoice', new mongoose.Schema({ owner: String, " + service + ": String, payer: { type: mongoose.Schema.Types.ObjectId, ref: 'Payer' } }))\n"
+	}
+	for form, write := range map[string]func(service string) map[string]string{
+		"same file": func(s string) map[string]string {
+			return map[string]string{"server.js": head + app + "const Invoice = " + define(s) + pages}
+		},
+		"export const": func(s string) map[string]string {
+			return map[string]string{"invoice.js": head + "export const Invoice = " + define(s), "server.js": "import { Invoice } from './invoice.js'\n" + app + pages}
+		},
+		"export default": func(s string) map[string]string {
+			return map[string]string{"invoice.js": head + "export default " + define(s), "server.js": "import Invoice from './invoice.js'\n" + app + pages}
+		},
+	} {
+		files := map[string]string{"package.json": `{"type":"module","dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`}
+		services := []string{"alpha", "beta", "gamma"}
+		for _, s := range services {
+			files[s+"/payer.js"] = payer
+			for name, text := range write(s) {
+				files[s+"/"+name] = text
+			}
+		}
+		records := map[string]int{}
+		for _, u := range analyzeFiles(t, files).Uses {
+			service, _, _ := strings.Cut(u.Sink.Span.File, "/")
+			switch u.Kind {
+			case "nosql_query_candidate", "mass_assignment_candidate", analysis.AuthorizationKind:
+			default:
+				continue
+			}
+			records[service+" "+u.Kind]++
+			evidence := slices.Clone(u.Context)
+			if u.Completeness != nil {
+				for _, list := range u.Completeness.Evidence {
+					evidence = append(evidence, list...)
+				}
+			}
+			for _, e := range evidence {
+				if e.Kind != "other_model_definition" && e.Span.File != "package.json" && !strings.HasPrefix(e.Span.File, service+"/") {
+					t.Errorf("%s: %s of %s cites %s in %s", form, u.Kind, service, e.Kind, e.Span.File)
+				}
+			}
+			if u.Authorization != nil && !strings.Contains(u.Authorization.SubjectClass, service+"/") {
+				t.Errorf("%s: %s names %s", form, service, u.Authorization.SubjectClass)
+			}
+		}
+		for _, s := range services {
+			for _, kind := range []string{"nosql_query_candidate", "mass_assignment_candidate", analysis.AuthorizationKind} {
+				if records[s+" "+kind] != 1 {
+					t.Errorf("%s: %d of %s in %s, want 1", form, records[s+" "+kind], kind, s)
+				}
+			}
+		}
+	}
+}

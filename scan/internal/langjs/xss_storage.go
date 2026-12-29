@@ -87,12 +87,12 @@ func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
 	if ctor.Utf8Text(f.module.src) == "String" && !moduleBinds(f.module, "String") {
 		return f.transfer(f.eval(args.NamedChild(0)), "string_conversion", n), true
 	}
-	model := f.set.modelIdentity(f.module, ctor.Utf8Text(f.module.src))
+	model, def := f.set.modelDefinition(f.module, ctor.Utf8Text(f.module.src))
 	if model == "" || shadowed(n, ctor.Utf8Text(f.module.src), f.module.src) {
 		return value{}, false
 	}
 	v := f.eval(args.NamedChild(0))
-	v.model = model
+	v.model, v.modelBinding = model, modelBinding(def)
 	return v, true
 }
 
@@ -120,17 +120,21 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 			if shadowed(call, obj.Utf8Text(f.module.src), f.module.src) {
 				return value{}, false
 			}
-			receiver.model = f.set.modelIdentity(f.module, obj.Utf8Text(f.module.src))
+			id, def := f.set.modelDefinition(f.module, obj.Utf8Text(f.module.src))
+			receiver.model, receiver.modelBinding = id, modelBinding(def)
 		}
 	}
 	if receiver.model == "" {
 		return value{}, false
 	}
-	f.context = append(f.context, f.set.modelEvidence[receiver.model]...)
+	if len(receiver.modelBinding) == 0 && strings.HasPrefix(receiver.model, "sequelize:") {
+		receiver.modelBinding = modelBinding(f.set.sequelizeClass(receiver.model)) // a row that raw SQL read
+	}
+	f.context = append(append(f.context, receiver.modelBinding...), f.set.modelEvidence[receiver.model]...)
 	switch prop.Utf8Text(f.module.src) {
 	case "find", "findOne", "findByPk", "findById", "findAll":
 		e := f.module.evidence("storage_query", call)
-		return value{model: receiver.model, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
+		return value{model: receiver.model, modelBinding: receiver.modelBinding, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
 	case "populate":
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && strings.HasPrefix(receiver.model, "mongoose:") {
 			receiver.disclosureRows = f.disclosurePopulate(call, receiver)
@@ -140,7 +144,7 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && len(namedArgs(call.ChildByFieldName("arguments"))) == 0 {
 			return receiver, true
 		}
-	case "exec", "sort", "then", "forEach", "map", "save", "create", "update", "updateOne":
+	case "exec", "sort", "then", "forEach", "map", "save", "create", "insertMany", "update", "updateOne":
 		return receiver, true
 	}
 	return value{}, false
@@ -320,28 +324,62 @@ func (s *moduleSet) findModel(m *sourceModule, name string) (string, originRef) 
 	}
 	var id string
 	var def originRef
-	var evidence []analysis.Evidence
 	for _, r := range refs {
-		var found string
-		var ev []analysis.Evidence
-		switch r.n.Kind() {
-		case "call_expression":
-			found, ev = mongooseModel(r.m, r.n)
-		case "class_declaration", "abstract_class_declaration", "class":
-			found, ev = sequelizeModel(r.m, r.n)
-		}
+		found, _ := readModel(r)
 		switch {
 		case found == "" || def.n != nil && def.m == r.m && def.n.Id() == r.n.Id():
 			continue
 		case def.n != nil || bindingReassigned(r.m, boundName(r)):
 			return "", originRef{}
 		}
-		id, def, evidence = found, r, ev
-	}
-	if id != "" {
-		s.rememberModel(id, evidence)
+		id, def = found, r
 	}
 	return id, def
+}
+
+// readModel reads a definition as a model of one of the two libraries.
+func readModel(def originRef) (string, []analysis.Evidence) {
+	if def.n != nil {
+		switch def.n.Kind() {
+		case "call_expression":
+			return mongooseModel(def.m, def.n)
+		case "class_declaration", "abstract_class_declaration", "class":
+			return sequelizeModel(def.m, def.n)
+		}
+	}
+	return "", nil
+}
+
+// modelBinding is the evidence for the definition of a model. It is read from the definition
+// and never looked up by a label, which two services of one repository can both use.
+func modelBinding(def originRef) []analysis.Evidence {
+	_, evidence := readModel(def)
+	return evidence
+}
+
+// storedResult adds to the result of a write what was written. The library returns the stored
+// record, so a value that was sent to it can come back; its schema can also change the value.
+func (f *flow) storedResult(call, fn *sitter.Node, values []value, model value) value {
+	if model.read != nil || !strings.HasPrefix(model.model, "mongoose:") && !strings.HasPrefix(model.model, "sequelize:") {
+		return model
+	}
+	switch memberName(f.module, fn) {
+	case "create", "insertMany", "update", "updateOne":
+	default:
+		return model
+	}
+	var written value
+	for _, v := range values {
+		written = combine(written, v)
+	}
+	if len(written.deps) == 0 {
+		return model
+	}
+	written.gaps = append(written.gaps, f.gap("unknown_transfer", "call may transform or discard its arguments: "+fn.Utf8Text(f.module.src), call))
+	written = f.transfer(written, "call_argument_dependency", call)
+	written.disclosureRows = nil
+	written.model, written.modelBinding, written.read = model.model, model.modelBinding, nil
+	return written
 }
 
 // boundName is the name that a declaration gives to a class or a value, or "".
@@ -467,6 +505,20 @@ func sequelizeModel(m *sourceModule, class *sitter.Node) (string, []analysis.Evi
 		}
 	}
 	return "", nil
+}
+
+// sequelizeClass finds the class of a Sequelize model by its identity, which names the file.
+func (s *moduleSet) sequelizeClass(id string) originRef {
+	parts := strings.SplitN(id, ":", 3)
+	if len(parts) == 3 && parts[0] == "sequelize" && s.modules[parts[1]] != nil {
+		m := s.modules[parts[1]]
+		for _, class := range m.topLevel().classes[parts[2]] {
+			if found, _ := sequelizeModel(m, class); found == id {
+				return originRef{m: m, n: class}
+			}
+		}
+	}
+	return originRef{}
 }
 
 func (s *moduleSet) rememberModel(key string, evidence []analysis.Evidence) {

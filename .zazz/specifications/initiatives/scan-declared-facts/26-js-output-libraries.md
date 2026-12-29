@@ -12,11 +12,12 @@ later contract checks a row.
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-26-js-output-libraries` (*new*)
 **Initiative:** [Declared facts](index.md), item T1-3 of [track 1](implementation-plan.md#track-1--the-roadmap)
 **Milestone:** none assigned
-**Deliverable:** 23 rows of five tables in `scan/internal/analysispacks/declared_facts_javascript.go`, and two
-constants. The reader of JavaScript and TypeScript asks the tables at the 46 places in 6 files where it quoted the
-name of an output library, of a template engine or of one of their members. The six packages that the
-protection-form catalog names stay rows of the catalog, which is their one source, and the reader asks for them
-through a table. Scan output is byte-identical
+**Deliverable:** new tables and constants in `scan/internal/analysispacks/declared_facts_javascript.go`
+([D-5](#d-5--the-rows)). The reader of JavaScript and TypeScript asks them at the places
+([D-1](#d-1--the-46-literals-and-what-replaces-each)) where it quoted the name of an output library, of a template
+engine or of one of their members. The packages that the protection-form catalog names stay rows of the catalog, which
+is their source ([invariant 4](#2-invariants)), and the reader asks for them through a table. Scan output is
+byte-identical
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one branch, one pull request, stacked on the second slice
 **Base of the pull request:** `scan-declared-facts-22-js-module-operations` (pull request #904, ready for review).
@@ -72,7 +73,7 @@ centralize 'names' for functions and libraries in the Go data structure instead 
 The first two slices moved names that only add a record. This slice is the first whose names decide what a record
 says about a protection.
 
-`scan/internal/langjs` knows what an output library and a template engine do at six kinds of place (*code*):
+`scan/internal/langjs` knows what an output library and a template engine do at these kinds of place (*code*):
 
 - which package encodes or sanitizes a value for a page, and which only makes markup;
 - which package's declared version is asked for a published bypass;
@@ -81,44 +82,42 @@ says about a protection.
   of members, for the page that the compiled template gives;
 - which engine Express may be given for the pages of an extension.
 
-A person who asks "which sanitizers does the scanner credit?" finds six of them in the protection-form catalog, a
-seventh package in an `if` of `xss_protection.go`, one of the six again in three other files, and the engines in
-three lists that differ.
+A person who asks "which sanitizers does the scanner credit?" finds the packages in the protection-form catalog,
+`marked` in an `if` of `xss_protection.go`, `sanitize-html` again in the reader, and the engines in lists that differ.
 
 ### What changes
 
 | Today | After this slice |
 | --- | --- |
-| `xssLibraryForms` in `xss_protection.go` builds a map from the catalog when the package starts. `marked` is an `if` beside it | `NodeOutputLibraries` (*new*) holds the seven as rows. Six are taken from the catalog, as today. The row of `marked` is written in the rows file |
+| `xssLibraryForms` in `xss_protection.go` builds a map from the catalog when the package starts. `marked` is an `if` beside it | `NodeOutputLibraries` (*new*) holds all of them as rows. Those of the catalog are taken from it, as today. The row of `marked` is written in the rows file |
 | `sanitize-html` and `marked` are quoted again as the package whose version is asked, in `dependencyProtection` and in `sanitizerAdvisories`, and `sanitize-html` once more in `htmlSanitizerCall` | The constants `NodeMarked` and `NodeSanitizeHTML` (*new*), each held to its row by a test |
 | `handlebarsSafeString` compares with `SafeString`, `handlebars` and `hbs` | `NodeUnescapedMarkups` (*new*): the module, and the names of the class after the binding |
-| `jsTemplateEngines` in `code_redirect.go` holds 7 modules, and `templateEngineCall` names `lodash.template` twice more | `NodeTemplateEngines` (*new*), of the category `code` |
+| `jsTemplateEngines` in `code_redirect.go` holds the engines, and `templateEngineCall` names `lodash.template` again | `NodeTemplateEngines` (*new*), of the category `code` |
 | `templateCall` in `xss_template_flow.go` compares with `pug`, `ejs` and `handlebars`, and with `compile` and `render` | `NodePageCompilers` (*new*) |
-| `verifiedTemplateEngine` in `xss_templates.go` compares with four modules, two members and three extensions | `NodeViewEngines` (*new*): the module, its extension and what of it is the engine |
+| `verifiedTemplateEngine` in `xss_templates.go` compares with modules, members and extensions | `NodeViewEngines` (*new*): the module, its extension and what of it is the engine |
 
 **A scan gives the same bytes.** No record, protection, reason, gap, status or text differs.
 
 ### What it gives up, said plainly
 
-- **No row is checked, and ten rows lead to a credit.** A call that a row of `NodeOutputLibraries` other than `marked`
-  names can make a path `encoded` or `sanitized`. A row of `NodeViewEngines` lets the reader read a page itself, and
-  an escaped field of that page is then `encoded`. Both rest on an import and a spelling, as before this slice. The
-  rows are the list of what still rests on a spelling: that is what track 1 is for.
+- **No row is checked, and some rows lead to a credit** ([D-5](#d-5--the-rows) counts them). A call that a row of
+  `NodeOutputLibraries` other than `marked` names can make a path `encoded` or `sanitized`. A row of `NodeViewEngines`
+  lets the reader read a page itself, and an escaped field of that page is then `encoded`. Both rest on an import and a
+  spelling, as before this slice. The rows are the list of what still rests on a spelling: that is what track 1 is for.
 - **Where today's reading is odd, it stays odd.** [D-2](#d-2--the-test-that-is-green-on-the-base-first) pins what the
-  reader does, not what a package does. [Section 10](#10-open-questions) lists ten such readings in two groups:
-  five that can give a wrong Protected today, and five that cannot. This slice repairs none and makes none worse.
-- **The six packages of the catalog are not written in the rows file.** The catalog is their one source, and
-  `NodeOutputLibraries` reads it. [OQ-1](#10-open-questions) asks the owner whether that is the layout that the owner
-  wants.
-- **13 places keep a word that is now the name of a row,** each with one line in the file of other meanings: 7 are the
-  extension of a page file, 3 are the package `lodash` in the reader of another family, 2 are words of a saved
-  sentence, and 1 is the engine `hbs` of a path record. [D-7](#d-7--the-names-test-and-the-name-of-a-package) gives
-  the lines.
+  reader does, not what a package does. [Section 10](#10-open-questions) lists such readings in two groups: those that
+  can give a wrong Protected today, and those that cannot. This slice repairs none and makes none worse.
+- **The rows of the catalog are not written in the rows file.** The catalog is the source of their names, with the one
+  exception of [invariant 4](#2-invariants), and `NodeOutputLibraries` reads it. [OQ-1](#10-open-questions) asks the
+  owner whether that is the layout that the owner wants.
+- **Some places keep a word that is now the name of a row,** each with one line in the file of other meanings.
+  [D-7](#d-7--the-names-test-and-the-name-of-a-package) gives the lines and what each word means there.
 - **The names test does not see a member name that is the value of a row,** such as `SafeString` or `renderFile`. It
   looks for the names of rows. A reader that quotes such a member again passes.
 - **Not every name of an output library or an engine leaves.** [D-10](#d-10--what-stays-in-the-reader-named) names
   what stays, with the reason for each.
-- **No finding improves.** That is the [stated expectation](implementation-plan.md#the-approach-centralize-first-tighten-second) for track 1.
+- **No finding improves.** That is the
+  [stated expectation](implementation-plan.md#the-approach-centralize-first-tighten-second) for track 1.
 
 ## 1. Required reading
 
@@ -160,18 +159,19 @@ three lists that differ.
    and status as on the base.
 3. **No row is called checked.** No field, comment, test or sentence of the pull request says that a row was compared
    with its package.
-4. **Each name has one source.** The six packages of the catalog are named in `protection_forms_xss.go` and nowhere
-   else in `scan/`. No file `protection_forms*.go` is in the diff.
+4. **Each name has one source.** In the product code of `scan/`, the name of a package of the catalog is a string
+   literal of its own in `protection_forms_xss.go` only. **The one exception is `sanitize-html`:** the rows file has it
+   once more, as the constant `NodeSanitizeHTML`, which `TestNodeOutputPackageNames` holds to its row. Longer texts can
+   contain a name, as the saved reason of `ineffective` does. No file `protection_forms*.go` is in the diff.
 5. **No name of a row is quoted in the reader of its language,** but at the places that the file of other meanings
    lists with their meaning.
 6. **A lookup is one map read and allocates nothing.** A reader goes through no interface and no registry.
 7. **The first test is not edited, but for one line.** The golden file is the same bytes in the commit that adds it and
    at the head. `TestOutputLibraryCallShapes` gains `skipUnderRace(t)` as its first statement and nothing else. That is
    the lead's decision of 2026-12-29 ([the change log](#13-implementation-and-review-change-log) has the reason).
-8. **No existing test, fixture or golden file changes,** with four exceptions that this page names: the count in
-   `TestDeclaredFactsCount`; the file of other meanings; and, by the same decision of the lead, the line
-   `skipUnderRace(t)` in `TestNodeModuleCallShapes` and the comment and message of that helper. The two files of the
-   names test do not change.
+8. **No existing test, fixture or golden file changes,** but for the files that [criterion 13](#6-acceptance-criteria)
+   lists. Those of them that concern `skipUnderRace` rest on the same decision of the lead. The files of the names test
+   do not change.
 9. **`analysispacks` imports no reader.** Each reader asks only the tables of its own language.
 10. **`Get` keeps its meaning,** `Table` gains no method, and `declare` does not change.
 11. **A row is never needed to find a weakness.** This slice adds no detection and removes none.
@@ -180,26 +180,25 @@ three lists that differ.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
-| 26 | `scan-declared-facts-26-js-output-libraries` | `scan-declared-facts-22-js-module-operations`, or `stage` once #904 is merged | 15, and 2 fixtures. Built: 17, 1 fixture and 1 generated file | [Start gates](#start-gates) | Criteria 2, 9, 10 and 13 of [section 6](#6-acceptance-criteria) |
+| 26 | `scan-declared-facts-26-js-output-libraries` | `scan-declared-facts-22-js-module-operations`, or `stage` once #904 is merged | See [criterion 19](#6-acceptance-criteria) | [Start gates](#start-gates) | Criteria 2, 9, 10 and 13 of [section 6](#6-acceptance-criteria) |
 
 | File | State | Why |
 | --- | --- | --- |
 | `scan/internal/langjs/output_library_call_shapes_test.go` | New | `TestOutputLibraryCallShapes` ([D-2](#d-2--the-test-that-is-green-on-the-base-first)) |
-| `scan/internal/langjs/testdata/output-library-call-shapes.golden.txt` | New, a fixture, made by the test on the base | What the reader does today, 7,725 lines |
-| `scan/internal/analysispacks/declared_facts_javascript.go` | Modified | Two constants, five types and five tables ([D-5](#d-5--the-rows)) |
-| `scan/internal/analysispacks/declared_facts_javascript_output_test.go` | New | The table against the catalog, the names of the constants, the allocation test, two benchmarks ([D-8](#d-8--the-count-and-the-cost-of-a-lookup)) |
-| `scan/internal/analysispacks/declared_facts.go` | Modified | Two constants, `TagXSS` and `TagCode` ([D-4](#d-4--what-the-shared-code-gains)) |
-| `scan/internal/analysispacks/declared_facts_test.go` | Modified, an existing test | Five lines in the count of `TestDeclaredFactsCount` |
+| `scan/internal/langjs/testdata/output-library-call-shapes.golden.txt` | New, a fixture, made by the test on the base | What the reader does today |
+| `scan/internal/analysispacks/declared_facts_javascript.go` | Modified | The constants, types and tables ([D-5](#d-5--the-rows)) |
+| `scan/internal/analysispacks/declared_facts_javascript_output_test.go` | New | The table against the catalog, the names of the constants, the allocation test, the benchmarks ([D-8](#d-8--the-count-and-the-cost-of-a-lookup)) |
+| `scan/internal/analysispacks/declared_facts.go` | Modified | `TagXSS` and `TagCode` ([D-4](#d-4--what-the-shared-code-gains)) |
+| `scan/internal/analysispacks/declared_facts_test.go` | Modified, an existing test | New lines in the count of `TestDeclaredFactsCount` ([D-8](#d-8--the-count-and-the-cost-of-a-lookup)) |
 | `scan/internal/langjs/xss_protection.go`, `xss_versions.go`, `code_stored_links.go`, `code_redirect.go`, `xss_template_flow.go`, `xss_templates.go` | Modified | Each asks a table or a constant where it quoted a name ([D-6](#d-6--how-the-reader-asks)) |
-| `scan/internal/langjs/node_module_call_shapes_test.go`, `race_skip_test.go` | Modified, existing tests | One line, `skipUnderRace(t)`, and the reason that the helper gives ([invariant 8](#2-invariants)) |
-| `scan/cli/testdata/reader-names-other-meanings.txt` | Modified, a fixture | 13 new lines ([D-7](#d-7--the-names-test-and-the-name-of-a-package)) |
-| This page, `index.md`, `implementation-plan.md`, `.zazz/specifications/index.md` | New and modified | The contract, the state, and what [section 10](#10-open-questions) asks of the plan |
+| `scan/internal/langjs/node_module_call_shapes_test.go`, `race_skip_test.go` | Modified, existing tests | [criterion 13](#6-acceptance-criteria) says what changes |
+| `scan/cli/testdata/reader-names-other-meanings.txt` | Modified, a fixture | New lines ([D-7](#d-7--the-names-test-and-the-name-of-a-package)) |
+| This page, `index.md`, `implementation-plan.md`, `.zazz/specifications/index.md` | New and modified | The contract, its link and row, its state in the root index only, and what [section 10](#10-open-questions) asks of the plan |
 
-**Strict scope.** Product code changes only in the two files of `analysispacks` that are no test and in the six
-files of `langjs`. Nothing under `scan/internal/analysis`, `judge`, `report`, `pipeline`, `parse`, `langpy`,
-`langphp` or `langjava` changes. No file `protection_forms*.go` changes. No standard changes: the names test keeps
-its rule, so [its passage](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
-stays true.
+**Strict scope.** Product code changes only in the files of the table above. Nothing under `scan/internal/analysis`,
+`judge`, `report`, `pipeline`, `parse`, `langpy`, `langphp` or `langjava` changes. No file `protection_forms*.go`
+changes. No standard changes: the names test keeps its rule, so
+[its passage](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first) stays true.
 
 **Out of scope.** Each stays as it is today.
 
@@ -207,10 +206,11 @@ stays true.
   `verifiedTemplateEngine` decide as today which call is which member of which module.
 - Any check of a row against its package, any field for the status of a row, any saved field, report line,
   generated page or lock-file reader. Those are [contracts 23 and 24](implementation-plan.md#the-contracts-and-their-slices).
-- A move of the six names out of the catalog, and any change of the catalog ([D-3](#d-3--the-catalog-stays-the-source-of-its-six-names)).
-- The list `sanitizerAdvisories` with its identifiers and version ranges. Only its three names become constants.
+- A move of names out of the catalog, and any change of the catalog
+  ([D-3](#d-3--the-catalog-stays-the-source-of-its-six-names)).
+- The list `sanitizerAdvisories` with its identifiers and version ranges. Only its names become constants.
 - Every other table of `langjs`, and every name of [D-10](#d-10--what-stays-in-the-reader-named).
-- A repair of one of the ten odd readings of [section 10](#10-open-questions). Each is a change of behavior.
+- A repair of one of the odd readings of [section 10](#10-open-questions). Each is a change of behavior.
 - A change of the names test, a second lookup method, a key of two parts.
 - Any sentence of a standard, and any page under `docs/`.
 
@@ -239,16 +239,15 @@ stays true.
 
 ### D-1 · The 46 literals, and what replaces each
 
-Searched for each of the 16 module names and for each member name, quoted, in every Go file under
-`scan/internal/langjs`, `scan/internal/parse` and `scan/internal/analysispacks`; for each name inside a longer
-literal and inside a pattern; and for every use of the eight functions and three tables that read them (*code*).
-The collector of the names test made the same search on the prototype and found no other place. Line numbers are of
-`d94f67e56`.
+Searched for each module name and for each member name, quoted, in every Go file under `scan/internal/langjs`,
+`scan/internal/parse` and `scan/internal/analysispacks`; for each name inside a longer literal and inside a pattern; and
+for every use of the functions and tables that read them (*code*). The collector of the names test made the same search
+on the prototype and found no other place. Line numbers are of `d94f67e56`.
 
 | # | File and line | Literal | How it is matched today | After |
 | ---: | --- | --- | --- | --- |
-| 1 to 7 | `code_redirect.go:477` and `478` | The 7 keys of `jsTemplateEngines`: `ejs`, `handlebars`, `pug`, `nunjucks`, `lodash`, `underscore`, `lodash.template` | The whole module name of the import that binds the root of the callee (line 488) | The keys of `NodeTemplateEngines`. `Get` at that place |
-| 8 to 16 | The same lines | The 9 member names in the values: `render` and `compile` three times each with the modules, `renderString`, `template` twice, `default` | The member after a default or namespace import, or the imported name of a named import (lines 491 and 493) | `Methods` of the row |
+| 1 to 7 | `code_redirect.go:477` and `478` | The keys of `jsTemplateEngines`: `ejs`, `handlebars`, `pug`, `nunjucks`, `lodash`, `underscore`, `lodash.template` | The whole module name of the import that binds the root of the callee (line 488) | The keys of `NodeTemplateEngines`. `Get` at that place |
+| 8 to 16 | The same lines | The member names in the values: `render` twice, `compile` three times, `renderString`, `template` twice, `default` | The member after a default or namespace import, or the imported name of a named import (lines 491 and 493) | `Methods` of the row |
 | 17 | `code_redirect.go:495` | `lodash.template` | The whole module name, where the binding itself is called | `Itself` of the row |
 | 18 | `code_redirect.go:496` | `lodash.template` | No match: the name of the operation that the record shows | `imp.module`, which is that text at that place |
 | 19 | `code_stored_links.go:211` | `sanitize-html` | The whole module name of an import that a helper of a setter calls by a bare name | The constant `NodeSanitizeHTML` |
@@ -264,18 +263,18 @@ The collector of the names test made the same search on the prototype and found 
 | 38 to 43 | `xss_templates.go:464` | `hbs` as an extension, `hbs`, `__express`; `pug` as an extension, `pug`, `renderFile` | The same | The same |
 | 44 to 46 | `xss_versions.go:15` to `17` | `marked`, and `sanitize-html` twice | Compared with the library that `bypassAdvisory` is asked for | The two constants |
 
-- **The six packages of the catalog are quoted nowhere in the reader.** `escape-html`, `he`, `entities`, `dompurify`
-  and `isomorphic-dompurify` stand in no file of `langjs` or `parse` that is no test. `sanitize-html` stands at the
-  four lines of literals 19, 21, 45 and 46. `xssLibraryForms` at `xss_protection.go:217` to `225` is no list of
-  names: it builds a map from the catalog. [D-3](#d-3--the-catalog-stays-the-source-of-its-six-names) says where it goes.
+- **Of the packages of the catalog, the reader quotes `sanitize-html` only,** at the literals 19, 21, 45 and 46.
+  `escape-html`, `he`, `entities`, `dompurify` and `isomorphic-dompurify` are quoted in no file of `langjs` or `parse`
+  that is no test. `xssLibraryForms` at `xss_protection.go:217` to `225` is no list of names: it builds a map from the
+  catalog. [D-3](#d-3--the-catalog-stays-the-source-of-its-six-names) says where it goes.
 - **No name is matched by a part of its spelling** at these places. `pollution_lodash.go` cuts the prefixes `lodash/`
   and `lodash.` from a module name, for another family ([D-10](#d-10--what-stays-in-the-reader-named)).
-- **The tables have no other reader.** Two test files call `verifiedOutputProtection` and read `sanitizerAdvisories`
+- **The tables have no other reader.** Test files call `verifiedOutputProtection` and read `sanitizerAdvisories`
   ([section 1](#1-required-reading)). Both keep their name and their form, so neither test is edited.
-  `protection_forms.go` names `langjs.verifiedOutputProtection` as the recognizer of the six rows, and that stays true.
-- **What quotes a row name after the move** is listed in [D-7](#d-7--the-names-test-and-the-name-of-a-package): 13
-  places. `analysispacks/code_redirect.go` names the engines in the text of an operation contract, and the catalog
-  names the packages in its repair texts. They are no reader.
+  `protection_forms.go` names `langjs.verifiedOutputProtection` as the recognizer of those rows, and that stays true.
+- **What quotes a row name after the move** is listed in [D-7](#d-7--the-names-test-and-the-name-of-a-package).
+  `analysispacks/code_redirect.go` names the engines in the text of an operation contract, and the catalog names the
+  packages in its repair texts. They are no reader.
 - **Tests of `scan/internal/langjs` quote the names many times.** Tests are not part of a reader, and none is edited.
 - **The search that proves it,** attached to the pull request with its output. It uses `grep`, which every shell
   has. A line that is a comment is left out. On the base it prints 32 lines: 16 with the literals of this table and
@@ -297,7 +296,7 @@ of [D-6](#d-6--how-the-reader-asks) shows those eleven literals.
 ### D-2 · The test that is green on the base first
 
 **Why it comes first.** The fixtures and the samples run almost none of the code that this slice replaces (*run*,
-counted in the sources of the three JavaScript samples and in the fixtures under `scan/internal/langjs/testdata` and
+counted in the sources of the JavaScript samples and in the fixtures under `scan/internal/langjs/testdata` and
 `scan/cli/testdata`):
 
 | Name | Fixtures | Juice Shop, vuln-nextjs, oss-oopssec-store |
@@ -308,12 +307,12 @@ counted in the sources of the three JavaScript samples and in the fixtures under
 | `pug`, by `pug.compile` | No | Juice Shop, two files |
 | `marked`, `he`, `entities`, `dompurify`, `handlebars`, `hbs`, `ejs`, `ejs-locals`, `nunjucks`, `lodash` as an engine, `underscore`, `lodash.template`, `SafeString`, an engine given to `app.engine` | **No** | **No** |
 
-So equal output on the samples would pass a wrong row for 12 of the 16 module names. `TestOutputLibraryCallShapes`
-(*new*) runs the replaced code for every name, and it is written and green before any product code changes. The
-tests of `langjs` cover some of these names too, each with a few forms.
+So an equal output on the fixtures and the samples would pass a wrong row for most of the names.
+`TestOutputLibraryCallShapes` (*new*) runs the replaced code for every name, and it is written and green before any
+product code changes. The tests of `langjs` cover some of these names too, each with a few forms.
 
 **What it does.** It writes 2,718 small projects, reads each with `Analyze`, and writes each report as lines that it
-compares with a golden file. It runs for about 20 seconds.
+compares with a golden file. It runs for 10 to 30 seconds on one computer.
 
 | Part | Projects | What it tells apart |
 | --- | ---: | --- |
@@ -328,9 +327,9 @@ compares with a golden file. It runs for about 20 seconds.
 
 - **A line** is the project, the entry, and one record. An XSS record is written with its type, its place, its content
   type, its protection, the protection of each path, the kinds of the transfers of each path and the whole reason. A
-  record of code that runs, which a template source is, is written with its operation, its contract and the
-  transfers of each path. Any other record is written with its kind and the number of its dependencies. Each line ends with the kinds of the gaps and of the blockers. The records
-  of input validation are left out. A project without a record is one line.
+  record of code that runs, which a template source is, is written with its operation, its contract and the transfers of
+  each path. Any other record is written with its kind and the number of its dependencies. Each line ends with the kinds
+  of the gaps and of the blockers. The records of input validation are left out. A project without a record is one line.
 - **The whole reports, for the builder.** With `ZAZZLES_OUTPUT_SHAPES_REPORTS=<absolute path>` the test also writes
   every report as JSON, with the temporary folder replaced. Two commits can then be compared byte for byte. The
   golden file holds chosen fields only, so that an unrelated change of a reader does not have to rewrite it.
@@ -838,13 +837,13 @@ again on the base.
 
 ### D-3 · The catalog stays the source of its six names
 
-**What is true today** (*code*). The protection-form catalog in `scan/internal/analysispacks` has 33 rows. Six of
-them name a library: `escape-html`, `he`, `entities`, `sanitize-html`, `dompurify` and `isomorphic-dompurify`, each
-with its methods and with the mode that the reader returns. The reader does not quote these names where it reads a
-call. `xssLibraryForms` copies the six rows into a map when the package starts, and `verifiedOutputProtection` asks
-that map. So for a call on a path to a page **the catalog is the source of the name at every place, and the reader
-holds a copy of the catalog, not a list of names.** `marked` is the exception: it is no protection, the catalog
-leaves it out on purpose, and the reader compares with its name.
+**What is true today** (*code*). The protection-form catalog in `scan/internal/analysispacks` has 33 rows. Six of them
+name a library: `escape-html`, `he`, `entities`, `sanitize-html`, `dompurify` and `isomorphic-dompurify`, each with its
+methods and with the mode that the reader returns. The reader does not quote these names where it reads a call.
+`xssLibraryForms` copies these rows into a map when the package starts, and `verifiedOutputProtection` asks that map. So
+for a call on a path to a page **the catalog is the source of the name at every place, and the reader holds a copy of
+the catalog, not a list of names.** `marked` is the exception: it is no protection, the catalog leaves it out on
+purpose, and the reader compares with its name.
 
 The catalog is more than names. Each row has the repair text, an example and the limits of the form. The catalog is
 printed with its digest, `ProtectionCatalogDigest`, as the page `docs/scan/protection-forms.md` of the user
@@ -857,9 +856,9 @@ and so neither the digest nor the page can change.
 
 | Answer | What it costs | Why not, or why |
 | --- | --- | --- |
-| Leave `xssLibraryForms` in the reader | Nothing | **No.** The six names would be no rows: the count of [contract 09](09-findings-baseline.md#d-12--the-centralization-metric) would not see six names that credit, the names test would not fail for `"dompurify"` in the reader, and contract 23 would have to make the table |
-| Write the six rows in the rows file, and let the catalog take `Library`, `Methods` and the mode from them | A link by the ID of a catalog row in both files, a function that fills three fields of the catalog, and a field of the row that no reader reads. A risk for the digest and the user page, which a test holds | **Not in this slice.** It is a second design of the catalog for no change that a reader or a user sees. [OQ-1](#10-open-questions) asks the owner whether it is wanted |
-| **A table in the rows file whose six rows are made from the catalog** | 9 lines. The rows file does not show the six names: its comment says where they are | **Yes.** One source for each name, the catalog untouched, and the names are rows for the count, for the names test and for the later slices |
+| Leave `xssLibraryForms` in the reader | Nothing | **No.** The names would be no rows: the count of [contract 09](09-findings-baseline.md#d-12--the-centralization-metric) would not see names that credit, the names test would not fail for `"dompurify"` in the reader, and contract 23 would have to make the table |
+| Write these rows in the rows file, and let the catalog take `Library`, `Methods` and the mode from them | A link by the ID of a catalog row in both files, a function that fills those fields of the catalog, and a field of the row that no reader reads. A risk for the digest and the user page, which a test holds | **Not in this slice.** It is a second design of the catalog for no change that a reader or a user sees. [OQ-1](#10-open-questions) asks the owner whether it is wanted |
+| **A table in the rows file whose rows are made from the catalog** | A few lines. The rows file does not show these rows: its comment says where they are | **Yes.** One source for each name, the catalog untouched, and the names are rows for the count, for the names test and for the later slices |
 
 **What the later contracts build on.** Contract 23 checks rows of `dompurify` and `isomorphic-dompurify`, and
 contract 24 lets a record say which row its protection rests on. Both find the table, its name and its keys here.
@@ -889,8 +888,9 @@ const TagCode Tag = "code"
 `families.go`), so `TestDeclaredFactsCount` accepts both. A record of a template source has the kind
 `template_injection_candidate`, which is of the family `code` (*code*: `code_redirect.go:220`).
 
-Four tables have the category `xss` and one the category `code`. Each has a row type of its own, as
-[the plan asks](implementation-plan.md#the-tags-one-table-for-each-category) where a family has names of several sorts.
+`NodeTemplateEngines` has the category `code`, and the other tables of D-5 have `xss`. Each has a row type of its own,
+as [the plan asks](implementation-plan.md#the-tags-one-table-for-each-category) where a family has names of several
+sorts.
 
 ### D-5 · The rows
 
@@ -1017,22 +1017,21 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 ```
 
 - **Each row type is what the reader held beside the name.** Every field is read by the reader.
-- **23 rows:** 7 of `NodeOutputLibraries`, of which 6 come from the catalog; 2 of `NodeUnescapedMarkups`; 3 of
-  `NodePageCompilers`; 4 of `NodeViewEngines`; 7 of `NodeTemplateEngines`. They have 16 different names.
-- **A module is a row of several tables, on purpose.** `handlebars` is a row of three tables, and `ejs`, `pug` and
-  `hbs` of two or three. Each table says another thing of the module, with another list of members, and
+- **23 rows with 16 different names.** [D-8](#d-8--the-count-and-the-cost-of-a-lookup) has the number for each table.
+- **A module is a row of several tables, on purpose.** `handlebars`, `ejs`, `pug` and `hbs` are. Each table says another
+  thing of the module, with another list of members, and
   [a name with two meanings is two rows in two tables](implementation-plan.md#risks-and-who-sees-each-failure).
   `NodePageCompilers` gives `handlebars` the member `render`, which `NodeTemplateEngines` does not: the reader held it
   so ([section 10](#10-open-questions)).
-- **Which rows lead to a credit.** The six rows of `NodeOutputLibraries` from the catalog, and the four rows of
-  `NodeViewEngines`. A row of `NodeUnescapedMarkups` takes a credit away. A row of `NodePageCompilers` and of
-  `NodeTemplateEngines` gives a record its place or adds a record.
-- **The two constants are the packages whose version the reader asks.** Each is the name of a row, which
+- **Ten rows lead to a credit:** the rows of `NodeOutputLibraries` but `marked`, and the rows of `NodeViewEngines`. A
+  row of `NodeUnescapedMarkups` takes a credit away. A row of `NodePageCompilers` and of `NodeTemplateEngines` gives a
+  record its place or adds a record.
+- **The constants are the packages whose version the reader asks.** Each is the name of a row, which
   `TestNodeOutputPackageNames` holds, as `TestNodeModuleNames` does for the constants of the second slice.
 
 ### D-6 · How the reader asks
 
-The whole change of the six files of `langjs` (*prototype*). Nothing else in them changes.
+The whole change of the reader (*prototype*). Nothing else in them changes.
 
 ```diff
 === code_redirect.go
@@ -1190,9 +1189,9 @@ The whole change of the six files of `langjs` (*prototype*). Nothing else in the
 | --- | --- |
 | `verifiedOutputProtection` | For `marked` the reader returned `markdown` when the binding itself is called or the member is `parse`: the row has `Itself` and the method `parse`. For a row of the catalog it took the binding itself when the row has no methods, or a listed member: `Itself` is "no methods". A module that is no row gives the empty string in both |
 | `xssLibraryForms` | The same rows by the same rule, made in `analysispacks`. `row.Mode` is what `RecognizerMode` returned |
-| `handlebarsSafeString` | `handlebars` with exactly `SafeString` after the binding, or `hbs` with `handlebars` and `SafeString`: `slices.Equal` with `Class` says both, and a constructor of one name equals no class. The same four conditions are joined in another order. `shadowed` and `bindingReassigned` read and change nothing, and are asked after the cheap test, as before |
+| `handlebarsSafeString` | `handlebars` with exactly `SafeString` after the binding, or `hbs` with `handlebars` and `SafeString`: `slices.Equal` with `Class` says both, and a constructor of one name equals no class. The same conditions are joined in another order. `shadowed` and `bindingReassigned` read and change nothing, and are asked after the cheap test, as before |
 | `templateEngineCall` | `engine.Methods` is the value of the map, and the zero row has none, as a missing key had. `Itself` is true for `lodash.template` only, and `imp.module` is then that text |
-| `templateCall` | The three modules with `compile` and `render`. A library that is no row gives the zero row, whose methods contain nothing |
+| `templateCall` | The same modules with `compile` and `render`. A library that is no row gives the zero row, whose methods contain nothing |
 | `verifiedTemplateEngine` | For each module the extension, and either the binding as an identifier or one of the members. `method` is empty when the engine is no member, and no row has an empty method |
 | The constants | The same text |
 
@@ -1213,8 +1212,8 @@ treats the name of a package as it treats the name of a function. No file of the
 | --- | --- | --- |
 | A rule of its own for a package name: it fails only where a literal is compared with the module of an import | The test reads literals and not what a literal is compared with. It would need the types of the reader | **No.** That is [the analyzer](implementation-plan.md#enforcement-by-an-analyzer), contract 27, and not a form to add to a test |
 | The words `ejs`, `pug`, `hbs` and `handlebars` on a list of words that are also extensions | One line for a word | **No.** A new `"ejs"` that is compared with a module would pass. The plan and the second slice refused such a list for the same reason |
-| Names for the extensions in the reader, so that each word stands once | An edit of three more reader files for the sake of a test | **No.** It moves nothing into a table |
-| **The rule as built, with a line for each place of another meaning** | 13 lines | **Yes.** It is the stopgap that the plan describes, and the lines are the list that the analyzer takes over |
+| Names for the extensions in the reader, so that each word stands once | An edit of more reader files for the sake of a test | **No.** It moves nothing into a table |
+| **The rule as built, with a line for each place of another meaning** | The lines below | **Yes.** It is the stopgap that the plan describes, and the lines are the list that the analyzer takes over |
 
 **The 13 lines** (*prototype*), added to `scan/cli/testdata/reader-names-other-meanings.txt`, which is kept sorted.
 With the 16 of the second slice the file has 29. The fields are separated by tabs.
@@ -1256,25 +1255,26 @@ restored.
 | `".ejs"`, `"ejs.render"`, `"hbs.render.layout"`, `"sanitize-html/lib"`, `"he.encode"`, `"marked@0.3.5"`, `"pug,ejs"` in `langjs` | Passes: a name of one word joined to other text, as [the second slice lists it](22-js-module-operations.md#what-passes-the-names-test-after-the-change) |
 | `"SafeString"`, `"__express"`, `"renderFile"` in `langjs` | **Passes, and this is new.** They are values of a row, not names of a row |
 | `analysispacks.NodeMarked` in `langpy` | **Passes.** Rule B looks for the tables of another language, and a constant is no table |
-| A new comparison with `"sanitize-html"` or `"marked"` inside `xssPathProtection`, such as a test of `imp.module` against both names that returns `sanitized`; a new comparison of a module with `"ejs"` inside `renderTemplate` | **Passes.** A line of other meanings is keyed by file, declaration and word, so it hides every new use of that word in that declaration. It holds for each of the 29 lines, as [the second slice says](22-js-module-operations.md#what-passes-the-names-test-after-the-change). Here it would hide a new credit |
+| A new comparison with `"sanitize-html"` or `"marked"` inside `xssPathProtection`, such as a test of `imp.module` against both names that returns `sanitized`; a new comparison of a module with `"ejs"` inside `renderTemplate` | **Passes.** A line of other meanings is keyed by file, declaration and word, so it hides every new use of that word in that declaration. It holds for every line of the file, as [the second slice says](22-js-module-operations.md#what-passes-the-names-test-after-the-change). Here it would hide a new credit |
 | `"he said so"`, `"a value marked as safe"`, `"HTML entities are kept"`, `"an underscore"` in `langjs`; `"the value is marked"` in `parse` | **Fails, although none is a name of a library.** `he`, `marked`, `entities` and `underscore` are ordinary words. It is loud, and each costs one line with the reviewer's reading |
 
-**What this says about the test.** It holds these names with 13 lines, each of which opens its declaration to the
-word, and it has two new blind places and four ordinary words that will give false alarms. None of that is a reason to change the rule in this slice. It is
-evidence for [the analyzer](implementation-plan.md#enforcement-by-an-analyzer): a check that knows what a literal is
-compared with needs none of the 13 lines, sees a member name, and does not read a sentence. Until it covers `langjs`,
-the reviewer of a change to this reader looks for the member names with the search of
+**What this says about the test.** It holds these names with the lines above, each of which opens its declaration to the
+word. It has new blind places, and ordinary words will give false alarms. None of that is a reason to change the rule in
+this slice. It is evidence for [the analyzer](implementation-plan.md#enforcement-by-an-analyzer): a check that knows
+what a literal is compared with needs none of these lines, sees a member name, and does not read a sentence. Until it
+covers `langjs`, the reviewer of a change to this reader looks for the member names with the search of
 [D-1](#d-1--the-46-literals-and-what-replaces-each).
 
 **The counted words** (*prototype*). 7 words leave `langjs`, and no word comes into or leaves another reader:
 `__express`, `ejs-locals`, `lodash.template`, `nunjucks`, `renderFile`, `renderString` and `underscore`. The printed
 counts of `langjs` go from 3,019 to 3,012 words and from 18,639 to 18,603 places when `langjs` is at `d94f67e56`.
-The other 9 module names and the other member names stay words of the reader at other places: an extension, a
-sentence, or an ordinary word such as `render`.
+`marked`, `sanitize-html`, `handlebars`, `hbs`, `ejs`, `pug` and `lodash`, and the other member names, stay words of the
+reader at other places: an extension, a sentence, or an ordinary word such as `render`. The other packages of the
+catalog were no words of the reader before this slice either.
 
 ### D-8 · The count and the cost of a lookup
 
-- **`TestDeclaredFactsCount`** gets five lines, in the map that a change of a table edits by design:
+- **`TestDeclaredFactsCount`** gets these lines, in the map that a change of a table edits by design:
   `"javascript/code/NodeTemplateEngine": 7`, `"javascript/xss/NodeOutputLibrary": 7`,
   `"javascript/xss/NodePageCompiler": 3`, `"javascript/xss/NodeUnescapedMarkup": 2` and
   `"javascript/xss/NodeViewEngine": 4`. No existing line changes. This test is the one place that states a number of
@@ -1458,13 +1458,13 @@ quiet measurement was made.
 | What | Command | On the base (*run*) | With the change (*prototype*) |
 | --- | --- | --- | --- |
 | The code that the slice replaces | `go test ./scan/internal/langjs -run 'TestOutputLibraryCallShapes$' -count=1` | Green, by construction, three times | Green, golden file unchanged |
-| The whole reports of its 2,718 projects, with their 7,324 XSS records | The same with `ZAZZLES_OUTPUT_SHAPES_REPORTS`, then `cmp` | A file of 220 MB | The same bytes: `cmp` prints nothing |
+| The whole reports of its projects | The same with `ZAZZLES_OUTPUT_SHAPES_REPORTS`, then `cmp` | A file of 220 MB | The same bytes: `cmp` prints nothing |
 | The fixtures | `go test ./scan/cli -run 'TestArchitectureBaseline$' -count=1` | Not run apart | `ok`, the golden file `scan/cli/testdata/architecture-baseline.json` not in the diff |
-| The eight samples | The commands below | 3,429 lines written | `0 lines gone and 0 lines new, with 0 reports that have another digest` |
+| The samples | The commands below | 3,429 lines written | `0 lines gone and 0 lines new, with 0 reports that have another digest` |
 | The whole saved reports of the three JavaScript samples | The two binaries, then `cmp` | 18.2 MB, 16.6 MB and 6.9 MB | The same bytes for each |
-| Every XSS record of those three, of both kinds | The script below | `xss_candidate`: Juice Shop 27, vuln-nextjs 7, oss-oopssec-store 13. `xss_data_candidate`: 25, 110 and 0 | Every saved field of all 182 records equal, the protection, the reason, the paths and the assessment among them |
+| Every XSS record of those three, of both kinds | The script below | `xss_candidate`: Juice Shop 27, vuln-nextjs 7, oss-oopssec-store 13. `xss_data_candidate`: 25, 110 and 0 | Every saved field of every record equal, the protection, the reason, the paths and the assessment among them |
 | The catalog | `go test ./scan/internal/analysispacks -count=1` | — | `ok`: the page of the catalog and its digest are as before, and no file `protection_forms*.go` is in the diff |
-| Every package that imports the changed code | The command below | Not run | `ok` for all ten |
+| Every package that imports the changed code | The command below | Not run | `ok` for every one |
 | Format and vet | `gofmt -l scan` and `go vet ./scan/...` | — | Both print nothing |
 
 ```bash
@@ -1510,20 +1510,20 @@ go test -count=1 $(go list -f '{{.ImportPath}} {{join .Imports " "}} {{join .Tes
 - **The ten packages** that the last command finds on the base are `scan/cli`, and `analysispacks`, `judge`,
   `langjava`, `langjs`, `langphp`, `langpy`, `parse`, `pipeline` and `report` under `scan/internal` (*run*).
 - **The two kinds of XSS record.** A record of the kind `xss_candidate` holds the protection of an output. A record of
-  the kind `xss_data_candidate` is about data that a page receives. The script compares every saved field of both.
-  It must print 27, 7 and 13 records of the first kind on both sides, and 25, 110 and 0 of the second, when the
-  samples are those of 2026-12-29. If the base moved, the counts of the base hold, and none of the first kind is 0.
+  the kind `xss_data_candidate` is about data that a page receives. The script compares every saved field of both. It
+  must print the counts of the table above on both sides, when the samples are those of 2026-12-29. If the base moved,
+  the counts of the base hold, and none of the first kind is 0.
 - **A status without a model.** These scans send no request, so the assessment of every record is `not_run` on both
   sides. The comparison of the whole reports covers every other saved field. An equal offline report sends equal
   requests, so no judged scan is needed.
-- **What the samples cannot show** is in the table of [D-2](#d-2--the-test-that-is-green-on-the-base-first). The
-  whole reports of the 2,718 projects close that gap for the forms of the test. For a form that neither has, nothing
-  is shown.
-- **Two samples are held out** by [contract 09](09-findings-baseline.md#d-2--the-sample-set). The builder does not
-  open the two files of lines. The summary line of the test is the evidence. If the equal mode fails, the builder
-  reports the number of differing lines for each sample and stops. The three JavaScript samples are not held out,
-  and the builder may read their reports.
-- **The reports of the 2,718 projects are made by the test and hold no sample.** The builder may read them.
+- **What the samples cannot show** is in the table of [D-2](#d-2--the-test-that-is-green-on-the-base-first). The whole
+  reports of the generated projects close that gap for the forms of the test. For a form that neither has, nothing is
+  shown.
+- **Two samples are held out** by [contract 09](09-findings-baseline.md#d-2--the-sample-set). The builder does not open
+  the two files of lines. The summary line of the test is the evidence. If the equal mode fails, the builder reports the
+  number of differing lines for each sample and stops. The JavaScript samples are not held out, and the builder may read
+  their reports.
+- **The reports of the generated projects are made by the test and hold no sample.** The builder may read them.
 
 ### D-10 · What stays in the reader, named
 
@@ -1533,7 +1533,7 @@ Each is a name of an output library, of an engine or of a page that `langjs` sti
 | --- | --- | --- | --- |
 | `ejs`, `hbs`, `handlebars`, `pug` and `jade` as the extension of a page file | `readTemplate` in `template_tags.go`; `renderTemplate`, `renderFields` and `writeField` in `xss_templates.go`; with a dot in `xss_response.go`, `xss_template_flow.go` and `js_summary_witness.go` | A word for how a page is written. Each arm reads a page with code of its own | With the framework names, T1-10, or never: it is a word of a file format |
 | `hbs` as the engine of Express, and the operation `hbs.render.layout` | `pathRenderCall` in `path_render.go`, four literals | An operation of the family `path` with its own contract. The plan did not list it for this step | The next move of the path operations of this reader |
-| `lodash`, with the prefixes `lodash/` and `lodash.` and the names of its members | `pollution_lodash.go` | The family `pollution`, with spelling logic of its own | A move of its own. It removes three lines of other meanings |
+| `lodash`, with the prefixes `lodash/` and `lodash.` and the names of its members | `pollution_lodash.go` | The family `pollution`, with spelling logic of its own | A move of its own. It removes its lines of other meanings |
 | The list `sanitizerAdvisories`: identifiers, version ranges, links | `xss_versions.go` | It is data about versions, which contract 23 gives a place with the checked range of a row. A test reads the list by its name and its fields | Contract 23 |
 | The reason of `ineffective`, and the reason for a `SafeString` | `xssPathProtection` in `xss_protection.go`; `recordXSS` in `xss_response.go` | Saved sentences. A change of one is a change of output | With contract 24, if the report line replaces them |
 | `SafeString`, `registerHelper`, `addFilter` and the like, in a pattern | `helperFile` in `page_templates.go` | A pattern over the text of a file, which [a table does not hold](implementation-plan.md#where-the-tag-approach-fails-or-is-weak) | T1-9, or it stays and is counted |
@@ -1545,10 +1545,10 @@ Each is a name of an output library, of an engine or of a page that `langjs` sti
 
 ### Language-specific conditionals
 
-**There is none in shared code.** `declared_facts.go` gains two constants and no branch. `lang.JavaScript` in the
-five declarations is a registration entry: no behavior of a scan reads it. The row types and the constants of
-`declared_facts_javascript.go` are data for one language in a shared package; only `langjs` reads them, and rule B
-fails when another reader reads a table.
+**There is none in shared code.** `declared_facts.go` gains constants and no branch. `lang.JavaScript` in the
+declarations is a registration entry: no behavior of a scan reads it. The row types and the constants of
+`declared_facts_javascript.go` are data for one language in a shared package; only `langjs` reads them, and rule B fails
+when another reader reads a table.
 
 **The catalog is read by the rows file, inside one package.** `NodeOutputLibraries` reads the rows of the catalog
 whose kind is `xss_candidate`. Every such row has the language `javascript` today (*code*). The declaration tests no
@@ -1567,10 +1567,9 @@ library, that row must not become a row of this table, and its contract says how
 3. **Does it hold in every supported language?** The types and the names test are shared and name no language.
    `analysispacks` owns them. This slice moves names of JavaScript and TypeScript only. No form needs new reading.
 4. **What is the simplest version, and what would be lost?** Moving `jsTemplateEngines` and `marked` and leaving the
-   rest: 20 of the 46 literals. Lost: the two other lists of engines and the second and third places of
-   `sanitize-html` would stay quoted, the six names that credit would be no rows, and the next slice would meet them
-   as this one did. Two tables for the output libraries and a rewrite of the catalog were both built or drawn and
-   left out ([D-3](#d-3--the-catalog-stays-the-source-of-its-six-names)).
+   rest. Lost: the other lists of engines and `sanitize-html` would stay quoted, the names of the catalog would be no
+   rows, and the next slice would meet them as this one did. Two tables for the output libraries and a rewrite of the
+   catalog were both built or drawn and left out ([D-3](#d-3--the-catalog-stays-the-source-of-its-six-names)).
 5. **How does it fail, and does somebody see it?** A row that differs from what the reader held fails
    `TestOutputLibraryCallShapes`, as the wrong changes of [D-2](#d-2--the-test-that-is-green-on-the-base-first)
    showed. A table that leaves the catalog fails `TestNodeOutputLibrariesAreTheCatalog`. A name of a row that comes
@@ -1602,11 +1601,11 @@ library, that row must not become a row of this table, and its contract says how
   report of a JavaScript sample differs, the protection or the status of one XSS record differs, or
   `TestArchitectureBaseline` fails. **A part whose difference cannot be removed without a change of behavior does not
   move in this slice:** put its literals back, and report it;
-- an existing test, fixture or golden file would have to change, other than the exceptions of
-  [invariants 7 and 8](#2-invariants), or a file `protection_forms*.go` would have to change;
+- an existing test, fixture or golden file would have to change, other than those of
+  [criterion 13](#6-acceptance-criteria), or a file `protection_forms*.go` would have to change;
 - the search of [D-1](#d-1--the-46-literals-and-what-replaces-each) prints a line that this page does not list, or the
   names test asks for a line of other meanings that [D-7](#d-7--the-names-test-and-the-name-of-a-package) does not give;
-- the words that leave `langjs` are not exactly the 7 of [D-7](#d-7--the-names-test-and-the-name-of-a-package), or a
+- the words that leave `langjs` are not exactly those of [D-7](#d-7--the-names-test-and-the-name-of-a-package), or a
   word comes into or leaves any other reader;
 - the diff needs a file outside [section 3](#3-scope), a method on `Table`, or a change of `declare`;
 - a step cannot be built as written. Do not change a definition: report it.
@@ -1621,41 +1620,40 @@ library, that row must not become a row of this table, and its contract says how
    the same command for `scan/internal/langjs/output_library_call_shapes_test.go` shows one added line,
    `skipUnderRace(t)`, and none removed; the test is green at the head without `-race`; and
    `go run ./tools/testselect -base <base>` lists it in the line `without -race [scan]`.
-3. **`declared_facts_javascript.go` gains what [D-5](#d-5--the-rows) gives:** the two constants, the five types and
-   the five tables, row by row. *Check:* `TestDeclaredFactsCount` with its five new lines,
-   `TestNodeOutputLibrariesAreTheCatalog`, `TestNodeOutputPackageNames`, and criterion 2.
-4. **The shared code gains two constants.** *Check:*
-   `git diff <base> HEAD -- scan/internal/analysispacks/declared_facts.go` adds the seven lines of
+3. **`declared_facts_javascript.go` gains what [D-5](#d-5--the-rows) gives:** the constants, the types and the tables,
+   row by row. *Check:* `TestDeclaredFactsCount` with its new lines, `TestNodeOutputLibrariesAreTheCatalog`,
+   `TestNodeOutputPackageNames`, and criterion 2.
+4. **The shared code gains the constants of D-4 only.** *Check:*
+   `git diff <base> HEAD -- scan/internal/analysispacks/declared_facts.go` adds the lines of
    [D-4](#d-4--what-the-shared-code-gains) and nothing else; `go doc ./scan/internal/analysispacks Table` shows the
    methods `Get` and `Names` only.
-5. **The catalog is not touched, and it is the one source of its six names.** *Check:*
+5. **The catalog is not touched, and it is the source of its names as [invariant 4](#2-invariants) says.** *Check:*
    `git diff --quiet <base> HEAD -- 'scan/internal/analysispacks/protection_forms*.go'`; and
    `grep -rn -E '"(escape-html|he|entities|dompurify|isomorphic-dompurify|sanitize-html)"' scan --include='*.go' --exclude='*_test.go'`
-   prints lines of `protection_forms_xss.go` and the one line of the constant `NodeSanitizeHTML`, and no other.
-6. **`jsTemplateEngines` and `xssLibraryForms` are gone,** and the six files read the rows as
+   prints lines of `protection_forms_xss.go` and the one line of the exception, and no other.
+6. **`jsTemplateEngines` and `xssLibraryForms` are gone,** and the reader reads the rows as
    [D-6](#d-6--how-the-reader-asks) shows. *Check:* `grep -rn -E 'jsTemplateEngines|xssLibraryForms' scan` prints
    nothing.
-7. **No name of a row is quoted in `langjs` or `parse`,** but at the 29 listed places.
-   *Check:* the search of [D-1](#d-1--the-46-literals-and-what-replaces-each) prints 32 lines on the base and the 16
-   that stay at the head; both outputs are in the pull request.
-8. **`TestReaderNames` is green and unchanged,** and the file of other meanings has exactly its 29 lines. *Check:*
+7. **No name of a row is quoted in `langjs` or `parse`,** but at the places of the file of other meanings. *Check:* the
+   search of [D-1](#d-1--the-46-literals-and-what-replaces-each) prints on the base and at the head what D-1 says; both
+   outputs are in the pull request.
+8. **`TestReaderNames` is green and unchanged,** and the file of other meanings has the lines that D-7 counts. *Check:*
    `git diff --quiet <base> HEAD -- scan/cli/reader_names_test.go scan/cli/reader_names_collector_test.go`; the test,
-   `TestReaderNamesOfOneWord` and `TestReaderNamesCollector`; and the builder shows each row of the table of cases
-   of [D-7](#d-7--the-names-test-and-the-name-of-a-package) once, by hand, and reverts it. The pull request gives the
+   `TestReaderNamesOfOneWord` and `TestReaderNamesCollector`; and the builder shows each row of the table of cases of
+   [D-7](#d-7--the-names-test-and-the-name-of-a-package) once, by hand, and reverts it. The pull request gives the
    results.
-9. **Exactly the 7 words of [D-7](#d-7--the-names-test-and-the-name-of-a-package) leave `langjs`,** and no word comes
-   into or leaves another reader.
-   *Check:* `ZAZZLES_READER_WORDS=<file> go test ./scan/cli -run 'TestReaderNames$' -count=1 -v` at the commit of step 1
-   and at the head. `diff` of the two files has 7 lines `< langjs` and no other.
+9. **Exactly the words of [D-7](#d-7--the-names-test-and-the-name-of-a-package) leave `langjs`,** and no word comes into
+   or leaves another reader. *Check:*
+   `ZAZZLES_READER_WORDS=<file> go test ./scan/cli -run 'TestReaderNames$' -count=1 -v` at the commit of step 1 and at
+   the head. `diff` of the two files has one line `< langjs` for each of these words and no other.
 10. **The output is equal, and no credit changed.** *Check:* every row of the table of
     [D-9](#d-9--the-proof-that-nothing-moved-and-that-no-credit-changed) with its command: `cmp` of the two files of
     whole reports prints nothing; `TestArchitectureBaseline` is green with
     `scan/cli/testdata/architecture-baseline.json` not in the diff; the equal mode of `TestCompareApplications` gives
-    `0 lines gone and 0 lines new, with 0 reports that have another digest`; the saved reports of the three
-    JavaScript samples are the same bytes; and the script prints `equal` for the XSS records of each, with the
-    counts 27, 7 and 13 for the kind `xss_candidate` on both sides, or the counts of the base if the base moved. **A
-    report with no XSS record fails this criterion:** it is the sign of a linked sample folder, and an equal
-    comparison of two empty reports is no evidence.
+    `0 lines gone and 0 lines new, with 0 reports that have another digest`; the saved reports of the JavaScript samples
+    are the same bytes; and the script prints `equal` for the XSS records of each, with the counts of that table on both
+    sides, or the counts of the base if the base moved. **A report with no XSS record fails this criterion:** it is the
+    sign of a linked sample folder, and an equal comparison of two empty reports is no evidence.
 11. **A lookup allocates nothing.** *Check:* `TestNodeOutputLookupAllocatesNothing`, `TestNodeLookupAllocatesNothing`
     and `TestDeclaredLookupAllocatesNothing`.
 12. **The cost is as before.** In one run of
@@ -1665,17 +1663,17 @@ library, that row must not become a row of this table, and its contract says how
     computer; if the medians fail under load, run it again quiet before it counts as a failure, and report both runs.
     The median `allocs/op` of each case of `BenchmarkPipelineMixed` is within 0.1% of the base. The wall times of
     [D-8](#d-8--the-count-and-the-cost-of-a-lookup) are recorded and gate nothing.
-13. **No existing test file, fixture or golden file is in the diff,** but the four files of
-    [invariant 8](#2-invariants). *Check:* `git diff --name-status <base>...HEAD` shows `M` for a test file or a file
-    under `testdata` only at `scan/cli/testdata/reader-names-other-meanings.txt`,
-    `scan/internal/analysispacks/declared_facts_test.go`, `scan/internal/langjs/node_module_call_shapes_test.go` and
-    `scan/internal/langjs/race_skip_test.go`. The diff of the first adds 13 lines and removes none, of the second five
-    lines and none, and of the third one line and none. The diff of the fourth changes the comment and the message of
-    `skipUnderRace`. The golden file of `TestNodeModuleCallShapes` is not in the diff.
-14. **The pull request says what the move does not do.** After the test change alert, its first paragraph is the statement of
-    [section 12](#12-agent-implementation-prompt) on credits, word for word. It names the ten rows that lead to a
-    credit, says that none is checked, and lists the four edited files of criterion 13 with what each gains. It does
-    not say that a moved name cannot come back: it gives the table of cases of
+13. **No existing test file, fixture or golden file is in the diff,** but the files that this criterion names. *Check:*
+    `git diff --name-status <base>...HEAD` shows `M` for a test file or a file under `testdata` only at
+    `scan/cli/testdata/reader-names-other-meanings.txt`, `scan/internal/analysispacks/declared_facts_test.go`,
+    `scan/internal/langjs/node_module_call_shapes_test.go` and `scan/internal/langjs/race_skip_test.go`. The diff of the
+    first adds the new lines of D-7 and removes none, of the second the lines of D-8 and none, and of the third
+    `skipUnderRace(t)` and none. The diff of the fourth changes the comment and the message of `skipUnderRace`. The
+    golden file of `TestNodeModuleCallShapes` is not in the diff.
+14. **The pull request says what the move does not do.** After the test change alert, its first paragraph is the
+    statement of [section 12](#12-agent-implementation-prompt) on credits, word for word. It names the rows that lead to
+    a credit, says that none is checked, and lists the edited files of criterion 13 with what each gains. It does not
+    say that a moved name cannot come back: it gives the table of cases of
     [D-7](#d-7--the-names-test-and-the-name-of-a-package) with what passes.
 15. **`analysispacks` imports no reader.**
     *Check:* `go list -deps ./scan/internal/analysispacks | grep -E 'scan/internal/(lang(js|py|php|java)|parse)$'` prints nothing.
@@ -1685,9 +1683,10 @@ library, that row must not become a row of this table, and its contract says how
     [D-9](#d-9--the-proof-that-nothing-moved-and-that-no-credit-changed), which finds every package that imports
     `langjs` or `analysispacks`.
 18. **The documents are true to what was built.** *Check:* each number of this page that the build can change is the
-    number of the head: the lines of the golden file, the words and places, the lines of the search, the counted
-    files. The plan, `index.md` and the root index name this contract, its state and its pull request, and
-    [section 10](#10-open-questions) says for each point for the lead where it is settled.
+    number of the head: the lines of the golden file, the words and places, the lines of the search, the counted files.
+    The state of this contract and its pull request stand in [the root index](../../index.md#declared-facts) only.
+    `index.md` has the link, and the plan has the row, the link and the items. [Section 10](#10-open-questions) says for
+    each point for the lead where it is settled.
 19. **The size is reported:** `go run ./tools/prsize -base <base>` with its summary line, 17 counted files, 1
     fixture and 1 generated file, beside the estimate of 15 counted files and 2 fixtures. The golden file is declared as
     `generated` with its command.
@@ -1696,71 +1695,72 @@ library, that row must not become a row of this table, and its contract says how
 
 | Test | Layer | Asserts | Criteria |
 | --- | --- | --- | --- |
-| `TestOutputLibraryCallShapes`, new | The reader of `langjs`, through `Analyze` on generated projects | 7,725 lines: every module, every way of binding, every member, every place of a page, every declared version, and the engines at their four places | 1, 2, 3, 6, 10 |
+| `TestOutputLibraryCallShapes`, new | The reader of `langjs`, through `Analyze` on generated projects | Every module, every way of binding, every member, every place of a page, every declared version, and the engines at their four places | 1, 2, 3, 6, 10 |
 | `TestNodeModuleCallShapes`, existing, one new line | The same reader, for the names of the second slice | As before. It runs without `-race` only, as the first test does | 13 |
-| `TestNodeOutputLibrariesAreTheCatalog`, new | The table and the catalog | The six rows equal the six rows of the catalog; `marked` is the only other row, and its mode is no mode of the catalog | 3, 5 |
-| `TestNodeOutputPackageNames`, new | The five tables | The two constants are rows with their modes; a row of an engine of Express has an extension and one way of being the engine | 3 |
-| `TestNodeOutputLookupAllocatesNothing`, `BenchmarkNodeOutputLookup`, `BenchmarkNodeOutputReaderLookup`, new | The five tables | 0 allocations; the cost beside what the reader did | 11, 12 |
-| `TestDeclaredFactsCount`, existing, five new lines | The package list | Rows by table; each category is a family with an adapter for the language | 3 |
-| `TestReaderNames`, existing, unchanged | The five reader packages as they are | No row name where it can be matched, but at the 29 listed places; the printed count | 7, 8, 9 |
+| `TestNodeOutputLibrariesAreTheCatalog`, new | The table and the catalog | The rows from the catalog equal its rows; `marked` is the only other row, and its mode is no mode of the catalog | 3, 5 |
+| `TestNodeOutputPackageNames`, new | The new tables | The constants are rows with their modes; a row of an engine of Express has an extension and one way of being the engine | 3 |
+| `TestNodeOutputLookupAllocatesNothing`, `BenchmarkNodeOutputLookup`, `BenchmarkNodeOutputReaderLookup`, new | The new tables | No allocation; the cost beside what the reader did | 11, 12 |
+| `TestDeclaredFactsCount`, existing, new lines | The package list | Rows by table; each category is a family with an adapter for the language | 3 |
+| `TestReaderNames`, existing, unchanged | The reader packages as they are | No row name where it can be matched, but at the listed places; the printed count | 7, 8, 9 |
 | `testXSSModuleBijection`, `TestAdvisoryRangesAreHalfOpen`, the tests of the catalog, existing, unchanged | The reader and the catalog | As before | 10, 13 |
 | `TestArchitectureBaseline`, existing | The fixtures | Equal output | 10 |
-| `TestCompareApplications` in its equal mode, existing | The eight samples | Equal output | 10 |
+| `TestCompareApplications` in its equal mode, existing | The samples | Equal output | 10 |
 
 - **The pull request starts with the test change alert,** because `TestNodeModuleCallShapes` no longer runs under the
   race detector. No existing test changes what it asserts. The count map and the file of other meanings are edited as
-  they were built to be. The pull request names all four files of [criterion 13](#6-acceptance-criteria).
-- **Other names and other shapes.** `TestOutputLibraryCallShapes` covers all 16 module names, with modules and members
-  that are no row as controls, not the names of a sample.
+  they were built to be. The pull request names every file of [criterion 13](#6-acceptance-criteria).
+- **Other names and other shapes.** `TestOutputLibraryCallShapes` covers all module names, with modules and members that
+  are no row as controls, not the names of a sample.
 - **Not tested here:** whether a row is right about its package. No row claims that.
 
 ## 8. Execution sequence
 
-The build makes three commits: step 1 alone; steps 3 to 5 together; and step 7. The fixes of review follow in commits
-of their own, and so does the line `skipUnderRace(t)` of [invariant 7](#2-invariants). Steps 2 and 6 commit nothing. `<base>` is the tip from which the branch was made.
+The build makes three commits: step 1 alone; steps 3 to 5 together; and step 7. The fixes of review follow in commits of
+their own, and so does the line `skipUnderRace(t)` of [invariant 7](#2-invariants). Steps 2 and 6 commit nothing.
+`<base>` is the tip from which the branch was made.
 
 1. **The first test, on the unchanged reader.** Add `output_library_call_shapes_test.go` from
    [D-2](#d-2--the-test-that-is-green-on-the-base-first). Make the golden file with `-update`, run the test twice
    without the flag, compare the hash and the line count. Commit only these two files:
    `[TEST] Pin how the JavaScript reader reads output libraries and template engines`.
-2. **The base for the comparisons.** Write the whole reports of the first test, the lines of the eight samples, the
-   saved reports of the three JavaScript samples and the counted words of the readers
+2. **The base for the comparisons.** Write the whole reports of the first test, the lines of the samples, the saved
+   reports of the JavaScript samples and the counted words of the readers
    ([D-9](#d-9--the-proof-that-nothing-moved-and-that-no-credit-changed), criterion 9). Build `scan-base` and run the
-   benchmark of the pipeline. Run the search of [D-1](#d-1--the-46-literals-and-what-replaces-each): it prints 32
-   lines. Nothing is committed.
+   benchmark of the pipeline. Run the search of [D-1](#d-1--the-46-literals-and-what-replaces-each). Nothing is
+   committed.
 3. **The rows.** Add `TagXSS` and `TagCode`, the rows of [D-5](#d-5--the-rows),
-   `declared_facts_javascript_output_test.go`, and the five lines of `TestDeclaredFactsCount`. `TestReaderNames` now
-   fails at the literals of D-1 that are the whole name of a row and at the 13 places of
+   `declared_facts_javascript_output_test.go`, and the lines of `TestDeclaredFactsCount`. `TestReaderNames` now fails at
+   the literals of D-1 that are the whole name of a row and at the places of
    [D-7](#d-7--the-names-test-and-the-name-of-a-package). Do not commit a red test: go on.
-4. **The reader.** Make the edits of [D-6](#d-6--how-the-reader-asks). `TestOutputLibraryCallShapes` is green
-   unchanged. `TestReaderNames` fails at 13 places.
-5. **The lines.** Add the 13 lines of [D-7](#d-7--the-names-test-and-the-name-of-a-package). `TestReaderNames` is
-   green. Commit steps 3 to 5 together:
+4. **The reader.** Make the edits of [D-6](#d-6--how-the-reader-asks). `TestOutputLibraryCallShapes` is green unchanged.
+   `TestReaderNames` fails at the places of D-7 only.
+5. **The lines.** Add the lines of [D-7](#d-7--the-names-test-and-the-name-of-a-package). `TestReaderNames` is green.
+   Commit steps 3 to 5 together:
    `[PARSE+ANALYSIS] Move the output libraries and template engines from the JavaScript reader into tables`.
 6. **The proof.** Run every check of [section 6](#6-acceptance-criteria): the whole reports and `cmp`, the equal mode,
-   the saved reports and the XSS records of the three samples, the architecture baseline, the packages, the words
+   the saved reports and the XSS records of the JavaScript samples, the architecture baseline, the packages, the words
    that left, the search, the benchmarks, the scan time with `scan-head`, the cases of criterion 8.
-7. **The documents.** Update the state in `index.md`, in the plan and in the root index, with what
-   [section 10](#10-open-questions) asks of the plan, and the change log of this page with every number that the
-   build found different. In [the plan's list of track 2](implementation-plan.md#the-ordered-list) add item **T2-14**:
-   "Wrong facts of the JavaScript reader that contract 26 kept", with the five readings of the first group of OQ-3,
-   the records that it can decide "Not known. Each can give a wrong Protected today", the evidence "Run by the
-   writer and the reviewer of contract 26", "An issue for each" as what it needs, and "Outline" as its contract. Add
-   the five readings of the second group to item T2-12. T2-14 can move a record, so the sentence of the plan that
-   counts the changes that can each need a judged scan gains it, and its number goes from nine to ten. Run `mdlint` and `docguard`. Commit:
+7. **The documents.** Put the state and the pull request in the root index only. Put the link in `index.md`, and in the
+   plan the row of the contract and what [section 10](#10-open-questions) asks of it. Update the change log of this page
+   with every number that the build found different. In
+   [the plan's list of track 2](implementation-plan.md#the-ordered-list) add item **T2-14**: "Wrong facts of the
+   JavaScript reader that contract 26 kept", with the readings of the first group of OQ-3, the records that it can
+   decide "Not known. Each can give a wrong Protected today", the evidence "Run by the writer and the reviewer of
+   contract 26", "An issue for each" as what it needs, and "Outline" as its contract. Add the readings of the second
+   group to item T2-12. T2-14 can move a record, so the sentence of the plan that counts the changes that can each need
+   a judged scan gains it, and its number goes up by one. Run `mdlint` and `docguard`. Commit:
    `[DOC] Record contract 26 as built in the plan and the indexes`.
 8. **The draft pull request** against `<base>`'s branch, with the body of
    [section 12](#12-agent-implementation-prompt), and `pr-review-fix-loop`.
 
 ## 9. Definition of done
 
-- [ ] All 19 criteria of [section 6](#6-acceptance-criteria) hold, each with its command and result in the pull request.
+- [ ] All criteria of [section 6](#6-acceptance-criteria) hold, each with its command and result in the pull request.
 - [ ] The pull request body starts with the test change alert. The statement on credits is the first paragraph after it.
-      The body has the ten rows that lead to a credit, the
-      search of D-1 with its output on the base and at the head, the 7 words that left, the words and places for
-      each reader before and after, the 13 lines, the table of what passes the names test, the result of `cmp`, the
-      summary line of the equal mode, the result for the XSS records of the three samples, the two benchmarks, the
-      scan times, and the `pr-size` block.
+      The body has the rows that lead to a credit, the search of D-1 with its output on the base and at the head, the
+      words that left, the words and places for each reader before and after, the new lines of other meanings, the table
+      of what passes the names test, the result of `cmp`, the summary line of the equal mode, the result for the XSS
+      records of the JavaScript samples, the benchmarks, the scan times, and the `pr-size` block.
 - [ ] The run log has each phase with its commit.
 - [ ] The review passes are done and their findings resolved.
 - [ ] The owner approved the changed test, answered OQ-1 to OQ-3 in the review, and merged. No agent merges.
@@ -1770,28 +1770,28 @@ of their own, and so does the line `skipUnderRace(t)` of [invariant 7](#2-invari
 **For the owner.** The contract is written on the recommended answer to each, and the build takes it. The owner
 confirms or changes each in the review of the pull request.
 
-- **OQ-1 · Where the six package names of the catalog are written.** The owner's layout is one rows file for each
-  language. Six names of this slice are written in the protection-form catalog, which also holds their repair texts
-  and is printed as a page of the user documentation. **Recommended, and written:** they stay there. The rows file declares the
-  table and says where its rows are; a test holds the table to the catalog. **In plain words, what the owner accepts
-  with it:** a person who opens `declared_facts_javascript.go` sees the table of the output libraries and the row of
-  `marked`, and reads the six other names one file further, in `protection_forms_xss.go`. **The other answer:** the
-  six rows are written in the rows file and the catalog takes its library, its methods and its mode from them. That
-  is a change of the catalog with a link by the ID of a row in two files. It can be a slice of its own after this
-  one, and it would move no name of a reader.
+- **OQ-1 · Where the package names of the catalog are written.** The owner's layout is one rows file for each language.
+  Some names of this slice are written in the protection-form catalog, which also holds their repair texts and is
+  printed as a page of the user documentation. **Recommended, and written:** they stay there, with the one exception of
+  [invariant 4](#2-invariants). The rows file declares the table and says where its rows are; a test holds the table to
+  the catalog. **In plain words, what the owner accepts with it:** a person who opens `declared_facts_javascript.go`
+  sees the table of the output libraries and the row of `marked`, and reads the other names one file further, in
+  `protection_forms_xss.go`. **The other answer:** those rows are written in the rows file and the catalog takes its
+  library, its methods and its mode from them. That is a change of the catalog with a link by the ID of a row in two
+  files. It can be a slice of its own after this one, and it would move no name of a reader.
 - **OQ-2 · The names test, for a package name that is also another word.** `ejs`, `pug`, `hbs` and `handlebars` are
   extensions of page files, and `he`, `marked`, `entities` and `underscore` are ordinary words. **Recommended, and
-  written:** the test keeps its rule. 13 lines say what such a word means at each place where it stays, and a new
-  sentence with one of the four ordinary words costs a line. **What the owner accepts with it:** the test does not
-  see a member name such as `SafeString` or `renderFile`, because it is a value of a row and not its name, and a
-  reviewer has to look for those until the analyzer of contract 27 covers `langjs`. The other answers are in
+  written:** the test keeps its rule. The lines of D-7 say what such a word means at each place where it stays, and a
+  new sentence with one of the ordinary words costs a line. **What the owner accepts with it:** the test does not see a
+  member name such as `SafeString` or `renderFile`, because it is a value of a row and not its name, and a reviewer has
+  to look for those until the analyzer of contract 27 covers `langjs`. The other answers are in
   [D-7](#d-7--the-names-test-and-the-name-of-a-package), and each makes the test see less.
-- **OQ-3 · The odd readings that this slice keeps.** Ten were found, by the writer and by the reviewer of this page,
-  each shown by a program (*prototype*). Track 1 repairs none: the first test pins each as it is.
-  **Recommended:** the five that can give a wrong Protected today become item T2-14 of
-  [the plan's list of track 2](implementation-plan.md#the-ordered-list), and the five that cannot join item T2-12, so
-  that all outlive the slice. The owner says whether a reading of the first group is an issue of its own, as the
-  wrong facts of T2-11 are. The answer changes nothing in this build.
+- **OQ-3 · The odd readings that this slice keeps.** They were found by the writer and by the reviewer of this page,
+  each shown by a program (*prototype*). Track 1 repairs none: the first test pins each as it is. **Recommended:** those
+  that can give a wrong Protected today become item T2-14 of
+  [the plan's list of track 2](implementation-plan.md#the-ordered-list), and those that cannot join item T2-12, so that
+  all outlive the slice. The owner says whether a reading of the first group is an issue of its own, as the wrong facts
+  of T2-11 are. The answer changes nothing in this build.
 
   **Readings that can give a wrong Protected today.** In each the record says `encoded` or `sanitized` for a value
   that no code encoded or sanitized.
@@ -1837,10 +1837,10 @@ build:** the first four points, in [the roadmap](implementation-plan.md#track-1-
   template engines". The roadmap's row of T1-3 also names `storePackages`, which is a table of database packages with
   one row, `mongodb`, of the family `nosql`. This page follows the table. `storePackages` is listed in
   [D-10](#d-10--what-stays-in-the-reader-named) for T1-7.
-- **The count.** The roadmap gives "about 30" names and the table 10 counted files. There are 16 module names, 23
-  rows and 46 literals in 6 files, and 15 counted files as planned, 17 as built. The plan did not know of the three further places of
-  `sanitize-html` in the reader, of the list of engines in `templateCall`, or of the list in
-  `verifiedTemplateEngine`.
+- **The count.** The plan had "about 30" names and 10 counted files.
+  [D-1](#d-1--the-46-literals-and-what-replaces-each), [D-5](#d-5--the-rows) and [criterion 19](#6-acceptance-criteria)
+  have the numbers. The plan did not know of the further places of `sanitize-html` in the reader, of the list of engines
+  in `templateCall`, or of the list in `verifiedTemplateEngine`.
 - **"It decides whether the six packages become rows that the catalog reads."** Decided: they become rows that are
   read from the catalog ([D-3](#d-3--the-catalog-stays-the-source-of-its-six-names)), and OQ-1 asks the owner.
 - **[The build of the checked rows](implementation-plan.md#t2-1--the-demonstration-dompurify)** says that no file of
@@ -1874,10 +1874,10 @@ deviations, and the review findings. Never a key or a secret.
 ## 12. Agent implementation prompt
 
 ```text
-You implement deliverable 26 of the initiative "Declared facts" in Zazzles (Code Scan): the third slice of
-track 1. You are an Opus agent. You move the names of the output libraries and of the template engines out of
-the reader of JavaScript and TypeScript into five tables and two constants. You change no behavior: scan output
-must be byte-identical, and no XSS record may gain or lose a protection.
+You implement deliverable 26 of the initiative "Declared facts" in Zazzles (Code Scan): the third slice of track
+1. You are an Opus agent. You move the names of the output libraries and of the template engines out of the
+reader of JavaScript and TypeScript into tables and constants. You change no behavior: scan output must be
+byte-identical, and no XSS record may gain or lose a protection.
 
 These names credit. A row of this slice can lead to a record that says "encoded" or "sanitized". You move the
 names as they are. You check no row against its package, and you never write that a row is checked.
@@ -1892,38 +1892,37 @@ Read first, in this order:
    change) and .zazz/standards/agent-execution.md.
 2. .zazz/specifications/initiatives/scan-declared-facts/26-js-output-libraries.md, end to end. It is the
    contract. It holds the full text of the first test, of the rows, of the new test file of analysispacks, of
-   every edit of the reader and of the 13 lines.
+   every edit of the reader and of the new lines of other meanings.
 3. .zazz/specifications/initiatives/scan-declared-facts/22-js-module-operations.md and
    20-python-command-calls.md, for the code that you build on and for their words.
 4. The code of the table in section 1 of the contract.
 
-The lead gives you: the folder <SAMPLES> with the eight samples, and a scratch folder outside the repository.
-An entry of <SAMPLES> can be a link: use the commands of D-9 as written, which resolve it, and treat a report
-with no XSS record as a failed check, not as an equal one. OQ-1 to OQ-3 of the contract are built on their recommended answers: the lead settled that, and
-the owner answers them in the review of the pull request. Do not wait for the owner. Check start gate 4 before
-step 1.
+The lead gives you: the folder <SAMPLES> with the samples, and a scratch folder outside the repository. An entry
+of <SAMPLES> can be a link: use the commands of D-9 as written, which resolve it, and treat a report with no XSS
+record as a failed check, not as an equal one. OQ-1 to OQ-3 of the contract are built on their recommended
+answers: the lead settled that, and the owner answers them in the review of the pull request. Do not wait for
+the owner. Check start gate 4 before step 1.
 
 Do, in the order of section 8 of the contract. Commit after step 1, after step 5, and after step 7:
 1. Add scan/internal/langjs/output_library_call_shapes_test.go exactly as D-2 gives it. Make its golden file on
    the unchanged reader with -update, run it green twice, and check the hash and the line count. Commit these
    two files alone, before you touch any product file. Never edit either again, with one exception that review
    pass 1 made: the test gets the line skipUnderRace(t) as its first statement, in a later commit.
-2. Write the whole reports of the first test, the lines of the eight samples, the saved reports of the three
-   JavaScript samples and the counted words, all outside the repository. Build the base binary. Run the search
-   of D-1.
-3. Add TagXSS and TagCode, the rows of D-5 and the test file of D-8, and the five lines of the count.
-4. Make the reader edits of D-6 in the six files. Delete jsTemplateEngines and xssLibraryForms.
-5. Add the 13 lines of D-7 to the file of other meanings, and keep the file sorted.
+2. Write the whole reports of the first test, the lines of the samples, the saved reports of the JavaScript
+   samples and the counted words, all outside the repository. Build the base binary. Run the search of D-1.
+3. Add TagXSS and TagCode, the rows of D-5 and the test file of D-8, and the lines of the count.
+4. Make the reader edits of D-6. Delete jsTemplateEngines and xssLibraryForms.
+5. Add the lines of D-7 to the file of other meanings, and keep the file sorted.
 6. Run every check of section 6 and record each command with its result.
-7. Update index.md, the plan, the root index and the change log of the contract.
+7. Update the documents as step 7 of section 8 says. The state stands in the root index only.
 
-Do not: edit an existing test, fixture or golden file other than the four that criterion 13 names; edit the
-first test after step 1, but for the line skipUnderRace(t), or its golden file at all; edit a file protection_forms*.go; edit the names test; change which
-call is bound to which module; add a method to Table or change declare; add a field, a row or a table that the
-contract does not give; add a field for the status of a row; repair one of the ten odd readings of section 10;
-add a saved field, a report line, a page under docs/ or a change of a standard; make a paid model call or a
-judged scan; download anything; open the files of lines that TestCompareApplications writes; write a path of
-one computer into a tracked file or into the pull request.
+Do not: edit an existing test, fixture or golden file other than those that criterion 13 names; edit the first
+test after step 1, but for the line skipUnderRace(t), or its golden file at all; edit a file
+protection_forms*.go; edit the names test; change which call is bound to which module; add a method to Table or
+change declare; add a field, a row or a table that the contract does not give; add a field for the status of a
+row; repair one of the odd readings of section 10; add a saved field, a report line, a page under docs/ or a
+change of a standard; make a paid model call or a judged scan; download anything; open the files of lines that
+TestCompareApplications writes; write a path of one computer into a tracked file or into the pull request.
 
 Stop and report to the lead on any halt condition of section 5. In particular: if the first test fails after
 your change, or the two files of whole reports differ, or the protection of one XSS record differs, the row or
@@ -1946,18 +1945,17 @@ the race detector. After the alert comes this paragraph, word for word:
   lost. The owner's rule on crediting, a checked row with a proven origin, applies when a later contract
   checks a row.
 
-Then: the size line of tools/prsize beside the estimate of 15 counted files and the pr-size block that declares
-scan/internal/langjs/testdata/output-library-call-shapes.golden.txt as generated, with its command; the four
-existing files that changed, with what each gains; the invariants of section 2; the search of D-1 with its
-output on the base and at the head; the 7 words that left; words and places for each reader before and after;
-the 13 lines of other meanings; the table of cases of D-7 with what passes the names test, stated for the
-owner, and no claim that a moved name cannot come back. Say in plain words that each of the 13 lines hides any
-new use of its word in its declaration, with the example of xssPathProtection from D-7, and that this is
-evidence for the analyzer of contract 27; the result of cmp on the whole reports; the summary
-line of the equal mode; the result for the saved reports and the XSS records of the three JavaScript samples;
-the two benchmarks; the scan times with the statement whether the computer was quiet; the new tests listed as
-new coverage; the three open questions with their recommended answers; the ten odd readings in their two groups, the five that
-can give a wrong Protected today first; the table of
+Then: the size line of tools/prsize beside the estimate of criterion 19 and the pr-size block that declares
+scan/internal/langjs/testdata/output-library-call-shapes.golden.txt as generated, with its command; the existing
+files that changed, with what each gains; the invariants of section 2; the search of D-1 with its output on the
+base and at the head; the words that left; words and places for each reader before and after; the new lines of
+other meanings; the table of cases of D-7 with what passes the names test, stated for the owner, and no claim
+that a moved name cannot come back. Say in plain words that each of these lines hides any new use of its word in
+its declaration, with the example of xssPathProtection from D-7, and that this is evidence for the analyzer of
+contract 27; the result of cmp on the whole reports; the summary line of the equal mode; the result for the
+saved reports and the XSS records of the JavaScript samples; the benchmarks; the scan times with the statement
+whether the computer was quiet; the new tests listed as new coverage; the open questions with their recommended
+answers; the odd readings in their groups, those that can give a wrong Protected today first; the table of
 agents with the model of each; and every command of section 6 with its result. Then run pr-review-fix-loop. Do
 not merge.
 ```
@@ -1980,7 +1978,7 @@ reports would have passed.
 
 **Summary.**
 
-- C26-01: section 10 lists five readings that can give a wrong Protected today, and five that cannot.
+- C26-01: section 10 lists more readings that can give a wrong Protected today, and those that cannot.
 - C26-02: a sample folder that is a link is resolved, and a report with no XSS record fails criterion 10.
 - C26-03: D-7 says that a line of other meanings hides a new comparison in the same declaration.
 - C26-04: the comparison covers both kinds of XSS record.
@@ -2003,8 +2001,8 @@ reports would have passed.
   first test shows. The comment now gives a form that the reader takes, and says so.
 - D-5: the comment of `NodeTemplateEngines` says that a record shows the module alone where the binding itself is called.
 - 10: it says where each point for the lead is settled.
-- No row, no type, no edit of the reader and no other number of this page changed. The build gave the same golden file,
-  the same 7 words, the same 13 lines and the same 32 and 16 lines of the search.
+- No row, no type, no edit of the reader and no other number of this page changed. The build gave the golden file, the
+  words, the lines and the result of the search that this page states.
 
 **Verification Impact.** None. The first test and its golden file are the bytes that this page gives.
 
@@ -2030,8 +2028,9 @@ this size would exceed the limit: the reviewer estimates about 1,280 s. Comments
   both reasons for a skip. Both golden files are the bytes of the commits that added them.
 - P1-Standards-2: the comments of `Itself` say which imports the reader accepts. The two comments of `Methods` had the
   same gap, by readings 2 and 4 of section 10, and are corrected too. No row and no reader line changed.
-- P1-Spec-1: the item of the five readings is T2-14. T2-13 is an item of the pull request of contract 25.
-- The size is 17 counted files, not 15: the second slice's test and the helper are the two more.
+- P1-Spec-1: the item of the readings that can give a wrong Protected is T2-14. T2-13 is an item of the pull request of
+  contract 25.
+- The size grew by the second slice's test and the helper ([criterion 19](#6-acceptance-criteria)).
 
 **Verification Impact.** The first test runs without `-race` only. If the reader ever starts a goroutine, the line goes.
 
@@ -2049,9 +2048,33 @@ P2-Spec-1 and P2-Spec-2. It found no difference of behavior and asked for no cha
 
 **Summary.**
 
-- P2-Spec-1: sections 9 and 12 put the test change alert first, name four existing files, and allow the one line
-  `skipUnderRace(t)` in the first test. The whole page was read again for the same fault. The size as built, the
+- P2-Spec-1: sections 9 and 12 put the test change alert first, name every existing file that changes, and allow the one
+  line `skipUnderRace(t)` in the first test. The whole page was read again for the same fault. The size as built, the
   number of commits, the list of tests and the halt condition on existing tests now agree with the exception too.
 - P2-Spec-2: the entry of pass 1 says on which runner the time limit would be exceeded, with the measured numbers.
 
 **Verification Impact.** None. Only this page and the description of the pull request changed.
+
+### 2026-12-29 — Review pass 3 of the pull request, and one place for each number
+
+**Source.** [Review pass 3 of #931](https://github.com/zazzcode/zazzles/pull/931#issuecomment-8180858541) (Opus),
+P3-Spec-1 to P3-Spec-3, and the lead's decision under the repository's
+[stop rule](../../../standards/design-principles.md#4-nothing-fragile). The review asked for no change of code.
+
+**Changed Sections.** The header and all sections but [11](#11-run-log).
+
+**Rationale.** Three passes in a row found text that did not agree with the head or with itself. The cause was one: the
+page stated the same number or fact at many places, and an edit reached some of them.
+
+**Summary.**
+
+- P3-Spec-1: the state and the pull request stand in the root index only. Criterion 18 and step 7 of section 8 say so.
+- P3-Spec-2: [invariant 4](#2-invariants) has the one exception for `sanitize-html`, and the other places point to it.
+- P3-Spec-3: D-1 counts `render` and `compile` right, and D-7 names the module names that stay instead of counting them.
+- **Each number now stands at one place,** and the other places point to it or give no number: the literals and the
+  search in D-1; the projects, the golden file and the wrong changes in D-2; the rows in D-5, and the rows of each table
+  in D-8; the lines of other meanings and the words in D-7; the records of the samples and the packages in D-9; the
+  files that change and the size in criteria 13 and 19. The outcome comment of this pass gives a command for each.
+
+**Verification Impact.** None. No criterion asks for less. Only this page and the description of the pull request
+changed.

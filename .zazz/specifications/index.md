@@ -318,6 +318,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-28 · [Audit remediation planner 03 — The plan's page, stage 1](initiatives/audit-remediation-planner/03-page-stage-1.md) · Specified, four review passes taken in, not built. Decisions that block it confirmed by the owner on 2026-12-28
 - 2026-12-28 · [Implementation plan](initiatives/audit-remediation-planner/implementation-plan.md) · A plan, merged; four review passes taken in
 - 2026-12-28 · [What the plan must hold for Java](initiatives/audit-remediation-planner/java-requirements.md) · Requirements; no contract
+- 2026-12-28 · [Dependency remediation: use cases and objectives](initiatives/audit-remediation-planner/use-cases-and-objectives.md) · Requirements and use cases; no contract
 - 2026-12-27 · [Proposed outline of the series](initiatives/audit-remediation-planner/series-outline.md) · An outline; its order is replaced by the plan
 
 ### Audit review evidence

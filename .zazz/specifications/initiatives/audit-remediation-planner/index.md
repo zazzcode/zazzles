@@ -85,6 +85,9 @@ proposal. A Python version states no line, so a Python project gets one stack.
 - A statement is made only when what was read decides it. Otherwise the plan says what is open and where.
 - Every statement about support, age or a fix links its source.
 - A specification names the rows of the [requirements page](java-requirements.md) that it holds, and tests each.
+- **"Flexible but not overly complex"** (the owner's motto, 2026-12-28). A project gets one recommended plan, one
+  with a few options, or two separate plans. The [use cases and objectives](use-cases-and-objectives.md) record the
+  owner's direction and where today's documents differ from it.
 
 ## Where the design is today
 
@@ -93,6 +96,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | [The remediation plan as a page for the owner](../../../proposals/remediation-plan-for-the-owner.md) | The page for every ecosystem, and its questions. Written before the change of scope; a note at its top says what holds |
 | [The first page, made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) | The reference for content and styling that the owner accepted on 2026-12-26, and the mockup of a Java plan. A generated page for a shipped ecosystem follows its sections, order, labels and colors |
 | [What the plan must hold for Java](java-requirements.md) | The requirements that Java puts on the structure, each without a Java word |
+| [Use cases and objectives](use-cases-and-objectives.md) | The owner's direction of 2026-12-28 on the dependency remediation process: a plan made at every run, prepared unattended, approved by merging. The use cases, what happens to a major upgrade, where today's documents differ, and the decisions that are open. Requirements, no contract |
 | [Java remediation plans](../../../proposals/audit-java-remediation-plan.md) | The search for Maven, the workflow, the tests and the decisions of 2026-12-26. Its parts that hold for every ecosystem move here |
 | [How the remediation framework's documents are organized](../../../proposals/remediation-framework-documents.md) | Where a rule such as "two options, two pull requests" is stated once |
 
@@ -125,4 +129,5 @@ Q6. Where it differs from 03, [03 decides](03-page-stage-1.md#is-a-mockup-needed
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; four review passes taken in) |
 | 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |
 | 2026-12-28 | [Mockup: one stack with two places to stop](mockups/03-one-stack-two-stops.html) (an illustration for 03) |
+| 2026-12-28 | [Dependency remediation: use cases and objectives](use-cases-and-objectives.md) (requirements and use cases; no contract) |
 | 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; its order is replaced by the plan) |
